@@ -1,9 +1,72 @@
 {
   "initial": "first\r\n\nthird\r\n\n",
-  "tail": [{"count": 2, "output": "third\r\n\n"}, {"count": 0.1, "output": "first\r\n\nthird\r\n\n"}],
+  "tail": [
+    {
+      "count": 2,
+      "output": "third\r\n\n"
+    },
+    {
+      "count": 0.1,
+      "output": "first\r\n\nthird\r\n\n"
+    }
+  ],
   "follow": {
     "initial": "first\n",
-    "chunks": [[99,97,102,195],[169,10,10,102,105,110,97,108]],
+    "chunks": [
+      [
+        99,
+        97,
+        102,
+        195
+      ],
+      [
+        169,
+        10,
+        10,
+        102,
+        105,
+        110,
+        97,
+        108
+      ]
+    ],
     "output": "first\ncafé\nfinal\n"
+  },
+  "stream": [
+    {
+      "input": "cut café\nfirst\n\nunfinished",
+      "cut": true,
+      "complete": [
+        "first",
+        ""
+      ],
+      "pending": "unfinished"
+    },
+    {
+      "input": "across blocks\n",
+      "cut": true,
+      "complete": [],
+      "pending": ""
+    },
+    {
+      "input": "straight\n\n",
+      "cut": false,
+      "complete": [
+        "straight",
+        ""
+      ],
+      "pending": ""
+    },
+    {
+      "input": "cut without a line ending",
+      "cut": true,
+      "refused": true
+    }
+  ],
+  "authority": {
+    "name": "local",
+    "original": "owned generation\n",
+    "replacement": "replacement generation\n",
+    "hint": "separate fixture file\n"
   }
 }

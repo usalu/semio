@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[0]
 FIXTURE = (
     Path("✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any")
-    / "✏️editor/🎭️modes/✏️edit/🛠️tools/🔣️fill/🧫️fixtures/🎞️partial-tick.json"
+    / "✏️editor/🎭️modes/✏️edit/🛠️tools/🔣️fill/🧪️tests/🧫️fixtures/🎞️partial-tick.json"
 )
 
 

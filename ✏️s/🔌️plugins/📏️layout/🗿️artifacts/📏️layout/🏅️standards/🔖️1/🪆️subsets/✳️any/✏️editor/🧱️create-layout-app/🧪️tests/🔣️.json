@@ -23,7 +23,8 @@
     "translateSelection",
     "rotateSelection",
     "scaleSelection",
-    "focusPreflightIssue"
+    "focusPreflightIssue",
+    "pickImage"
   ],
   "handler": "patch-document",
   "contextMenuCommand": "addPage",

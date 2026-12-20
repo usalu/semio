@@ -18,7 +18,7 @@ fn original_procedural_scene_keeps_actual_read_and_closes_all_native_fields_with
   let revision=[61;32];let business=23;
   let((registry,read),seed)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{
    let mut original=Root::default();original.host_snapshot.schema="source.源".into();let root=Arc::new(original);let registry=reads::SnapshotReadRegistryHandle::new();assert!(registry.publish_authority(business,revision));
-   let lease=registry.try_issue(Arc::clone(&root)).unwrap_or_else(|_|panic!("actual scene read issuer"));let read=reads::SnapshotRead::new(root,lease);(registry,read)
+   let lease=registry.try_issue(Arc::clone(&root)).unwrap_or_else(|_|panic!("actual scene read issuer"));let read=reads::SnapshotRead::new_captured(root,lease,business,revision);(registry,read)
   });assert!(!seed.overflowed);
   let pointer=read.get()as*const Root;let identity=read.lease_identity();
   let expected_host=semio_framework_pack_json::to_json_string(&read.get().host_snapshot);let expected_generation=semio_framework_pack_json::to_json_string(read.get().generation.as_state());

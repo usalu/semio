@@ -34,7 +34,7 @@ impl Default for StlWork {
 pub(super) fn header(bytes: usize) -> RetirementDemand {
     RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }
 }
-fn paid(cx: &mut StepContext<'_>, demand: RetirementDemand, action: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneProgress, ValueError>) -> Result<bool, OriginalTurnFailure> {
+pub(super) fn paid(cx: &mut StepContext<'_>, demand: RetirementDemand, action: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneProgress, ValueError>) -> Result<bool, OriginalTurnFailure> {
     if cx.should_yield() || !cx.retained_work_can_enter(demand) {
         return Ok(false);
     }

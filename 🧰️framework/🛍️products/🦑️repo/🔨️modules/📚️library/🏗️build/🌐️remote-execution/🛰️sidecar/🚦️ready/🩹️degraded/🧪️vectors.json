@@ -205,7 +205,8 @@
      "attempts": 3,
      "capabilitiesWithheld": [
       "tools",
-      "cargo"
+      "cargo",
+      "run"
      ],
      "skippedStages": [
       "repo-mcp",
@@ -260,7 +261,8 @@
      "attempts": 4,
      "capabilitiesWithheld": [
       "tools",
-      "cargo"
+      "cargo",
+      "run"
      ],
      "skippedStages": [
       "repo-mcp",
@@ -315,7 +317,8 @@
      "attempts": 5,
      "capabilitiesWithheld": [
       "tools",
-      "cargo"
+      "cargo",
+      "run"
      ],
      "skippedStages": [
       "repo-mcp",
@@ -370,7 +373,8 @@
      "attempts": 3,
      "capabilitiesWithheld": [
       "tools",
-      "cargo"
+      "cargo",
+      "run"
      ],
      "skippedStages": [
       "tools",
@@ -425,7 +429,8 @@
      "capabilitiesWithheld": [
       "graph",
       "typecheck",
-      "test"
+      "test",
+      "run"
      ],
      "skippedStages": [
       "workspace"
@@ -529,7 +534,8 @@
      "fault": "error: could not compile",
      "attempts": 6,
      "capabilitiesWithheld": [
-      "cargo"
+      "cargo",
+      "run"
      ],
      "skippedStages": [],
      "nextAttemptMs": 2000
@@ -703,7 +709,8 @@
      "attempts": 1,
      "capabilitiesWithheld": [
       "tools",
-      "cargo"
+      "cargo",
+      "run"
      ],
      "skippedStages": [
       "repo-mcp",
@@ -758,7 +765,8 @@
      "attempts": 1,
      "capabilitiesWithheld": [
       "tools",
-      "cargo"
+      "cargo",
+      "run"
      ],
      "skippedStages": [
       "repo-mcp",

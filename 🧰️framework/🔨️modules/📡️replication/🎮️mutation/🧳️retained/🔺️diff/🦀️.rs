@@ -42,7 +42,7 @@ pub trait RetainedDiffApply<P,D:RetainedDiffFragment<P>>:Send+'static{
  /// 📩️ Quotes an opened native preflight action that must settle before retirement.
  fn pending_preflight_close_demand(&self)->Option<RetirementDemand>{None}
  /// 🛟 Recovers the already-owned preflight action through its original control.
- fn recover_preflight_close(&mut self,_:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{Err(ValueError::invariant("typed diff has no resident native preflight action"))}
+ fn recover_preflight_close(&mut self,_:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{Err(ValueError::invariant("typed diff has no resident native preflight action"))}
  fn take_messages(&mut self)->Vec<MutationMessage>;
  fn commit_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&P,body:usize)->Result<RetirementDemand,ValueError>;
  fn commit_work_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&P,body:usize)->Result<u64,ValueError>;
@@ -142,7 +142,7 @@ impl<P,D:RetainedDiffFragment<P>> RetainedDiffOwner<P,D>{
  /// 📩️ Quotes the selected original preflight receipt before releasing any owner.
  pub fn pending_preflight_close_demand(&self)->Option<RetirementDemand>{self.apply.as_ref()?.pending_preflight_close_demand()}
  /// 🛟 Settles the typed preflight owner while keeping the original Work delta visible to Store.
- pub fn recover_preflight_close(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value_native_owned::native_decoding::OriginalReceivingPrimary>{
+ pub fn recover_preflight_close(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value_native_owned::native_decoding::OriginalReceivingPrimary>{
   let before=control.actual_work();
   let result=self.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff plan is absent")).and_then(|apply|apply.recover_preflight_close(control));
   let work=control.actual_work().checked_sub(before).expect("native preflight Work cannot regress");

@@ -5,11 +5,11 @@ use super::*;
 #[derive(Debug, Default)]
 pub struct UiMap {
     pub handle: Option<UiCollectionHandle>,
-    pub(super) len: usize,
+    #[doc(hidden)] pub len: usize,
 }
 
 impl UiMap {
-    pub(super) fn try_clone_in(&self, arena: &mut UiValueArena) -> Option<Self> {
+    #[doc(hidden)] pub fn try_clone_in(&self, arena: &mut UiValueArena) -> Option<Self> {
         let handle = match self.handle {
             Some(handle) => Some(arena.try_clone_handle(handle)?),
             None => None,

@@ -1,8 +1,8 @@
 """🧪 Check bounded observer renewal against independent SQLite decisions."""
-import importlib.util, json, os, sqlite3, sys, types
+import ast, importlib.util, json, os, sqlite3, sys, types
 from pathlib import Path
 sys.dont_write_bytecode = True
-from hub_observer_policy import renewal_wait, supervise_continuations, owner_identity_valid, timeout_receipt_valid, authenticated_status
+from hub_observer_policy import READINESS_TIMEOUT_STATUS, renewal_wait, supervise_continuations, owner_identity_valid, timeout_receipt_valid, authenticated_status
 
 rows=json.loads(Path(__file__).with_name("hub-observer-renewal-cases.json").read_text())
 assert rows["version"]==1
@@ -28,6 +28,24 @@ assert supervise_continuations(lambda index,wait:(calls.append((index,wait)) or 
 assert len(calls)==2
 assert supervise_continuations(lambda index,wait:75,lambda:(_ for _ in ()).throw(RuntimeError("identity unreadable")),lambda:now[0])==75
 here=Path(__file__).resolve().parent
+source=here/"hub-user-route-supervisor.py"
+launch_definition=next(node for node in ast.walk(ast.parse(source.read_text())) if isinstance(node,ast.FunctionDef) and node.name=="launch")
+spawn_calls=[]
+def spawn(argv, **kwargs):
+    spawn_calls.append((argv, kwargs))
+    return types.SimpleNamespace(wait=lambda:0)
+scope=dict(here=here,root=here,generated=here,name="owner",environment={},cut="c"*64,birth="owner-birth",
+           log=here/"owner.log",pid_marker=here/"owner.pid",exit_marker=here/"owner.exit",
+           owner=types.SimpleNamespace(pid=12345),owner_log_identity=(1,2),continuations=[],
+           sys=sys,subprocess=types.SimpleNamespace(Popen=spawn),authenticated_status=authenticated_status,
+           READINESS_TIMEOUT_STATUS=READINESS_TIMEOUT_STATUS)
+exec(compile(ast.Module(body=[launch_definition],type_ignores=[]),str(source),"exec"),scope)
+for index,attempt in [(0,"owner"),(1,"owner-r1")]:
+    assert scope["launch"](index,123)==0
+    argv,kwargs=spawn_calls[-1]
+    assert argv[:4]==[sys.executable,str(here/"hub-continuation.py"),"--run",attempt]
+    assert kwargs["env"]["S_HUB_EXPECTED_SOURCE_DIGEST"]=="c"*64
+    assert kwargs["env"]["S_HUB_CONTINUATION_READY_SECONDS"]=="123"
 spec=importlib.util.spec_from_file_location("synthetic_continuation",here/"hub-continuation.py")
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 base=here/"🗑️generated"/("observer-timeout-fixture-"+str(os.getpid()));base.mkdir()

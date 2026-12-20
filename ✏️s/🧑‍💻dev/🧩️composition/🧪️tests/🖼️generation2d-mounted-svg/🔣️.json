@@ -1,4 +1,16 @@
 {
+  "command": {
+    "id": "exportDocument",
+    "args": {
+      "format": "svg"
+    },
+    "chord": "mod+shift+e"
+  },
+  "download": {
+    "effect": "DownloadMediaExport",
+    "filename": "drawing.svg",
+    "mimeType": "image/svg+xml"
+  },
   "steps": [
     {
       "action": "initial",

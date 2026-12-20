@@ -13,7 +13,8 @@
         "resourcePrefix": "native-fixed-image:",
         "allocationUnitBytes": 1048576,
         "parentOverheadUnits": 2,
-        "childKeyCharacters": 8
+        "childKeyCharacters": 8,
+        "childKeyDomain": "darwin-compiler-substrate"
       }
     },
     "LaneHint": {

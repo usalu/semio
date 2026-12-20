@@ -1,14 +1,15 @@
 {
   "schema": "semio.process3d.retained-route-laws.v1",
   "source": "🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-  "routeCount": 34,
+  "routeCount": 72,
   "documentEnvelopeSource": "🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs",
+  "pieceManifestSource": "🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🌳️piece-actions/🦀️.rs",
   "modules": [
     "🧵️retained-commands/🦀️.rs",
     "📬️store-preparation/🦀️.rs",
     "🪟️editor-impl/🦀️.rs"
   ],
-  "migratedCount": 34,
+  "migratedCount": 72,
   "modelImport": {
     "source": "🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧱️brep-converters/🦀️.rs",
     "rawFileBytes": 24576,
@@ -37,29 +38,96 @@
       "status": "migrated",
       "execution": "bounded",
       "lanes": [
-        "config"
+        "host-only"
       ],
       "routes": [
-        "setCamera",
-        "setCursor",
-        "stepCursor",
-        "stepCursorBack",
-        "stepCursorForward",
-        "engagementSubmit"
+        "exportModel",
+        "loadModelRequest",
+        "setActiveExample",
+        "setSnapshot",
+        "setStock"
       ]
     },
     {
       "status": "migrated",
       "execution": "bounded",
       "lanes": [
-        "host-only"
+        "artifact",
+        "config"
       ],
       "routes": [
-        "loadModelRequest",
-        "setSnapshot",
-        "setActiveExample",
-        "setStock",
-        "exportModel"
+        "addAngleGrinderParting",
+        "addCncRouterSlotRoute",
+        "addCuringCompoundSpray",
+        "addDiamondPowerCrosscut",
+        "addDiamondWireCrosscut",
+        "addFloorSawCrosscut",
+        "addHollowChiselMortise",
+        "addNailGunContact",
+        "addOrbitalSand",
+        "addPalletizeLayer",
+        "addPillarCounterbore",
+        "addPlungeGroove",
+        "addRotaryHammerAnchorBore",
+        "addRoutedPass",
+        "addScrewGunDrive",
+        "addSlidingMiter",
+        "addStep",
+        "addTableRip",
+        "addWallSawPanel",
+        "deleteBranch",
+        "moveMember",
+        "placeMember",
+        "removeSelectedStep",
+        "removeStep"
+      ]
+    },
+    {
+      "status": "migrated",
+      "execution": "bounded",
+      "lanes": [
+        "artifact"
+      ],
+      "routes": [
+        "addWorkshopMachine",
+        "dropStep",
+        "moveStep",
+        "patchInspector",
+        "removeWorkshopMachine",
+        "renameStep",
+        "setStepEnabled",
+        "updateStep",
+        "updateWorkshopMachine"
+      ]
+    },
+    {
+      "status": "migrated",
+      "execution": "bounded",
+      "lanes": [
+        "config"
+      ],
+      "routes": [
+        "engagementSubmit",
+        "isolatePiece",
+        "setCamera",
+        "setCursor",
+        "showAllPieces",
+        "showStateAfterStep",
+        "stepCursor",
+        "stepCursorBack",
+        "stepCursorForward"
+      ]
+    },
+    {
+      "status": "migrated",
+      "execution": "bounded",
+      "lanes": [
+        "artifact",
+        "config",
+        "window-transient"
+      ],
+      "routes": [
+        "worldPointerDown"
       ]
     },
     {
@@ -74,60 +142,17 @@
     },
     {
       "status": "migrated",
-      "execution": "bounded",
-      "lanes": [
-        "artifact"
-      ],
-      "routes": [
-        "addWorkshopMachine",
-        "removeWorkshopMachine",
-        "updateWorkshopMachine",
-        "moveStep",
-        "dropStep",
-        "updateStep",
-        "setStepEnabled",
-        "patchInspector"
-      ]
-    },
-    {
-      "status": "migrated",
-      "execution": "bounded",
-      "lanes": [
-        "artifact",
-        "config"
-      ],
-      "routes": [
-        "addStep",
-        "removeStep",
-        "removeSelectedStep",
-        "worldFaceDragEnd"
-      ]
-    },
-    {
-      "status": "migrated",
       "execution": "resumable",
       "lanes": [
         "config"
       ],
       "routes": [
         "engagementInput",
-        "toggleSun",
+        "setContributions",
         "setSunAzimuth",
         "setSunElevation",
         "setSunIntensity",
-        "setContributions"
-      ]
-    },
-    {
-      "status": "migrated",
-      "execution": "bounded",
-      "lanes": [
-        "artifact",
-        "config",
-        "window-transient"
-      ],
-      "routes": [
-        "worldPointerDown"
+        "toggleSun"
       ]
     },
     {
@@ -145,11 +170,44 @@
       "status": "migrated",
       "execution": "bounded",
       "lanes": [
-        "window-transient"
+        "ephemeral-write",
+        "interaction"
       ],
       "routes": [
-        "worldPointerMove",
         "placeCapability"
+      ]
+    },
+    {
+      "status": "migrated",
+      "execution": "bounded",
+      "lanes": [
+        "interaction"
+      ],
+      "routes": [
+        "selectPiece"
+      ]
+    },
+    {
+      "status": "migrated",
+      "execution": "bounded",
+      "lanes": [
+        "ephemeral-write"
+      ],
+      "routes": [
+        "armAngleGrinderParting",
+        "armCncRouterSlotRoute",
+        "armCuringCompoundSpray",
+        "armDiamondPowerCrosscut",
+        "armFloorSawCrosscut",
+        "armHollowChiselMortise",
+        "armNailGunContact",
+        "armOrbitalSand",
+        "armPalletizeLayer",
+        "armPillarCounterbore",
+        "armRotaryHammerAnchorBore",
+        "armScrewGunDrive",
+        "armWallSawPanel",
+        "worldPointerMove"
       ]
     }
   ],

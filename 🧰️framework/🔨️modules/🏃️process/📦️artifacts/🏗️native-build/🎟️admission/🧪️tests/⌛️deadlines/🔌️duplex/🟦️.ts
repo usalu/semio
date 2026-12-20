@@ -19,7 +19,7 @@ export async function exchangeSchedulerBrokerV1(scheduler: string, node: string,
       const { op } = JSON.parse(line) as { op: string };
       operations.push(op);
       if (op === "admit") {
-        socket.write(JSON.stringify({ v: 1, op: "verdict", admitted: false }) + "\n");
+        socket.write(JSON.stringify({ v: 1, op: "verdict", admitted: false, progress: 0 }) + "\n");
         grants.add(setTimeout(() => {
           if (socket.destroyed) return;
           if (refusal) {

@@ -12,6 +12,10 @@ import {meshAdoptStdinV1,meshCallV1,meshReadStoreV1,meshPausedHealV1,meshMacVerd
 import healSchemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
 import {heldReleaseNoticeV1,heldReleasePolicyV1,heldReleaseRoundV1} from "./🩹️held-release/🟨️.mjs";
 import {heldRestoreRoundV1} from "./🩹️held-release/↩️restore/🟨️.mjs";
+import {headsHealRoundV1} from "./🪞️heads/🟨️.mjs";
+import {diskSweepNoticeV1,diskSweepPolicyV1,diskSweepRoundV1} from "./🧹️disk-sweep/🟨️.mjs";
+import {HEADS_POLICY_V1,headsNoticeV1} from "../../../🎣️tiers/🪞️heads/🟨️.mjs";
+import {healLoopEvidenceV1,healLoopMemoryV1,healLoopNoticeV1,healLoopPlanV1,healLoopPolicyV1,healLoopReadV1,healLoopRowsV1,healLoopWriteV1} from "./🔁️loop/🟨️.mjs";
 
 /** 🧬️ The healer schema. */
 export const healSchemaV1=healSchemaDocument;
@@ -329,6 +333,12 @@ export async function healRoundV1(input){
  const unmeshed=healUnmeshedV1(healEnrolledV1(input.storeRoot,nowMs,meshPolicyV1).filter(row=>row.originId!==input.self),roster,nowMs,policy);
  const planned=healPlanV1({nowMs,pinned,pinnedBootVersion,hourCount,history,targets},policy);
  planned.push(...healDirectPlanV1({unmeshed,pinned,healers,self:input.self,history,nowMs,budget:policy.maximumPerHour-hourCount-planned.length,busy:planned.map(step=>step.peer)},policy));
+ const loopInput={nowMs,targets:targets.map(target=>({origin:target.origin,retired:target.retired,reachable:target.reachable,error:target.error,status:target.status,evidence:healLoopEvidenceV1(input.storeRoot,target.origin,nowMs,target.status?.wallMs??null),memory:healLoopReadV1(input.storeRoot,target.origin)})),unmeshed:unmeshed.filter(row=>!targets.some(target=>target.origin===row.originId)&&healAssigneesV1(row.originId,healers,policy.assignees).includes(input.self)).map(row=>({originId:row.originId,evidence:healLoopEvidenceV1(input.storeRoot,row.originId,nowMs),memory:healLoopReadV1(input.storeRoot,row.originId)}))};
+ if(input.dryRun!==true)for(const {peer,verdict} of healLoopRowsV1(loopInput))if(verdict.state==="ok"&&loopInput.targets.find(row=>row.origin===peer)?.memory!=null)healLoopWriteV1(input.storeRoot,peer,null);
+ planned.push(...healLoopPlanV1({...loopInput,busy:planned.map(step=>step.peer),budget:policy.maximumPerHour-hourCount-planned.length}));
+ const memories=new Map([...loopInput.targets,...loopInput.unmeshed.map(row=>({origin:row.originId,memory:row.memory}))].map(row=>[row.origin??row.originId,row.memory]));
+ const reasonOf=step=>step.notice??healNoticeV1(step.reason.key,step.reason.params);
+ const remember=(peer,state,event)=>{const record=healLoopMemoryV1(memories.get(peer)??null,{peer,healer:input.self,state,nowMs:Date.now(),event});memories.set(peer,record);healLoopWriteV1(input.storeRoot,peer,record);};
  for(const step of planned){
   const target=targets.find(row=>row.origin===step.peer);
   if(step.action==="wake"&&!step.args.some(mac=>meshMacVerdictV1(mac)==="usable")){
@@ -336,21 +346,24 @@ export async function healRoundV1(input){
    if(last===undefined||nowMs-last>=policy.actions.wake.cooldownMilliseconds)audit(step.peer,"wake","refused",healNoticeV1(`heal.wake-${meshMacVerdictV1(step.args[0])}`,{peer:step.peer,mac:step.args[0]}),{macs:step.args});
    continue;
   }
-  if(input.dryRun===true){audit(step.peer,step.action,"planned",healNoticeV1(step.reason.key,step.reason.params),{args:step.args,dry:true});continue;}
+  if(input.dryRun===true){audit(step.peer,step.action,"planned",reasonOf(step),{args:step.args,dry:true});continue;}
+  if(step.action==="operator"){remember(step.peer,step.state,"report");audit(step.peer,"operator","refused",reasonOf(step),{state:step.state,operatorOnly:true});continue;}
   const lease=await healAcquireLeaseV1(input.storeRoot,step.peer,input.self,step.action,nowMs,policy,input.settleMs);
   if(!lease.ok){audit(step.peer,step.action,"held",healNoticeV1("heal.held",{peer:step.peer,action:step.action,holder:lease.holder}));continue;}
-  audit(step.peer,step.action,"started",healNoticeV1(step.reason.key,step.reason.params),{args:step.args});
+  audit(step.peer,step.action,"started",reasonOf(step),{args:step.args,...step.state===undefined?{}:{state:step.state}});
+  if(step.state!==undefined)remember(step.peer,step.state,"attempt");
   try{
    let detail;
    if(step.action==="wake"){detail=await healWakeV1(step.args);if(!detail.some(Boolean))throw Error("no wake-on-LAN packet could be sent");}
    else if(step.action==="escalate")throw Error(healNoticeV1(step.reason.key,step.reason.params).en);
    else if(step.action==="direct-restart")detail={sequence:healDirectV1(input.storeRoot,step.peer,`heal-${input.self}`.slice(0,64),Date.now(),healNoticeV1(step.reason.key,step.reason.params).en,policy,step.mode)};
    else{
-    const verb={"resume-agents":"resume","reap-zombies":"reap","end-orphans":"end-orphans","restart-replica":"restart-replica","restart-wedged":"restart-replica",rebaseline:"rebaseline","adopt-code":"adopt","collect-disk":"collect"}[step.action];
+    const verb={"resume-agents":"resume","reap-zombies":"reap","end-orphans":"end-orphans","restart-replica":"restart-replica","restart-ready":"restart-ready","sync-on":"sync-on","restart-wedged":"restart-replica",rebaseline:"rebaseline","adopt-code":"adopt","collect-disk":"collect"}[step.action];
     const stream=step.action==="adopt-code"?meshAdoptStdinV1(input.storeRoot,step.args[0]):undefined;
-    const outcome=await call({peer:target.entry,verb,args:step.action==="resume-agents"||step.action==="adopt-code"?step.args:[],directory,stdin:stream});
+    const outcome=await call({peer:target.entry,verb,args:step.action==="resume-agents"||step.action==="adopt-code"?step.args:[],directory,stdin:stream,...step.action==="restart-ready"?{timeoutSeconds:healLoopPolicyV1.restartReadyTimeoutSeconds}:{}});
     if(outcome.status!==0||outcome.answer?.ok!==true)throw Error(healCallFailureV1(outcome));
     detail=outcome.answer.result;
+    if(step.action==="restart-ready"&&detail?.restarted===true&&detail?.readyStarted===false){remember(step.peer,"roles-off","roles-off");audit(step.peer,"operator","refused",healLoopNoticeV1("roles-off",{peer:step.peer,minutes:Math.floor((detail.recordAgeMs??0)/60000),hold:Math.floor(healLoopPolicyV1.rolesOffHoldMilliseconds/60000)}),{state:"roles-off",operatorOnly:true,restart:detail});}
     if(step.action==="collect-disk"&&detail?.reached===false)throw Object.assign(Error(healCollectBlockedV1(detail)),{collect:detail});
    }
    audit(step.peer,step.action,"done",healNoticeV1("heal.done",{peer:step.peer,action:step.action}),detail);
@@ -384,7 +397,7 @@ export async function healSidecarV1(environment=process.env){
  selfHeal.unref?.();
  abort.signal.addEventListener("abort",()=>clearInterval(selfHeal),{once:true});
  let probes=readJson(meshStorePathsV1(storeRoot).state(self))?.probes??{};
- let provisioned,notice=null,unmeshed=[],nextRound=Date.now()+healPolicyV1.roundMilliseconds/4,nextHeld=Date.now()+60_000;
+ let provisioned,notice=null,unmeshed=[],nextRound=Date.now()+healPolicyV1.roundMilliseconds/4,nextHeld=Date.now()+60_000,nextHeads=Date.now()+90_000,nextDisk=Date.now()+120_000;
  while(!stopping){
   try{
    provisioned=meshProvisionV1({storeRoot,originId:self,worktree,validate});
@@ -401,6 +414,14 @@ export async function healSidecarV1(environment=process.env){
    try{const result=await heldRestoreRoundV1({worktree,storeRoot,self,refused,signal:abort.signal,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.error!==undefined)say(`held restore ${row.error}`);}});if(!result.idle&&(result.read>0||result.released>0||result.deferred>0))say(text(heldReleaseNoticeV1("heal.restore-reasserted-round",result)));
     if(!result.idle&&(result.requested>0||result.deferred>0))say(text(heldReleaseNoticeV1("heal.reassert-authority-round",result)));
     if(!result.idle&&result.offenders.length>0)await healRebaselineOffendersV1({storeRoot,self,directory,offenders:result.offenders,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),log:row=>{say(`${row.outcome} ${text(row.notice)}`);}});}catch(error){say(`held restore failed / Wiederherstellung fehlgeschlagen: ${error.message??error}`);}
+  }
+  if(provisioned!==undefined&&!stopping&&Date.now()>=nextHeads&&HEADS_POLICY_V1.authorityOrigins.includes(self)){
+   nextHeads=Date.now()+HEADS_POLICY_V1.healIntervalMilliseconds;
+   try{const result=await headsHealRoundV1({worktree,storeRoot,self,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.outcome==="requested")say(`${row.outcome} ${text(row.notice)}`);}});if(!result.idle&&result.findings>0)say(text(headsNoticeV1("heads.round",result)));}catch(error){say(`head check failed / Kopfprüfung fehlgeschlagen: ${error.message??error}`);}
+  }
+  if(provisioned!==undefined&&!stopping&&Date.now()>=nextDisk&&diskSweepPolicyV1.origins.includes(self)){
+   nextDisk=Date.now()+diskSweepPolicyV1.intervalMilliseconds;
+   try{const result=await diskSweepRoundV1({worktree,storeRoot,self,directory,call:meshCallV1,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),signal:abort.signal,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.error!==undefined)say(`disk sweep ${row.error}`);}});if(!result.idle&&(result.differing>0||result.failed>0))say(text(diskSweepNoticeV1("disk-sweep.round",result)));}catch(error){say(`disk sweep failed / Plattenprüfung fehlgeschlagen: ${error.message??error}`);}
   }
   if(provisioned!==undefined&&!stopping)try{probes=await meshProbeRoundV1({self,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),probes,nowMs:Date.now(),directory,signal:AbortSignal.any([abort.signal,AbortSignal.timeout(healPolicyV1.probeRoundMaximumMilliseconds)])});}catch{}
   if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,probes,unmeshed,notice,diagnosis:provisioned.diagnosis.slice(0,8)};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}

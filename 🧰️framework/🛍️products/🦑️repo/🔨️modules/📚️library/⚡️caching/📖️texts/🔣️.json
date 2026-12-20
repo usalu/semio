@@ -115,6 +115,10 @@
       "en": "Scope {scope}: installed here ({entries} entries, host class {class}, state {key}); the fleet did not receive it (no fleet store, no identity, or it could not be published)",
       "de": "Bereich {scope}: hier installiert ({entries} Einträge, Rechnerklasse {class}, Stand {key}); die Flotte hat ihn nicht erhalten (kein Flottenspeicher, keine Identität oder nicht veröffentlichbar)"
     },
+    "dependency-store.defective-generation-discarded": {
+      "en": "Dependency generation {generation} of scope {scope} was ready by its receipt but lacks the provider link of {package}; it is discarded whole and produced again",
+      "de": "Die Abhängigkeitsgeneration {generation} des Bereichs {scope} galt laut Beleg als fertig, es fehlt aber die Provider-Verknüpfung von {package}; sie wird ganz verworfen und neu erzeugt"
+    },
     "dependency-store.retiring": {
       "en": "Retiring obsolete dependency generation {prefix} ({retired} retired so far)",
       "de": "Veraltete Abhängigkeitsgeneration {prefix} wird entfernt (bisher {retired} entfernt)"
@@ -648,8 +652,8 @@
       "de": "Ursprünglicher vorhandener Cache-Belastungsbeleg erforderlich"
     },
     "storage.original-cache-charge-disagrees-with-global-policy": {
-      "en": "Original cache charge disagrees with global policy",
-      "de": "Ursprüngliche Cache-Belastung stimmt nicht mit der globalen Richtlinie überein"
+      "en": "Original cache charge of {partition} disagrees with global policy: the receipt quotes {receipt} bytes, the recorded capacity quotes {policy} bytes. A charge held by no owner is re-quoted at opening; this one is held or its image is in use, so it is not changed",
+      "de": "Ursprüngliche Cache-Belastung von {partition} stimmt nicht mit der globalen Richtlinie überein: der Beleg nennt {receipt} Bytes, die erfasste Kapazität {policy} Bytes. Eine von keinem Eigentümer gehaltene Belastung wird beim Öffnen neu bemessen; diese wird gehalten oder ihr Image ist in Benutzung, daher bleibt sie unverändert"
     },
     "storage.original-cache-charge-receipt-required": {
       "en": "Original cache charge receipt required",
@@ -1451,6 +1455,10 @@
       "en": "Exact held frozen release cut of the artifact producer required",
       "de": "Exakter gehaltener eingefrorener Release-Schnitt des Artefakt-Erzeugers erforderlich"
     },
+    "artifacts.exact-held-artifact-lane-required": {
+      "en": "Exact held ordinary source lane of the artifact producer required",
+      "de": "Exakte gehaltene gewöhnliche Quellspur des Artefakt-Erzeugers erforderlich"
+    },
     "artifacts.exact-held-artifact-cut-required": {
       "en": "Exact held artifact source cut of the artifact producer required",
       "de": "Exakter gehaltener Artefakt-Quellschnitt des Artefakt-Erzeugers erforderlich"
@@ -1832,8 +1840,16 @@
       "de": "Aktueller reiner Lock-Installer fehlgeschlagen"
     },
     "bootstrap.declared-runtime-provider-missing": {
-      "en": "Required declared runtime provider missing {fault}: package {package} ({range}), declared by {manifest}, has no usable link in dependency generation {from}. Produce that generation again with the dependencies sync, or fix the declaration in that manifest",
-      "de": "Erforderlicher deklarierter Laufzeit-Provider fehlt {fault}: Paket {package} ({range}), deklariert von {manifest}, hat in der Abhängigkeitsgeneration {from} keine nutzbare Verknüpfung. Diese Generation mit der Abhängigkeitssynchronisierung neu erzeugen oder die Deklaration in diesem Manifest korrigieren"
+      "en": "Required declared runtime provider missing {fault}: package {package} ({range}), declared by {manifest}, has no usable link in dependency generation {from} (state: {state}). Produce that generation again with the dependencies sync, or fix the declaration in that manifest",
+      "de": "Erforderlicher deklarierter Laufzeit-Provider fehlt {fault}: Paket {package} ({range}), deklariert von {manifest}, hat in der Abhängigkeitsgeneration {from} keine nutzbare Verknüpfung (Zustand: {state}). Diese Generation mit der Abhängigkeitssynchronisierung neu erzeugen oder die Deklaration in diesem Manifest korrigieren"
+    },
+    "bootstrap.dependency-patch-rejected": {
+      "en": "Bun refused the patch {patch} (sha256 {sha256}) declared by patchedDependencies although its hunks are well formed: {reason}. The patch does not apply to the pinned package version or this copy is stale: restore it from the fleet head, compare it with the version the lock pins and sync again",
+      "de": "Bun hat den von patchedDependencies deklarierten Patch {patch} (sha256 {sha256}) verweigert, obwohl seine Blöcke wohlgeformt sind: {reason}. Der Patch passt nicht auf die gepinnte Paketversion oder diese Kopie ist veraltet: vom Flottenstand wiederherstellen, mit der vom Lock gepinnten Version vergleichen und erneut synchronisieren"
+    },
+    "bootstrap.dependency-patch-invalid": {
+      "en": "The patch {patch} (sha256 {sha256}) declared by patchedDependencies is invalid: the hunk at line {line} announces {expectedOld} old and {expectedNew} new lines but holds {foundOld} and {foundNew}. The file is truncated, half-edited or a stale replica copy: restore it from the fleet head and sync again",
+      "de": "Der von patchedDependencies deklarierte Patch {patch} (sha256 {sha256}) ist ungültig: der Block in Zeile {line} kündigt {expectedOld} alte und {expectedNew} neue Zeilen an, enthält aber {foundOld} und {foundNew}. Die Datei ist abgeschnitten, halb bearbeitet oder eine veraltete Replikatkopie: vom Flottenstand wiederherstellen und erneut synchronisieren"
     },
     "bootstrap.declared-provider-manifest-missing": {
       "en": "A declared provider has no package.json: {directory}",
@@ -3054,6 +3070,14 @@
     "fleet-fetch.tar-refused-a-pack-blob": {
       "en": "tar refused a pack blob {said}",
       "de": "tar hat einen Pack-Blob abgelehnt {said}"
+    },
+    "pruning.deferred-foreign-descriptors": {
+      "en": "Cache pruning deferred: process {observedPid} instead of {expectedPid} holds a descriptor in the partition ({path})",
+      "de": "Cache-Bereinigung zurückgestellt: Prozess {observedPid} statt {expectedPid} hält einen Deskriptor in der Partition ({path})"
+    },
+    "pruning.foreign-descriptors-hold-store": {
+      "en": "Cache pruning refused: process {observedPid} instead of {expectedPid} holds a descriptor in the partition ({path})",
+      "de": "Cache-Bereinigung abgelehnt: Prozess {observedPid} statt {expectedPid} hält einen Deskriptor in der Partition ({path})"
     }
   }
 }

@@ -103,6 +103,8 @@ semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-model = { workspace = true }
 semio-framework-trace = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
 semio-plugin-host-configuration = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust", features = ["testkit"] }

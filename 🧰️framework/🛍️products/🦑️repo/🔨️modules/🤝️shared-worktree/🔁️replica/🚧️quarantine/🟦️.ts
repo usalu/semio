@@ -1,7 +1,7 @@
 import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {appendFile,chmod,copyFile,lstat,mkdir,readFile,rename,rm} from "node:fs/promises";
+import {appendFile,chmod,copyFile,lstat,mkdir,readdir,readFile,rename,rm} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {blobPathV1,listOriginsV1,parseHlcV1,readEventSpansV1,readHeadV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
 import {lostCopyV1} from "../🗃️lost-layout/🟦️.ts";
@@ -12,12 +12,12 @@ import texts from "./📖️texts/🔣️.json" with {type:"json"};
 export type QuarantineRequestV1=Readonly<{origins:readonly string[];sinceMs:number;dryRun:boolean;headSha256?:(path:string)=>string|null}>;
 
 /** 🚧️ One live put that republished old content and what the quarantine did with it. */
-export type QuarantineRowV1=Readonly<{path:string;origin:string;hlc:string;stale:string;restored:string;outcome:"restored"|"would-restore"|"changed"|"missing"}>;
+export type QuarantineRowV1=Readonly<{path:string;origin:string;hlc:string;stale:string;restored:string;outcome:"restored"|"would-restore"|"reasserted"|"would-reassert"|"changed"|"missing"}>;
 
 /** 📊️ What a quarantine found and did. */
-export type QuarantineReportV1=Readonly<{version:1;dryRun:boolean;scanned:number;candidates:number;restored:number;changed:number;missing:number;rows:readonly QuarantineRowV1[]}>;
+export type QuarantineReportV1=Readonly<{version:1;dryRun:boolean;scanned:number;candidates:number;restored:number;reasserted:number;changed:number;missing:number;rows:readonly QuarantineRowV1[]}>;
 
-const segmentsRead=3,historyMs=6*3_600_000;
+const segmentsRead=3,historyMs=6*3_600_000,sharedPath=(path:string):boolean=>!path.startsWith(".git/")&&!path.startsWith(".cache/");
 
 /** 💬️ Renders one quarantine message in one language. */
 export function quarantineTextV1(language:"en"|"de",key:string,variables:Readonly<Record<string,string|number>>={}):string{
@@ -34,7 +34,7 @@ export function gitHeadHashV1(worktree:string):(path:string)=>string|null{
 
 const hashOf=async(file:string):Promise<string|undefined>=>{try{return createHash("sha256").update(await readFile(file)).digest("hex");}catch{return undefined;}};
 
-/** 🚧️ The one-shot quarantine of republished old content: finds the paths whose live head is a put of one of `origins` inside the window that left content an earlier event or the Git HEAD already held, writes the stale bytes of the file to `.cache/f/lost/<hlc>/<path>`, puts the content the put replaced (its predecessor, named by the journal) back over the file and appends one audit row per path to `.cache/f/quarantine.jsonl`; a file that changed since the stale put, also between the check and the swap (compare-and-swap on the stale content hash), is never touched. The replica publishes the restored content as a newer local edit, so the fleet converges on it.
+/** 🚧️ The one-shot quarantine of republished old content: finds the paths whose live head is a put of one of `origins` inside the window that left content any earlier event of the path (every retained segment of every origin, not only the replaced one) or the Git HEAD already held, written on a base the head names or on no base at all (a blind put of a replica without a register row), writes the stale bytes of the file to `.cache/f/lost/<hlc>/<path>`, puts the content the put replaced (its predecessor, named by the journal) back over the file and appends one audit row per path to `.cache/f/quarantine.jsonl`; a file that changed since the stale put, also between the check and the swap (compare-and-swap on the stale content hash), is never touched. The replica publishes the restored content as a newer local edit, so the fleet converges on it. A file that already holds the replaced content (this replica held the stale put back and never applied it) cannot be republished by a plain edit, because its register agrees with the disk: its bytes are rewritten to refresh the stamp and a row `{path,sha256,base,hlc}` is queued in `.cache/f/reassert-queue.jsonl`, which the daemon publishes as a put of that content on the stale content as base (a deliberate revert every receiver admits).
  * @see ../🎣️tiers/🧬️schema/🔣️.json `StaleContentCase` */
 export async function quarantineStalePutsV1(storeRoot:string,worktree:string,request:QuarantineRequestV1,options:Readonly<{signal?:AbortSignal;nowMs?:number;beforeSwap?:(path:string)=>Promise<void>}>={}):Promise<QuarantineReportV1>{
  const byPath=new Map<string,FleetEventV1[]>();
@@ -42,10 +42,13 @@ export async function quarantineStalePutsV1(storeRoot:string,worktree:string,req
  for(const origin of await listOriginsV1(storeRoot)){
   const head=await readHeadV1(storeRoot,origin);
   if(head===undefined)continue;
-  const read=await readEventSpansV1(storeRoot,origin,{segment:Math.max(0,head.segment-segmentsRead+1),bytes:0},segmentsRead,head,undefined,options.signal).catch(error=>{if((error as {code?:string}).code==="ENOENT")return undefined;throw error;});
+  const names=(await readdir(join(storeRoot,"v1","origins",origin,"segments")).catch(()=>[] as string[])).filter(name=>name.endsWith(".jsonl")).map(name=>Number.parseInt(name,10)).filter(Number.isFinite).sort((left,right)=>left-right);
+  const first=names.find(segment=>segment<=head.segment);
+  if(first===undefined)continue;
+  const read=await readEventSpansV1(storeRoot,origin,{segment:first,bytes:0},head.segment-first+1,head,undefined,options.signal).catch(error=>{if((error as {code?:string}).code==="ENOENT")return undefined;throw error;});
   if(read===undefined)continue;
   for(const event of read.events){
-   if(parseHlcV1(event.hlc).ms<request.sinceMs-historyMs)continue;
+   if(!sharedPath(event.path))continue;
    scanned++;
    const list=byPath.get(event.path)??[];list.push(event);byPath.set(event.path,list);
   }
@@ -60,20 +63,60 @@ export async function quarantineStalePutsV1(storeRoot:string,worktree:string,req
   const earlier=list.slice(0,-2).flatMap(event=>event.sha256===undefined?[]:[event.sha256]);
   if(staleContentVerdictV1(earlier,previous.sha256,live.sha256,head(path),live.base===undefined||live.base===""?null:live.base)!=="stale")continue;
   const target=join(worktree,...path.split("/")),blob=blobPathV1(storeRoot,previous.sha256),here=await hashOf(target),base={path,origin,hlc:live.hlc,stale:live.sha256,restored:previous.sha256};
-  if(here!==live.sha256){rows.push({...base,outcome:here===undefined?"missing":"changed"});continue;}
+  const held=here===previous.sha256;
+  if(here!==live.sha256&&!held){rows.push({...base,outcome:here===undefined?"missing":"changed"});continue;}
   if(await lstat(blob).then(()=>false,()=>true)){rows.push({...base,outcome:"missing"});continue;}
-  if(request.dryRun){rows.push({...base,outcome:"would-restore"});continue;}
+  if(request.dryRun){rows.push({...base,outcome:held?"would-reassert":"would-restore"});continue;}
   const lost=lostCopyV1(join(worktree,".cache","f","lost"),live.hlc,path),staged=`${target}.quarantine-${process.pid}`,mode=(await lstat(target)).mode&0o777;
   await copyFile(blob,staged);await chmod(staged,mode);
   await options.beforeSwap?.(path);
-  if(await hashOf(target)!==live.sha256){await rm(staged,{force:true});rows.push({...base,outcome:"changed"});continue;}
-  await mkdir(dirname(lost),{recursive:true});await copyFile(target,lost);
+  if(await hashOf(target)!==here){await rm(staged,{force:true});rows.push({...base,outcome:"changed"});continue;}
+  if(!held){await mkdir(dirname(lost),{recursive:true});await copyFile(target,lost);}
   try{await rename(staged,target);}catch(error){await rm(staged,{force:true});throw error;}
-  rows.push({...base,outcome:"restored"});
-  await appendFile(join(worktree,".cache","f","quarantine.jsonl"),`${JSON.stringify({version:1,wallMs:options.nowMs??Date.now(),...base,outcome:"restored"})}\n`);
+  const outcome=held?"reasserted":"restored",directory=join(worktree,".cache","f");
+  rows.push({...base,outcome});
+  await mkdir(directory,{recursive:true});
+  if(held)await appendFile(join(directory,"reassert-queue.jsonl"),`${JSON.stringify({version:1,path,sha256:previous.sha256,base:live.sha256,hlc:live.hlc})}\n`);
+  await appendFile(join(directory,"quarantine.jsonl"),`${JSON.stringify({version:1,wallMs:options.nowMs??Date.now(),...base,outcome})}\n`);
  }
  const count=(outcome:string):number=>rows.filter(row=>row.outcome===outcome).length;
- return {version:1,dryRun:request.dryRun,scanned,candidates:rows.length,restored:count("restored"),changed:count("changed"),missing:count("missing"),rows};
+ return {version:1,dryRun:request.dryRun,scanned,candidates:rows.length,restored:count("restored"),reasserted:count("reasserted"),changed:count("changed"),missing:count("missing"),rows};
+}
+
+/** 📣️ One path whose fleet head a reassert republishes and what was queued. */
+export type ReassertRowV1=Readonly<{path:string;sha256:string;base:string;outcome:"reasserted"|"would-reassert"|"differs"|"missing"|"no-put"}>;
+
+/** 📣️ Republishes the journal head of `paths` from this replica with a fresh hlc: for every path whose newest event is a put and whose file here holds exactly that content, a row `{path,sha256,base}` is queued in `.cache/f/reassert-queue.jsonl` with `stale` (the content the fleet pins wrongly) as base, so the daemon publishes the correct bytes as a deliberate revert on the stale head (every receiver admits a put whose base is its head) and the file stamp is refreshed; a file that differs from the head, or no put, is never queued. One audit row per path goes to `.cache/f/quarantine.jsonl`.
+ * @see ../🎣️tiers/🧬️schema/🔣️.json `StaleContentCase` */
+export async function reassertHeadPathsV1(storeRoot:string,worktree:string,request:Readonly<{paths:readonly string[];stale:string;dryRun:boolean}>,options:Readonly<{signal?:AbortSignal;nowMs?:number}>={}):Promise<readonly ReassertRowV1[]>{
+ const wanted=new Set(request.paths),newest=new Map<string,FleetEventV1>();
+ for(const origin of await listOriginsV1(storeRoot)){
+  const head=await readHeadV1(storeRoot,origin);
+  if(head===undefined)continue;
+  const names=(await readdir(join(storeRoot,"v1","origins",origin,"segments")).catch(()=>[] as string[])).filter(name=>name.endsWith(".jsonl")).map(name=>Number.parseInt(name,10)).filter(Number.isFinite).sort((left,right)=>left-right);
+  const first=names.find(segment=>segment<=head.segment);
+  if(first===undefined)continue;
+  const read=await readEventSpansV1(storeRoot,origin,{segment:first,bytes:0},head.segment-first+1,head,undefined,options.signal).catch(error=>{if((error as {code?:string}).code==="ENOENT")return undefined;throw error;});
+  for(const event of read?.events??[])if(wanted.has(event.path)){const seen=newest.get(event.path);if(seen===undefined||seen.hlc<event.hlc)newest.set(event.path,event);}
+ }
+ const rows:ReassertRowV1[]=[],directory=join(worktree,".cache","f");
+ for(const path of request.paths){
+  const live=newest.get(path),sha256=live?.sha256??"",base={path,sha256,base:request.stale};
+  if(live===undefined||live.operation!=="put"||live.sha256===undefined){rows.push({...base,outcome:"no-put"});continue;}
+  const target=join(worktree,...path.split("/")),here=await hashOf(target);
+  if(here===undefined){rows.push({...base,outcome:"missing"});continue;}
+  if(here!==live.sha256){rows.push({...base,outcome:"differs"});continue;}
+  if(request.dryRun){rows.push({...base,outcome:"would-reassert"});continue;}
+  const staged=`${target}.reassert-${process.pid}`,mode=(await lstat(target)).mode&0o777;
+  await copyFile(target,staged);await chmod(staged,mode);
+  if(await hashOf(target)!==here){await rm(staged,{force:true});rows.push({...base,outcome:"differs"});continue;}
+  await rename(staged,target);
+  await mkdir(directory,{recursive:true});
+  await appendFile(join(directory,"reassert-queue.jsonl"),`${JSON.stringify({version:1,path,sha256:here,base:request.stale,hlc:live.hlc})}\n`);
+  await appendFile(join(directory,"quarantine.jsonl"),`${JSON.stringify({version:1,wallMs:options.nowMs??Date.now(),path,origin:live.hlc.split("-").slice(2).join("-"),hlc:live.hlc,stale:request.stale,restored:here,outcome:"reasserted"})}\n`);
+  rows.push({...base,outcome:"reasserted"});
+ }
+ return rows;
 }
 
 /** 🔓️ One live put of a held origin and what the release sweep did with it. */

@@ -455,6 +455,7 @@
               "semio-hub-stdio-bim-component",
               "semio-hub-stdio-component",
               "semio-hub-stdio-office-component",
+              "semio-hub-stdio-office-xlsx-prototype-component",
               "semio-hub-stdio-pdf-component",
               "semio-hub-stdio-pdf-1-4-component",
               "semio-hub-stdio-pdf-1-7-editors-component",

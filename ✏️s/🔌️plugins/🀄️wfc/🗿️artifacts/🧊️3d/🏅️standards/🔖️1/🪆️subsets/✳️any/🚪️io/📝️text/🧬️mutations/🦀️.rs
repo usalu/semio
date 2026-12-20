@@ -13,6 +13,8 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 //#endregion 📖️SemioGrammar
 
 use crate::schema::mutations::change_seed::ChangeSeed;
+use crate::schema::mutations::change_solver::ChangeSolver;
+use crate::schema::snapshot::{Wfc3dHeuristic, Wfc3dRestartKind, Wfc3dSolver};
 use crate::schema::mutations::change_tile_media::ChangeTileMedia;
 use crate::schema::mutations::change_tile_weight::ChangeTileWeight;
 use crate::schema::mutations::change_edge::ChangeEdge;
@@ -128,6 +130,7 @@ pub enum Wfc3dOperationDsl {
         to_slot_id: String,
         relation: String,
     },
+    ChangeSolver { heuristic: Wfc3dHeuristic, max_backtracks: Option<u64>, restart_kind: Wfc3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
 }
 
 pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
@@ -157,6 +160,7 @@ pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
         Wfc3dMutation::ChangeTileLabel(ChangeTileLabel { id, label }) => Wfc3dOperationDsl::ChangeTileLabel { id: id.clone(), label: label.clone() },
         Wfc3dMutation::ChangeRule(ChangeRule { id, relation, allowed }) => Wfc3dOperationDsl::ChangeRule { id: id.clone(), relation: relation.clone(), allowed: *allowed },
         Wfc3dMutation::ChangeEdge(ChangeEdge { id, from_slot_id, to_slot_id, relation }) => Wfc3dOperationDsl::ChangeEdge { id: id.clone(), from_slot_id: from_slot_id.clone(), to_slot_id: to_slot_id.clone(), relation: relation.clone() },
+        Wfc3dMutation::ChangeSolver(ChangeSolver { solver }) => Wfc3dOperationDsl::ChangeSolver { heuristic: solver.heuristic, max_backtracks: solver.max_backtracks, restart_kind: solver.restart.kind, restart_base: solver.restart.base, restart_factor: solver.restart.factor, max_attempts: solver.max_attempts.into() },
     }
 }
 
@@ -194,6 +198,7 @@ pub fn operation_from_dsl(operation: Wfc3dOperationDsl) -> Result<Wfc3dMutation,
         Wfc3dOperationDsl::ChangeTileLabel { id, label } => Wfc3dMutation::ChangeTileLabel(ChangeTileLabel { id, label }),
         Wfc3dOperationDsl::ChangeRule { id, relation, allowed } => Wfc3dMutation::ChangeRule(ChangeRule { id, relation, allowed }),
         Wfc3dOperationDsl::ChangeEdge { id, from_slot_id, to_slot_id, relation } => Wfc3dMutation::ChangeEdge(ChangeEdge { id, from_slot_id, to_slot_id, relation }),
+        Wfc3dOperationDsl::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts } => Wfc3dMutation::ChangeSolver(ChangeSolver { solver: Wfc3dSolver::from_parts(heuristic.as_str(), max_backtracks, restart_kind.as_str(), restart_base, restart_factor, max_attempts).map_err(|reason| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, reason.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))? }),
     })
 }
 //#endregion 🔖️OpTextMirror

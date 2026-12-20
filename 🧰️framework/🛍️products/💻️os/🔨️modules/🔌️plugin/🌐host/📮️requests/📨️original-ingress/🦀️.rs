@@ -175,6 +175,11 @@ pub(crate) enum OriginalRequest {
     Read { owner: u64, offset: u64, length: u32 },
     Close(u64),
     Abandon(OriginalOpenIdentity),
+    UploadOpen { document_id: String, length: u64, media_type: String },
+    UploadPoll(u64),
+    UploadPage { owner: u64, offset: u64, bytes: Vec<u8> },
+    UploadCommit(u64),
+    UploadCancel(u64),
 }
 
 #[derive(Clone)]
@@ -200,7 +205,7 @@ impl RetainedRegistryScope {
         let mut inbox = registry.inbox.lock();
         let epoch = inbox.epochs.get(&self.instance).filter(|epoch| epoch.id == self.epoch).ok_or_else(request_refused)?;
         let abandon = matches!(request, OriginalRequest::Abandon(_));
-        let cleanup = abandon || matches!(request, OriginalRequest::Poll(_) | OriginalRequest::Close(_));
+        let cleanup = abandon || matches!(request, OriginalRequest::Poll(_) | OriginalRequest::Close(_) | OriginalRequest::UploadPoll(_) | OriginalRequest::UploadCancel(_));
         if !inbox.admitted || inbox.slots.len() >= ORIGINAL_REQUESTS || inbox.outgoing.len() >= ORIGINAL_REQUESTS
             || (epoch.state == OriginalEpochState::Closing && !cleanup) {
             return Err(request_refused());
@@ -211,6 +216,11 @@ impl RetainedRegistryScope {
         let open = matches!(request, OriginalRequest::Open { .. }).then_some(identity);
         let effect = match request {
             OriginalRequest::Open { document_id, link, expected_hash } => Effect::DocumentOriginalOpen { req, document_id, link, expected_hash: expected_hash.to_vec() },
+            OriginalRequest::UploadOpen { document_id, length, media_type } => Effect::DocumentOriginalUploadOpen { req, document_id, length, media_type },
+            OriginalRequest::UploadPoll(owner) => Effect::DocumentOriginalUploadPoll { req, owner },
+            OriginalRequest::UploadPage { owner, offset, bytes } => Effect::DocumentOriginalUploadPage { req, owner, offset, bytes },
+            OriginalRequest::UploadCommit(owner) => Effect::DocumentOriginalUploadCommit { req, owner },
+            OriginalRequest::UploadCancel(owner) => Effect::DocumentOriginalUploadCancel { req, owner },
             OriginalRequest::Poll(owner) => Effect::DocumentOriginalPoll { req, owner },
             OriginalRequest::Read { owner, offset, length } => Effect::DocumentOriginalRead { req, owner, offset, length },
             OriginalRequest::Close(owner) => Effect::DocumentOriginalClose { req, owner },

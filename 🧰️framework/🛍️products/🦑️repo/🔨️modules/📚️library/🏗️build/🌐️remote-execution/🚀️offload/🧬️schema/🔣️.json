@@ -100,6 +100,7 @@
         "wasm",
         "peak",
         "finals",
+        "fleetFirst",
         "beyondHost",
         "link",
         "verdicts",
@@ -171,6 +172,8 @@
             "storeFullMemoMilliseconds",
             "contentRetries",
             "contentRetryAfterCapMilliseconds",
+            "contentRetryWindowMilliseconds",
+            "cacheHealthAttemptMilliseconds",
             "cacheHealthMaximumBytes",
             "cacheHealthRetryMilliseconds",
             "cacheRestartKnownMilliseconds",
@@ -284,6 +287,16 @@
               "type": "integer",
               "minimum": 0
             },
+            "contentRetryWindowMilliseconds": {
+              "description": "EN: A transient refusal (503, 429, 502, 504, 408, 500, a refused or silent connection) of the shared content store is asked again, with the doubling pause or the retry-after it names (at most contentRetryAfterCapMilliseconds) plus up to half of it at random, for at most this long from the first request, in addition to contentRetries: a fleet of 20 machines with 64 offers each meets a busy store for seconds, not for three tries, and a refusal that is answered within the window is not a declined offer. 0 keeps only contentRetries. DE: Eine vorübergehende Ablehnung (503, 429, 502, 504, 408, 500, eine abgelehnte oder stumme Verbindung) des gemeinsamen Inhaltsspeichers wird mit der doppelnden Pause oder dem genannten retry-after (höchstens contentRetryAfterCapMilliseconds) plus bis zur Hälfte davon zufällig so lange erneut gestellt, höchstens diese Zeit ab der ersten Anfrage, zusätzlich zu contentRetries: eine Flotte aus 20 Maschinen mit je 64 Angeboten trifft einen ausgelasteten Speicher für Sekunden, nicht für drei Versuche, und eine Ablehnung, die im Fenster beantwortet wird, ist kein abgelehntes Angebot. 0 behält nur contentRetries.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "cacheHealthAttemptMilliseconds": {
+              "description": "EN: One attempt of the cache health probe waits at most this long for an answer; a silent attempt (a stalled event loop of the cache, a connection of a restarting listener that nobody serves) is asked again with a new connection until the probe's own deadline instead of using up the whole deadline on one connection. The attempt must outlast the backlog of a saturated single-process cache (measured 12/19: 2 600 requests per second, 614 running and 393 queued, a health answer up to 6 s late), because a new connection starts at the back of that backlog and abandoning a queued attempt only loses its place. DE: Ein Versuch der Cache-Gesundheitsprüfung wartet höchstens so lange auf eine Antwort; ein stummer Versuch (eine stehende Ereignisschleife des Caches, eine Verbindung eines neu startenden Listeners, die niemand bedient) wird mit einer neuen Verbindung bis zur eigenen Frist der Prüfung erneut gestellt, statt die ganze Frist an einer Verbindung zu verbrauchen.",
+              "type": "integer",
+              "minimum": 1
+            },
             "cacheHealthMaximumBytes": {
               "description": "Largest authenticated response a requester may decrypt for a cache health probe.",
               "type": "integer",
@@ -324,6 +337,8 @@
             "probeMilliseconds",
             "requestMilliseconds",
             "rideThroughMilliseconds",
+            "operationRideThroughMilliseconds",
+            "operationRequeueMilliseconds",
             "queueSaturatedMilliseconds",
             "queueSaturatedFloorMilliseconds",
             "queueSaturatedCapMilliseconds",
@@ -385,6 +400,16 @@
               "minimum": 1
             },
             "rideThroughMilliseconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "operationRideThroughMilliseconds": {
+              "description": "How long the requester of a remote operation (a build that runs for minutes or hours on one worker) rides through an outage of the scheduler, a silent re-attach included, before it gives the operation up: the operation keeps running on its worker meanwhile (the scheduler keeps it for its own `operationLingerSeconds`).",
+              "type": "integer",
+              "minimum": 1
+            },
+            "operationRequeueMilliseconds": {
+              "description": "How long the requester of a remote operation waits for its pinned worker to take the operation again after the worker dropped it (a restart of the worker agent, a heartbeat lost under load): the operation is queued for that machine meanwhile and runs again from the warm cache.",
               "type": "integer",
               "minimum": 1
             },
@@ -759,6 +784,28 @@
             "pollMilliseconds": {"type": "integer", "minimum": 1}
           }
         },
+        "fleetFirst": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Where a unit that is not an expensive final compiles when other machines have idle action slots (the placement of `fleetFirstPlacementV1`, asked on every machine including a worker that runs a cargo build for another machine). The unit goes to the fleet instead of a slot of this machine when at least `minimumIdleSlots` slots of workers with headroom are idle (the slots of units this machine already has in flight there are taken off) and one of these holds, in this order: the host memory is under `pressureLevels`, its spare memory is below `spareMegabytes` or the unit's peak times `peakMarginBasisPoints`, its load per core reached `loadPerCore` (this machine is contended: a unit goes whatever its cost unless that is below `contendedMinimumMilliseconds`, because compiling it here would wait for memory or cores), the build has started `largeBuildUnits` units (this machine is calm, so only a unit whose recorded cost reaches the round trip plus the time to ship its inputs at `shipBytesPerSecond` goes; the cheaper ones compile in the free local slots beside the fleet). A unit that this machine received from another machine (`receivedEnvironment` is `received`) never leaves again; `environment` set to `off` switches the rule off. The counter of started units (`buildIdleMilliseconds` without a unit ends a build) and the in-flight claims (`inFlightDirectory`) live in the unit cache root.",
+          "required": ["environment", "off", "receivedEnvironment", "received", "minimumIdleSlots", "pressureLevels", "spareMegabytes", "peakMarginBasisPoints", "loadPerCore", "contendedMinimumMilliseconds", "largeBuildUnits", "shipBytesPerSecond", "buildIdleMilliseconds", "inFlightDirectory"],
+          "properties": {
+            "environment": {"type": "string", "minLength": 1},
+            "off": {"type": "string", "minLength": 1},
+            "receivedEnvironment": {"type": "string", "minLength": 1},
+            "received": {"type": "string", "minLength": 1},
+            "minimumIdleSlots": {"type": "integer", "minimum": 1},
+            "pressureLevels": {"type": "array", "minItems": 1, "items": {"enum": ["warn", "critical"]}},
+            "spareMegabytes": {"type": "integer", "minimum": 0},
+            "peakMarginBasisPoints": {"type": "integer", "minimum": 10000},
+            "loadPerCore": {"type": "number", "minimum": 0},
+            "contendedMinimumMilliseconds": {"type": "integer", "minimum": 0},
+            "largeBuildUnits": {"type": "integer", "minimum": 1},
+            "shipBytesPerSecond": {"type": "integer", "minimum": 1},
+            "buildIdleMilliseconds": {"type": "integer", "minimum": 1},
+            "inFlightDirectory": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+          }
+        },
         "wasm": {
           "type": "object",
           "additionalProperties": false,
@@ -1097,6 +1144,8 @@
       "storeFullMemoMilliseconds": 30000,
       "contentRetries": 3,
       "contentRetryAfterCapMilliseconds": 2000,
+      "contentRetryWindowMilliseconds": 20000,
+      "cacheHealthAttemptMilliseconds": 8000,
       "cacheHealthMaximumBytes": 65536,
       "cacheHealthRetryMilliseconds": 1000,
       "cacheRestartKnownMilliseconds": 600000,
@@ -1116,6 +1165,8 @@
       "probeMilliseconds": 15000,
       "requestMilliseconds": 50000,
       "rideThroughMilliseconds": 60000,
+      "operationRideThroughMilliseconds": 300000,
+      "operationRequeueMilliseconds": 240000,
       "queueSaturatedMilliseconds": 120000,
       "queueSaturatedFloorMilliseconds": 60000,
       "queueSaturatedCapMilliseconds": 300000,
@@ -1284,6 +1335,22 @@
       "localDrainMilliseconds": 600000,
       "progressMilliseconds": 5000,
       "retryMilliseconds": 2000
+    },
+    "fleetFirst": {
+      "environment": "SEMIO_OFFLOAD_FLEET_FIRST",
+      "off": "off",
+      "receivedEnvironment": "SEMIO_OFFLOAD_RECEIVED",
+      "received": "1",
+      "minimumIdleSlots": 1,
+      "pressureLevels": ["warn", "critical"],
+      "spareMegabytes": 8192,
+      "peakMarginBasisPoints": 15000,
+      "loadPerCore": 1,
+      "contendedMinimumMilliseconds": 1000,
+      "largeBuildUnits": 64,
+      "shipBytesPerSecond": 20000000,
+      "buildIdleMilliseconds": 300000,
+      "inFlightDirectory": "offload-inflight"
     },
     "finals": {
       "minimumMilliseconds": 120000,

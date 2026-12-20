@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "arguments": [
+        "@semio-tech/semio-tech-play:serve",
+        "--json"
+      ],
+      "name": "semio-tech-semio-tech-play-serve",
+      "argumentsOfRun": [
+        "--repo",
+        "<root>",
+        "run",
+        "@semio-tech/semio-tech-play:serve",
+        "--output=stream"
+      ],
+      "firstLogMs": 60000,
+      "readyMs": 900000,
+      "pattern": null
+    },
+    {
+      "arguments": [
+        "--name",
+        "chosen",
+        "--tool=bazel",
+        "--ready-pattern",
+        "ready [0-9]+",
+        "--first-log-timeout=.125",
+        "--timeout",
+        "3",
+        "app:serve",
+        "--",
+        "two words",
+        "--json",
+        "&"
+      ],
+      "name": "chosen",
+      "argumentsOfRun": [
+        "--repo",
+        "<root>",
+        "run",
+        "app:serve",
+        "--tool=bazel",
+        "--output=stream",
+        "--",
+        "two words",
+        "--json",
+        "&"
+      ],
+      "firstLogMs": 125,
+      "readyMs": 900000,
+      "pattern": "ready [0-9]+"
+    },
+    {
+      "arguments": [
+        "app:serve",
+        "--first-log-timeout=1200"
+      ],
+      "name": "app-serve",
+      "argumentsOfRun": [
+        "--repo",
+        "<root>",
+        "run",
+        "app:serve",
+        "--output=stream"
+      ],
+      "firstLogMs": 1200000,
+      "readyMs": 1200000,
+      "pattern": null
+    }
+  ],
+  "refusals": [
+    {
+      "arguments": [
+        "app:serve",
+        "--name=../escape"
+      ],
+      "key": "name.invalid"
+    },
+    {
+      "arguments": [
+        "app:serve",
+        "--first-log-timeout=0"
+      ],
+      "key": "option.number"
+    },
+    {
+      "arguments": [
+        "app:serve",
+        "--ready-pattern=["
+      ],
+      "key": "option.pattern"
+    },
+    {
+      "arguments": [
+        "--json"
+      ],
+      "key": "target.required"
+    }
+  ],
+  "occupancy": [
+    {
+      "terminal": false,
+      "same": true,
+      "retireable": false,
+      "action": "reuse"
+    },
+    {
+      "terminal": false,
+      "same": false,
+      "retireable": false,
+      "action": "conflict"
+    },
+    {
+      "terminal": false,
+      "same": false,
+      "retireable": true,
+      "action": "conflict"
+    },
+    {
+      "terminal": true,
+      "same": false,
+      "retireable": true,
+      "action": "retire"
+    },
+    {
+      "terminal": true,
+      "same": true,
+      "retireable": false,
+      "action": "wait"
+    },
+    {
+      "terminal": true,
+      "same": false,
+      "retireable": false,
+      "action": "wait"
+    }
+  ]
+}

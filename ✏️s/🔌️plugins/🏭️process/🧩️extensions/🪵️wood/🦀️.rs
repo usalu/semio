@@ -1,21 +1,303 @@
 //! 🧩️ Process wood machine catalog extension — contributes wood-shop machines to `process3d-play`.
 
 use semio_plugin::ExtensionBundle;
-use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CapabilityParameter, snapshot::CapabilityRule, snapshot::MachineCatalog, snapshot::MeasureRecipe, snapshot::StockQuantity, snapshot::WorkshopMachine};
+use semio_s_artifact_process_process3d_model::snapshot::{Capability, CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, Comparison, MachineCatalog, MeasureRecipe, ChainBarFamily, StockMaterial, ParameterUnit, PlacementQuantity, RuleOperand, RuleSeverity, StockQuantity, WorkshopMachine};
+use Comparison::{AtLeast, AtMost};
+use StockQuantity::{Depth, Height, MinDimension, Width};
 
 //#region 🔖️Catalog
 pub struct WoodCatalog;
 
-fn parameter(id: &str, label: &str, value: f64) -> CapabilityParameter {
-    CapabilityParameter { id: id.into(), label: label.into(), value }
+type Text = (&'static str, &'static str);
+
+/// 🔤️ Builds the bilingual catalog text from an `(en, de)` pair.
+fn text(label: Text) -> CatalogText {
+    CatalogText { en: label.0.into(), de: label.1.into() }
 }
 
-fn max_rule(quantity: StockQuantity, parameter: &str, margin: f64) -> CapabilityRule {
-    CapabilityRule::Max { quantity, parameter: parameter.into(), margin }
+/// 📏️ Builds a catalog parameter with unit, range and step.
+fn parameter(id: &str, label: Text, value: f64, unit: ParameterUnit, min: f64, max: f64, step: f64) -> CapabilityParameter {
+    CapabilityParameter { id: id.into(), label: text(label), value, unit, min, max, step }
 }
 
-fn min_rule(quantity: StockQuantity, parameter: &str, margin: f64) -> CapabilityRule {
-    CapabilityRule::Min { quantity, parameter: parameter.into(), margin }
+/// 📐️ Builds a length parameter in metres.
+fn length(id: &str, label: Text, value: f64, min: f64, max: f64, step: f64) -> CapabilityParameter {
+    parameter(id, label, value, ParameterUnit::Length, min, max, step)
+}
+
+/// 🧱️ Rule operand reading a stock dimension.
+fn stock(quantity: StockQuantity) -> RuleOperand {
+    RuleOperand::Stock { quantity }
+}
+
+/// 🎛️ Rule operand reading a capability parameter.
+fn param(id: &str) -> RuleOperand {
+    RuleOperand::Parameter { id: id.into() }
+}
+
+/// 📍️ Rule operand reading the placement edge distance.
+fn edge() -> RuleOperand {
+    RuleOperand::Placement { quantity: PlacementQuantity::EdgeDistance }
+}
+
+/// 🔢️ Rule operand holding a constant in SI units.
+fn constant(value: f64) -> RuleOperand {
+    RuleOperand::Constant { value }
+}
+
+/// ⚖️ Builds a rule holding when `left ⋚ factor·right` (margin zero).
+fn rule(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, severity: RuleSeverity, message: Text) -> CapabilityRule {
+    CapabilityRule { id: id.into(), left, comparison, right, factor, margin: 0.0, severity, message: text(message) }
+}
+
+/// 🛑️ Blocking rule.
+fn error(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, message: Text) -> CapabilityRule {
+    rule(id, left, comparison, right, factor, RuleSeverity::Error, message)
+}
+
+/// ⚠️ Advisory rule.
+fn warning(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, message: Text) -> CapabilityRule {
+    rule(id, left, comparison, right, factor, RuleSeverity::Warning, message)
+}
+
+/// 🪡️ Drill slenderness: depth ≤ `warn`·radius advises, depth ≤ `fail`·radius blocks (10 and 20 diameters ⇒ 20 and 40).
+fn slenderness(depth: &str, radius: &str, warn: f64, fail: f64) -> Vec<CapabilityRule> {
+    vec![
+        warning("slenderness", param(depth), AtMost, param(radius), warn, ("Hole depth exceeds the recommended diameter ratio; the tool may wander.", "Die Bohrtiefe überschreitet das empfohlene Durchmesserverhältnis; das Werkzeug kann verlaufen.")),
+        error("slendernessLimit", param(depth), AtMost, param(radius), fail, ("Hole depth exceeds the maximum diameter ratio; the tool would deflect or break.", "Die Bohrtiefe überschreitet das maximale Durchmesserverhältnis; das Werkzeug würde ablenken oder brechen.")),
+    ]
+}
+
+/// 📍️ Edge clearance of a placement relative to a parameter: blocking below `fail`·parameter, advisory below `warn`·parameter.
+fn edge_clearance(reference: &str, fail: f64, warn: f64) -> Vec<CapabilityRule> {
+    vec![
+        error("edgeDistance", edge(), AtLeast, param(reference), fail, ("The position is too close to the stock edge and would break out.", "Die Position liegt zu nah am Werkstückrand und würde ausbrechen.")),
+        warning("edgeDistanceRecommended", edge(), AtLeast, param(reference), warn, ("The position is closer to the edge than recommended.", "Die Position liegt näher am Rand als empfohlen.")),
+    ]
+}
+
+/// 🛠️ Builds a capability; the machine assigns its icon.
+fn capability(id: &str, label: Text, description: Text, recipe: MeasureRecipe, parameters: Vec<CapabilityParameter>, rules: Vec<CapabilityRule>, duration: (f64, f64)) -> Capability {
+    Capability { id: id.into(), label: text(label), description: text(description), icon_id: String::new(), recipe, parameters, rules, duration: CapabilityDuration { setup_seconds: duration.0, seconds_per_cubic_meter: duration.1 } }
+}
+
+/// 🏭️ Builds a machine and propagates its icon to every capability.
+fn machine(id: &str, label: Text, description: Text, icon: &str, capabilities: Vec<Capability>) -> WorkshopMachine {
+    let capabilities = capabilities.into_iter().map(|capability| Capability { icon_id: icon.into(), ..capability }).collect();
+    WorkshopMachine { id: id.into(), label: text(label), description: text(description), icon_id: icon.into(), catalog_id: None, capabilities }
+}
+
+fn s(id: &str) -> String {
+    id.into()
+}
+
+
+const TOO_TALL: Text = ("The stock is taller than the maximum cutting depth.", "Das Werkstück ist höher als die maximale Schnitttiefe.");
+const TOO_WIDE: Text = ("The stock is wider than the machine capacity.", "Das Werkstück ist breiter als die Maschinenkapazität.");
+const TOO_DEEP: Text = ("The stock is deeper than the machine capacity.", "Das Werkstück ist tiefer als die Maschinenkapazität.");
+const TOO_THIN: Text = ("The stock is too thin for this operation.", "Das Werkstück ist für diesen Vorgang zu dünn.");
+const SMALL_PART: Text = ("The stock is too small to be held safely against the tool.", "Das Werkstück ist zu klein, um sicher am Werkzeug geführt zu werden.");
+const WEB: Text = ("The remaining thickness below the tool is too small.", "Die verbleibende Restdicke unter dem Werkzeug ist zu gering.");
+const BLIND: Text = ("The tool would break through the underside of the stock.", "Das Werkzeug würde die Unterseite des Werkstücks durchbrechen.");
+
+fn bed_parameters() -> Vec<CapabilityParameter> {
+    vec![length("bedWidth", ("Bed Width", "Tischbreite"), 1.25, 0.5, 2.2, 0.05), length("bedDepth", ("Bed Depth", "Tischlänge"), 2.5, 1.0, 4.0, 0.1)]
+}
+
+fn bed_limits() -> Vec<CapabilityRule> {
+    vec![error("bedWidth", stock(Width), AtMost, param("bedWidth"), 1.0, TOO_WIDE), error("bedDepth", stock(Depth), AtMost, param("bedDepth"), 1.0, TOO_DEEP)]
+}
+
+fn tilt() -> CapabilityParameter {
+    parameter("tiltAngle", ("Tilt Angle", "Neigungswinkel"), 0.0, ParameterUnit::Angle, 0.0, 0.7854, 0.0087266)
+}
+
+/// 🌾️ Angle between the feed or cut direction and the wood fibres: 0 runs with the grain, a quarter turn runs across it.
+fn grain_angle() -> CapabilityParameter {
+    parameter("grainAngle", ("Grain Angle", "Faserwinkel"), 0.0, ParameterUnit::Angle, 0.0, 1.5708, 0.0087266)
+}
+
+/// 🧭️ Grain-direction rules: an advisory above `warn` and a blocking limit above `fail` radians between feed and fibres.
+fn grain(warn: f64, fail: f64, warn_message: Text, fail_message: Text) -> Vec<CapabilityRule> {
+    vec![warning("grainAlignment", param("grainAngle"), AtMost, constant(warn), 1.0, warn_message), error("grainAlignmentLimit", param("grainAngle"), AtMost, constant(fail), 1.0, fail_message)]
+}
+
+fn machines() -> Vec<WorkshopMachine> {
+    vec![
+        machine("circularSaw", ("Circular Saw", "Handkreissäge"), ("Handheld circular saw for crosscuts and plunge grooves in boards and beams.", "Handkreissäge für Quer- und Tauchschnitte in Brettern und Balken."), "scissors", vec![
+            capability("crosscut", ("Crosscut", "Querschnitt"), ("Makes a full straight crosscut in timber with a bevel-set 184 mm portable saw.", "Führt einen vollständigen geraden Querschnitt in Holz mit einer neigbaren 184-mm-Handkreissäge aus."),
+                MeasureRecipe::CircularCrosscut { radius: s("bladeRadius"), kerf: s("kerf"), exposure: s("exposure"), tilt: s("tiltAngle"), travel: s("travel"), min_side: s("minSide"), shoe_length: s("shoeLength"), shoe_width: s("shoeWidth"), shoe_thickness: s("shoeThickness"), slot_length: s("slotLength"), slot_width: s("slotWidth"), guard_thickness: s("guardThickness"), guard_start_z: s("guardStartZ"), guard_half_width: s("guardHalfWidth"), min_shoe_bearing: s("minShoeBearing"), motor_size: [s("motorSizeX"), s("motorSizeY"), s("motorSizeZ")], motor_offset: [s("motorOffsetX"), s("motorOffsetY"), s("motorOffsetZ")] },
+                vec![length("bladeRadius", ("Blade Radius", "Sägeblattradius"), 0.092, 0.065, 0.15, 0.0005), length("kerf", ("Kerf", "Schnittfuge"), 0.0018, 0.001, 0.004, 0.0002), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.065, 0.02, 0.12, 0.001), parameter("tiltAngle", ("Tilt Angle", "Neigungswinkel"), 0.0, ParameterUnit::Angle, 0.0, 0.7853981633974483, 0.0087266), length("exposure", ("Blade Exposure", "Blattüberstand"), 0.058, 0.01, 0.065, 0.001), length("travel", ("Feed Travel", "Vorschubweg"), 0.65, 0.1, 2.0, 0.01), length("minSide", ("Minimum Side", "Minimaler Seitenabstand"), 0.03, 0.005, 0.1, 0.001), length("shoeLength", ("Shoe Length", "Sohlenlänge"), 0.2, 0.1, 0.5, 0.005), length("shoeWidth", ("Shoe Width", "Sohlenbreite"), 0.12, 0.05, 0.3, 0.005), length("shoeThickness", ("Shoe Thickness", "Sohlendicke"), 0.004, 0.001, 0.02, 0.001), length("slotLength", ("Slot Length", "Schlitzlänge"), 0.18, 0.05, 0.45, 0.005), length("slotWidth", ("Slot Width", "Schlitzbreite"), 0.014, 0.003, 0.1, 0.001), length("minShoeBearing", ("Minimum Shoe Bearing", "Minimale Sohlenauflage"), 0.012, 0.002, 0.05, 0.001), length("guardThickness", ("Cover Thickness", "Schutzhaubendicke"), 0.004, 0.001, 0.02, 0.001), length("guardStartZ", ("Cover Start Height", "Schutzhaubenanfangshöhe"), 0.02, 0.005, 0.1, 0.001), length("guardHalfWidth", ("Cover Half Width", "Halbe Schutzhaubenbreite"), 0.008, 0.002, 0.05, 0.001), length("motorSizeX", ("Motor Size X", "Motorgröße X"), 0.1, 0.01, 0.3, 0.005), length("motorSizeY", ("Motor Size Y", "Motorgröße Y"), 0.105, 0.01, 0.3, 0.005), length("motorSizeZ", ("Motor Size Z", "Motorgröße Z"), 0.065, 0.01, 0.3, 0.005), length("motorOffsetX", ("Motor Offset X", "Motorversatz X"), -0.105, -0.3, 0.3, 0.005), length("motorOffsetY", ("Motor Offset Y", "Motorversatz Y"), -0.028, -0.298, 0.3, 0.005), length("motorOffsetZ", ("Motor Offset Z", "Motorversatz Z"), 0.06, -0.3, 0.3, 0.005)],
+                vec![error("stockHeight", stock(Height), AtMost, param("maxCutDepth"), 1.0, TOO_TALL), error("bladeReach", param("maxCutDepth"), AtMost, param("bladeRadius"), 0.8, ("The cutting depth exceeds what the blade diameter can reach.", "Die Schnitttiefe übersteigt, was der Sägeblattdurchmesser erreicht.")), warning("narrowStrip", stock(MinDimension), AtLeast, constant(0.03), 1.0, ("Narrow strips are prone to kickback; use a clamp.", "Schmale Leisten neigen zum Rückschlag; Zwinge verwenden."))],
+                (20.0, 2.0e5)),
+            capability("plungeGroove", ("Plunge Groove", "Tauchnut"), ("Plunges a 165 mm circular blade into the top face and follows a stopped groove with curved ends.", "Taucht ein 165-mm-Sägeblatt in die Oberseite und schneidet eine begrenzte Nut mit gerundeten Enden."),
+                MeasureRecipe::PlungeGroove { radius: s("bladeRadius"), kerf: s("kerf"), depth: s("depth"), min_web: s("minWeb"), travel: s("travel") },
+                vec![length("bladeRadius", ("Blade Radius", "Sägeblattradius"), 0.0825, 0.065, 0.15, 0.0005), length("kerf", ("Kerf", "Schnittfuge"), 0.0022, 0.001, 0.004, 0.0002), length("depth", ("Plunge Depth", "Tauchtiefe"), 0.009, 0.002, 0.06, 0.001), length("minWeb", ("Minimum Remaining Web", "Minimaler Reststeg"), 0.01, 0.001, 0.05, 0.001), length("travel", ("Maximum Feed", "Maximaler Vorschub"), 0.22, 0.05, 0.8, 0.01)],
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("depth"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("depth"), 3.0, WEB)]] .concat(),
+                (30.0, 4.0e6)),
+        ]),
+        machine("miterSaw", ("Miter Saw", "Kappsäge"), ("Sliding compound miter saw for accurate crosscuts and angles.", "Zugkappsäge für präzise Quer- und Gehrungsschnitte."), "scissors", vec![capability(
+            "miterCut", ("Miter Cut", "Gehrungsschnitt"), ("Crosscuts certified timber with a sliding pivot saw at an authored miter angle.", "Trennt geprüftes Holz mit einer Zugkappsäge im gewählten Gehrungswinkel."),
+            MeasureRecipe::SlidingMiter { radius:s("bladeRadius"),kerf:s("kerf"),max_cut_depth:s("maxCutDepth"),max_cut_width:s("maxCutWidth"),max_miter_angle:s("maxMiterAngle"),slide_travel:s("slideTravel"),arm_length:s("armLength"),pivot_height:s("pivotHeight"),lower_angle:s("lowerAngle"),raise_angle:s("raiseAngle"),min_clamp:s("minClamp"),min_offcut:s("minOffcut"),blade_clearance:s("bladeClearance"),guard_thickness:s("guardThickness"),guard_clearance:s("guardClearance"),fence_thickness:s("fenceThickness"),fence_height:s("fenceHeight"),arm_width:s("armWidth"),bed_length:s("bedLength"),bed_width:s("bedWidth"),slot_length:s("slotLength"),slot_width:s("slotWidth"),slot_clearance:s("slotClearance"),fence_opening:s("fenceOpening"),clamp_size:[s("clampX"),s("clampY"),s("clampZ")] },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.003, 0.0015, 0.005, 0.0005), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.09, 0.03, 0.15, 0.005), length("maxCutWidth", ("Max Cut Width", "Maximale Schnittbreite"), 0.305, 0.1, 0.45, 0.005), parameter("miterAngle", ("Miter Angle", "Gehrungswinkel"), 0.0, ParameterUnit::Angle, 0.0, 1.0472, 0.0087266), length("bladeRadius", ("Blade Radius", "Sägeblattradius"), 0.1525, 0.07625, 0.305, 0.0015249999999999999), parameter("maxMiterAngle", ("Maximum Miter Angle", "Maximaler Gehrungswinkel"), 1.0472, ParameterUnit::Angle, 0.0174612, 1.5707963267948966, 0.0087266), length("slideTravel", ("Slide Travel", "Zugweg"), 0.3, 0.15, 0.6, 0.003), length("armLength", ("Pivot Arm Length", "Schwenkarmlänge"), 0.2545584412271571, 0.12727922061357855, 0.5091168824543142, 0.002545584412271571), length("pivotHeight", ("Pivot Height", "Drehpunkthöhe"), 0.255, 0.1275, 0.51, 0.00255), parameter("lowerAngle", ("Lowered Pivot Angle", "Abgesenkter Schwenkwinkel"), -0.7853981633974483, ParameterUnit::Angle, -1.5707921634, -0.01, 0.0087266), parameter("raiseAngle", ("Raised Pivot Angle", "Angehobener Schwenkwinkel"), 0.0, ParameterUnit::Angle, -1.396256, 0.0, 0.0087266), length("minClamp", ("Minimum Clamp Length", "Minimale Spannlänge"), 0.08, 0.04, 0.16, 0.0008), length("minOffcut", ("Minimum Offcut Length", "Minimale Restlänge"), 0.08, 0.04, 0.16, 0.0008), length("bladeClearance", ("Blade Clearance", "Blattfreiraum"), 0.005, 0.0025, 0.01, 0.00005), length("guardThickness", ("Guard Thickness", "Schutzhaubendicke"), 0.004, 0.002, 0.008, 0.00004), length("guardClearance", ("Guard Clearance", "Schutzhaubenabstand"), 0.005, 0.0025, 0.01, 0.00005), length("fenceThickness", ("Fence Thickness", "Anschlagdicke"), 0.012, 0.006, 0.024, 0.00012), length("fenceHeight", ("Fence Height", "Anschlaghöhe"), 0.045, 0.0225, 0.09, 0.00045), length("armWidth", ("Arm Width", "Armbreite"), 0.06, 0.03, 0.12, 0.0006), length("bedLength", ("Bed Length", "Tischlänge"), 1.1, 0.55, 2.2, 0.011000000000000001), length("bedWidth", ("Bed Width", "Tischbreite"), 0.9, 0.45, 1.8, 0.009000000000000001), length("slotLength", ("Slot Length", "Schlitzlänge"), 0.7, 0.35, 1.4, 0.006999999999999999), length("slotWidth", ("Slot Width", "Schlitzbreite"), 0.02, 0.01, 0.04, 0.0002), length("slotClearance", ("Slot Clearance", "Schlitzfreiraum"), 0.002, 0.001, 0.004, 0.00002), length("fenceOpening", ("Fence Opening", "Anschlagöffnung"), 0.03, 0.015, 0.06, 0.0003), length("clampX", ("Clamp X", "Spannung X"), 0.04, 0.02, 0.08, 0.0004), length("clampY", ("Clamp Y", "Spannung Y"), 0.025, 0.0125, 0.05, 0.00025), length("clampZ", ("Clamp Z", "Spannung Z"), 0.035, 0.0175, 0.07, 0.00035000000000000005)],
+            vec![error("stockHeight", stock(Height), AtMost, param("maxCutDepth"), 1.0, TOO_TALL), error("stockWidth", stock(Depth), AtMost, param("maxCutWidth"), 1.0, TOO_WIDE), warning("shortPart", stock(MinDimension), AtLeast, constant(0.03), 1.0, SMALL_PART)],
+            (25.0, 1.5e5))]),
+        machine("tableSaw", ("Table Saw", "Tischkreissäge"), ("Cabinet table saw with rip fence for sheet goods and solid timber.", "Tischkreissäge mit Parallelanschlag für Plattenwerkstoffe und Massivholz."), "scissors", vec![
+            capability("rip", ("Rip Cut", "Längsschnitt"), ("Fully rips certified timber against a calibrated fence and guarded upright blade.", "Trennt geprüftes Holz vollständig am kalibrierten Anschlag mit geschütztem aufrechtem Sägeblatt."),
+                MeasureRecipe::TableRip { radius: s("bladeRadius"), kerf: s("kerf"), exposure: s("exposure"), maximum_cut_height: s("maxCutDepth"), fence_capacity: s("fenceWidth"), max_travel: s("maxTravel"), minimum_strip: s("minimumStrip"), knife_thickness: s("knifeThickness"), knife_gap: s("knifeGap"), knife_length: s("knifeLength"), knife_height: s("knifeHeight"), guard_clearance: s("guardClearance"), guard_thickness: s("guardThickness"), fence_thickness: s("fenceThickness"), slot_length: s("slotLength"), slot_width: s("slotWidth"), slot_clearance: s("slotClearance"), table_length: s("tableLength"), table_width: s("tableWidth") },
+                vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0032, 0.002, 0.005, 0.0002), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.102, 0.03, 0.15, 0.001), length("fenceWidth", ("Fence Capacity", "Anschlagkapazität"), 0.8, 0.3, 1.5, 0.05), length("bladeRadius", ("Blade Radius", "Sägeblattradius"), 0.1575, 0.07875, 0.315, 0.001575), length("exposure", ("Blade Exposure", "Blattüberstand"), 0.062, 0.031, 0.124, 0.00062), length("maxTravel", ("Feed Travel", "Vorschubweg"), 1.2, 0.6, 2.4, 0.012), length("minimumStrip", ("Minimum Strip", "Minimaler Streifen"), 0.035, 0.0175, 0.07, 0.00035000000000000005), length("knifeThickness", ("Knife Thickness", "Spaltkeildicke"), 0.0024, 0.0012, 0.0048, 0.000023999999999999997), length("knifeGap", ("Knife Gap", "Spaltkeilabstand"), 0.004, 0.002, 0.008, 0.00004), length("knifeLength", ("Knife Length", "Spaltkeillänge"), 0.032, 0.016, 0.064, 0.00032), length("knifeHeight", ("Knife Height", "Spaltkeilhöhe"), 0.05, 0.025, 0.1, 0.0005), length("guardClearance", ("Guard Clearance", "Schutzhaubenabstand"), 0.005, 0.0025, 0.01, 0.00005), length("guardThickness", ("Guard Thickness", "Schutzhaubendicke"), 0.004, 0.002, 0.008, 0.00004), length("fenceThickness", ("Fence Thickness", "Anschlagdicke"), 0.018, 0.009, 0.036, 0.00017999999999999998), length("slotLength", ("Throat Length", "Tischöffnungslänge"), 0.34, 0.17, 0.68, 0.0034000000000000002), length("slotWidth", ("Throat Width", "Tischöffnungsbreite"), 0.018, 0.009, 0.036, 0.00017999999999999998), length("slotClearance", ("Throat Clearance", "Tischöffnungsabstand"), 0.002, 0.001, 0.004, 0.00002), length("tableLength", ("Table Length", "Tischlänge"), 1.5, 0.75, 3.0, 0.015), length("tableWidth", ("Table Width", "Tischbreite"), 0.3, 0.15, 0.6, 0.003)],
+                vec![error("stockHeight", stock(Height), AtMost, param("maxCutDepth"), 1.0, TOO_TALL), error("stockWidth", stock(Depth), AtMost, param("fenceWidth"), 1.0, TOO_WIDE), warning("narrowOffcut", stock(MinDimension), AtLeast, constant(0.02), 1.0, ("Narrow offcuts need a push stick.", "Schmale Reststücke erfordern einen Schiebestock."))],
+                (30.0, 1.2e5)),
+            capability("dado", ("Dado Groove", "Nutfräsung"), ("Feeds timber completely over an installed 203.2 mm dado stack to cut an underside groove.", "Führt Holz vollständig über einen installierten Nutsatz mit 203,2 mm Durchmesser für eine unterseitige Nut."),
+                MeasureRecipe::DadoCut { radius: s("stackRadius"), width: s("stackWidth"), exposure: s("exposure"), remaining_web: s("remainingWeb"), travel: s("travel") },
+                vec![length("stackRadius", ("Stack Radius", "Nutsatzradius"), 0.1016, 0.0506, 0.2, 0.001), length("stackWidth", ("Stack Width", "Nutsatzbreite"), 0.012, 0.003, 0.03, 0.001), length("exposure", ("Blade Exposure", "Blattüberstand"), 0.008, 0.002, 0.05, 0.001), length("remainingWeb", ("Minimum Remaining Web", "Minimaler Reststeg"), 0.01, 0.001, 0.05, 0.001), length("travel", ("Feed Travel", "Vorschubweg"), 0.3, 0.05, 1.0, 0.01)],
+                vec![error("remainingThickness", stock(Height), AtLeast, param("exposure"), 2.0, ("The remaining web above the groove is too small.", "Der verbleibende Steg über der Nut ist zu gering.")), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("exposure"), 3.0, ("The remaining web above the groove is too small.", "Der verbleibende Steg über der Nut ist zu gering.")), warning("depthRatio", param("exposure"), AtMost, param("stackWidth"), 2.0, ("The groove is deep relative to its width.", "Die Nut ist im Verhältnis zu ihrer Breite tief."))],
+                (40.0, 5.0e5)),
+        ]),
+        machine("bandSaw", ("Band Saw", "Bandsäge"), ("Wood band saw for curves, resawing and irregular stock.", "Holzbandsäge für Kurven, Auftrennen und unregelmäßiges Material."), "scissors", vec![capability(
+            "curveCut", ("Curve Cut", "Kurvenschnitt"), ("Cuts a circular contour through adjacent edges of timber.", "Schneidet eine Kreiskontur zwischen benachbarten Holzkanten."),
+            MeasureRecipe::BandSawCurve { kerf: s("kerf"), blade_width: s("bladeWidth"), minimum_radius: s("minimumRadius"), throat_depth: s("throatDepth"), max_cut_height: s("maxCutHeight") },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0015, 0.0005, 0.004, 0.0001), length("bladeWidth", ("Blade Width", "Blattbreite"), 0.006, 0.003, 0.025, 0.001), length("minimumRadius", ("Minimum Radius", "Mindestradius"), 0.03, 0.005, 0.2, 0.005), length("throatDepth", ("Throat Depth", "Ausladung"), 0.44, 0.2, 0.7, 0.01), length("maxCutHeight", ("Max Cut Height", "Maximale Schnitthöhe"), 0.3, 0.1, 0.5, 0.01)],
+            vec![error("stockHeight", stock(Height), AtMost, param("maxCutHeight"), 1.0, TOO_TALL), warning("thinStock", stock(MinDimension), AtLeast, constant(0.01), 1.0, ("Very thin stock vibrates and burns on the band blade.", "Sehr dünnes Material vibriert und verbrennt am Sägeband."))],
+            (30.0, 1.0e6))]),
+        machine("chainSaw", ("Chain Saw", "Kettensäge"), ("Petrol or battery chain saw for rough bucking and timber framing.", "Benzin- oder Akku-Kettensäge zum Ablängen und für Zimmermannsarbeiten."), "scissors", vec![capability(
+            "roughCut", ("Rough Cut", "Grobschnitt"), ("Crosscuts a certified timber blank with a full-length guide bar and chain.", "Trennt einen geprüften Holzrohling mit vollständiger Schwert- und Kettenlänge."),
+            MeasureRecipe::ChainBarCrosscut { family: ChainBarFamily::Timber, kerf: s("kerf"), bar_length: s("barLength"), max_cut_depth: s("maxCutDepth"), bar_width: s("barWidth"), nose_radius: s("noseRadius"), upper_clearance: s("upperClearance"), lower_clearance: s("lowerClearance"), housing: [s("housingX"), s("housingY"), s("housingZ")], handle: [s("handleX"), s("handleY"), s("handleZ")] },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.008, 0.005, 0.012, 0.0005), length("barLength", ("Bar Length", "Schwertlänge"), 0.45, 0.25, 0.9, 0.05), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.45, 0.25, 0.9, 0.05), length("barWidth", ("Bar Width", "Schwertbreite"), 0.04, 0.02, 0.1, 0.001), length("noseRadius", ("Nose Radius", "Spitzenradius"), 0.02, 0.01, 0.05, 0.0005), length("upperClearance", ("Upper Clearance", "Oberer Freiraum"), 0.02, 0.005, 0.1, 0.001), length("lowerClearance", ("Lower Clearance", "Unterer Freiraum"), 0.02, 0.005, 0.1, 0.001), length("housingX", ("Housing X", "Gehäuse X"), 0.09, 0.01, 0.5, 0.005), length("housingY", ("Housing Y", "Gehäuse Y"), 0.08, 0.01, 0.5, 0.005), length("housingZ", ("Housing Z", "Gehäuse Z"), 0.08, 0.01, 0.5, 0.005), length("handleX", ("Handle X", "Griff X"), 0.07, 0.01, 0.5, 0.005), length("handleY", ("Handle Y", "Griff Y"), 0.04, 0.01, 0.5, 0.005), length("handleZ", ("Handle Z", "Griff Z"), 0.04, 0.01, 0.5, 0.005)],
+            vec![error("stockHeight", stock(Height), AtMost, param("barLength"), 1.0, ("The stock is thicker than the guide bar is long.", "Das Werkstück ist dicker als das Schwert lang ist.")), warning("kickbackZone", stock(Height), AtMost, param("barLength"), 0.8, ("The cut reaches the bar tip, where kickback is most likely.", "Der Schnitt reicht bis zur Schwertspitze, wo Rückschlag am wahrscheinlichsten ist.")), error("minimumSize", stock(MinDimension), AtLeast, constant(0.03), 1.0, TOO_THIN), warning("minimumSizeRecommended", stock(MinDimension), AtLeast, constant(0.05), 1.0, SMALL_PART)],
+            (15.0, 2.5e4))]),
+        machine("drillPress", ("Drill Press", "Ständerbohrmaschine"), ("Bench drill press for accurate, square holes in timber.", "Tischbohrmaschine für genaue, rechtwinklige Bohrungen in Holz."), "circle-dot", vec![
+            capability("bore", ("Through Pilot", "Durchgangsbohrung"), ("Feeds the timber twist bit until the full diameter clears the far face.", "Führt den Holzspiralbohrer bis zum vollständigen Durchbruch."),
+                MeasureRecipe::TwistDrill { radius: s("bitRadius"), point_angle: s("pointAngle"), fluted_depth: s("flutedDepth"), stroke: s("strokeDepth"), bore_depth: s("blindDepth"), remaining_web: s("remainingWeb"), clearance: s("clearance"), through: true, required_material: StockMaterial::Timber },
+                vec![length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.005, 0.0005, 0.0125, 0.0005), length("strokeDepth", ("Quill Stroke", "Pinolenhub"), 0.1, 0.01, 0.15, 0.005), parameter("pointAngle", ("Included Point Angle", "Spitzenwinkel"), 2.0594885173533086, ParameterUnit::Angle, 1.7453292519943295, 2.792526803190927, 0.017453292519943295), length("flutedDepth", ("Usable Flute Depth", "Nutzbare Spannutlänge"), 0.06, 0.005, 0.12, 0.001), length("blindDepth", ("Full-Diameter Depth", "Bohrtiefe bei vollem Durchmesser"), 0.012, 0.001, 0.08, 0.001), length("remainingWeb", ("Remaining Web", "Restwandstärke"), 0.002, 0.0005, 0.03, 0.0005), length("clearance", ("Breakthrough Clearance", "Durchbruchfreiraum"), 0.0005, 0.0001, 0.004, 0.0001), length("throatDepth", ("Throat Depth", "Ausladung"), 0.16, 0.08, 0.4, 0.01)],
+                [vec![error("stockHeight", stock(Height), AtMost, param("strokeDepth"), 1.0, TOO_TALL), error("swing", stock(Width), AtMost, param("throatDepth"), 2.0, TOO_WIDE)], slenderness("flutedDepth", "bitRadius", 20.0, 40.0), edge_clearance("bitRadius", 1.0, 2.5)].concat(),
+                (30.0, 1.5e6)),
+            capability("blindBore", ("Blind Bore", "Sackloch"), ("Drills a full-diameter blind bore above a conical tip with remaining web.", "Bohrt ein Sackloch mit vollem Durchmesser über einer kegelförmigen Spitze und verbleibender Restwand."),
+                MeasureRecipe::TwistDrill { radius: s("bitRadius"), point_angle: s("pointAngle"), fluted_depth: s("flutedDepth"), stroke: s("strokeDepth"), bore_depth: s("blindDepth"), remaining_web: s("remainingWeb"), clearance: s("clearance"), through: false, required_material: StockMaterial::Timber },
+                vec![length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.005, 0.0005, 0.0125, 0.0005), length("strokeDepth", ("Quill Stroke", "Pinolenhub"), 0.1, 0.01, 0.15, 0.005), parameter("pointAngle", ("Included Point Angle", "Spitzenwinkel"), 2.0594885173533086, ParameterUnit::Angle, 1.7453292519943295, 2.792526803190927, 0.017453292519943295), length("flutedDepth", ("Usable Flute Depth", "Nutzbare Spannutlänge"), 0.06, 0.005, 0.12, 0.001), length("blindDepth", ("Full-Diameter Depth", "Bohrtiefe bei vollem Durchmesser"), 0.012, 0.001, 0.08, 0.001), length("remainingWeb", ("Remaining Web", "Restwandstärke"), 0.002, 0.0005, 0.03, 0.0005), length("clearance", ("Breakthrough Clearance", "Durchbruchfreiraum"), 0.0005, 0.0001, 0.004, 0.0001), length("throatDepth", ("Throat Depth", "Ausladung"), 0.16, 0.08, 0.4, 0.01)],
+                [vec![error("swing", stock(Width), AtMost, param("throatDepth"), 2.0, TOO_WIDE)], slenderness("blindDepth", "bitRadius", 20.0, 40.0), edge_clearance("bitRadius", 1.0, 2.5)].concat(),
+                (30.0, 1.5e6)),
+            capability("forstner", ("Forstner Bore", "Forstnerbohren"), ("Flat-bottomed, clean-walled hole for hinges and dowels.", "Flachgrundbohrung mit sauberer Wand für Scharniere und Dübel."),
+                MeasureRecipe::ForstnerBore { radius: s("forstnerRadius"), flat_depth: s("forstnerDepth"), spur_radius: s("spurRadius"), spur_depth: s("spurDepth"), clearance: s("clearance"), quill_travel: s("quillTravel"), projection: s("projection"), chuck_radius: s("chuckRadius"), chuck_height: s("chuckHeight"), edge_web: s("edgeWeb"), bottom_web: s("bottomWeb") },
+                vec![length("forstnerRadius", ("Forstner Radius", "Forstnerradius"), 0.0175, 0.005, 0.05, 0.0005), length("forstnerDepth", ("Flat Depth", "Flachbohrtiefe"), 0.02, 0.003, 0.06, 0.001), length("spurRadius", ("Spur Radius", "Zentrierspitzenradius"), 0.0024, 0.0005, 0.01, 0.0001), length("spurDepth", ("Spur Depth", "Zentrierspitzentiefe"), 0.002, 0.0005, 0.01, 0.0001), length("clearance", ("Approach Clearance", "Anfahrabstand"), 0.006, 0.001, 0.03, 0.001), length("quillTravel", ("Quill Travel", "Pinolenhub"), 0.052, 0.01, 0.12, 0.001), length("projection", ("Bit Projection", "Werkzeugüberstand"), 0.045, 0.01, 0.12, 0.001), length("chuckRadius", ("Chuck Radius", "Spannfutterradius"), 0.02, 0.005, 0.05, 0.001), length("chuckHeight", ("Chuck Height", "Spannfutterhöhe"), 0.032, 0.01, 0.08, 0.001), length("edgeWeb", ("Edge Web", "Randsteg"), 0.004, 0.001, 0.03, 0.001), length("bottomWeb", ("Bottom Web", "Bodensteg"), 0.006, 0.001, 0.03, 0.001)],
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("forstnerDepth"), 1.25, BLIND), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("forstnerDepth"), 1.75, WEB), warning("depthRatio", param("forstnerDepth"), AtMost, param("forstnerRadius"), 2.0, ("The bore is deep for a Forstner bit; clear chips often.", "Die Bohrung ist für einen Forstnerbohrer tief; Späne regelmäßig entfernen."))], edge_clearance("forstnerRadius", 1.0, 2.0)].concat(),
+                (30.0, 1.0e6)),
+        ]),
+        machine("cncRouter", ("CNC Router", "CNC-Fräse"), ("Three-axis CNC router with a vacuum bed for panels and joinery.", "Dreiachsige CNC-Fräse mit Vakuumtisch für Platten und Holzverbindungen."), "cpu", vec![
+            capability("pocket", ("Routed Pass", "Fräsbahn"), ("Routes an authored path with an end mill.", "Fräst eine vorgegebene Bahn mit einem Schaftfräser."),
+                MeasureRecipe::RoutedPass { diameter: s("endmillDiameter"), depth: s("pocketDepth") },
+                [vec![length("endmillDiameter", ("End Mill Diameter", "Fräserdurchmesser"), 0.012, 0.002, 0.05, 0.001), length("pocketDepth", ("Pocket Depth", "Taschentiefe"), 0.02, 0.002, 0.08, 0.002)], bed_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("pocketDepth"), 1.5, WEB), warning("depthRatio", param("pocketDepth"), AtMost, param("endmillDiameter"), 2.0, ("The pocket is deeper than twice the cutter diameter.", "Die Tasche ist tiefer als der doppelte Fräserdurchmesser.")), error("depthRatioLimit", param("pocketDepth"), AtMost, param("endmillDiameter"), 4.0, ("The pocket is deeper than four times the cutter diameter.", "Die Tasche ist tiefer als der vierfache Fräserdurchmesser."))], bed_limits(), edge_clearance("endmillDiameter", 0.5, 1.0)].concat(),
+                (60.0, 1.5e7)),
+            capability("slotRoute", ("Slot Route", "Nut fräsen"), ("Routes a straight blind slot with rounded ends on a held timber panel.", "Fräst eine gerade Sacknut mit runden Enden in eine gehaltene Holzplatte."),
+                MeasureRecipe::CncRouterSlotRoute { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth"), bed_width: s("bedWidth"), bed_depth: s("bedDepth"), flute_length: s("fluteLength"), stroke: s("stroke"), approach: s("approach"), feed_travel: s("feedTravel"), minimum_web: s("minimumWeb"), minimum_edge: s("minimumEdge"), spindle_radius: s("spindleRadius"), spindle_height: s("spindleHeight"), spindle_bottom_offset: s("spindleBottomOffset"), head_size: [s("headSizeX"), s("headSizeY"), s("headSizeZ")], head_offset: [s("headOffsetX"), s("headOffsetY"), s("headOffsetZ")], cup_radius: s("cupRadius") },
+                vec![length("slotWidth", ("Slot Width", "Nutbreite"), 0.008, 0.002, 0.03, 0.001), length("slotLength", ("Slot Length", "Nutlänge"), 0.3, 0.02, 1.5, 0.01), length("slotDepth", ("Slot Depth", "Nuttiefe"), 0.012, 0.002, 0.05, 0.001), length("bedWidth", ("Bed Width", "Tischbreite"), 1.25, 0.5, 2.2, 0.05), length("bedDepth", ("Bed Depth", "Tischlänge"), 2.5, 1.0, 4.0, 0.1), length("fluteLength", ("Usable flute length", "Nutzbare Schneidenlänge"), 0.018, 0.001, 0.036, 0.001), length("stroke", ("Plunge stroke", "Tauchhub"), 0.04, 0.001, 0.08, 0.001), length("approach", ("Approach clearance", "Anfahrabstand"), 0.01, 0.001, 0.02, 0.001), length("feedTravel", ("Feed travel", "Vorschubweg"), 0.4, 0.001, 0.8, 0.001), length("minimumWeb", ("Remaining web", "Reststeg"), 0.01, 0.001, 0.02, 0.001), length("minimumEdge", ("Edge clearance", "Randabstand"), 0.02, 0.001, 0.04, 0.001), length("spindleRadius", ("Spindle radius", "Spindelradius"), 0.018, 0.001, 0.036, 0.001), length("spindleHeight", ("Spindle height", "Spindelhöhe"), 0.08, 0.001, 0.16, 0.001), length("spindleBottomOffset", ("Spindle clearance", "Spindelabstand"), 0.02, 0.001, 0.04, 0.001), length("headSizeX", ("Head size X", "Kopfgröße X"), 0.08, 0.001, 0.16, 0.001), length("headSizeY", ("Head size Y", "Kopfgröße Y"), 0.12, 0.001, 0.24, 0.001), length("headSizeZ", ("Head size Z", "Kopfgröße Z"), 0.08, 0.001, 0.16, 0.001), length("headOffsetX", ("Head offset X", "Kopfversatz X"), 0.0, -0.5, 0.5, 0.001), length("headOffsetY", ("Head offset Y", "Kopfversatz Y"), 0.0, -0.5, 0.5, 0.001), length("headOffsetZ", ("Head offset Z", "Kopfversatz Z"), 0.08, -0.5, 0.5, 0.001), length("cupRadius", ("Vacuum cup radius", "Vakuumsaugerradius"), 0.025, 0.001, 0.05, 0.001)],
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 1.5, WEB), warning("depthRatio", param("slotDepth"), AtMost, param("slotWidth"), 2.0, ("The slot is deep for its width; the cutter may deflect.", "Die Nut ist für ihre Breite tief; der Fräser kann ausweichen.")), error("depthRatioLimit", param("slotDepth"), AtMost, param("slotWidth"), 4.0, ("The slot depth exceeds four times its width.", "Die Nuttiefe überschreitet das Vierfache der Nutbreite."))], bed_limits(), edge_clearance("minimumEdge", 1.0, 1.5)].concat(),
+                (60.0, 1.5e6)),
+            capability("bore", ("Bore", "Bohren"), ("Drills a hole with the spindle.", "Bohrt ein Loch mit der Frässpindel."),
+                MeasureRecipe::BoreDrill { radius: s("bitRadius"), depth: s("boreDepth") },
+                [vec![length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.006, 0.001, 0.02, 0.0005), length("boreDepth", ("Bore Depth", "Bohrtiefe"), 0.04, 0.005, 0.1, 0.005)], bed_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("boreDepth"), 1.0, BLIND), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("boreDepth"), 1.25, WEB)], slenderness("boreDepth", "bitRadius", 20.0, 40.0), bed_limits(), edge_clearance("bitRadius", 1.0, 2.5)].concat(),
+                (40.0, 1.0e7)),
+            capability("engrave", ("Engrave", "Gravieren"), ("Cuts a spherical dimple with a ball-nose cutter.", "Fräst eine kugelförmige Mulde mit einem Kugelfräser."),
+                MeasureRecipe::SphereCut { radius: s("ballRadius") },
+                [vec![length("ballRadius", ("Ball Radius", "Kugelradius"), 0.003, 0.0005, 0.02, 0.0005)], bed_parameters()].concat(),
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("ballRadius"), 1.5, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("ballRadius"), 3.0, WEB)], bed_limits(), edge_clearance("ballRadius", 1.0, 2.0)].concat(),
+                (45.0, 1.0e8)),
+        ]),
+        machine("dowelJig", ("Doweling Jig", "Dübelbohrlehre"), ("Self-centring jig and glue-in dowel setter for edge and carcass joints.", "Selbstzentrierende Lehre mit Dübelsetzer für Kanten- und Korpusverbindungen."), "plus", vec![capability(
+            "dowel", ("Glue Dowel", "Dübel setzen"), ("Sets a glued fluted dowel into the joint.", "Setzt einen verleimten Riffeldübel in die Verbindung."),
+            MeasureRecipe::CylinderAttach { radius: s("dowelRadius"), length: s("dowelLength") },
+            vec![length("dowelRadius", ("Dowel Radius", "Dübelradius"), 0.004, 0.003, 0.0075, 0.0005), length("dowelLength", ("Dowel Length", "Dübellänge"), 0.04, 0.03, 0.08, 0.005)],
+            [vec![error("minimumThickness", stock(Height), AtLeast, param("dowelRadius"), 4.0, TOO_THIN), warning("minimumThicknessRecommended", stock(Height), AtLeast, param("dowelRadius"), 6.0, ("The stock is thinner than three dowel diameters.", "Das Werkstück ist dünner als drei Dübeldurchmesser."))], edge_clearance("dowelRadius", 2.0, 5.0)].concat(),
+            (25.0, 8.0e6))]),
+        machine("screwGun", ("Screw Gun", "Akkuschrauber"), ("Cordless driver for wood screws in framing and cabinetry.", "Akkuschrauber für Holzschrauben im Holzbau und Möbelbau."), "wrench", vec![capability(
+            "screw", ("Drive Screw", "Schraube eindrehen"), ("Drives an idealized flush screw into a certified piloted timber member.", "Dreht eine idealisierte bündige Schraube in ein zertifiziert vorgebohrtes Holzstück."),
+            MeasureRecipe::ScrewGunDrive { shaft_radius: s("screwRadius"), length: s("screwLength"), tip_length: s("tipLength"), head_radius: s("headRadius"), head_depth: s("headDepth"), socket_radius: s("socketRadius"), socket_depth: s("socketDepth"), bit_radius: s("bitRadius"), bit_engagement: s("bitEngagement"), bit_length: s("bitLength"), nose_radius: s("noseRadius"), nose_length: s("noseLength"), approach: s("approach"), body_size: [s("bodySizeX"), s("bodySizeY"), s("bodySizeZ")], body_offset: [s("bodyOffsetX"), s("bodyOffsetY"), s("bodyOffsetZ")], handle_size: [s("handleSizeX"), s("handleSizeY"), s("handleSizeZ")], handle_offset: [s("handleOffsetX"), s("handleOffsetY"), s("handleOffsetZ")], min_web: s("minWeb"), min_edge: s("minEdge") },
+            vec![length("screwRadius", ("Shaft radius", "Schaftradius"), 0.0025, 0.001, 0.006, 0.0005), length("screwLength", ("Screw length", "Schraubenlänge"), 0.05, 0.016, 0.2, 0.002), length("tipLength", ("Tip length", "Spitzenlänge"), 0.006, 0.0005, 0.012, 0.0005), length("headRadius", ("Head radius", "Kopfradius"), 0.005, 0.0005, 0.01, 0.0005), length("headDepth", ("Head depth", "Kopftiefe"), 0.003, 0.0005, 0.01, 0.0005), length("socketRadius", ("Socket radius", "Antriebsradius"), 0.0018, 0.0008, 0.01, 0.0005), length("socketDepth", ("Socket depth", "Antriebstiefe"), 0.0025, 0.0005, 0.01, 0.0005), length("bitRadius", ("Bit radius", "Bitradius"), 0.0015, 0.0005, 0.01, 0.0005), length("bitEngagement", ("Bit engagement", "Biteingriff"), 0.002, 0.0005, 0.01, 0.0005), length("bitLength", ("Bit length", "Bitlänge"), 0.018, 0.0005, 0.036, 0.0005), length("noseRadius", ("Nose radius", "Vorsatzradius"), 0.008, 0.0005, 0.016, 0.0005), length("noseLength", ("Nose length", "Vorsatzlänge"), 0.015, 0.0005, 0.03, 0.0005), length("approach", ("Approach", "Anfahrweg"), 0.02, 0.0005, 0.04, 0.0005), length("bodySizeX", ("Driver body size X", "Gehäusegröße X"), 0.05, 0.0005, 0.1, 0.0005), length("bodySizeY", ("Driver body size Y", "Gehäusegröße Y"), 0.04, 0.0005, 0.08, 0.0005), length("bodySizeZ", ("Driver body size Z", "Gehäusegröße Z"), 0.12, 0.0005, 0.24, 0.0005), length("bodyOffsetX", ("Driver body offset X", "Gehäuseversatz X"), 0.0, -0.2, 0.2, 0.0005), length("bodyOffsetY", ("Driver body offset Y", "Gehäuseversatz Y"), 0.0, -0.2, 0.2, 0.0005), length("bodyOffsetZ", ("Driver body offset Z", "Gehäuseversatz Z"), 0.1, -0.2, 0.2, 0.0005), length("handleSizeX", ("Handle size X", "Griffgröße X"), 0.025, 0.0005, 0.05, 0.0005), length("handleSizeY", ("Handle size Y", "Griffgröße Y"), 0.04, 0.0005, 0.08, 0.0005), length("handleSizeZ", ("Handle size Z", "Griffgröße Z"), 0.07, 0.0005, 0.14, 0.0005), length("handleOffsetX", ("Handle offset X", "Griffversatz X"), 0.045, -0.2, 0.2, 0.0005), length("handleOffsetY", ("Handle offset Y", "Griffversatz Y"), 0.0, -0.2, 0.2, 0.0005), length("handleOffsetZ", ("Handle offset Z", "Griffversatz Z"), 0.055, -0.2, 0.2, 0.0005), length("minWeb", ("Remaining web", "Reststeg"), 0.01, 0.0005, 0.02, 0.0005), length("minEdge", ("Edge clearance", "Randabstand"), 0.02, 0.0005, 0.04, 0.0005)],
+            [vec![error("tipExit", stock(Height), AtLeast, param("screwLength"), 1.0, ("The screw tip would exit the underside of the stock.", "Die Schraubenspitze würde an der Unterseite austreten.")), warning("tipExitRecommended", stock(Height), AtLeast, param("screwLength"), 1.2, ("Leave at least 20 % of reserve beyond the screw tip.", "Mindestens 20 % Reserve hinter der Schraubenspitze lassen."))], edge_clearance("screwRadius", 6.0, 10.0)].concat(),
+            (10.0, 2.0e7))]),
+        machine("pocketHoleJig", ("Pocket-Hole Jig", "Taschenlochbohrlehre"), ("Angled drilling jig for hidden pocket-screw joints.", "Schräge Bohrlehre für verdeckte Taschenlochverbindungen."), "circle-dot", vec![capability(
+            "pocketHole", ("Pocket Hole", "Taschenloch"), ("Drills an angled stepped pocket through the timber end with a stopped pilot, sleeve guide and two pressure pads.", "Bohrt ein schräges Stufenloch bis zur Stirnseite des Holzes mit begrenztem Pilotbohrer, Führungsbuchse und zwei Druckfüßen."),
+            MeasureRecipe::PocketJigDrill { angle: s("angle"), pocket_radius: s("bitRadius"), pilot_radius: s("pilotRadius"), shoulder_depth: s("shoulderDepth"), stop_depth: s("boreDepth"), web: s("web"), guide_inside: s("guideInside"), guide_outside: s("guideOutside"), guide_near: s("guideNear"), guide_length: s("guideLength"), collar_radius: s("collarRadius"), collar_length: s("collarLength"), pad_spacing: s("padSpacing"), pad_half_width: s("padHalfWidth"), pad_half_length: s("padHalfLength"), pad_offset: s("padOffset"), pad_height: s("padHeight"), minimum_stock: s("minimumStock") },
+            vec![parameter("angle", ("Guide Angle", "Führungswinkel"), 0.2617993877991494, ParameterUnit::Angle, 0.1017993878, 0.6, 0.01), length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.005, 0.003, 0.01, 0.0005), length("pilotRadius", ("Pilot Radius", "Pilotbohrerradius"), 0.002, 0.001, 0.004, 0.00004), length("shoulderDepth", ("Shoulder Depth", "Absatztiefe"), 0.027, 0.0135, 0.054, 0.00054), length("boreDepth", ("Bore Depth", "Bohrtiefe"), 0.038, 0.02, 0.08, 0.002), length("web", ("Minimum Web", "Mindestreststärke"), 0.002, 0.001, 0.004, 0.00004), length("guideInside", ("Guide Inner Radius", "Führungsinnenradius"), 0.0058, 0.0029, 0.0116, 0.00011599999999999999), length("guideOutside", ("Guide Outer Radius", "Führungsaußenradius"), 0.009, 0.0045, 0.018, 0.00017999999999999998), length("guideNear", ("Guide Stand-off", "Führungsabstand"), 0.036, 0.018, 0.072, 0.0007199999999999999), length("guideLength", ("Guide Length", "Führungslänge"), 0.024, 0.012, 0.048, 0.00048), length("collarRadius", ("Collar Radius", "Anschlagringradius"), 0.011, 0.0055, 0.022, 0.00021999999999999998), length("collarLength", ("Collar Length", "Anschlagringlänge"), 0.005, 0.0025, 0.01, 0.0001), length("padSpacing", ("Pad Spacing From Axis", "Druckfußabstand zur Achse"), 0.024, 0.012, 0.048, 0.00048), length("padHalfWidth", ("Pad Half Width", "Halbe Druckfußbreite"), 0.006, 0.003, 0.012, 0.00012), length("padHalfLength", ("Pad Half Length", "Halbe Druckfußlänge"), 0.008, 0.004, 0.016, 0.00016), length("padOffset", ("Pad Offset", "Druckfußversatz"), 0.01, 0.005, 0.02, 0.0002), length("padHeight", ("Pad Height", "Druckfußhöhe"), 0.009, 0.0045, 0.018, 0.00017999999999999998), length("minimumStock", ("Minimum Board Thickness", "Mindestbrettdicke"), 0.019, 0.0095, 0.038, 0.00037999999999999997)],
+            [vec![error("minimumThickness", stock(Height), AtLeast, constant(0.019), 1.0, ("Pocket holes need at least 19 mm of material.", "Taschenlöcher erfordern mindestens 19 mm Material.")), warning("blowOut", stock(Height), AtLeast, param("boreDepth"), 0.5, ("The stock is thin for this bore depth; the screw may break out.", "Das Werkstück ist für diese Bohrtiefe dünn; die Schraube kann ausbrechen."))], slenderness("boreDepth", "bitRadius", 10.0, 16.0), edge_clearance("bitRadius", 3.0, 5.0)].concat(),
+            (30.0, 3.0e6))]),
+        machine("biscuitJoiner", ("Biscuit Joiner", "Flachdübelfräse"), ("Plate joiner that cuts crescent slots for flat dowels.", "Flachdübelfräse, die halbmondförmige Nuten für Flachdübel schneidet."), "scissors", vec![capability(
+            "biscuitSlot", ("Biscuit Slot", "Flachdübelnut"), ("Plunges a small blade to cut a slot for a flat dowel.", "Taucht ein kleines Blatt ein und schneidet eine Nut für einen Flachdübel."),
+            MeasureRecipe::BiscuitJoinerSlot { radius: s("bladeRadius"), thickness: s("bladeThickness"), depth: s("plungeDepth"), travel: s("travel"), approach: s("approach"), edge_web: s("edgeWeb"), bottom_web: s("bottomWeb"), guard_width: s("guardWidth"), guard_depth: s("guardDepth"), guard_height: s("guardHeight"), fence_width: s("fenceWidth"), fence_depth: s("fenceDepth"), fence_height: s("fenceHeight") },
+            vec![length("bladeRadius", ("Blade radius", "Blattradius"), 0.036, 0.025, 0.06, 0.0005), length("bladeThickness", ("Blade thickness", "Blattdicke"), 0.004, 0.002, 0.008, 0.0005), length("plungeDepth", ("Plunge depth", "Eintauchtiefe"), 0.0135, 0.006, 0.02, 0.0005), length("travel", ("Available stroke", "Verfügbarer Hub"), 0.024, 0.01, 0.035, 0.001), length("approach", ("Approach clearance", "Anfahrabstand"), 0.004, 0.002, 0.018, 0.001), length("edgeWeb", ("End web", "Randsteg"), 0.009, 0.002, 0.02, 0.001), length("bottomWeb", ("Remaining face web", "Reststeg an der Fläche"), 0.006, 0.003, 0.015, 0.001), length("guardWidth", ("Guard width", "Schutzhaubenbreite"), 0.084, 0.05, 0.14, 0.001), length("guardDepth", ("Guard depth", "Schutzhaubentiefe"), 0.057, 0.03, 0.1, 0.001), length("guardHeight", ("Guard height", "Schutzhaubenhöhe"), 0.045, 0.025, 0.07, 0.001), length("fenceWidth", ("Fence width", "Anschlagbreite"), 0.085, 0.05, 0.13, 0.001), length("fenceDepth", ("Fence bearing", "Anschlagauflage"), 0.025, 0.01, 0.04, 0.0005), length("fenceHeight", ("Fence thickness", "Anschlagdicke"), 0.006, 0.003, 0.016, 0.001)],
+            vec![error("minimumThickness", stock(Height), AtLeast, param("bladeThickness"), 3.0, TOO_THIN), warning("minimumThicknessRecommended", stock(Height), AtLeast, param("bladeThickness"), 4.0, TOO_THIN)],
+            (30.0, 4.0e6))]),
+        machine("mortiser", ("Hollow Chisel Mortiser", "Stemmmaschine"), ("Square-chisel mortising machine for mortise-and-tenon joinery.", "Hohlmeißel-Stemmmaschine für Zapfenverbindungen."), "hammer", vec![capability(
+            "mortise", ("Mortise", "Zapfenloch"), ("Cuts an indexed blind mortise with a square hollow chisel and pilot auger.", "Stemmt ein begrenztes Zapfenloch mit Hohlmeißel und Vorbohrer."),
+            MeasureRecipe::HollowChiselMortise { width: s("mortiseWidth"), length: s("mortiseLength"), depth: s("mortiseDepth"), chisel_side: s("chiselSide"), chisel_inner: s("chiselInner"), chisel_length: s("chiselLength"), auger_diameter: s("augerDiameter"), auger_length: s("augerLength"), pilot_inset: s("pilotInset"), tip_height: s("tipHeight"), stroke: s("stroke"), approach: s("approach"), index_travel: s("indexTravel"), min_web: s("minWeb"), min_edge: s("minEdge"), head_size: [s("headSizeX"), s("headSizeY"), s("headSizeZ")], head_bottom_offset: s("headBottomOffset") },
+            vec![length("mortiseWidth", ("Mortise width", "Zapfenlochbreite"), 0.012, 0.006, 0.025, 0.001), length("mortiseLength", ("Mortise length", "Zapfenlochlänge"), 0.05, 0.02, 0.12, 0.005), length("mortiseDepth", ("Mortise depth", "Zapfenlochtiefe"), 0.06, 0.02, 0.12, 0.005), length("chiselSide", ("Chisel outside side", "Meißelaußenmaß"), 0.012, 0.001, 0.024, 0.001), length("chiselInner", ("Chisel hollow side", "Meißelhohlraummaß"), 0.0096, 0.0016, 0.0192, 0.001), length("chiselLength", ("Chisel length", "Meißellänge"), 0.08, 0.001, 0.16, 0.001), length("augerDiameter", ("Auger diameter", "Bohrerdurchmesser"), 0.008, 0.001, 0.016, 0.001), length("augerLength", ("Auger length", "Bohrerlänge"), 0.075, 0.001, 0.15, 0.001), length("pilotInset", ("Pilot inset", "Bohrerspitzenversatz"), 0.002, 0.0, 0.01, 0.001), length("tipHeight", ("Pilot tip height", "Bohrerspitzenhöhe"), 0.004, 0.001, 0.01, 0.001), length("stroke", ("Plunge stroke", "Tauchhub"), 0.1, 0.001, 0.2, 0.001), length("approach", ("Approach clearance", "Anfahrabstand"), 0.03, 0.001, 0.06, 0.001), length("indexTravel", ("Index travel", "Schlittenverfahrweg"), 0.06, 0.001, 0.12, 0.001), length("minWeb", ("Remaining web", "Reststeg"), 0.01, 0.001, 0.02, 0.001), length("minEdge", ("Edge clearance", "Randabstand"), 0.024, 0.001, 0.048, 0.001), length("headSizeX", ("Head size X", "Kopfgröße X"), 0.04, 0.001, 0.08, 0.001), length("headSizeY", ("Head size Y", "Kopfgröße Y"), 0.04, 0.001, 0.08, 0.001), length("headSizeZ", ("Head size Z", "Kopfgröße Z"), 0.05, 0.001, 0.1, 0.001), length("headBottomOffset", ("Head clearance", "Kopfabstand"), 0.08, 0.001, 0.16, 0.001)],
+            [vec![error("blindDepth", stock(Height), AtLeast, param("mortiseDepth"), 1.0, BLIND), warning("blindDepthRecommended", stock(Height), AtLeast, param("mortiseDepth"), 1.25, WEB), warning("depthRatio", param("mortiseDepth"), AtMost, param("mortiseWidth"), 6.0, ("The mortise is deeper than six times its width; the chisel may wander.", "Das Zapfenloch ist tiefer als das Sechsfache seiner Breite; der Meißel kann verlaufen.")), error("depthRatioLimit", param("mortiseDepth"), AtMost, param("mortiseWidth"), 10.0, ("The mortise is deeper than ten times its width.", "Das Zapfenloch ist tiefer als das Zehnfache seiner Breite."))], edge_clearance("mortiseWidth", 2.0, 4.0)].concat(),
+            (40.0, 1.5e6))]),
+        machine("nailGun", ("Nail Gun", "Nagelpistole"), ("Pneumatic framing and finish nailer.", "Pneumatischer Rahmen- und Stauchkopfnagler."), "plus", vec![capability(
+            "nail", ("Drive Nail", "Nagel eintreiben"), ("Simulates a contact-actuated nail through a held timber board into aligned backing.", "Simuliert einen kontaktausgelösten Nagel durch ein gehaltenes Holzbrett in eine ausgerichtete Unterlage."),
+            MeasureRecipe::NailGunContact { radius: s("nailRadius"), length: s("nailLength"), tip_length: s("tipLength"), head_radius: s("headRadius"), head_height: s("headHeight"), nose_radius: s("noseRadius"), nose_opening_radius: s("noseOpeningRadius"), nose_height: s("noseHeight"), contact_travel: s("contactTravel"), approach: s("approach"), minimum_edge: s("minimumEdge"), minimum_bottom_web: s("minimumBottomWeb"), body_size: [s("bodySizeX"), s("bodySizeY"), s("bodySizeZ")], body_offset: [s("bodyOffsetX"), s("bodyOffsetY"), s("bodyOffsetZ")], handle_size: [s("handleSizeX"), s("handleSizeY"), s("handleSizeZ")], handle_offset: [s("handleOffsetX"), s("handleOffsetY"), s("handleOffsetZ")], magazine_size: [s("magazineSizeX"), s("magazineSizeY"), s("magazineSizeZ")], magazine_offset: [s("magazineOffsetX"), s("magazineOffsetY"), s("magazineOffsetZ")] },
+            vec![length("nailRadius", ("Nail Radius", "Nagelradius"), 0.0014, 0.0005, 0.003, 0.0001), length("nailLength", ("Nail Length", "Nagellänge"), 0.05, 0.015, 0.09, 0.005), length("tipLength", ("Tip length (assumed)", "Spitzenlänge (angenommen)"), 0.005, 0.0001, 0.01, 0.0001), length("headRadius", ("Head radius (assumed)", "Kopfradius (angenommen)"), 0.003, 0.0001, 0.01, 0.0001), length("headHeight", ("Head height (assumed)", "Kopfhöhe (angenommen)"), 0.0012, 0.0001, 0.01, 0.0001), length("noseRadius", ("Nose radius (assumed)", "Mündungsradius (angenommen)"), 0.008, 0.0001, 0.016, 0.0001), length("noseOpeningRadius", ("Nose opening radius (assumed)", "Mündungsöffnungsradius (angenommen)"), 0.004, 0.0001, 0.01, 0.0001), length("noseHeight", ("Nose height (assumed)", "Mündungshöhe (angenommen)"), 0.035, 0.0001, 0.07, 0.0001), length("contactTravel", ("Contact travel (assumed)", "Kontakthub (angenommen)"), 0.003, 0.0001, 0.01, 0.0001), length("approach", ("Approach clearance (assumed)", "Anfahrabstand (angenommen)"), 0.03, 0.0001, 0.06, 0.0001), length("minimumEdge", ("Minimum edge clearance (assumed)", "Mindestrandabstand (angenommen)"), 0.02, 0.0001, 0.04, 0.0001), length("minimumBottomWeb", ("Minimum backing web (assumed)", "Mindestreststeg (angenommen)"), 0.01, 0.0001, 0.02, 0.0001), length("bodySizeX", ("Body size X (assumed)", "Gehäusegröße X (angenommen)"), 0.08, 0.0001, 0.16, 0.0001), length("bodySizeY", ("Body size Y (assumed)", "Gehäusegröße Y (angenommen)"), 0.06, 0.0001, 0.12, 0.0001), length("bodySizeZ", ("Body size Z (assumed)", "Gehäusegröße Z (angenommen)"), 0.1, 0.0001, 0.2, 0.0001), length("bodyOffsetX", ("Body offset X (assumed)", "Gehäuseversatz X (angenommen)"), 0.0, -0.5, 0.5, 0.0001), length("bodyOffsetY", ("Body offset Y (assumed)", "Gehäuseversatz Y (angenommen)"), 0.0, -0.5, 0.5, 0.0001), length("bodyOffsetZ", ("Body offset Z (assumed)", "Gehäuseversatz Z (angenommen)"), 0.085, -0.5, 0.5, 0.0001), length("handleSizeX", ("Handle size X (assumed)", "Griffgröße X (angenommen)"), 0.06, 0.0001, 0.12, 0.0001), length("handleSizeY", ("Handle size Y (assumed)", "Griffgröße Y (angenommen)"), 0.04, 0.0001, 0.08, 0.0001), length("handleSizeZ", ("Handle size Z (assumed)", "Griffgröße Z (angenommen)"), 0.05, 0.0001, 0.1, 0.0001), length("handleOffsetX", ("Handle offset X (assumed)", "Griffversatz X (angenommen)"), 0.065, -0.5, 0.5, 0.0001), length("handleOffsetY", ("Handle offset Y (assumed)", "Griffversatz Y (angenommen)"), 0.0, -0.5, 0.5, 0.0001), length("handleOffsetZ", ("Handle offset Z (assumed)", "Griffversatz Z (angenommen)"), 0.1, -0.5, 0.5, 0.0001), length("magazineSizeX", ("Magazine size X (assumed)", "Magazingröße X (angenommen)"), 0.1, 0.0001, 0.2, 0.0001), length("magazineSizeY", ("Magazine size Y (assumed)", "Magazingröße Y (angenommen)"), 0.035, 0.0001, 0.07, 0.0001), length("magazineSizeZ", ("Magazine size Z (assumed)", "Magazingröße Z (angenommen)"), 0.025, 0.0001, 0.05, 0.0001), length("magazineOffsetX", ("Magazine offset X (assumed)", "Magazinversatz X (angenommen)"), 0.08, -0.5, 0.5, 0.0001), length("magazineOffsetY", ("Magazine offset Y (assumed)", "Magazinversatz Y (angenommen)"), 0.0, -0.5, 0.5, 0.0001), length("magazineOffsetZ", ("Magazine offset Z (assumed)", "Magazinversatz Z (angenommen)"), 0.035, -0.5, 0.5, 0.0001)],
+            [vec![error("splitting", stock(Height), AtLeast, constant(0.006), 1.0, ("The stock is too thin and would split.", "Das Werkstück ist zu dünn und würde spalten.")), warning("penetration", stock(Height), AtLeast, param("nailLength"), 0.3, ("The nail is long for this thickness and may exit the stock.", "Der Nagel ist für diese Dicke lang und kann austreten."))], edge_clearance("nailRadius", 14.0, 20.0)].concat(),
+            (8.0, 2.0e7))]),
+        machine("thicknesser", ("Thicknesser", "Dickenhobelmaschine"), ("Feed-through planer that brings boards to a uniform thickness with a rotating cutter block.", "Durchlaufhobel, der Bretter mit einer rotierenden Messerwelle auf gleichmäßige Dicke bringt."), "layers", vec![capability(
+            "plane", ("Plane to Thickness", "Auf Dicke hobeln"), ("Planes the top of certified aligned timber with a complete +Y feed, pressure rollers and an authored grain angle.", "Hobelt die Oberseite von geprüftem ausgerichtetem Holz mit vollständigem +Y-Vorschub, Druckwalzen und gewähltem Faserwinkel."),
+            MeasureRecipe::ThicknesserPass { radius:s("cutterRadius"), width:s("cutterWidth"), depth:s("cutDepth"), travel:s("feedTravel"), remaining_web:s("remainingWeb"), maximum_depth:s("maximumDepth"), bed_half_width:s("bedHalfWidth"), base_support:s("baseSupport"), roller_offsets:[s("outfeedRollerOffset"),s("infeedRollerOffset")], roller_radius:s("rollerRadius"), roller_width:s("rollerWidth"), roller_travel:s("rollerTravel"), hood_clearance:s("hoodClearance"), hood_height:s("hoodHeight"), hood_width:s("hoodWidth"), hood_length:s("hoodLength") },
+            vec![length("cutterRadius", ("Cutter Radius", "Messerwellenradius"), 0.035, 0.0175, 0.07, 0.00035000000000000005), length("cutterWidth", ("Cutter Width", "Messerwellenbreite"), 0.32, 0.1, 0.65, 0.01), length("cutDepth", ("Depth of Cut", "Spanabnahme"), 0.002, 0.0005, 0.008, 0.0005), length("feedTravel", ("Feed Travel", "Vorschubweg"), 1.05, 0.525, 2.1, 0.0105), length("remainingWeb", ("Minimum Remaining Thickness", "Minimale Restdicke"), 0.012, 0.006, 0.024, 0.00012), length("maximumDepth", ("Maximum Cutting Depth", "Maximale Spanabnahme"), 0.005, 0.0025, 0.01, 0.00005), length("bedHalfWidth", ("Half Bed Width", "Halbe Tischbreite"), 0.2, 0.1, 0.4, 0.002), length("baseSupport", ("Base Support Length", "Grundauflagenlänge"), 0.26, 0.13, 0.52, 0.0026), length("outfeedRollerOffset", ("Outfeed Roller Offset", "Auslaufwalzenabstand"), 0.082, 0.041, 0.164, 0.00082), length("infeedRollerOffset", ("Infeed Roller Offset", "Einlaufwalzenabstand"), 0.093, 0.0465, 0.186, 0.0009299999999999999), length("rollerRadius", ("Roller Radius", "Walzenradius"), 0.018, 0.009, 0.036, 0.00017999999999999998), length("rollerWidth", ("Roller Width", "Walzenbreite"), 0.34, 0.17, 0.68, 0.0034000000000000002), length("rollerTravel", ("Roller Travel", "Walzenhub"), 0.004, 0.002, 0.008, 0.00004), length("hoodClearance", ("Hood Clearance", "Haubenabstand"), 0.012, 0.006, 0.024, 0.00012), length("hoodHeight", ("Hood Height", "Haubenhöhe"), 0.075, 0.0375, 0.15, 0.00075), length("hoodWidth", ("Hood Width", "Haubenbreite"), 0.36, 0.18, 0.72, 0.0036), length("hoodLength", ("Hood Length", "Haubenlänge"), 0.13, 0.065, 0.26, 0.0013), length("bedLength", ("Bed Length", "Tischlänge"), 0.8, 0.3, 2.0, 0.1), grain_angle()],
+            [vec![error("stockWidth", stock(Width), AtMost, param("cutterWidth"), 1.0, TOO_WIDE), error("minimumThickness", stock(Height), AtLeast, constant(0.006), 1.0, TOO_THIN), warning("minimumThicknessRecommended", stock(Height), AtLeast, constant(0.01), 1.0, ("Boards below 10 mm chatter in the feed rollers and may split.", "Bretter unter 10 mm rattern in den Vorschubwalzen und können splittern.")), error("minimumLength", stock(Depth), AtLeast, constant(0.25), 1.0, ("The board is shorter than the roller spacing and cannot be fed safely.", "Das Brett ist kürzer als der Walzenabstand und kann nicht sicher vorgeschoben werden.")), error("cutDepthLimit", param("cutDepth"), AtMost, constant(0.005), 1.0, ("The depth of cut exceeds 5 mm per pass; the cutter block would stall and tear out the surface.", "Die Spanabnahme überschreitet 5 mm pro Durchgang; die Messerwelle würde blockieren und die Oberfläche ausreißen.")), warning("cutDepthRecommended", param("cutDepth"), AtMost, constant(0.003), 1.0, ("The depth of cut exceeds 3 mm; take several passes for a clean surface.", "Die Spanabnahme überschreitet 3 mm; für eine saubere Oberfläche in mehreren Durchgängen hobeln.")), error("remainingThickness", stock(Height), AtLeast, param("cutDepth"), 3.0, WEB)],
+                grain(0.2618, 0.7854, ("The board runs against the grain; expect tear-out. Turn it around.", "Das Brett läuft gegen die Faser; Ausrisse sind zu erwarten. Brett drehen."), ("The board is fed across the grain; the cutter block would chip it out.", "Das Brett wird quer zur Faser vorgeschoben; die Messerwelle würde es ausbrechen."))].concat(),
+            (60.0, 1.0e5))]),
+        machine("jointer", ("Jointer", "Abrichthobel"), ("Planer with infeed and outfeed tables that flattens a face or squares an edge.", "Hobelmaschine mit Einlauf- und Auslauftisch, die eine Fläche abrichtet oder eine Kante rechtwinklig hobelt."), "layers", vec![capability(
+            "joint", ("Joint Face", "Abrichten"), ("Planes the underside of certified aligned timber with a complete +Y feed, tables, fence and an authored grain angle.", "Hobelt die Unterseite von geprüftem ausgerichtetem Holz mit vollständigem +Y-Vorschub, Tischen, Anschlag und gewähltem Faserwinkel."),
+            MeasureRecipe::JointerPass { radius:s("cutterRadius"), width:s("cutterWidth"), depth:s("cutDepth"), travel:s("feedTravel"), remaining_web:s("remainingWeb"), maximum_depth:s("maximumDepth"), bed_half_width:s("bedHalfWidth"), table_clearance:s("tableClearance"), table_lengths:[s("outfeedTableLength"),s("infeedTableLength")], minimum_support:s("minimumSupport"), fence_thickness:s("fenceThickness"), fence_height:s("fenceHeight"), guard_overhang:s("guardOverhang"), guard_height:s("guardHeight"), guard_length:s("guardLength") },
+            vec![length("cutterRadius", ("Cutter Radius", "Messerwellenradius"), 0.038, 0.019, 0.076, 0.00037999999999999997), length("cutterWidth", ("Cutter Width", "Messerwellenbreite"), 0.2, 0.1, 0.4, 0.01), length("cutDepth", ("Depth of Cut", "Spanabnahme"), 0.0015, 0.0005, 0.005, 0.0005), length("feedTravel", ("Feed Travel", "Vorschubweg"), 1.45, 0.725, 2.9, 0.014499999999999999), length("remainingWeb", ("Minimum Remaining Thickness", "Minimale Restdicke"), 0.01, 0.005, 0.02, 0.0001), length("maximumDepth", ("Maximum Cutting Depth", "Maximale Spanabnahme"), 0.003, 0.0015, 0.006, 0.00003), length("bedHalfWidth", ("Half Bed Width", "Halbe Tischbreite"), 0.135, 0.0675, 0.27, 0.00135), length("tableClearance", ("Cutter Opening", "Messerwellenöffnung"), 0.028, 0.014, 0.056, 0.00028000000000000003), length("outfeedTableLength", ("Outfeed Table Length", "Auslauftischlänge"), 0.65, 0.325, 1.3, 0.006500000000000001), length("infeedTableLength", ("Infeed Table Length", "Einlauftischlänge"), 0.67, 0.335, 1.34, 0.0067), length("minimumSupport", ("Minimum Support Length", "Minimale Auflagelänge"), 0.07, 0.035, 0.14, 0.0007000000000000001), length("fenceThickness", ("Fence Thickness", "Anschlagdicke"), 0.016, 0.008, 0.032, 0.00016), length("fenceHeight", ("Fence Height", "Anschlaghöhe"), 0.105, 0.0525, 0.21, 0.00105), length("guardOverhang", ("Guard Overhang", "Schutzüberstand"), 0.027, 0.0135, 0.054, 0.00027), length("guardHeight", ("Guard Height", "Schutzhöhe"), 0.022, 0.011, 0.044, 0.00021999999999999998), length("guardLength", ("Guard Length", "Schutzlänge"), 0.12, 0.06, 0.24, 0.0012), length("tableLength", ("Table Length", "Tischlänge"), 1.4, 0.8, 2.5, 0.1), grain_angle()],
+            [vec![error("stockWidth", stock(Width), AtMost, param("cutterWidth"), 1.0, TOO_WIDE), error("minimumLength", stock(Depth), AtLeast, constant(0.3), 1.0, ("The board is shorter than 300 mm; it would tip into the cutter and kick back.", "Das Brett ist kürzer als 300 mm; es würde in die Messerwelle kippen und zurückschlagen.")), warning("longStock", stock(Depth), AtMost, param("tableLength"), 2.0, ("The board is more than twice the table length; use an outfeed support.", "Das Brett ist mehr als doppelt so lang wie der Tisch; eine Auslaufunterstützung verwenden.")), error("minimumThickness", stock(Height), AtLeast, constant(0.01), 1.0, TOO_THIN), warning("minimumThicknessRecommended", stock(Height), AtLeast, constant(0.02), 1.0, ("Boards below 20 mm flex under the pressure; use a push block.", "Bretter unter 20 mm federn unter dem Druck; einen Schiebestock verwenden.")), warning("narrowFace", stock(Height), AtMost, stock(Width), 1.0, ("The stock is thicker than wide and tips on the fence; joint the wide face first.", "Das Werkstück ist dicker als breit und kippt am Anschlag; zuerst die breite Fläche abrichten.")), error("cutDepthLimit", param("cutDepth"), AtMost, constant(0.003), 1.0, ("The depth of cut exceeds 3 mm; the cutter block would tear out the surface.", "Die Spanabnahme überschreitet 3 mm; die Messerwelle würde die Oberfläche ausreißen.")), error("remainingThickness", stock(Height), AtLeast, param("cutDepth"), 3.0, WEB)],
+                grain(0.2618, 0.5236, ("The board runs against the grain; expect tear-out. Turn it around.", "Das Brett läuft gegen die Faser; Ausrisse sind zu erwarten. Brett drehen."), ("The board is fed across the grain; the cutter block would chip it out.", "Das Brett wird quer zur Faser vorgeschoben; die Messerwelle würde es ausbrechen."))].concat(),
+            (50.0, 1.5e5))]),
+        machine("orbitalSander", ("Orbital Sander", "Exzenterschleifer"), ("Random-orbit sander with a hook-and-loop pad for flat surfaces before finishing.", "Exzenterschleifer mit Klettteller für ebene Flächen vor dem Finish."), "circle-dot", vec![capability(
+            "sand", ("Sand Surface", "Fläche schleifen"), ("Models interior abrasive-pad coverage on supported timber with explicitly assumed vacuum holding; the perimeter stays untreated.", "Modelliert die innere Schleiftellerabdeckung auf gelagertem Holz mit angenommener Vakuumspannung; der Rand bleibt unbehandelt."),
+            MeasureRecipe::OrbitalSand { pad_radius: s("padRadius"), orbit_radius: s("orbitRadius"), abrasion_depth: s("sandDepth"), min_remaining: s("minRemaining"), row_pitch: s("rowPitch"), head_radius: s("headRadius"), head_height: s("headHeight"), grit: s("grit"), grain_angle: s("grainAngle"), orbit_hz: s("orbitHz"), feed_speed: s("feedSpeed"), required_material: StockMaterial::Timber },
+            vec![parameter("padRadius", ("Pad Radius", "Tellerradius"), 0.04, ParameterUnit::Length, 0.025, 0.15, 0.0025), parameter("sandDepth", ("Maximum Depth Allowance", "Maximaler Tiefenfreiraum"), 0.0003, ParameterUnit::Length, 0.0001, 0.001, 0.0001), parameter("grit", ("Grit", "Körnung"), 120.0, ParameterUnit::Count, 40.0, 400.0, 20.0), parameter("grainAngle", ("Grain Angle", "Faserwinkel"), 0.0, ParameterUnit::Angle, 0.0, 1.5708, 0.0087266), parameter("orbitRadius", ("Orbit Radius", "Exzenterradius"), 0.0025, ParameterUnit::Length, 0.0005, 0.01, 0.0005), parameter("minRemaining", ("Minimum Remaining Thickness", "Minimale Restdicke"), 0.003, ParameterUnit::Length, 0.001, 0.03, 0.001), parameter("rowPitch", ("Raster Pitch", "Rasterabstand"), 0.04, ParameterUnit::Length, 0.005, 0.1, 0.005), parameter("headRadius", ("Head Radius", "Kopfradius"), 0.055, ParameterUnit::Length, 0.03, 0.2, 0.005), parameter("headHeight", ("Head Height", "Kopfhöhe"), 0.1, ParameterUnit::Length, 0.03, 0.3, 0.005), parameter("orbitHz", ("Orbit Frequency", "Exzenterfrequenz"), 100.0, ParameterUnit::Frequency, 10.0, 250.0, 5.0), parameter("feedSpeed", ("Feed Speed", "Vorschubgeschwindigkeit"), 0.04, ParameterUnit::Speed, 0.005, 0.2, 0.005)],
+            vec![error("minimumThickness", stock(Height), AtLeast, constant(0.003), 1.0, TOO_THIN), error("veneerReserve", stock(Height), AtLeast, param("sandDepth"), 6.0, ("The remaining thickness is too small; the sander would go through the veneer.", "Die Restdicke ist zu gering; der Schleifer würde das Furnier durchschleifen.")), warning("veneerReserveRecommended", stock(Height), AtLeast, param("sandDepth"), 12.0, ("The surface layer is thin for this sanding depth; reduce the pressure.", "Die Deckschicht ist für diese Schleiftiefe dünn; den Anpressdruck verringern.")), warning("padOverhang", stock(Width), AtLeast, param("padRadius"), 1.5, ("The pad is much wider than the stock; the edges would be rounded over.", "Der Teller ist deutlich breiter als das Werkstück; die Kanten würden verrundet.")), warning("gritCoarse", param("grit"), AtLeast, constant(80.0), 1.0, ("Grit below 80 leaves deep scratches that need a second pass.", "Körnung unter 80 hinterlässt tiefe Kratzer, die einen weiteren Durchgang erfordern.")), warning("gritFine", param("grit"), AtMost, constant(240.0), 1.0, ("Grit above 240 burnishes raw wood and blocks the finish from soaking in.", "Körnung über 240 poliert rohes Holz und verhindert das Einziehen des Finishs.")), warning("grainAlignment", param("grainAngle"), AtMost, constant(0.1745), 1.0, ("Sanding across the grain leaves scratches that show under the finish.", "Schleifen quer zur Faser hinterlässt Kratzer, die unter dem Finish sichtbar werden."))],
+            (30.0, 6.0e6))]),
+        machine("dovetailRouter", ("Dovetail Jig and Router", "Zinkenfräse mit Schablone"), ("Template jig that guides a router with a dovetail bit to cut sockets for dovetail joints.", "Schablone, die eine Oberfräse mit Schwalbenschwanzfräser zum Fräsen von Zinkennuten für Zinkenverbindungen führt."), "combine", vec![capability(
+            "dovetail", ("Dovetail Socket", "Zinkennut"), ("Routes a half-blind dovetail socket; the tails must run with the grain.", "Fräst eine halbverdeckte Zinkennut; die Zinken müssen mit der Faser verlaufen."),
+            MeasureRecipe::SlotCut { width: s("tailWidth"), length: s("jointLength"), depth: s("tailDepth") },
+            vec![length("tailWidth", ("Tail Width", "Zinkenbreite"), 0.012, 0.006, 0.025, 0.001), length("jointLength", ("Joint Length", "Verbindungslänge"), 0.1, 0.05, 0.4, 0.01), length("tailDepth", ("Tail Depth", "Zinkentiefe"), 0.012, 0.004, 0.025, 0.001), length("jigWidth", ("Jig Width", "Schablonenbreite"), 0.3, 0.15, 0.6, 0.05), grain_angle()],
+            [vec![error("minimumThickness", stock(Height), AtLeast, constant(0.012), 1.0, TOO_THIN), error("stockWidth", stock(Width), AtMost, param("jigWidth"), 1.0, TOO_WIDE), error("remainingThickness", stock(Height), AtLeast, param("tailDepth"), 1.25, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("tailDepth"), 1.5, ("The socket leaves less than a third of the board; the pin wall may split.", "Die Nut lässt weniger als ein Drittel des Brettes stehen; die Wand kann spalten.")), error("tailGeometry", param("tailWidth"), AtLeast, param("tailDepth"), 0.25, ("The socket is too narrow for its depth; the dovetail bit would snap.", "Die Nut ist für ihre Tiefe zu schmal; der Schwalbenschwanzfräser würde brechen.")), warning("tailGeometryRecommended", param("tailWidth"), AtLeast, param("tailDepth"), 0.5, ("The socket is narrow for its depth; take it in several passes.", "Die Nut ist für ihre Tiefe schmal; in mehreren Durchgängen fräsen."))], edge_clearance("tailWidth", 0.5, 1.0),
+                grain(0.1745, 0.5236, ("The tails run slightly across the grain; short grain weakens the joint.", "Die Zinken verlaufen leicht quer zur Faser; Kurzfaser schwächt die Verbindung."), ("The tails run across the grain; short-grain tails break off.", "Die Zinken verlaufen quer zur Faser; Kurzfaser-Zinken brechen ab."))].concat(),
+            (90.0, 4.0e6))]),
+        machine("tenoner", ("Tenoning Machine", "Zapfenschneidmaschine"), ("Tenoning machine with scoring blades and tenon heads for frame, door and timber joints.", "Zapfenschneidmaschine mit Ritzsägen und Zapfenköpfen für Rahmen-, Tür- und Holzverbindungen."), "layers", vec![capability(
+            "tenon", ("Cut Tenon Cheek", "Zapfenbacke schneiden"), ("Cuts a cheek of the tenon; the remaining tenon should be about one third of the stock thickness.", "Schneidet eine Backe des Zapfens; der verbleibende Zapfen sollte etwa ein Drittel der Materialdicke betragen."),
+            MeasureRecipe::SlotCut { width: s("cheekWidth"), length: s("tenonLength"), depth: s("cheekDepth") },
+            vec![length("cheekWidth", ("Tenon Width", "Zapfenbreite"), 0.04, 0.01, 0.15, 0.005), length("tenonLength", ("Tenon Length", "Zapfenlänge"), 0.05, 0.02, 0.15, 0.005), length("cheekDepth", ("Cheek Depth", "Backentiefe"), 0.012, 0.003, 0.04, 0.001), grain_angle()],
+            [vec![error("stockWidth", stock(Width), AtLeast, param("cheekWidth"), 1.0, ("The stock is narrower than the tenon.", "Das Werkstück ist schmaler als der Zapfen.")), error("tenonThickness", stock(Height), AtLeast, param("cheekDepth"), 2.5, ("The cheeks leave less than a fifth of the thickness; the tenon would be too weak.", "Die Backen lassen weniger als ein Fünftel der Dicke stehen; der Zapfen wäre zu schwach.")), warning("tenonThicknessRecommended", stock(Height), AtLeast, param("cheekDepth"), 3.0, ("The tenon is thinner than one third of the stock; it may shear.", "Der Zapfen ist dünner als ein Drittel des Materials; er kann abscheren.")), error("tenonLength", param("tenonLength"), AtMost, stock(Depth), 0.6, ("The tenon is longer than most of the member; the stock has no shoulder.", "Der Zapfen ist länger als der größte Teil des Bauteils; das Werkstück hat keinen Anschlag.")), warning("tenonLengthRatio", param("tenonLength"), AtMost, param("cheekWidth"), 2.0, ("The tenon is long compared to its width; it flexes during glue-up.", "Der Zapfen ist im Verhältnis zur Breite lang; er federt beim Verleimen."))],
+                grain(0.1745, 0.5236, ("The tenon runs slightly across the grain; short grain weakens it.", "Der Zapfen verläuft leicht quer zur Faser; Kurzfaser schwächt ihn."), ("The tenon runs across the grain and would shear off.", "Der Zapfen verläuft quer zur Faser und würde abscheren."))].concat(),
+            (70.0, 5.0e6))]),
+        machine("gluePress", ("Glue-Up Press", "Verleimpresse"), ("Hydraulic or screw press that clamps glued panels, veneers and laminations under even pressure.", "Hydraulische oder Spindelpresse, die verleimte Platten, Furniere und Lamellen unter gleichmäßigem Druck verpresst."), "layers", vec![capability(
+            "glueUp", ("Glue Up", "Verleimen"), ("Spreads a thin glue line and clamps it for the open time and the clamp time of the adhesive.", "Trägt eine dünne Leimfuge auf und verpresst sie über die offene Zeit und die Presszeit des Klebstoffs."),
+            MeasureRecipe::BoxAttach { width: s("glueWidth"), depth: s("glueDepth"), height: s("glueLine") },
+            vec![length("glueWidth", ("Glued Width", "Verleimte Breite"), 0.1, 0.02, 1.3, 0.02), length("glueDepth", ("Glued Depth", "Verleimte Tiefe"), 0.1, 0.02, 1.3, 0.02), length("glueLine", ("Glue Line", "Leimfuge"), 0.0001, 0.00005, 0.0005, 0.00005), parameter("openTime", ("Open Assembly Time", "Offene Zeit"), 300.0, ParameterUnit::Duration, 60.0, 1800.0, 30.0), parameter("clampTime", ("Clamp Time", "Presszeit"), 3600.0, ParameterUnit::Duration, 600.0, 86400.0, 300.0), length("platenWidth", ("Platen Width", "Pressenbreite"), 1.3, 0.5, 2.5, 0.1), length("platenDepth", ("Platen Depth", "Pressentiefe"), 2.6, 1.0, 5.0, 0.1), length("daylight", ("Daylight", "Öffnungshöhe"), 0.12, 0.02, 0.4, 0.01)],
+            vec![error("platenWidth", stock(Width), AtMost, param("platenWidth"), 1.0, TOO_WIDE), error("platenDepth", stock(Depth), AtMost, param("platenDepth"), 1.0, TOO_DEEP), error("daylight", stock(Height), AtMost, param("daylight"), 1.0, TOO_TALL),
+                error("clampTimeMinimum", param("clampTime"), AtLeast, constant(900.0), 1.0, ("The clamp time is below 15 minutes; the glue has not set and the joint opens.", "Die Presszeit liegt unter 15 Minuten; der Leim ist nicht abgebunden und die Fuge öffnet sich.")), warning("clampTimeRecommended", param("clampTime"), AtLeast, constant(3600.0), 1.0, ("The clamp time is below one hour; do not machine or stress the joint yet.", "Die Presszeit liegt unter einer Stunde; die Verbindung noch nicht bearbeiten oder belasten.")),
+                error("openTimeLimit", param("openTime"), AtMost, constant(900.0), 1.0, ("The assembly time exceeds the open time; the glue has skinned over and will not bond.", "Die Montagezeit überschreitet die offene Zeit; der Leim hat eine Haut gebildet und bindet nicht.")), warning("openTimeRecommended", param("openTime"), AtMost, constant(600.0), 1.0, ("The assembly time exceeds 10 minutes; work faster or use a slower glue.", "Die Montagezeit überschreitet 10 Minuten; schneller arbeiten oder langsameren Leim verwenden.")),
+                warning("glueLineThick", param("glueLine"), AtMost, constant(0.0002), 1.0, ("The glue line is thicker than 0.2 mm; the joint is weak and creeps.", "Die Leimfuge ist dicker als 0,2 mm; die Verbindung ist schwach und kriecht.")), warning("glueLineStarved", param("glueLine"), AtLeast, constant(0.00008), 1.0, ("The glue line is thinner than 0.08 mm; the joint is starved.", "Die Leimfuge ist dünner als 0,08 mm; die Verbindung ist ausgehungert."))],
+            (120.0, 5.0e7))]),
+        machine("finishingBooth", ("Finishing Booth", "Lackierkabine"), ("Ventilated booth with spray gun and oil station for protective wood finishes.", "Belüftete Kabine mit Spritzpistole und Ölstation für schützende Holzoberflächen."), "layers", vec![
+            capability("sprayFinish", ("Spray Finish", "Lack spritzen"), ("Sprays a lacquer or varnish film; wait the recoat time before the next coat.", "Spritzt einen Lack- oder Firnisfilm; vor dem nächsten Auftrag die Überarbeitungszeit abwarten."),
+                MeasureRecipe::BoxAttach { width: s("sprayWidth"), depth: s("sprayDepth"), height: s("filmThickness") },
+                vec![length("sprayWidth", ("Sprayed Width", "Gespritzte Breite"), 0.3, 0.1, 2.0, 0.05), length("sprayDepth", ("Sprayed Depth", "Gespritzte Tiefe"), 0.3, 0.1, 2.0, 0.05), length("filmThickness", ("Film Thickness", "Schichtdicke"), 0.00005, 0.00002, 0.0003, 0.00001), parameter("recoatTime", ("Recoat Time", "Überarbeitungszeit"), 14400.0, ParameterUnit::Duration, 1800.0, 86400.0, 1800.0), parameter("surfaceGrit", ("Surface Grit", "Schliffkörnung"), 180.0, ParameterUnit::Count, 80.0, 400.0, 20.0), length("boothWidth", ("Booth Width", "Kabinenbreite"), 1.2, 0.4, 3.0, 0.1), length("boothDepth", ("Booth Depth", "Kabinentiefe"), 2.4, 0.8, 6.0, 0.2)],
+                vec![error("boothWidth", stock(Width), AtMost, param("boothWidth"), 1.0, TOO_WIDE), error("boothDepth", stock(Depth), AtMost, param("boothDepth"), 1.0, TOO_DEEP), error("recoatWet", param("recoatTime"), AtLeast, constant(1800.0), 1.0, ("The recoat time is below 30 minutes; the wet film traps solvent and blisters.", "Die Überarbeitungszeit liegt unter 30 Minuten; der nasse Film schließt Lösemittel ein und wirft Blasen.")), warning("recoatRecommended", param("recoatTime"), AtLeast, constant(7200.0), 1.0, ("The recoat time is below 2 hours; the film is not dry enough to sand between coats.", "Die Überarbeitungszeit liegt unter 2 Stunden; der Film ist zum Zwischenschliff nicht trocken genug."))
+                    , warning("filmRuns", param("filmThickness"), AtMost, constant(0.00015), 1.0, ("The wet film is thicker than 150 µm; it runs and sags on vertical faces.", "Der Nassfilm ist dicker als 150 µm; er läuft und bildet Nasen an senkrechten Flächen.")), error("filmCracks", param("filmThickness"), AtMost, constant(0.00025), 1.0, ("The film is thicker than 250 µm; it would cure unevenly and crack.", "Der Film ist dicker als 250 µm; er würde ungleichmäßig härten und reißen.")), error("scratchTelegraph", param("surfaceGrit"), AtLeast, constant(100.0), 1.0, ("The surface was sanded with grit below 100; the scratches show through the film.", "Die Fläche wurde mit Körnung unter 100 geschliffen; die Kratzer zeichnen sich im Film ab.")), warning("surfaceGritRecommended", param("surfaceGrit"), AtLeast, constant(150.0), 1.0, ("Sand to grit 150 or finer before spraying.", "Vor dem Spritzen mit Körnung 150 oder feiner schleifen."))],
+                (90.0, 3.0e7)),
+            capability("oilFinish", ("Oil Finish", "Ölen"), ("Wipes on a penetrating oil; wipe off the excess in time or the surface turns gummy.", "Trägt ein eindringendes Öl auf; den Überschuss rechtzeitig abwischen, sonst wird die Oberfläche klebrig."),
+                MeasureRecipe::BoxAttach { width: s("oilWidth"), depth: s("oilDepth"), height: s("oilFilm") },
+                vec![length("oilWidth", ("Oiled Width", "Geölte Breite"), 0.3, 0.1, 2.0, 0.05), length("oilDepth", ("Oiled Depth", "Geölte Tiefe"), 0.3, 0.1, 2.0, 0.05), length("oilFilm", ("Oil Film", "Ölfilm"), 0.00001, 0.000005, 0.00005, 0.000005), parameter("wipeTime", ("Wipe-Off Time", "Abwischzeit"), 600.0, ParameterUnit::Duration, 60.0, 3600.0, 60.0), parameter("cureTime", ("Cure Time", "Durchtrocknungszeit"), 86400.0, ParameterUnit::Duration, 14400.0, 259200.0, 14400.0), parameter("surfaceGrit", ("Surface Grit", "Schliffkörnung"), 180.0, ParameterUnit::Count, 80.0, 400.0, 20.0)],
+                vec![error("wipeLimit", param("wipeTime"), AtMost, constant(1200.0), 1.0, ("The excess oil stays longer than 20 minutes; it polymerizes into a sticky film.", "Das überschüssige Öl bleibt länger als 20 Minuten stehen; es polymerisiert zu einem klebrigen Film.")), warning("wipeRecommended", param("wipeTime"), AtMost, constant(900.0), 1.0, ("Wipe off the excess within 15 minutes.", "Den Überschuss innerhalb von 15 Minuten abwischen.")), warning("cureRecommended", param("cureTime"), AtLeast, constant(86400.0), 1.0, ("The cure time is below 24 hours; the surface stays soft and marks easily.", "Die Durchtrocknungszeit liegt unter 24 Stunden; die Oberfläche bleibt weich und zeichnet leicht.")), warning("surfaceGritRecommended", param("surfaceGrit"), AtLeast, constant(150.0), 1.0, ("Sand to grit 150 or finer; coarse scratches show under oil.", "Mit Körnung 150 oder feiner schleifen; grobe Kratzer zeichnen sich unter Öl ab.")), warning("surfaceGritFine", param("surfaceGrit"), AtMost, constant(240.0), 1.0, ("Grit above 240 closes the pores; the oil does not soak in.", "Körnung über 240 verschließt die Poren; das Öl zieht nicht ein.")), error("minimumFilm", param("oilFilm"), AtLeast, constant(0.000005), 1.0, ("The oil film is too thin to protect the wood.", "Der Ölfilm ist zu dünn, um das Holz zu schützen."))],
+                (60.0, 2.0e8)),
+        ]),
+    ]
 }
 
 impl MachineCatalog for WoodCatalog {
@@ -23,8 +305,9 @@ impl MachineCatalog for WoodCatalog {
         "wood"
     }
 
-    fn label(&self) -> &str {
-        "Wood"
+    fn label(&self) -> &CatalogText {
+        static LABEL: std::sync::OnceLock<CatalogText> = std::sync::OnceLock::new();
+        LABEL.get_or_init(|| text(("Wood", "Holz")))
     }
 
     fn icon_id(&self) -> &str {
@@ -32,130 +315,7 @@ impl MachineCatalog for WoodCatalog {
     }
 
     fn machines(&self) -> Vec<WorkshopMachine> {
-        vec![
-            WorkshopMachine {
-                id: "circularSaw".into(),
-                label: "Circular Saw".into(),
-                icon_id: "scissors".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "crosscut".into(),
-                    label: "Crosscut".into(),
-                    icon_id: "scissors".into(),
-                    recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-                    parameters: vec![parameter("bladeDiameter", "Blade Diameter", 0.184), parameter("kerf", "Kerf", 0.002), parameter("maxCutDepth", "Max Cut Depth", 0.065)],
-                    rules: vec![max_rule(StockQuantity::Height, "maxCutDepth", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "tableSaw".into(),
-                label: "Table Saw".into(),
-                icon_id: "scissors".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "rip".into(),
-                    label: "Rip".into(),
-                    icon_id: "scissors".into(),
-                    recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-                    parameters: vec![parameter("bladeDiameter", "Blade Diameter", 0.315), parameter("kerf", "Kerf", 0.0032), parameter("maxCutDepth", "Max Cut Depth", 0.102), parameter("fenceWidth", "Fence Width", 0.8)],
-                    rules: vec![max_rule(StockQuantity::Height, "maxCutDepth", 0.0), max_rule(StockQuantity::Width, "fenceWidth", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "bandSaw".into(),
-                label: "Band Saw".into(),
-                icon_id: "scissors".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "curveCut".into(),
-                    label: "Curve Cut".into(),
-                    icon_id: "scissors".into(),
-                    recipe: MeasureRecipe::BladeCut { kerf: "kerf".into(), length: "bladeLength".into(), depth: "maxCutHeight".into() },
-                    parameters: vec![parameter("kerf", "Kerf", 0.0015), parameter("bladeLength", "Blade Length", 0.5), parameter("maxCutHeight", "Max Cut Height", 0.30), parameter("throatDepth", "Throat Depth", 0.44)],
-                    rules: vec![max_rule(StockQuantity::Height, "maxCutHeight", 0.0), max_rule(StockQuantity::Width, "throatDepth", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "chainSaw".into(),
-                label: "Chain Saw".into(),
-                icon_id: "scissors".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "roughCut".into(),
-                    label: "Rough Cut".into(),
-                    icon_id: "scissors".into(),
-                    recipe: MeasureRecipe::BladeCut { kerf: "kerf".into(), length: "barLength".into(), depth: "barLength".into() },
-                    parameters: vec![parameter("kerf", "Kerf", 0.008), parameter("barLength", "Bar Length", 0.45), parameter("minStockDimension", "Min Stock Dimension", 0.05)],
-                    rules: vec![max_rule(StockQuantity::Height, "barLength", 0.0), min_rule(StockQuantity::MinDimension, "minStockDimension", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "drillPress".into(),
-                label: "Drill Press".into(),
-                icon_id: "circle-dot".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "bore".into(),
-                    label: "Bore".into(),
-                    icon_id: "circle-dot".into(),
-                    recipe: MeasureRecipe::BoreDrill { radius: "bitRadius".into(), depth: "strokeDepth".into() },
-                    parameters: vec![parameter("bitRadius", "Bit Radius", 0.005), parameter("strokeDepth", "Stroke Depth", 0.10), parameter("throatDepth", "Throat Depth", 0.16)],
-                    rules: vec![max_rule(StockQuantity::Height, "strokeDepth", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "cncRouter".into(),
-                label: "CNC Router".into(),
-                icon_id: "cpu".into(),
-                catalog_id: None,
-                capabilities: vec![
-                    Capability {
-                        id: "pocket".into(),
-                        label: "Pocket".into(),
-                        icon_id: "cpu".into(),
-                        recipe: MeasureRecipe::PocketCut { diameter: "endmillDiameter".into(), depth: "pocketDepth".into() },
-                        parameters: vec![parameter("endmillDiameter", "Endmill Diameter", 0.012), parameter("pocketDepth", "Pocket Depth", 0.04), parameter("bedWidth", "Bed Width", 1.25), parameter("bedDepth", "Bed Depth", 2.5)],
-                        rules: vec![max_rule(StockQuantity::Width, "bedWidth", 0.0), max_rule(StockQuantity::Depth, "bedDepth", 0.0)],
-                    },
-                    Capability {
-                        id: "bore".into(),
-                        label: "Bore".into(),
-                        icon_id: "cpu".into(),
-                        recipe: MeasureRecipe::BoreDrill { radius: "bitRadius".into(), depth: "boreDepth".into() },
-                        parameters: vec![parameter("bitRadius", "Bit Radius", 0.006), parameter("boreDepth", "Bore Depth", 0.04), parameter("bedWidth", "Bed Width", 1.25), parameter("bedDepth", "Bed Depth", 2.5)],
-                        rules: vec![max_rule(StockQuantity::Width, "bedWidth", 0.0), max_rule(StockQuantity::Depth, "bedDepth", 0.0)],
-                    },
-                ],
-            },
-            WorkshopMachine {
-                id: "dowelJig".into(),
-                label: "Doweling Jig".into(),
-                icon_id: "plus".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "dowel".into(),
-                    label: "Dowel".into(),
-                    icon_id: "plus".into(),
-                    recipe: MeasureRecipe::CylinderAttach { radius: "dowelRadius".into(), length: "dowelLength".into() },
-                    parameters: vec![parameter("dowelRadius", "Dowel Radius", 0.004), parameter("dowelLength", "Dowel Length", 0.04), parameter("minStockThickness", "Min Stock Thickness", 0.018)],
-                    rules: vec![min_rule(StockQuantity::Height, "minStockThickness", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "screwGun".into(),
-                label: "Screw Gun".into(),
-                icon_id: "wrench".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "screw".into(),
-                    label: "Screw".into(),
-                    icon_id: "wrench".into(),
-                    recipe: MeasureRecipe::CylinderAttach { radius: "screwRadius".into(), length: "screwLength".into() },
-                    parameters: vec![parameter("screwRadius", "Screw Radius", 0.0025), parameter("screwLength", "Screw Length", 0.05)],
-                    rules: vec![min_rule(StockQuantity::Height, "screwLength", 0.0)],
-                }],
-            },
-        ]
+        machines()
     }
 }
 
@@ -167,6 +327,13 @@ pub fn catalog() -> WoodCatalog {
 //#region 🔖️Bundle
 const EXTENSION_ID: &str = "process-extension-wood";
 const HOST_APP_ID: &str = "process3d-play";
+
+fn catalog_text_value(label: &CatalogText) -> semio_framework_value::DslValue {
+    semio_framework_value::DslValue::object([
+        ("en".to_string(), semio_framework_value::DslValue::String(label.en.clone())),
+        ("de".to_string(), semio_framework_value::DslValue::String(label.de.clone())),
+    ])
+}
 
 // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires a
 // plain sync fn). `.mode`/`.contributes_topic` are still `fn` in
@@ -183,7 +350,7 @@ pub fn bundle() -> ExtensionBundle {
         semio_framework_value::DslValue::object([
             ("appId".to_string(), semio_framework_value::DslValue::String(HOST_APP_ID.to_string())),
             ("moduleId".to_string(), semio_framework_value::DslValue::String(catalog.catalog_id().to_string())),
-            ("label".to_string(), semio_framework_value::DslValue::String(catalog.label().to_string())),
+            ("label".to_string(), catalog_text_value(catalog.label())),
             ("iconId".to_string(), semio_framework_value::DslValue::String(catalog.icon_id().to_string())),
             ("machinesJson".to_string(), semio_framework_value::DslValue::String(semio_framework_pack_json::to_json_string(&catalog.machines()))),
         ]),

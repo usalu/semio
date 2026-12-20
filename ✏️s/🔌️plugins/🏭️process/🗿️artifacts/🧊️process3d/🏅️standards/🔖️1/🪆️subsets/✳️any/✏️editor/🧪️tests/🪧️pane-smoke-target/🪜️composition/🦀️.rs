@@ -13,17 +13,15 @@ async fn composed_step_timeline_persists_inspector_edits_and_order() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🪜️composed-steps.json")).expect("neutral step scenario");
     let mut app = app();
     let original = app.snapshot().expect("initial document");
-    let start = original.step_payloads.len();
-    for measure in fixture["steps"].as_array().expect("step kinds") {
-        let args = DslValue::object([("measure".into(), DslValue::String(measure.as_str().expect("measure kind").into()))]);
+    crate::context::narrow_stock(&mut app, fixture["stockWidth"].as_f64().expect("a stock width every step's machine fits"));
+    let start = app.snapshot().expect("narrowed document").step_payloads.len();
+    for step in fixture["steps"].as_array().expect("step capabilities") {
+        let args = DslValue::object([("machineId".into(), DslValue::String(step["machineId"].as_str().expect("machine").into())), ("capabilityId".into(), DslValue::String(step["capabilityId"].as_str().expect("capability").into()))]);
         assert!(published_a_document_mutation(&settled_action(&mut app, "addStep", Some(&args)).1));
     }
     let added = app.snapshot().expect("document with all three steps");
     let cut_id = added.step_payloads[start].id.clone();
     let drill_id = added.step_payloads[start + 1].id.clone();
-    let move_kind = fixture["move"]["measure"].as_str().expect("measure to move");
-    let move_index = fixture["move"]["index"].as_u64().expect("destination index") as usize;
-    let move_id = added.step_payloads[start..].iter().find(|step| step.measure.kind_slug() == move_kind).expect("step to move").id.clone();
 
     for edit in fixture["edits"].as_array().expect("inspector edits") {
         let value = edit["value"].as_str().map(|text| DslValue::String(text.into())).unwrap_or_else(|| DslValue::float(edit["value"].as_f64().expect("numeric edit")));
@@ -46,16 +44,14 @@ async fn composed_step_timeline_persists_inspector_edits_and_order() {
     cut.enabled = false;
     let updated_step = DslValue::object([("step".into(), cut.to_value())]);
     assert!(published_a_document_mutation(&settled_action(&mut app, "updateStep", Some(&updated_step)).1));
-    let move_args = DslValue::object([("id".into(), DslValue::String(move_id)), ("index".into(), (start + move_index).to_value())]);
-    assert!(published_a_document_mutation(&settled_action(&mut app, "moveStep", Some(&move_args)).1));
     let edited = app.snapshot().expect("edited document");
     let loaded = Process3dSnapshot::decode_pack(&edited.encode_pack()).expect("persisted document");
     let scene = process_working_scene_from_snapshot(&loaded);
-    let ProcessMeasure::Drill { radius, .. } = scene.steps[start + 2].measure else { panic!("the reordered drill is last"); };
+    let ProcessMeasure::Drill { radius, .. } = scene.steps[start + 1].measure else { panic!("the drill stays second"); };
     let actual = serde_json::json!({
         "order": scene.steps[start..].iter().map(|step| step.measure.kind_slug()).collect::<Vec<_>>(),
         "label": scene.steps[start].label,
-        "positionX": scene.steps[start].measure.pose().position[0],
+        "positionX": scene.steps[start].measure.pose().expect("positioned fixture measure").position[0],
         "drillRadius": radius,
     });
     assert_eq!(actual, fixture["expected"]);
@@ -65,7 +61,7 @@ async fn composed_step_timeline_persists_inspector_edits_and_order() {
         let solid = match &step.measure {
             ProcessMeasure::Cut { tool, .. } => tool,
             ProcessMeasure::Attach { component, .. } => component,
-            ProcessMeasure::Drill { .. } => return None,
+            _ => return None,
         };
         let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
         assert!(loaded.tool_solids.contains(&handle));
@@ -75,9 +71,10 @@ async fn composed_step_timeline_persists_inspector_edits_and_order() {
     assert_eq!(loaded.steps, flow_child_handle(&flow));
     let pack = genesis_process3d_child_pack(&loaded, "steps", &loaded.steps.child_id).expect("timeline flow pack");
     assert_eq!(pack, flow.encode_pack());
-    assert_eq!(flow.edges[start].from.node, scene.steps[start].id);
-    assert_eq!(flow.edges[start].to.node, scene.steps[start + 1].id);
-    assert_eq!(flow.edges[start + 1].to.node, scene.steps[start + 2].id);
+    for offset in 1..3 {
+        let edge = flow.edges.iter().find(|edge| edge.to.node == scene.steps[start + offset].id).expect("a producer to consumer edge");
+        assert_eq!((edge.from.node.as_str(), edge.from.port.as_str(), edge.to.port.as_str()), (scene.steps[start + offset - 1].id.as_str(), "out#0", "in"));
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -137,7 +134,7 @@ async fn machine_inspector_updates_only_changed_parameters() {
     let edited = after.workshop.machines.iter().find(|edited| edited.id == machine.id).expect("edited machine");
     let edited_capability = edited.capabilities.iter().find(|edited| edited.id == capability.id).expect("edited capability");
     let edited_parameter = edited_capability.parameters.iter().find(|edited| edited.id == parameter.id).expect("edited parameter");
-    assert_eq!(edited_parameter.value, requested);
+    assert!((edited_parameter.value - requested).abs() < 1e-9);
 }
 
 #[test]
@@ -352,8 +349,8 @@ fn document_with_a_cut() -> Process3dSnapshot {
     scene.steps.push(ProcessStep {
         id: "cut-1".into(),
         label: "Cut".into(),
-        enabled: true,
-        origin: Some(StepOrigin { machine_id: "saw".into(), capability_id: "cut".into() }),
+        input: "stock".into(), enabled: true,
+        origin: Some(StepOrigin { machine_id: "cncRouter".into(), capability_id: "pocket".into() }),
         measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Pose::default() },
     });
     process_working_scene_to_snapshot(&scene, Default::default())

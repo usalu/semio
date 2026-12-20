@@ -40,3 +40,14 @@ test("the collector takes over the lock of a live holder whose last beat is olde
   expect((await collectCasV1({root,dryRun:true,policy:CAS_POLICY_V1})).status).not.toBe("locked");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("a live holder that keeps beating without progress is reclaimed, one whose progress moved is respected",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cas-progress-")),lock=join(root,"v1","gc.lock"),now=Date.now();
+ try{
+  mkdirSync(join(root,"v1"),{recursive:true});
+  writeFileSync(lock,JSON.stringify({...ownProcessIdentityV1(),atMs:now,progress:7,progressAtMs:now-1000}));
+  expect((await collectCasV1({root,dryRun:true,policy:CAS_POLICY_V1})).status).toBe("locked");
+  writeFileSync(lock,JSON.stringify({...ownProcessIdentityV1(),atMs:now,progress:7,progressAtMs:now-CAS_POLICY_V1.lockProgressStaleMs-1000}));
+  expect((await collectCasV1({root,dryRun:true,policy:CAS_POLICY_V1})).status).not.toBe("locked");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

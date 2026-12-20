@@ -9,6 +9,7 @@ import { type RegistryCatalogInputView } from "../../../../../🦑️repo/🔨�
 import { canonicalPrimaryFilenameForKind, loadCatalogTaxonomy, registryCatalogInputView } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/🔐️taxonomy-authority/🟦️.ts";
 import { discoverCatalogPackages } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/🧲️registry-catalog-projection/🟦️.ts";
 import { declaredComponentDeploymentDirectoryV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📇️catalog/🚚️deployment/🟦️.ts";
+import { cargoDeclaredPackageSelectionsV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
 import { findWorkspaceRoot } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { decodeRegistryDescriptorV1, InvalidDescriptorError, REGISTRY_HOST_APP_CHANNEL_VERSION, StaleChannelDescriptorError } from "../🧬️schema/🟦️.ts";
 import { closeProjectedPluginV1 } from "../📖️catalog-view/🟦️.ts";
@@ -309,12 +310,12 @@ export function parsePrototypeComponentSourceOwnerV1(manifestPath: string, repoR
   if (resolve(manifestPath) !== manifest || realpathSync(manifest) !== resolve(realpathSync(root), selected.manifest)) throw Error("Exact captured prototype manifest required");
   const text = readFileSync(manifest, "utf8"), parsed: any = runtimeParseTomlV1(text);
   if (declaredComponentKind(text) !== undefined || parsed.package?.name !== selected.alternatePackage || parsed.package?.metadata?.component?.package !== selected.componentPackageId || typeof parsed.package?.workspace !== "string" || !parsed.lib?.["crate-type"]?.includes("cdylib") || selected.outputName !== selected.alternatePackage.replace(/-/g, "_") + ".wasm") throw Error("Exact non-discovered prototype package required");
-  const matches = findPluginCargoFiles(root).map(path => ({path, owner:parseComponentSourceOwnerV1(path, root)})).filter(row => row.owner.packageName === selected.productionPackage && row.owner.pluginId === selected.pluginId && row.owner.packageId === selected.componentPackageId);
-  if (matches.length !== 1) throw Error("Exact production component owner required");
-  const production = matches[0]!, original: any = runtimeParseTomlV1(readFileSync(production.path, "utf8"));
-  if (typeof original.package?.workspace !== "string" || resolve(dirname(manifest), parsed.package.workspace, "Cargo.toml") !== resolve(dirname(production.path), original.package.workspace, "Cargo.toml")) throw Error("Prototype component workspace differs from production");
-  const alternate = parseComponentSourceTextV1(text, manifest, root, production.owner.role);
-  if (!isDeepStrictEqual({...alternate, cratePath:production.owner.cratePath, packageName:production.owner.packageName, wasmOut:production.owner.wasmOut}, production.owner)) throw Error("Prototype component contract differs from production");
+  const [productionMember, alternateMember] = cargoDeclaredPackageSelectionsV1(root, manifest, [selected.productionPackage, selected.alternatePackage]) ?? [];
+  if (!productionMember || !alternateMember || resolve(root, alternateMember.manifest) !== manifest) throw Error("Exact production component owner required");
+  const production = parseComponentSourceOwnerV1(resolve(root, productionMember.manifest), root);
+  if (!production.directoryName || production.packageName !== selected.productionPackage || production.pluginId !== selected.pluginId || production.packageId !== selected.componentPackageId) throw Error("Exact production component owner required");
+  const alternate = parseComponentSourceTextV1(text, manifest, root, production.role);
+  if (!isDeepStrictEqual({...alternate, cratePath:production.cratePath, packageName:production.packageName, wasmOut:production.wasmOut}, production)) throw Error("Prototype component contract differs from production");
   return alternate;
 }
 

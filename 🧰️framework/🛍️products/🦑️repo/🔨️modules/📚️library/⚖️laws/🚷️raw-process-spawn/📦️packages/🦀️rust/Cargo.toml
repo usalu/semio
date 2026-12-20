@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-tool-spawn-policy-raw"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Raw process-spawn scanning and allowlist law of the repository tool-spawn policy"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-tool-spawn-policy-raw"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-ecma-syntax = { path = "../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🟨️ecma/📦️packages/🦀️rust" }
+semio-framework-rust-syntax = { path = "../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🦀️rust" }
+serde.workspace = true
+serde_json.workspace = true

@@ -17,13 +17,13 @@ test("the fleet health probe preserves only locally attributed sealed transport 
  const validate=new Ajv().compile(policy.definitions.CacheHealthHttp);
  for(const row of sealed.cases){
   let calls=0;
-  const fetchResponse=(async()=>{
+  const fetchResponse:typeof fetch=Object.assign(async():Promise<Response>=>{
    calls++;
    return new Response("private response body",{status:row.status,headers:{"x-semio-sealed-error":"server-key-unknown"}});
-  }) as typeof fetch;
+  },{preconnect:()=>undefined});
   const transport=row.mode==="plain"?fetchResponse:createSealedFetchV1({group:"g1",serverKey:()=>row.mode==="missing-key"?undefined:key,fetch:fetchResponse});
   const health=await probeCacheHealthV1("http://cache-fixture",new AbortController().signal,200,transport);
-  expect(health,row.name).toEqual(row.expected);
+  expect<unknown>(health,row.name).toEqual(row.expected);
   expect(validate(health),row.name).toBe(true);
   expect(calls,row.name).toBe(row.calls);
   if(typeof health==="object"){
@@ -80,6 +80,7 @@ test("a named operation reports HTTP 503 in both languages and never offers a wo
    budget:{seconds:5,memoryMegabytes:64},language:"de",ports:{
     replica:{origin:"issuer",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>undefined,namedSetup:async()=>({ready:true,detail:""})},
     ship:async()=>{offered=true;throw Error("no authenticated cache session");},
+    openSession:input=>openOffloadSessionV1({...input,ports:{probeMilliseconds:1900}}),
    }});
   for(let call=0;call<2;call++){
    const result=await run();
@@ -91,7 +92,7 @@ test("a named operation reports HTTP 503 in both languages and never offers a wo
    expect(JSON.stringify(result)).not.toContain("private response body");
   }
   expect(offered).toBe(false);expect(probes).toBe(2);
-  const memo=await openOffloadSessionV1({root,workspace:root,environment});
+  const memo=await openOffloadSessionV1({root,workspace:root,environment,ports:{probeMilliseconds:1900}});
   expect(memo).toMatchObject({decline:"infrastructure",detail:"memo "+expected.en+"; retry after 1 s",health:{kind:"http",status:503,retryAfterSeconds:1}});
   expect(probes).toBe(2);
   const different=await openOffloadSessionV1({root,workspace:root,environment:{...environment,SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:1"}});

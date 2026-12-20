@@ -1,4 +1,5 @@
 import {retireLocalStaleUnitsV1} from "../../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🪢️supersession/🟦️.ts";
+import {casCollectHostV1} from "../../../../../🗄️cas/🚦️guard/🟦️.ts";
 import {remeasureStaleCasUsageV1} from "../../../../../🗄️cas/📏️remeasure/🟦️.ts";
 import {relieveMachineVolumeV1} from "../../../../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts";
 import {runCacheMaintenanceChildV1,type CacheMaintenanceSpecV1} from "../🟦️.ts";
@@ -10,6 +11,7 @@ if(import.meta.main){
  process.exit(await runCacheMaintenanceChildV1(spec,{
   "retire-units":async(row,signal)=>row.job==="retire-units"?retireLocalStaleUnitsV1(row.root,row.nowMs,signal,{workspace:row.workspace,intervalMilliseconds:row.intervalMilliseconds}):0,
   "remeasure-usage":async row=>remeasureStaleCasUsageV1(row.root,row.nowMs),
-  "relieve-volume":async(row,signal,report)=>{if(row.job!=="relieve-volume")return false;await relieveMachineVolumeV1({workspace:row.workspace,home:row.home,tmp:row.tmp,uid:row.uid,environment:process.env,language:"both",report},{root:row.root,targetFreeBytes:row.targetFreeBytes,signal});return true;},
+  "collect-store":async(row,signal)=>{if(row.job!=="collect-store")return false;let hint:unknown;const collection=await casCollectHostV1({root:row.root,home:row.home,policy:row.policy,partition:row.partition,automatic:row.automatic,signal},found=>{hint=found;});return{collection,...hint===undefined?{}:{hint}};},
+ "relieve-volume":async(row,signal,report)=>{if(row.job!=="relieve-volume")return false;await relieveMachineVolumeV1({workspace:row.workspace,home:row.home,tmp:row.tmp,uid:row.uid,environment:process.env,language:"both",report},{root:row.root,targetFreeBytes:row.targetFreeBytes,signal});return true;},
  },line=>{process.stdout.write(JSON.stringify(line)+"\n");},controller.signal));
 }

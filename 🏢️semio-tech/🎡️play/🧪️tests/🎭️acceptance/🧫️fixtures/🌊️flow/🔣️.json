@@ -1,0 +1,13 @@
+{
+  "variant": "flow",
+  "surface": "flow.play.main",
+  "slider": { "id": "slider", "label": "Number", "initial": 3, "edited": 10, "key": "End" },
+  "inspection": { "tab": "framework.panel.inspection", "row": "Number (slider)", "focusKey": "ArrowDown", "selectKey": " ", "clearKey": "Escape" },
+  "evaluation": { "id": "add", "status": "ok" },
+  "wires": [
+    { "from": "slider", "fromPort": "number", "to": "add", "toPort": "a" },
+    { "from": "add", "fromPort": "sum", "to": "preview" }
+  ],
+  "undo": "ControlOrMeta+z",
+  "redo": "ControlOrMeta+Shift+z"
+}

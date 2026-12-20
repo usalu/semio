@@ -1,4 +1,4 @@
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot,Site,Building,Storey};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Point2;

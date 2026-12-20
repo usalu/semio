@@ -2,7 +2,7 @@
 use super::*;
 fn bad()->ValueError{refused("header guard changed its actual Source, permit or receipt")}
 pub use semio_framework_job_payload::OriginalReturnGuardPermit;
-fn source(cx:&StepContext<'_>)->Result<(usize,u64,usize),OriginalTurnFailure>{let parent=cx.original_source_parent()?;parent.validate_borrowed_context(cx)?;OriginalReturnSourceInput::capture(cx)?;let b=cx.original_return_budget().ok_or_else(bad)?.get();let origin=b.origin().ok_or_else(bad)?;if origin.source!=parent.source_identity()?||origin.recipient!=b as*const _ as usize{return Err(bad().into())}Ok((origin.source,b.birth,origin.recipient))}
+fn source(cx:&StepContext<'_>)->Result<(usize,u64,usize),OriginalTurnFailure>{let parent=cx.original_source_parent()?;parent.validate_borrowed_context(cx)?;capture_original_return_source_input(cx)?;let b=cx.original_return_budget().ok_or_else(bad)?.get();let origin=b.origin().ok_or_else(bad)?;if origin.source!=parent.source_identity()?||origin.recipient!=b as*const _ as usize{return Err(bad().into())}Ok((origin.source,b.birth,origin.recipient))}
 /// 🌱️ The same Source reserves exact guard metadata and two work units before publishing its header.
 pub fn prepare_original_header_guard(cx:&mut StepContext<'_>,permit:&mut Option<OriginalReturnGuardPermit>,length:usize)->Result<bool,OriginalTurnFailure>{
  let(source_id,birth,recipient)=source(cx)?;let epoch=cx.original_source_epoch().filter(|e|*e!=0).ok_or_else(bad)?;if !OriginalReturnEscrowTable::supports_core_header_extent(length){return Err(bad().into())}

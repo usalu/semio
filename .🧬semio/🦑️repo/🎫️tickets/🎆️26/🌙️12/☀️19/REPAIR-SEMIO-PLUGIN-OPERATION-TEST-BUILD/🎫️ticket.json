@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Plugin Operation Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-plugin-operation` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T1200: E0609 no field `pending_close_owner` on type `issuer::ToolCancellationIssuer` (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🎟️issuer/🧪️tests/📜️contract/🦀️.rs:72). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-renderer-wgpu-icon-export -p semio-renderer-projected-linework -p semio-renderer-wgpu-dock-laws -p semio-framework-artifact-workflow-run-admission -p semio-framework-artifact-workflow-run -p semio-framework-artifact-workflow-run-tests -p semio-framework-artifact-workflow-workflow -p semio-framework-artifact-workflow-workflow-snapshot -p semio-framework-artifact-workflow-workflow-graph -p semio-framework-artifact-workflow-workflow-schema-laws -p semio-framework-artifact-workflow-workflow-schema -p semio-plugin-time-travel -p semio-plugin-time-travel-turns -p semio-plugin-time-travel-panel -p semio-plugin-tool-run-operations -p semio-plugin-tool-run -p semio-plugin-tool-run-turns -p semio-plugin-operation -p semio-plugin-store-stage-laws -p semio-plugin-store-lifecycle -p semio-plugin-reactor-tasks -p semio-plugin-reactor-context -p semio-plugin-runtime-instances -p semio-plugin-runtime-exchange`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-19 17:55:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "`semio-plugin-operation` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T1200: E0609 no field `pending_close_owner` on type `issuer::ToolCancellationIssuer` (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/🎟️issuer/🧪️tests/📜️contract/🦀️.rs:72). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-renderer-wgpu-icon-export -p semio-renderer-projected-linework -p semio-renderer-wgpu-dock-laws -p semio-framework-artifact-workflow-run-admission -p semio-framework-artifact-workflow-run -p semio-framework-artifact-workflow-run-tests -p semio-framework-artifact-workflow-workflow -p semio-framework-artifact-workflow-workflow-snapshot -p semio-framework-artifact-workflow-workflow-graph -p semio-framework-artifact-workflow-workflow-schema-laws -p semio-framework-artifact-workflow-workflow-schema -p semio-plugin-time-travel -p semio-plugin-time-travel-turns -p semio-plugin-time-travel-panel -p semio-plugin-tool-run-operations -p semio-plugin-tool-run -p semio-plugin-tool-run-turns -p semio-plugin-operation -p semio-plugin-store-stage-laws -p semio-plugin-store-lifecycle -p semio-plugin-reactor-tasks -p semio-plugin-reactor-context -p semio-plugin-runtime-instances -p semio-plugin-runtime-exchange`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

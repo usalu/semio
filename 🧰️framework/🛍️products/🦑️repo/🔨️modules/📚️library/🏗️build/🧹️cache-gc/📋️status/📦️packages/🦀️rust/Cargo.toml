@@ -18,6 +18,8 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-native-storage-sibling = { path = "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/📦️packages/🦀️rust" }
 semio-framework-repo-preflight = { path = "../../../../🩺️preflight/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { workspace = true }
 serde = { workspace = true }

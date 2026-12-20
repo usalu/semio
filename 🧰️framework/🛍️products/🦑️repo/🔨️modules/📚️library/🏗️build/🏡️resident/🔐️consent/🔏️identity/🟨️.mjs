@@ -78,7 +78,11 @@ export async function signStableIdentityV1(path,{kind="repo",platform=process.pl
  if(made.state==="failed")return{state:"failed",reason:made.reason};
  if(made.state==="unsupported")return{state:"unsupported"};
  let identity,requirement;try{identity=readMachineIdentityV1({home,platform});if(!identity||typeof identity.keychain!=="string"||!identity.keychain)throw Error("the signing identity of this machine is not readable");requirement=requirementV1(kind,identity.sha1);}catch(error){return{state:"failed",reason:String(error?.message??error).slice(0,400)};}
- if(inspectV1(path,{platform,run}).requirement===requirement)return{state:"already",requirement};
+ const verify=target=>run(policy.tool,["--verify","--strict",`-R=${verifyExpressionV1(requirement)}`,target]);
+ if(inspectV1(path,{platform,run}).requirement===requirement){
+  const proof=verify(path);
+  return proof.status===0?{state:"already",requirement}:{state:"failed",reason:proof.output.trim().slice(-400)||"existing stable signature could not be verified"};
+ }
  let folder=false;try{folder=statSync(path).isDirectory();}catch(error){return{state:"failed",reason:String(error?.message??error).slice(0,400)};}
  const staged=folder?path:join(dirname(path),`.${basename(path)}-sign-${process.pid}`);
  try{
@@ -86,7 +90,7 @@ export async function signStableIdentityV1(path,{kind="repo",platform=process.pl
   if(!unlockMachineKeychainV1(identity,run))return{state:"failed",reason:"the signing keychain could not be unlocked"};
   const out=run(policy.tool,["--force","--keychain",identity.keychain,"--sign",identity.sha1,"--identifier",policy.identifiers[kind],"-r="+requirement,staged]);
   if(out.status!==0)return{state:"failed",reason:out.output.trim().slice(-400)||"codesign refused"};
-  const proof=run(policy.tool,["--verify","--strict",`-R=${verifyExpressionV1(requirement)}`,staged]);
+  const proof=verify(staged);
   if(proof.status!==0||inspectV1Fresh(staged,run)!==requirement)return{state:"failed",reason:proof.output.trim().slice(-400)||"requirement not applied"};
   if(!folder)renameSync(staged,path);
   cacheV1.clear();

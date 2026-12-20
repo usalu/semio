@@ -49,6 +49,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")),
                 ActionArgDef::text("pageId", LocalizedLabel::native("Page", "Seite")),
             ])
+            .shell_command("pickImage", LocalizedLabel::native("Place Image", "Bild platzieren"), "document")
             .shell_command("exportPng", LocalizedLabel::native("Export Png", "Png exportieren"), "transfer")
             .shell_command("exportSvg", LocalizedLabel::native("Export Svg", "Svg exportieren"), "transfer")
             .shell_command("exportPdf", LocalizedLabel::native("Export Pdf", "Pdf exportieren"), "transfer")
@@ -106,6 +107,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("exportStep", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportIdml", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportPackage", InteractiveJobClassification::Migrated)
+            .action_interactive_job("pickImage", InteractiveJobClassification::Migrated)
             .action_interactive_job("addFrame", InteractiveJobClassification::Migrated)
             .action_interactive_job("addPage", InteractiveJobClassification::Migrated)
             .action_interactive_job("patchPage", InteractiveJobClassification::Migrated)

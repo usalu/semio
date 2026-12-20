@@ -81,3 +81,39 @@ fn the_host_root_is_the_named_root_the_local_app_data_one_or_the_cache_of_the_ho
     assert_eq!(Store::host_root(&env(&[("LOCALAPPDATA", "/local")]), true, home), PathBuf::from("/local/semio/cas"));
     assert_eq!(Store::host_root(&env(&[]), true, home), PathBuf::from("/home/u/AppData/Local/semio/cas"));
 }
+
+#[test]
+fn a_watched_directory_is_read_again_only_after_it_changed() {
+    let root = scratch("watched");
+    let directory = root.join("v1/x");
+    std::fs::create_dir_all(&directory).unwrap();
+    let at = now();
+    let line = |seed: u8| format!("{}\n", json!({"d": digest(seed), "u": at + 600_000, "a": at}));
+    std::fs::write(directory.join("w.jsonl"), line(1)).unwrap();
+    let mut leases = Watched::new(directory.clone(), || read_leases(&root));
+    assert!(leases.value().contains_key(&digest(1)));
+    for _ in 0..50 { assert!(!leases.fresh().contains_key(&digest(2))); }
+    assert_eq!(leases.reads, 1);
+    let mut file = std::fs::OpenOptions::new().append(true).open(directory.join("w.jsonl")).unwrap();
+    file.write_all(line(2).as_bytes()).unwrap();
+    assert!(leases.fresh().contains_key(&digest(2)));
+    assert_eq!(leases.reads, 2);
+    std::fs::write(directory.join("other.jsonl"), line(3)).unwrap();
+    assert!(leases.fresh().contains_key(&digest(3)));
+    assert_eq!(leases.reads, 3);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn a_reclaim_reads_an_unchanged_lease_log_once_however_many_objects_it_removes() {
+    let root = scratch("once");
+    let store = Store::new(&root);
+    let at = now();
+    std::fs::create_dir_all(root.join("v1/x")).unwrap();
+    std::fs::write(root.join("v1/x/w.jsonl"), format!("{}\n", json!({"d": digest(200), "u": at + 600_000, "a": at}))).unwrap();
+    let hashes: Vec<String> = (1..=40u8).map(digest).collect();
+    for hash in &hashes { put(&store, hash, 10, 1_000_000); }
+    let done = reclaim(&store, &hashes, &Options { now_ms: at, dry_run: false, cancelled: &|| false });
+    assert_eq!(done.entries, 40);
+    std::fs::remove_dir_all(&root).unwrap();
+}

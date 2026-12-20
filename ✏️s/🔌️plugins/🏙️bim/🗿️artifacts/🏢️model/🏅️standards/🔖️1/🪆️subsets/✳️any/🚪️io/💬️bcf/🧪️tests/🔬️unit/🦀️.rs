@@ -65,8 +65,32 @@ fn a_guid_is_the_id_when_it_is_a_uuid_and_a_stable_uuid_otherwise() {
     assert_eq!(&guid[14..15], "5", "version 5");
     assert!(matches!(&guid[19..20], "8" | "9" | "a" | "b"), "variant 1: {guid}");
     assert_eq!(guid_of(&guid), guid, "a derived guid is stable under another hop");
-    assert_eq!(ifc_guid("w-1"), global_id("w-1"));
+    assert_eq!(ifc_guid("w-1"), global_id("product:w-1"));
     assert_eq!(ifc_guid("w-1").len(), 22);
+}
+
+#[test]
+fn resolver_declines_ambiguous_ids_and_includes_storeys() {
+    let mut snapshot = model();
+    let id = snapshot.storeys.keys().next().unwrap().clone();
+    assert_eq!(resolver_of(&snapshot)(&ifc_guid(&id)), Some(id.clone()));
+    let wall = snapshot.walls.values().next().unwrap().clone();
+    snapshot.walls.cold_insert(id.clone(), wall);
+    assert_eq!(resolver_of(&snapshot)(&ifc_guid(&id)), None);
+}
+
+#[test]
+fn export_refuses_missing_and_ambiguous_issue_products() {
+    let mut snapshot = model();
+    let mut issue = snapshot.issues["is-1"].clone();
+    issue.viewpoint.as_mut().unwrap().isolate.push("missing".into());
+    snapshot.issues.cold_insert("is-1".into(), issue);
+    assert!(export_bcf(&snapshot).unwrap_err().contains("missing"));
+
+    let mut snapshot = model();
+    let storey = snapshot.storeys.values().next().unwrap().clone();
+    snapshot.storeys.cold_insert("w-1".into(), storey);
+    assert!(export_bcf(&snapshot).unwrap_err().contains("w-1"));
 }
 
 #[test]

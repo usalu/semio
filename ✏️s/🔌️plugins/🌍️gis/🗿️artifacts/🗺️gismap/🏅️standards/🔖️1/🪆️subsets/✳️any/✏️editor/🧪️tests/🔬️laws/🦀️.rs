@@ -12,11 +12,7 @@ extern crate semio_os_kernel as store;
 mod unit_tests;
 #[path = "../../🎮️commands/🧪️tests/🔬️unit/🦀️.rs"]
 mod commands_tests;
-#[path = "../../📌️panels/🧪️tests/🔬️unit/🦀️.rs"]
-mod panels_tests;
 #[path = "../../🎭️modes/✏️edit/🪟️windows/🗺️map/🧪️tests/🔬️unit/🦀️.rs"]
 mod map_window_tests;
-#[path = "../../🎮️commands/🗺️features/🧪️tests/🔬️unit/🦀️.rs"]
-mod features_tests;
 #[path = "../🪧️pane-smoke/🦀️.rs"]
 mod pane_smoke_tests;

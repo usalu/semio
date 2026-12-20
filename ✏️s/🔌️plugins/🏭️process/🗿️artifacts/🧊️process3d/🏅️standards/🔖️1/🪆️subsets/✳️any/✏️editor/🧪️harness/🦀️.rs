@@ -81,15 +81,17 @@ use step::{add_step, move_step, remove_selected_step, remove_step, set_step_enab
 use stock::set_stock;
 use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use workshop::{add_workshop_machine, remove_workshop_machine, update_workshop_machine};
-use world::{world_face_drag_end, world_pointer_down};
+use world::world_pointer_down;
 use semio_plugin::artifact_app_laws::{close_registered_fixture_app, dispatch_fixture_action, meta, new_app_with_registry_and_members, render_registered_fixture_app, OriginalFixtureScope};
-use semio_plugin::{ActionMeta, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel};
+use semio_plugin::{ActionMeta, ArtifactEditor, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel};
+
+type Process3dFixtureMembers = <Process3dPlayApp as ArtifactEditor>::Members;
 
 /// ✏️ `Process3dPlayApp` implements the AUTHORING trait `ArtifactEditor`, not the runtime
 /// `ArtifactApp` — `EditorApp<Process3dPlayApp>` (SDK adapter, contract §2.1) is the real
 /// `ArtifactApp` implementor `VcsArtifactApp` wraps, exactly the way
 /// `PluginBuilder::editor::<Process3dPlayApp>` builds it.
-pub type Process3dRawApp = VcsArtifactApp<EditorApp<Process3dPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>;
+pub type Process3dRawApp = VcsArtifactApp<EditorApp<Process3dPlayApp>, Process3dFixtureMembers>;
 
 /// 🧪️ A fixture app that retires its stores on the way out. A registry-backed `VcsArtifactApp`
 /// asserts on `Drop` that its artifact store reached the terminal-empty shallow shell
@@ -170,55 +172,38 @@ pub fn process3d_app_manifest_for_tests() -> semio_plugin::App {
 
 /// 🧪 Seeds wood/metal contribution catalogs so panel tests can install machines without the host.
 fn seed_domain_catalog_contributions(app: &mut Process3dApp) {
-    use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CapabilityParameter, snapshot::CapabilityRule, snapshot::MeasureRecipe, snapshot::StockQuantity, snapshot::WorkshopMachine};
+    use semio_s_artifact_process_process3d_model::snapshot::{Capability, CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, Comparison, DiscOrientation, MeasureRecipe, ParameterUnit, RuleOperand, RuleSeverity, StockQuantity, WorkshopMachine};
     use semio_framework::{ProgramContributionEntry, TopicContribution};
-    fn param(id: &str, label: &str, value: f64) -> CapabilityParameter {
-        CapabilityParameter { id: id.into(), label: label.into(), value }
+    fn text(en: &str, de: &str) -> CatalogText {
+        CatalogText::new(en, de)
+    }
+    fn param(id: &str, en: &str, de: &str, value: f64) -> CapabilityParameter {
+        CapabilityParameter { id: id.into(), label: text(en, de), value, unit: ParameterUnit::Length, min: 0.001, max: 5.0, step: 0.001 }
+    }
+    fn fits(id: &str, quantity: StockQuantity, parameter: &str) -> CapabilityRule {
+        CapabilityRule { id: id.into(), left: RuleOperand::Stock { quantity }, comparison: Comparison::AtMost, right: RuleOperand::Parameter { id: parameter.into() }, factor: 1.0, margin: 0.0, severity: RuleSeverity::Error, message: text("Stock exceeds the machine limit", "Das Werkstück überschreitet die Maschinengrenze") }
+    }
+    fn crosscut(id: &str, en: &str, de: &str, parameters: Vec<CapabilityParameter>, rules: Vec<CapabilityRule>) -> Capability {
+        Capability {
+            id: id.into(),
+            label: text(en, de),
+            description: text("Cuts across the stock.", "Schneidet quer durch das Werkstück."),
+            icon_id: "scissors".into(),
+            recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into(), orientation: DiscOrientation::default() },
+            parameters,
+            rules,
+            duration: CapabilityDuration { setup_seconds: 2.0, seconds_per_cubic_meter: 120.0 },
+        }
+    }
+    fn machine(id: &str, en: &str, de: &str, capabilities: Vec<Capability>) -> WorkshopMachine {
+        WorkshopMachine { id: id.into(), label: text(en, de), description: text("A saw.", "Eine Säge."), icon_id: "scissors".into(), catalog_id: None, capabilities }
     }
     let wood_machines = vec![
-        WorkshopMachine {
-            id: "circularSaw".into(),
-            label: "Circular Saw".into(),
-            icon_id: "scissors".into(),
-            catalog_id: None,
-            capabilities: vec![Capability {
-                id: "crosscut".into(),
-                label: "Crosscut".into(),
-                icon_id: "scissors".into(),
-                recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-                parameters: vec![param("bladeDiameter", "Blade Diameter", 0.184), param("kerf", "Kerf", 0.002), param("maxCutDepth", "Max Cut Depth", 0.065)],
-                rules: vec![CapabilityRule::Max { quantity: StockQuantity::Height, parameter: "maxCutDepth".into(), margin: 0.0 }],
-            }],
-        },
-        WorkshopMachine {
-            id: "tableSaw".into(),
-            label: "Table Saw".into(),
-            icon_id: "scissors".into(),
-            catalog_id: None,
-            capabilities: vec![Capability {
-                id: "rip".into(),
-                label: "Rip".into(),
-                icon_id: "scissors".into(),
-                recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-                parameters: vec![param("bladeDiameter", "Blade Diameter", 0.315), param("kerf", "Kerf", 0.0032), param("maxCutDepth", "Max Cut Depth", 0.102), param("fenceWidth", "Fence Width", 0.8)],
-                rules: vec![CapabilityRule::Max { quantity: StockQuantity::Height, parameter: "maxCutDepth".into(), margin: 0.0 }, CapabilityRule::Max { quantity: StockQuantity::Width, parameter: "fenceWidth".into(), margin: 0.0 }],
-            }],
-        },
+        machine("circularSaw", "Circular Saw", "Kreissäge", vec![crosscut("crosscut", "Crosscut", "Querschnitt", vec![param("bladeDiameter", "Blade Diameter", "Sägeblattdurchmesser", 0.184), param("kerf", "Kerf", "Schnittfuge", 0.002), param("maxCutDepth", "Max Cut Depth", "Max. Schnitttiefe", 0.065)], vec![fits("depth", StockQuantity::Height, "maxCutDepth")])]),
+        machine("tableSaw", "Table Saw", "Tischkreissäge", vec![crosscut("rip", "Rip", "Längsschnitt", vec![param("bladeDiameter", "Blade Diameter", "Sägeblattdurchmesser", 0.315), param("kerf", "Kerf", "Schnittfuge", 0.0032), param("maxCutDepth", "Max Cut Depth", "Max. Schnitttiefe", 0.102), param("fenceWidth", "Fence Width", "Anschlagbreite", 0.8)], vec![fits("depth", StockQuantity::Height, "maxCutDepth"), fits("width", StockQuantity::Width, "fenceWidth")])]),
     ];
-    let metal_machines = vec![WorkshopMachine {
-        id: "chopSaw".into(),
-        label: "Chop Saw".into(),
-        icon_id: "scissors".into(),
-        catalog_id: None,
-        capabilities: vec![Capability {
-            id: "crosscut".into(),
-            label: "Crosscut".into(),
-            icon_id: "scissors".into(),
-            recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-            parameters: vec![param("bladeDiameter", "Blade Diameter", 0.35), param("kerf", "Kerf", 0.002), param("maxCutDepth", "Max Cut Depth", 0.12)],
-            rules: vec![],
-        }],
-    }];
+    let metal_machines = vec![machine("chopSaw", "Chop Saw", "Kappsäge", vec![crosscut("crosscut", "Crosscut", "Querschnitt", vec![param("bladeDiameter", "Blade Diameter", "Sägeblattdurchmesser", 0.35), param("kerf", "Kerf", "Schnittfuge", 0.002), param("maxCutDepth", "Max Cut Depth", "Max. Schnitttiefe", 0.12)], vec![])])];
+    let label = |en: &str, de: &str| DslValue::object([("en".to_string(), DslValue::String(en.to_string())), ("de".to_string(), DslValue::String(de.to_string()))]);
     let entries = vec![
         ProgramContributionEntry {
             plugin_id: "process-wood".into(),
@@ -227,7 +212,7 @@ fn seed_domain_catalog_contributions(app: &mut Process3dApp) {
                 DslValue::object([
                     ("appId".to_string(), DslValue::String("process3d-play".to_string())),
                     ("moduleId".to_string(), DslValue::String("wood".to_string())),
-                    ("label".to_string(), DslValue::String("Wood".to_string())),
+                    ("label".to_string(), label("Wood", "Holz")),
                     ("iconId".to_string(), DslValue::String("beam".to_string())),
                     ("machinesJson".to_string(), DslValue::String(semio_framework_pack_json::to_json_string(&wood_machines))),
                 ]),
@@ -240,7 +225,7 @@ fn seed_domain_catalog_contributions(app: &mut Process3dApp) {
                 DslValue::object([
                     ("appId".to_string(), DslValue::String("process3d-play".to_string())),
                     ("moduleId".to_string(), DslValue::String("metal".to_string())),
-                    ("label".to_string(), DslValue::String("Metal".to_string())),
+                    ("label".to_string(), label("Metal", "Metall")),
                     ("iconId".to_string(), DslValue::String("wrench".to_string())),
                     ("machinesJson".to_string(), DslValue::String(semio_framework_pack_json::to_json_string(&metal_machines))),
                 ]),
@@ -306,7 +291,7 @@ pub fn app() -> Process3dApp {
 /// bumps the generation and the decode comes back `Fault` instead of `Ready`.
 pub fn unseeded_app_with_registry() -> Process3dApp {
     let scope = OriginalFixtureScope::admit();
-    let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<EditorApp<Process3dPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(process3d_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()));
+    let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<EditorApp<Process3dPlayApp>, Process3dFixtureMembers>(process3d_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()));
     ::semio_framework_async::poll::resolve_ready(PluginApp::bind_instance_id(&mut app, meta("local").instance_id));
     Process3dApp(app, scope, semio_plugin::artifact_app_laws::FixtureUiArena::admit())
 }
@@ -314,7 +299,7 @@ pub fn unseeded_app_with_registry() -> Process3dApp {
 /// 🧪️ An app wired to the real manifest registry — enforces View/Shell kind discipline.
 pub fn app_with_registry() -> Process3dApp {
     let scope = OriginalFixtureScope::admit();
-    let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<EditorApp<Process3dPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(process3d_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()));
+    let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<EditorApp<Process3dPlayApp>, Process3dFixtureMembers>(process3d_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()));
     ::semio_framework_async::poll::resolve_ready(PluginApp::bind_instance_id(&mut app, meta("local").instance_id));
     let mut app = Process3dApp(app, scope, semio_plugin::artifact_app_laws::FixtureUiArena::admit());
     seed_domain_catalog_contributions(&mut app);
@@ -323,6 +308,17 @@ pub fn app_with_registry() -> Process3dApp {
 
 pub fn dispatch(app: &mut Process3dApp, command: Process3dCommand) -> InvocationResult {
     dispatch_with_utility(app, command, PROCESS3D_DEFAULT_UTILITY)
+}
+
+/// 🪚️ An addressed cut using the starter document's installed geometry saw.
+pub fn add_fitting_step(position: Option<[f64; 3]>) -> Process3dCommand {
+    Process3dCommand::AddStep(add_step::AddStep { machine_id: "saw".into(), capability_id: "cut".into(), position })
+}
+
+/// 🛠️ Installs a machine from a catalog seeded into the fixture.
+pub fn install_catalog_machine(app: &mut Process3dApp, catalog_id: &str, machine_id: &str) {
+    let (_, receipt) = settled_dispatch(app, Process3dCommand::AddWorkshopMachine(add_workshop_machine::AddWorkshopMachine { catalog_id: catalog_id.into(), machine_id: machine_id.into() }));
+    assert!(published_a_document_mutation(&receipt), "installing {catalog_id}/{machine_id} must publish a document mutation");
 }
 
 pub fn dispatch_with_utility(app: &mut Process3dApp, command: Process3dCommand, active_utility_id: &str) -> InvocationResult {
@@ -402,6 +398,13 @@ pub fn published_a_document_mutation(receipt: &semio_plugin::artifact_app_laws::
 /// now fails with `BuiltChildren requires retained page transport`.
 pub fn render(app: &mut Process3dApp, body_key: &str) -> String {
     render_with_view(app, body_key, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))
+}
+
+/// 🌳️ Projects the first visible rows of the requested open tree sections.
+pub fn render_open(app: &mut Process3dApp, body_key: &str, sections: &[&str]) -> String {
+    let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.tree_windows = sections.iter().map(|section| semio_plugin::TreeWindowRequest { body_key: body_key.into(), node_key: (*section).into(), open: Some(true), offset: 0, rows: semio_plugin::TREE_WINDOW_DEFAULT_ROWS }).collect();
+    render_with_view(app, body_key, &view)
 }
 
 /// 🪟️ Renders one body against a host view state — the seam every tree-window law drives, since

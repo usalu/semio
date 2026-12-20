@@ -82,6 +82,13 @@
       "expected": true
     },
     {
+      "id": "host-room-same-stage",
+      "sameDigest": false,
+      "sameStage": true,
+      "code": "host-room",
+      "expected": true
+    },
+    {
       "id": "disk-same-stage",
       "sameDigest": false,
       "sameStage": true,

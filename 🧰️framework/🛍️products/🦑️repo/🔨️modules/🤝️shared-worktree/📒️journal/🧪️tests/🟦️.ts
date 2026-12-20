@@ -9,7 +9,7 @@ import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {storeBlobV1 as storeReadOnlyBlobV1,largeBlobBytesV1 as readOnlyThresholdV1} from "../🟦️.ts";
-import {expiredHorizonV1,expiredTombstoneV1,repairBlobV1,tombstoneLifetimeMillisecondsV1} from "../🟦️.ts";
+import {SEGMENT_POLICY_V1,expiredHorizonV1,expiredTombstoneV1,repairBlobV1,tombstoneLifetimeMillisecondsV1} from "../🟦️.ts";
 import {appendEventsV1,blobPathV1,reclaimStagingV1,readEventSpansV1,streamMembersV1,foldEventsV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventsV1,quarantineCorruptLineV1,loadKeptCorruptLinesV1,salvageCorruptLineV1,lineStartV1,readHeadV1,readNewestSnapshotV1,replaceOriginFileV1,requireEventV1,requireOriginIdV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
@@ -549,4 +549,8 @@ test("a cursor in the middle of a line moves to the start of that line and the w
  await expect(readEventSpansV1(root,"w",{segment:1,bytes:first.length+52},undefined,head)).rejects.toThrow("is corrupt");
  const read=await readEventSpansV1(root,"w",{segment:1,bytes:first.length},undefined,head);
  expect(read.events.map(item=>item.path)).toEqual(["b.txt"]);
+});
+
+test("the segment policy bound into the code equals the schema, so the module never reads the schema while it loads",()=>{
+ expect<unknown>(SEGMENT_POLICY_V1).toEqual(schema.definitions.SegmentPolicy.const);
 });

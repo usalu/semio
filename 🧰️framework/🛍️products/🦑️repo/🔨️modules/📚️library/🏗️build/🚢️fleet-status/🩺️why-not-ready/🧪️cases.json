@@ -652,26 +652,240 @@
     "generation": null,
     "expected": "516bbe8800000000000000000000000000000000000000000000000000000000"
    }
+  },
+  {
+   "name": "an expired record beside a fresh machine heartbeat says the readiness loop is not running",
+   "evidence": {
+    "origin": "g1-m01",
+    "nowMs": 10000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 1000000,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "heartbeatUpdatedMs": 9900000
+   },
+   "kind": "unverified-record",
+   "expected": {
+    "kind": "unverified-record",
+    "en": "g1-m01: current setup readiness is unverified (the readiness loop is not running: its record is 150 minutes old although the machine reported 1 minutes ago).",
+    "de": "g1-m01: die aktuelle Einrichtungsbereitschaft ist nicht bestätigt (die Bereitschaftsschleife läuft nicht: ihr Eintrag ist 150 Minuten alt, obwohl sich die Maschine vor 1 Minuten gemeldet hat)."
+   }
+  },
+  {
+   "name": "an expired record without any recent machine heartbeat says the machine is silent",
+   "evidence": {
+    "origin": "g1-m01",
+    "nowMs": 10000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 1000000,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "unverified-record",
+   "expected": {
+    "kind": "unverified-record",
+    "en": "g1-m01: current setup readiness is unverified (the machine shows no sign of life for 150 minutes and its readiness record is 150 minutes old).",
+    "de": "g1-m01: die aktuelle Einrichtungsbereitschaft ist nicht bestätigt (die Maschine zeigt seit 150 Minuten kein Lebenszeichen und ihr Bereitschaftseintrag ist 150 Minuten alt)."
+   }
   }
  ],
  "schedulerObservations": [
-  {"name":"empty roster","origin":"g1-m17","workers":[],"state":"missing","exit":1},
-  {"name":"different origin","origin":"g1-m17","workers":[{"origin":"g2-m17","os":["linux"],"arch":["amd64"]}],"state":"missing","exit":1},
-  {"name":"exact origin","origin":"g1-m17","workers":[{"origin":"g1-m17","os":["linux"],"arch":["amd64"]}],"state":"registered","exit":0},
-  {"name":"ambiguous registration","origin":"g1-m17","workers":[{"origin":"g1-m17","os":["linux"],"arch":["amd64"]},{"origin":"g1-m17","os":["linux"],"arch":["amd64"]}],"state":"ambiguous","exit":1},
-  {"name":"invalid platform","origin":"g1-m17","workers":[{"origin":"g1-m17","os":["linux","macos"],"arch":["amd64"]}],"state":"invalid-platform","exit":1},
-  {"name":"invalid roster","origin":"g1-m17","workers":[{"origin":null,"os":[],"arch":[]}],"state":"invalid","exit":2},
-  {"name":"unavailable roster","origin":"g1-m17","workers":null,"state":"unavailable","exit":2}
+  {
+   "name": "empty roster",
+   "origin": "g1-m17",
+   "workers": [],
+   "state": "missing",
+   "exit": 1
+  },
+  {
+   "name": "different origin",
+   "origin": "g1-m17",
+   "workers": [
+    {
+     "origin": "g2-m17",
+     "os": [
+      "linux"
+     ],
+     "arch": [
+      "amd64"
+     ]
+    }
+   ],
+   "state": "missing",
+   "exit": 1
+  },
+  {
+   "name": "exact origin",
+   "origin": "g1-m17",
+   "workers": [
+    {
+     "origin": "g1-m17",
+     "os": [
+      "linux"
+     ],
+     "arch": [
+      "amd64"
+     ]
+    }
+   ],
+   "state": "registered",
+   "exit": 0
+  },
+  {
+   "name": "ambiguous registration",
+   "origin": "g1-m17",
+   "workers": [
+    {
+     "origin": "g1-m17",
+     "os": [
+      "linux"
+     ],
+     "arch": [
+      "amd64"
+     ]
+    },
+    {
+     "origin": "g1-m17",
+     "os": [
+      "linux"
+     ],
+     "arch": [
+      "amd64"
+     ]
+    }
+   ],
+   "state": "ambiguous",
+   "exit": 1
+  },
+  {
+   "name": "invalid platform",
+   "origin": "g1-m17",
+   "workers": [
+    {
+     "origin": "g1-m17",
+     "os": [
+      "linux",
+      "macos"
+     ],
+     "arch": [
+      "amd64"
+     ]
+    }
+   ],
+   "state": "invalid-platform",
+   "exit": 1
+  },
+  {
+   "name": "invalid roster",
+   "origin": "g1-m17",
+   "workers": [
+    {
+     "origin": null,
+     "os": [],
+     "arch": []
+    }
+   ],
+   "state": "invalid",
+   "exit": 2
+  },
+  {
+   "name": "unavailable roster",
+   "origin": "g1-m17",
+   "workers": null,
+   "state": "unavailable",
+   "exit": 2
+  }
  ],
  "readinessObservations": [
-  { "name": "a current record needs no heartbeat to report its setup", "atMs": 1000000, "recordUpdatedMs": 1000000, "heartbeatUpdatedMs": null, "freshness": "fresh", "kind": "ready" },
-  { "name": "one millisecond inside the sidecar window", "atMs": 1000000, "recordUpdatedMs": 400001, "heartbeatUpdatedMs": 999900, "freshness": "fresh", "kind": "ready" },
-  { "name": "an expired readiness record has a current heartbeat", "atMs": 1000000, "recordUpdatedMs": 400000, "heartbeatUpdatedMs": 999900, "freshness": "stale", "kind": "unverified-record" },
-  { "name": "a future readiness record has no fresh verdict", "atMs": 1000000, "recordUpdatedMs": 1000001, "heartbeatUpdatedMs": 999900, "freshness": "future", "kind": "unverified-record" },
-  { "name": "missing record timestamp with a heartbeat", "atMs": 1000000, "recordUpdatedMs": null, "heartbeatUpdatedMs": 999900, "freshness": "unknown", "kind": "unverified-record" },
-  { "name": "zero is not a record timestamp", "atMs": 1000000, "recordUpdatedMs": 0, "heartbeatUpdatedMs": null, "freshness": "unknown", "kind": "unverified-record" },
-  { "name": "non-integer record timestamp", "atMs": 1000000, "recordUpdatedMs": 999999.5, "heartbeatUpdatedMs": 999900, "freshness": "unknown", "kind": "unverified-record" },
-  { "name": "an absent record is distinct from a missing timestamp", "atMs": 1000000, "hasRecord": false, "recordUpdatedMs": null, "heartbeatUpdatedMs": 999900, "freshness": "absent", "kind": "no-record" }
+  {
+   "name": "a current record needs no heartbeat to report its setup",
+   "atMs": 1000000,
+   "recordUpdatedMs": 1000000,
+   "heartbeatUpdatedMs": null,
+   "freshness": "fresh",
+   "kind": "ready"
+  },
+  {
+   "name": "one millisecond inside the sidecar window",
+   "atMs": 1000000,
+   "recordUpdatedMs": 400001,
+   "heartbeatUpdatedMs": 999900,
+   "freshness": "fresh",
+   "kind": "ready"
+  },
+  {
+   "name": "an expired readiness record has a current heartbeat",
+   "atMs": 1000000,
+   "recordUpdatedMs": 400000,
+   "heartbeatUpdatedMs": 999900,
+   "freshness": "stale",
+   "kind": "unverified-record"
+  },
+  {
+   "name": "a future readiness record has no fresh verdict",
+   "atMs": 1000000,
+   "recordUpdatedMs": 1000001,
+   "heartbeatUpdatedMs": 999900,
+   "freshness": "future",
+   "kind": "unverified-record"
+  },
+  {
+   "name": "missing record timestamp with a heartbeat",
+   "atMs": 1000000,
+   "recordUpdatedMs": null,
+   "heartbeatUpdatedMs": 999900,
+   "freshness": "unknown",
+   "kind": "unverified-record"
+  },
+  {
+   "name": "zero is not a record timestamp",
+   "atMs": 1000000,
+   "recordUpdatedMs": 0,
+   "heartbeatUpdatedMs": null,
+   "freshness": "unknown",
+   "kind": "unverified-record"
+  },
+  {
+   "name": "non-integer record timestamp",
+   "atMs": 1000000,
+   "recordUpdatedMs": 999999.5,
+   "heartbeatUpdatedMs": 999900,
+   "freshness": "unknown",
+   "kind": "unverified-record"
+  },
+  {
+   "name": "an absent record is distinct from a missing timestamp",
+   "atMs": 1000000,
+   "hasRecord": false,
+   "recordUpdatedMs": null,
+   "heartbeatUpdatedMs": 999900,
+   "freshness": "absent",
+   "kind": "no-record"
+  }
  ],
  "reports": {
   "observationLimit": {
@@ -687,8 +901,17 @@
      "kind": "no-record",
      "en": "g1-m03: has published no readiness record yet.",
      "de": "g1-m03: hat noch keinen Bereitschaftseintrag veröffentlicht.",
-     "observation": { "atMs": 1, "recordUpdatedMs": null, "heartbeatUpdatedMs": null, "freshness": "absent" },
-     "binary": { "state": "unknown", "generation": null, "expected": null }
+     "observation": {
+      "atMs": 1,
+      "recordUpdatedMs": null,
+      "heartbeatUpdatedMs": null,
+      "freshness": "absent"
+     },
+     "binary": {
+      "state": "unknown",
+      "generation": null,
+      "expected": null
+     }
     }
    ]
   },

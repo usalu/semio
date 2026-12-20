@@ -1,0 +1,130 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio://shared-worktree/replica/sidecars/healer/loop",
+ "title": "Fleet Healer Readiness Loop",
+ "description": "EN: The loop rule of the fleet healer. The replica of a machine can be alive, attesting and idle while the readiness loop (the `ready` role below the build agent) that rewrites `ready.json` is gone, and the healer used to judge only the attestation of the replica, so such a machine looked healthy for days. The rule judges one peer from the evidence it already holds (the answer of the mesh `status`, the age of `ready.json` by the clock of the machine itself, the age of the attestation, the last sign of life in the store) and answers one state and one action: `restart-ready` for a live replica with a dead loop, `restart-replica` for an exhausted replica or one stuck in `starting`, and `operator` for every state a restart cannot fix. Every attempt is counted in the memory record of the peer (`<store>/v1/fleet/heal/loop/<peer>.json`), so attempts are bounded (`maximumAttempts` per `attemptWindowMilliseconds`, `cooldownMilliseconds` apart) and an operator state is reported once per `operatorHoldMilliseconds` and never retried in a loop. A silent machine is named with the age of its last sign of life. DE: Die Schleifenregel des Flottenheilers. Das Replikat einer Maschine kann leben, attestieren und im Leerlauf sein, während die Bereitschaftsschleife (die Rolle `ready` unter dem Build-Agenten), die `ready.json` neu schreibt, fehlt; der Heiler beurteilte nur die Attestierung des Replikats, so wirkte eine solche Maschine tagelang gesund. Die Regel beurteilt einen Peer aus den vorhandenen Belegen und antwortet mit einem Zustand und einer Aktion: `restart-ready` bei lebendem Replikat und toter Schleife, `restart-replica` bei erschöpftem oder in `starting` hängendem Replikat und `operator` für jeden Zustand, den ein Neustart nicht behebt. Jeder Versuch wird im Gedächtnissatz des Peers gezählt, die Versuche sind begrenzt, ein Betreiberzustand wird einmal je `operatorHoldMilliseconds` gemeldet und nie in einer Schleife wiederholt. Eine stumme Maschine wird mit dem Alter ihres letzten Lebenszeichens benannt.",
+ "definitions": {
+  "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+  "State": {
+   "description": "EN: `ok`; `loop-stopped` (live replica, expired record, fresh attestation); `roles-off` (a restart started no readiness role: its roles are switched off in the service environment, operator only); `restart-ineffective` (the loop stayed down after `maximumAttempts` restarts, operator only); `replica-exhausted` and `replica-stuck-starting` (the boot stage gave up, or stays in `starting`); `recovery-failed` (the replica restarts did not help, operator only); `silent-gate-down` (the host refuses the mesh connection: it runs but its gate does not), `silent-host-off` (no answer at all: off, asleep or off the network), `silent-unmeshed` (no usable mesh entry) and `silent-unknown` (any other refusal), all operator only. DE: Die Zustände der Regel.",
+   "enum": ["ok", "loop-stopped", "roles-off", "restart-ineffective", "replica-exhausted", "replica-stuck-starting", "recovery-failed", "sync-paused", "sync-ineffective", "silent-gate-down", "silent-host-off", "silent-unmeshed", "silent-unknown"]
+  },
+  "Action": {"enum": ["none", "wait", "restart-ready", "restart-replica", "sync-on", "operator"]},
+  "Policy": {
+   "description": "EN: `recordExpireMilliseconds` the age of `ready.json` from which the loop counts as stopped (equal to the readiness watchdog); `beatFreshMilliseconds` the age of the attestation below which the machine counts as alive; `silentAfterMilliseconds` how long a machine the mesh does not answer must have shown no sign of life before it is reported silent (a younger one is only busy), `stuckStartingMilliseconds` how long the boot state may stay unchanged in `starting`; `cooldownMilliseconds` the least time between two attempts on one peer; `attemptWindowMilliseconds` and `maximumAttempts` the bound of attempts, `operatorHoldMilliseconds` how long an operator state stands before it is reported again and attempts resume, `rolesOffHoldMilliseconds` the same for `roles-off` (a restart cannot fix it, so it is asked again only once a day); `reasonCharacters` the bound of the boot reason in a notice; `restartReadyTimeoutSeconds` the time the gate may need for `restart-ready` (it waits for the new agent to log the start of its role). DE: Die Konstanten der Regel.",
+   "const": {
+    "version": 1,
+    "recordExpireMilliseconds": 1800000,
+    "syncPausedMilliseconds": 7200000,
+    "beatFreshMilliseconds": 1800000,
+    "stuckStartingMilliseconds": 900000,
+    "silentAfterMilliseconds": 1200000,
+    "cooldownMilliseconds": 1800000,
+    "attemptWindowMilliseconds": 21600000,
+    "maximumAttempts": 3,
+    "operatorHoldMilliseconds": 21600000,
+    "rolesOffHoldMilliseconds": 86400000,
+    "reasonCharacters": 160,
+    "restartReadyTimeoutSeconds": 240
+   }
+  },
+  "Memory": {
+   "description": "EN: `<store>/v1/fleet/heal/loop/<peer>.json`: the state of the peer as the healers last judged it, the attempts counted since `firstAttemptMs` (the latest at `lastAttemptMs`) and when an operator state was last reported (`reportedMs`, `null` before). Written by the healer that acted, read by every healer, so two healers never double the attempts. DE: Der Gedächtnissatz eines Peers.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "peer", "state", "atMs", "sinceMs", "attempts", "firstAttemptMs", "lastAttemptMs", "reportedMs", "healer"],
+   "properties": {
+    "version": {"const": 1},
+    "peer": {"$ref": "#/definitions/Origin"},
+    "state": {"$ref": "#/definitions/State"},
+    "atMs": {"type": "integer", "minimum": 0},
+    "sinceMs": {"type": "integer", "minimum": 0},
+    "attempts": {"type": "integer", "minimum": 0},
+    "firstAttemptMs": {"type": ["integer", "null"]},
+    "lastAttemptMs": {"type": ["integer", "null"]},
+    "reportedMs": {"type": ["integer", "null"]},
+    "healer": {"$ref": "#/definitions/Origin"}
+   }
+  },
+  "Case": {
+   "description": "EN: One case of the language-agnostic fixture: the input of the verdict and the expected `state`, `action`, `report` (whether an operator row is due now) and `attempts` (counted, after this verdict). DE: Ein Fall der sprachunabhängigen Prüfdatei.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "input", "expected"],
+   "properties": {
+    "name": {"type": "string"},
+    "input": {"type": "object"},
+    "expected": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["state", "action", "report", "attempts"],
+     "properties": {
+      "state": {"$ref": "#/definitions/State"},
+      "action": {"$ref": "#/definitions/Action"},
+      "report": {"type": "boolean"},
+      "attempts": {"type": "integer", "minimum": 0}
+     }
+    }
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["verdict"],
+   "properties": {"verdict": {"type": "array", "items": {"$ref": "#/definitions/Case"}}}
+  },
+  "Messages": {
+   "description": "EN: The typed notices, both languages. Parameters: `peer`, `minutes` (age of the record or of the stop), `heard` (minutes since the last sign of life, or `never`), `attempts`, `reason` (the boot reason, bounded) and `fix` (what the operator does). DE: Die typisierten Meldungen.",
+   "const": {
+    "heal.loop-loop-stopped": {
+     "en": "{peer}: the replica lives and attests, but the readiness loop wrote nothing for {minutes} min; restarting the readiness role (attempt {attempts}).",
+     "de": "{peer}: das Replikat lebt und attestiert, aber die Bereitschaftsschleife schrieb {minutes} min nichts; die Bereitschaftsrolle wird neu gestartet (Versuch {attempts})."
+    },
+    "heal.loop-roles-off": {
+     "en": "{peer}: a restart started no readiness role, so the roles of its build agent are switched off in its service environment (SEMIO_READY, SEMIO_GRAPH_SERVER, SEMIO_OWNER_POOL set to off). Operator only: remove the switches from the service environment and restart the build agent; the healer asks again in {hold} min.",
+     "de": "{peer}: ein Neustart startete keine Bereitschaftsrolle, die Rollen des Build-Agenten sind also in der Dienstumgebung abgeschaltet (SEMIO_READY, SEMIO_GRAPH_SERVER, SEMIO_OWNER_POOL auf off). Nur der Betreiber: die Schalter aus der Dienstumgebung entfernen und den Build-Agenten neu starten; der Heiler fragt in {hold} min erneut."
+    },
+    "heal.loop-restart-ineffective": {
+     "en": "{peer}: the readiness loop stayed down for {minutes} min after {attempts} restarts. Operator only: read the log of the build agent (`repo fleet mesh call {peer} log`) for the reason the readiness role does not write; the healer asks again in {hold} min.",
+     "de": "{peer}: die Bereitschaftsschleife blieb {minutes} min nach {attempts} Neustarts aus. Nur der Betreiber: das Protokoll des Build-Agenten lesen (`repo fleet mesh call {peer} log`), warum die Bereitschaftsrolle nichts schreibt; der Heiler fragt in {hold} min erneut."
+    },
+    "heal.loop-replica-exhausted": {
+     "en": "{peer}: the boot stage gave up on the replica ({reason}); restarting its replica service (attempt {attempts}).",
+     "de": "{peer}: die Boot-Stufe gab das Replikat auf ({reason}); sein Replikatsdienst wird neu gestartet (Versuch {attempts})."
+    },
+    "heal.loop-replica-stuck-starting": {
+     "en": "{peer}: the replica stays in `starting` for {minutes} min without a change of its boot state; restarting its replica service (attempt {attempts}).",
+     "de": "{peer}: das Replikat bleibt seit {minutes} min in `starting`, ohne dass sich sein Boot-Zustand ändert; sein Replikatsdienst wird neu gestartet (Versuch {attempts})."
+    },
+    "heal.loop-recovery-failed": {
+     "en": "{peer}: the replica stays {minutes} min in a state the boot stage cannot leave after {attempts} restarts ({reason}). Operator only: adopt the pinned code (`repo fleet mesh call {peer} adopt <digest>`) or order a rebaseline (needs the cancel word); the healer asks again in {hold} min.",
+     "de": "{peer}: das Replikat bleibt {minutes} min nach {attempts} Neustarts in einem Zustand, den die Boot-Stufe nicht verlassen kann ({reason}). Nur der Betreiber: den gepinnten Code übernehmen (`repo fleet mesh call {peer} adopt <digest>`) oder einen Neuabgleich anordnen (braucht das Abbruchwort); der Heiler fragt in {hold} min erneut."
+    },
+    "heal.loop-sync-paused": {
+     "en": "{peer}: the replica lives but its synchronisation has been switched off for {minutes} min, so its tree is frozen and its build agent stays down (a child that only executes starts only while the replica follows); switching synchronisation on (attempt {attempts}).",
+     "de": "{peer}: das Replikat lebt, aber seine Synchronisation ist seit {minutes} min abgeschaltet, sein Baum steht also still und sein Build-Agent bleibt aus (ein nur ausführendes Kind startet nur, solange das Replikat folgt); die Synchronisation wird eingeschaltet (Versuch {attempts})."
+    },
+    "heal.loop-sync-ineffective": {
+     "en": "{peer}: its synchronisation was still off after {attempts} switch-ons ({minutes} min). Operator only: look at who switches it off (`repo fleet mesh call {peer} status`, facts.sync, and a relocation or a person on the machine); the healer asks again in {hold} min.",
+     "de": "{peer}: ihre Synchronisation war nach {attempts} Einschaltversuchen ({minutes} min) weiter aus. Nur der Betreiber: nachsehen, wer sie abschaltet (`repo fleet mesh call {peer} status`, facts.sync, und eine Verlagerung oder eine Person an der Maschine); der Heiler fragt in {hold} min erneut."
+    },
+    "heal.loop-silent-gate-down": {
+     "en": "{peer}: silent on the mesh for {heard} min: the host refuses the connection, so the machine runs but its mesh gate does not. Operator only: restart the mesh service on the machine.",
+     "de": "{peer}: seit {heard} min stumm im Netz: der Host verweigert die Verbindung, die Maschine läuft also, ihr Netztor aber nicht. Nur der Betreiber: den Netzdienst auf der Maschine neu starten."
+    },
+    "heal.loop-silent-host-off": {
+     "en": "{peer}: silent on the mesh for {heard} min: the host does not answer at all (off, asleep or off the network). Operator only: power it on or wake it; wake-on-LAN is sent where an address is known.",
+     "de": "{peer}: seit {heard} min stumm im Netz: der Host antwortet gar nicht (aus, im Ruhezustand oder nicht im Netz). Nur der Betreiber: einschalten oder aufwecken; Wake-on-LAN wird gesendet, wo eine Adresse bekannt ist."
+    },
+    "heal.loop-silent-unmeshed": {
+     "en": "{peer}: silent on the mesh for {heard} min: it has no usable mesh entry. Operator only: provision or restart the mesh service on the machine.",
+     "de": "{peer}: seit {heard} min stumm im Netz: es gibt keinen brauchbaren Netzeintrag. Nur der Betreiber: den Netzdienst auf der Maschine einrichten oder neu starten."
+    },
+    "heal.loop-silent-unknown": {
+     "en": "{peer}: silent on the mesh for {heard} min: the connection failed ({reason}). Operator only: check the machine and its network.",
+     "de": "{peer}: seit {heard} min stumm im Netz: die Verbindung schlug fehl ({reason}). Nur der Betreiber: Maschine und Netz prüfen."
+    }
+   }
+  }
+ }
+}

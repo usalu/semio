@@ -8,6 +8,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {readRemoteCachePolicyV1,readRemoteCacheTokenV1,resolveRemoteCacheContractV1,type RemoteCacheContractV1,type RemoteCachePolicyV1} from "../🟦️.ts";
 import {fleetRoleAudienceV1,fleetSignedFetchV1,loadFleetSignerV1,readFleetOriginKeyV1,syncFleetIdentityV1} from "./🪪️identity/🟦️.ts";
+import {cacheTransportV1} from "../🔌️keep-alive/🚇️relay/🟦️.ts";
 import {countRemoteCacheClientV1} from "./🧮️client-counters/🟦️.ts";
 import {REMOTE_CACHE_MISS_HEADER_V1} from "../🪦️dropped-keys/🟦️.ts";
 import {CACHE_VOLUME_HEALING_V1,cacheRefusalStampV1,cacheVolumeHealingWaitV1,cacheRequestClassV1,classifyCacheRefusalV1,createCacheRefusalHoldsV1,heldCacheRefusalResponseV1} from "./🚧️refusal/🟦️.ts";
@@ -140,8 +141,8 @@ async function retryRefusedOnceV1(send:typeof fetch,input:RequestInfo|URL,init?:
 }
 
 /** 🪝️ The fleet transport applies endpoint-scoped bearer or role credentials. Observation requires credentials and skips client counters, refusal holds and identity refresh. */
-export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;retryRefused?:boolean;observeOnly?:boolean;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
- const policy=readRemoteCachePolicyV1(),root=options.root??fleetCacheRootV1(environment),base=options.base??fetch,tokenName=filled(environment,policy.environment.tokenEnvironment)??policy.defaults.tokenEnvironment,token=filled(environment,tokenName),audience=options.audience??"cache";
+export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;shortLived?:boolean;retryRefused?:boolean;observeOnly?:boolean;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
+ const policy=readRemoteCachePolicyV1(),root=options.root??fleetCacheRootV1(environment),base=options.base??cacheTransportV1(environment,{...root===undefined?{}:{root},...options.shortLived===undefined?{}:{shortLived:options.shortLived}}),tokenName=filled(environment,policy.environment.tokenEnvironment)??policy.defaults.tokenEnvironment,token=filled(environment,tokenName),audience=options.audience??"cache";
  const signed=root===undefined?undefined:fleetSignedFetchV1({root,audience,...(options.roleOf===undefined?{}:{roleOf:options.roleOf}),fetch:base});
  const named=(url:string):boolean=>{if(root===undefined)return false;const copy=facted(root);if(copy===undefined)return false;const where=origin(url);return copy.candidates.some(endpoint=>origin(endpoint)===where)||(copy.selectedExecution!==null&&(origin(copy.selectedExecution)===where||sameHost(copy.selectedExecution,url)))||(copy.facts.execution!==undefined&&copy.candidates.some(endpoint=>sameHost(endpoint,url)));};
  const pointer=filled(environment,policy.environment.endpoint),explicitNow=():string|undefined=>pointer===undefined||pointerSupersededV1(environment,policy.environment.endpoint,root===undefined?undefined:facted(root)?.candidates)?undefined:pointer;

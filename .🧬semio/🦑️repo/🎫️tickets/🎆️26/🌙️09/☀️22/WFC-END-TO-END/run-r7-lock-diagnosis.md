@@ -1,0 +1,3 @@
+# Cargo Lock Diagnosis
+
+Read-only `repo limits Cargo.toml ✏️s/🔌️plugins/🀄️wfc/Cargo.toml --language=en` reported three root workspace dependency edges absent from its lock: `semio-framework-test-original-snapshot-owners` → `semio-framework-value-native-decoding-loan`; `semio-framework-replica-engine` → `semio-framework-replica-engine-refresh` (dev dependency); and `semio-framework-replica-daemon` → `semio-framework-replica-engine-refresh`. No lockfiles were modified. `repo stage lock` can regenerate offline in a scratch overlay, but the shared-worktree instruction forbids a second worktree; it was not invoked. These are the mismatches the repository limits checker detects, not proof that no additional Cargo resolution drift exists.

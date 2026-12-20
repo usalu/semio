@@ -1,20 +1,24 @@
 {
   "windowKinds": [
-    { "id": "framework.window.table", "purpose": "grid", "editorOnly": false, "ownedActions": [] },
-    { "id": "framework.window.tree", "purpose": "navigator", "editorOnly": false, "ownedActions": [] },
-    { "id": "s.stdio.window.snapshot-details", "purpose": "details", "editorOnly": true, "ownedActions": [] },
-    { "id": "s.stdio.window.snapshot-source", "purpose": "source", "editorOnly": true, "ownedActions": [] }
+    { "id": "framework.window.table", "purpose": "grid", "editorOnly": false, "label": ["Worksheet", "Arbeitsblatt"] },
+    { "id": "framework.window.tree", "purpose": "navigator", "editorOnly": false, "label": ["Worksheets", "Arbeitsblätter"] },
+    { "id": "s.stdio.window.snapshot-details", "purpose": "details", "editorOnly": true, "label": ["Details", "Details"] },
+    { "id": "s.stdio.window.snapshot-source", "purpose": "source", "editorOnly": true, "label": ["Source", "Quelle"] }
   ],
   "windowOptionActions": [
-    { "action": "set-worksheet-pin", "windowKind": "framework.window.table", "inPalette": false }
+    {
+      "action": "set-worksheet-pin",
+      "windowKind": "framework.window.table",
+      "inPalette": false,
+      "label": ["Displayed Worksheet", "Angezeigtes Arbeitsblatt"]
+    }
   ],
   "advancedPath": {
     "audit": "V8",
     "windowKind": "s.stdio.window.snapshot-source",
-    "afterWindowKind": "s.stdio.window.snapshot-details",
+    "defaultWindowKind": "s.stdio.window.snapshot-details",
     "command": "replaceSnapshotSource",
+    "label": ["Replace Source", "Quelltext ersetzen"],
     "documentation": "Typed raw XML Apply stays as an advanced path: Details gestures cover most edits, so Source is tabbed behind Details, never opens first, has no palette command and exists in editors only."
-  },
-  "identicalInBothLanguages": [],
-  "labels": []
+  }
 }

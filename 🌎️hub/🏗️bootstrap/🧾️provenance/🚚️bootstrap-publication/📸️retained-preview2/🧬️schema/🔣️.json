@@ -7,6 +7,10 @@
         "version": 1,
         "package": "@bytecodealliance/preview2-shim",
         "packageVersion": "0.30.0",
+        "patchDependencyGraphs": [
+          ["node:fs", "node:path", "../../🌐️wasi/🟦️.ts"],
+          ["node:fs", "node:path", "../../🌐️wasi/🟦️.ts", "node:util", "../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📖️formats/🟦️.ts"]
+        ],
         "sourceDirectory": "dist/browser",
         "owner": "browser-support:preview2-retained",
         "files": [

@@ -30,6 +30,8 @@ semio-plugin-decl-staged-form = { path = "../../../../../../../../../🧰️fram
 semio-framework-value-native-owned = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-replication-mutation = { path = "../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }

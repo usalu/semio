@@ -1,0 +1,9 @@
+{
+  "name": "no-observed-serve",
+  "args": [["status", "--json"], ["wait"], ["logs"]],
+  "exit": 2,
+  "messages": {
+    "en": "No serve named no-observed-serve (see repo serve list)",
+    "de": "Kein Serve namens no-observed-serve (siehe repo serve list)"
+  }
+}

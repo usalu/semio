@@ -1,12 +1,15 @@
 syntax = "proto3";
 package semio.s.wfc.grid2d.diff;
 
+import "📸️snapshot/🛰️.proto";
+
 // 🔺️ grid2d diff — scalars are optional absolutes; every list is a positional list delta (`protocol::list_delta`): removed ids at their base index, inserted rows at their after index, moved ids, id-keyed modifications.
 
 message Grid2dTilePatch {
   optional double weight = 1;
   optional WfcTileMedia2d media = 2;
   optional string label = 3; // set or clear
+  optional WfcTileSymmetry2d symmetry = 4;
 }
 
 message Grid2dTilesRemoval {

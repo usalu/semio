@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Wfc Bitmap Snapshot Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-wfc-bitmap-snapshot` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: E0432 unresolved import `crate::schema::snapshot::BitmapSolver` (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🪞️mirror/./././././../../../../🔺️diff/🦀️.rs:5). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.toml --jobs 4 -p semio-s-artifact-wfc-bitmap-fill -p semio-s-artifact-wfc-bitmap-pin-solution -p semio-s-artifact-wfc-bitmap-bitmap -p semio-s-artifact-wfc-bitmap-tests -p semio-s-artifact-wfc-bitmap-transient -p semio-s-artifact-wfc-bitmap-inferences -p semio-s-artifact-wfc-bitmap-schema -p semio-s-artifact-wfc-bitmap-snapshot -p semio-s-artifact-wfc-bitmap-mut-family -p semio-s-artifact-wfc-bitmap-mut-family-2 -p semio-s-artifact-wfc-bitmap-tests-shrinks-output-pin -p semio-s-artifact-wfc-bitmap`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-19 07:55:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "`semio-s-artifact-wfc-bitmap-snapshot` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: E0432 unresolved import `crate::schema::snapshot::BitmapSolver` (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🪞️mirror/./././././../../../../🔺️diff/🦀️.rs:5). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.toml --jobs 4 -p semio-s-artifact-wfc-bitmap-fill -p semio-s-artifact-wfc-bitmap-pin-solution -p semio-s-artifact-wfc-bitmap-bitmap -p semio-s-artifact-wfc-bitmap-tests -p semio-s-artifact-wfc-bitmap-transient -p semio-s-artifact-wfc-bitmap-inferences -p semio-s-artifact-wfc-bitmap-schema -p semio-s-artifact-wfc-bitmap-snapshot -p semio-s-artifact-wfc-bitmap-mut-family -p semio-s-artifact-wfc-bitmap-mut-family-2 -p semio-s-artifact-wfc-bitmap-tests-shrinks-output-pin -p semio-s-artifact-wfc-bitmap`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

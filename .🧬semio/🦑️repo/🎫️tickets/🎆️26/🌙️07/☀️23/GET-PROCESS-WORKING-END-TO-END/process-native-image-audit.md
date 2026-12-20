@@ -1,0 +1,5 @@
+# Process Native Image Audit
+
+The detached `🗑️generated/process-native-20261217.sparseimage` was attached read-only for inspection and ejected afterward. It holds a December 17 repository storage environment, Cargo registry and compiler lanes, tooling and dependency receipts. Its products directory contains only storage metadata and an empty temporary directory. The components directory contains build telemetry, and a filename inventory of the Rust store found no Process3D or Hub artifact. The WASM files found were dependency test fixtures.
+
+The ticket's `native-case-sensitive-lane-20261217.md` records that this image supported native setup and compiler preparation. It did not establish a Hub build or runnable Process publication. This snapshot predates the restored Process sources and current lockfile. No ready native or React product was identified and no supported path was established to reuse its old cache in the current authenticated build. Removing the detached image can recover approximately 15.6 GB for current work, subject to the coordinator's decision.

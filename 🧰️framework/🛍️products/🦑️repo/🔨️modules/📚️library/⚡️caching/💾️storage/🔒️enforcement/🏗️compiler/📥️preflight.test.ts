@@ -23,7 +23,16 @@ test("existing compiler preflight requires current original custody",async()=>{
  const oracle=db.query("select case when ?5 then case when ?1!='attached' then 'lease-error' when ?3='invalid' then 'proof-error' when ?6 then 'refuse' else 'continue' end when ?1!='attached' or ?2!='attached' then 'continue' when ?3='invalid' then 'proof-error' when ?4='fold-safe' then 'refuse' else 'continue' end result").get(row.lease,row.rust,row.proof,row.mode,Number("placement" in row),Number(row.id==="mounted-insensitive")) as {result:string};expect(result,row.id).toBe(row.result);expect(result,row.id).toBe(oracle.result);if(reads&&row.proof==="valid")expect(rechecks).toBe(2);if("placement" in row){expect(reads).toBe(0);expect(mountedReads).toBe(row.lease==="attached"?1:0);}let strict="continue";try{await api.requireExistingRepositoryCompilerV1("/workspace",{capabilities:{}},{});}catch(error){const message=(error as Error).message;strict=message==="Existing Darwin compiler custody required"?"missing":message===nativeDirectoryProtocolV1().refusals.caseInsensitive?"refuse":message==="Original mounted compiler command lease required"?"lease-error":message;}const expectedStrict=row.result==="continue"&&!("placement" in row)&&(row.lease!=="attached"||row.rust!=="attached")?"missing":row.result;expect(strict,row.id).toBe(expectedStrict);const strictOracle=db.query("select case when ?1=\"continue\" and not ?2 and (?3!=\"attached\" or ?4!=\"attached\") then \"missing\" else ?1 end result").get(row.result,Number("placement" in row),row.lease,row.rust) as {result:string};expect(strict,row.id).toBe(strictOracle.result);if(row.id==="lease-absent"){const other={...bindings,process:{platform:"linux"}};const portable=new Function(...Object.keys(other),script)(...Object.values(other));await expect(portable.requireExistingRepositoryCompilerV1("/workspace",{capabilities:{}},{})).resolves.toBeUndefined();}
  }}finally{db.close();}
 });
-test("native dependencies checks before toolchain preparation",()=>{const text=readFileSync(new URL("../../../🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts",import.meta.url),"utf8"),body=text.slice(text.indexOf("async runWithControl("));expect(body.indexOf("await preflightExistingRepositoryCompilerV1(")).toBeGreaterThan(-1);expect(body.indexOf("await preflightExistingRepositoryCompilerV1(")).toBeLessThan(body.indexOf("await withRepositoryCargoPreparationV1("));});
+test("native dependencies enter the shared compiler admission before opening a Cargo store",()=>{
+ const native=readFileSync(new URL("../../../🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts",import.meta.url),"utf8");
+ const preparation=readFileSync(new URL("../../../📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts",import.meta.url),"utf8");
+ expect(native.slice(native.indexOf("async runWithControl("))).toContain("await withRepositoryCargoPreparationV1(");
+ const body=preparation.slice(preparation.indexOf("export async function withRepositoryCargoPreparationV1"));
+ const setup=body.indexOf(".ensureDarwinCompilerLaneV1("),read=body.indexOf("await requireRepositoryCompilerCaseV1("),open=body.indexOf("=>withRepositoryCompilerStoreV1(");
+ expect(setup).toBeGreaterThan(-1);
+ expect(read).toBeGreaterThan(setup);
+ expect(open).toBeGreaterThan(read);
+});
 
 test("a rust image whose lease databases were never published holds no compiler custody and its existing-only read is never entered",async()=>{
  const source=ts.createSourceFile("preflight.ts",readFileSync(new URL("./📥️preflight.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),functions=source.statements.filter(node=>ts.isFunctionDeclaration(node)&&["possiblyAttached","observeExistingRepositoryCompilerV1","preflightExistingRepositoryCompilerV1","requireExistingRepositoryCompilerV1"].includes(node.name?.text??"")),script=ts.transpileModule(functions.map(node=>node.getText(source).replace(/^export /u,"")).join("\n")+";return {preflightExistingRepositoryCompilerV1,requireExistingRepositoryCompilerV1};",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
@@ -40,7 +49,30 @@ test("a rust image whose lease databases were never published holds no compiler 
 test("setup reuses only an observed sensitive compiler before host birth",async()=>{
  const source=ts.createSourceFile("setup.ts",readFileSync(new URL("./🍎️substrate/🌱️birth/🛠️setup.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="provisionDarwinCompilerSubstrateV1");if(!fn)throw Error("Setup owner required");
  const script=ts.transpileModule(fn.getText(source).replace(/^export /u,"")+";return provisionDarwinCompilerSubstrateV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
- try{for(const row of fixture.setup){let births=0,probes=0;const ports={dirname,requireDarwinRustBirthAuthorityV1:()=>"/workspace",repositoryPartitionBaseDirectoryV1:()=>"/state/rust",checkResourceLeaseControl:()=>{},observeExistingRepositoryCompilerV1:async()=>row.observed==="absent"?undefined:row.observed,probeNativeDirectoryCaseSensitivityV1:()=>{probes++;return row.hostSensitive;},repositoryFundedDarwinCompilerPlacementV1:()=>({}),repositoryCommittedDarwinCompilerLaneV1:()=>false,reregisterDarwinCompilerLaneCustodyV1:async()=>{},withAdoptedDarwinCompilerChildV1:async()=>{},repositoryFundedDarwinCompilerPresentV1:()=>false,withDarwinCompilerParentSetupV1:async()=>{births++;}};const run=new Function(...Object.keys(ports),script)(...Object.values(ports));await run({},{});const oracle=db.query("select ?1 = \"fold-safe\" or (?1 = \"absent\" and not ?2) as birth").get(row.observed,Number(row.hostSensitive)) as {birth:number};expect(Boolean(births),row.id).toBe(row.birth);expect(births,row.id).toBe(oracle.birth);expect(probes,row.id).toBe(row.observed==="absent"?1:0);}}finally{db.close();}
+ try{
+  for(const row of fixture.setup){
+   let births=0,probes=0;
+   const events:string[]=[],placement={};
+   const ports={
+    dirname,requireDarwinRustBirthAuthorityV1:()=>"/workspace",repositoryPartitionBaseDirectoryV1:()=>"/state/rust",checkResourceLeaseControl:()=>{},
+    observeExistingRepositoryCompilerV1:async()=>row.observed==="absent"?undefined:row.observed,
+    probeNativeDirectoryCaseSensitivityV1:()=>{probes++;return row.hostSensitive;},
+    repositoryFundedDarwinCompilerPlacementV1:()=>placement,
+    repositoryCommittedDarwinCompilerLaneV1:()=>births===1&&row.completion!=="missing",
+    reregisterDarwinCompilerLaneCustodyV1:async(selected:unknown)=>{expect(selected).toBe(placement);events.push("registered");},
+    withAdoptedDarwinCompilerChildV1:async(selected:unknown)=>{expect(selected).toBe(placement);events.push("reopened");if(row.completion==="unreadable")throw Error("exact backing unavailable");},
+    withDarwinCompilerParentSetupV1:async()=>{births++;events.push("creator-closed");},
+   };
+   const run=new Function(...Object.keys(ports),script)(...Object.values(ports));
+   const oracle=db.query("select ?1 = 'fold-safe' or (?1 = 'absent' and not ?2) as birth, ?3 = 'ready' as success").get(row.observed,Number(row.hostSensitive),row.completion) as {birth:number;success:number};
+   if(oracle.success)await expect(run({},{})).resolves.toBeUndefined();
+   else await expect(run({},{})).rejects.toThrow(row.completion==="missing"?"Committed Darwin compiler lane required after setup":"exact backing unavailable");
+   expect(Boolean(births),row.id).toBe(row.birth);
+   expect(births,row.id).toBe(oracle.birth);
+   expect(probes,row.id).toBe(row.observed==="absent"?1:0);
+   expect(events,row.id).toEqual(!row.birth?[]:row.completion==="missing"?["creator-closed"]:["creator-closed","registered","reopened"]);
+  }
+ }finally{db.close();}
 });
 
 test("a funded compiler lane is present only when its directory exists and the lease databases of its adoption were published",()=>{
@@ -52,7 +84,13 @@ test("a funded compiler lane is present only when its directory exists and the l
  }
 });
 
-test("the compiler parent setup recovers an existing parent only when its custody was published",()=>{
- const text=readFileSync(new URL("./🍎️substrate/🌱️birth/🏪️parent.ts",import.meta.url),"utf8"),recovered=text.indexOf("withRecoveredDarwinHostCommitmentV1({targetAncestor"),guard=text.lastIndexOf("if(",recovered);
- expect(text.slice(guard,recovered)).toContain("nativePlatformExistingImageCustodyPublishedV1(repositoryLeaseDirectoryV1(workspace),declaration.directory)");
+test("compiler parent recovery checks the backing and republishes custody before opening it",()=>{
+ const text=readFileSync(new URL("./🍎️substrate/🌱️birth/🏪️parent.ts",import.meta.url),"utf8");
+ const eligible=text.indexOf("await compilerLeftoverAdoptableV1("),guard=text.indexOf("if(adoptable){",eligible);
+ const publish=text.indexOf("await publishCompilerImageCustodyRowsV1(",guard),recover=text.indexOf("return withRecoveredDarwinHostCommitmentV1(",publish);
+ expect(eligible).toBeGreaterThan(-1);
+ expect(guard).toBeGreaterThan(eligible);
+ expect(publish).toBeGreaterThan(guard);
+ expect(recover).toBeGreaterThan(publish);
+ expect(text.indexOf("return withDarwinHostCommitmentV1(",recover)).toBeGreaterThan(recover);
 });

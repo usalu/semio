@@ -1,0 +1,21 @@
+# Native serve query projection
+
+The installed dispatcher returned exit 1 for a missing serve in both `serve wait` and `serve logs`. The current public error contract uses exit 2 with a localized usage message. Named `serve status` also fell through to the managed runtime when its journal could not produce a record. In source, all three read-only Rust routes now return the same localized refusal and policy exit code. Named status stays in the Rust handler when the record is missing.
+
+The native journal reader now folds events as it reads them with the existing schema limit. It keeps one event line and the projected record instead of retaining the journal bytes and a separate vector of decoded events. Physical read and in-memory custody verification use the same reducer. The shared fixture covers a first failure recorded before the start, torn entries, readiness after the start, and the same journal limit as production. The bounded reader still accepts valid single-line events and the final record without a newline.
+
+The existing TypeScript smoke tests now use the current typed supervisor entry directly. The combined serve suite passed 31 tests with 377 assertions, including real fixture-child launch and stop, the English and German refusal, and physical journal projection. Rust tests were added for the production journal scan and native missing-record handlers. Running a Rust tool preparation check requested a 3,584 MB reservation when only 61 MB was available above the reserve, so I cancelled that queued check. `repo tools exec --light rustc -- -vV` verified the installed Darwin compiler without compilation. All edited Rust query files passed parsing with the installed formatter. Admitted compilation and public replay remain pending.
+
+The pre-existing signed install was live inside Cargo with its 2,048 MB reservation and an advancing compiler log. The installed executables and their receipts still identify the prior signed generation. [Compiler owner and signed custody evidence](dec20-install-owner-progress.md)
+
+Source verification is current. Activation awaits the installed release, and native serve start still needs private-root provisioning and terminal-generation replacement.
+
+## Streaming logs and installed baseline
+
+The native tail reader now uses a 16 KiB block and reuses a single line buffer. It discards the first partial line after a bounded cutoff without retaining it. Follow carries only the trailing incomplete line into live reads. The cancellation check runs during discarded-prefix reads and between output lines. The neutral fixture covers blank lines, an omitted UTF-8 prefix, a partial live line and an extent with no usable delimiter. The latest exact Bun run passed 35 cases and 426 assertions. A small Rust executable compiled the production stream function and verified the same boundary behavior, cancellation, and omission of a 200,000-byte prefix using a two-byte buffer.
+
+An installed signed generation benchmark used seven sequential calls per fast command. Median wall time was 8.2 ms for help and 5.0 ms for version. Maxima were 9.4 ms for each. A negative named serve status call timed out after 4 seconds on that installed generation. The generation predates the native refusal change. The updated signed path still needs an end-to-end rerun with the same benchmark.
+
+Managed CLI verification request `20261220T023253176Z-14162-ll3adv` selected three named library tests after the local implementation seal reported a missing sidecar module. The module appeared later during peer replication. The CLI test continued through declared source generators and reached the Cargo capacity queue with a 2,112 MB reservation. No result has been attributed to the queued test.
+
+The final native custody reader opens the journal through the held private directory and applies the same bounded reducer. It tracks whether a terminal phase came from a recorded event before applying liveness. A stale inference cannot authorize stop completion or retirement. This eliminates the previous whole-journal copy and the second replay during terminal verification. The changed Rust files passed parser and whitespace checks. The integrated Cargo request was still waiting for memory.

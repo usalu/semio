@@ -1,8 +1,9 @@
 //! 🪝️ Runs the hooks of the lane lifecycle around the native Cargo child: generated sources, lock check, host guard, lane retention, capacity verdict and the retries of a full disk.
 
-use super::{place, Placed};
+use super::{place, Placed, PLATFORM};
 use semio_framework_repo_cargo_capture::CapacityObserver;
 use semio_framework_repo_cargo_generated_sources as generated;
+use semio_framework_repo_cargo_image_shards::lane_growth as images;
 use semio_framework_repo_cargo_out_of_space as space;
 use semio_framework_repo_cargo_lanes as lanes;
 use semio_framework_repo_cargo_lock as lock;
@@ -263,18 +264,22 @@ fn collect(cache: &Path, gate: u64, cancelled: &dyn Fn() -> bool) {
 /// 🚏️ Heading toward the gate: below the approach mark the stale unit hashes are reclaimed first, before any build is refused.
 fn approach(store: &Path, cancelled: &dyn Fn() -> bool) {
     let cache = store.join("u");
-    let free = free_bytes(&cache);
+    let free = lanes::volume_bytes(&lane_volume(store)).map_or(u64::MAX, |(_, free)| free);
     if free >= unit_policy::approach_bytes() { return; }
     eprintln!("{}", unit_policy::say("approach", "both", &[("free", unit_policy::size(free)), ("gate", unit_policy::size(space::critical_host_free_bytes()))]));
     reclaim_hashes(&cache, cancelled);
     reclaim_lanes(&cache, unit_policy::approach_bytes(), cancelled);
 }
 
+/// 💽️ The volume whose free bytes the critical gate judges: the host volume that would hold the image of a new lane while every lane gets one of its own (the home image no longer fills, so its free bytes say nothing about room for a new lane), else the volume of the store.
+/// @see ../../../../../📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
+fn lane_volume(store: &Path) -> PathBuf { images::lane_host_volume(store, PLATFORM).unwrap_or_else(|| store.to_path_buf()) }
+
 /// 🌍️ The world of the critical-watermark guard: collection is the pool trim and the host free bytes are those of the volume under the store.
 struct World<'a> { store: &'a Path, stop: &'a (dyn Fn() -> bool + Sync) }
 
 impl space::CriticalPorts for World<'_> {
-    fn host_free(&mut self) -> i64 { lanes::volume_bytes(self.store).map_or(i64::MAX, |(_, free)| i64::try_from(free).unwrap_or(i64::MAX)) }
+    fn host_free(&mut self) -> i64 { lanes::volume_bytes(&lane_volume(self.store)).map_or(i64::MAX, |(_, free)| i64::try_from(free).unwrap_or(i64::MAX)) }
     fn collect(&mut self) -> Result<(), String> {
         collect(&self.store.join("u"), space::critical_host_free_bytes(), &|| (self.stop)());
         if (self.stop)() { Err("cancelled".to_owned()) } else { Ok(()) }

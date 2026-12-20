@@ -80,6 +80,8 @@ pub fn commands() -> Vec<CommandDefinition> {
         CommandDefinition::bounded_catalog("change-cell-size", LocalizedLabel::native("Change Cell Size", "Zellgröße ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-periodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-tile-symmetry", LocalizedLabel::native("Change Tile Symmetry", "Kachelsymmetrie ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("pin-cell", LocalizedLabel::native("Pin Cell", "Zelle fixieren"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("unpin-cell", LocalizedLabel::native("Unpin Cell", "Zelle lösen"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("mask-cell", LocalizedLabel::native("Mask Cell", "Zelle ausblenden"), "document", ActionKind::Mutation),
@@ -185,6 +187,24 @@ pub fn action_args(action_id: &str) -> Vec<ActionArgDef> {
             ActionArgDef::toggle("periodicY", LocalizedLabel::native("Wrap Vertically", "Vertikal umlaufen")).default_value(&false),
         ],
         "change-seed" => vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required().default_value(&0)],
+        "change-solver" => vec![
+            ActionArgDef::select("heuristic", LocalizedLabel::native("Cell Choice", "Zellwahl"), vec![
+                ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
+                ActionArgOption::new("mrv", LocalizedLabel::native("Fewest options first", "Wenigste Optionen zuerst")),
+                ActionArgOption::new("scanline", LocalizedLabel::native("Row by row", "Zeile für Zeile")),
+            ]).required().default_value(&"weighted-entropy"),
+            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rückschritt-Budget (leer = unbegrenzt)")),
+            ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), vec![
+                ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
+                ActionArgOption::new("fixed", LocalizedLabel::native("Fixed interval", "Fester Abstand")),
+                ActionArgOption::new("geometric", LocalizedLabel::native("Geometric growth", "Geometrisches Wachstum")),
+                ActionArgOption::new("luby", LocalizedLabel::native("Luby sequence", "Luby-Folge")),
+            ]).required().default_value(&"never"),
+            ActionArgDef::number("restartBase", LocalizedLabel::native("Restart Base", "Neustart-Basis")),
+            ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart Factor", "Neustart-Faktor")),
+            ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required().default_value(&1),
+        ],
+        "change-tile-symmetry" => vec![tile("id"), ActionArgDef::select("symmetry", LocalizedLabel::native("Symmetry", "Symmetrie"), ["none", "x", "i", "diagonal", "t", "l", "f"].into_iter().map(|value| ActionArgOption::new(value, LocalizedLabel::native(value, value))).collect()).required()],
         "pin-cell" => vec![
             ActionArgDef::number("x", LocalizedLabel::native("Column", "Spalte")).required().default_value(&0),
             ActionArgDef::number("y", LocalizedLabel::native("Row", "Zeile")).required().default_value(&0),

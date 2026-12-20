@@ -146,13 +146,18 @@ fn zz_temporary_print_oracle_rows() {
 
 #[test]
 fn published_backing_loss_blocks_doctor_without_a_pending_publication() {
-    let partition = |publication| Json::obj().with("id", Json::str("leases"))
-        .with("state", Json::str("published-backing-missing")).with("publication", Json::str(publication));
-    let finding = |publication| {
-        let facts = Json::obj().with("storage", Json::obj().with("partitions", Json::Arr(vec![partition(publication)])));
+    let finding = |state, publication| {
+        let partition = Json::obj().with("id", Json::str("leases"))
+            .with("state", Json::str(state)).with("publication", Json::str(publication));
+        let facts = Json::obj().with("storage", Json::obj().with("partitions", Json::Arr(vec![partition])));
         analysis::analyze(&facts).findings.into_iter()
-            .find(|row| row.id == "storage.published-backing-missing")
+            .find(|row| row.id.starts_with("storage.published-backing-"))
     };
-    assert_eq!(finding("none").expect("published backing finding").severity, "error");
-    assert!(finding("intent").is_none());
+    for state in ["published-backing-missing", "published-backing-unverified"] {
+        let blocked = finding(state, "none").expect("published backing finding");
+        assert_eq!(blocked.id, format!("storage.{state}"));
+        assert_eq!(blocked.severity, "error");
+        assert!(finding(state, "intent").is_none());
+    }
+    assert!(finding("image-backed", "none").is_none());
 }

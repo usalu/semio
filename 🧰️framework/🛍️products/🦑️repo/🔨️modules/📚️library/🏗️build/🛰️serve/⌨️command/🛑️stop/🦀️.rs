@@ -1,6 +1,6 @@
 //! 🪪️ Gates a private serve takeover on a captured launch and current native process identity.
 
-use semio_framework_process_identity::{observe, process_tree_relation, OwnerObservation, ProcessTreeRelation};
+use semio_framework_process_identity::{observe, process_is_absent, process_tree_relation, OwnerObservation, ProcessTreeRelation};
 use serde::{Deserialize, Serialize};
 use std::process::Child;
 use std::io;
@@ -64,7 +64,7 @@ impl Receipt {
         })
     }
 
-    fn binds(&self, snapshot: &Snapshot) -> bool {
+    pub(super) fn binds(&self, snapshot: &Snapshot) -> bool {
         self.version == 1 && self.boot_at_ms > 0 && self.name == snapshot.name
             && self.started_at_ms == snapshot.started_at_ms
             && self.supervisor.start_ms >= self.boot_at_ms && self.supervisor.start_ms <= self.started_at_ms
@@ -74,6 +74,26 @@ impl Receipt {
 
     pub(super) fn live_for(&self, snapshot: &Snapshot) -> bool {
         self.binds(snapshot) && self.prove(observe, process_tree_relation).is_some()
+    }
+
+    /// ⏹️ Requires affirmative birth evidence before a recorded terminal generation can move.
+    pub(super) fn gone_for(&self, snapshot: &Snapshot) -> bool {
+        let gone = |birth: Birth| {
+            let pid = u64::from(birth.pid);
+            birth.pid != 0 && match observe(pid) {
+                Some(owner) => owner.start_ms != birth.start_ms,
+                None => process_is_absent(pid),
+            }
+        };
+        snapshot.terminal && self.binds(snapshot) && gone(self.supervisor) && self.child.is_none_or(gone)
+    }
+
+    /// 🪪️ Records a supervisor that was stopped before the child entered native custody.
+    pub(super) fn before_start(name: &str, owner: OwnerObservation) -> Self {
+        Self {
+            version: 1, name: name.into(), started_at_ms: owner.now_ms, boot_at_ms: owner.boot_at_ms,
+            supervisor: Birth { pid: std::process::id(), start_ms: owner.start_ms }, child: None,
+        }
     }
 
     fn prove(

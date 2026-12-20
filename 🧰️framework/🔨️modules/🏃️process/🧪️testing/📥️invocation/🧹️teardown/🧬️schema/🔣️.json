@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.dev/schemas/testing/isolated-image-teardown.json",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "artifactVariable": "SEMIO_TEST_ARTIFACT_DIR",
+        "scratchPrefix": "i-",
+        "scratchRoute": "isolated",
+        "messages": {
+          "survivors": {
+            "en": "Isolated test teardown left {count} attached disk image(s) below {root}: {list}",
+            "de": "Der Abbau des isolierten Tests liess {count} eingehängte Disk-Image(s) unter {root} zurück: {list}"
+          },
+          "failures": {
+            "en": "Isolated test teardown could not detach: {list}",
+            "de": "Der Abbau des isolierten Tests konnte nicht aushängen: {list}"
+          },
+          "secondary": {
+            "en": "Secondary finding (teardown, the primary result above stands): {finding}",
+            "de": "Sekundärer Befund (Abbau, das obige primäre Ergebnis gilt): {finding}"
+          }
+        }
+      }
+    }
+  }
+}

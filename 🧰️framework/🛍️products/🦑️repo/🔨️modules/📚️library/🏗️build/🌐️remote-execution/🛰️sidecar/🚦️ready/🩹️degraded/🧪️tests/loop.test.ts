@@ -4,13 +4,13 @@ import {afterAll,expect,test} from "bun:test";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,runReadyV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
+import {READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
 
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 
 const CASE="Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)";
 function world(input:Readonly<{verified:boolean;healAfterNativeCalls:number;stopAfterSleeps:number;fresh?:boolean;fault?:string}>){
- const shared={now:1_000_000,marker:true,state:{...emptyReadyStateV1(),readyMs:1,stages:Object.fromEntries(STAGES.map(stage=>[stage.name,{digest:"old",doneMs:1_000_000-1000}]))}},controller=new AbortController(),updates:Partial<ReadyStatusV1>[]=[],calls:string[]=[];
+ const shared:{now:number;marker:boolean;state:ReadyLocalStateV1}={now:1_000_000,marker:true,state:{...emptyReadyStateV1(),readyMs:1,stages:Object.fromEntries(STAGES.map(stage=>[stage.name,{digest:"old",doneMs:1_000_000-1000}]))}},controller=new AbortController(),updates:Partial<ReadyStatusV1>[]=[],calls:string[]=[];
  if(input.fresh===true){shared.state={...emptyReadyStateV1()};shared.marker=false;}
  const digest=readyDigestsV1({platform:"linux",hash:path=>path==="bun.lock"?"a".repeat(64):"b".repeat(64)}),directory=mkdtempSync(join(tmpdir(),"ready-degraded-"));scratch.push(directory);
  let sleeps=0;
@@ -38,7 +38,7 @@ test("native failing three times with a verified repo: ready with degraded, late
  await runReadyV1(w.ports,w.controller.signal);
  const degraded=w.updates.filter(update=>update.degraded!==undefined&&update.degraded!==null);
  expect(degraded.length).toBeGreaterThan(0);
- expect(degraded[0]!.degraded).toMatchObject({stage:"native",capabilitiesWithheld:["tools","cargo"],skippedStages:["repo-mcp","tools","workspace"]});
+ expect(degraded[0]!.degraded).toMatchObject({stage:"native",capabilitiesWithheld:["tools","cargo","run"],skippedStages:["repo-mcp","tools","workspace"]});
  expect(degraded[0]!.degraded!.en).toContain("tools, cargo");expect(degraded[0]!.degraded!.de).toContain("tools, cargo");
  expect(degraded.some(update=>update.ready===true&&update.refusal===null)).toBe(true);
  expect(w.calls.filter(name=>name==="native").length).toBeGreaterThanOrEqual(5);
@@ -59,7 +59,7 @@ test("a capability fault degrades at once on a worker that never completed, whos
  const w=world({verified:true,healAfterNativeCalls:99,stopAfterSleeps:30,fresh:true,fault:CASE});
  await runReadyV1(w.ports,w.controller.signal);
  const first=w.updates.find(update=>update.degraded!==undefined&&update.degraded!==null)!;
- expect(first.degraded).toMatchObject({stage:"native",attempts:1,capabilitiesWithheld:["tools","cargo"]});
+ expect(first.degraded).toMatchObject({stage:"native",attempts:1,capabilitiesWithheld:["tools","cargo","run"]});
  expect(first.degraded!.nextAttemptMs!-1_000_000).toBeGreaterThanOrEqual(1_800_000);
  expect(w.updates.some(update=>update.refusal?.code==="source-transient")).toBe(false);
  expect(w.calls.filter(name=>name==="native").length).toBeLessThanOrEqual(1+Math.ceil((w.clock()-1_000_000)/1_800_000));

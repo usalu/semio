@@ -153,3 +153,73 @@ fn the_listing_run_builds_only_the_owners_of_files() {
     assert_eq!(list_arguments(&["/w/kernel/src/pump.rs"], &workspace), expected);
     assert!(list_arguments(&["splits_at_limit"], &workspace).contains(&"--workspace".to_owned()));
 }
+
+#[test]
+fn retained_rust_selection_matches_the_shared_oracle_vectors() {
+    let fixture: Value = serde_json::from_str(include_str!("retained.json")).unwrap();
+    let root = std::env::current_dir().unwrap().join("retained-rust-fixture");
+    let at = |path: &str| {
+        if let Some(relative) = path.strip_prefix('!') {
+            std::path::PathBuf::from(relative)
+        } else if let Some(sibling) = path.strip_prefix("../") {
+            root.parent().unwrap().join(sibling)
+        } else {
+            root.join(path)
+        }
+    };
+    let merged = |base: &str, row: &Value| {
+        let mut result = fixture[base].as_object().unwrap().clone();
+        if let Some(changes) = row[base].as_object() {
+            result.extend(changes.clone());
+        }
+        Value::Object(result)
+    };
+    for row in fixture["cases"].as_array().unwrap() {
+        let selector = merged("selector", row);
+        let held = merged("held", row);
+        let mut metadata = merged("metadata", row);
+        metadata["workspace_root"] = json!(at(metadata["workspace_root"].as_str().unwrap()));
+        let packages = metadata["packages"].as_array_mut().unwrap();
+        if row["metadata"]["duplicate_package"] == true {
+            packages.push(packages[0].clone());
+        }
+        for package in packages {
+            package["manifest_path"] = json!(at(package["manifest_path"].as_str().unwrap()));
+            let targets = package["targets"].as_array_mut().unwrap();
+            if row["metadata"]["duplicate_target"] == true && !targets.is_empty() {
+                targets.push(targets[0].clone());
+            }
+            for target in targets {
+                target["src_path"] = json!(at(target["src_path"].as_str().unwrap()));
+            }
+        }
+        let physical = |path: &std::path::Path| {
+            let key = path.strip_prefix(&root).ok()?;
+            if key.as_os_str().is_empty() {
+                return Some(root.clone());
+            }
+            let key = key.to_str()?.replace('\\', "/");
+            if let Some(changed) = row["paths"].get(&key) {
+                return changed.as_str().map(at);
+            }
+            strings(&fixture["paths"]).any(|entry| entry == key).then(|| at(&key))
+        };
+        let observed = retained::select(
+            &serde_json::to_vec(&selector).unwrap(),
+            &root,
+            held["digest"].as_str().unwrap(),
+            &serde_json::to_vec(&metadata).unwrap(),
+            physical,
+        );
+        let answer = match observed {
+            Ok(selection) => json!({"binary":selection.binary,"arguments":selection.arguments}),
+            Err(reason) => json!(match reason {
+                retained::Refusal::Request => "request",
+                retained::Refusal::Source => "source",
+                retained::Refusal::Package => "package",
+                retained::Refusal::Target => "target",
+            }),
+        };
+        assert_eq!(answer, row["expected"], "{}", row["id"]);
+    }
+}

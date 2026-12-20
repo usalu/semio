@@ -39,7 +39,7 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
         eprintln!("{}", if help { message("helpUnavailable", &[]) } else { match refusal { Some((build_request::ContractState::Stale, _)) => marked(STALE), Some((build_request::ContractState::Missing, path)) => marked(&missing(&path)), _ => UNAVAILABLE.to_owned() } });
         return Some(2);
     };
-    let routed = semio_framework_repo_cargo_request::check_route::expand(&tail);
+    let routed = semio_framework_repo_cargo_request::check_route::expand(&tail).or_else(|| semio_framework_repo_cargo_request::build_route::expand(&tail));
     let tail: Vec<&str> = routed.as_ref().map_or(tail, |words| words.iter().map(String::as_str).collect());
     if crate::repo_cli::capacity_observation::contract_stale(&root) {
         if let Some(code) = build_request::reinstall::heal(args) { return Some(code); }
@@ -133,6 +133,28 @@ fn manifest_only(words: &[String]) -> bool {
     no_deps && format && (frozen || locked && offline)
 }
 
+fn limit_jobs(words: &mut Vec<String>, limit: u32) -> Result<(), &'static str> {
+    let mut index = 1;
+    let mut selected = None;
+    while index < words.len() && words[index] != "--" {
+        let word = &words[index];
+        let (value, count) = if word == "-j" || word == "--jobs" {
+            (words.get(index + 1).map(String::as_str), 2)
+        } else if let Some(value) = word.strip_prefix("--jobs=") {
+            (Some(value), 1)
+        } else if let Some(value) = word.strip_prefix("-j").filter(|value| !value.is_empty()) {
+            (Some(value), 1)
+        } else { index += 1; continue; };
+        if selected.is_some() { return Err("Duplicate Cargo jobs / Cargo-Jobs mehrfach angegeben"); }
+        let jobs = value.and_then(|value| value.parse::<u32>().ok()).filter(|value| *value > 0)
+            .ok_or("Invalid Cargo jobs / Ungültige Cargo-Jobs")?;
+        selected = Some(jobs.min(limit));
+        words.drain(index..index + count);
+    }
+    words.splice(1..1, ["-j".to_owned(), selected.unwrap_or(limit).to_string()]);
+    Ok(())
+}
+
 fn run(root: &Path, request: &Request<'_>, custody:session::CompilerCustody<'_>) -> i32 {
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
@@ -142,6 +164,9 @@ fn run(root: &Path, request: &Request<'_>, custody:session::CompilerCustody<'_>)
     let compile = request.kind == "compile";
     if compile {
         match profiled(request.configuration, &words).and_then(|selected| component_profile(root, request.configuration, &selected)) { Ok(selected) => words = selected, Err(refusal) => { eprintln!("{refusal}"); return 2; } }
+        if let Some(cores) = request.parallelism {
+            if let Err(reason) = limit_jobs(&mut words, u32::from(cores)) { eprintln!("{reason}"); return 2; }
+        }
     }
     if let Some(setting) = request.offload { std::env::set_var(offload_variable(), setting); }
     if compile { session::fleet_grant::export(root); }
@@ -161,9 +186,6 @@ fn run(root: &Path, request: &Request<'_>, custody:session::CompilerCustody<'_>)
     let cancelled = crate::repo_cli::script_runtime::observe_cancellation();
     let interrupt = || custody.cancelled() || cancelled.as_ref().is_some_and(|check| check());
     let hooked = words.clone();
-    if let (Some(cores), true) = (request.parallelism, compile) {
-        words.splice(1..1, ["-j".to_owned(), cores.to_string()]);
-    }
     let original = request.cargo.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>();
     let mut invocation = vec!["tools".to_owned(), "exec".to_owned()];
     if manifest_only(&original) && manifest_only(&words) {
@@ -182,6 +204,17 @@ fn run(root: &Path, request: &Request<'_>, custody:session::CompilerCustody<'_>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cargo_jobs_respect_the_admitted_limit() {
+        let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧪️tests/jobs.json")).unwrap();
+        for row in rows {
+            let mut args: Vec<String> = serde_json::from_value(row["args"].clone()).unwrap();
+            let result = limit_jobs(&mut args, row["limit"].as_u64().unwrap() as u32);
+            if row["error"] == true { assert!(result.is_err(), "{}", row["name"]); }
+            else { assert!(result.is_ok(), "{}", row["name"]); assert_eq!(args, serde_json::from_value::<Vec<String>>(row["expected"].clone()).unwrap(), "{}", row["name"]); }
+        }
+    }
 
     #[test]
     fn only_closed_frozen_manifest_inspection_is_light() {

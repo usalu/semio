@@ -252,7 +252,7 @@ pub fn cell(column: Column, row: &Row, snapshot: &Snapshot, text: &DashboardLabe
     }
 }
 
-fn total_row(rows: &[Row]) -> Row {
+fn total_row(rows: &[Row], columns: &[Column]) -> Row {
     let live: Vec<&Row> = rows.iter().filter(|row| row.freshness == Freshness::Live).collect();
     let mean = |pick: fn(&Row) -> Option<f64>| { let values: Vec<f64> = live.iter().filter_map(|row| pick(row)).collect(); (!values.is_empty()).then(|| values.iter().sum::<f64>() / values.len() as f64) };
     let sum = |pick: fn(&Row) -> Option<f64>| { let values: Vec<f64> = live.iter().filter_map(|row| pick(row)).collect(); (!values.is_empty()).then(|| values.iter().sum::<f64>()) };
@@ -271,8 +271,12 @@ fn total_row(rows: &[Row]) -> Row {
     total.freshness = Freshness::Live;
     (total.cpu, total.memory, total.disk, total.units_per_minute) = (mean(|row| row.cpu), mean(|row| row.memory), mean(|row| row.disk), sum(|row| row.units_per_minute));
     (total.local_hit, total.local_miss, total.remote_hit, total.remote_miss, total.offload_in, total.offload_out) = (sum(|row| row.local_hit), sum(|row| row.local_miss), sum(|row| row.remote_hit), sum(|row| row.remote_miss), sum(|row| row.offload_in), sum(|row| row.offload_out));
-    total.cpu_series = series(|row| &row.cpu_series, true);
-    total.units_series = series(|row| &row.units_series, false);
+    if columns.contains(&Column::CpuTrend) {
+        total.cpu_series = series(|row| &row.cpu_series, true);
+    }
+    if columns.contains(&Column::Units) {
+        total.units_series = series(|row| &row.units_series, false);
+    }
     total.host_name = if rows.iter().any(|row| row.host_name == HostName::Warning) { HostName::Warning } else { HostName::Ok };
     total.duplicates = rows.iter().filter(|row| row.host_name == HostName::Warning).count() as u32;
     total
@@ -318,7 +322,7 @@ pub fn overview_lines(snapshot: Option<&Snapshot>, view: &FleetView, filter: &dy
     let columns = view.preset.columns();
     lines.push(Line::plain(join(&columns.iter().map(|column| fit(column.title(text), column.cells())).collect::<Vec<_>>())));
     if !matches!(snapshot.store, StoreState::Observing | StoreState::Partial) {
-        let mut total = total_row(&snapshot.rows);
+        let mut total = total_row(&snapshot.rows, columns);
         total.offload_in = snapshot.fleet.as_ref().and_then(|fleet| fleet.offload_in);
         let live = snapshot.rows.iter().filter(|row| row.freshness == Freshness::Live && row.ready.as_ref().is_some_and(|ready| ready.ready)).count();
         let mut cells: Vec<String> = columns.iter().map(|column| cell(*column, &total, snapshot, text, labels, glyphs)).collect();
@@ -348,6 +352,10 @@ pub fn overview_lines(snapshot: Option<&Snapshot>, view: &FleetView, filter: &dy
     if lines.len() == before { lines.push(Line::plain(text.filter_no_matches.as_str().into())); }
     lines
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
 
 fn unit_of(unit: &str, kind: SeriesKind) -> Unit {
     match (unit, kind) {

@@ -3,7 +3,7 @@ import{mkdtempSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyProviderFaultV1,readyProviderMissingV1,readyProviderRefusedV1,readyProviderRepeatsV1,readyProviderRerunV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStageV1}from"../../🟦️.ts";
-import{javascriptDependencyProviderMissingV1}from"../../../../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
+import{javascriptDependencyProviderMissingV1,refuseJavascriptDependencyProviderMissingV1}from"../../../../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
 import{spawnSync}from"node:child_process";
 import cases from"./🔣️.json"with{type:"json"};
 
@@ -54,6 +54,12 @@ test("the repeat count and the refusal follow the table of the Python oracle",()
 test("the vectors are the output of the independent Python oracle",()=>{
  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),"--check"]);
  expect(run.status).toBe(0);
+});
+
+test("the machine line of the real refusal is recognised and names its parts, as the stage log of g1-m13 carries it",()=>{
+ const line="Internal error: "+refuseJavascriptDependencyProviderMissingV1("@semio-tech/print","workspace:*","j/07c216e0176dc54f1c7e","♻️mit-bestand/package.json").message;
+ expect(readyProviderFaultV1("tools",[line])).toEqual({package:"@semio-tech/print",range:"workspace:*",manifest:"♻️mit-bestand/package.json"});
+ expect(readyProviderFaultV1("tools",[cases.evidence[3]!.lines[0]!])).toEqual(cases.evidence[3]!.fault);
 });
 
 test("the fault the store writes is the one the loop recognises, whatever package it names",()=>{

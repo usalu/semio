@@ -6,7 +6,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
-import{NATIVE_IMAGE_DETACH_POLICY_V1,createNativeImageDetachPortV1,detachNativeImageWithRetryV1,nativeImageDetachBackoffMillisecondsV1,nativeImageDetachBusyV1,nativeImageDetachSleepV1,parseNativeImageHoldersV1,createNativeImageBackingProbeV1,createNativeImageExecRunnerV1,nativeImageExitMessageV1,nativeImageHolderCountV1,waitNativeImageBackingFreeV1,type NativeImageDetachPortV1,type NativeImageHolderV1}from"../🟦️.ts";
+import{requireNativeImageCensusV1,NATIVE_IMAGE_DETACH_POLICY_V1,createNativeImageDetachPortV1,detachNativeImageWithRetryV1,nativeImageDetachBackoffMillisecondsV1,nativeImageDetachBusyV1,nativeImageDetachSleepV1,parseNativeImageHoldersV1,createNativeImageBackingProbeV1,createNativeImageExecRunnerV1,nativeImageExitMessageV1,nativeImageHolderCountV1,waitNativeImageBackingFreeV1,type NativeImageDetachPortV1,type NativeImageHolderV1}from"../🟦️.ts";
 const busy=()=>new Error("/usr/bin/hdiutil detach /x/m exited with status 16 signal null\nhdiutil: couldn't unmount \"disk11\" - Resource busy");
 const holder:NativeImageHolderV1=Object.freeze({pid:4242,startMs:Date.UTC(2026,10,26,12,0,0),command:"node"});
 const fake=(busyTimes:number,failure:()=>Error=busy)=>{
@@ -215,4 +215,11 @@ test.skipIf(process.platform==="win32")("the system runner reads an empty holder
   await expect(run("/bin/sh",["-c","exit 2"],undefined,{acceptedStatuses:[0,1]})).rejects.toThrow(/status 2/u);
   if(process.platform==="darwin")expect(await createNativeImageBackingProbeV1({image,run}).held()).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a holder census with the file-set lines of newer lsof is read as the records it holds, an empty or torn census stays refused",()=>{
+ const expected={acceptedStatuses:[0,1],holderCensus:true},ask=(stdout:string,status=0)=>requireNativeImageCensusV1("lsof",["-F","pc"],{status,signal:null,stdout,stderr:""},expected);
+ expect(parseNativeImageHoldersV1(ask("p42\ncsleep\nfcwd\nftxt\np7\nczsh\nfcwd\n"))).toEqual([{pid:7,command:"zsh"},{pid:42,command:"sleep"}]);
+ expect(ask("",1)).toBe("");
+ expect(()=>ask("p42\nfcwd\n")).toThrow();
 });

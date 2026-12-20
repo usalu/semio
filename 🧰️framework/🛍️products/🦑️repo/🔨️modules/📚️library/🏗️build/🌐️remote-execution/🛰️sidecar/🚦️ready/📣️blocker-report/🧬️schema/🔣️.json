@@ -57,9 +57,15 @@
     },
     "ignoredCodes": [
      "interrupted",
-     "cancelled"
+     "cancelled",
+     "host-room"
     ],
+    "ansi": "\\u001b\\[[0-9;?]*[A-Za-z]",
     "summaryRules": [
+     {
+      "pattern": "\\u001b\\[[0-9;?]*[A-Za-z]",
+      "replacement": ""
+     },
      {
       "pattern": "\\b\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z?",
       "replacement": ""
@@ -171,7 +177,12 @@
      "^\\s*Import refused: ",
      "^\\s*Repository runtime registry handoff refused",
      "^\\s*Das Build-Werkzeug des Arbeitsbaums lädt nicht",
-     "^\\s*Exact qualified dependency graph status required"
+     "^\\s*Exact qualified dependency graph status required",
+     "^\\s*error(?:\\[\\w+\\])?: \\S",
+     "^\\s*(?:[A-Z]\\w*)?(?:Error|Failure): \\S"
+    ],
+    "opaquePatterns": [
+     "^\\s*(?:Internal error|Interner Fehler): (?:/|[A-Za-z]:\\\\)[^\\n]* failed \\(\\d+\\)(?: \\(reference [0-9a-f]+\\))?\\s*$"
     ],
     "noisePatterns": [
      "^\\s*(?:Run|Lauf) \\S+ (?:ended|endete) ",
@@ -189,7 +200,17 @@
      "^\\s*Waiting for ",
      "^\\s*(?:Process|Prozess) \\d+ (?:received|erhielt) ",
      "^\\s*Signal ",
-     "^\\s*(?:stage|Stufe) \\S+ \\((?:process|Prozess) \\d+\\) (?:started|gestartet) "
+     "^\\s*(?:stage|Stufe) \\S+ \\((?:process|Prozess) \\d+\\) (?:started|gestartet) ",
+     "^\\s*at (?:async |new )?\\S+ \\(.*:\\d+:\\d+\\)\\s*$",
+     "^\\s*at \\S+:\\d+:\\d+\\s*$",
+     "^\\s*\\d+ \\|",
+     "^\\s*\\^+\\s*$",
+     "^\\s*(?:Run duration|Cache|Critical path|Recoverable time|Recommendations?):",
+     "^\\s*- (?:Increase|Drastically) ",
+     "^\\s*graph: ",
+     "^\\s*no output carries this task's header",
+     "^\\s{1,4}\\w+: .*,\\s*$",
+     "^\\s*[}\\])],?\\s*$"
     ]
    }
   }

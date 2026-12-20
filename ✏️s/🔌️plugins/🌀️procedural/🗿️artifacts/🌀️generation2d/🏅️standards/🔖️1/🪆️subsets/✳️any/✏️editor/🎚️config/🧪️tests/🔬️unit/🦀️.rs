@@ -1,4 +1,5 @@
 use super::*;
+use protocol::ColdMutation;
 
 #[semio_framework_async_macros::async_test]
 async fn config_set_show_mode_round_trips_and_restores() {
@@ -42,6 +43,6 @@ fn config_mutation_wire_is_identical_to_the_former_named_variants() {
         let historical: serde_json::Value = serde_json::from_str(literal).expect("the historical literal is valid json");
         assert_eq!(encoded, historical);
         let parsed = semio_framework_pack_json::parse(literal, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the historical literal parses");
-        assert_eq!(<Generation2dConfigMutation as semio_framework_value::FromValue>::from_value(parsed).expect("the historical literal decodes"), mutation);
+        assert_eq!(<Generation2dConfigMutation as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(&parsed)).expect("the historical literal decodes"), mutation);
     }
 }

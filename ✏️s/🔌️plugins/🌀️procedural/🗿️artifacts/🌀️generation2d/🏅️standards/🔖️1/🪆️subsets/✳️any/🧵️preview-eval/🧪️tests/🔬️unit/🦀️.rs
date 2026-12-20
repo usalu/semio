@@ -1,24 +1,35 @@
-use semio_os_flow::FlowEvalSession;
-use semio_plugin::Effect;
-use semio_plugin::ToolRunJobPort;
-use semio_plugin::ToolRunView;
+use super::*;
 use semio_plugin::ViewModel;
 use semio_framework_tool_run::TOOL_RUN_ARG_RUN_ID;
 use semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID;
 use semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID;
 use semio_framework_tool_run::TOOL_RUN_START_ACTION_ID;
-use semio_framework_tool_run::ToolRunIdentity;
-use semio_framework_tool_run::ToolRunState;
-use std::collections::BTreeMap;
-use semio_s_artifact_procedural_2d_preview_eval::*;
-use crate::app_fixture::retire_flow_eval_session;
-use semio_framework_artifact_flow_flow::neural::{Atom, ColdRetire, Dictionary, Value as NeuralValue};
+use crate::cancellation_tests::close_flow_session;
 use semio_framework_tool_run::{ToolRunId, ToolRunTraceKind};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 /// 📜️ The language-agnostic run law the editor answers.
 const PREVIEW_EVAL_RUN_FIXTURE_JSON: &str = include_str!("../../../🧪️tests/🧫️fixtures/⏯️preview-eval-run.json");
+
+/// 🎟️ The grant every window-tick transition of a direct session law runs under: no axis the preview owner needs is short.
+fn tick_grant() -> semio_framework_value::RetainedCloneGrant {
+    semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4_096 }
+}
+
+/// ♻️ Retires both shared original storages a tool run view holds instead of dropping them live.
+fn retire_run(run: ToolRunView) {
+    use semio_framework_value::retirement::arc_custody::original::SharedOriginalRelease;
+    let ToolRunView { provisional_entities, payload, .. } = run;
+    if let SharedOriginalRelease::Original(mut original) = provisional_entities.retire() {
+        drop(original.take_value());
+    }
+    if let Some(storage) = payload {
+        if let SharedOriginalRelease::Original(mut original) = storage.retire() {
+            drop(original.take_value());
+        }
+    }
+}
 
 fn fixture() -> serde_json::Value {
     let fixture: serde_json::Value = serde_json::from_str(PREVIEW_EVAL_RUN_FIXTURE_JSON).expect("the preview evaluation run fixture parses");
@@ -59,8 +70,9 @@ impl Sessions {
     }
 
     fn retire(self) {
-        retire_flow_eval_session(self.document);
-        retire_flow_eval_session(self.generation);
+        let (mut document, mut generation) = (self.document, self.generation);
+        close_flow_session(&mut document);
+        close_flow_session(&mut generation);
     }
 }
 
@@ -83,21 +95,6 @@ fn a_hop_carries_the_window_id_and_kind_it_was_addressed_to() {
     for (key, value) in hops["args"].as_array().unwrap().iter().map(text).zip(["preview-1", "generation2d-preview"]) {
         assert_eq!(args.get(key).and_then(semio_framework_value::DslValue::as_str), Some(value), "{key}");
     }
-}
-
-/// ⚖️ LAW: every `targets` row — the edit preview evaluates the document session, the generate preview a
-/// generation session of its own, and no other window kind evaluates anything.
-#[test]
-fn every_target_row_names_the_session_its_window_kind_evaluates() {
-    use semio_plugin::ViewWindowInstance;
-    for row in fixture()["targets"]["rows"].as_array().unwrap() {
-        let kind = text(&row["kind"]);
-        let expected = (!row["target"].is_null()).then(|| target_of(&row["target"]));
-        assert_eq!(semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick::generation2d_preview_target(kind), expected, "{kind}");
-        let view = ViewModel { window_instances: vec![ViewWindowInstance { id: "w".into(), window_kind_id: kind.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-        assert_eq!(semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick::generation2d_preview_windows(Some(&view)).iter().map(|(_, _, target)| *target).collect::<Vec<_>>(), expected.into_iter().collect::<Vec<_>>(), "{kind}: roster");
-    }
-    assert!(attached_preview_windows(None, &[("generation2d-preview", PreviewEvalTarget::Document)]).is_empty(), "no roster before the first surface");
 }
 
 /// ⚖️ LAW: the run declaration is the source of record verbatim, and the enums the job writes with name
@@ -169,24 +166,18 @@ fn replay_latch_steps(sessions: &mut Sessions, windows: &[(String, &'static str,
         let window = text(&step["window"]);
         let target = windows.iter().find(|(window_id, _, _)| window_id == window).map_or(PreviewEvalTarget::Document, |(_, _, target)| *target);
         if text(&step["step"]) == "owe" {
-            owe_attached_previews(sessions.parts(), &mut link, &[(window, "generation2d-preview", target)]);
+            owe_attached_previews(sessions.parts(), &mut link, &[(window, "generation2d-preview", target)], tick_grant()).expect("the previews are owed");
             continue;
         }
         let mut parts = sessions.parts();
         let session = parts.get_mut(target);
         match text(&step["step"]) {
-            "arm" => assert!(session.arm_window_tick(window), "{window}: arm"),
-            "begin" => session.begin_window_tick(window),
-            "outcome" => session.note_window_tick_outcome(window, tick_is_unfinished(step["more"].as_bool().unwrap(), step["parked"].as_u64().unwrap() as usize)),
-            "inFlight" => session.note_window_extensions_in_flight(window, step["count"].as_u64().unwrap() as usize),
-            "settle" => {
-                let output = Dictionary::new().insert("sum", NeuralValue::Atom(Atom::Integer(3)));
-                resolve_eval(&FlowEvalResolve { window_id: window.into(), window_kind_id: "generation2d-preview".into(), node_hash: 1, output_json: semio_framework_pack_json::to_json_string(&output), ok: true, ..Default::default() }, session);
-                output.retire_cold();
-            }
-            "abort" => {
-                session.cancel_preview_evaluation(window);
-            }
+            "arm" => assert!(session.arm_window_tick(window, tick_grant()).expect("the window tick arms").0, "{window}: arm"),
+            "begin" => drop(session.begin_window_tick(window, tick_grant()).expect("the window tick begins")),
+            "outcome" => drop(session.note_window_tick_outcome(window, tick_is_unfinished(step["more"].as_bool().unwrap(), step["parked"].as_u64().unwrap() as usize), tick_grant()).expect("the window tick outcome is noted")),
+            "inFlight" => drop(session.note_window_extensions_in_flight(window, step["count"].as_u64().unwrap() as usize, tick_grant()).expect("the in-flight count is noted")),
+            "settle" => drop(session.settle_window_extension(window, tick_grant()).expect("the extension answer settles")),
+            "abort" => drop(session.cancel_preview_evaluation(window, tick_grant()).expect("the preview evaluation cancels")),
             other => panic!("the fixture named an unknown latch step {other}"),
         }
     }
@@ -228,9 +219,9 @@ fn settle_windows(sessions: &mut Sessions, windows: &[PreviewEvalWindow<'_>]) {
     for (window_id, _, target) in windows {
         let mut parts = sessions.parts();
         let session = parts.get_mut(*target);
-        session.arm_window_tick(window_id);
-        session.begin_window_tick(window_id);
-        session.note_window_tick_outcome(window_id, false);
+        session.arm_window_tick(window_id, tick_grant()).expect("the window tick arms");
+        session.begin_window_tick(window_id, tick_grant()).expect("the window tick begins");
+        session.note_window_tick_outcome(window_id, false, tick_grant()).expect("the window tick outcome is noted");
     }
 }
 
@@ -280,6 +271,7 @@ fn every_run_effects_row_starts_finalizes_or_leaves_the_run() {
                 _ => assert_eq!(args.get(TOOL_RUN_ARG_RUN_ID).and_then(semio_framework_value::DslValue::as_str), run.as_ref().map(|run| run.identity.id.run.to_string()).as_deref(), "{id}: finalize names the run"),
             }
         }
+        if let Some(run) = run { retire_run(run); }
         sessions.retire();
     }
 }
@@ -299,7 +291,7 @@ fn every_document_moved_row_owes_exactly_the_windows_of_a_moved_target() {
         for (target, digest) in digests(&row["evaluated"]) {
             link.note_evaluated(target, digest);
         }
-        owe_moved_targets(&mut sessions.parts(), &link, &attached, &digests(&row["current"]));
+        owe_moved_targets(&mut sessions.parts(), &link, &attached, &digests(&row["current"]), tick_grant()).expect("the moved targets are owed");
         let parts = sessions.parts();
         let owed: Vec<&str> = attached.iter().filter(|(window_id, _, target)| parts.get(*target).window_tick_owed(window_id)).map(|(window_id, _, _)| *window_id).collect();
         println!("[STATS] documentMoved {id}: owed={owed:?}");
@@ -338,6 +330,7 @@ fn replay_pending_effects(sessions: &mut Sessions, link: &mut PreviewEvalRunLink
             None => None,
         };
     }
+    if let Some(view) = view { retire_run(view); }
     starts
 }
 
@@ -382,6 +375,7 @@ fn every_gesture_rearm_row_owes_one_hop_per_preview_and_at_most_one_start() {
                     asked.push(if action == TOOL_RUN_FINALIZE_ACTION_ID { "toolRunFinalize" } else { "toolRunStart" });
                 }
             }
+            if let Some(complete) = complete { retire_run(complete); }
             assert_eq!(asked, if windows.is_empty() { Vec::new() } else { vec!["toolRunFinalize"] }, "{id}: a settled complete run is finalized exactly once, however often the host polls it");
             link.settled = has_settled.then_some((1, 0));
             link.restart_owed = false;
@@ -391,7 +385,7 @@ fn every_gesture_rearm_row_owes_one_hop_per_preview_and_at_most_one_start() {
         let unserved: Vec<String> = if servable { Vec::new() } else { vec!["fixture.unserved".into()] };
         let mut emit = semio_plugin::Emit::<u8>::default();
         emit.artifact_mutations = vec![0_u8; mutations];
-        let owes = owe_attached_previews_for_mutations(sessions.parts(), &mut link, &windows, &unserved, &mut emit);
+        let owes = owe_attached_previews_for_mutations(sessions.parts(), &mut link, &windows, &unserved, &mut emit, tick_grant()).expect("the previews are owed");
         assert_eq!(owes, expected["owes"].as_bool().unwrap(), "{id}: a gesture owes the previews exactly when it moved the document");
         let carried: Vec<&str> = emit
             .effects
@@ -411,9 +405,9 @@ fn every_gesture_rearm_row_owes_one_hop_per_preview_and_at_most_one_start() {
         while let PreviewEvalHop::Dispatch(index) = next_preview_eval_hop(&sessions.parts(), &attached) {
             let (window_id, _, _) = &attached[index];
             hops.push(window_id.clone());
-            assert!(sessions.document.arm_window_tick(window_id), "{id}: a dispatched hop arms its window");
-            sessions.document.begin_window_tick(window_id);
-            sessions.document.note_window_tick_outcome(window_id, false);
+            assert!(sessions.document.arm_window_tick(window_id, tick_grant()).expect("the window tick arms").0, "{id}: a dispatched hop arms its window");
+            sessions.document.begin_window_tick(window_id, tick_grant()).expect("the window tick begins");
+            sessions.document.note_window_tick_outcome(window_id, false, tick_grant()).expect("the window tick outcome is noted");
             assert!(hops.len() <= attached.len(), "{id}: one landed mutation may never arm a window twice");
         }
         assert_eq!(hops, expected["hops"].as_array().unwrap().iter().map(text).collect::<Vec<_>>(), "{id}: hop schedule");
@@ -423,7 +417,7 @@ fn every_gesture_rearm_row_owes_one_hop_per_preview_and_at_most_one_start() {
         stage(&mut spinning, &mut spinning_link);
         let mut spinning_emit = semio_plugin::Emit::<u8>::default();
         spinning_emit.artifact_mutations = vec![0_u8; mutations];
-        owe_attached_previews_for_mutations(spinning.parts(), &mut spinning_link, &windows, &unserved, &mut spinning_emit);
+        owe_attached_previews_for_mutations(spinning.parts(), &mut spinning_link, &windows, &unserved, &mut spinning_emit, tick_grant()).expect("the previews are owed");
         let starts = spinning_emit.effects.iter().filter(|effect| matches!(effect, Effect::DispatchAction { .. })).count() + replay_pending_effects(&mut spinning, &mut spinning_link, &windows, polls, lag, servable, poll_start_view);
         println!("[STATS] gestureRearm {id}: owes={owes} owed={owed:?} hops={hops:?} carried={carried:?} starts={starts}");
         assert_eq!(starts as u64, expected["starts"].as_u64().unwrap(), "{id}: one gesture owes at most one run start, however slowly the run view catches up");
@@ -439,17 +433,20 @@ fn every_job_supersession_row_lets_only_the_owning_job_quiesce_the_sessions() {
     for row in fixture()["jobSupersession"]["rows"].as_array().unwrap() {
         let id = text(&row["id"]);
         let mut link = PreviewEvalRunLink::default();
+        let identity = |run: u64| ToolRunIdentity { id: ToolRunId { app_instance_id: 1, run }, generation: 0, base_revision: [0; 32] };
         link.job_run = row["linkRun"].as_u64();
+        link.job_identity = link.job_run.map(identity);
         link.port = Some(ToolRunJobPort::default());
         link.settled = row["settled"].as_bool().unwrap().then_some((1, 0));
         let closing = row["closingRun"].as_u64().unwrap();
         let expected = &row["expected"];
-        let owns = link.owned_by(closing);
+        let owns = link.owned_by(identity(closing));
         assert_eq!(owns, expected["owns"].as_bool().unwrap(), "{id}: ownership");
         let (mut cancels, mut clears_port) = (false, false);
         if owns {
             link.port = None;
             link.job_run = None;
+            link.job_identity = None;
             clears_port = true;
             cancels = link.settled.is_none();
         }

@@ -28,5 +28,27 @@
       "journal": 209715200,
       "receipt": 209715200
     }
+  ],
+  "autoRequoteCases": [
+    {
+      "partition": "graph",
+      "receiptBytes": 104857600,
+      "consumed": true
+    },
+    {
+      "partition": "graph",
+      "receiptBytes": 209715200,
+      "consumed": false
+    },
+    {
+      "partition": "graph",
+      "receiptBytes": null,
+      "consumed": false
+    },
+    {
+      "partition": "products",
+      "receiptBytes": 104857600,
+      "consumed": false
+    }
   ]
 }

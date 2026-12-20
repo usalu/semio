@@ -1,6 +1,7 @@
 //! 📋️ Retained typed copying with distinct allocation and initialized-byte admission.
 
-use crate::*;
+use semio_ui_contract_values::*;
+pub use semio_ui_contract_values::{PagedListAllocationError,PagedListError};
 use std::mem::size_of;
 
 //#region 🧭️TypedCopy
@@ -67,26 +68,26 @@ pub fn field<T: TypedCopy>(source: &T, candidate: &mut T, index: &mut usize, pat
 #[macro_export]
 macro_rules! ui_copy_fields {
     ($type:ty {}) => {
-        impl $crate::copy_protocol::TypedCopy for $type {
+        impl $crate::TypedCopy for $type {
             const DEPTH: usize = 1;
             fn empty_like(&self) -> Self { Self {} }
-            fn allocation(&self, _: &Self, path: &[usize]) -> Result<usize, $crate::PagedListError> { $crate::copy_protocol::read_path(path)?; Ok(0) }
-            fn copy_one(&self, _: &mut Self, path: &mut [usize], _: &mut Vec<u8>, _: usize, _: usize) -> Result<$crate::copy_protocol::UiComponentCopyProgress, $crate::PagedListAllocationError> { $crate::copy_protocol::split(path)?; Ok($crate::copy_protocol::done()) }
+            fn allocation(&self, _: &Self, path: &[usize]) -> Result<usize, $crate::PagedListError> { $crate::read_path(path)?; Ok(0) }
+            fn copy_one(&self, _: &mut Self, path: &mut [usize], _: &mut Vec<u8>, _: usize, _: usize) -> Result<$crate::UiComponentCopyProgress, $crate::PagedListAllocationError> { $crate::split(path)?; Ok($crate::done()) }
         }
     };
     ($type:ty { $($index:literal => $field:tt : $field_type:ty),* $(,)? }) => {
-        impl $crate::copy_protocol::TypedCopy for $type {
-            const DEPTH: usize = 1 + $crate::copy_protocol::maximum(&[$(<$field_type as $crate::copy_protocol::TypedCopy>::DEPTH),*]);
+        impl $crate::TypedCopy for $type {
+            const DEPTH: usize = 1 + $crate::maximum(&[$(<$field_type as $crate::TypedCopy>::DEPTH),*]);
             fn empty_like(&self) -> Self { Self { $($field: self.$field.empty_like()),* } }
             fn allocation(&self, candidate: &Self, path: &[usize]) -> Result<usize, $crate::PagedListError> {
-                let (index, path) = $crate::copy_protocol::read_path(path)?;
+                let (index, path) = $crate::read_path(path)?;
                 match index { $($index => self.$field.allocation(&candidate.$field, path),)* _ => Ok(0) }
             }
-            fn copy_one(&self, candidate: &mut Self, path: &mut [usize], byte_candidate: &mut Vec<u8>, allocation: usize, work: usize) -> Result<$crate::copy_protocol::UiComponentCopyProgress, $crate::PagedListAllocationError> {
+            fn copy_one(&self, candidate: &mut Self, path: &mut [usize], byte_candidate: &mut Vec<u8>, allocation: usize, work: usize) -> Result<$crate::UiComponentCopyProgress, $crate::PagedListAllocationError> {
                 let Self { $($field: _),* } = self;
-                let (index, path) = $crate::copy_protocol::split(path)?;
+                let (index, path) = $crate::split(path)?;
                 let count = 0 $(+ { let _ = stringify!($field); 1 })*;
-                match *index { $($index => $crate::copy_protocol::field(&self.$field, &mut candidate.$field, index, path, count, byte_candidate, $crate::copy_protocol::CopyGrant { allocation, work }),)* _ => Ok($crate::copy_protocol::done()) }
+                match *index { $($index => $crate::field(&self.$field, &mut candidate.$field, index, path, count, byte_candidate, $crate::CopyGrant { allocation, work }),)* _ => Ok($crate::done()) }
             }
         }
     };
@@ -95,13 +96,13 @@ macro_rules! ui_copy_fields {
 #[macro_export]
 macro_rules! ui_copy_scalar {
     ($($type:ty),* $(,)?) => {$(
-        impl $crate::copy_protocol::TypedCopy for $type {
+        impl $crate::TypedCopy for $type {
             fn empty_like(&self) -> Self { *self }
             fn allocation(&self, _: &Self, _: &[usize]) -> Result<usize, $crate::PagedListError> { Ok(0) }
-            fn copy_one(&self, candidate: &mut Self, _: &mut [usize], _: &mut Vec<u8>, _: usize, work: usize) -> Result<$crate::copy_protocol::UiComponentCopyProgress, $crate::PagedListAllocationError> {
+            fn copy_one(&self, candidate: &mut Self, _: &mut [usize], _: &mut Vec<u8>, _: usize, work: usize) -> Result<$crate::UiComponentCopyProgress, $crate::PagedListAllocationError> {
                 if work < ::std::mem::size_of::<Self>() { return Ok(Default::default()); }
                 *candidate = *self;
-                Ok($crate::copy_protocol::UiComponentCopyProgress { complete: true, ..$crate::copy_protocol::progress(::std::mem::size_of::<Self>()) })
+                Ok($crate::UiComponentCopyProgress { complete: true, ..$crate::progress(::std::mem::size_of::<Self>()) })
             }
         }
     )*};

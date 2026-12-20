@@ -1,0 +1,329 @@
+{
+  "selector": {
+    "version": 1,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "manifest": "workspace/Cargo.toml",
+    "package": "sample-crate",
+    "target": {
+      "kind": "lib"
+    },
+    "filter": "policy::exact_case"
+  },
+  "held": {
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "metadata": {
+    "workspace_root": "workspace",
+    "workspace_members": [
+      "owner"
+    ],
+    "packages": [
+      {
+        "id": "owner",
+        "name": "sample-crate",
+        "manifest_path": "workspace/member/Cargo.toml",
+        "targets": [
+          {
+            "name": "sample_lib",
+            "kind": [
+              "lib"
+            ],
+            "src_path": "workspace/member/src/lib.rs",
+            "test": true
+          },
+          {
+            "name": "native-suite",
+            "kind": [
+              "test"
+            ],
+            "src_path": "workspace/member/tests/native-suite.rs",
+            "test": true
+          },
+          {
+            "name": "disabled",
+            "kind": [
+              "test"
+            ],
+            "src_path": "workspace/member/tests/disabled.rs",
+            "test": false
+          }
+        ]
+      },
+      {
+        "id": "dependency",
+        "name": "transitive",
+        "manifest_path": "../external/Cargo.toml",
+        "targets": []
+      }
+    ]
+  },
+  "paths": [
+    "workspace",
+    "workspace/Cargo.toml",
+    "workspace/member/Cargo.toml",
+    "workspace/member/src/lib.rs",
+    "workspace/member/tests/native-suite.rs"
+  ],
+  "cases": [
+    {
+      "id": "library",
+      "expected": {
+        "binary": "sample_lib",
+        "arguments": [
+          "test",
+          "--manifest-path",
+          "workspace/Cargo.toml",
+          "--offline",
+          "--locked",
+          "-p",
+          "sample-crate",
+          "--lib",
+          "--no-fail-fast",
+          "--",
+          "policy::exact_case",
+          "--exact"
+        ]
+      }
+    },
+    {
+      "id": "integration",
+      "selector": {
+        "target": {
+          "kind": "test",
+          "name": "native-suite"
+        },
+        "filter": "exact_case"
+      },
+      "expected": {
+        "binary": "native_suite",
+        "arguments": [
+          "test",
+          "--manifest-path",
+          "workspace/Cargo.toml",
+          "--offline",
+          "--locked",
+          "-p",
+          "sample-crate",
+          "--test",
+          "native-suite",
+          "--no-fail-fast",
+          "--",
+          "exact_case",
+          "--exact"
+        ]
+      }
+    },
+    {
+      "id": "module resembles integration target",
+      "selector": {
+        "filter": "native_suite::exact_case"
+      },
+      "expected": {
+        "binary": "sample_lib",
+        "arguments": [
+          "test",
+          "--manifest-path",
+          "workspace/Cargo.toml",
+          "--offline",
+          "--locked",
+          "-p",
+          "sample-crate",
+          "--lib",
+          "--no-fail-fast",
+          "--",
+          "native_suite::exact_case",
+          "--exact"
+        ]
+      }
+    },
+    {
+      "id": "package alias has no ownership",
+      "selector": {
+        "package": "sample_crate"
+      },
+      "expected": "package"
+    },
+    {
+      "id": "integration alias has no ownership",
+      "selector": {
+        "target": {
+          "kind": "test",
+          "name": "native_suite"
+        }
+      },
+      "expected": "target"
+    },
+    {
+      "id": "inactive target",
+      "selector": {
+        "target": {
+          "kind": "test",
+          "name": "disabled"
+        }
+      },
+      "expected": "target"
+    },
+    {
+      "id": "digest from another generation",
+      "held": {
+        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected": "source"
+    },
+    {
+      "id": "unavailable physical workspace manifest",
+      "paths": {
+        "workspace/Cargo.toml": null
+      },
+      "expected": "source"
+    },
+    {
+      "id": "workspace manifest symlink",
+      "paths": {
+        "workspace/Cargo.toml": "workspace/redirected/Cargo.toml"
+      },
+      "expected": "source"
+    },
+    {
+      "id": "metadata from sibling workspace",
+      "metadata": {
+        "workspace_root": "workspace-sibling"
+      },
+      "paths": {
+        "workspace-sibling": "workspace-sibling"
+      },
+      "expected": "source"
+    },
+    {
+      "id": "escaped target source",
+      "paths": {
+        "workspace/member/src/lib.rs": "../foreign/lib.rs"
+      },
+      "expected": "source"
+    },
+    {
+      "id": "escaped package manifest",
+      "paths": {
+        "workspace/member/Cargo.toml": "../foreign/Cargo.toml"
+      },
+      "expected": "source"
+    },
+    {
+      "id": "relative Cargo metadata workspace",
+      "metadata": {
+        "workspace_root": "!workspace"
+      },
+      "expected": "source"
+    },
+    {
+      "id": "dependency only",
+      "metadata": {
+        "workspace_members": []
+      },
+      "expected": "package"
+    },
+    {
+      "id": "ambiguous package",
+      "metadata": {
+        "duplicate_package": true
+      },
+      "expected": "package"
+    },
+    {
+      "id": "ambiguous test target",
+      "metadata": {
+        "duplicate_target": true
+      },
+      "expected": "target"
+    },
+    {
+      "id": "absolute manifest",
+      "selector": {
+        "manifest": "/workspace/Cargo.toml"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "escaped manifest",
+      "selector": {
+        "manifest": "workspace/../Cargo.toml"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "Windows manifest alias",
+      "selector": {
+        "manifest": "workspace./Cargo.toml"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "Windows separator",
+      "selector": {
+        "manifest": "workspace\\Cargo.toml"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "command flag",
+      "selector": {
+        "package": "--workspace"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "package specification",
+      "selector": {
+        "package": "sample-crate@1.2.3"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "libtest flag",
+      "selector": {
+        "filter": "--list"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "multiple selectors",
+      "selector": {
+        "filter": "first second"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "empty module segment",
+      "selector": {
+        "filter": "module::::name"
+      },
+      "expected": "request"
+    },
+    {
+      "id": "injected command option",
+      "selector": {
+        "flags": [
+          "--workspace"
+        ]
+      },
+      "expected": "request"
+    },
+    {
+      "id": "named library alias",
+      "selector": {
+        "target": {
+          "kind": "lib",
+          "name": "alias"
+        }
+      },
+      "expected": "request"
+    },
+    {
+      "id": "digest with trailing line break",
+      "selector": {
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+      },
+      "expected": "request"
+    }
+  ]
+}

@@ -96,15 +96,31 @@
   ],
   "commands": [
     {
-      "argv": ["repo", "tools", "exec", "--light", "python3", "--", "-I", "-c"],
+      "argv": [
+        "repo",
+        "tools",
+        "exec",
+        "--light",
+        "python3",
+        "--",
+        "-I",
+        "-c"
+      ],
       "eligible": false
     },
     {
-      "argv": ["repo", "typecheck", "foo.ts"],
+      "argv": [
+        "repo",
+        "typecheck",
+        "foo.ts"
+      ],
       "eligible": false
     },
     {
-      "argv": ["repo", "status"],
+      "argv": [
+        "repo",
+        "status"
+      ],
       "eligible": false
     },
     {
@@ -122,7 +138,7 @@
         "status",
         "--json"
       ],
-      "eligible": true
+      "eligible": false
     },
     {
       "argv": [
@@ -160,6 +176,10 @@
     }
   ],
   "diagnostics": [
+    {"mode": "sealed", "verb": "fleet", "operation": "status", "light": false, "argv": ["repo", "--language=en", "fleet", "status", "--section=hosts", "--state=free"], "stored": true},
+    {"mode": "sealed", "verb": "fleet", "operation": "why-not-ready", "light": false, "argv": ["repo", "--language=en", "fleet", "why-not-ready", "g1-m21"], "stored": true},
+    {"mode": "sealed", "verb": "fleet", "operation": "run", "light": false, "argv": ["repo", "--language=en", "fleet", "run", "--on=g1-m21", "doctor"], "stored": false},
+    {"mode": "promote", "verb": "fleet", "operation": "status", "light": false, "argv": ["repo", "fleet", "status"], "stored": false},
     {
       "argv": [
         "repo",

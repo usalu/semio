@@ -1,0 +1,5 @@
+[
+ {"name":"store settling occupies the deadline","hang":["store"],"started":["store"],"pending":["store"]},
+ {"name":"an idle scheduler and divergence read proceed while readiness is stuck","hang":["reader"],"started":["store","attestation","reader","scheduler","divergence"],"pending":["reader"]},
+ {"name":"two missing observations are distinguished under the same deadline","hang":["scheduler","divergence"],"started":["store","attestation","reader","scheduler","divergence"],"pending":["scheduler","divergence"]}
+]

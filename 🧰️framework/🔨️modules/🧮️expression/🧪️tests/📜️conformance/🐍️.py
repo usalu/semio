@@ -17,8 +17,6 @@ import networkx as nx
 from jsonschema import Draft7Validator
 from referencing import Registry, Resource
 
-from semio_repo_test import Adapter, Outcome
-
 MODULE = Path(__file__).resolve().parent.parent.parent
 TOLERANCE = 1e-9
 NUMERIC = ("number", "length", "angle", "area", "volume")
@@ -492,6 +490,13 @@ def tree_schema_laws():
     return tree
 
 
+def feature_outcome(projection):
+    """🧾️ Wraps a projection for the repository feature-test host."""
+    from semio_repo_test import Outcome
+
+    return Outcome(projection)
+
+
 def syntax_trees(ctx):
     """🌳️ Every Python rendering of the syntax fixtures parsed by `ast` and converted back to the Semio tree, each tree also validated against the schema."""
     tree = tree_schema_laws()
@@ -500,28 +505,28 @@ def syntax_trees(ctx):
         converted = to_tree(parse_python(case["python"]))
         tree.validate(converted)
         produced["%d:%s" % (index, case["name"])] = converted
-    return Outcome(produced)
+    return feature_outcome(produced)
 
 
 def canonical_text(ctx):
     """📜️ Conformance to the committed vectors, not a third-party verdict: no library prints the Semio canonical text, so this handler only states the fixed-point law the subject must meet."""
-    return Outcome({"%d:%s" % (index, case["name"]): {"matchesCommitted": True, "reparsesToSameTree": True, "printIsStable": True} for index, case in enumerate(document(ctx, "🔤️syntax")["cases"])})
+    return feature_outcome({"%d:%s" % (index, case["name"]): {"matchesCommitted": True, "reparsesToSameTree": True, "printIsStable": True} for index, case in enumerate(document(ctx, "🔤️syntax")["cases"])})
 
 
 def syntax_errors(ctx):
     """🚨️ Conformance to the committed vectors, not a third-party verdict: Python's grammar has no counterpart for the Semio error codes and spans."""
-    return Outcome({"%d:%s" % (index, case["name"]): {"code": case["code"], "start": case["start"], "end": case["end"]} for index, case in enumerate(document(ctx, "🔤️syntax")["errors"])})
+    return feature_outcome({"%d:%s" % (index, case["name"]): {"code": case["code"], "start": case["start"], "end": case["end"]} for index, case in enumerate(document(ctx, "🔤️syntax")["errors"])})
 
 
 def kinds(ctx):
     """📏️ Dimension inference reproduced by an `ast` walk."""
-    return Outcome({"%d:%s" % (index, case["name"]): kind_only(case["python"], case["params"]) for index, case in enumerate(document(ctx, "📏️kinds")["cases"])})
+    return feature_outcome({"%d:%s" % (index, case["name"]): kind_only(case["python"], case["params"]) for index, case in enumerate(document(ctx, "📏️kinds")["cases"])})
 
 
 def values(ctx):
     """🧮️ Lazy evaluation in SI base units reproduced by an `ast` interpreter over `math` and `decimal`."""
     produced = {"%d:%s" % (index, case["name"]): outcome_of(run(case["python"], case["env"])) for index, case in enumerate(document(ctx, "🧮️evaluation")["cases"])}
-    return Outcome(produced)
+    return feature_outcome(produced)
 
 
 def parameters(ctx):
@@ -530,11 +535,13 @@ def parameters(ctx):
     for index, case in enumerate(document(ctx, "🕸️parameters")["cases"]):
         got = resolve({n: p["python"] for n, p in case["params"].items()}, {n: p["python"] for n, p in case["overrides"].items()}, case["declared"])
         produced["%d:%s" % (index, case["name"])] = {"order": got["order"], "values": {n: outcome_of(v) for n, v in got["values"].items()}, "errors": got["errors"]}
-    return Outcome(produced)
+    return feature_outcome(produced)
 
 
 def adapter():
     """🔮️ Oracle role only: `ast`, `networkx` and `jsonschema` are the reference, the Rust crate is the subject."""
+    from semio_repo_test import Adapter
+
     return (
         Adapter("python")
         .oracle("syntax-trees", syntax_trees)

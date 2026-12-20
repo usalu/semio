@@ -23,3 +23,4 @@ test-support = []
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-snapshot-projection = { path = "../../../../../../../../../../🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }

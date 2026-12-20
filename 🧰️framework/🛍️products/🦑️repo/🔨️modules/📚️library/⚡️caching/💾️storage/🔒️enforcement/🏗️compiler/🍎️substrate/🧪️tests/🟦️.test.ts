@@ -9,12 +9,11 @@ import rows from "./🔣️.json" with {type:"json"};
 
 const source=ts.createSourceFile("substrate.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);
 const body=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="requireDarwinRustCompilerSubstrateV1");
-const binding=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="requireSubstrateBindingV1");
 const protocol=schema.definitions.Protocol.const;
 
 test("Darwin substrate binds case, physical paths and native reservation custody",()=>{
- if(!body||!binding)throw Error("Actual Darwin Rust compiler substrate admission required");
- const script=ts.transpileModule(binding.getText(source)+"\n"+body.getText(source).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ if(!body)throw Error("Actual Darwin Rust compiler substrate admission required");
+ const script=ts.transpileModule(body.getText(source).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const db=new Database(":memory:"),workspace=join(process.cwd(),"virtual"),rust=join(workspace,".cache","b","r"),phase={},layout={root:"m",anchor:"fixed.dir"};
  try{
   const oracle=db.query("SELECT (?1 = ?2 AND ?3 = ?4 AND ?5 = ?6 AND (?7 - ?6) = 1048576 AND (?6 % 1048576) = 0 AND ?8 = 'sensitive' AND ?9 = ?10 AND ?11 = ?12 AND ?10 = ?13) AS admitted");
@@ -22,12 +21,12 @@ test("Darwin substrate binds case, physical paths and native reservation custody
    const directory=row.fault==="role"?join(workspace,".cache","b","g"):rust,originalLeases=join(workspace,".cache","b","l","m","data");
    const filesystemBytes=33554432+Number(row.fault==="alignment"),capacityBytes=filesystemBytes+1048576,leaseDirectory=row.fault==="declared-lease"?join(workspace,"foreign"):originalLeases;
    const reservation={directory,filesystemBytes,capacityBytes,leaseDirectory};
-   const expectedRoot=join(directory,layout.root),expectedAnchor=join(directory,layout.anchor),caseMode=row.fault==="case"?"fold-safe":"sensitive";
+   const expectedRoot=join(directory,layout.root),expectedAnchor=join(directory,row.backend==="mounted-image"?"fixed.dmg":layout.anchor),caseMode=row.fault==="case"?"fold-safe":"sensitive";
    const image={root:row.fault==="root"?join(directory,"other"):expectedRoot,image:row.fault==="anchor"?join(workspace,"fixed.dir"):expectedAnchor,
     filesystemBytes:filesystemBytes-(row.fault==="geometry"?1048576:0),maximumPhysicalBytes:capacityBytes};
    const actualLease=row.fault==="lease"?join(workspace,"wrong"):leaseDirectory;
    let reached=0;
-   const ports={join,protocol,schema,validateJsonSchemaSubset,nativeDirectoryProtocolV1:()=>layout,
+   const ports={join,protocol,schema,validateJsonSchemaSubset,DARWIN_RUST_COMPILER_PARTITION_V1:"rust",nativePlatformImageBackendV1:()=>row.backend??"directory-partition",nativeImageRootV1:(path:string)=>join(path,"m"),nativeStorageBackingFilenameV1:(backend:string)=>backend==="mounted-image"?"fixed.dmg":"fixed.dir",nativeDirectoryProtocolV1:()=>layout,
     repositoryPartitionBaseDirectoryV1:(root:unknown,partition:unknown)=>{expect([root,partition]).toEqual([workspace,"rust"]);return rust;},
     repositoryLeaseDirectoryV1:(root:unknown)=>{expect(root).toBe(workspace);return originalLeases;},
     requireNativePlatformImageBindingV1:(issued:unknown,control:unknown,binding:{leaseDirectory:string})=>{

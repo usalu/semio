@@ -1,5 +1,5 @@
 //! 🧪️ Actual original native receiving drives the same qualified borrowed-slot corpus.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_os_kernel::NativeSnapshotDecodeOwner;
 use semio_framework_value::{NativeDecodeControl,RetainedCloneGrant,ValueRefusalKind};

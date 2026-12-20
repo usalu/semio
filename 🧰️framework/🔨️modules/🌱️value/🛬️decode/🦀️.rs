@@ -20,12 +20,14 @@ mod recipient;
 #[path="🧬️child/🦀️.rs"]
 mod child;
 pub use recipient::{NativeDecodeRetirementRecipient,NativeDecodeRetirementFunding};
-#[path="🫴️recipient/🔁️continuation/🦀️.rs"]
-mod retirement_continuation;
-pub use retirement_continuation::{NativeRetirementDecodeContinuation,NativeDetachedRetirementDecodeContinuation,NativeDecodeFrame,NativeDecodeContinuationWithRetirement,NativeDecodePauseWithRetirement};
 pub use semio_framework_value_call::NativeCallFailure;
-#[path="♻️retirement/🦀️.rs"]mod retirement_loan;
-pub use retirement_loan::{NativeRetirementDecodeControl,NativeDecodeCloseControl,NativePreparedDecodeControl,NativeDecodeWithRetirement};
+/// 🪢️ Exposes only original semantic admission during a prepared work action.
+impl semio_framework_value_native_decoding_retirement::NativePreparedDecodeControl for NativeDecodeControl<'_>{
+ fn available_work_units(&mut self)->Result<u64,ValueError>{Ok(NativeDecodeControl::pending_work(self))}
+ fn checkpoint(&mut self)->Result<(),ValueError>{NativeDecodeControl::checkpoint(self)}
+ fn admit_turn_capacity(&mut self,bytes:usize)->Result<(),ValueError>{NativeDecodeControl::admit_turn_capacity(self,bytes)}
+ fn charge(&mut self,bytes:usize)->Result<(),ValueError>{NativeDecodeControl::charge(self,bytes)}
+}
 
 /// ⏱️ Decoder work units and admitted owned bytes at one cancellation boundary.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -33,7 +35,7 @@ pub struct NativeDecodeProgress { pub completed:usize, pub total:usize, pub owne
 
 /// 🧵️ An opaque consuming receipt retains this operation's admission across callback lifetimes.
 #[derive(Debug)]
-pub struct NativeDecodeContinuation { pub work:work::WorkState, pub ledger:Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>, receiving:bool, maximum_bytes:usize, pub completed:usize, pub total:usize, stage:u64 }
+pub struct NativeDecodeContinuation { pub work:work::WorkState, pub ledger:Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>, #[doc(hidden)] pub receiving:bool, #[doc(hidden)] pub maximum_bytes:usize, pub completed:usize, pub total:usize, #[doc(hidden)] pub stage:u64 }
 
 impl NativeDecodeContinuation{
  /// 📏️ Observes the admission retained by this same receipt.
@@ -47,7 +49,7 @@ impl Drop for NativeDecodeContinuation{fn drop(&mut self){assert!(std::thread::p
 
 thread_local!{static TRANSITIONS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
 /// 🧮️ One caller-owned budget persists from input scanning through final typed construction.
-pub struct NativeDecodeControl<'a> { settling:bool, pub work:work::Work<'a>, pub ledger:Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>, scope_maximum:Option<usize>, construction:Option<&'a mut OriginalConstructionLoan<'a>>, pub allocation:allocation::Binding<'a>, pub receiving:bool, pub retirement:Option<&'a mut NativeDecodeRetirementRecipient>, pub maximum_bytes:usize, pub completed:usize, pub total:usize, started:bool, stage:u64, depth:usize, pub callback:&'a mut dyn FnMut(NativeDecodeProgress)->bool, source:Option<semio_framework_value_control_contract::OriginalSourceTurnWitness<'a>> }
+pub struct NativeDecodeControl<'a> { settling:bool, pub work:work::Work<'a>, pub ledger:Option<semio_framework_value_native_encoding::native_receiving::NativeAllocationLedger>, scope_maximum:Option<usize>, #[doc(hidden)] pub construction:Option<&'a mut OriginalConstructionLoan<'a>>, pub allocation:allocation::Binding<'a>, pub receiving:bool, pub retirement:Option<&'a mut NativeDecodeRetirementRecipient>, pub maximum_bytes:usize, pub completed:usize, pub total:usize, started:bool, #[doc(hidden)] pub stage:u64, #[doc(hidden)] pub depth:usize, pub callback:&'a mut dyn FnMut(NativeDecodeProgress)->bool, #[doc(hidden)] pub source:Option<semio_framework_value_control_contract::OriginalSourceTurnWitness<'a>> }
 struct StageScope<'owner,'control>{control:&'owner mut NativeDecodeControl<'control>,parent:(usize,usize,bool,u64)}
 impl Drop for StageScope<'_, '_>{fn drop(&mut self){if self.control.stage!=self.parent.3{self.control.completed=self.parent.0;self.control.total=self.parent.1;self.control.started=self.parent.2;self.control.stage=self.parent.3;}}}
 
@@ -107,8 +109,6 @@ impl<'a> NativeDecodeControl<'a> {
     pub fn has_retirement_failure_storage(&self)->bool{self.retirement.as_ref().is_some_and(|recipient|recipient.has_failure_storage())}
     /// 🚦️ Observes a resident failure-node birth without admitting another turn.
     pub fn failure_storage_birth_pending(&self)->bool{self.retirement.as_ref().is_some_and(|recipient|!recipient.funding.failure_birth.terminal_is_empty())}
-    /// ♻️ Drains one original return turn after forwarding its exact physical capacity demand.
-    pub fn close_retirement_recipient(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->semio_framework_value_retirement::OriginalRetirementPoll{let grant=effect.grant();if grant.maximum_items==0||grant.maximum_depth==0{return crate::RetainedWorkPoll::Pending{work:0}}match self.with_retirement::<_,ValueError>(grant,|original|Ok(original.close_retirement_recipient(body,effect))){Ok(poll)=>poll,Err(error)=>crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome{result:Err(error.into()),work:0})}}
 
     /// 🆕️ Installs one explicit caller recipient before any retained decoder ownership is created.
     pub fn install_retirement_recipient(&mut self,recipient:&'a mut NativeDecodeRetirementRecipient)->Result<(),ValueError>{
@@ -139,15 +139,15 @@ impl<'a> NativeDecodeControl<'a> {
         if matches!(self.allocation,allocation::Binding::Forwarded(_))||self.retirement.is_some()||self.construction.is_some(){return Err((ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native decode continuation requires original allocation and retirement authority"),self));}
         match self.continuation(){Ok(receipt)=>{Ok(receipt)},Err(error)=>Err((error,self))}
     }
-    fn validate_continuation(&self)->Result<(),ValueError>{self.validate_continuation_work(false)}
-    fn validate_continuation_work(&self,retains_resident_work:bool)->Result<(),ValueError>{
+    #[doc(hidden)] pub fn validate_continuation(&self)->Result<(),ValueError>{self.validate_continuation_work(false)}
+    #[doc(hidden)] pub fn validate_continuation_work(&self,retains_resident_work:bool)->Result<(),ValueError>{
         if self.ledger.as_ref().is_none_or(|ledger|ledger.is_bound()){return Err(ValueError::invariant("native decode continuation requires its unbound allocation ledger"))}
         if self.work.recipient.is_some(){return Err(ValueError::invariant("native decode continuation still borrows its Work recipient"))}
         if self.work.has_live_actions()&&!retains_resident_work{return Err(ValueError::invariant("native decode continuation has unresolved Work outside its resident receiving frame and Source"))}
         if self.depth!=0||(self.total!=0&&self.completed>self.total){return Err(ValueError::invariant("native decode continuation has invalid stage accounting"))}
         Ok(())
     }
-    fn continuation(&mut self)->Result<NativeDecodeContinuation,ValueError>{self.validate_continuation()?;
+    #[doc(hidden)] pub fn continuation(&mut self)->Result<NativeDecodeContinuation,ValueError>{self.validate_continuation()?;
         let receipt=NativeDecodeContinuation{work:self.work.state.take(),ledger:self.ledger.take(),receiving:self.receiving,maximum_bytes:self.maximum_bytes,completed:self.completed,total:self.total,stage:self.stage};Ok(receipt)
     }
     /// ▶️ Rebinds a moved operation receipt to the current hop's cancellation callback.

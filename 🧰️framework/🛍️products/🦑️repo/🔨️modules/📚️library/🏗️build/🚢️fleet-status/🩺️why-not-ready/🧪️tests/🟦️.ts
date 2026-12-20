@@ -38,12 +38,21 @@ test("the selected registration agrees with SQLite and the shared readiness corp
    return raw===undefined?{state:"unavailable"}:{state:"observed",body:{workers:raw}};
   },()=>1001);
   expect(calls,row.name).toBe(1);
-  expect(result[0]!.observation.scheduler,row.name).toEqual({atMs:1001,state:row.state});
+  expect<unknown>(result[0]!.observation.scheduler,row.name).toEqual({atMs:1001,state:row.state});
   expect(result[1],row.name).toEqual(blocked);
-  expect(fleetBlockerExitV1(result.slice(0,1)),row.name).toBe(row.exit);
+  expect<number>(fleetBlockerExitV1(result.slice(0,1)),row.name).toBe(row.exit);
  }
  await observeFleetSchedulerV1([blocked],async()=>{throw new Error("local blockers already decide");});
  database.close();
+});
+
+test("a draining older process of a restarted worker is not a live registration: the readiness view counts the live one only",async()=>{
+ const base=cases.cases.find(row=>row.kind==="ready")!.evidence as FleetBlockerEvidenceV1,work=fleetBlockerV1({...base,origin:"g1-m10"});
+ const row=(draining:boolean)=>({origin:"g1-m10",concurrency:1,running:draining?1:0,draining,properties:[{name:"OSFamily",value:"linux"},{name:"Arch",value:"amd64"}]});
+ const state=async(workers:readonly object[])=>(await observeFleetSchedulerV1([work],async()=>({state:"observed",body:{workers}}),()=>1))[0]!.observation.scheduler!.state;
+ expect(await state([row(true),row(false)])).toBe("registered");
+ expect(await state([row(false),row(false)])).toBe("ambiguous");
+ expect(await state([row(true)])).toBe("missing");
 });
 
 test("the blocker equals an independent Python model on every shared case, in both languages",()=>{
@@ -53,12 +62,12 @@ test("the blocker equals an independent Python model on every shared case, in bo
  cases.cases.forEach((row,index)=>{
   const evidence=row.evidence as FleetBlockerEvidenceV1,want=expected[index]!;
   const {kind,en,de,binary}=fleetBlockerV1(evidence);
-  expect(kind,row.name).toBe(row.kind);
-  expect({kind,en,de,binary},row.name).toEqual(want);
+  expect<string>(kind,row.name).toBe(row.kind);
+  expect<unknown>({kind,en,de,binary},row.name).toEqual(want);
   expect({kind:want.kind,en:want.en,de:want.de},row.name).toEqual(row.expected);
-  if("binary" in row)expect(binary,row.name).toEqual(row.binary);
+  if("binary" in row)expect<unknown>(binary,row.name).toEqual(row.binary);
  });
- expect(new Set(cases.cases.map(row=>row.kind)).size).toBe(12);
+ expect(new Set(cases.cases.map(row=>row.kind)).size).toBe(13);
 });
 
 test("the setup result uses the record timestamp independently of the heartbeat",()=>{
@@ -72,8 +81,8 @@ test("the setup result uses the record timestamp independently of the heartbeat"
   const oracle=classify.get(Number(hasRecord),record,row.atMs,readySchema.definitions.Policy.const.offlineMilliseconds) as {freshness:string};
   expect(oracle.freshness,row.name).toBe(row.freshness);
   const current=fleetBlockerV1({...base,nowMs:row.atMs,heartbeatUpdatedMs:row.heartbeatUpdatedMs,ready:hasRecord?{...base.ready!,updatedMs:row.recordUpdatedMs}:null});
-  expect(current.kind,row.name).toBe(row.kind);
-  expect(current.observation,row.name).toEqual({atMs:row.atMs,recordUpdatedMs:record,heartbeatUpdatedMs:row.heartbeatUpdatedMs,freshness:row.freshness});
+  expect<string>(current.kind,row.name).toBe(row.kind);
+  expect<unknown>(current.observation,row.name).toEqual({atMs:row.atMs,recordUpdatedMs:record,heartbeatUpdatedMs:row.heartbeatUpdatedMs,freshness:row.freshness});
  }
  database.close();
 });
@@ -102,6 +111,8 @@ test("a store directory is read into the same verdict, one worker or all, and a 
  utimesSync(heartbeat,920,920);
  const observed=readFleetBlockersV1({storeRoot:store,nowMs:1000000,worker:"m20"})[0]!;
  expect(observed.kind).toBe("unverified-record");
+ expect(observed.en).toContain("the readiness loop is not running: its record is 11 minutes old although the machine reported 1 minutes ago");
+ expect(observed.de).toContain("die Bereitschaftsschleife läuft nicht");
  expect(observed.observation).toEqual({atMs:1000000,recordUpdatedMs:300000,heartbeatUpdatedMs:920000,freshness:"stale"});
  origin("g1-m21",{"ready.json":record({ready:true,updatedMs:999999,refusal:{code:"bootstrap-refused",en:"refused",de:"verweigert"}}),"fleet-auth.json":{version:1}});
  const refused=readFleetBlockersV1({storeRoot:store,nowMs:1000000,worker:"g1-m21"})[0]!;
@@ -189,7 +200,7 @@ test("the roster observation authenticates to its endpoint and leaves refusals r
   requests.push(`${input} ${new Headers(init?.headers).get("authorization")}`);
   return Promise.resolve(new Response(null,{status:401}));
  }) as typeof fetch;
- const options={root,base,observeOnly:true,audience:"execution",roleOf:()=>"submit"} as const;
+ const options={root,base,observeOnly:true,audience:"execution",roleOf:():"submit"=>"submit"} as const;
  await expect(remoteCacheFetchV1(environment,options)(endpoint+"/status")).rejects.toThrow("credentials unavailable");
  const observe=remoteCacheFetchV1({...environment,SEMIO_REMOTE_CACHE_TOKEN:"fixture"},options);
  expect((await observe(endpoint+"/status")).status).toBe(401);

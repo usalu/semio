@@ -11,6 +11,7 @@ use std::ptr::{null_mut};
 
 type Pointer = *mut c_void;
 const REPARSE: u32 = 0x400;
+const DELETE: u32 = 0x10000;
 const READ_CONTROL: u32 = 0x20000;
 const READ_ATTRIBUTES: u32 = 0x80;
 const APPEND_DATA: u32 = 4;
@@ -143,8 +144,11 @@ fn wide(path: &Path) -> io::Result<Vec<u16>> {
 
 fn physical(attributes: u32) -> bool { attributes & REPARSE == 0 }
 
-fn pin_one(path: &Path) -> io::Result<File> {
-    let file = OpenOptions::new().access_mode(READ_CONTROL | READ_ATTRIBUTES).share_mode(3).custom_flags(0x02200000).open(path)?;
+fn pin_one(path: &Path) -> io::Result<File> { pin_directory(path, 0) }
+
+fn pin_directory(path: &Path, extra_access: u32) -> io::Result<File> {
+    let file = OpenOptions::new().access_mode(READ_CONTROL | READ_ATTRIBUTES | extra_access)
+        .share_mode(3).custom_flags(0x02200000).open(path)?;
     let metadata = file.metadata()?;
     if metadata.is_dir() && physical(metadata.file_attributes()) { Ok(file) } else { Err(refused()) }
 }
@@ -211,9 +215,54 @@ fn create(path: &Path, account: &Account) -> io::Result<File> {
     })
 }
 
+fn provision(path: &Path, account: &Account) -> io::Result<Vec<File>> {
+    match walk(path) {
+        Ok(held) => return Ok(held),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => (),
+        Err(error) => return Err(error),
+    }
+    leaf(path.file_name().and_then(std::ffi::OsStr::to_str).ok_or_else(refused)?)?;
+    let mut held = provision(path.parent().ok_or_else(refused)?, account)?;
+    let directory = match create(path, account) {
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => pin_one(path)?,
+        result => result?,
+    };
+    admit(&directory, account, true)?;
+    held.push(directory);
+    Ok(held)
+}
+
+fn extended(path: &Path) -> io::Result<PathBuf> {
+    let path = wide(path)?;
+    Ok(std::ffi::OsString::from_wide(&path[..path.len() - 1]).into())
+}
+
 pub(crate) struct Directory { path: PathBuf, held: Vec<File> }
 
 impl Directory {
+    pub(crate) fn ensure_private_root(path: &Path) -> io::Result<()> {
+        let account = Account::current()?;
+        let held = provision(path, &account)?;
+        admit(held.last().ok_or_else(refused)?, &account, true)
+    }
+
+    pub(crate) fn retire_at(path: &Path, destination: &str,
+        verify: impl FnOnce(&Self) -> io::Result<()>) -> io::Result<()> {
+        leaf(path.file_name().and_then(std::ffi::OsStr::to_str).ok_or_else(refused)?)?;
+        let parent = Self::open(path.parent().ok_or_else(refused)?)?;
+        let target = extended(&parent.file_path(destination)?)?;
+        let account = Account::current()?;
+        let source = pin_directory(path, DELETE)?;
+        admit(&source, &account, true)?;
+        let mut held = parent.held;
+        held.push(source);
+        let source = Self { path: path.into(), held };
+        verify(&source)?;
+        let handle = source.held.last().ok_or_else(refused)?;
+        admit(handle, &account, true)?;
+        publication::rename_by_handle(handle, &target, false)
+    }
+
     pub(crate) fn create_at(path: &Path) -> io::Result<Self> {
         leaf(path.file_name().and_then(std::ffi::OsStr::to_str).ok_or_else(refused)?)?;
         let mut held = walk(path.parent().ok_or_else(refused)?)?;
@@ -281,10 +330,6 @@ impl Directory {
         leaf(target)?;
         let target = self.path.join(target);
         check_path(&target)?;
-        let extended = |path: &Path| -> io::Result<PathBuf> {
-            let path = wide(path)?;
-            Ok(std::ffi::OsString::from_wide(&path[..path.len()-1]).into())
-        };
         publication::publish(&extended(&self.path.join(source))?, &extended(&target)?, replace)
     }
 

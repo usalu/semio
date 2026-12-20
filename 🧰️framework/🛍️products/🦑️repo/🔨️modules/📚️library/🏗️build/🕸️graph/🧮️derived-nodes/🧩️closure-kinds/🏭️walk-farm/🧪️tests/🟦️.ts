@@ -8,6 +8,7 @@ import{fileURLToPath}from"node:url";
 import{compileJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{CLOSURE_SETTLE_V1,createClosureSettlerV1}from"../../🟨️.mjs";
 import{PLAN_STAGE_POLICY_V1}from"../../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
+import"../🔌️port/🟨️.mjs";
 import{WALK_FARM_V1,createWalkFarmV1,offloadClosureRecipeV1,partIdOfV1,walkFarmCapV1,walkFarmSizeV1}from"../🟨️.mjs";
 import{ownerWalkFarmBindingV1}from"../../../../📥️inference/🔎️owner-discovery/🏭️farm/🟨️.mjs";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};

@@ -7,8 +7,8 @@ def choice(v):
     if not crashed or v["probe"] is None or v["probe"]["clean"]:return ("live","live")
     return ("sealed","fallback") if v["snapshot"] else ("live","none")
 def reason(output,exit):
-    rows=[r.strip() for r in re.split(r"\r?\n",output) if r.strip()]
-    found=next((r for r in rows if re.search(r"error|export named|cannot find|not found|unexpected",r,re.I)),rows[-1] if rows else None)
+    rows=[r.strip() for r in re.split(r"\r?\n",output) if r.strip() and not re.search(schema["excerptPattern"],r.strip())]
+    found=next((r for r in rows if re.search(schema["reasonPattern"],r,re.I)),rows[-1] if rows else None)
     text=found if found is not None else schema["texts"]["en"]["unknown"].replace("{exit}",str(exit))
     return text[:schema["maximumReasonCharacters"]]
 def text(note,reason_,digest):

@@ -4,7 +4,7 @@ name = "semio-s-artifact-stdio-semio-drawing-svg-export"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Stdio semio drawing subset SVG serializer"
+description = "Stdio semio drawing SVG 1.1 export"
 
 [package.metadata.semio]
 role = "library"
@@ -13,18 +13,20 @@ role = "library"
 workspace = true
 
 [lib]
-path = "../../🔖️1.1/✳️any/🦀️.rs"
+path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-2d = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-value = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
-semio-framework-value = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }
 
 [dev-dependencies]
-semio-framework-async = { workspace = true }
 semio-framework-async-macros = { workspace = true }
+semio-framework-job = { workspace = true, features = ["testkit"] }

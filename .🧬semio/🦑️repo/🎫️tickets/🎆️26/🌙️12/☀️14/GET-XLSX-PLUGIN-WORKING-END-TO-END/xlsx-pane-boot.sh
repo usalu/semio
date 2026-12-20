@@ -87,10 +87,17 @@ find_wasm() {
 serve() {
   if [ "$DRY" = 1 ]; then say "serve: DRY bash $PRIOR/claude-fulls-serve.sh stdio-xlsx $PORT"; return 0; fi
   say "serve: start on $PORT (detached, not guarded: it runs until stopped)"
-  ( cd "$R" && nohup bash "$PRIOR/claude-fulls-serve.sh" stdio-xlsx "$PORT" > "$G/vite-$PORT.log" 2>&1 & echo $! > "$G/vite.pid" )
-  local i=0
+  local data=${S_DATA_DIR:-} pid i=0
+  if [ -z "$data" ]; then data=$(mktemp -d "$G/data.XXXXXX") || return 1; fi
+  (
+    cd "$R" || exit 1
+    S_DATA_DIR="$data" nohup bash "$PRIOR/claude-fulls-serve.sh" stdio-xlsx "$PORT" > "$G/vite-$PORT.log" 2>&1 &
+    print -r -- $! > "$G/vite.pid"
+  ) || return 1
+  pid=$(cat "$G/vite.pid")
   while [ $i -lt 450 ]; do
-    if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then say "serve: listening on $PORT (pid $(cat "$G/vite.pid"))"; return 0; fi
+    if lsof -nP -a -p "$pid" -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then say "serve: listening on $PORT (pid $pid)"; return 0; fi
+    if ! kill -0 "$pid" 2>/dev/null; then say "serve: process exited, see $G/vite-$PORT.log"; return 1; fi
     sleep 2; i=$((i + 1))
   done
   say "serve: not listening after 900 s, see $G/vite-$PORT.log"
@@ -115,22 +122,25 @@ main() {
     cargo_component semio-hub-stdio-component || { say "boot: stdio component build failed"; exit 20; }
   fi
   if [ "${SKIP_OFFICE:-0}" != 1 ]; then
-    cargo_component semio-hub-stdio-office-component || { say "boot: office component build failed"; exit 21; }
+    cargo_component semio-hub-stdio-office-xlsx-prototype-component || { say "boot: office XLSX prototype build failed"; exit 21; }
   fi
 
   if [ "$DRY" != 1 ]; then
-    STDIO_WASM=$(find_wasm semio_hub_stdio_component.wasm); OFFICE_WASM=$(find_wasm semio_hub_stdio_office_component.wasm)
+    STDIO_WASM=${STDIO_WASM:-$(find_wasm semio_hub_stdio_component.wasm)}; OFFICE_WASM=${OFFICE_WASM:-$(find_wasm semio_hub_stdio_office_xlsx_prototype_component.wasm)}
     [ -f "$STDIO_WASM" ] && [ -f "$OFFICE_WASM" ] || { say "boot: component wasm missing (stdio=$STDIO_WASM office=$OFFICE_WASM)"; exit 22; }
     say "boot: stdio wasm $STDIO_WASM"; say "boot: office wasm $OFFICE_WASM"
   fi
 
-  ( cd "$R" && heavy publish "$BUN" "$PRIOR/claude-pane-publish.ts" stdio "$STDIO_WASM" stdio-office "$OFFICE_WASM" ) || { say "boot: publish failed"; exit 30; }
   ( cd "$R" && step support "$BUN" "$PRIOR/claude-pane-support.ts" ) || { say "boot: support failed"; exit 40; }
+  ( cd "$R" && step component-catalog "$BUN" "$T/pane-session.ts" "$G/native-plugin-build-catalog.json" ) || { say "boot: component catalog failed"; exit 41; }
+  ( cd "$R" && heavy publish env SEMIO_NATIVE_COMPONENT_CATALOG="$G/native-plugin-build-catalog.json" "$BUN" "$PRIOR/claude-pane-publish.ts" stdio "$STDIO_WASM" stdio-office "$OFFICE_WASM" ) || { say "boot: publish failed"; exit 30; }
+  ( cd "$R" && step session "$BUN" "$T/pane-session.ts" ) || { say "boot: session failed"; exit 41; }
+  export SEMIO_PLUGIN_CATALOG="$R/.cache/b/p/m/browser/prototype/sessions/stdio-xlsx"
   ( cd "$R" && step activate "$BUN" "$PRIOR/claude-pane-activate.ts" ) || { say "boot: activate failed"; exit 50; }
   serve || exit 60
 
   if [ "${JOURNEY:-0}" = 1 ]; then
-    ( cd "$R" && XLSX_ORACLE_PYTHON=${XLSX_ORACLE_PYTHON:-$R/.venv/bin/python} step journey "$BUN" "$T/xlsx-window-model-journey.ts" en de --url=http://127.0.0.1:$PORT/ ) || say "boot: journey reported failure, see $G/journey.log"
+    ( cd "$R" && XLSX_ORACLE_PYTHON=${XLSX_ORACLE_PYTHON:-$R/.venv/bin/python} step journey "$BUN" "$T/xlsx-window-model-journey.ts" en de --url=http://127.0.0.1:$PORT/ ) || { say "boot: journey failed, see $G/journey.log"; exit 70; }
   fi
   say "boot: done, pane at http://127.0.0.1:$PORT/"
 }

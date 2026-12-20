@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-installation",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m20",
+ "atMs": 1797718034520,
+ "digest": "92030686486a46d0",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_framework_repo_installation",
+  "message": "no method named `dispatch_digest` found for struct `Generation` in the current scope",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/🦀️.rs",
+  "line": 240
+ }
+}

@@ -28,6 +28,8 @@ semio-framework-job = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-trace = { workspace = true }

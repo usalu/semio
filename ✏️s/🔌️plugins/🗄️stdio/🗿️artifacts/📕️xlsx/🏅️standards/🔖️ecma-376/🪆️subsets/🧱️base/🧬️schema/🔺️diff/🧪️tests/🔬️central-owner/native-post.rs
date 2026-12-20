@@ -1,5 +1,5 @@
 //! 🧷️ Keeps the physical XLSX commit receipt until its authenticated Post handoff.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_framework_value::{OriginalRetirementFailure, OriginalRetirementPoll, RetainedCloneRef, RetainedWorkOutcome, RetirementDemand, ValueError, native_decoding::{NativeDecodeControl, NativeReceivingEffect, NativeReceivingEffectOutcome, NativeReceivingEffectPoll, NativeReceivingEffectState}, retained_clone::{OriginalEffectAuthority, OriginalEffectReply, RetainedCloneGrant, RetainedCloneProgress}};
 use semio_os_kernel::RetainedDiffOwner;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{diff::XlsxDiff, snapshot::XlsxSnapshot};

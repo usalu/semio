@@ -142,6 +142,56 @@ async fn move_feature_translates_a_route_polyline_whole() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn move_imported_polygon_groups_exterior_and_holes_for_undo_redo() {
+    use semio_plugin::PluginApp as _;
+    use semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::print_dsl;
+    let fixture: Value = serde_json::from_str(include_str!("move-polygon.json")).expect("fixture");
+    let close_ring = |ring: &Value| {
+        let mut points = ring.as_array().expect("ring").clone();
+        points.push(points[0].clone());
+        points
+    };
+    let mut rings = vec![close_ring(&fixture["ring"])];
+    rings.extend(fixture["holes"].as_array().expect("holes").iter().map(close_ring));
+    let geojson = json!({
+        "type": "FeatureCollection",
+        "features": [{
+            "type": "Feature",
+            "id": "polygon",
+            "properties": {},
+            "geometry": { "type": "Polygon", "coordinates": rings },
+        }],
+    });
+    let snapshot = semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::geojson::deserialize_bytes(geojson.to_string().as_bytes()).expect("import polygon");
+    let mut app = app().await;
+    let booted = app.0.document_text().await.expect("booted document");
+    let document = semio_os_kernel::os_store::text_format::ArtifactTextFiles { dsl: print_dsl(&snapshot), ops: booted.ops };
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    semio_plugin::artifact_app_laws::load_document_text(&mut app.0, &document, &mut identity, app.1.cx()).await.expect("polygon loads");
+    let probe = |app: &crate::unit_tests::context::Gis2dApp| {
+        let snapshot = app.snapshot().expect("projection");
+        let data = &snapshot.regions.iter().find(|region| region.id == "polygon").expect("polygon").data;
+        (data.get("ring").expect("ring").clone(), data.get("holes").expect("holes").clone())
+    };
+    let before = (DslValue::from(&fixture["ring"]), DslValue::from(&fixture["holes"]));
+    let after = (DslValue::from(&fixture["expectedRing"]), DslValue::from(&fixture["expectedHoles"]));
+    let command = Gis2dCommand::MoveFeature(move_feature::MoveFeature {
+        collection: "regions".into(),
+        feature_id: "polygon".into(),
+        lon: fixture["target"][0].as_f64().unwrap(),
+        lat: fixture["target"][1].as_f64().unwrap(),
+    });
+    semio_plugin::artifact_app_laws::assert_undo_redo_round_trip(
+        &mut app.0, command, probe, before, after.clone(),
+        semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx(),
+    ).await;
+    let saved = app.0.document_text().await.expect("save document");
+    semio_plugin::artifact_app_laws::load_document_text(&mut app.0, &saved, &mut identity, app.1.cx()).await.expect("reload document");
+    assert_eq!(probe(&app.0), after);
+    close(&mut app);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn rename_feature_retitles_the_addressed_position_and_leaves_geometry_alone() {
     let mut app = app().await;
     let document = app.snapshot().expect("projection");

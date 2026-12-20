@@ -39,6 +39,8 @@ semio-framework-value-derive = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
+semio-framework-value-native-decoding-continuation = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+
 [features]
 testkit = ["dep:semio-plugin-interpreter-fixtures"]
 

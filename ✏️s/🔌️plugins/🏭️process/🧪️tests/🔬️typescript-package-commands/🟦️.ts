@@ -3,13 +3,14 @@ import { dirname, resolve } from "node:path";
 import { runCmd } from "@semio-tech/process/execution";
 
 const variant = (value: string): string => value.split("-").map((part) => `${part[0]!.toUpperCase()}${part.slice(1)}`).join("");
-type Lane = "artifact" | "config" | "draft" | "presence" | "transient" | "window-transient" | "child" | "host-only";
+type Lane = "artifact" | "config" | "draft" | "presence" | "transient" | "window-transient" | "child" | "host-only" | "interaction" | "ephemeral-write";
 type Group = { status: "migrated"; execution: "bounded" | "file-import" | "resumable"; lanes: Lane[]; routes: string[] };
 type Fixture = {
   schema: string;
   source: string;
   modules: string[];
   documentEnvelopeSource: string;
+  pieceManifestSource: string;
   routeCount: number;
   migratedCount: number;
   modelImport: { source: string; rawFileBytes: number; dataUrlFramingBytes: number; dataUrlBytes: number; metadataBytes: number; wireBytes: number };
@@ -30,12 +31,18 @@ function commandRows(source: string): string[] {
   return [...source.matchAll(/^\s*"([^"]+)" as "[^"]+" =>/gm)].map((match) => match[1]!);
 }
 function manifestRows(source: string, routes: string[]): Map<string, string> {
-  const sweep = source.match(/\.interactive_jobs\(InteractiveJobClassification::([A-Za-z]+)\)/);
+  const sweeps = [...source.matchAll(/\.interactive_jobs\(InteractiveJobClassification::([A-Za-z]+)\)/g)];
+  if (sweeps.length > 1) return new Map();
+  const sweep = sweeps[0];
   const rows = new Map<string, string>(sweep ? routes.map((route) => [route, sweep[1]!]) : []);
   for (const match of source.matchAll(/\.action_interactive_job\("([^"]+)",\s*InteractiveJobClassification::([A-Za-z]+)\)/g)) {
     rows.set(match[1]!, match[2]!);
   }
   return rows;
+}
+function registeredRoutes(root: string, pieceDeclarations: string): string[] {
+  const source = root.includes("declare_piece_actions!(") ? `${root}\n${pieceDeclarations}` : root;
+  return [...source.matchAll(/(?:\.(?:mutation_command|shell_command)|\binternal_(?:command|action)|\bActionDefinition::new|\bCommandDefinition::bounded_catalog)\("([A-Za-z][A-Za-z0-9]+)"/g)].map(match => match[1]!);
 }
 function publicationRows(source: string): { route: string; lanes: Lane[] }[] {
   return [...source.matchAll(/ArtifactToolPublicationContract \{ tool_id: "([^"]+)", lanes: &\[([^\]]*)\] \}/g)].map((match) => ({
@@ -130,9 +137,20 @@ function sourceOracle(fixture: Fixture, source: string, ownerSource: string): bo
 
 /** 🏃️ Runs the `TestScript` command under the caller's roots and invocation. */
 export async function runTestScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>): Promise<void> {
-  runCmd(process.execPath, ["test", ...["✏️s/🔌️plugins/🏭️process/🧪️tests/🧭️dev-route/🟦️.ts", "✏️s/🔌️plugins/🏭️process/🧪️tests/🔬️bridge-hub-fixtures/🟦️.ts", "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo-session/🧪️tests/🧩️example/🟦️.ts","✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🧪️tests/🧩️example/🟦️.ts"].map(path => resolve(context.repoRoot, path))], { cwd: context.repoRoot });
-
-  await checkRetainedRoutes(resolve(context.root, "../.."));
+  const pluginRoot = resolve(context.root, "../..");
+  const standard = "🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any";
+  const tests = [
+    "🧪️tests/🧭️dev-route/🟦️.ts",
+    "🧪️tests/🔬️bridge-hub-fixtures/🟦️.ts",
+    "🧪️tests/👥️two-human/👥️two-peer.test.ts",
+    "🧪️tests/👥️two-human/🧪️.ts",
+    "🧪️tests/👥️two-human/capability-schema.test.ts",
+    "🧪️tests/👥️two-human/machine-address.test.ts",
+    `${standard}/✏️editor/📚️examples/🎬️demo-session/🧪️tests/🧩️example/🟦️.ts`,
+    `${standard}/📚️examples/🎬️demo/🧪️tests/🧩️example/🟦️.ts`,
+  ];
+  runCmd(process.execPath, ["test", ...tests.map(path => resolve(pluginRoot, path))], { cwd: context.repoRoot });
+  await checkRetainedRoutes(pluginRoot);
 }
 
 export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
@@ -140,6 +158,10 @@ export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
   if (!fixtureOracle(fixture)) throw new Error("Process3d retained route fixture failed its independent extent/partition oracle");
   const entry = resolve(pluginRoot, fixture.source);
   const rootSource = await Bun.file(entry).text();
+  const pieceManifest = await Bun.file(resolve(pluginRoot, fixture.pieceManifestSource)).text();
+  const registered = registeredRoutes(rootSource, pieceManifest);
+  const routes = fixture.groups.flatMap(group => group.routes);
+  if (!exact(registered.filter(route => routes.includes(route)), routes)) throw new Error("Process3d retained tools diverged from registered editor actions");
   const modules = await Promise.all(fixture.modules.map(async path => {
     if (!rootSource.includes(`#[path = "${path}"]`)) throw new Error(`Process3d route module is disconnected: ${path}`);
     return Bun.file(resolve(dirname(entry), path)).text();
@@ -149,11 +171,13 @@ export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
   const ownerSource = await Bun.file(resolve(pluginRoot, fixture.limits.documentMaximumBytesOwner.source)).text();
   const source = [rootSource, ...modules, modelSource, envelopeSource].join("\n");
   if (!sourceOracle(fixture, source, ownerSource)) throw new Error("Process3d retained route source diverged from the strict fixture");
-  const firstArtifact = fixture.groups.find((group) => group.lanes.includes("artifact"))!.routes[0]!;
+  const firstArtifact = "addStep";
   const hostileDeactivation = source.includes(".interactive_jobs(InteractiveJobClassification::Migrated)")
     ? source.replace(".interactive_jobs(InteractiveJobClassification::Migrated)", ".interactive_jobs(InteractiveJobClassification::BatchOnlyPendingRewrite)")
     : source.replace(new RegExp(`(\\.action_interactive_job\\("${firstArtifact}",\\s*InteractiveJobClassification::)Migrated`), "$1BatchOnlyPendingRewrite");
-  const hostileUnclassified = source.replace(".interactive_jobs(InteractiveJobClassification::Migrated)", "");
+  const hostileUnclassified = source.includes(".interactive_jobs(InteractiveJobClassification::Migrated)")
+    ? source.replace(".interactive_jobs(InteractiveJobClassification::Migrated)", "")
+    : source.replace(new RegExp(`\\.action_interactive_job\\("${firstArtifact}",\\s*InteractiveJobClassification::Migrated\\)`), "");
   const hostileProof = source.replace(new RegExp(`^\\s*"${firstArtifact}" =>.*$`, "m"), "");
   const hostilePublication = `${source}\nArtifactToolPublicationContract { tool_id: "${firstArtifact}", lanes: &[ArtifactToolPublicationLane::HostOnly] }`;
   const hostileGrant = source.replace("PROCESS3D_DOCUMENT_GRANT_BYTES: usize = 4_096;", "PROCESS3D_DOCUMENT_GRANT_BYTES: usize = 524_288;");
@@ -165,10 +189,12 @@ export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
   const hostileFixture = { ...fixture, migratedCount: fixture.migratedCount - 1 };
   if (
     hostileDeactivation === source
+    || hostileUnclassified === source
     || hostileProof === source
     || hostileGrant === source
     || hostilePartialGrant === source
     || hostileImportLimit === source
+    || hostileLiteralLimit === source
     || hostileLiteralLimit === source
     || hostileOwner === ownerSource
     || hostileDivisor === ownerSource

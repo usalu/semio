@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-job-context-ledger"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Step context ledger: the plain fuel, clock, retained grant, work and return budget accounting of one original caller turn."
+
+[package.metadata.semio]
+role = "framework"
+id = "job-context-ledger"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value-control-contract = { path = "../../../../../🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-job-work-grant = { path = "../../../../🏃️work/🎟️grant/📦️packages/🦀️rust" }
+semio-framework-job-return-budget = { path = "../../../../📬️outcome/🪙️budget/📦️packages/🦀️rust" }
+semio-framework-job-receiving = { workspace = true }
+semio-framework-job-clock = { workspace = true }
+semio-framework-trace = { workspace = true }
+semio-framework-job-replacement = { workspace = true }
+semio-framework-job-payload = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-value-retained-clone = { path = "../../../../../🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }

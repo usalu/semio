@@ -1,1 +1,121 @@
-{"selected":["space","stdio","stdio-office"],"cases":[{"session":["space","stdio","stdio-office"],"prepared":["space","stdio","stdio-office"],"sources":["current","current","current"],"accepted":true},{"session":["space","stdio","stdio-office"],"prepared":["space","stdio"],"sources":["current","current","current"],"accepted":false},{"session":["space","stdio","stdio-office"],"prepared":["space","stdio","stdio-office"],"sources":["current","current","stale"],"accepted":false}]}
+{
+  "selected": [
+    "space",
+    "stdio",
+    "stdio-office"
+  ],
+  "cases": [
+    {
+      "session": [
+        "space",
+        "stdio",
+        "stdio-office"
+      ],
+      "prepared": [
+        "space",
+        "stdio",
+        "stdio-office"
+      ],
+      "sources": [
+        "current",
+        "current",
+        "current"
+      ],
+      "accepted": true
+    },
+    {
+      "session": [
+        "space",
+        "stdio",
+        "stdio-office"
+      ],
+      "prepared": [
+        "space",
+        "stdio"
+      ],
+      "sources": [
+        "current",
+        "current",
+        "current"
+      ],
+      "accepted": false
+    },
+    {
+      "session": [
+        "space",
+        "stdio",
+        "stdio-office"
+      ],
+      "prepared": [
+        "space",
+        "stdio",
+        "stdio-office"
+      ],
+      "sources": [
+        "current",
+        "current",
+        "stale"
+      ],
+      "accepted": false
+    },
+    {
+      "session": [
+        "space",
+        "stdio",
+        "stdio"
+      ],
+      "prepared": [
+        "space",
+        "stdio",
+        "stdio-office"
+      ],
+      "sources": [
+        "current",
+        "current",
+        "current"
+      ],
+      "accepted": false
+    },
+    {
+      "session": [
+        "space",
+        "stdio",
+        "stdio-office"
+      ],
+      "prepared": [
+        "space",
+        "stdio",
+        "stdio"
+      ],
+      "sources": [
+        "current",
+        "current",
+        "current"
+      ],
+      "accepted": false
+    }
+  ],
+  "contexts": [
+    {
+      "variant": "s",
+      "scope": "xlsx",
+      "strict": true
+    },
+    {
+      "variant": "stdio-xlsx",
+      "strict": true
+    },
+    {
+      "variant": "stdio-xlsx-strict",
+      "strict": true
+    },
+    {
+      "variant": "stdio-xlsx-transitional",
+      "strict": true
+    },
+    {
+      "variant": "s",
+      "strict": false
+    }
+  ]
+}

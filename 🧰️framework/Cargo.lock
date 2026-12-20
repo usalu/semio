@@ -6442,6 +6442,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
@@ -6456,6 +6457,8 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-clone-source-testing",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
@@ -6475,6 +6478,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-testing-admission",
  "serde_json",
@@ -6550,6 +6554,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-io-sqlite-snapshot-physical"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-io-sqlite-snapshot",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-framework-io-sqlite-snapshot-tests"
 version = "0.1.0"
 dependencies = [
@@ -6557,10 +6569,12 @@ dependencies = [
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",
+ "semio-framework-io-sqlite-snapshot-physical",
  "semio-framework-test-fixtures",
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
@@ -6631,6 +6645,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-job-context-ledger",
  "semio-framework-job-context-step",
  "semio-framework-job-payload",
  "semio-framework-job-receiving",
@@ -6641,6 +6656,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-decoding-retirement",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
@@ -6653,6 +6669,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-job-context-ledger"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-async",
+ "semio-framework-job-clock",
+ "semio-framework-job-payload",
+ "semio-framework-job-receiving",
+ "semio-framework-job-replacement",
+ "semio-framework-job-return-budget",
+ "semio-framework-job-work-grant",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-control-contract",
+ "semio-framework-value-retained-clone",
+]
+
+[[package]]
 name = "semio-framework-job-context-step"
 version = "0.1.0"
 dependencies = [
@@ -6660,6 +6693,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-job-clock",
+ "semio-framework-job-context-ledger",
  "semio-framework-job-failure",
  "semio-framework-job-outcome",
  "semio-framework-job-outcome-borrow",
@@ -6677,6 +6711,7 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -6705,6 +6740,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-retained-clone",
  "semio-framework-value-testing-allocator",
@@ -6750,6 +6786,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-testing-allocator",
  "serde_json",
@@ -6890,6 +6927,8 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-call",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-decoding-retirement",
  "semio-framework-value-native-owned",
  "semio-framework-value-retained-clone",
@@ -7777,6 +7816,7 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-factory",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-ordered",
@@ -7845,6 +7885,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
 ]
@@ -7859,6 +7900,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-testing-allocator",
@@ -7908,6 +7950,7 @@ dependencies = [
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-ordered",
@@ -8416,6 +8459,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-clone-source-testing",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "serde_json",
@@ -8597,6 +8641,8 @@ dependencies = [
  "semio-framework-value-factory",
  "semio-framework-value-native-decode-handoff",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -8627,6 +8673,7 @@ dependencies = [
  "semio-framework-replication-retained-field",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -9531,6 +9578,8 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
+ "semio-framework-value-native-decoding-loan",
  "serde_json",
 ]
 
@@ -9557,6 +9606,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-value-native-decoding-continuation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-test-fixtures",
+ "semio-framework-value-call",
+ "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-encoding",
+ "semio-framework-value-native-outcome",
+ "semio-framework-value-retirement",
+ "semio-framework-value-retirement-contract",
+ "semio-framework-value-testing-effect-bank",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-value-native-decoding-loan"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value-call",
+ "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-retirement",
+ "semio-framework-value-native-encoding",
+ "semio-framework-value-native-outcome",
+ "semio-framework-value-native-receiving-frame",
+ "semio-framework-value-retirement",
+ "semio-framework-value-retirement-contract",
+]
+
+[[package]]
 name = "semio-framework-value-native-decoding-retirement"
 version = "0.1.0"
 dependencies = [
@@ -9574,6 +9655,8 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-framework-value-native-decode-handoff",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-receiver-protocol",
  "semio-framework-value-native-receiving-frame",
  "semio-framework-value-native-shared-engine",
@@ -9594,6 +9677,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiver-protocol",
  "semio-framework-value-native-storage",
@@ -9717,6 +9801,8 @@ dependencies = [
  "semio-framework-value-intrinsic",
  "semio-framework-value-native-decode-handoff",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-default",
  "semio-framework-value-native-list-receiver",
  "semio-framework-value-native-owned",
@@ -9761,6 +9847,7 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-native-clone-engine",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-storage",
  "semio-framework-value-retained-clone",
  "semio-framework-value-retirement",
@@ -9797,6 +9884,7 @@ dependencies = [
  "semio-framework-test-fixtures",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiver-protocol",
  "semio-framework-value-native-schema",
@@ -9817,6 +9905,7 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-intrinsic",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-default",
  "semio-framework-value-native-receiver-protocol",
  "semio-framework-value-native-receiving-contract",
@@ -9912,6 +10001,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-receiver-protocol",
  "semio-framework-value-native-shared-slots",
  "semio-framework-value-retained-clone",
@@ -9928,6 +10018,8 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-native-decode-handoff",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-retained-clone",
  "semio-framework-value-retirement",
  "semio-framework-value-shared-issuance",
@@ -10163,6 +10255,8 @@ dependencies = [
  "semio-framework-value-native-array-backing",
  "semio-framework-value-native-decode-handoff",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-retained-clone",
  "semio-framework-value-retirement",
  "semio-framework-value-retirement-contract",
@@ -10644,6 +10738,7 @@ dependencies = [
  "semio-framework-io-control",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
 ]
@@ -10803,6 +10898,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-os-history-codec",
@@ -10839,6 +10935,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-os-history-codec",
@@ -10855,6 +10952,7 @@ dependencies = [
  "semio-framework-replication-history",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
 ]
@@ -10894,12 +10992,14 @@ dependencies = [
  "semio-framework-io-control",
  "semio-framework-io-schema",
  "semio-framework-io-sqlite-snapshot",
+ "semio-framework-io-sqlite-snapshot-physical",
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema-registry",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-os-channel",
@@ -11112,6 +11212,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
 ]
@@ -11266,6 +11367,7 @@ dependencies = [
  "semio-framework-schema-registry",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-directory",
  "semio-os-pack",
@@ -11296,6 +11398,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-storage",
  "semio-os-pack",
@@ -11561,6 +11664,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-spr",
  "semio-os-store-engine-core",
@@ -11680,6 +11784,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
@@ -11866,6 +11971,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
@@ -11954,6 +12060,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-pack",
  "semio-os-spr",
@@ -12011,6 +12118,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-projection",
  "semio-os-spr",
@@ -12028,6 +12136,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -12056,6 +12165,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-os-pack",
@@ -12077,6 +12187,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-read",
@@ -12155,6 +12266,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-projection",
  "semio-framework-value-snapshot-read",
@@ -12200,6 +12312,7 @@ dependencies = [
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-retirement-owner",
  "semio-framework-value-snapshot-read",
  "semio-os-pack",
@@ -12229,6 +12342,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -12257,6 +12371,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-factory",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-original-vector",
  "semio-framework-value-persistent",
@@ -12281,6 +12396,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-snapshot-projection",
 ]
 
@@ -12310,6 +12426,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-original-vector",
  "semio-framework-value-persistent",
@@ -12360,6 +12477,7 @@ dependencies = [
  "semio-framework-pack-json-source-sink",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-pack",
  "semio-os-space-sqlite-cells",
@@ -12557,6 +12675,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-channel",
  "semio-os-io",
@@ -12715,6 +12834,7 @@ dependencies = [
  "semio-framework-actor",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
  "semio-os-vcs",
  "semio-plugin-guest-contract",
  "semio-plugin-host-engine",
@@ -12877,6 +12997,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
  "semio-os-kernel",
  "semio-plugin-guest-contract",
  "semio-plugin-interpreter",
@@ -12923,6 +13044,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-store-one-item",
  "semio-plugin-window-transient",
@@ -12943,6 +13065,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-ownership",
@@ -12982,6 +13105,7 @@ dependencies = [
  "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-retirement-queue",
@@ -13006,6 +13130,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-retirement-queue",
  "semio-os-kernel",
@@ -13037,6 +13162,7 @@ dependencies = [
  "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-retirement-queue",
@@ -13199,6 +13325,8 @@ dependencies = [
  "semio-ui-contract-text-edit",
  "semio-ui-contract-typegen",
  "semio-ui-contract-values",
+ "semio-ui-contract-values-compare",
+ "semio-ui-contract-values-copy",
  "semio-ui-contract-window-resource",
  "semio-ui-styling",
  "serde",
@@ -13212,6 +13340,8 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-ui-contract-values",
+ "semio-ui-contract-values-compare",
+ "semio-ui-contract-values-copy",
  "serde",
  "serde_json",
 ]
@@ -13247,6 +13377,8 @@ dependencies = [
  "semio-ui-contract-budget",
  "semio-ui-contract-presentation",
  "semio-ui-contract-values",
+ "semio-ui-contract-values-compare",
+ "semio-ui-contract-values-copy",
  "serde",
  "serde_json",
 ]
@@ -13288,6 +13420,8 @@ version = "0.1.0"
 dependencies = [
  "semio-ui-contract-components",
  "semio-ui-contract-values",
+ "semio-ui-contract-values-compare",
+ "semio-ui-contract-values-copy",
  "serde",
  "serde_json",
 ]
@@ -13304,6 +13438,8 @@ dependencies = [
  "semio-framework-value-testing-allocator",
  "semio-ui-contract-actions",
  "semio-ui-contract-values",
+ "semio-ui-contract-values-compare",
+ "semio-ui-contract-values-copy",
  "semio-ui-styling",
  "serde",
  "serde_json",
@@ -13367,6 +13503,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-ui-contract-values-compare"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-contract-values",
+]
+
+[[package]]
+name = "semio-ui-contract-values-copy"
+version = "0.1.0"
+dependencies = [
+ "semio-ui-contract-values",
+]
+
+[[package]]
 name = "semio-ui-contract-values-laws"
 version = "0.1.0"
 dependencies = [
@@ -13380,8 +13530,19 @@ dependencies = [
  "semio-ui-contract-budget",
  "semio-ui-contract-text",
  "semio-ui-contract-values",
+ "semio-ui-contract-values-compare",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-ui-contract-values-original"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-ui-contract-values",
 ]
 
 [[package]]

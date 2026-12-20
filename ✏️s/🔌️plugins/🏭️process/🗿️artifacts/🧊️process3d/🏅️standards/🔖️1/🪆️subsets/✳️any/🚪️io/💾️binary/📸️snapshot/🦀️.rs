@@ -77,6 +77,7 @@ enum Process3dMountedList {
     Machines,
     Capabilities,
     Parameters,
+    Rules,
     Steps,
     Tools,
 }
@@ -90,7 +91,6 @@ enum Process3dMountedFrame {
     Machine { spec: semio_framework_dsl_record::RecordSpec, value: WorkshopMachine, field: Option<u16> },
     Capability { spec: semio_framework_dsl_record::RecordSpec, value: Capability, field: Option<u16> },
     List { list: Process3dMountedList, item: semio_framework_dsl_record::Shape },
-    Rules { variants: Vec<(String, semio_framework_dsl_record::RecordSpecProducer)>, keyword: Option<String> },
     Record { spec: semio_framework_dsl_record::RecordSpec, record: semio_framework_dsl_record::RecordValue, field: Option<u16> },
     Sequence { item: semio_framework_dsl_record::Shape, tuple: bool, items: Vec<semio_framework_dsl_record::FieldValue> },
     Statements { variants: Vec<(String, semio_framework_dsl_record::RecordSpecProducer)>, items: Vec<(String, semio_framework_dsl_record::RecordValue)>, keyword: Option<String> },
@@ -158,7 +158,7 @@ impl Process3dMountedSnapshotOwner {
             stock_id: String::new(),
             stock_label: String::new(),
             stock_pose: Pose::default(),
-            stock_payload: Stock { id: String::new(), label: String::new(), solid: WorkingSolid::Box { width: 0.0, depth: 0.0, height: 0.0 }, pose: Pose::default() },
+            stock_payload: Stock { id: String::new(), label: String::new(), solid: WorkingSolid::Box { width: 0.0, depth: 0.0, height: 0.0 }, pose: Pose::default(), material: None },
             stock_solid: process3d_empty_child(),
             steps: process3d_empty_child(),
             step_payloads: Vec::new(),
@@ -195,7 +195,7 @@ impl Process3dMountedSnapshotOwner {
             | Process3dMountedFrame::Capability { spec, field: Some(id), .. }
             | Process3dMountedFrame::Record { spec, field: Some(id), .. } => Ok(process3d_field_shape(spec, *id)?.1),
             Process3dMountedFrame::List { item, .. } | Process3dMountedFrame::Sequence { item, .. } => Ok(item.clone()),
-            Process3dMountedFrame::Rules { variants, keyword } | Process3dMountedFrame::Statements { variants, keyword, .. } => process3d_variant_shape(variants, keyword),
+            Process3dMountedFrame::Statements { variants, keyword, .. } => process3d_variant_shape(variants, keyword),
             _ => Err("process3d-mounted.shape-field"),
         }
     }
@@ -221,6 +221,10 @@ impl Process3dMountedSnapshotOwner {
             Process3dMountedList::Parameters => match self.stack.last_mut() {
                 Some(Process3dMountedFrame::Capability { value, .. }) => value.parameters.try_reserve_exact(count),
                 _ => return Err("process3d-mounted.parameter-list-owner"),
+            },
+            Process3dMountedList::Rules => match self.stack.last_mut() {
+                Some(Process3dMountedFrame::Capability { value, .. }) => value.rules.try_reserve_exact(count),
+                _ => return Err("process3d-mounted.rule-list-owner"),
             },
         };
         reserved.map_err(|_| "process3d-mounted.list-preflight")?;
@@ -249,19 +253,13 @@ impl Process3dMountedSnapshotOwner {
             (Some("tool-solids"), _, Container::List) => self.typed_list(Process3dMountedList::Tools, process3d_list_item(&shape)?, count)?,
             (Some("capabilities"), _, Container::List) => self.typed_list(Process3dMountedList::Capabilities, process3d_list_item(&shape)?, count)?,
             (Some("parameters"), _, Container::List) => self.typed_list(Process3dMountedList::Parameters, process3d_list_item(&shape)?, count)?,
-            (Some("rules"), _, Container::Statements) => match shape {
-                semio_framework_dsl_record::Shape::Statements(variants) => {
-                    self.capability_rules_reserve(count)?;
-                    Process3dMountedFrame::Rules { variants, keyword: None }
-                }
-                _ => return Err("process3d-mounted.rules-shape"),
-            },
+            (Some("rules"), _, Container::List) => self.typed_list(Process3dMountedList::Rules, process3d_list_item(&shape)?, count)?,
             (_, Some(Process3dMountedList::Machines), Container::Record) => {
-                let value = WorkshopMachine { id: String::new(), label: String::new(), icon_id: String::new(), catalog_id: None, capabilities: Vec::new() };
+                let value = WorkshopMachine { id: String::new(), label: CatalogText::default(), description: CatalogText::default(), icon_id: String::new(), catalog_id: None, capabilities: Vec::new() };
                 Process3dMountedFrame::Machine { spec: WorkshopMachine::__dsl_spec(), value, field: None }
             }
             (_, Some(Process3dMountedList::Capabilities), Container::Record) => {
-                let value = Capability { id: String::new(), label: String::new(), icon_id: String::new(), recipe: MeasureRecipe::DiscCut { diameter: String::new(), kerf: String::new() }, parameters: Vec::new(), rules: Vec::new() };
+                let value = Capability { id: String::new(), label: CatalogText::default(), description: CatalogText::default(), icon_id: String::new(), recipe: MeasureRecipe::DiscCut { diameter: String::new(), kerf: String::new(), orientation: DiscOrientation::default() }, parameters: Vec::new(), rules: Vec::new(), duration: CapabilityDuration { setup_seconds: 0.0, seconds_per_cubic_meter: 0.0 } };
                 Process3dMountedFrame::Capability { spec: Capability::__dsl_spec(), value, field: None }
             }
             (_, _, Container::Record) => match shape {
@@ -290,13 +288,6 @@ impl Process3dMountedSnapshotOwner {
             _ => return Err("process3d-mounted.container"),
         };
         self.push(frame)
-    }
-
-    fn capability_rules_reserve(&mut self, count: usize) -> Result<(), &'static str> {
-        match self.stack.last_mut() {
-            Some(Process3dMountedFrame::Capability { value, .. }) => value.rules.try_reserve_exact(count).map_err(|_| "process3d-mounted.rules-preflight"),
-            _ => Err("process3d-mounted.rules-owner"),
-        }
     }
 
     fn clear_field(&mut self) {
@@ -332,7 +323,8 @@ impl Process3dMountedSnapshotOwner {
                 }
                 match key.as_deref() {
                     Some("id") => machine.id = process3d_text(value)?,
-                    Some("label") => machine.label = process3d_text(value)?,
+                    Some("label") => machine.label = process3d_field(&value)?,
+                    Some("description") => machine.description = process3d_field(&value)?,
                     Some("icon-id") => machine.icon_id = process3d_text(value)?,
                     Some("catalog-id") => machine.catalog_id = Some(process3d_text(value)?),
                     _ => return Err("process3d-mounted.machine-field"),
@@ -345,7 +337,9 @@ impl Process3dMountedSnapshotOwner {
                 }
                 match key.as_deref() {
                     Some("id") => capability.id = process3d_text(value)?,
-                    Some("label") => capability.label = process3d_text(value)?,
+                    Some("label") => capability.label = process3d_field(&value)?,
+                    Some("description") => capability.description = process3d_field(&value)?,
+                    Some("duration") => capability.duration = process3d_field(&value)?,
                     Some("icon-id") => capability.icon_id = process3d_text(value)?,
                     Some("recipe") => capability.recipe = process3d_field(&value)?,
                     _ => return Err("process3d-mounted.capability-field"),
@@ -363,14 +357,10 @@ impl Process3dMountedSnapshotOwner {
                 let tool = process3d_field(&value)?;
                 self.candidate()?.tool_solids.push(tool);
             }
-            Process3dMountedFrame::Rules { keyword, .. } => match (keyword.take(), value) {
-                (None, semio_framework_dsl_record::FieldValue::Text(name)) => *keyword = Some(name),
-                (Some(name), semio_framework_dsl_record::FieldValue::Record(record)) => {
-                    let rule = <CapabilityRule as semio_framework_dsl_record::DslVariants>::from_named_record(&name, &record).map_err(|_| "process3d-mounted.rule-shape")?;
-                    self.capability_below()?.rules.push(rule);
-                }
-                _ => return Err("process3d-mounted.rule-owner"),
-            },
+            Process3dMountedFrame::List { list: Process3dMountedList::Rules, .. } => {
+                let rule: CapabilityRule = process3d_field(&value)?;
+                self.capability_below()?.rules.push(rule);
+            }
             Process3dMountedFrame::Record { record, field, .. } => {
                 let id = field.take().ok_or("process3d-mounted.record-field")?;
                 if !absent {
@@ -416,7 +406,7 @@ impl Process3dMountedSnapshotOwner {
                 }
                 _ => Err("process3d-mounted.capability-parent"),
             },
-            (Process3dMountedFrame::List { .. }, Container::List) | (Process3dMountedFrame::Rules { keyword: None, .. }, Container::Statements) | (Process3dMountedFrame::Workshop { field: None, .. }, Container::Record) => {
+            (Process3dMountedFrame::List { .. }, Container::List) | (Process3dMountedFrame::Workshop { field: None, .. }, Container::Record) => {
                 self.clear_field();
                 Ok(())
             }

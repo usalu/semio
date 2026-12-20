@@ -8,6 +8,10 @@ use semio_s_artifact_process_process3d_mutations::standards::v1::subsets::any::i
 use store::{os_store::owned_schema_decode::ArtifactEnvelopeMutationFieldAuthority as _, os_store::owned_schema_decode::ArtifactEnvelopeSnapshotFieldAuthority as _};
 use semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot;
 
+#[path = "👥️members/🦀️.rs"]
+mod members;
+pub use members::{Process3dMembers, Process3dMembersOpen};
+
 #[path = "🔓️snapshot-decode/🦀️.rs"]
 mod snapshot_decode;
 use snapshot_decode::*;

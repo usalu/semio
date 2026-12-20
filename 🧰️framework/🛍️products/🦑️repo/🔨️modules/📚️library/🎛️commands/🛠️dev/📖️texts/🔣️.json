@@ -10,6 +10,34 @@
       "en": "The Process Matrix command protocol is incomplete",
       "de": "Das Protokoll des Process-Matrix-Befehls ist unvollständig"
     },
+    "matrix.execution-unavailable": {
+      "en": "The Process Matrix acceptance run is not available on this machine yet",
+      "de": "Der Process-Matrix-Abnahmelauf ist auf dieser Maschine noch nicht verfügbar"
+    },
+    "matrix.capture-requires-fresh-invocation": {
+      "en": "Process Matrix source capture requires a fresh invocation without forwarded authority",
+      "de": "Die Process-Matrix-Quellerfassung erfordert einen frischen Aufruf ohne weitergereichte Berechtigung"
+    },
+    "matrix.capture-requires-release": {
+      "en": "Process Matrix source capture requires the release build mode",
+      "de": "Die Process-Matrix-Quellerfassung erfordert den Release-Build-Modus"
+    },
+    "matrix.capture-cut-digest": {
+      "en": "Process Matrix capture requires exactly one lowercase 64-digit hexadecimal digest",
+      "de": "Die Process-Matrix-Erfassung erfordert genau einen kleingeschriebenen 64-stelligen Hexadezimal-Digest"
+    },
+    "matrix.capture-cancelled": {
+      "en": "Process Matrix source capture was cancelled",
+      "de": "Die Process-Matrix-Quellerfassung wurde abgebrochen"
+    },
+    "matrix.capture-hard-watermark": {
+      "en": "Process Matrix source capture refused: free disk space is at or below the hard watermark",
+      "de": "Process-Matrix-Quellerfassung abgelehnt: der freie Speicherplatz liegt auf oder unter der harten Grenze"
+    },
+    "matrix.capture-volume-unreadable": {
+      "en": "Process Matrix source capture refused: the volume of {path} cannot be measured",
+      "de": "Process-Matrix-Quellerfassung abgelehnt: der Datenträger von {path} kann nicht gemessen werden"
+    },
     "birth.original-authored-hub-build-mode-changed": {
       "en": "Original authored Hub build mode changed",
       "de": "Originaler verfasster Hub-Build-Modus geändert"

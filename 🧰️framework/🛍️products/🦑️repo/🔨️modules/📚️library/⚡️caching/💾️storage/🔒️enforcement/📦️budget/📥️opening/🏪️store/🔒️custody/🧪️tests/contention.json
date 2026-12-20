@@ -1,0 +1,10 @@
+{
+  "delays": [10, 20, 40, 80, 160, 320, 500, 500],
+  "refusals": [
+    {"case": "transient-lease-transaction", "error": "lease-transaction", "cancelled": false, "retried": true},
+    {"case": "cancelled-while-transient", "error": "lease-transaction", "cancelled": true, "retried": false},
+    {"case": "changed-is-final", "error": "changed", "cancelled": false, "retried": false},
+    {"case": "invalid-is-final", "error": "invalid", "cancelled": false, "retried": false},
+    {"case": "other-unavailable-is-final", "error": "host-boot", "cancelled": false, "retried": false}
+  ]
+}

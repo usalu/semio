@@ -17,7 +17,9 @@ path = "../../🦀️.rs"
 
 [dependencies]
 machine = { workspace = true }
+semio-framework-value = { workspace = true }
 semio-plugin = { workspace = true }
+semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-s-artifact-process-process3d-inferences = { workspace = true }
 semio-s-artifact-process-process3d-kit = { workspace = true }

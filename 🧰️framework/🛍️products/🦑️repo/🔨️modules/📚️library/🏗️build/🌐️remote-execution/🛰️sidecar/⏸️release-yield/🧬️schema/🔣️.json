@@ -13,7 +13,8 @@
           "(^|[\\\\/ ])repo(\\.exe)? +(.* )?release( |$)",
           "^(?:[^ ]*[\\\\/])?repo(?:\\.exe)? +(run|cargo|prelaunch) +(?:(?!--(?: |$))[^ ]+ +)*(?:--configuration|-c)(?:=| +)release(?: |$)"
         ],
-        "processListMaximumAgeMilliseconds": 5000
+        "processListMaximumAgeMilliseconds": 5000,
+        "workerExecuting": {"file": "remote-execution-running.json", "staleMilliseconds": 60000, "rewriteMilliseconds": 15000}
       }
     }
   }

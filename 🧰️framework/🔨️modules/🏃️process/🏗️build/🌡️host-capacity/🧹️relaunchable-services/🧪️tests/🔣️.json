@@ -459,6 +459,271 @@
      "thresholdMegabytes": 4096
     }
    ]
+  },
+  {
+   "name": "g1-m16 2026-12-19: the worker status service at 9367 MB is ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 9367
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "worker-status-serve",
+     "pid": 10269,
+     "start": 1800000000000,
+     "megabytes": 9367,
+     "thresholdMegabytes": 1024
+    }
+   ]
+  },
+  {
+   "name": "the worker status service at 1023 MB stays below the 1024 MB line of a 16 GB host",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 1023
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "the worker status service at 1024 MB is ended",
+   "input": {
+    "platform": "darwin",
+    "level": "danger",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 1024
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "worker-status-serve",
+     "pid": 10269,
+     "start": 1800000000000,
+     "megabytes": 1024,
+     "thresholdMegabytes": 1024
+    }
+   ]
+  },
+  {
+   "name": "a calm host ends the worker status service only above its calm line of 2048 MB",
+   "input": {
+    "platform": "darwin",
+    "level": "calm",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 2047
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "another user's worker status service is never ended",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 0,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 9367
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "a worker status service just ended waits for the minimum interval",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 9367
+     }
+    ],
+    "last": {
+     "worker-status-serve": 1800000800000
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "another script of bun is not the worker status service",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts snapshot --limit 5",
+      "megabytes": 9367
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "a serve of another folder is not the worker status service",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /opt/other/Other.app/Contents/MacOS/Other",
+      "megabytes": 9367
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "a 64 GB host raises the line to 4096 MB",
+   "input": {
+    "platform": "darwin",
+    "level": "guard",
+    "totalMegabytes": 65536,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 3000
+     }
+    ],
+    "last": {}
+   },
+   "expect": []
+  },
+  {
+   "name": "g1-m20 2026-12-20: a calm host ends the worker status service at 3340 MB",
+   "input": {
+    "platform": "darwin",
+    "level": "calm",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 3340
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "worker-status-serve",
+     "pid": 10269,
+     "start": 1800000000000,
+     "megabytes": 3340,
+     "thresholdMegabytes": 2048
+    }
+   ]
+  },
+  {
+   "name": "a calm host ends the worker status service exactly at 2048 MB",
+   "input": {
+    "platform": "darwin",
+    "level": "calm",
+    "totalMegabytes": 16384,
+    "selfUid": 501,
+    "nowMs": 1800000900000,
+    "rows": [
+     {
+      "pid": 10269,
+      "uid": 501,
+      "start": 1800000000000,
+      "command": "/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun ./📜️script.ts serve --client /Users/ueli/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+      "megabytes": 2048
+     }
+    ],
+    "last": {}
+   },
+   "expect": [
+    {
+     "name": "worker-status-serve",
+     "pid": 10269,
+     "start": 1800000000000,
+     "megabytes": 2048,
+     "thresholdMegabytes": 2048
+    }
+   ]
   }
  ]
 }

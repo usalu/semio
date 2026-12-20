@@ -26,6 +26,15 @@
         "staleMilliseconds": {
           "type": "number",
           "minimum": 1
+        },
+        "progressAgeMilliseconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "time since the progress counter of the lease last moved; a live holder that beats without progress for the progress bound is stalled"
+        },
+        "progressStaleMilliseconds": {
+          "type": "number",
+          "minimum": 1
         }
       }
     },

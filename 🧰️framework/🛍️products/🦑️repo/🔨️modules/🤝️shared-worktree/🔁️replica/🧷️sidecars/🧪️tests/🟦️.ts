@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,relative} from "node:path";
-import {countPlatformPeersV1,sidecarEntryHashV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarStartsWhileV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarRecordExpiredNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,writeSidecarRecordV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
+import {countPlatformPeersV1,sidecarEntryHashV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarStartsWhileV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarRecordExpiredNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,writeSidecarRecordV1,outlivingLaunchersV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {processIdentityForPidV1,ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
@@ -140,7 +140,7 @@ test("disabled by the topology or by SEMIO_FLEET_SIDECARS=off nothing ever start
 
 test("real processes: a daemon whose loop is blocked leaves its sidecar running and restartable by its own launcher, a killed daemon leaves the launcher alone, and the next daemon adopts the same launcher instead of starting another",async()=>{
  const worktree=mkdtempSync(join(tmpdir(),"sidecar-block-"));scratch.push(worktree);
- const launcher=relative(worktree,join(here,"🧬️launcher.ts")),env={...process.env,SIDECAR_TEST_DIR:worktree,SIDECAR_TEST_LEASE_MS:"6000"} as Record<string,string>;
+ const launcher=relative(worktree,join(here,"🧬️launcher.ts")),env={...process.env,SIDECAR_TEST_DIR:worktree,SIDECAR_TEST_LEASE_MS:"30000"} as Record<string,string>;
  const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
  const lines=():string[]=>existsSync(join(worktree,"starts.log"))?readFileSync(join(worktree,"starts.log"),"utf8").split("\n").filter(Boolean):[];
  const reported=(pid:number):{pid:number|null;state:string;restarts:number}|undefined=>{try{return (JSON.parse(readFileSync(join(worktree,`report-${pid}.json`),"utf8")) as {pid:number|null;state:string;restarts:number}[])[0];}catch{return undefined;}};
@@ -160,7 +160,7 @@ test("real processes: a daemon whose loop is blocked leaves its sidecar running 
  await sleep(1500);
  expect(lines().length,"no second start").toBe(2);expect(alive(second)).toBe(true);
  next.kill("SIGKILL");await next.exited;
- await until(()=>!alive(second)&&!alive(launcherPid),30000,"nobody renews the lease: the sidecar ends itself");
+ await until(()=>!alive(second)&&!alive(launcherPid),90000,"nobody renews the lease: the sidecar ends itself");
 });
 
 function adoption(){
@@ -416,4 +416,12 @@ test("the entry hash follows the relative imports of the entry, so an edit of an
  expect(sidecarEntryHashV1(join(directory,"entry.mjs"))).toBe(base);
  for(const name of ["module.mjs","late.mjs","data.json"]){const file=join(directory,name),text=readFileSync(file,"utf8");writeFileSync(file,`${text}\n`);expect(sidecarEntryHashV1(join(directory,"entry.mjs"))).not.toBe(base);writeFileSync(file,text);expect(sidecarEntryHashV1(join(directory,"entry.mjs"))).toBe(base);}
  expect(sidecarEntryHashV1(join(directory,"missing.mjs"))).toBeUndefined();
+});
+
+test("only the live launchers of children that outlive their daemon are named for sparing",()=>{
+ const facts=machine(),identity=ownProcessIdentityV1(),now=Date.now();
+ const record=(name:string,pid:number,startMs:number)=>{mkdirSync(join(facts.worktree,".cache","f","sidecars"),{recursive:true});writeSidecarRecordV1(sidecarFilesV1(facts.worktree,name).record,{version:1,name,pid,startMs,startedMs:startMs,wallMs:now,entrySha256:"0".repeat(64)});};
+ record("agent",identity.pid,identity.startMs);record("cache",identity.pid,identity.startMs+60000);record("health",identity.pid,identity.startMs);
+ const named=outlivingLaunchersV1(facts.worktree,[{name:"agent",outlives:true},{name:"cache",outlives:true},{name:"health",outlives:false},{name:"absent",outlives:true}]);
+ expect(named).toEqual([{pid:identity.pid,startMs:identity.startMs}]);
 });

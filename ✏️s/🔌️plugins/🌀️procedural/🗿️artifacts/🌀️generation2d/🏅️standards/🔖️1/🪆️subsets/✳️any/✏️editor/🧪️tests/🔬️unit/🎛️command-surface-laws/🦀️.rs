@@ -8,17 +8,17 @@
 fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
     use semio_plugin::ArtifactOwnedToolJobFactory;
-    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 24);
+    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 25);
     assert_eq!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), 1);
-    assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 25, "both factories' proofs, aggregated");
-    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 24);
+    assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 26, "both factories' proofs, aggregated");
+    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 25);
     assert_eq!(Generation2dContributionsJobFactory::PUBLICATION_CONTRACTS.len(), 1);
     assert!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.iter().all(|tool_id| !GENERATION2D_BOUNDED_TOOL_IDS.contains(tool_id)), "a tool id may be owned by exactly one factory");
     assert!(GENERATION2D_CONTRIBUTIONS_RAW_BYTES > GENERATION2D_RETAINED_RAW_BYTES, "the contributions route exists precisely because the gesture quota cannot carry it");
     assert_eq!(generation2d_bounded_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(generation2d_bounded_contract().cancellation, ToolCancellationPolicy::PerOperation);
     assert!(GENERATION2D_BOUNDED_TOOL_IDS.iter().all(|tool_id| Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
-    for migrated in ["nodeGraphEdit", "moveMediaNode", "addWidget", "removeWidget", "connectMediaPorts", "reorganize", "setEvalOutputs"] {
+    for migrated in ["nodeGraphEdit", "moveMediaNode", "addWidget", "removeWidget", "connectMediaPorts", "reorganize", "setEvalOutputs", "exportDocument"] {
         assert!(GENERATION2D_BOUNDED_TOOL_IDS.contains(&migrated), "{migrated} must own an exact retained reducer route");
         assert!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().iter().any(|proof| proof.tool_id() == migrated), "{migrated} must carry its bounded first-step proof row");
     }
@@ -69,7 +69,7 @@ async fn a_generation_command_carries_the_run_start_and_the_run_publishes_the_sh
     let result: Result<(), String> = async {
         let (generations_view, previews) = context::generate_shell_views();
         let before_generations = snapshot_read(&app).generation.as_state().generations.len();
-        let action_meta = semio_plugin::ActionMeta { view_state: Some(generations_view.clone()), ..semio_plugin::artifact_app_laws::meta("preview-owner") };
+        let action_meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(generations_view.clone())), ..semio_plugin::artifact_app_laws::meta("preview-owner") };
         for widget_id in ["rect", "outline"] {
             semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &Generation2dCommand::RemoveWidget(remove_widget::RemoveWidget { widget_id: widget_id.into() }), &action_meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
             semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
@@ -133,7 +133,7 @@ async fn the_preview_eval_run_finalizes_nothing_and_an_abort_leaves_the_document
     let mut app = app_with_registry().await;
     let result: Result<(), String> = async {
         let (flow_view, _) = context::edit_shell_views();
-        let action_meta = semio_plugin::ActionMeta { view_state: Some(flow_view.clone()), ..semio_plugin::artifact_app_laws::meta("local") };
+        let action_meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(flow_view.clone())), ..semio_plugin::artifact_app_laws::meta("local") };
         for widget_id in ["rect", "outline"] {
             semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &Generation2dCommand::RemoveWidget(remove_widget::RemoveWidget { widget_id: widget_id.into() }), &action_meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
             semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
@@ -356,6 +356,7 @@ fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
         "set-contributions",
         "active-example",
         "flow-draw-text-scan",
+        "export-document",
     ];
     let commands = every_command();
     assert_eq!(commands.len(), expected_keywords.len(), "every_command() and expected_keywords must stay in the same declaration order");
@@ -393,6 +394,7 @@ pub(super) fn every_command() -> Vec<Generation2dCommand> {
         Generation2dCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), page: 0, page_count: 1 }),
         Generation2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_procedural_2d_examples::demo::ID.into() }),
         Generation2dCommand::FlowDrawTextScan(text_preview::scan::FlowDrawTextScan { window_id: "preview-1".into(), window_kind_id: edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW.into() }),
+        Generation2dCommand::ExportDocument(export_document::ExportDocument { format: GENERATION2D_SVG_FORMAT.into() }),
     ]
 }
 #[semio_framework_async_macros::async_test]

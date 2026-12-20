@@ -44,8 +44,8 @@
 
     /// 🎫️ Funds the bound original return source with its successor stock through the context's own budget loan, as the host does at the next native event; live claims keep their holds.
     pub fn succeed_event_stock(cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<(),ValueError>{
-        let budget=cx.return_budget.as_mut().filter(|budget|budget.get().is_bound()).ok_or_else(||ValueError::invariant("event stock requires a bound original return source"))?;
-        budget.get_mut().succeed(grant,cx.issued_ceiling.1)?;
+        let budget=cx.ledger.return_budget.as_mut().filter(|budget|budget.get().is_bound()).ok_or_else(||ValueError::invariant("event stock requires a bound original return source"))?;
+        budget.get_mut().succeed(grant,cx.ledger.issued_ceiling.1)?;
         let (retained,fuel)=budget.get().remaining()?;
         cx.original_total_retained=retained;
         cx.original_total_retained_start=retained_delta(*cx.retained_progress,cx.reserved_return_progress);
@@ -68,7 +68,7 @@
     thread_local!{static ISSUED_EVENT_STOCKS:std::cell::RefCell<Vec<(u64,RetainedCloneGrant)>>=const{std::cell::RefCell::new(Vec::new())};}
     /// 🎫️ Issues the context one fresh initiating-event stock as the host does per native event: the previous event must have stayed within its own, and the stock now issued is recorded under the context's clock binding.
     pub fn issue_initiating_event(cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<(),ValueError>{
-        crate::register_law_reset("issued-event-stocks",||{ISSUED_EVENT_STOCKS.with(|stocks|stocks.borrow_mut().clear());0});
+        semio_framework_job_context_ledger::register_law_reset("issued-event-stocks",||{ISSUED_EVENT_STOCKS.with(|stocks|stocks.borrow_mut().clear());0});
         let current=retained_delta(*cx.retained_progress,cx.reserved_return_progress);
         let spent=retained_delta(current,cx.issued_start);
         if !spent.fits(cx.issued_ceiling.0){
@@ -92,7 +92,7 @@
     pub fn source_return_budget_is_bound(parent:&OriginalCallerSourceParent)->Result<bool,ValueError>{Ok(parent.return_source()?.try_borrow().ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"actual source budget is borrowed"))?.get().is_bound())}
     pub fn return_budget_is_inherited(cx:&StepContext<'_>)->bool{matches!(cx.return_budget.as_ref(),Some(original_return_source::OriginalReturnBudgetReference::Borrowed(_)))}
 
-    pub use super::original_job_continuation::source as original_return_source;
+    pub mod original_return_source{pub use crate::original_job_continuation::source::*;pub use semio_framework_job_context_ledger::origin::*;}
     pub fn operation_mut<'a>(cx:&'a mut StepContext<'_>)->&'a mut OperationId{&mut cx.operation}
     pub fn retained_grant_mut<'a>(cx:&'a mut StepContext<'_>)->&'a mut RetainedCloneGrant{&mut cx.retained}
     pub fn retained_progress_mut<'a>(cx:&'a mut StepContext<'_>)->&'a mut RetainedCloneProgress{cx.retained_progress}
@@ -108,7 +108,7 @@
 
     pub fn with_original_work_refusals<T>(cx:&mut StepContext<'_>,operation:Option<OperationId>,capacity:Option<usize>,run:impl FnOnce(&mut StepContext<'_>)->T)->T{
         struct Restore<'a>{context:*mut StepContext<'a>,operation:OperationId,retained:RetainedCloneGrant}
-        impl Drop for Restore<'_>{fn drop(&mut self){unsafe{(*self.context).operation=self.operation;(*self.context).retained=self.retained}}}
+        impl Drop for Restore<'_>{fn drop(&mut self){unsafe{(*self.context).ledger.operation=self.operation;(*self.context).ledger.retained=self.retained}}}
         let restore=Restore{context:std::ptr::addr_of_mut!(*cx),operation:cx.operation,retained:cx.retained};
         if let Some(operation)=operation{cx.operation=operation}if let Some(capacity)=capacity{cx.retained.maximum_capacity_bytes=capacity}
         let value=run(cx);drop(restore);value

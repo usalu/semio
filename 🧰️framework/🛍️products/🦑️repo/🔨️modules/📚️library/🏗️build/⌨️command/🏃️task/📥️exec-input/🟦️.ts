@@ -14,7 +14,7 @@ const policy=schema.$defs.Policy.const;
 export function readExecInputManifestV1(value:unknown,script:string):ExecInputManifestV1{
  if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed exec input manifest required");
  const row=value as ExecInputManifestV1,names=new Set<string>();let total=0;
- for(const file of row.files){const key=file.name.normalize("NFC").toLowerCase();if(file.name==="."||file.name===".."||file.name===script+policy.manifestSuffix||file.name.endsWith(".")||file.name.endsWith(" ")||/[<>:\"|?*]/u.test(file.name)||/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(file.name)||names.has(key))throw Error("Unique portable exec input sibling names required");names.add(key);total+=file.bytes;if(!Number.isSafeInteger(total)||total>policy.maximumTotalBytes)throw Error("Bounded exec input bytes required");}
+ for(const file of row.files){const key=file.name.normalize("NFC").toLowerCase();if(file.name==="."||file.name===".."||file.name===script+policy.manifestSuffix||file.name.endsWith(".")||file.name.endsWith(" ")||/[<>:"|?*]/u.test(file.name)||/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(file.name)||names.has(key))throw Error("Unique portable exec input sibling names required");names.add(key);total+=file.bytes;if(!Number.isSafeInteger(total)||total>policy.maximumTotalBytes)throw Error("Bounded exec input bytes required");}
  if(!row.files.some(file=>file.name===script))throw Error("Exact exec script must be in its input manifest");return Object.freeze({version:1,files:Object.freeze(row.files.map(file=>Object.freeze({...file}))),...row.repoChildren===undefined?{}:{repoChildren:Object.freeze(row.repoChildren.map(args=>Object.freeze([...args])))} });
 }
 

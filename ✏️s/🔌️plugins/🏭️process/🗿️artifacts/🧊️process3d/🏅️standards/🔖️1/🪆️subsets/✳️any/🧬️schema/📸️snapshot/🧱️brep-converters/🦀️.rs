@@ -14,6 +14,8 @@ pub fn brep_snapshot_for_working_solid(solid: &WorkingSolid) -> SemioBrepSnapsho
     match solid {
         WorkingSolid::Box { width, depth, height } => brep_snapshot_for_box(*width, *depth, *height),
         WorkingSolid::Cylinder { radius, height } => brep_snapshot_for_cylinder(*radius, *height),
+        WorkingSolid::Frustum { bottom_radius, top_radius, height } if bottom_radius == top_radius => brep_snapshot_for_cylinder(*bottom_radius, *height),
+        WorkingSolid::Frustum { bottom_radius, top_radius, height } => brep_snapshot_for_frustum(*bottom_radius, *top_radius, *height),
         WorkingSolid::Sphere { radius } => brep_snapshot_for_sphere(*radius),
         WorkingSolid::Reference { reference_id } => reference_solid(reference_id).and_then(|reference| reference.brep_snapshot()).unwrap_or_else(empty_brep_snapshot),
         WorkingSolid::ImportedSolid { brep_pack } => imported_brep_snapshot(brep_pack).unwrap_or_else(empty_brep_snapshot),
@@ -211,6 +213,30 @@ fn brep_snapshot_for_cylinder(radius: f64, height: f64) -> SemioBrepSnapshot {
         BrepFace { id: "f0".into(), outer_loop: "l0".into(), inner_loops: Vec::new(), surface: BrepSurface::Plane { origin: point3([0.0, 0.0, 0.0]), normal: point3([0.0, 0.0, -1.0]) }, orientation: true, tol: 0.0 },
         BrepFace { id: "f1".into(), outer_loop: "l1".into(), inner_loops: Vec::new(), surface: BrepSurface::Plane { origin: point3([0.0, 0.0, h]), normal: point3([0.0, 0.0, 1.0]) }, orientation: true, tol: 0.0 },
         BrepFace { id: "f2".into(), outer_loop: "l2".into(), inner_loops: Vec::new(), surface: BrepSurface::Cylinder { origin: point3([0.0, 0.0, 0.0]), axis: point3([0.0, 0.0, 1.0]), radius: r }, orientation: true, tol: 0.0 },
+    ];
+    let shells = vec![BrepShell { id: "s0".into(), faces: vec![BrepShellFace { face: "f0".into(), orientation: true }, BrepShellFace { face: "f1".into(), orientation: true }, BrepShellFace { face: "f2".into(), orientation: true }] }];
+    let solids = vec![BrepSolid { id: "so0".into(), shells: vec![BrepSolidShell { shell: "s0".into(), is_void: false }] }];
+    SemioBrepSnapshot { schema: STDIO_SEMIOBREP_DOCUMENT_SCHEMA.into(), vertices, edges, loops, faces, shells, solids, coedges: Vec::new(), next_label: 0 }
+}
+
+/// 🔻️ Frustum from the local origin along +Z — two circular cap edges, two planar caps and one analytic `BrepSurface::Cone` lateral face.
+fn brep_snapshot_for_frustum(bottom_radius: f64, top_radius: f64, height: f64) -> SemioBrepSnapshot {
+    let (r, t, h) = (bottom_radius, top_radius, height);
+    let (apex, direction) = if r < t { (-r * h / (t - r), 1.0) } else { (h + t * h / (r - t), -1.0) };
+    let vertices = vec![BrepVertex { id: "v0".into(), point: point3([r, 0.0, 0.0]), tol: 0.0 }, BrepVertex { id: "v1".into(), point: point3([t, 0.0, h]), tol: 0.0 }];
+    let edges = vec![
+        BrepEdge { id: "e0".into(), start_vertex: "v0".into(), end_vertex: "v0".into(), curve: BrepCurve::Circle { center: point3([0.0, 0.0, 0.0]), axis: point3([0.0, 0.0, 1.0]), radius: r }, tol: 0.0 },
+        BrepEdge { id: "e1".into(), start_vertex: "v1".into(), end_vertex: "v1".into(), curve: BrepCurve::Circle { center: point3([0.0, 0.0, h]), axis: point3([0.0, 0.0, 1.0]), radius: t }, tol: 0.0 },
+    ];
+    let loops = vec![
+        BrepLoop { id: "l0".into(), edges: vec![BrepLoopEdge { edge: "e0".into(), orientation: true }] },
+        BrepLoop { id: "l1".into(), edges: vec![BrepLoopEdge { edge: "e1".into(), orientation: true }] },
+        BrepLoop { id: "l2".into(), edges: Vec::new() },
+    ];
+    let faces = vec![
+        BrepFace { id: "f0".into(), outer_loop: "l0".into(), inner_loops: Vec::new(), surface: BrepSurface::Plane { origin: point3([0.0, 0.0, 0.0]), normal: point3([0.0, 0.0, -1.0]) }, orientation: true, tol: 0.0 },
+        BrepFace { id: "f1".into(), outer_loop: "l1".into(), inner_loops: Vec::new(), surface: BrepSurface::Plane { origin: point3([0.0, 0.0, h]), normal: point3([0.0, 0.0, 1.0]) }, orientation: true, tol: 0.0 },
+        BrepFace { id: "f2".into(), outer_loop: "l2".into(), inner_loops: Vec::new(), surface: BrepSurface::Cone { origin: point3([0.0, 0.0, apex]), axis: point3([0.0, 0.0, direction]), radius: 0.0, half_angle: (t - r).abs().atan2(h) }, orientation: true, tol: 0.0 },
     ];
     let shells = vec![BrepShell { id: "s0".into(), faces: vec![BrepShellFace { face: "f0".into(), orientation: true }, BrepShellFace { face: "f1".into(), orientation: true }, BrepShellFace { face: "f2".into(), orientation: true }] }];
     let solids = vec![BrepSolid { id: "so0".into(), shells: vec![BrepSolidShell { shell: "s0".into(), is_void: false }] }];

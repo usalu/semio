@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "request": "mounted",
+      "state": "mounted",
+      "verdict": "use"
+    },
+    {
+      "request": "mounted",
+      "state": "inactive",
+      "verdict": "refuse"
+    },
+    {
+      "request": "mounted",
+      "state": "absent",
+      "verdict": "refuse"
+    },
+    {
+      "request": "remounting",
+      "state": "mounted",
+      "verdict": "use"
+    },
+    {
+      "request": "remounting",
+      "state": "inactive",
+      "verdict": "remount"
+    },
+    {
+      "request": "remounting",
+      "state": "absent",
+      "verdict": "refuse"
+    }
+  ]
+}

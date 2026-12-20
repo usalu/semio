@@ -1,5 +1,5 @@
 //! 🫴️ Actual original native caller for the Semio SQLite snapshot suites: independent body and close grants drive every erased conversion.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_os_kernel::{self as store, sqlite_snapshot::{SqliteDatabaseLimits, SqliteSnapshotControl}};
 use semio_framework_value::retained_clone::OriginalEffectReply;
 use semio_framework_value::{AuthoringWallet, NativeEncodeControl, OriginalRetirementFailure, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll};

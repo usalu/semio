@@ -5,8 +5,9 @@ import {expect,test} from "bun:test";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {sendGuardedSignalV1,type GuardRowV1} from "../../../../🪓️termination/🚦️guard/🟦️.ts";
-import {RELAUNCHABLE_SERVICE_POLICY_V1 as POLICY,createRelaunchableServiceWatchV1,decideRelaunchableServicesV1,relaunchableServicePortV1,type RelaunchableInputV1,type RelaunchableServicePortV1} from "../🟦️.ts";
+import {RELAUNCHABLE_SERVICE_POLICY_V1 as POLICY,createRelaunchableServiceWatchV1,decideRelaunchableServicesV1,relaunchableServicePortV1,relaunchableThresholdV1,type RelaunchableInputV1,type RelaunchableServicePortV1} from "../🟦️.ts";
 import cases from "./🔣️.json";
+import workerStatus from "../../../../../../🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧬️service.json";
 
 const oracle=(()=>{
  const done=Bun.spawnSync([testPythonV1()??Bun.which("python3")??"python3","-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),"--run",fileURLToPath(new URL("./🔣️.json",import.meta.url))]);
@@ -26,8 +27,8 @@ test("invariants: only the declared executable of the same user at a guard level
  for(const entry of cases.cases)for(const victim of run(entry)){
   const row=entry.input.rows.find(candidate=>candidate.pid===victim.pid)!;
   expect(row.uid,entry.name).toBe(entry.input.selfUid);
-  expect(row.command.startsWith(POLICY.services[0]!.executable),entry.name).toBe(true);
-  expect(["guard","danger"]).toContain(entry.input.level);
+  expect(POLICY.services.some(listed=>listed.executable!==undefined?row.command.startsWith(listed.executable):listed.commandPattern!==undefined&&new RegExp(listed.commandPattern,"u").test(row.command)),entry.name).toBe(true);
+  if(entry.input.level==="calm")expect(POLICY.services.find(listed=>listed.commandPattern!==undefined&&new RegExp(listed.commandPattern,"u").test(row.command))).toHaveProperty("calmThresholdMegabytes");
   expect(entry.input.platform).toBe("darwin");
  }
 });
@@ -36,7 +37,7 @@ test("the list is empty on every platform but macOS and the port is absent there
  expect(relaunchableServicePortV1("linux")).toBeNull();expect(relaunchableServicePortV1("win32")).toBeNull();expect(relaunchableServicePortV1("darwin")).not.toBeNull();
 });
 
-const EXE=POLICY.services[0]!.executable,START=1_800_000_000_000,SELF=501;
+const EXE=(POLICY.services[0] as {executable:string}).executable,START=1_800_000_000_000,SELF=501;
 type Sent={signal:string;pid:number};
 const fixture=(table:readonly GuardRowV1[],options:Readonly<{self?:number;act?:boolean}>={})=>{
  const sent:Sent[]=[],lines:string[]=[],journal:string[]=[];let live=table,act=options.act??true;
@@ -74,6 +75,30 @@ test("another user, an unlisted process, a calm host and a small footprint are n
  const unlisted=fixture([guardRow(77)]);tick(unlisted.watch,1,[{pid:77,command:"/usr/bin/bun",megabytes:30000}]);expect(unlisted.sent).toEqual([]);
  const calm=fixture([guardRow(35340)]);tick(calm.watch,1,[leak(35340)],"calm");expect(calm.sent).toEqual([]);
  const small=fixture([guardRow(35340)]);tick(small.watch,1,[leak(35340,2000)]);expect(small.sent).toEqual([]);
+});
+
+test("the worker status service is declared with a threshold above its own resident budget and ends with SIGTERM and SIGKILL after the grace",()=>{
+ const entry=POLICY.services.find(listed=>listed.name==="worker-status-serve")!;
+ expect(relaunchableThresholdV1(entry,16384)).toBeGreaterThan(workerStatus.$defs.bounds.const.residentBudgetMegabytes);
+ const bun="/Users/x/semio/.cache/b/t/m/bun/abc/bun",command=`${bun} ./📜️script.ts serve --client /Users/x/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus`;
+ const f=fixture([guardRow(10269)]),t0=1_800_000_900_000;
+ expect(tick(f.watch,t0,[{pid:10269,command,megabytes:9367}])).toBe(true);
+ expect(f.sent).toEqual([{signal:"SIGTERM",pid:10269}]);
+ expect(f.journal[0]).toContain("relaunchable-service worker-status-serve");
+ tick(f.watch,t0+POLICY.graceMilliseconds,[{pid:10269,command,megabytes:9367}]);
+ expect(f.sent).toEqual([{signal:"SIGTERM",pid:10269},{signal:"SIGKILL",pid:10269}]);
+ for(const row of f.watch.recent()){expect(row.text.en).not.toContain("{");expect(row.text.de).not.toContain("{");}
+});
+
+test("the worker status service that holds 3340 MB at level calm is ended, a healthy one and the system service are not (g1-m20 2026-12-20)",()=>{
+ const bun="/Users/x/semio/.cache/b/t/m/bun/abc/bun",command=`${bun} ./📜️script.ts serve --client /Users/x/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus`;
+ const f=fixture([guardRow(558)]),t0=1_800_000_900_000;
+ expect(tick(f.watch,t0,[{pid:558,command,megabytes:700}],"calm")).toBe(false);
+ expect(tick(f.watch,t0,[{pid:558,command,megabytes:1500}],"calm")).toBe(false);
+ expect(f.sent).toEqual([]);
+ expect(tick(f.watch,t0,[{pid:558,command,megabytes:3340}],"calm")).toBe(true);
+ expect(f.sent).toEqual([{signal:"SIGTERM",pid:558}]);
+ expect(f.watch.recent()[0]!.text.en).toContain("guard level calm");
 });
 
 test("the signal guard refuses the sender and its ancestors even when they carry the listed command",()=>{

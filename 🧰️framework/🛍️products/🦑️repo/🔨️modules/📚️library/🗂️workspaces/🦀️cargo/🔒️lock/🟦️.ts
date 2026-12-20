@@ -1,5 +1,5 @@
-import { refuseWorkspacesV1 } from "../../📖️texts/🟦️.ts";
 import{existsSync,mkdirSync}from"node:fs";
+import{homedir}from"node:os";
 import{join,resolve}from"node:path";
 import{cargoLockManifestsV1,ensureCargoLockV1,ensureCargoRegistryV1,registerCargoLockEnsurerV1,type CargoLockEnsureRequestV1,type CargoLockOutcomeV1,type CargoLockPortV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import{acquireResourceLease,checkResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -60,9 +60,13 @@ export async function refreshCargoLocksAfterDependencyEditV1(root:string,edited:
  return refreshCargoLocksV1(root,cargoLockAffectedOwnersV1(root,edited),environment,control,ports,true);
 }
 
+/** 🏠️ The Cargo home the child Cargo of this environment reads: the bounded one a compiler store admits, else Cargo's own default, so the registry is filled exactly where the offline child looks.
+ * @see ../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts */
+export function repositoryCargoRegistryHomeV1(environment:Readonly<Record<string,string|undefined>>,inherited:Readonly<Record<string,string|undefined>>=process.env):string{return resolve(environment.CARGO_HOME||inherited.CARGO_HOME||join(homedir(),".cargo"));}
+
 /** 📥️ Makes the shared Cargo home hold every locked crate of the workspace of one Cargo invocation before an offline Cargo reads it: only the network grant (`CARGO_NET_OFFLINE`) forbids fetching what is missing, never the `--offline` of the child, and the fetch runs under the same per-home try-lease, progress and cancellation as the native route. */
 export function ensureRepositoryCargoRegistryV1(request:Omit<CargoLockEnsureRequestV1,"force">):Promise<number>{
- const home=request.environment.CARGO_HOME;if(!home)throw refuseWorkspacesV1("invalid","cargo.bounded-cargo-registry-home-required");
+ const home=repositoryCargoRegistryHomeV1(request.environment);
  return ensureCargoRegistryV1({manifest:cargoInvocationManifestV1(request.args,request.cwd),home,language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],request.environment).language,offline:request.environment.CARGO_NET_OFFLINE==="true"},repositoryCargoLockPortV1(request,request.lockCustody?.leaseDirectory??repositoryLeaseDirectoryV1(request.workspaceRoot)));
 }
 registerCargoLockEnsurerV1(ensureRepositoryCargoLockV1);

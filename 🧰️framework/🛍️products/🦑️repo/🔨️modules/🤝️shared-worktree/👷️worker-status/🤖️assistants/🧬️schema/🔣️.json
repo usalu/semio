@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pinned assistant installs",
+  "description": "EN: The checksum-pinned download that `repo tools setup` (ready stage `tools`) installs per user, without administrator rights, for each of the eight AI coding tools of `../../🧬️accounts.json` that is missing on a host. A tool already present in any version is kept as it is (desktop apps update themselves); the pin is what a missing tool gets. A host whose tool has no pinnable per-user download names the manual step instead. DE: Der prüfsummengepinnte Download, den `repo tools setup` (Bereitschaftsstufe `tools`) je Benutzer und ohne Administratorrechte für jedes der acht KI-Programmierwerkzeuge aus `../../🧬️accounts.json` installiert, das auf einem Host fehlt. Ein bereits vorhandenes Werkzeug bleibt in jeder Version wie es ist (Desktop-Apps aktualisieren sich selbst); der Pin ist das, was ein fehlendes Werkzeug erhält. Ein Host ohne pinbaren Benutzer-Download nennt stattdessen den manuellen Schritt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "version", "tools"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claude-desktop", "claude-cli", "codex-app", "codex-cli", "antigravity-app", "antigravity-cli", "cursor-app", "cursor-cli"],
+      "patternProperties": { "^[a-z]+-(desktop|app|cli)$": { "$ref": "#/$defs/tool" } }
+    }
+  },
+  "$defs": {
+    "host": { "enum": ["darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64", "win32-x64", "win32-arm64"] },
+    "text": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "hosts"],
+      "properties": {
+        "version": { "type": "string", "pattern": "^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$" },
+        "hosts": { "type": "object", "propertyNames": { "$ref": "#/$defs/host" }, "additionalProperties": { "oneOf": [{ "$ref": "#/$defs/download" }, { "$ref": "#/$defs/manual" }] } }
+      }
+    },
+    "manual": { "type": "object", "additionalProperties": false, "required": ["manual"], "properties": { "manual": { "$ref": "#/$defs/text" } } },
+    "download": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "sha256", "bytes", "install"],
+      "properties": {
+        "url": { "type": "string", "pattern": "^https://[^\\s?#]+$" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "bytes": { "type": "integer", "minimum": 1 },
+        "install": {
+          "oneOf": [
+            { "description": "macOS: a zip holding the app bundle, unpacked with ditto into /Applications when writable, else ~/Applications; its bundle id is checked.", "type": "object", "additionalProperties": false, "required": ["kind", "app", "bundle"], "properties": { "kind": { "const": "app" }, "app": { "type": "string", "pattern": "^[^/\\\\]+\\.app$" }, "bundle": { "type": "string", "minLength": 1 } } },
+            { "description": "One executable, as is or one member of an archive, placed as ~/.local/bin/<name> (Windows %USERPROFILE%\\.local\\bin\\<name>.exe).", "type": "object", "additionalProperties": false, "required": ["kind", "format", "name"], "properties": { "kind": { "const": "binary" }, "format": { "enum": ["binary", "tar.gz", "zip"] }, "member": { "type": "string", "pattern": "^[^/\\\\.][^\\\\]*$" }, "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } } },
+            { "description": "An archive unpacked into ~/.local/share/<home>/<version> (Windows %LOCALAPPDATA%\\<home>\\versions\\<version>) with <name> in ~/.local/bin linking (Windows: a .cmd shim) to its entry.", "type": "object", "additionalProperties": false, "required": ["kind", "format", "strip", "home", "entry", "name"], "properties": { "kind": { "const": "package" }, "format": { "enum": ["tar.gz", "zip"] }, "strip": { "type": "integer", "minimum": 0, "maximum": 2 }, "home": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "entry": { "type": "string", "pattern": "^[^/\\\\.][^\\\\]*$" }, "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } } },
+            { "description": "Windows: a per-user setup program (no elevation) started with its silent arguments.", "type": "object", "additionalProperties": false, "required": ["kind", "arguments"], "properties": { "kind": { "const": "installer" }, "arguments": { "type": "array", "items": { "type": "string", "minLength": 1 } } } },
+            { "description": "Windows: a full Squirrel package installed per user by the updater inside it, with the RELEASES line Squirrel's own setup writes.", "type": "object", "additionalProperties": false, "required": ["kind", "package", "sha1", "updater"], "properties": { "kind": { "const": "squirrel" }, "package": { "type": "string", "pattern": "^[^/\\\\]+\\.nupkg$" }, "sha1": { "type": "string", "pattern": "^[a-f0-9]{40}$" }, "updater": { "type": "string", "minLength": 1 } } },
+            { "description": "Linux: an AppImage placed executable as ~/Applications/<file>.", "type": "object", "additionalProperties": false, "required": ["kind", "file"], "properties": { "kind": { "const": "appimage" }, "file": { "type": "string", "pattern": "^[^/\\\\]+\\.AppImage$" } } }
+          ]
+        }
+      }
+    }
+  }
+}

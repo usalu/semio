@@ -224,7 +224,7 @@ pub fn close_erased(cx:&mut StepContext<'_>,slot:&mut Option<Box<dyn ErasedSnaps
  else{semio_framework_job::close_original_effect_step(cx,d,|effect|semio_framework_value::close_factory_ticket(slot,4096,effect))?;Ok(())}
 }
 /// ♻️ One controlled native retirement turn quoted at its bounded next-step `work`: a close that cannot start yet waits for a turn that admits it, and a quote the original work scope refuses is a typed `WorkLimit` refusal, never a silent no-op.
-pub fn close_native(cx:&mut StepContext<'_>,d:RetirementDemand,work:u64,run:impl FnOnce(&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>,&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll)->Result<(),OriginalTurnFailure>{
+pub fn close_native(cx:&mut StepContext<'_>,d:RetirementDemand,work:u64,run:impl FnOnce(&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>,&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll)->Result<(),OriginalTurnFailure>{
  use semio_framework_value_native_owned::native_decoding::{NativeReceivingEffect,NativeReceivingEffectPoll};
  let maximum=work.max(1);
  let (ceiling,ceiling_fuel)=cx.original_turn_ceiling();

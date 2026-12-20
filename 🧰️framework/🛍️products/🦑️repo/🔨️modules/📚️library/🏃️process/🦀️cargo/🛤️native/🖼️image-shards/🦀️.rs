@@ -183,6 +183,8 @@ pub struct Rule {
     pub maximum_image_bytes: Option<i64>,
     pub headroom_percent: i64,
     #[serde(default)]
+    pub host_free_reserve_percent: Option<i64>,
+    #[serde(default)]
     pub volume_bytes: Option<i64>,
     pub roots: Vec<Root>,
 }
@@ -199,6 +201,7 @@ pub fn require_rule(value: &Value) -> Result<Rule, String> {
     let rule: Rule = serde_json::from_value(value.clone()).map_err(|_| closed())?;
     let (shape, root) = (&SCHEMA["definitions"]["Rule"], &SCHEMA["definitions"]["Root"]);
     let ranged = bounded(&shape["properties"]["headroomPercent"], rule.headroom_percent)
+        && rule.host_free_reserve_percent.is_none_or(|percent| bounded(&shape["properties"]["hostFreeReservePercent"], percent))
         && rule.volume_bytes.is_none_or(|bytes| bounded(&shape["properties"]["volumeBytes"], bytes))
         && rule.maximum_image_bytes.is_none_or(|bytes| bounded(&shape["properties"]["maximumImageBytes"], bytes))
         && (shape["properties"]["roots"]["minItems"].as_u64().unwrap_or(0)..=shape["properties"]["roots"]["maxItems"].as_u64().unwrap_or(u64::MAX)).contains(&(rule.roots.len() as u64))

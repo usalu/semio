@@ -108,6 +108,6 @@ export async function superviseServeV1(directory:string,launch:ServeLaunchV1,por
 if(import.meta.main){
  const directory=process.argv[2];
  if(directory===undefined)process.exit(2);
- const launch=JSON.parse(readFileSync(join(directory,"launch.json"),"utf8")) as ServeLaunchV1;
+ const launch=JSON.parse(readFileSync(join(directory,SERVE_POLICY_V1.launchFile),"utf8")) as ServeLaunchV1;
  process.exitCode=await superviseServeV1(directory,launch);
 }

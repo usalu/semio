@@ -314,7 +314,7 @@ impl FlowEvalSession {
         let generation=if self.operator_registry.is_some(){0}else{flow_extension_registry_generation()};let current=self.flow_extension_generation==generation;
         let previous=self.previous_channels.as_deref().filter(|_|current);
         let remaining=FlowHost::project_pending_widget_ids(snapshot,&infos,self.previous_snapshot.as_deref().filter(|_|current),previous,self.previous_channels.as_deref(),registry.as_ref(),self.neural_cache.as_ref().unwrap());
-        project_flow_status_json(snapshot,&remaining,"",&BTreeSet::new(),|id|FlowHost::project_widget_blocked_ports(snapshot,&infos,self.previous_channels.as_deref(),id))
+        project_flow_status_json(snapshot,&remaining,self.eval_json(),&BTreeSet::new(),|id|FlowHost::project_widget_blocked_ports(snapshot,&infos,self.previous_channels.as_deref(),id))
     }
 
     pub fn status_json_for_host(&self, host: &FlowHost) -> String {
@@ -395,6 +395,18 @@ impl FlowEvalSession{
 #[cfg(test)]
 mod preview_convergence_tests {
     use super::*;
+
+    #[test]
+    fn detached_status_reports_live_evaluation_error() {
+        let host = FlowHost::default();
+        let mut session = FlowEvalSession::new();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("status-error.json")).unwrap();
+        session.state.eval_json = Some(SharedOwner::from_cold(fixture["evaluation"].to_string()));
+        let status: serde_json::Value = serde_json::from_str(&session.status_json_for_snapshot(&host.host_snapshot)).unwrap();
+        assert_eq!(status["add"], fixture["expected"]);
+        host.retire_cold();
+        session.retire_cold();
+    }
 
     #[test]
     fn current_only_paint_keeps_edit_convergence() {

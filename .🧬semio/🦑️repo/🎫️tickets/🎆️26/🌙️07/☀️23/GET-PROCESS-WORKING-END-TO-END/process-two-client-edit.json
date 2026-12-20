@@ -93,8 +93,20 @@
                   "stage": "initial",
                   "spaceId": "space",
                   "documentId": "document",
-                  "a": [],
-                  "b": [],
+                  "a": [
+                    {
+                      "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    }
+                  ],
+                  "b": [
+                    {
+                      "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    }
+                  ],
                   "binding": {
                     "a": [
                       {
@@ -125,6 +137,11 @@
                   "a": [
                     {
                       "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
                       "id": "stage-a",
                       "kind": "Cut"
                     }
@@ -132,6 +149,11 @@
                   "b": [
                     {
                       "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
                       "id": "stage-a",
                       "kind": "Cut"
                     }
@@ -166,11 +188,16 @@
                   "a": [
                     {
                       "index": 0,
-                      "id": "stage-a",
+                      "id": "seed",
                       "kind": "Cut"
                     },
                     {
                       "index": 1,
+                      "id": "stage-a",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 2,
                       "id": "stage-b",
                       "kind": "Cut"
                     }
@@ -178,11 +205,16 @@
                   "b": [
                     {
                       "index": 0,
-                      "id": "stage-a",
+                      "id": "seed",
                       "kind": "Cut"
                     },
                     {
                       "index": 1,
+                      "id": "stage-a",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 2,
                       "id": "stage-b",
                       "kind": "Cut"
                     }
@@ -217,6 +249,11 @@
                   "a": [
                     {
                       "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
                       "id": "stage-b",
                       "kind": "Cut"
                     }
@@ -224,6 +261,11 @@
                   "b": [
                     {
                       "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
                       "id": "stage-b",
                       "kind": "Cut"
                     }
@@ -255,8 +297,20 @@
                   "stage": "after-b-undo",
                   "spaceId": "space",
                   "documentId": "document",
-                  "a": [],
-                  "b": [],
+                  "a": [
+                    {
+                      "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    }
+                  ],
+                  "b": [
+                    {
+                      "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    }
+                  ],
                   "binding": {
                     "a": [
                       {
@@ -287,6 +341,11 @@
                   "a": [
                     {
                       "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
                       "id": "stage-b",
                       "kind": "Cut"
                     }
@@ -294,6 +353,11 @@
                   "b": [
                     {
                       "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
                       "id": "stage-b",
                       "kind": "Cut"
                     }
@@ -328,6 +392,11 @@
                   "a": [
                     {
                       "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
                       "id": "stage-b",
                       "kind": "Cut"
                     }
@@ -335,6 +404,11 @@
                   "b": [
                     {
                       "index": 0,
+                      "id": "seed",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
                       "id": "stage-b",
                       "kind": "Cut"
                     }
@@ -549,11 +623,28 @@
         "stages",
         1,
         "a",
-        0,
+        1,
         "kind"
       ],
       "value": "Drill",
-      "accepted": false
+      "accepted": false,
+      "also": [
+        {
+          "path": [
+            "rows",
+            0,
+            "checks",
+            "Process Add Step state converges",
+            "detail",
+            "stages",
+            1,
+            "b",
+            1,
+            "kind"
+          ],
+          "value": "Drill"
+        }
+      ]
     },
     {
       "name": "typed reload missing",
@@ -586,11 +677,16 @@
         "a": [
           {
             "index": 0,
-            "id": "stage-a",
+            "id": "seed",
             "kind": "Cut"
           },
           {
             "index": 1,
+            "id": "stage-a",
+            "kind": "Cut"
+          },
+          {
+            "index": 2,
             "id": "stage-a",
             "kind": "Cut"
           }
@@ -598,15 +694,42 @@
         "b": [
           {
             "index": 0,
-            "id": "stage-a",
+            "id": "seed",
             "kind": "Cut"
           },
           {
             "index": 1,
             "id": "stage-a",
             "kind": "Cut"
+          },
+          {
+            "index": 2,
+            "id": "stage-a",
+            "kind": "Cut"
           }
-        ]
+        ],
+        "binding": {
+          "a": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "a-instance",
+              "window": "a-window"
+            }
+          ],
+          "b": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "b-instance",
+              "window": "b-window"
+            }
+          ]
+        }
       },
       "accepted": false
     },
@@ -642,6 +765,252 @@
         "role"
       ],
       "value": "viewer",
+      "accepted": false
+    },
+    {
+      "name": "seed lost after A undo",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step state converges",
+        "detail",
+        "stages",
+        3
+      ],
+      "value": {
+        "stage": "after-a-undo",
+        "spaceId": "space",
+        "documentId": "document",
+        "a": [
+          {
+            "index": 0,
+            "id": "stage-b",
+            "kind": "Cut"
+          },
+          {
+            "index": 1,
+            "id": "stage-a",
+            "kind": "Cut"
+          }
+        ],
+        "b": [
+          {
+            "index": 0,
+            "id": "stage-b",
+            "kind": "Cut"
+          },
+          {
+            "index": 1,
+            "id": "stage-a",
+            "kind": "Cut"
+          }
+        ],
+        "binding": {
+          "a": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "a-instance",
+              "window": "a-window"
+            }
+          ],
+          "b": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "b-instance",
+              "window": "b-window"
+            }
+          ]
+        }
+      },
+      "accepted": false
+    },
+    {
+      "name": "A undo removes B instead",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step state converges",
+        "detail",
+        "stages",
+        3
+      ],
+      "value": {
+        "stage": "after-a-undo",
+        "spaceId": "space",
+        "documentId": "document",
+        "a": [
+          {
+            "index": 0,
+            "id": "seed",
+            "kind": "Cut"
+          },
+          {
+            "index": 1,
+            "id": "stage-a",
+            "kind": "Cut"
+          }
+        ],
+        "b": [
+          {
+            "index": 0,
+            "id": "seed",
+            "kind": "Cut"
+          },
+          {
+            "index": 1,
+            "id": "stage-a",
+            "kind": "Cut"
+          }
+        ],
+        "binding": {
+          "a": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "a-instance",
+              "window": "a-window"
+            }
+          ],
+          "b": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "b-instance",
+              "window": "b-window"
+            }
+          ]
+        }
+      },
+      "accepted": false
+    },
+    {
+      "name": "B undo retains B instead of seed",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step state converges",
+        "detail",
+        "stages",
+        4
+      ],
+      "value": {
+        "stage": "after-b-undo",
+        "spaceId": "space",
+        "documentId": "document",
+        "a": [
+          {
+            "index": 0,
+            "id": "stage-b",
+            "kind": "Cut"
+          }
+        ],
+        "b": [
+          {
+            "index": 0,
+            "id": "stage-b",
+            "kind": "Cut"
+          }
+        ],
+        "binding": {
+          "a": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "a-instance",
+              "window": "a-window"
+            }
+          ],
+          "b": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "b-instance",
+              "window": "b-window"
+            }
+          ]
+        }
+      },
+      "accepted": false
+    },
+    {
+      "name": "B redo restores A instead",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step state converges",
+        "detail",
+        "stages",
+        5
+      ],
+      "value": {
+        "stage": "after-b-redo",
+        "spaceId": "space",
+        "documentId": "document",
+        "a": [
+          {
+            "index": 0,
+            "id": "seed",
+            "kind": "Cut"
+          },
+          {
+            "index": 1,
+            "id": "stage-a",
+            "kind": "Cut"
+          }
+        ],
+        "b": [
+          {
+            "index": 0,
+            "id": "seed",
+            "kind": "Cut"
+          },
+          {
+            "index": 1,
+            "id": "stage-a",
+            "kind": "Cut"
+          }
+        ],
+        "binding": {
+          "a": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "a-instance",
+              "window": "a-window"
+            }
+          ],
+          "b": [
+            {
+              "visible": true,
+              "role": "editor",
+              "space": "space",
+              "document": "document",
+              "instance": "b-instance",
+              "window": "b-window"
+            }
+          ]
+        }
+      },
       "accepted": false
     }
   ]

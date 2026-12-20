@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "operation": "test-file",
+      "outcome": "spawned",
+      "events": [
+        "queued",
+        "granted",
+        "scope",
+        "capture",
+        "manifest",
+        "released",
+        "runner-queued"
+      ]
+    },
+    {
+      "operation": "typecheck",
+      "outcome": "spawned",
+      "events": [
+        "queued",
+        "granted",
+        "scope",
+        "capture",
+        "manifest",
+        "released",
+        "runner-queued"
+      ]
+    },
+    {
+      "operation": "test",
+      "outcome": "spawned",
+      "events": [
+        "queued",
+        "granted",
+        "scope",
+        "capture",
+        "manifest",
+        "released",
+        "runner-queued"
+      ]
+    },
+    {
+      "operation": "test-file",
+      "cancel": "in-queue",
+      "outcome": "cancelled",
+      "events": [
+        "queued"
+      ]
+    },
+    {
+      "operation": "typecheck",
+      "cancel": "after-preparation",
+      "outcome": "cancelled",
+      "events": [
+        "queued",
+        "granted",
+        "scope",
+        "capture",
+        "manifest",
+        "released"
+      ]
+    }
+  ],
+  "preparationMegabytes": 768,
+  "remoteBudgets": [
+    {
+      "operation": "test-file",
+      "requested": 256,
+      "executionFloor": 512,
+      "expected": 768
+    },
+    {
+      "operation": "test-file",
+      "requested": 1024,
+      "executionFloor": 512,
+      "expected": 1024
+    },
+    {
+      "operation": "typecheck",
+      "requested": 768,
+      "executionFloor": 3072,
+      "expected": 3072
+    }
+  ]
+}

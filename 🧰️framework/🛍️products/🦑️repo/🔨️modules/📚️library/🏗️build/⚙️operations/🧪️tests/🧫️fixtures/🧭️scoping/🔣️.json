@@ -20,7 +20,7 @@
     {
       "operation": "fleet",
       "subcommand": "mesh",
-      "flags": ["--json"],
+      "flags": ["--json", "--input"],
       "examples": ["repo fleet mesh reach"],
       "excludedExamples": ["repo fleet collect", "repo fleet status", "repo fleet why-not-ready"]
     },
@@ -181,7 +181,8 @@
       "subcommand": "status",
       "flags": [
         "--json",
-        "--pressure-history"
+        "--pressure-history",
+        "--summary"
       ],
       "examples": [
         "repo capacity status"

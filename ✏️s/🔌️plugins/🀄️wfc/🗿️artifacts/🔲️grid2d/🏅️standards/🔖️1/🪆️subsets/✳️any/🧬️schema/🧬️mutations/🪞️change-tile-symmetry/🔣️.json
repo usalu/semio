@@ -6,7 +6,7 @@
   "emoji": "🪞",
   "aggregateVariant": "ChangeTileSymmetry",
   "payloadSchema": "🧬️schema/🔣️.json",
-  "textOpcode": null,
+  "textOpcode": "change-tile-symmetry",
   "binaryTag": 17,
   "invertibility": "explicit-mutation",
   "diffParticipation": "detect",

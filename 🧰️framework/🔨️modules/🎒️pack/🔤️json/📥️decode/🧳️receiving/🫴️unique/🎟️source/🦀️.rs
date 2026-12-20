@@ -1,5 +1,5 @@
 //! 🎟️ The same Original Source retains every borrowed-output receiving phase and its consuming decoder ledger.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value_native_owned::native_decoding::OriginalSourceTurnIdentity;

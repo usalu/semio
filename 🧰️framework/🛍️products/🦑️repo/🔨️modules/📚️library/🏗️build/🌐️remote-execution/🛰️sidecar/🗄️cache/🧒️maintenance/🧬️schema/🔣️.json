@@ -1,50 +1,152 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "semio:build:remote-execution:sidecar:cache:maintenance:v1",
-  "title": "Cache maintenance passes run in a child process, never in the serving process",
-  "description": "The cache server answers health, get and put from one event loop. A pass that walks the disk synchronously (the relief of a full volume runs the machine collectors, the unit cache retirement judges every entry against the tree with access, stat and read calls, the usage remeasurement lstats every object of the host store, the collection of the host store links and unlinks) blocks that loop for as long as the walk takes: 10 to 58 s on the coordinator under load, so health timed out and the unit-cache wrappers compiled on the starved coordinator. Every such pass therefore runs in a fresh child process of the code on disk (`spec` as the one argument), which answers one JSON line per event on stdout: `report` (a line of text), `beat` (the child's event loop turned), `result` (the answer of the job) or `error`. The serving process only reads lines, so it never blocks. Progress is the beat: a child that sends none for `stallMilliseconds` is killed (its pass is crash safe: every removal is one entry, the stamp is written first). Cancellation is the signal of the host: the child gets SIGTERM and aborts at its next step, a child still alive `killGraceMilliseconds` later is killed. Language-agnostic vectors: `../🧪️tests/🔣️.json`; independent oracle: `../🧪️tests/🐍️.py`.",
-  "definitions": {
-    "Policy": {
-      "const": {
-        "beatMilliseconds": 1000,
-        "stallMilliseconds": 300000,
-        "killGraceMilliseconds": 5000
-      }
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:build:remote-execution:sidecar:cache:maintenance:v1",
+ "title": "Cache maintenance passes run in a child process, never in the serving process",
+ "description": "The cache server answers health, get and put from one event loop. A pass that walks the disk synchronously (the relief of a full volume runs the machine collectors, the unit cache retirement judges every entry against the tree with access, stat and read calls, the usage remeasurement lstats every object of the host store, the collection of the host store links and unlinks: `collect-store` runs every collection of the host store, the relief after a futile retirement and the one a refused write waits for, so the store is freed down to its low watermark while the server keeps answering) blocks that loop for as long as the walk takes: 10 to 58 s on the coordinator under load, so health timed out and the unit-cache wrappers compiled on the starved coordinator. Every such pass therefore runs in a fresh child process of the code on disk (`spec` as the one argument), which answers one JSON line per event on stdout: `report` (a line of text), `beat` (the child's event loop turned), `result` (the answer of the job) or `error`. The serving process only reads lines, so it never blocks. Progress is the beat: a child that sends none for `stallMilliseconds` is killed (its pass is crash safe: every removal is one entry, the stamp is written first). Cancellation is the signal of the host: the child gets SIGTERM and aborts at its next step, a child still alive `killGraceMilliseconds` later is killed. Language-agnostic vectors: `../🧪️tests/🔣️.json`; independent oracle: `../🧪️tests/🐍️.py`.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "beatMilliseconds": 1000,
+    "stallMilliseconds": 300000,
+    "killGraceMilliseconds": 5000
+   }
+  },
+  "Job": {
+   "enum": [
+    "retire-units",
+    "remeasure-usage",
+    "relieve-volume",
+    "collect-store"
+   ]
+  },
+  "Spec": {
+   "type": "object",
+   "required": [
+    "job",
+    "root",
+    "nowMs"
+   ],
+   "properties": {
+    "job": {
+     "$ref": "#/definitions/Job"
     },
-    "Job": {
-      "enum": ["retire-units", "remeasure-usage", "relieve-volume"]
+    "root": {
+     "type": "string",
+     "description": "retire-units: the unit cache root; remeasure-usage and collect-store: the host store root"
     },
-    "Spec": {
-      "type": "object",
-      "required": ["job", "root", "nowMs"],
-      "properties": {
-        "job": {"$ref": "#/definitions/Job"},
-        "root": {"type": "string", "description": "retire-units: the unit cache root; remeasure-usage: the host store root"},
-        "workspace": {"type": "string", "description": "retire-units: the synchronized tree the entries are judged against; relieve-volume: the workspace whose collectors run"},
-        "nowMs": {"type": "integer"},
-        "intervalMilliseconds": {"type": "integer", "description": "retire-units only: the interval check of the pass (0 lifts it)"},
-        "targetFreeBytes": {"type": "integer", "description": "relieve-volume only: the free bytes the partition of root should hold again"}
-      }
+    "workspace": {
+     "type": "string",
+     "description": "retire-units: the synchronized tree the entries are judged against; relieve-volume: the workspace whose collectors run"
     },
-    "Line": {
-      "oneOf": [
-        {"type": "object", "required": ["report"], "properties": {"report": {"type": "string"}}},
-        {"type": "object", "required": ["beat"], "properties": {"beat": {"const": true}}},
-        {"type": "object", "required": ["result"], "properties": {"result": {"type": ["number", "boolean"]}}},
-        {"type": "object", "required": ["error"], "properties": {"error": {"type": "string"}}}
-      ]
+    "nowMs": {
+     "type": "integer"
     },
-    "Verdict": {
-      "enum": ["success", "failure", "cancelled", "stalled"],
-      "description": "stalled beats cancelled beats failure beats success: a child killed for silence is stalled even when the signal came after; a signal answers cancelled whatever the child said; success needs exit 0 and a result line"
+    "intervalMilliseconds": {
+     "type": "integer",
+     "description": "retire-units only: the interval check of the pass (0 lifts it)"
     },
-    "Texts": {
-      "const": {
-        "failed": {"en": "cache maintenance {job} failed: {error}", "de": "Cache-Wartung {job} fehlgeschlagen: {error}"},
-        "stalled": {"en": "cache maintenance {job} gave no sign of life for {seconds} s and was ended", "de": "Cache-Wartung {job} zeigte {seconds} s lang kein Lebenszeichen und wurde beendet"},
-        "cancelled": {"en": "cache maintenance {job} was cancelled", "de": "Cache-Wartung {job} wurde abgebrochen"},
-        "noAnswer": {"en": "the maintenance child ended with {code} without an answer", "de": "das Wartungs-Kind endete mit {code} ohne Antwort"}
-      }
+    "targetFreeBytes": {
+     "type": "integer",
+     "description": "relieve-volume only: the free bytes the partition of root should hold again"
+    },
+    "home": {
+     "type": "string",
+     "description": "collect-store: the home whose declared host areas are collected with the store"
+    },
+    "automatic": {
+     "type": "boolean",
+     "description": "collect-store: the incremental background pass (true) or the pass a write waits for (false)"
+    },
+    "policy": {
+     "type": "object",
+     "description": "collect-store: the policy the store is judged by (the cap in force, never lower than the reserve allows, with the low watermark as the eviction target)"
+    },
+    "partition": {
+     "type": "object",
+     "description": "collect-store: the measured partition of the store root, when it could be measured"
     }
+   }
+  },
+  "Line": {
+   "oneOf": [
+    {
+     "type": "object",
+     "required": [
+      "report"
+     ],
+     "properties": {
+      "report": {
+       "type": "string"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "beat"
+     ],
+     "properties": {
+      "beat": {
+       "const": true
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "result"
+     ],
+     "properties": {
+      "result": {
+       "type": [
+        "number",
+        "boolean",
+        "object"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "error"
+     ],
+     "properties": {
+      "error": {
+       "type": "string"
+      }
+     }
+    }
+   ]
+  },
+  "Verdict": {
+   "enum": [
+    "success",
+    "failure",
+    "cancelled",
+    "stalled"
+   ],
+   "description": "stalled beats cancelled beats failure beats success: a child killed for silence is stalled even when the signal came after; a signal answers cancelled whatever the child said; success needs exit 0 and a result line"
+  },
+  "Texts": {
+   "const": {
+    "failed": {
+     "en": "cache maintenance {job} failed: {error}",
+     "de": "Cache-Wartung {job} fehlgeschlagen: {error}"
+    },
+    "stalled": {
+     "en": "cache maintenance {job} gave no sign of life for {seconds} s and was ended",
+     "de": "Cache-Wartung {job} zeigte {seconds} s lang kein Lebenszeichen und wurde beendet"
+    },
+    "cancelled": {
+     "en": "cache maintenance {job} was cancelled",
+     "de": "Cache-Wartung {job} wurde abgebrochen"
+    },
+    "noAnswer": {
+     "en": "the maintenance child ended with {code} without an answer",
+     "de": "das Wartungs-Kind endete mit {code} ohne Antwort"
+    }
+   }
   }
+ }
 }

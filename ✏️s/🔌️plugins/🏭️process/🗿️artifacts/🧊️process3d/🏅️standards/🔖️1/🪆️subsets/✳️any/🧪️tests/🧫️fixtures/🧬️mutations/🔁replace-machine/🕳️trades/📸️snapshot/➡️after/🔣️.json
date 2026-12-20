@@ -3,12 +3,26 @@
     "machines": [
       {
         "id": "saw",
-        "label": "Bench Saw",
+        "label": {
+          "en": "Bench Saw",
+          "de": "Tischsäge"
+        },
+        "description": {
+          "en": "A saw for straight cuts.",
+          "de": "Eine Säge für gerade Schnitte."
+        },
         "iconId": "scissors",
         "capabilities": [
           {
             "id": "pocket",
-            "label": "Pocket",
+            "label": {
+              "en": "Pocket",
+              "de": "Tasche"
+            },
+            "description": {
+              "en": "Plunges a round pocket into the stock.",
+              "de": "Fräst eine runde Tasche in das Werkstück."
+            },
             "iconId": "square",
             "recipe": {
               "recipe": "pocketCut",
@@ -18,23 +32,54 @@
             "parameters": [
               {
                 "id": "diameter",
-                "label": "Diameter",
-                "value": 0.125
+                "label": {
+                  "en": "Diameter",
+                  "de": "Durchmesser"
+                },
+                "value": 0.125,
+                "unit": "length",
+                "min": 0.001,
+                "max": 5.0,
+                "step": 0.001
               },
               {
                 "id": "depth",
-                "label": "Depth",
-                "value": 0.25
+                "label": {
+                  "en": "Depth",
+                  "de": "Tiefe"
+                },
+                "value": 0.25,
+                "unit": "length",
+                "min": 0.001,
+                "max": 5.0,
+                "step": 0.001
               }
             ],
             "rules": [
               {
-                "kind": "min",
-                "quantity": "width",
-                "parameter": "diameter",
-                "margin": 0.0625
+                "id": "stock-width-at-least-diameter",
+                "left": {
+                  "operand": "stock",
+                  "quantity": "width"
+                },
+                "comparison": "atLeast",
+                "right": {
+                  "operand": "parameter",
+                  "id": "diameter"
+                },
+                "factor": 1.0,
+                "margin": 0.0625,
+                "severity": "error",
+                "message": {
+                  "en": "The stock width must exceed the cutter diameter.",
+                  "de": "Die Werkstück-Breite muss den Fräser-Durchmesser überschreiten."
+                }
               }
-            ]
+            ],
+            "duration": {
+              "setupSeconds": 4.0,
+              "secondsPerCubicMeter": 300.0
+            }
           }
         ]
       }

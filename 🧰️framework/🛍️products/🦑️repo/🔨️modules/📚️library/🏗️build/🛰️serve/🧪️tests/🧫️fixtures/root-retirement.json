@@ -1,0 +1,18 @@
+{
+  "missingParentsCreated": true,
+  "privateRootReopened": true,
+  "sharedRootRefused": true,
+  "unverifiedPreserved": true,
+  "occupiedDestinationPreserved": true,
+  "terminalPayloadRetired": true,
+  "publicNameAvailable": true,
+  "list": {
+    "directories": [
+      ".retired-bb",
+      "local"
+    ],
+    "visible": [
+      "local"
+    ]
+  }
+}

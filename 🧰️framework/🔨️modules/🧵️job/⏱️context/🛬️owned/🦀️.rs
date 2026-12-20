@@ -1,41 +1,14 @@
 //! 🛬️ Source-owned decoder admission and loan return.
 use super::{OriginalCallerSourceLoan as SourceLoan,OriginalTurnFailure as Failure,OriginalNativeReceivingOutcome as Outcome,StepContext};
 use semio_framework_job_return_budget as stock;
-use crate::original_job_continuation::source::{OriginalReturnSourceInput as Input,OriginalSourceStockSlot,original_scope_return_finish_demand};
+use semio_framework_job_context_ledger::{StepLedger,quota::{unquoted_receiving_grant,unquoted_receiving_work,adaptive_receiving_work,RESERVED_BODY_ITEMS,RESERVED_OUTCOME_BYTES},origin::{OriginalReturnSourceInput as Input,OriginalSourceStockSlot,original_scope_return_finish_demand}};
 use semio_framework_job_receiving::{OriginalDecodeState as State,OriginalReceivingOperation as Operation};
 use semio_framework_value_retained_clone::{ValueError,RetirementDemand,RetainedCloneGrant as G,RetainedCloneProgress as P};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeProgress;
-use semio_framework_value_native_decoding::NativeRetirementDecodeControl as Recovery;
+use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl as Recovery;
 use semio_framework_job_receiving::OriginalJobWorkRecipient;
 use semio_framework_value_call::NativeCallFailure;
 type ScopeLoan=stock::OriginalReturnScopeLoan<Input>;
-/// 🧺️ The largest receiving outcome the resident birth service provisions its scope claim for.
-const RESERVED_OUTCOME_BYTES: usize = 256;
-/// 🔢️ The body items the resident birth service reserves for the first receiving call of a quantum-one callback.
-const RESERVED_BODY_ITEMS: usize = 32;
-/// 📏️ Larger atomic native copies must quote their work.
-const UNQUOTED_RECEIVING_COPY_BYTES: usize = 16 * 1024 * 1024;
-/// 🔢️ An unquoted scope receives at most the item stock issued to a self-issued document operation.
-const UNQUOTED_RECEIVING_ITEMS: usize = 1 << 20;
-/// 🧹️ An unquoted scope receives at most the release span of a self-issued job crossing.
-const UNQUOTED_RECEIVING_RELEASE_BYTES: usize = 64 << 20;
-/// ⚙️ Bounds the work held by one unquoted scope across source turns.
-const UNQUOTED_RECEIVING_WORK: u64 = 1 << 20;
-
-fn unquoted_receiving_grant(whole: G) -> G {
-    G {
-        maximum_items: whole.maximum_items.div_ceil(2).min(UNQUOTED_RECEIVING_ITEMS),
-        maximum_copy_bytes: whole.maximum_copy_bytes.div_ceil(2).min(UNQUOTED_RECEIVING_COPY_BYTES),
-        maximum_capacity_bytes: whole.maximum_capacity_bytes.div_ceil(2),
-        maximum_release_bytes: whole.maximum_release_bytes.div_ceil(2).min(UNQUOTED_RECEIVING_RELEASE_BYTES),
-        maximum_depth: whole.maximum_depth,
-    }
-}
-
-/// ⛽️ Shares the bounded automatic Work quote with callers that price their physical axes.
-pub fn unquoted_receiving_work(fuel: u64) -> u64 {
-    fuel.div_ceil(2).min(UNQUOTED_RECEIVING_WORK)
-}
 
 /// 🧯️ What one receiving admission saw on its way out, kept as plain copies so the exit that returned `Ok(false)` can be named and priced under runtime diagnostics.
 #[derive(Default)]
@@ -53,16 +26,6 @@ impl ReceivingExit{
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
 
-/// 🪙️ Quotes what a first receiving scope claim needs beyond its quoted body once the return table exists: its setup and twice its control, as items, copy bytes and fuel.
-pub fn original_receiving_scope_headroom()->(usize,usize,u64){scope_headroom(Outcome::<()>::placement())}
-/// 🪙️ The retained items a turn must still own for ONE receiving step to be funded: the scope headroom plus the one item the step itself posts, i.e. the least phase grant [`original_receiving_scope_headroom`] leaves positive.
-pub fn original_receiving_step_items()->usize{original_receiving_scope_headroom().0+1}
-/// 🏛️ Quotes what the resident birth service's reserved first scope claim needs beyond the turn's business grant: the same headroom priced for the largest provisioned outcome.
-pub fn original_receiving_service_scope_headroom()->(usize,usize,u64){let(items,copy,work)=scope_headroom(Outcome::<[u8;RESERVED_OUTCOME_BYTES]>::placement());(items+RESERVED_BODY_ITEMS,copy,work)}
-fn scope_headroom(outcome:P)->(usize,usize,u64){
- let control=(outcome.copied_items+2,outcome.copied_bytes+stock::original_return_scope_completion_copy_bytes::<Input>(true,true)+std::mem::size_of::<Option<ScopeLoan>>(),stock::ORIGINAL_RETURN_SCOPE_CONTROL_WORK);
- (2+2*control.0,stock::original_return_scope_admission_copy_bytes::<Input>().max(stock::original_return_stock_top_up_copy_bytes()).max(semio_framework_job_payload::ORIGINAL_RETURN_ESCROW_RECLAIM_COPY_BYTES)+2*control.1,2+2*control.2)
-}
 /// 🧷️ Whether the attached decoder already holds its receiving scope claim, so a receiving step pays no further first-claim headroom.
 impl StepContext<'_>{pub fn original_receiving_scope_held(&self)->bool{self.original_decoder.as_deref().is_some_and(|owner|owner.scope.is_some())}}
 
@@ -78,7 +41,7 @@ impl StepContext<'_>{
   if owner.has_pending_receiving()||owner.state.pending_work()!=0{return Ok(false)}
   self.observe_native_scope()?;
   let Some((result,work))=self.with_original_source_effect(self.retained_grant(),|cx,effect|->Result<Option<P>,ValueError>{
-   let StepContext{original_decoder,return_budget,..}=cx;
+   let StepContext{original_decoder,ledger,..}=cx;let StepLedger{return_budget,..}=ledger;
    let Some(scope)=original_decoder.as_deref_mut().and_then(|owner|owner.scope.as_mut())else{return Ok(None)};
    let budget=return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();
    let required=u64::try_from(required_release).map_err(|_|ValueError::invariant("Source stock release demand exceeds u64"))?;
@@ -101,7 +64,7 @@ impl StepContext<'_>{
   self.observe_native_scope()?;
   if self.original_receiving_scope_held(){return Ok(false)}
   let Some((result,work))=self.with_original_source_effect(self.retained_grant(),|cx,effect|->Result<Option<P>,ValueError>{
-   let StepContext{original_decoder,return_budget,..}=cx;
+   let StepContext{original_decoder,ledger,..}=cx;let StepLedger{return_budget,..}=ledger;
    let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
    let budget=return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();
    slot.return_to_scope(budget,&mut owner.scope,effect)
@@ -126,13 +89,6 @@ impl StepContext<'_>{
   let result=self.release_original_scope(&mut held);
   self.original_decoder.as_deref_mut().unwrap().scope=held;
   result
- }
-}
-fn adaptive_receiving_work(maximum:u64,turn:u64,free:u64,held:Option<u64>)->u64{
- let control=stock::ORIGINAL_RETURN_SCOPE_CONTROL_WORK;
- match held{
-  Some(held)=>{let resident=maximum.min(turn).min(held.saturating_sub(control));if resident==maximum||turn==0{return resident}let topped=maximum.min(turn.saturating_sub(1)).min(free.saturating_add(held).saturating_sub(control+1));resident.max(topped)},
-  None=>maximum.min(turn.saturating_sub(2*control+2)).min(free.saturating_sub(2*control+2)),
  }
 }
 impl StepContext<'_>{
@@ -199,7 +155,7 @@ impl StepContext<'_>{
 
  /// 🏦️ Hands the decoder's retained scope credit to a carrier at the point its payload is consumed and returns its unspent items, copy bytes and work to Source stock at once, so a long-lived output pins only the capacity and release its retirement needs; `Ok(Err(output))` when no retained credit is held.
  pub fn adopt_original_credit<O>(&mut self,output:O)->Result<std::result::Result<OriginalCreditedOutput<O>,O>,Failure>{
-  let Self{original_decoder,return_budget,..}=self;let(Some(owner),Some(budget))=(original_decoder.as_deref_mut(),return_budget.as_mut())else{return Ok(Err(output))};
+  let Self{original_decoder,ledger,..}=self;let StepLedger{return_budget,..}=ledger;let(Some(owner),Some(budget))=(original_decoder.as_deref_mut(),return_budget.as_mut())else{return Ok(Err(output))};
   let budget=budget.get_mut();let Some(loan)=owner.scope.as_mut()else{return Ok(Err(output))};if !budget.scope_requires_retirement(loan)?{return Ok(Err(output))}
   let mut credited=stock::CreditedOutput::adopt(output,budget,loan).map_err(|(error,_)|Failure::from(error))?;owner.scope.take();credited.narrow_credit(budget)?;Ok(Ok(credited))
  }
@@ -212,7 +168,7 @@ impl StepContext<'_>{
   self.observe_native_scope()?;
   let Some(owner)=self.original_decoder.as_deref()else{return Ok(())};
   if owner.scope.is_none()||owner.state.has_pending_receiving()||owner.state.pending_work()!=0{return Ok(())}
-  let narrowed={let Self{original_decoder,return_budget,..}=self;let Some(budget)=return_budget.as_mut()else{return Ok(())};budget.get_mut().narrow_scope(original_decoder.as_deref().and_then(|owner|owner.scope.as_ref()).unwrap())?};
+  let narrowed={let Self{original_decoder,ledger,..}=self;let StepLedger{return_budget,..}=ledger;let Some(budget)=return_budget.as_mut()else{return Ok(())};budget.get_mut().narrow_scope(original_decoder.as_deref().and_then(|owner|owner.scope.as_ref()).unwrap())?};
   if narrowed{self.observe_native_scope()?}Ok(())
  }
  /// 🫗️ Frees the idle decoder scope's unspent items once the grant has run out of items, so the Source stock they were held from serves the turn that must close their owner.
@@ -269,10 +225,10 @@ impl StepContext<'_>{
   }
  fn native_scope_quantum(&self)->G{stock::original_return_scope_quantum(self.retained_progress(),self.reserved_return_progress,self.retained,self.retained_policy)}
  fn observe_native_scope(&mut self)->Result<(),ValueError>{let Some(loan)=self.original_decoder.as_deref_mut().and_then(|owner|owner.scope.take())else{return Ok(())};let mut held=Some(loan);let result=self.observe_scope_loan(&mut held);if let Some(owner)=self.original_decoder.as_deref_mut(){owner.scope=held}result}
- fn observe_scope_loan(&mut self,held:&mut Option<ScopeLoan>)->Result<(),ValueError>{let grant=self.native_scope_quantum();let grant=if grant.maximum_depth==0{self.retained_grant()}else{grant};let Self{return_budget,retained_progress,work_units_spent,fuel_remaining,reserved_return_progress,reserved_return_work,original_physical_recipient,original_work_recipient,reserved_observer,..}=self;let Some(loan)=held.as_mut()else{return Ok(())};let b=return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();let counters=stock::OriginalReturnScopeCounters{physical:&mut**retained_progress,work:work_units_spent,fuel:fuel_remaining,reserved:reserved_return_progress,reserved_work:reserved_return_work,aggregate_physical:original_physical_recipient.as_ref().map(|(p,start)|(&**p,*start)),aggregate_work:original_work_recipient.as_deref(),reserved_observer:reserved_observer.as_mut().map(|(p,w)|(&mut**p,&mut**w)),grant};if b.observe_scope(loan,counters)?{held.take();}Ok(())}
+ fn observe_scope_loan(&mut self,held:&mut Option<ScopeLoan>)->Result<(),ValueError>{let grant=self.native_scope_quantum();let grant=if grant.maximum_depth==0{self.retained_grant()}else{grant};let StepLedger{return_budget,retained_progress,work_units_spent,fuel_remaining,reserved_return_progress,reserved_return_work,original_physical_recipient,original_work_recipient,reserved_observer,..}=&mut self.ledger;let Some(loan)=held.as_mut()else{return Ok(())};let b=return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();let counters=stock::OriginalReturnScopeCounters{physical:&mut**retained_progress,work:work_units_spent,fuel:fuel_remaining,reserved:reserved_return_progress,reserved_work:reserved_return_work,aggregate_physical:original_physical_recipient.as_ref().map(|(p,start)|(&**p,*start)),aggregate_work:original_work_recipient.as_deref(),reserved_observer:reserved_observer.as_mut().map(|(p,w)|(&mut**p,&mut**w)),grant};if b.observe_scope(loan,counters)?{held.take();}Ok(())}
  /// 🏁️ Settles the owner's one persistent escrow row when the owner retires; `true` once it is returned.
  fn release_original_scope(&mut self,held:&mut Option<ScopeLoan>)->Result<bool,Failure>{
-  let Some(loan)=held.as_ref()else{return Ok(true)};let budget=self.return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();
+  let Some(loan)=held.as_ref()else{return Ok(true)};let budget=self.ledger.return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();
   if budget.scope_requires_retirement(loan)?{
    if budget.scope_observation(loan)?.is_some(){self.observe_scope_loan(held)?;return Ok(held.is_none())}
    let done=budget.retire_scope(held.as_mut().ok_or_else(||ValueError::invariant("Source scope loan absent"))?)?;if done{held.take();}return Ok(done)
@@ -288,7 +244,7 @@ impl StepContext<'_>{
  }
  /// 🧾️ Pays one scope's control rows out of its own claim right after the claim, as reserved work the Source observes once, so no later body call posts them.
  fn pay_original_scope_control(&mut self,control:P,control_work:u64)->Result<(),ValueError>{
-  let loan=self.original_decoder.as_deref().and_then(|owner|owner.scope.as_ref()).ok_or_else(||ValueError::invariant("Source scope loan absent"))?;let budget=self.return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();
+  let loan=self.original_decoder.as_deref().and_then(|owner|owner.scope.as_ref()).ok_or_else(||ValueError::invariant("Source scope loan absent"))?;let budget=self.ledger.return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();
   budget.enter_scope(loan)?;budget.finish_scope(loan,Amounts{items:control.copied_items as u64,copy_bytes:control.copied_bytes as u64,capacity_bytes:0,release_bytes:0,work:control_work},false,P::default(),control,control_work,false)?;self.observe_native_scope()
  }
  /// 🏛️ Resident birth service entry: claims the decoder's first receiving scope at quantum one under reserved service work, so the callback's first receiving call claims and charges nothing; false while decoder, table, grant or stock cannot fund it.
@@ -300,7 +256,7 @@ impl StepContext<'_>{
   let Some(plan)=stock::OriginalReturnScopePlan::quote::<Input>(self.retained_grant(),quantum,self.fuel_remaining(),quantum_work,Amounts::default(),false,0,false,false,local,Outcome::<[u8;RESERVED_OUTCOME_BYTES]>::placement(),0,G::default())?else{return Ok(false)};
   if !plan.ready||quantum.maximum_items==0||quantum.maximum_depth==0||quantum_work==0{return Ok(false)}
   let birth=self.original_birth_baseline();let epoch=self.original_source_epoch().unwrap_or(0);
-  let admitted={let Self{original_decoder,return_budget,..}=self;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?};
+  let admitted={let Self{original_decoder,ledger,..}=self;let StepLedger{return_budget,..}=ledger;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?};
   let Some((progress,work))=admitted else{self.reclaim_original_escrow_slot()?;self.exclude_original_birth(birth);return Ok(false)};
   let posted=self.consume_retained(progress);self.consume_fuel(work);posted?;self.pay_original_scope_control(plan.control,plan.control_work)?;self.exclude_original_birth(birth);Ok(true)
  }
@@ -330,8 +286,8 @@ impl StepContext<'_>{
   exit.plan=Some((plan.quantum,plan.wanted,plan.ready,plan.recovering_pending));
   let reserved_receipt=typed||plan.recovering_pending;
   if !plan.recovering_pending&&plan.ready&&quote.is_some(){let limit=self.native_scope_quantum();let limit=if limit.maximum_depth==0{self.retained_grant()}else{limit};if plan.quantum.restricted_by(limit)!=plan.quantum{return exit.refuse(self,"receiving:quantum-restricted-by-limit")}if plan.quantum_work>self.fuel_remaining{return exit.refuse(self,"receiving:quantum-over-fuel")}}
-  if retirement&&plan.ready&&!reserved_receipt{self.receiving.open(self.retained_grant())?}
-  let claiming=!owner_loaned;let epoch=self.original_source_epoch().unwrap_or(0);let mut admitted={let Self{original_decoder,return_budget,..}=self;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?};let mut reclaimed=false;if admitted.is_none()&&self.reclaim_original_escrow_slot()?{reclaimed=true;admitted={let Self{original_decoder,return_budget,..}=self;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?}}let Some((progress,work))=admitted else{if reclaimed{return exit.refuse(self,"receiving:escrow-reclaimed")}
+  if retirement&&plan.ready&&!reserved_receipt{self.ledger.receiving.open(self.retained_grant())?}
+  let claiming=!owner_loaned;let epoch=self.original_source_epoch().unwrap_or(0);let mut admitted={let Self{original_decoder,ledger,..}=self;let StepLedger{return_budget,..}=ledger;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?};let mut reclaimed=false;if admitted.is_none()&&self.reclaim_original_escrow_slot()?{reclaimed=true;admitted={let Self{original_decoder,ledger,..}=self;let StepLedger{return_budget,..}=ledger;return_budget.as_mut().unwrap().get_mut().admit_scope(&mut original_decoder.as_deref_mut().unwrap().scope,plan.wanted,epoch)?}}let Some((progress,work))=admitted else{if reclaimed{return exit.refuse(self,"receiving:escrow-reclaimed")}
    if !local&&self.original_return_budget().and_then(|budget|budget.get().table()).is_some_and(|table|table.awaits_handback()){
     return exit.refuse(self,"receiving:escrow-awaiting-handback")
    }
@@ -354,7 +310,7 @@ impl StepContext<'_>{
    plan.quantum = grant;
    plan.quantum_work = work;
   }
-  let before=self.retained_progress();let mut refused_work=None;let result={let Self{original_decoder,return_budget,retained_progress,receiving,deadline_us,now_us,original_retirement,cancel,source_turn,clock,..}=self;let mut stride=clock.get().nested();let source=source_turn.as_ref().map(|turn|turn.token().witness());
+  let before=self.retained_progress();let mut refused_work=None;let result={let Self{original_decoder,ledger,..}=self;let StepLedger{return_budget,retained_progress,receiving,deadline_us,now_us,original_retirement,cancel,source_turn,clock,..}=ledger;let mut stride=clock.get().nested();let source=source_turn.as_ref().map(|turn|turn.token().witness());
    let mut ready=||{
     if retirement{return *original_retirement||stride.before_deadline(*now_us,*deadline_us)}
     if cancel.is_cancelled_now(){

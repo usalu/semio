@@ -3427,6 +3427,43 @@
    ]
   },
   {
+   "name": "published Products image backing is unverified",
+   "report": "{\n  \"version\": 1,\n  \"atMs\": 1792545600000,\n  \"platform\": \"darwin\",\n  \"verdict\": \"blocked\",\n  \"counts\": {\n    \"error\": 1,\n    \"warn\": 0,\n    \"info\": 0\n  },\n  \"probes\": [],\n  \"findings\": [\n    {\n      \"id\": \"storage.published-backing-unverified\",\n      \"area\": \"storage\",\n      \"owner\": \"storage\",\n      \"severity\": \"error\",\n      \"subject\": \"products\",\n      \"data\": {\n        \"partition\": \"products\"\n      },\n      \"title\": {\n        \"en\": \"Published partition products has an unverified image backing\",\n        \"de\": \"Der Datenträger der veröffentlichten Partition products konnte nicht überprüft werden\"\n      },\n      \"detail\": {\n        \"en\": \"The published image backing could not be matched to the physical identity in its receipt.\",\n        \"de\": \"Der veröffentlichte Datenträger konnte der physischen Identität in seinem Beleg nicht zugeordnet werden.\"\n      },\n      \"fix\": {\n        \"kind\": \"wait\",\n        \"note\": {\n          \"en\": \"Replacement requires verified custody of the existing partition.\",\n          \"de\": \"Ein Ersatz erfordert die überprüfte Kontrolle über die bestehende Partition.\"\n        }\n      }\n    }\n  ],\n  \"waits\": [],\n  \"processes\": [],\n  \"repairs\": []\n}",
+   "en": [
+    "repo doctor: blocked: something stops or stalls work",
+    "1 error(s), 0 warning(s), 0 note(s)",
+    "",
+    "## Findings",
+    "[error] Published partition products has an unverified image backing (storage, owner storage)",
+    "    The published image backing could not be matched to the physical identity in its receipt.",
+    "    wait: Replacement requires verified custody of the existing partition.",
+    "",
+    "## Probes"
+   ],
+   "both": [
+    "repo doctor: blocked: something stops or stalls work",
+    "1 error(s), 0 warning(s), 0 note(s)",
+    "",
+    "## Findings",
+    "[error] Published partition products has an unverified image backing (storage, owner storage)",
+    "    The published image backing could not be matched to the physical identity in its receipt.",
+    "    wait: Replacement requires verified custody of the existing partition.",
+    "",
+    "## Probes",
+    "",
+    "",
+    "repo doctor: blockiert: etwas hält die Arbeit an oder lässt sie stocken",
+    "1 Fehler, 0 Warnung(en), 0 Hinweis(e)",
+    "",
+    "## Befunde",
+    "[Fehler] Der Datenträger der veröffentlichten Partition products konnte nicht überprüft werden (storage, Eigentümer storage)",
+    "    Der veröffentlichte Datenträger konnte der physischen Identität in seinem Beleg nicht zugeordnet werden.",
+    "    abwarten: Ein Ersatz erfordert die überprüfte Kontrolle über die bestehende Partition.",
+    "",
+    "## Sonden"
+   ]
+  },
+  {
    "name": "published lease partition backing is missing",
    "report": "{\n  \"version\": 1,\n  \"atMs\": 1792545600000,\n  \"platform\": \"darwin\",\n  \"verdict\": \"blocked\",\n  \"counts\": {\n    \"error\": 1,\n    \"warn\": 0,\n    \"info\": 0\n  },\n  \"probes\": [],\n  \"findings\": [\n    {\n      \"id\": \"storage.published-backing-missing\",\n      \"area\": \"storage\",\n      \"owner\": \"storage\",\n      \"severity\": \"error\",\n      \"subject\": \"leases\",\n      \"data\": {\n        \"partition\": \"leases\"\n      },\n      \"title\": {\n        \"en\": \"Published partition leases is missing its backing\",\n        \"de\": \"Der Datenträger der veröffentlichten Partition leases fehlt\"\n      },\n      \"detail\": {\n        \"en\": \"The partition receipt exists and its declared backing is absent.\",\n        \"de\": \"Der Beleg der Partition ist vorhanden und der deklarierte Datenträger fehlt.\"\n      },\n      \"fix\": {\n        \"kind\": \"wait\",\n        \"note\": {\n          \"en\": \"Replacement requires verified custody of the existing partition.\",\n          \"de\": \"Ein Ersatz erfordert die überprüfte Kontrolle über die bestehende Partition.\"\n        }\n      }\n    }\n  ],\n  \"waits\": [],\n  \"processes\": [],\n  \"repairs\": []\n}",
    "en": [

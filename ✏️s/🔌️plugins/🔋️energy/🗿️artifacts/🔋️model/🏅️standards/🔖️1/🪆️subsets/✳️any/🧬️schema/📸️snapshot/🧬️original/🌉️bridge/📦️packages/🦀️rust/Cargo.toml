@@ -17,5 +17,6 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }

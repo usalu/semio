@@ -29,7 +29,7 @@ pub mod examples {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_process_process3d_commands::{camera, contribution, cursor, document, engagement, inspector, media, step, stock, sun, workshop, world};
+use semio_s_artifact_process_process3d_commands::{camera, contribution, cursor, document, engagement, inspector, media, pieces, step, stock, sun, workshop, world};
 use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, Process3dConfigSetCamera, Process3dConfigSetContributions, Process3dConfigSetCursor, Process3dConfigSetEngagementInput, Process3dConfigSetSun, Process3dConfigSetUtilityRequest};
 use semio_s_artifact_process_process3d_modes as edit;
 use semio_s_artifact_process_process3d_modes::windows::workpiece;
@@ -117,11 +117,12 @@ use document::{set_active_example, set_snapshot};
 use engagement::{engagement_abort, engagement_input, engagement_submit};
 use inspector::patch_inspector;
 use media::{export_model, import_model_file, load_model_request};
-use step::{add_step, drop_step, move_step, remove_selected_step, remove_step, set_step_enabled, update_step};
+use pieces::{delete_branch, isolate_piece, rename_step_label, select_piece, show_all_pieces, show_state_after_step};
+use step::{arm_palletize_layer, add_palletize_layer, arm_wall_saw_panel, add_wall_saw_panel, arm_orbital_sand, add_orbital_sand, arm_diamond_power_crosscut, add_angle_grinder_parting, arm_angle_grinder_parting, add_floor_saw_crosscut, arm_floor_saw_crosscut, add_rotary_hammer_anchor_bore, arm_rotary_hammer_anchor_bore, add_cnc_router_slot_route, arm_cnc_router_slot_route, add_curing_compound_spray, arm_curing_compound_spray, add_pillar_counterbore, arm_pillar_counterbore, add_hollow_chisel_mortise, arm_hollow_chisel_mortise, add_nail_gun_contact, arm_nail_gun_contact, add_screw_gun_drive, arm_screw_gun_drive, add_diamond_power_crosscut, add_sliding_miter, add_table_rip, add_diamond_wire_crosscut, add_plunge_groove, add_routed_pass, add_step, drop_step, move_step, place_member, move_member, remove_selected_step, remove_step, set_step_enabled, update_step};
 use stock::set_stock;
 use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use workshop::{add_workshop_machine, remove_workshop_machine, update_workshop_machine};
-use world::{place_capability, world_face_drag_end, world_pointer_down, world_pointer_move};
+use world::{place_capability, world_pointer_down, world_pointer_move};
 #[path = "🫧️transient/👆️placement/🦀️.rs"]
 mod placement_hover;
 #[path = "🌱️initialization/🦀️.rs"]
@@ -157,7 +158,6 @@ semio_plugin::app_commands! {
         "stepCursorForward" as "step-cursor-forward" => step_cursor_forward::StepCursorForward,
         "engagementSubmit" as "engagement-submit" => engagement_submit::EngagementSubmit,
         "worldPointerDown" as "world-pointer-down" => world_pointer_down::WorldPointerDown,
-        "worldFaceDragEnd" as "world-face-drag-end" => world_face_drag_end::WorldFaceDragEnd,
         "importModelFile" as "import-model-file" => import_model_file::ImportModelFile,
         "engagementInput" as "engagement-input" => engagement_input::EngagementInput,
         "engagementAbort" as "engagement-abort" => engagement_abort::EngagementAbort,
@@ -171,6 +171,45 @@ semio_plugin::app_commands! {
         "loadModelRequest" as "load-model-request" => load_model_request::LoadModelRequest,
         "worldPointerMove" as "world-pointer-move" => world_pointer_move::WorldPointerMove,
         "placeCapability" as "place-capability" => place_capability::PlaceCapability,
+        "selectPiece" as "select-piece" => select_piece::SelectPiece,
+        "isolatePiece" as "isolate-piece" => isolate_piece::IsolatePiece,
+        "showAllPieces" as "show-all-pieces" => show_all_pieces::ShowAllPieces,
+        "renameStep" as "rename-step" => rename_step_label::RenameStepLabel,
+        "showStateAfterStep" as "show-state-after-step" => show_state_after_step::ShowStateAfterStep,
+        "deleteBranch" as "delete-branch" => delete_branch::DeleteBranch,
+        "addRoutedPass" as "add-routed-pass" => add_routed_pass::AddRoutedPass,
+        "placeMember" as "place-member" => place_member::PlaceMember,
+        "moveMember" as "move-member" => move_member::MoveMember,
+        "addPlungeGroove" as "add-plunge-groove" => add_plunge_groove::AddPlungeGroove,
+        "addDiamondWireCrosscut" as "add-diamond-wire-crosscut" => add_diamond_wire_crosscut::AddDiamondWireCrosscut,
+        "addTableRip" as "add-table-rip" => add_table_rip::AddTableRip,
+        "addDiamondPowerCrosscut" as "add-diamond-power-crosscut" => add_diamond_power_crosscut::AddDiamondPowerCrosscut,
+        "addNailGunContact" as "add-nail-gun-contact" => add_nail_gun_contact::AddNailGunContact,
+        "armNailGunContact" as "arm-nail-gun-contact" => arm_nail_gun_contact::ArmNailGunContact,
+        "addScrewGunDrive" as "add-screw-gun-drive" => add_screw_gun_drive::AddScrewGunDrive,
+        "armScrewGunDrive" as "arm-screw-gun-drive" => arm_screw_gun_drive::ArmScrewGunDrive,
+        "addHollowChiselMortise" as "add-hollow-chisel-mortise" => add_hollow_chisel_mortise::AddHollowChiselMortise,
+        "armHollowChiselMortise" as "arm-hollow-chisel-mortise" => arm_hollow_chisel_mortise::ArmHollowChiselMortise,
+        "addPillarCounterbore" as "add-pillar-counterbore" => add_pillar_counterbore::AddPillarCounterbore,
+        "armPillarCounterbore" as "arm-pillar-counterbore" => arm_pillar_counterbore::ArmPillarCounterbore,
+        "addAngleGrinderParting" as "add-angle-grinder-parting" => add_angle_grinder_parting::AddAngleGrinderParting,
+        "addFloorSawCrosscut" as "add-floor-saw-crosscut" => add_floor_saw_crosscut::AddFloorSawCrosscut,
+        "addCuringCompoundSpray" as "add-curing-compound-spray" => add_curing_compound_spray::AddCuringCompoundSpray,
+        "armAngleGrinderParting" as "arm-angle-grinder-parting" => arm_angle_grinder_parting::ArmAngleGrinderParting,
+        "armFloorSawCrosscut" as "arm-floor-saw-crosscut" => arm_floor_saw_crosscut::ArmFloorSawCrosscut,
+        "armCuringCompoundSpray" as "arm-curing-compound-spray" => arm_curing_compound_spray::ArmCuringCompoundSpray,
+        "armDiamondPowerCrosscut" as "arm-diamond-power-crosscut" => arm_diamond_power_crosscut::ArmDiamondPowerCrosscut,
+        "addWallSawPanel" as "add-wall-saw-panel" => add_wall_saw_panel::AddWallSawPanel,
+        "addPalletizeLayer" as "add-palletize-layer" => add_palletize_layer::AddPalletizeLayer,
+        "armPalletizeLayer" as "arm-palletize-layer" => arm_palletize_layer::ArmPalletizeLayer,
+        "armWallSawPanel" as "arm-wall-saw-panel" => arm_wall_saw_panel::ArmWallSawPanel,
+        "addOrbitalSand" as "add-orbital-sand" => add_orbital_sand::AddOrbitalSand,
+        "armOrbitalSand" as "arm-orbital-sand" => arm_orbital_sand::ArmOrbitalSand,
+        "addSlidingMiter" as "add-sliding-miter" => add_sliding_miter::AddSlidingMiter,
+        "addRotaryHammerAnchorBore" as "add-rotary-hammer-anchor-bore" => add_rotary_hammer_anchor_bore::AddRotaryHammerAnchorBore,
+        "armRotaryHammerAnchorBore" as "arm-rotary-hammer-anchor-bore" => arm_rotary_hammer_anchor_bore::ArmRotaryHammerAnchorBore,
+        "addCncRouterSlotRoute" as "add-cnc-router-slot-route" => add_cnc_router_slot_route::AddCncRouterSlotRoute,
+        "armCncRouterSlotRoute" as "arm-cnc-router-slot-route" => arm_cnc_router_slot_route::ArmCncRouterSlotRoute,
     }
 }
 //#endregion 🔖️Commands
@@ -180,19 +219,13 @@ semio_plugin::app_commands! {
 #[derive(Default)]
 pub struct Process3dPlayApp;
 
-/// 🖱️ Builds the process menu using the selection identity shared with the inspector.
-fn process3d_context_menu_items(registry: &AppActionRegistry, view_state: &semio_plugin::ViewModel, doc: &Process3dSnapshot, selected_ids: &[String]) -> Vec<ContextMenuItemSpec> {
-    let menu = Menu::of(registry, view_state).command("addStep");
-    let selected_step = selected_ids.first().is_some_and(|id| doc.step_payloads.iter().any(|step| &step.id == id));
-    let menu = if selected_step { menu.destructive_command("removeSelectedStep") } else { menu };
-    menu.separator().command("undo").command("redo").build()
-}
-
 #[path = "🧵️retained-commands/🦀️.rs"]
 mod retained_commands;
 pub(crate) use retained_commands::*;
 
-pub(crate) use process3d_edit_store::*;
+#[path = "📬️store-preparation/🦀️.rs"]
+mod store_preparation;
+pub(crate) use store_preparation::*;
 
 //#region 🧾️ProofCatalogs
 struct Process3dBoundedProofs;
@@ -226,7 +259,47 @@ impl Process3dBoundedProofs {
             "worldPointerDown" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
             "worldPointerMove" => process3d_bounded_contract(),
             "placeCapability" => process3d_bounded_contract(),
-            "worldFaceDragEnd" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
+            "selectPiece" => process3d_bounded_contract(),
+            "isolatePiece" => process3d_bounded_contract(),
+            "showAllPieces" => process3d_bounded_contract(),
+            "renameStep" => process3d_bounded_contract(),
+            "showStateAfterStep" => process3d_bounded_contract(),
+            "deleteBranch" => process3d_bounded_contract(),
+            "addRoutedPass" => process3d_bounded_contract(),
+            "placeMember" => process3d_bounded_contract(),
+            "moveMember" => process3d_bounded_contract(),
+            "addPlungeGroove" => process3d_bounded_contract(),
+            "addDiamondWireCrosscut" => process3d_bounded_contract(),
+            "addTableRip" => process3d_bounded_contract(),
+            "addDiamondPowerCrosscut" => process3d_bounded_contract(),
+            "addNailGunContact" => process3d_bounded_contract(),
+            "armNailGunContact" => process3d_bounded_contract(),
+            "addScrewGunDrive" => process3d_bounded_contract(),
+            "armScrewGunDrive" => process3d_bounded_contract(),
+            "addHollowChiselMortise" => process3d_bounded_contract(),
+            "armHollowChiselMortise" => process3d_bounded_contract(),
+            "addPillarCounterbore" => process3d_bounded_contract(),
+            "armPillarCounterbore" => process3d_bounded_contract(),
+            "addAngleGrinderParting" => process3d_bounded_contract(),
+            "addFloorSawCrosscut" => process3d_bounded_contract(),
+            "addCuringCompoundSpray" => process3d_bounded_contract(),
+            "armAngleGrinderParting" => process3d_bounded_contract(),
+            "armFloorSawCrosscut" => process3d_bounded_contract(),
+            "armCuringCompoundSpray" => process3d_bounded_contract(),
+            "armDiamondPowerCrosscut" => process3d_bounded_contract(),
+            "addWallSawPanel" => process3d_bounded_contract(),
+            "addPalletizeLayer" => process3d_bounded_contract(),
+            "armPalletizeLayer" => process3d_bounded_contract(),
+            "armWallSawPanel" => process3d_bounded_contract(),
+            "addOrbitalSand" => process3d_bounded_contract(),
+            "armOrbitalSand" => process3d_bounded_contract(),
+            "addSlidingMiter" => process3d_bounded_contract(),
+            "addRotaryHammerAnchorBore" => process3d_bounded_contract(),
+            "armRotaryHammerAnchorBore" => process3d_bounded_contract(),
+            "addCncRouterSlotRoute" => process3d_bounded_contract(),
+            "armCncRouterSlotRoute" => process3d_bounded_contract(),
+
+
             "exportModel" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
             "setCursor" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
             "stepCursor" => ToolExecutionContract::bounded_first_step(8_192, 64, 1, 16_384, 7_500),
@@ -282,9 +355,9 @@ use editor_impl::*;
 /// out inline. `WindowKindDefinition.options.measures` stays empty: measures are config-derived per
 /// frame by `ArtifactEditor::window_measures`, never frozen into the manifest.
 pub fn create_process3d_app() -> AppDefinition {
-    Editor::builder(semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_DIALECT)
+    semio_s_artifact_process_process3d_kit::declare_piece_actions!(Editor::builder(semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_DIALECT)
             .command({
-                let mut definition = CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("setContributions", LocalizedLabel::native("Set Contributions", "Beiträge festlegen"), "host", ActionKind::View).with_args([ActionArgDef::text("json", LocalizedLabel::native("Contributions", "Beiträge"))]) };
+                let mut definition = CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("setContributions", LocalizedLabel::native("Set Contributions", "Beiträge festlegen"), "host", ActionKind::View).with_args([ActionArgDef::text("json", LocalizedLabel::native("Contributions", "Beiträge")), ActionArgDef::index("unit", LocalizedLabel::native("Unit", "Einheit")), ActionArgDef::index("unitCount", LocalizedLabel::native("Unit Count", "Einheitenanzahl"))]) };
                 definition.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
                 definition
             })
@@ -319,6 +392,7 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_args("placeCapability", vec![
                 ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required(),
                 ActionArgDef::text("capabilityId", LocalizedLabel::native("Capability", "Fähigkeit")).required(),
+                ActionArgDef::text("pieceId", LocalizedLabel::native("Piece", "Teil")),
             ])
             .mutation_command("setStock", LocalizedLabel::native("Set Stock", "Rohteil festlegen"), "document")
             .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document")
@@ -348,8 +422,6 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_with(internal_action("worldPointerMove", LocalizedLabel::native("World Pointer Move", "Welt-Zeiger bewegt"), ActionKind::View))
             .action_audience("worldPointerMove", semio_plugin::CapabilityAudience::Input)
             .action_args("worldPointerMove", vec![ActionArgDef::vector("position", LocalizedLabel::native("Position", "Position"), 3).required()])
-            .action_with(internal_action("worldFaceDragEnd", LocalizedLabel::native("World Face Drag End", "Welt-Flächenzug beendet"), ActionKind::Mutation))
-            .action_audience("worldFaceDragEnd", semio_plugin::CapabilityAudience::Input)
             .action_with(internal_action("setCursor", LocalizedLabel::native("Set Cursor", "Cursor festlegen"), ActionKind::View))
             .action_with(internal_action("stepCursor", LocalizedLabel::native("Step Cursor", "Cursor schrittweise bewegen"), ActionKind::View))
             .action_with(internal_action("stepCursorBack", LocalizedLabel::native("Step Cursor Back", "Cursor zurück"), ActionKind::View))
@@ -369,11 +441,9 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setSunElevation", LocalizedLabel::native("Set Sun Elevation", "Sonnenhöhe festlegen"), ActionKind::View, "sun") })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), ActionKind::View, "sun") })
             .command_args("addStep", vec![
-                ActionArgDef::select("measure", LocalizedLabel::native("Measure", "Maßnahme"), vec![
-                    ActionArgOption::new("cut", LocalizedLabel::native("Cut", "Schnitt")),
-                    ActionArgOption::new("drill", LocalizedLabel::native("Drill", "Bohrung")),
-                    ActionArgOption::new("attach", LocalizedLabel::native("Attach", "Anbau")),
-                ]).default_value(&"cut"),
+                ActionArgDef::text("machineId", LocalizedLabel::native("Machine", "Maschine")).required(),
+                ActionArgDef::text("capabilityId", LocalizedLabel::native("Capability", "Fähigkeit")).required(),
+                ActionArgDef::vector("position", LocalizedLabel::native("Position", "Position"), 3),
             ])
             .command_args("setStepEnabled", vec![
                 ActionArgDef::text("id", LocalizedLabel::native("Step", "Schritt")).required(),
@@ -382,9 +452,17 @@ pub fn create_process3d_app() -> AppDefinition {
             .command_args("setStock", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
                     ActionArgOption::new("box", LocalizedLabel::native("Box", "Quader")),
+                    ActionArgOption::new("plate", LocalizedLabel::native("Plate", "Platte")),
                     ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")),
                     ActionArgOption::new("sphere", LocalizedLabel::native("Sphere", "Kugel")),
                 ]).default_value(&"box"),
+                ActionArgDef::select("material", LocalizedLabel::native("Material", "Material"), vec![
+                    ActionArgOption::new("unspecified", LocalizedLabel::native("Unspecified", "Nicht angegeben")),
+                    ActionArgOption::new("timber", LocalizedLabel::native("Timber", "Holz")),
+                    ActionArgOption::new("concrete", LocalizedLabel::native("Concrete", "Beton")),
+                    ActionArgOption::new("freshConcrete", LocalizedLabel::native("Fresh concrete", "Frischbeton")),
+                    ActionArgOption::new("mildSteel", LocalizedLabel::native("Mild steel", "Baustahl")),
+                ]).default_value(&"unspecified"),
             ])
             .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
@@ -403,13 +481,12 @@ pub fn create_process3d_app() -> AppDefinition {
             .command_args("updateStep", vec![ActionArgDef::json_text("stepJson", LocalizedLabel::native("Step", "Schritt")).required()])
             .command_args("patchInspector", vec![ActionArgDef::text("target", LocalizedLabel::native("Target", "Ziel")).required(), ActionArgDef::text("field", LocalizedLabel::native("Field", "Feld")).required(), ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()])
             .action_args("stepCursor", vec![ActionArgDef::number("delta", LocalizedLabel::native("Delta", "Differenz")).required()])
-            .action_args("worldFaceDragEnd", vec![ActionArgDef::vector("normal", LocalizedLabel::native("Normal", "Normale"), 3).required(), ActionArgDef::vector("startPoint", LocalizedLabel::native("Start Point", "Startpunkt"), 3).required(), ActionArgDef::number("distance", LocalizedLabel::native("Distance", "Distanz")).required()])
             .command_args("importModelFile", vec![ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(), ActionArgDef::text("payload", LocalizedLabel::native("Payload", "Inhalt")).required()])
             .action_args("engagementInput", vec![ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required()])
             .action_args("setSunAzimuth", vec![ActionArgDef::number("value", LocalizedLabel::native("Azimuth", "Azimut")).required()])
             .action_args("setSunElevation", vec![ActionArgDef::number("value", LocalizedLabel::native("Elevation", "Höhe")).required()])
             .action_args("setSunIntensity", vec![ActionArgDef::number("value", LocalizedLabel::native("Intensity", "Intensität")).required()])
-            .command_args("setContributions", vec![ActionArgDef::json_text("json", LocalizedLabel::native("Contributions", "Beiträge")).required()])
+            .command_args("setContributions", vec![ActionArgDef::json_text("json", LocalizedLabel::native("Contributions", "Beiträge")).required(), ActionArgDef::index("unit", LocalizedLabel::native("Unit", "Einheit")), ActionArgDef::index("unitCount", LocalizedLabel::native("Unit Count", "Einheitenanzahl"))])
             .command_args("exportModel", vec![
                 ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
                     ActionArgOption::new("step", LocalizedLabel::native("STEP", "STEP")),
@@ -435,7 +512,6 @@ pub fn create_process3d_app() -> AppDefinition {
             .keybinding("backspace", "removeSelectedStep")
             .config(Process3dPlayApp::config_spec())
             .io(process3d_io())
-            .interactive_jobs(InteractiveJobClassification::Migrated)
             .action_describe("addStep", LocalizedLabel::native("Adds a process step that applies one measure (such as a cut or a drill) with a workshop machine's capability at the given position on the stock.", "Fügt einen Prozessschritt hinzu, der eine Maßnahme (etwa einen Schnitt oder eine Bohrung) mit der Fähigkeit einer Werkstattmaschine an der angegebenen Position des Rohteils ausführt."))
             .action_describe("setStock", LocalizedLabel::native("Swaps the stock (the raw part, such as a box or cylinder) for one of the given kind and resets the whole process: every step and the timeline cursor are cleared.", "Tauscht das Rohteil (etwa Quader oder Zylinder) gegen eines der angegebenen Art und setzt den gesamten Prozess zurück: alle Schritte und der Zeitleisten-Cursor werden gelöscht."))
             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole process document (stock, workshop and steps) with one of the plugin's bundled examples, by example id.", "Ersetzt das gesamte Prozessdokument (Rohteil, Werkstatt und Schritte) durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."))
@@ -458,7 +534,41 @@ pub fn create_process3d_app() -> AppDefinition {
             .action_describe("stepCursorBack", LocalizedLabel::native("Moves the timeline cursor one step back so the 3D view shows the stock before the last applied step.", "Bewegt den Zeitleisten-Cursor einen Schritt zurück, sodass die 3D-Ansicht das Rohteil vor dem zuletzt angewendeten Schritt zeigt."))
             .action_describe("stepCursorForward", LocalizedLabel::native("Moves the timeline cursor one step forward so the 3D view shows the stock after the next step.", "Bewegt den Zeitleisten-Cursor einen Schritt vor, sodass die 3D-Ansicht das Rohteil nach dem nächsten Schritt zeigt."))
             .action_destructive("setStock")
-            .action_destructive("importModelFile")
+            .command(internal_command("addRoutedPass", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("placeMember", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("moveMember", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addPlungeGroove", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addDiamondWireCrosscut", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addTableRip", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addDiamondPowerCrosscut", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addNailGunContact", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armNailGunContact", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .command(internal_command("addScrewGunDrive", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armScrewGunDrive", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .command(internal_command("addHollowChiselMortise", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armHollowChiselMortise", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .command(internal_command("addPillarCounterbore", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armPillarCounterbore", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .command(internal_command("addAngleGrinderParting", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addFloorSawCrosscut", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addCuringCompoundSpray", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armAngleGrinderParting", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .action_with(internal_action("armFloorSawCrosscut", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .action_with(internal_action("armCuringCompoundSpray", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .action_with(internal_action("armDiamondPowerCrosscut", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .command(internal_command("addWallSawPanel", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addPalletizeLayer", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armPalletizeLayer", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .action_with(internal_action("armWallSawPanel", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .command(internal_command("addOrbitalSand", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armOrbitalSand", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .command(internal_command("addSlidingMiter", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .command(internal_command("addRotaryHammerAnchorBore", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armRotaryHammerAnchorBore", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .command(internal_command("addCncRouterSlotRoute", LocalizedLabel::native("Apply capability", "Fähigkeit anwenden"), "document", ActionKind::Mutation))
+            .action_with(internal_action("armCncRouterSlotRoute", LocalizedLabel::native("Configure capability", "Fähigkeit konfigurieren"), ActionKind::View))
+            .action_destructive("importModelFile"))
+            .interactive_jobs(InteractiveJobClassification::Migrated)
             .build_definition()
 }
 //#endregion 🔖️Manifest
@@ -506,8 +616,3 @@ pub fn process3d_io() -> semio_plugin::AppIo {
 }
 //#endregion 🔖️Io
 
-#[cfg(test)]
-extern crate self as semio_s_artifact_process_process3d_editor;
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod unit_tests;

@@ -209,8 +209,8 @@
       "owner": "native-storage",
       "ground": {
         "reason": {
-              "en": "The mapping of a native image is the ground every image operation stands on: its shared readers wait only for a maintenance or retirement writer, and those writers take every other lease without waiting (try-locks), so a task that holds anything may wait for it without closing a cycle; the cycle detector still enforces that, and the wait is bounded by the speed-scaled ground wait bound.",
-              "de": "Die Abbildung eines nativen Images ist der Grund, auf dem jede Image-Operation steht: ihre geteilten Leser warten nur auf einen Wartungs- oder Stilllegungsschreiber, und diese Schreiber nehmen jede andere Lease ohne zu warten (Try-Locks); eine Task, die etwas hält, darf deshalb auf sie warten, ohne einen Zyklus zu schließen; der Zyklusdetektor erzwingt das weiterhin, und das Warten ist durch die geschwindigkeitsskalierte Grundwartegrenze begrenzt."
+              "en": "The mapping of a native image is the ground every image operation stands on: its shared readers wait only for a maintenance or retirement writer, and those writers take every other lease without waiting (try-locks), so a task that holds anything may wait for it without closing a cycle. A native build also holds it shared around its whole compile, because the Cargo leases, the capture and the published artifacts it then requests live inside the image and cannot be reached without it; the edges below declare that order. The cycle detector still enforces that, and the wait is bounded by the speed-scaled ground wait bound.",
+              "de": "Die Abbildung eines nativen Images ist der Grund, auf dem jede Image-Operation steht: ihre geteilten Leser warten nur auf einen Wartungs- oder Stilllegungsschreiber, und diese Schreiber nehmen jede andere Lease ohne zu warten (Try-Locks); eine Task, die etwas hält, darf deshalb auf sie warten, ohne einen Zyklus zu schließen. Ein nativer Build hält sie außerdem geteilt um seine ganze Kompilierung, weil die Cargo-Leases, die Aufnahme und die veröffentlichten Artefakte, die er danach anfordert, im Image liegen und ohne sie nicht erreichbar sind; die Kanten unten deklarieren diese Reihenfolge. Der Zyklusdetektor erzwingt das weiterhin, und das Warten ist durch die geschwindigkeitsskalierte Grundwartegrenze begrenzt."
       }
       },
       "title": {
@@ -611,6 +611,46 @@
       "reason": {
         "en": "Provisioning an absent Rust generation takes the managed-tooling provision lease after the toolchain home it already holds exclusively, then publishes its generation custody; every toolchain lease other than the home is requested only while the home is held.",
         "de": "Das Bereitstellen einer fehlenden Rust-Generation nimmt die Provision-Lease der verwalteten Werkzeuge, nachdem es das Toolchain-Home bereits exklusiv hält, und veröffentlicht danach seine Generationssperre; jede Toolchain-Lease außer dem Home wird nur bei gehaltenem Home angefordert."
+      }
+    },
+    {
+      "from": "image-mapping",
+      "to": "toolchain",
+      "reason": {
+        "en": "A native build takes the shared mapping of its image first and holds it around the whole compile, because the files these leases guard (the Cargo registry, store, build and custody leases, the toolchain configuration view, the host capacity and the source capture and destination of the published release) live inside that image and cannot be reached without its mapping. Nobody holding one of them requests the mapping of its own image, and the mapping's exclusive writers take every other lease without waiting, so no wait closes a cycle; the cycle detector still refuses one.",
+        "de": "Ein nativer Build nimmt zuerst die geteilte Abbildung seines Images und hält sie um die ganze Kompilierung, weil die Dateien, die diese Leases schützen (die Cargo-Registry-, Store-, Build- und Obhuts-Leases, die Konfigurationsansicht der Toolchain, die Host-Kapazität sowie Quellaufnahme und Ziel der veröffentlichten Release), im Image liegen und ohne dessen Abbildung nicht erreichbar sind. Wer eine davon hält, fordert nie die Abbildung seines eigenen Images an, und die exklusiven Schreiber der Abbildung nehmen jede andere Lease ohne zu warten, daher schließt kein Warten einen Zyklus; der Zyklusdetektor lehnt einen solchen weiterhin ab."
+      }
+    },
+    {
+      "from": "image-mapping",
+      "to": "cargo-coordination",
+      "reason": {
+        "en": "A native build takes the shared mapping of its image first and holds it around the whole compile, because the files these leases guard (the Cargo registry, store, build and custody leases, the toolchain configuration view, the host capacity and the source capture and destination of the published release) live inside that image and cannot be reached without its mapping. Nobody holding one of them requests the mapping of its own image, and the mapping's exclusive writers take every other lease without waiting, so no wait closes a cycle; the cycle detector still refuses one.",
+        "de": "Ein nativer Build nimmt zuerst die geteilte Abbildung seines Images und hält sie um die ganze Kompilierung, weil die Dateien, die diese Leases schützen (die Cargo-Registry-, Store-, Build- und Obhuts-Leases, die Konfigurationsansicht der Toolchain, die Host-Kapazität sowie Quellaufnahme und Ziel der veröffentlichten Release), im Image liegen und ohne dessen Abbildung nicht erreichbar sind. Wer eine davon hält, fordert nie die Abbildung seines eigenen Images an, und die exklusiven Schreiber der Abbildung nehmen jede andere Lease ohne zu warten, daher schließt kein Warten einen Zyklus; der Zyklusdetektor lehnt einen solchen weiterhin ab."
+      }
+    },
+    {
+      "from": "image-mapping",
+      "to": "cargo-custody",
+      "reason": {
+        "en": "A native build takes the shared mapping of its image first and holds it around the whole compile, because the files these leases guard (the Cargo registry, store, build and custody leases, the toolchain configuration view, the host capacity and the source capture and destination of the published release) live inside that image and cannot be reached without its mapping. Nobody holding one of them requests the mapping of its own image, and the mapping's exclusive writers take every other lease without waiting, so no wait closes a cycle; the cycle detector still refuses one.",
+        "de": "Ein nativer Build nimmt zuerst die geteilte Abbildung seines Images und hält sie um die ganze Kompilierung, weil die Dateien, die diese Leases schützen (die Cargo-Registry-, Store-, Build- und Obhuts-Leases, die Konfigurationsansicht der Toolchain, die Host-Kapazität sowie Quellaufnahme und Ziel der veröffentlichten Release), im Image liegen und ohne dessen Abbildung nicht erreichbar sind. Wer eine davon hält, fordert nie die Abbildung seines eigenen Images an, und die exklusiven Schreiber der Abbildung nehmen jede andere Lease ohne zu warten, daher schließt kein Warten einen Zyklus; der Zyklusdetektor lehnt einen solchen weiterhin ab."
+      }
+    },
+    {
+      "from": "image-mapping",
+      "to": "compiler-capacity",
+      "reason": {
+        "en": "A native build takes the shared mapping of its image first and holds it around the whole compile, because the files these leases guard (the Cargo registry, store, build and custody leases, the toolchain configuration view, the host capacity and the source capture and destination of the published release) live inside that image and cannot be reached without its mapping. Nobody holding one of them requests the mapping of its own image, and the mapping's exclusive writers take every other lease without waiting, so no wait closes a cycle; the cycle detector still refuses one.",
+        "de": "Ein nativer Build nimmt zuerst die geteilte Abbildung seines Images und hält sie um die ganze Kompilierung, weil die Dateien, die diese Leases schützen (die Cargo-Registry-, Store-, Build- und Obhuts-Leases, die Konfigurationsansicht der Toolchain, die Host-Kapazität sowie Quellaufnahme und Ziel der veröffentlichten Release), im Image liegen und ohne dessen Abbildung nicht erreichbar sind. Wer eine davon hält, fordert nie die Abbildung seines eigenen Images an, und die exklusiven Schreiber der Abbildung nehmen jede andere Lease ohne zu warten, daher schließt kein Warten einen Zyklus; der Zyklusdetektor lehnt einen solchen weiterhin ab."
+      }
+    },
+    {
+      "from": "image-mapping",
+      "to": "artifact",
+      "reason": {
+        "en": "A native build takes the shared mapping of its image first and holds it around the whole compile, because the files these leases guard (the Cargo registry, store, build and custody leases, the toolchain configuration view, the host capacity and the source capture and destination of the published release) live inside that image and cannot be reached without its mapping. Nobody holding one of them requests the mapping of its own image, and the mapping's exclusive writers take every other lease without waiting, so no wait closes a cycle; the cycle detector still refuses one.",
+        "de": "Ein nativer Build nimmt zuerst die geteilte Abbildung seines Images und hält sie um die ganze Kompilierung, weil die Dateien, die diese Leases schützen (die Cargo-Registry-, Store-, Build- und Obhuts-Leases, die Konfigurationsansicht der Toolchain, die Host-Kapazität sowie Quellaufnahme und Ziel der veröffentlichten Release), im Image liegen und ohne dessen Abbildung nicht erreichbar sind. Wer eine davon hält, fordert nie die Abbildung seines eigenen Images an, und die exklusiven Schreiber der Abbildung nehmen jede andere Lease ohne zu warten, daher schließt kein Warten einen Zyklus; der Zyklusdetektor lehnt einen solchen weiterhin ab."
       }
     },
     {

@@ -1,0 +1,58 @@
+{
+  "labels": {
+    "en": {
+      "label": "Label",
+      "longitude": "Longitude",
+      "latitude": "Latitude"
+    },
+    "de": {
+      "label": "Beschriftung",
+      "longitude": "Längengrad",
+      "latitude": "Breitengrad"
+    }
+  },
+  "cases": [
+    {
+      "id": "exact-number",
+      "selected": "position-1",
+      "data": {
+        "label": "Depot",
+        "lon": 9007199254740993,
+        "lat": -12.25
+      },
+      "expected": {
+        "label": "Depot",
+        "longitude": "9007199254740993",
+        "latitude": "-12.25"
+      }
+    },
+    {
+      "id": "wrong-types",
+      "selected": "position-1",
+      "data": {
+        "label": false,
+        "lon": "7",
+        "lat": -9223372036854775808
+      },
+      "expected": {
+        "latitude": "-9223372036854775808"
+      }
+    },
+    {
+      "id": "null-payload",
+      "selected": "position-1",
+      "data": null,
+      "expected": {}
+    },
+    {
+      "id": "stale-selection",
+      "selected": "missing",
+      "data": {
+        "label": "Depot",
+        "lon": 7,
+        "lat": 51
+      },
+      "expected": {}
+    }
+  ]
+}

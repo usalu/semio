@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "node",
+    "port",
+    "handle",
+    "deniedItems"
+  ],
+  "properties": {
+    "node": {
+      "type": "string",
+      "minLength": 1
+    },
+    "port": {
+      "type": "string",
+      "minLength": 1
+    },
+    "handle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "deniedItems": {
+      "const": 0
+    }
+  }
+}

@@ -8,7 +8,7 @@ import {chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
-import {snapshotLaneNameV1,snapshotBaseV1,snapshotMachineStateUnindexedV1,snapshotTakeLaneV1,snapshotPruneV1,snapshotOverlayRootV1,snapshotPruneOrphansV1,type SnapshotPolicyV1} from "./🪨️lane-store/🟦️.ts";
+import {snapshotLaneNameV1,snapshotBaseV1,snapshotMachineStateUnindexedV1,snapshotTakeLaneV1,snapshotPruneIdleV1,snapshotOverlayRootV1,snapshotPruneOrphansV1,type SnapshotPolicyV1} from "./🪨️lane-store/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {SCRIPT_PROCESS_INVOCATION_ENV} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -17,6 +17,7 @@ import {planningSnapshotTextV1,snapshotTextV1} from "./📖️texts/🟦️.ts";
 import {SnapshotRefusalV1} from "./🎯️source/🟦️.ts";
 import {javascriptLockOwnerDirectoriesV1,readJavascriptLockManifestV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/📋️inputs/🟦️.ts";
 import {snapshotCloneHeartbeatV1} from "./⏱️heartbeat/🟦️.ts";
+import {snapshotPreparationChildEnvironmentV1,snapshotPreparationGrantOfV1} from "./🪶️preparation/🟦️.ts";
 import {snapshotRefresherSetV1} from "./📌️read/🟦️.ts";
 import {snapshotRequireRemoteStoreV1} from "./🌐️remote-only/🟦️.ts";
 import {graphRowsOfEntriesV1,snapshotGraphDigestV1,snapshotGraphQuietV1} from "./🕸️graph-identity/🟦️.ts";
@@ -616,8 +617,36 @@ export function snapshotHeavyMemberOfV1(root:string,cwd:string,heavyMembers:read
  return limits.rustRoots.includes(parts[0]!)&&parts[1]!==undefined&&heavyMembers.includes(parts[1])?parts[0]+"/"+parts[1]:undefined;
 }
 
+type SnapshotRunRequestV1=Readonly<{root:string;cwd:string;operation:readonly string[];mode:SnapshotModeV1;entry:string;arguments:readonly string[];environment:NodeJS.ProcessEnv;lane?:string;required?:boolean;extraPaths?:readonly string[];extraDirectories?:readonly string[];expectedDigest?:string;isolated?:boolean;publish?:readonly string[];retain?:import("./🔁️reuse/🟦️.ts").SnapshotRetainV1}>;
+type SnapshotPreparedV1=Readonly<{kind:"prepared";run:()=>Promise<SnapshotRunV1>;discard:()=>Promise<void>}>;
+type SnapshotPreparationV1=SnapshotRunV1|SnapshotPreparedV1;
+type SnapshotRunPortsV1=SnapshotAdvancePortsV1&Readonly<{prepareCapacity?:SnapshotPreparationAdmissionV1;scopeRequest?:(request:SnapshotRunRequestV1)=>SnapshotRunRequestV1}>;
+
+/** 🎟️ An admission that ends after capture and manifest preparation, before the held snapshot starts its child. */
+export type SnapshotPreparationAdmissionV1=<T>(body:(environment:NodeJS.ProcessEnv,signal?:AbortSignal)=>Promise<T>,signal?:AbortSignal)=>Promise<T>;
+
 /** ▶️ Runs one command on a snapshot: captures it (a required execution source refuses failure; an optional capture may run live), then `root` mode starts the same command in a child whose checkout is the snapshot, with the live root, the digest and the receipt file in its environment (it neither captures again nor restarts on a peer edit: nothing it reads moves), forwards cancellation, and prints the digest of the result at the end; `digest` mode keeps the command in this process and binds it to the digest and to the snapshot folder, which its graph read takes as the tree to read (the frame of its plan request names both) while the lane stays leased until `finish`. */
-export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;operation:readonly string[];mode:SnapshotModeV1;entry:string;arguments:readonly string[];environment:NodeJS.ProcessEnv;lane?:string;required?:boolean;extraPaths?:readonly string[];extraDirectories?:readonly string[];expectedDigest?:string;isolated?:boolean;publish?:readonly string[];retain?:import("./🔁️reuse/🟦️.ts").SnapshotRetainV1}>,ports:SnapshotAdvancePortsV1={},limits:SnapshotPolicyV1=rules):Promise<SnapshotRunV1>{
+export async function snapshotRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRunPortsV1={},limits:SnapshotPolicyV1=rules):Promise<SnapshotRunV1>{
+ const admit=asked.mode==="root"&&!snapshotOverlayRootV1(asked.root)?ports.prepareCapacity:undefined;
+ let phase:SnapshotPreparationV1|undefined,completed=false;
+ const prepare=async(environment:NodeJS.ProcessEnv,signal?:AbortSignal)=>{
+  if(admit)signal?.throwIfAborted();
+  phase=await snapshotPrepareRunV1(ports.scopeRequest?.(asked)??asked,{...ports,signal},limits,environment,ports.signal);
+  if(admit)signal?.throwIfAborted();
+  return phase;
+ };
+ try{
+  const result=admit?await admit(prepare,ports.signal):await prepare({},ports.signal);
+  if(admit)ports.signal?.throwIfAborted();
+  const outcome=result.kind==="prepared"?await result.run():result;
+  completed=true;return outcome;
+ }finally{
+  if(phase?.kind==="prepared")await phase.discard();
+  else if(!completed&&phase?.kind==="inline")await phase.finish?.(AbortSignal.abort(ports.signal?.reason)).catch(()=>undefined);
+ }
+}
+
+async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotAdvancePortsV1,limits:SnapshotPolicyV1,preparationEnvironment:NodeJS.ProcessEnv,executionSignal:AbortSignal|undefined):Promise<SnapshotPreparationV1>{
  const terminalRequest=snapshotTerminalRequestOfV1(asked.environment),terminalDirectory=asked.environment.SEMIO_TEST_ARTIFACT_DIR;
  await snapshotRequireRemoteStoreV1(asked);
  if(asked.isolated||asked.expectedDigest!==undefined){
@@ -629,13 +658,15 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  if(snapshotOverlayRootV1(asked.root)){if(asked.required||terminalRequest||asked.environment.SEMIO_SOURCE_SNAPSHOT_FRESH==="1")throw refuseBuildV1("failed","snapshot.fresh-source-snapshot-is-unavailable-in-an");return {kind:"inline"};}
  const heavyMembers=ports.heavyMembers??await heavyMembersV1(),member=asked.mode==="root"?snapshotHeavyMemberOfV1(asked.root,asked.cwd,heavyMembers,limits):undefined,request={...asked,mode:member===undefined?asked.mode:"digest" as const};
  const notice=ports.notice??(line=>{process.stderr.write(line+"\n");}),languages=snapshotLanguagesV1(request.environment),names=limits.environment,environment=request.environment;
+ const captureEnvironment=Object.keys(preparationEnvironment).length?{...environment,...preparationEnvironment}:environment;
+ let activeSignal=ports.signal,activeEnvironment=captureEnvironment;
  const progress=ports.progress??(environment[snapshotProgressProtocolV1.environment]===snapshotProgressProtocolV1.enabled?createSnapshotProgressV1(notice):undefined);
  const fresh=terminalRequest!==undefined||environment.SEMIO_SOURCE_SNAPSHOT_FRESH==="1",required=fresh||asked.required===true;
  if(asked.required&&request.mode!=="root")throw refuseBuildV1("failed","snapshot.fresh-source-snapshot-required");
  if(terminalRequest&&request.mode!=="root")throw refuseBuildV1("failed","snapshot.snapshot-terminal-receipt-requires-an-immutable-root");
  let store=ports.store;
  if(store===undefined&&!asked.isolated){
-  const{journalMachineV1,journalSettleV1}=await import("../📜️change-journal/🟦️.ts"),skipped=await journalSettleV1(request.root,environment);
+  const{journalMachineV1,journalSettleV1}=await import("../📜️change-journal/🟦️.ts"),skipped=await journalSettleV1(request.root,captureEnvironment);
   if(skipped!==undefined)for(const language of languages)notice(snapshotTextV1(language,"store.skipped",{reason:skipped[language]}));
   store=journalMachineV1(request.root,environment)?.store;
  }
@@ -665,7 +696,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  }
  const build=fresh||environment[names.mode]==="on"||environment[names.mode]===undefined&&request.mode==="root"&&limits.defaultMode==="on";
  let cloning:{lane:string;files:number}|undefined;
- const admit=ports.admit??(async(files:number,signal?:AbortSignal)=>{const {waitForSnapshotLaneInodesV1}=await import("../🌡️host-capacity/💽️disk/🟦️.ts");await waitForSnapshotLaneInodesV1(environment,files,{...signal===undefined?{}:{signal},workspace:request.root,write:notice});});
+ const admit=ports.admit??(async(files:number,signal?:AbortSignal)=>{const {waitForSnapshotLaneInodesV1}=await import("../🌡️host-capacity/💽️disk/🟦️.ts");await waitForSnapshotLaneInodesV1(captureEnvironment,files,{...signal===undefined?{}:{signal},workspace:request.root,write:notice});});
  const acquire=async(signal?:AbortSignal)=>(await import("./⏩️advance/🟦️.ts")).snapshotAcquireV1({root:request.root,lane:taken.lane,mode:request.mode,base,build},{...ports,admit,wait:wait=>{ports.wait?.(wait);for(const language of languages)notice(snapshotTextV1(language,`wait.${wait.reason}` as "wait.base-queue"|"wait.base-readers"|"wait.file-churn",wait.reason==="file-churn"?{count:wait.count,seconds:wait.seconds,first:wait.first??"-"}:{count:wait.count,seconds:wait.seconds}));},...signal===undefined?{}:{signal},progress,base,...store===undefined?{}:{store},extraPaths:request.extraPaths??[],extraDirectories:request.extraDirectories,fresh,cloning:(lane,files,reason,donor)=>{
   cloning={lane,files};
   for(const language of languages)notice(snapshotTextV1(language,"capture.clone",{lane,files,reason:snapshotTextV1(language,`capture.clone.reason.${reason}`,reason==="donor"?{donor:donor??""}:{})}));
@@ -707,6 +738,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
   return {kind:"inline"};
  }
  let handedOff=false,terminalPublished=false,terminalCompleted=false,goGrant:Awaited<ReturnType<typeof import("./🪪️go-grant/🟦️.ts").issueSnapshotGoGrantV1>>,reference:ReturnType<typeof import("./🧊️frozen/🟦️.ts").snapshotHoldCutV1>|undefined;
+ const discard=async()=>{try{if(terminalRequest){await discardSnapshotChildV1(terminalRequest,terminalDirectory!);if(!terminalCompleted)await discardSnapshotProvisionalV1(terminalRequest,terminalDirectory!,terminalPublished);}}finally{try{goGrant?.close();}finally{try{reference?.close();}finally{taken.release();}}}};
  try{
  const receiptFile=snapshotReceiptFileOfLaneV1(base,taken.lane),usedFile=join(base,".used",taken.lane);
  const bound:NodeJS.ProcessEnv={[names.marker]:receipt.digest,[names.liveRoot]:receipt.liveRoot,[names.receipt]:receiptFile};
@@ -795,9 +827,9 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
      if(ports.nativeSourceMeasure)return await ports.nativeSourceMeasure(input);
      const {selectedNativeSourceWorkerV1}=await import("../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧾️native-source/🎯️selection/🧵️.ts");
      const {withSnapshotSourceFileReaderV1}=await import("./🧮️digest/📁️files/🟦️.ts");
-     return await withSnapshotSourceFileReaderV1(environment,"snapshot:held-cargo-source",read=>selectedNativeSourceWorkerV1(input,ports.signal,undefined,read));
+     return await withSnapshotSourceFileReaderV1(activeEnvironment,"snapshot:held-cargo-source",read=>selectedNativeSourceWorkerV1(input,activeSignal,undefined,read));
     }finally{closeSync(manifest);}
-   },ports.signal);
+   },activeSignal);
    if(!result)throw refuseBuildV1("failed","snapshot.held-snapshot-manifest-no-longer-bound");
    return result;
   };
@@ -805,7 +837,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  }
  const startedMs=Date.now();
  const childArguments=request.operation[0]==="cargo"?(await import("./⏩️advance/🟦️.ts")).snapshotCargoChildArgumentsV1(request.root,receipt.snapshotRoot,request.arguments):request.arguments;
- const childEnvironment={...snapshotViewEnvironmentV1({digest:receipt.digest,liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,receiptFile},{...environment,...bound}),[names.used]:usedFile};
+ const childEnvironment={...snapshotViewEnvironmentV1({digest:receipt.digest,liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,receiptFile},{...snapshotPreparationChildEnvironmentV1(environment),...bound}),[names.used]:usedFile};
  if(request.operation[0]==="run"&&request.operation[1]==="@semio-tech/repo-launcher-go:test"){
   const {issueSnapshotGoGrantV1,snapshotGoGrantEnvironmentV1,snapshotGoGrantSelectionV1}=await import("./🪪️go-grant/🟦️.ts");
   delete childEnvironment[snapshotGoGrantEnvironmentV1];
@@ -817,6 +849,10 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
   }
  }
  const [executable,argv,bootstrapEnvironment]=bootstrapRepoCommandV1(receipt.snapshotRoot,[mapped,...childArguments],childEnvironment,ports.repoCommand??(tool?[process.execPath]:undefined));
+ const localPreparation=preparationEnvironment.SEMIO_HOST_CAPACITY_GRANT!==undefined&&preparationEnvironment.SEMIO_HOST_CAPACITY_GRANT!==(snapshotPreparationGrantOfV1(environment)??environment).SEMIO_HOST_CAPACITY_GRANT;
+ if(localPreparation&&cut){cut=undefined;reference.dropRead();}
+ const run=async():Promise<SnapshotRunV1>=>{
+ activeSignal=executionSignal;activeEnvironment=environment;
  snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
  const child=spawn(executable,argv,{cwd:existsSync(cwd)?cwd:receipt.snapshotRoot,env:bootstrapEnvironment,stdio:"inherit",windowsHide:true});
  const forward=(signal:NodeJS.Signals)=>()=>{child.kill(signal);};
@@ -853,7 +889,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
    }
    if(result.conflicts.length||result.refused.length)publishFailed=true;
   }catch(error){for(const language of languages)notice(snapshotTextV1(language,"bless.failed",{reason:String((error as Error)?.message??error).slice(0,200)}));publishFailed=true;}
-  const cancelled=code===130||code===143||ports.stop?.aborted===true||ports.signal?.aborted===true,verdict=cancelled?undefined:await frozen.snapshotJudgeV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,usedFile,adopted:written,readCut:admittedCut,files:receipt.files,reference,heavyMembers:heavy,environment},limits,ports.signal);
+  const cancelled=code===130||code===143||ports.stop?.aborted===true||activeSignal?.aborted===true,verdict=cancelled?undefined:await frozen.snapshotJudgeV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,usedFile,adopted:written,readCut:admittedCut,files:receipt.files,reference,heavyMembers:heavy,environment},limits,activeSignal);
   if(verdict===undefined)for(const language of languages)notice(snapshotTextV1(language,"verdict.cancelled",{}));
   else if(verdict.kind==="valid")for(const language of languages)notice(snapshotTextV1(language,"verdict.valid",{used:verdict.used}));
   else for(const language of languages)notice(snapshotTextV1(language,"verdict.void",{changed:verdict.changed.length,used:verdict.used,first:verdict.changed[0]??"-"}));
@@ -865,11 +901,13 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
   }
   if(verdict!==undefined)frozen.snapshotLedgerAppendV1(join(base,limits.ledger.file),{version:1,atMs:Date.now(),command:request.operation[0]??"",digest:receipt.digest,...tool===undefined?{}:{tool:tool.sha256},verdict:verdict.kind,used:verdict.used,changed:verdict.changed.length,...verdict.changed.length?{first:verdict.changed.slice(0,limits.ledger.firstExamples)}:{},adopted:adoption?.adopted.size??0,conflicts:adoption?.conflicts.length??0,seconds:Math.round((Date.now()-startedMs)/10)/100},limits);
  }catch(error){
-  if(!ports.signal?.aborted)for(const language of languages)notice(snapshotTextV1(language,"verdict.failed",{reason:String((error as Error)?.message??error)}));
+  if(!activeSignal?.aborted)for(const language of languages)notice(snapshotTextV1(language,"verdict.failed",{reason:String((error as Error)?.message??error)}));
   if(required)throw error;
  }
- try{await snapshotPruneV1(base,Date.now(),limits);await snapshotPruneOrphansV1(dirname(dirname(base)),Date.now(),limits);}catch{}
+ try{await snapshotPruneIdleV1(base,Date.now(),limits);await snapshotPruneOrphansV1(dirname(dirname(base)),Date.now(),limits);}catch{}
  for(const language of languages)notice(snapshotTextV1(language,"run.report",{digest:receipt.digest.slice(0,19),mode:request.mode}));
  terminalCompleted=true;return {kind:"spawned",code:code||(publishFailed?1:0),receipt:sealed};
- }finally{try{if(terminalRequest){await discardSnapshotChildV1(terminalRequest,terminalDirectory!);if(!terminalCompleted)await discardSnapshotProvisionalV1(terminalRequest,terminalDirectory!,terminalPublished);}}finally{try{goGrant?.close();}finally{try{reference?.close();}finally{if(!handedOff)taken.release();}}}}
+ };
+ handedOff=true;return {kind:"prepared",run,discard};
+ }finally{if(!handedOff)await discard();}
 }

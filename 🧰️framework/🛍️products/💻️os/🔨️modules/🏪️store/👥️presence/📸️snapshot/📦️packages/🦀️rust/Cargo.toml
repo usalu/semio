@@ -28,6 +28,8 @@ semio-framework-value-native-owned = { path = "../../../../../../../../🔨️mo
 semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-io-control = { path = "../../../../../../../../🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-trace = { path = "../../../../../../../../🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-framework-trace-memory-testing = { path = "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }

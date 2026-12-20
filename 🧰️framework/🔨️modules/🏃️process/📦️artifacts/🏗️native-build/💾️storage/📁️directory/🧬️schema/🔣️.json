@@ -215,6 +215,10 @@
           "unsupported": "Atomic directory exchange is unsupported by this kernel or filesystem",
           "caseInsensitive": "Case-sensitive host filesystem required for a directory partition",
           "capacity": "Directory partition capacity exceeded",
+          "capacityDetail": {
+            "en": "Directory partition {partition}: {used} MiB measured plus {request} MiB requested exceed its {cap} MiB cap",
+            "de": "Verzeichnis-Partition {partition}: {used} MiB gemessen plus {request} MiB angefordert überschreiten ihre Grenze von {cap} MiB"
+          },
           "interrupted": "Interrupted directory swap requires recovery",
           "swapState": "Unrecognized interrupted directory swap state",
           "swapSiblings": "Journaled directory swap requires two sibling directories",
@@ -479,9 +483,10 @@
             "reserve",
             "commit",
             "recheck",
+            "quote",
             "reclaim"
           ],
-          "description": "`reclaim` is the declared removal-only access: it deletes and reads, admits zero request bytes and is never refused for a partition at or over its quota."
+          "description": "`quote` states the ceiling of one owner's charge without writing: it is admitted while the charge fits the filesystem and the measured tree is within the cap, it adds nothing to the running estimate and it is not bounded by the bytes that the partition holds beside its owners (journal, receipts, headroom); `reclaim` is the declared removal-only access: it deletes and reads, admits zero request bytes and is never refused for a partition at or over its quota."
         },
         "requestBytes": {
           "type": "integer",
@@ -528,6 +533,10 @@
           "damaged": {
             "en": "The anchor and the receipt of the directory partition disagree in a way an interrupted growth does not explain; nothing was changed",
             "de": "Anker und Beleg der Verzeichnis-Partition widersprechen sich auf eine Weise, die ein unterbrochenes Wachsen nicht erklärt; nichts wurde geändert"
+          },
+          "foreign": {
+            "en": "The receipt and the anchor of the directory partition describe different partitions (receipt {receipt}, anchor {anchor}); nothing was changed",
+            "de": "Beleg und Anker der Verzeichnis-Partition beschreiben verschiedene Partitionen (Beleg {receipt}, Anker {anchor}); nichts wurde geändert"
           },
           "target": {
             "en": "A larger unit-aligned capacity within the anchor limits is required",

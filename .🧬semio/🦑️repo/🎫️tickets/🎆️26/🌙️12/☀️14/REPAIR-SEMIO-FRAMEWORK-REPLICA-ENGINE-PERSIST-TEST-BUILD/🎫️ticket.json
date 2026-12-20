@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Replica Engine Persist Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-replica-engine-persist` (Cargo.toml) no longer compiles its tests check at revision tree-20261214T0000: E0433 too many leading `super` keywords within `crate` (🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/📦️packages/🦀️rust/../../🦀️.rs:113). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-coordinator -p semio-framework-repo-codebase -p semio-framework-repo-languages -p semio-framework-repo-launcher-workspaces -p semio-framework-repo-move -p semio-framework-replica-git -p semio-framework-replica-tiers -p semio-framework-replica-journal -p semio-framework-replica-undo -p semio-framework-replica-engine -p semio-framework-replica-daemon -p semio-framework-replica-watcher -p semio-framework-replica-engine-persist -p semio-framework-replica-state -p semio-framework-replica-book -p semio-framework-replica-native -p semio-framework-replica-rules -p semio-framework-replica-lock -p semio-framework-replica-engine-gate -p semio-framework-replica-supervisor -p semio-framework-replica-engine-follow -p semio-framework-replica-apply -p semio-framework-replica-entry -p semio-framework-replica-converge`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-replica-engine-persist` compiles its tests check again at revision tree-20261219T0000 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
       "prompt": "`semio-framework-replica-engine-persist` (Cargo.toml) no longer compiles its tests check at revision tree-20261214T0000: E0433 too many leading `super` keywords within `crate` (🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/📦️packages/🦀️rust/../../🦀️.rs:113). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-coordinator -p semio-framework-repo-codebase -p semio-framework-repo-languages -p semio-framework-repo-launcher-workspaces -p semio-framework-repo-move -p semio-framework-replica-git -p semio-framework-replica-tiers -p semio-framework-replica-journal -p semio-framework-replica-undo -p semio-framework-replica-engine -p semio-framework-replica-daemon -p semio-framework-replica-watcher -p semio-framework-replica-engine-persist -p semio-framework-replica-state -p semio-framework-replica-book -p semio-framework-replica-native -p semio-framework-replica-rules -p semio-framework-replica-lock -p semio-framework-replica-engine-gate -p semio-framework-replica-supervisor -p semio-framework-replica-engine-follow -p semio-framework-replica-apply -p semio-framework-replica-entry -p semio-framework-replica-converge`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 11:16:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "`semio-framework-replica-engine-persist` compiles its tests check again at revision tree-20261219T0000 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/REPAIR-SEMIO-FRAMEWORK-REPLICA-ENGINE-PERSIST-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

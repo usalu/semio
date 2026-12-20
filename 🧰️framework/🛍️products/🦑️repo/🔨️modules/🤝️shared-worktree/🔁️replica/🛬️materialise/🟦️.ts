@@ -16,8 +16,7 @@ import {packPartsV1} from "../🧷️packgate/🟦️.ts";
 import {readOthersWantsV1,wantsLimitV1,wantsQueueLimitV1,writeWantsV1} from "../🩹️blobs/🟦️.ts";
 import {createDurabilityV1,createTornLedgerV1,tornFindingV1,type DurabilityV1,type TornFindingV1,type TornLedgerV1} from "../⚓️durable/🟦️.ts";
 import {createHash} from "node:crypto";
-import lostSchema from "../🗃️lost-layout/🧬️schema/🔣️.json" with {type:"json"};
-import {lostCopyV1,lostEventPathV1,lostLocationV1} from "../🗃️lost-layout/🟦️.ts";
+import {LOST_LAYOUT_POLICY_V1,lostCopyV1,lostEventPathV1,lostLocationV1} from "../🗃️lost-layout/🟦️.ts";
 import {existsSync,readFileSync,type Stats} from "node:fs";
 import {appendFile,chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
 import {dirname,join,sep} from "node:path";
@@ -320,7 +319,7 @@ export async function resolveConflictV1(replica:ReplicaV1,path:string,choice:Con
  return true;
 }
 
-const lostPolicy=lostSchema.definitions.Policy.const;
+const lostPolicy=LOST_LAYOUT_POLICY_V1;
 
 /** 🧾️ Writes the manifest of the folder of a kept file: the original path, the hlc, its origin, the name and the size and digest of the kept bytes. */
 async function writeLostManifestV1(copy:string,hlc:string,path:string):Promise<void>{

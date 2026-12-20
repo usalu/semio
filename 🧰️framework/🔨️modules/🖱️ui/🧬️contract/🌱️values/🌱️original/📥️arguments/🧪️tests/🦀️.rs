@@ -2,7 +2,8 @@
 use super::*;
 use semio_framework_job::*;
 use semio_framework_value::{DslValue,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep};
-use semio_ui_contract::{OriginalUiArguments,UiValue};
+use semio_ui_contract::UiValue;
+use semio_ui_contract_values_original::OriginalUiArguments;
 #[track_caller]
 fn event(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,g:RetainedCloneGrant,run:&mut dyn FnMut(&mut StepContext<'_>)->Result<(),OriginalTurnFailure>){let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(g,decoder,|cx|run(cx)));let p=caller.receipt();assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes),"UI argument continuation receipt {p:?} failure={:?}",result.as_ref().err());result.unwrap()}
 fn denials(g:RetainedCloneGrant,d:RetirementDemand)->Vec<RetainedCloneGrant>{let mut result=Vec::new();for axis in 0..5{let mut q=g;match axis{0=>q.maximum_items=0,1 if d.copy_bytes>0=>q.maximum_copy_bytes=d.copy_bytes-1,2 if d.capacity_bytes>0=>q.maximum_capacity_bytes=d.capacity_bytes-1,3 if d.release_bytes>0=>q.maximum_release_bytes=d.release_bytes-1,4 if d.depth>0=>q.maximum_depth=d.depth-1,_=>continue}result.push(q)}result}

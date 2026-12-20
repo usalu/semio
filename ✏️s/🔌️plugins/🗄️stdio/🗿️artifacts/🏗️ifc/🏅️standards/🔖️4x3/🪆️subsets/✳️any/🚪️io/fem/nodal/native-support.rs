@@ -1,5 +1,5 @@
 //! 🧪️ Actual native nodal test support uses original caller-owned Pack routes.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_os_kernel::{ArtifactPackReceiving, NativeSnapshotDecodeOwner};
 use semio_framework_value::native_encoding::NativeEncodeRetirementRecipient;

@@ -1,0 +1,718 @@
+[
+ {
+  "name": "the full request with the delimiter",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "build",
+   "--locked",
+   "--target",
+   "wasm32-wasip2",
+   "--message-format=json-render-diagnostics",
+   "--manifest-path",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml",
+   "-p",
+   "semio-s-plugin-imperative-math-component"
+  ]
+ },
+ {
+  "name": "the full request without the delimiter",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "build",
+   "--locked",
+   "--target",
+   "wasm32-wasip2",
+   "--message-format=json-render-diagnostics",
+   "--manifest-path",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml",
+   "-p",
+   "semio-s-plugin-imperative-math-component"
+  ]
+ },
+ {
+  "name": "flags in any order",
+  "args": [
+   "build",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--target=wasm32-wasip2",
+   "--configuration=release",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "build",
+   "--locked",
+   "--target",
+   "wasm32-wasip2",
+   "--message-format=json-render-diagnostics",
+   "--manifest-path",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml",
+   "-p",
+   "semio-s-plugin-imperative-math-component"
+  ]
+ },
+ {
+  "name": "two packages",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=a-one,b_two",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "build",
+   "--locked",
+   "--target",
+   "wasm32-wasip2",
+   "--message-format=json-render-diagnostics",
+   "--manifest-path",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml",
+   "-p",
+   "a-one",
+   "-p",
+   "b_two"
+  ]
+ },
+ {
+  "name": "the unknown-unknown target and the prototype configuration",
+  "args": [
+   "build",
+   "--configuration=prototype",
+   "--target=wasm32-unknown-unknown",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "ws/leaf/"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=prototype",
+   "--",
+   "build",
+   "--locked",
+   "--target",
+   "wasm32-unknown-unknown",
+   "--message-format=json-render-diagnostics",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml",
+   "-p",
+   "semio-s-plugin-imperative-math-component"
+  ]
+ },
+ {
+  "name": "a trailing slash is the same workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "ws/leaf/"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "build",
+   "--locked",
+   "--target",
+   "wasm32-wasip2",
+   "--message-format=json-render-diagnostics",
+   "--manifest-path",
+   "ws/leaf/Cargo.toml",
+   "-p",
+   "semio-s-plugin-imperative-math-component"
+  ]
+ },
+ {
+  "name": "another verb",
+  "args": [
+   "check",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "no verb",
+  "args": [],
+  "expand": null
+ },
+ {
+  "name": "configuration missing",
+  "args": [
+   "build",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "target missing",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "packages missing",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "workspace missing",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component"
+  ],
+  "expand": null
+ },
+ {
+  "name": "workspace missing after the delimiter",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a second workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math",
+   "ws/two"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a workspace before and after the delimiter",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "ws/one",
+   "--",
+   "ws/two"
+  ],
+  "expand": null
+ },
+ {
+  "name": "unknown configuration",
+  "args": [
+   "build",
+   "--configuration=debug",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "unknown target",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=x86_64-unknown-linux-gnu",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "repeated configuration",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "repeated target",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "repeated packages",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "configuration without value",
+  "args": [
+   "build",
+   "--configuration",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "empty configuration",
+  "args": [
+   "build",
+   "--configuration=",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "empty packages",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "empty package between commas",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=a,,b",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a repeated package name",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=a,a",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "an option shaped package",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=-x",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a package with a path separator",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=a/b",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a package with a space",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=a b",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "sixty-four packages",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20,p21,p22,p23,p24,p25,p26,p27,p28,p29,p30,p31,p32,p33,p34,p35,p36,p37,p38,p39,p40,p41,p42,p43,p44,p45,p46,p47,p48,p49,p50,p51,p52,p53,p54,p55,p56,p57,p58,p59,p60,p61,p62,p63",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "build",
+   "--locked",
+   "--target",
+   "wasm32-wasip2",
+   "--message-format=json-render-diagnostics",
+   "--manifest-path",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml",
+   "-p",
+   "p0",
+   "-p",
+   "p1",
+   "-p",
+   "p2",
+   "-p",
+   "p3",
+   "-p",
+   "p4",
+   "-p",
+   "p5",
+   "-p",
+   "p6",
+   "-p",
+   "p7",
+   "-p",
+   "p8",
+   "-p",
+   "p9",
+   "-p",
+   "p10",
+   "-p",
+   "p11",
+   "-p",
+   "p12",
+   "-p",
+   "p13",
+   "-p",
+   "p14",
+   "-p",
+   "p15",
+   "-p",
+   "p16",
+   "-p",
+   "p17",
+   "-p",
+   "p18",
+   "-p",
+   "p19",
+   "-p",
+   "p20",
+   "-p",
+   "p21",
+   "-p",
+   "p22",
+   "-p",
+   "p23",
+   "-p",
+   "p24",
+   "-p",
+   "p25",
+   "-p",
+   "p26",
+   "-p",
+   "p27",
+   "-p",
+   "p28",
+   "-p",
+   "p29",
+   "-p",
+   "p30",
+   "-p",
+   "p31",
+   "-p",
+   "p32",
+   "-p",
+   "p33",
+   "-p",
+   "p34",
+   "-p",
+   "p35",
+   "-p",
+   "p36",
+   "-p",
+   "p37",
+   "-p",
+   "p38",
+   "-p",
+   "p39",
+   "-p",
+   "p40",
+   "-p",
+   "p41",
+   "-p",
+   "p42",
+   "-p",
+   "p43",
+   "-p",
+   "p44",
+   "-p",
+   "p45",
+   "-p",
+   "p46",
+   "-p",
+   "p47",
+   "-p",
+   "p48",
+   "-p",
+   "p49",
+   "-p",
+   "p50",
+   "-p",
+   "p51",
+   "-p",
+   "p52",
+   "-p",
+   "p53",
+   "-p",
+   "p54",
+   "-p",
+   "p55",
+   "-p",
+   "p56",
+   "-p",
+   "p57",
+   "-p",
+   "p58",
+   "-p",
+   "p59",
+   "-p",
+   "p60",
+   "-p",
+   "p61",
+   "-p",
+   "p62",
+   "-p",
+   "p63"
+  ]
+ },
+ {
+  "name": "sixty-five packages",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15,p16,p17,p18,p19,p20,p21,p22,p23,p24,p25,p26,p27,p28,p29,p30,p31,p32,p33,p34,p35,p36,p37,p38,p39,p40,p41,p42,p43,p44,p45,p46,p47,p48,p49,p50,p51,p52,p53,p54,p55,p56,p57,p58,p59,p60,p61,p62,p63,p64",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "a package name of a hundred characters",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": [
+   "--store=shared",
+   "--configuration=release",
+   "--",
+   "build",
+   "--locked",
+   "--target",
+   "wasm32-wasip2",
+   "--message-format=json-render-diagnostics",
+   "--manifest-path",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml",
+   "-p",
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+ },
+ {
+  "name": "a package name of a hundred and one characters",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "an unknown flag",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--lib",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "an unknown flag with a value",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--jobs=3",
+   "--",
+   "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math"
+  ],
+  "expand": null
+ },
+ {
+  "name": "absolute workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "/abs/ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "parent workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "../ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "parent segment in the workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "ws/../x"
+  ],
+  "expand": null
+ },
+ {
+  "name": "backslash workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "ws\\x"
+  ],
+  "expand": null
+ },
+ {
+  "name": "drive workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "C:/ws"
+  ],
+  "expand": null
+ },
+ {
+  "name": "option shaped workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "--lib"
+  ],
+  "expand": null
+ },
+ {
+  "name": "empty segment in the workspace",
+  "args": [
+   "build",
+   "--configuration=release",
+   "--target=wasm32-wasip2",
+   "--packages=semio-s-plugin-imperative-math-component",
+   "--",
+   "ws//x"
+  ],
+  "expand": null
+ }
+]

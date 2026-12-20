@@ -10,7 +10,7 @@
 //! 📎 https://github.com/buildingSMART/BCF-XML/tree/release_2_1
 
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::gbxml::codec::{attr, document_text, element, leaf, number};
-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::global_id;
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::product_global_id;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus, IssueViewpoint, Point3, SectionBox, ViewCamera};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, IssueComment, ModelSnapshot};
 use semio_framework::io_schema::{Confidence, IoError, IoFidelity, IoOutcome, IoPayload, IoResult};
@@ -117,7 +117,7 @@ pub fn guid_of(id: &str) -> String {
 
 /// 🔑️ The IFC GlobalId the IFC export writes for the element `id`.
 pub fn ifc_guid(id: &str) -> String {
-    global_id(id)
+    product_global_id(id)
 }
 //#endregion 🔖️Guids
 
@@ -281,8 +281,24 @@ pub fn write_document(document: &Document) -> Result<Vec<u8>, String> {
     zip.finish().map_err(|error| error.to_string())
 }
 
+macro_rules! referable_collections {
+    ($visit:ident) => {
+        $visit!(walls, curtain_walls, openings, columns, beams, slabs, ceilings, roofs, stairs, ramps, railings, wall_sweeps, components, mep_elements, spaces, zones, storeys)
+    };
+}
+
 /// 💬️ The BCF 2.1 container bytes of the issues of `model`.
 pub fn export_bcf(model: &ModelSnapshot) -> Result<Vec<u8>, String> {
+    for (issue_id, issue) in model.issues.iter() {
+        for id in issue.elements.iter().chain(issue.viewpoint.iter().flat_map(|viewpoint| &viewpoint.isolate)) {
+            macro_rules! count {
+                ($($collection:ident),+) => { 0 $(+ usize::from(model.$collection.contains_key(id)))+ };
+            }
+            if referable_collections!(count) != 1 {
+                return Err(format!("Issue {issue_id:?} refers to missing or ambiguous product {id:?}"));
+            }
+        }
+    }
     write_document(&document_of(model))
 }
 //#endregion 🔖️Write
@@ -513,11 +529,16 @@ pub fn import_bcf(bytes: &[u8], resolve: &dyn Fn(&str) -> Option<String>) -> Res
     read_document(bytes).map(|document| issues_of(&document, resolve))
 }
 
-/// 🔎️ The resolver of IFC GlobalIds of `model`: the GlobalId the IFC export writes for each of its elements, spaces and zones.
+/// 🔎️ The resolver of IFC GlobalIds of `model` maps an unambiguous product GlobalId to its authored model identifier.
 pub fn resolver_of(model: &ModelSnapshot) -> impl Fn(&str) -> Option<String> {
-    let ids: BTreeSet<String> = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::classified(model).into_iter().map(|(id, _)| id).chain(model.spaces.keys().cloned()).chain(model.zones.keys().cloned()).collect();
-    let by_guid: BTreeMap<String, String> = ids.into_iter().map(|id| (ifc_guid(&id), id)).collect();
-    move |guid: &str| by_guid.get(guid).cloned()
+    let mut by_guid: BTreeMap<String, Option<String>> = BTreeMap::new();
+    macro_rules! collect {
+        ($($collection:ident),+) => { $( for id in model.$collection.keys() {
+            by_guid.entry(ifc_guid(id)).and_modify(|entry| *entry = None).or_insert_with(|| Some(id.clone()));
+        } )+ };
+    }
+    referable_collections!(collect);
+    move |guid: &str| by_guid.get(guid).cloned().flatten()
 }
 //#endregion 🔖️Import
 

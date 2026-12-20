@@ -247,7 +247,7 @@ async fn clipboard_operations_respect_array_group_boundaries_in_both_profiles() 
         for row in 2..=4 {
             let revision = xlsx_cell_target_revision(&snapshot, sheet, row, 1).unwrap();
             let refused = xlsx_set_cell_emit_fields(&snapshot, sheet, row, 1, &revision, "99", None, PREFIX);
-            assert!(matches!(refused, Err(fault) if fault.message.contains("whole range")));
+            assert!(matches!(refused, Err(fault) if fault.code.as_str() == "stdio.xlsx.array-partial"));
         }
         let revision = xlsx_cell_target_revision(&snapshot, sheet, 2, 1).unwrap();
         let expr = update["formula"].as_str().unwrap();

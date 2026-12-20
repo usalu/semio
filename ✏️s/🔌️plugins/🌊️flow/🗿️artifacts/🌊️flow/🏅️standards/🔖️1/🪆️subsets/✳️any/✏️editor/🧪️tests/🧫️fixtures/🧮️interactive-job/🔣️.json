@@ -44,10 +44,16 @@
       "factory": "FlowHostEffectJobFactory",
       "rawWireBytes": 16384,
       "tools": [
-        "evaluate",
         "contextMenuAt",
         "openSpotlight",
-        "replaceImage",
+        "replaceImage"
+      ]
+    },
+    {
+      "factory": "FlowEvaluationJobFactory",
+      "rawWireBytes": 16384,
+      "tools": [
+        "evaluate",
         "flowEvalTick",
         "flowEvalResolve"
       ]

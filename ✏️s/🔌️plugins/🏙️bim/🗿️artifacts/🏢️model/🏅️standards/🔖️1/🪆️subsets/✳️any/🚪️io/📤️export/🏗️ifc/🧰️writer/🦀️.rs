@@ -141,6 +141,11 @@ pub fn global_id(key: &str) -> String {
     digits[0] = ALPHABET[(number & 3) as usize];
     digits.iter().map(|digit| char::from(*digit)).collect()
 }
+
+/// 🔑️ The IFC identity of an authored product, independent of its IFC class.
+pub fn product_global_id(id: &str) -> String {
+    global_id(&format!("product:{id}"))
+}
 //#endregion 🔖️GlobalId
 
 /// 🧭️ A unit vector orthogonal to `axis`: IFC requires `Axis` and `RefDirection` to be given together.
@@ -227,9 +232,18 @@ impl Ifc {
 
     /// 🏷️ Allocates an IFC root header and its tail. An `IfcProject` always has a `Name` label, including when its authored name is empty.
     pub fn rooted(&mut self, entity: &str, guid_key: &str, name: &str, description: &str, tail: Vec<V>) -> u64 {
+        self.rooted_with_id(entity, global_id(&format!("{entity}:{guid_key}")), name, description, tail)
+    }
+
+    /// 🏷️ Allocates an authored product with its semantic identity.
+    pub fn rooted_product(&mut self, entity: &str, id: &str, name: &str, description: &str, tail: Vec<V>) -> u64 {
+        self.rooted_with_id(entity, product_global_id(id), name, description, tail)
+    }
+
+    fn rooted_with_id(&mut self, entity: &str, id: String, name: &str, description: &str, tail: Vec<V>) -> u64 {
         let owner = if self.owner == 0 { unset() } else { rf(self.owner) };
         let name = if entity.eq_ignore_ascii_case("IFCPROJECT") { text(name) } else { opt_text(name) };
-        let mut args = vec![text(global_id(&format!("{entity}:{guid_key}"))), owner, name, opt_text(description)];
+        let mut args = vec![text(id), owner, name, opt_text(description)];
         args.extend(tail);
         self.add(entity, args)
     }

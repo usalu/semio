@@ -167,7 +167,7 @@ fn tessellate_transfer_unit_fits_the_declared_response_wire_bound() {
     assert_eq!(GENERATION3D_FLOW_RESPONSE_TOOL_IDS, ids("response"));
     assert_eq!(GENERATION3D_FLOW_CONTROL_TOOL_IDS, ids("control"));
     assert_eq!(GENERATION3D_FLOW_EVAL_RAW_BYTES, fixture["controlBytes"].as_u64().unwrap() as usize);
-    assert_eq!(preview_eval::response_wire::MAXIMUM_WIRE_BYTES, fixture["responseBytes"].as_u64().unwrap() as usize);
+    assert_eq!(semio_s_artifact_procedural_3d_preview_eval::response_wire::MAXIMUM_WIRE_BYTES, fixture["responseBytes"].as_u64().unwrap() as usize);
     assert!(fixture["largeResponseBytes"].as_u64().unwrap() as usize > GENERATION3D_FLOW_EVAL_RAW_BYTES);
     let rows = <Generation3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs();
     for (group, accepted) in [("response", true), ("control", false)] {
@@ -180,7 +180,7 @@ fn tessellate_transfer_unit_fits_the_declared_response_wire_bound() {
     assert!(maximum <= GENERATION3D_FLOW_EVAL_RAW_BYTES, "one tessellate step envelope is at most {maximum} bytes but the declared wire bound is {GENERATION3D_FLOW_EVAL_RAW_BYTES}");
     assert!(maximum > GENERATION3D_RETAINED_RAW_BYTES, "a transfer unit that still fits the gesture quota needs no route of its own");
     assert_eq!(generation3d_flow_eval_contract().max_raw_wire_bytes, GENERATION3D_FLOW_EVAL_RAW_BYTES, "the registered contract and the factory-side wire cap are one bound");
-    assert_eq!(generation3d_flow_response_contract().max_raw_wire_bytes, preview_eval::response_wire::MAXIMUM_WIRE_BYTES);
+    assert_eq!(generation3d_flow_response_contract().max_raw_wire_bytes, semio_s_artifact_procedural_3d_preview_eval::response_wire::MAXIMUM_WIRE_BYTES);
     assert!(generation3d_flow_response_contract().max_raw_wire_bytes > GENERATION3D_FLOW_EVAL_RAW_BYTES);
     assert_eq!(generation3d_bounded_contract().max_raw_wire_bytes, GENERATION3D_RETAINED_RAW_BYTES, "the gesture quota stays exactly where it was");
 }

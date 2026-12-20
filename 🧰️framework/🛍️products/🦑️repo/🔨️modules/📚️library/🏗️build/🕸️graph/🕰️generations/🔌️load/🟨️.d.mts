@@ -15,7 +15,7 @@ export function describeUnavailableProjectV1(row:WithheldProjectV1,language:"en"
 export function withholdDanglingTestProjectsV1(input:{projects:Record<string,unknown>;configs:Readonly<Record<string,string>>;unavailable:Map<string,WithheldProjectV1>;dangling:readonly Readonly<{source:string;root:string;missing:readonly string[]}>[];digest(file:string):string}):string[];
 /** 📣️ Says which projects a partial inference withheld and what repairs each. */
 export function announceWithheldProjectsV1(host:Pick<GenerationHostV1,"say">,part:Pick<GenerationPartV1,"owners">):void;
-export function extractGraphPolicyV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>):{policy:GenerationGraphPolicyV1;explicit:boolean;args:string[]};
+export { extractGraphPolicyV1 } from "../🚦️policy/🟨️.mjs";
 /** 🧱️ The facts of the loaded implementation by consumer: data files for every project and the environment, stamps of environment and all inferrers for the environment. */
 export interface ScopedImplementationRowsV1{readonly all:readonly GenerationRowV1[];readonly environment:readonly GenerationRowV1[]}
 /** 🌀️ Splits implementation facts by consumer. */

@@ -19,7 +19,7 @@ pub fn warden_pressure_history(directory:&Path,now:u64,cancelled:&dyn Fn()->bool
                 let path=root.join(format!("{prefix}-{bucket}-{level}.json"));
                 let Some(row)=snapshot::bounded_document(&path,maximum)else{continue;};
                 let Some(at)=whole(&row["atMs"]).filter(|at|*at>0&&*at<=now)else{continue;};
-                if at/interval%buckets==bucket && row["level"]==level && shape(&WARDEN,"PressureCheckpoint",&row) {
+                if at/interval%buckets==bucket && row["level"]==level && shape(&WARDEN,"PressureCheckpoint",&row) && observation_interval(&row,at) {
                     checkpoints.push(row);
                 }
             }
@@ -27,4 +27,15 @@ pub fn warden_pressure_history(directory:&Path,now:u64,cancelled:&dyn Fn()->bool
     }
     checkpoints.sort_unstable_by_key(|row|Reverse(integer(row,"atMs")));
     (!cancelled()).then(||json!({"version":1,"observedAtMs":now,"checkpoints":checkpoints}))
+}
+
+fn observation_interval(row:&Value,at:u64)->bool{row.get("startedAtMs").is_none_or(|value|whole(value).is_some_and(|start|start>0&&start<=at))}
+
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]
+ fn observation_bounds_reject_future_or_invalid_starts(){
+  for (row,expected) in [(json!({}),true),(json!({"startedAtMs":99}),true),(json!({"startedAtMs":100}),true),(json!({"startedAtMs":101}),false),(json!({"startedAtMs":0}),false),(json!({"startedAtMs":null}),false)]{assert_eq!(observation_interval(&row,100),expected);}
+ }
 }

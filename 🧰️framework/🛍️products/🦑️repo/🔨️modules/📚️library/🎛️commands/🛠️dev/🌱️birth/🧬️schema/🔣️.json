@@ -32,7 +32,8 @@
         "sourceCutGisDigestPrefix": "--source-cut=gis@",
         "sourceCutScopes": {
           "gis": ["gis"],
-          "norm": ["norm", "norm-energy", "norm-eurocode"]
+          "norm": ["norm", "norm-energy", "norm-eurocode"],
+          "xlsx": ["stdio-office"]
         },
         "freshLaneFlag": "--fresh-lane",
         "serveExistingFlag": "--serve-existing",
@@ -57,6 +58,48 @@
         "packagesFlag": "--packages",
         "sourceCutFlag": "--source-cut",
         "profile": "release"
+      }
+    },
+    "ProcessMatrixProtocol": {
+      "const": {
+        "prefix": [
+          "dev",
+          "process-matrix"
+        ],
+        "sourceCaptureReserveMegabytes": 2048,
+        "sourceDigestFlag": "--source-digest",
+        "workerReadinessFlag": "--publish-worker-readiness",
+        "captureCutFlag": "--capture-cut",
+        "artifactPath": [
+          ".🧬semio",
+          "🦑️repo",
+          "⚡️cache",
+          "process-matrix"
+        ],
+        "profile": "release",
+        "packages": "stdio,gis,space,process",
+        "browser": [
+          "repo",
+          "dev",
+          "playground",
+          "s",
+          "react",
+          "prototype",
+          "--serve-existing"
+        ]
+      }
+    },
+    "ProcessMatrixRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceCutDigest"
+      ],
+      "properties": {
+        "sourceCutDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
       }
     },
     "TimeTravelProtocol": {
@@ -124,7 +167,7 @@
           "pattern": "^[0-9a-f]{64}$"
         },
         "sourceCutComponent": {
-          "enum": ["gis", "norm"]
+          "enum": ["gis", "norm", "xlsx"]
         },
         "freshLane": {
           "const": true
@@ -167,7 +210,7 @@
         },
         {
           "if": {"properties": {"sourceCutDigest": true, "variant": {"const": "s"}}, "required": ["sourceCutDigest", "variant"]},
-          "then": {"required": ["sourceCutComponent"], "properties": {"sourceCutComponent": true}}
+          "then": {"if": {"required": ["serveExisting"], "properties": {"serveExisting": true}}, "else": {"required": ["sourceCutComponent"], "properties": {"sourceCutComponent": true}}}
         },
         {
           "if": {"properties": {"sourceCutDigest": true, "variant": {"const": "layout"}}, "required": ["sourceCutDigest", "variant"]},

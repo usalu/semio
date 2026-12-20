@@ -1,7 +1,7 @@
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🪙️ How a store admits a write that does not fit, when the usage figure is measured again, how close to its cap a store may sit before it is reported and when the unit cache retirement runs on its own (single source: the sibling schema document, definition `Admission`). */
-export type CasAdmissionV1=Readonly<{version:1;hardFloorShare:number;censusMaximumMilliseconds:number;usageMaximumMilliseconds:number;evictWaitMilliseconds:number;marginBasisPoints:number;retirement:Readonly<{intervalMilliseconds:number;cooldownMilliseconds:number;tickMilliseconds:number;highWatermarkBasisPoints:number}>}>;
+export type CasAdmissionV1=Readonly<{version:1;hardFloorShare:number;controlBytes:number;censusMaximumMilliseconds:number;usageMaximumMilliseconds:number;evictWaitMilliseconds:number;marginBasisPoints:number;retirement:Readonly<{intervalMilliseconds:number;cooldownMilliseconds:number;tickMilliseconds:number;highWatermarkBasisPoints:number}>}>;
 /** 🪙️ The declared admission policy of the schema. */
 export const CAS_ADMISSION_V1:CasAdmissionV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Admission.const)) as CasAdmissionV1);
 
@@ -9,6 +9,11 @@ export const CAS_ADMISSION_V1:CasAdmissionV1=Object.freeze(JSON.parse(JSON.strin
 export type CasAdmitInputV1=Readonly<{freeBytes:number;reserveBytes:number;usedBytes:number;capBytes:number;incomingBytes:number;evictableBytes:number}>;
 /** 🪙️ The verdict: the write fits, it is admitted while the collection makes room (`needBytes` to collect), or it is refused because the partition would fall below the hard floor or nothing collectable covers the shortfall. */
 export type CasAdmitVerdictV1=Readonly<{action:"admit"|"admit-evict"|"refuse";reason:"fits"|"evicting"|"hard-floor"|"nothing-evictable";needBytes:number}>;
+
+/** 🎛️ Whether a write is control data (the request, action, command and directory blobs of a remote execution, at most `controlBytes`) that the store takes whatever its cap and its collectable bytes say, as long as the partition stays above `hardFloorShare` of its reserve: it never waits for a collection, so a store held over its cap by pinned content cannot stall every remote execution for the whole admission budget. */
+export function casControlWriteV1(input:Readonly<{freeBytes:number;reserveBytes:number;incomingBytes:number}>,policy:Pick<CasAdmissionV1,"hardFloorShare"|"controlBytes">=CAS_ADMISSION_V1):boolean{
+ return input.incomingBytes<=policy.controlBytes&&input.freeBytes-input.incomingBytes>=Math.floor(input.reserveBytes*policy.hardFloorShare);
+}
 
 /** 🪙️ Evicts before it refuses: the shortfall is the larger of what the write takes from the reserve and what it adds over the cap; no shortfall admits, a shortfall the collectable bytes cover admits and starts the collection, and only a write that would leave the partition below `hardFloorShare` of its reserve, or whose shortfall nothing collectable covers, is refused. Pure and deterministic; the independent Python oracle in the tests judges the same cases. */
 export function casAdmitVerdictV1(input:CasAdmitInputV1,policy:Pick<CasAdmissionV1,"hardFloorShare">=CAS_ADMISSION_V1):CasAdmitVerdictV1{

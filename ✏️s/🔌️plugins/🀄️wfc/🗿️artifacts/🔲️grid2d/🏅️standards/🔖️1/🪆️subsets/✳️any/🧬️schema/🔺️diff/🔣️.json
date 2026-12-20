@@ -341,6 +341,7 @@
                 "required": [
                   "weight",
                   "media",
+                  "symmetry",
                   "label"
                 ],
                 "properties": {
@@ -367,6 +368,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "symmetry": {
+                    "enum": [null, "none", "x", "i", "diagonal", "t", "l", "f"]
                   },
                   "label": {
                     "anyOf": [

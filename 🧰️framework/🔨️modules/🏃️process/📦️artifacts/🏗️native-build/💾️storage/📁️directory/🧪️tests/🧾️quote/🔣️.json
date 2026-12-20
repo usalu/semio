@@ -1,0 +1,55 @@
+{
+  "limits": {
+    "filesystemBytes": 2146435072,
+    "maximumPhysicalBytes": 2147483648
+  },
+  "rows": [
+    {
+      "id": "a ceiling quote of the whole filesystem beside the 32 MiB a Linux partition holds",
+      "measured": 33562624,
+      "mode": "quote",
+      "requestBytes": 2146435072,
+      "admitted": true
+    },
+    {
+      "id": "the same bytes as a spot reservation do not fit beside them",
+      "measured": 33562624,
+      "mode": "reserve",
+      "requestBytes": 2146435072,
+      "admitted": false
+    },
+    {
+      "id": "a quote on an empty tree",
+      "measured": 0,
+      "mode": "quote",
+      "requestBytes": 2146435072,
+      "admitted": true
+    },
+    {
+      "id": "a quote above the filesystem",
+      "measured": 0,
+      "mode": "quote",
+      "requestBytes": 2146435073,
+      "admitted": false
+    },
+    {
+      "id": "a quote on a tree over its cap",
+      "measured": 2147483649,
+      "mode": "quote",
+      "requestBytes": 1,
+      "admitted": false
+    },
+    {
+      "id": "a quote on a tree exactly at its cap",
+      "measured": 2147483648,
+      "mode": "quote",
+      "requestBytes": 1,
+      "admitted": true
+    }
+  ],
+  "afterQuote": {
+    "measured": 33562624,
+    "quote": 2146435072,
+    "reserveBytes": 1048576
+  }
+}

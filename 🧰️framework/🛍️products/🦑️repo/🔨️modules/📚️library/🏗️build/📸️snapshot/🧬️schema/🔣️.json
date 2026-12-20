@@ -148,7 +148,9 @@
             "readersDirectory",
             "retiringMarker",
             "keepHours",
-            "maximumLanes"
+            "maximumLanes",
+            "idleMinutes",
+            "recentLanes"
           ],
           "properties": {
             "directory": {
@@ -175,6 +177,16 @@
             "maximumLanes": {
               "type": "integer",
               "minimum": 1
+            },
+            "idleMinutes": {
+              "description": "EN: Minutes an idle lane (no lease, no process standing in it) may stay unused before it is retired once it is not among the recentLanes most recently used. DE: Minuten, die eine ruhende Spur ungenutzt bleiben darf, bevor sie entfernt wird, sofern sie nicht zu den recentLanes zuletzt benutzten gehoert.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "recentLanes": {
+              "description": "EN: The number of most recently used idle lanes the steady-state retention always keeps. DE: Anzahl der zuletzt benutzten ruhenden Spuren, die die Dauerbereinigung immer behaelt.",
+              "type": "integer",
+              "minimum": 0
             }
           }
         },

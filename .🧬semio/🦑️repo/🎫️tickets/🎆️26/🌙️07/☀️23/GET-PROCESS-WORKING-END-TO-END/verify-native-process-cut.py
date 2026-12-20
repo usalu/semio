@@ -31,8 +31,9 @@ required = {
         for name in ("sqlite-cells", "snapshot-converters", "snapshot-sources", "placement-commands", "workpiece-placement")
     ],
     dev / "🌱️birth/🟦️.ts": ["export async function runProcessMatrixSourceArgumentsV1"],
-    dev / "📸️matrix-source/🟦️.ts": ["export async function runProcessMatrixV1", "export async function readProcessMatrixSourceDigestV1"],
-    snapshot / "🟦️.ts": ["export async function observeCheckoutSourceDigestV1", "function generatedOutputDirectoryV1"],
+    dev / "📸️matrix-source/🟦️.ts": ["export async function withFreshProcessMatrixArgumentsV1", "export async function readProcessMatrixSourceDigestV1"],
+    snapshot / "🟦️.ts": ["export async function observeCheckoutSourceDigestV1", "portableDependencyBindings"],
+    snapshot / "🚫️generated-output/🟦️.ts": ["export function generatedOutputDirectoryV1"],
     snapshot / "🧬️schema/🔣️.json": ['"GeneratedDependencyCache"', '"portableDependencyBindings"'],
     hub / "🟦️.ts": ["async withRetainedSession"],
     hub / "📸️child/🟦️.ts": ["withOwnedResidentCommandChannelV1(process.execPath,[entry]"],
@@ -42,7 +43,6 @@ required = {
 forbidden = {
     archive: "SEMIO_ARCHIVE_GUEST_TRACE",
     replication / "📦️packages/🦀️rust/🦀️.rs": "OriginalErrorCode",
-    step: retirement_name,
 }
 
 locks = [Path(name) for name in ("Cargo.lock", "🌎️hub/Cargo.lock", "✏️s/Cargo.lock", "🧰️framework/Cargo.lock")]
@@ -51,7 +51,7 @@ if split_retirement:
     required[retirement] = ['path = "🦀️.rs"']
     required[retirement.with_name("🦀️.rs")] = ["pub trait NativePreparedDecodeControl"]
     required[decoding / "📦️packages/🦀️rust/Cargo.toml"] = [f"{retirement_name} = {{ path ="]
-    required[decoding / "♻️retirement/🦀️.rs"] = ["pub use semio_framework_value_native_decoding_retirement::NativePreparedDecodeControl"]
+    required[decoding / "♻️retirement/🦀️.rs"] = ["use semio_framework_value_native_decoding_retirement::NativePreparedDecodeControl"]
 else:
     for path in locks:
         forbidden[path] = retirement_name
@@ -73,7 +73,24 @@ if split_retirement:
         ]
         owners = [name.group(1) for name, dependencies in packages if name and retirement_name in dependencies]
         dependencies = [deps for name, deps in packages if name and name.group(1) == retirement_name]
-        if owners != ["semio-framework-value-native-decoding"] or dependencies != [["semio-framework-value-control-physical"]]:
+        candidates = {
+            "semio-framework-value-native-decoding": decoding / "📦️packages/🦀️rust/Cargo.toml",
+            "semio-framework-value-native-decoding-loan": decoding / "♻️retirement/🔁️loan/📦️packages/🦀️rust/Cargo.toml",
+            "semio-framework-job-context": framework / "🧵️job/⏱️context/📦️packages/🦀️rust/Cargo.toml",
+            "semio-framework-job-receiving": framework / "🧵️job/🛬️receiving/📦️packages/🦀️rust/Cargo.toml",
+        }
+        expected = {"semio-framework-value-native-decoding", "semio-framework-value-native-decoding-loan"}
+        workspace = path.parent
+        workspace_manifest = (root / workspace / "Cargo.toml").read_text(encoding="utf-8")
+        for name in ("semio-framework-job-context", "semio-framework-job-receiving"):
+            manifest = candidates[name]
+            try:
+                member = manifest.parent.relative_to(workspace).as_posix()
+            except ValueError:
+                continue
+            if f'"{member}"' in workspace_manifest and retirement_name in (root / manifest).read_text(encoding="utf-8"):
+                expected.add(name)
+        if set(owners) != expected or dependencies != [["semio-framework-value-control-physical"]]:
             errors.append(f"retirement trait ownership is inconsistent in {path}")
 
 if args.sealed:

@@ -58,7 +58,7 @@ export interface NativeStoragePublicationOperationsV1{
 /** 🔌️ Every operation the platform facade routes to one backend; both first-party backends implement the same closed list. */
 export interface NativeStorageOperationsV1{
  open(options:NativeFixedPlatformOptionsV1):Promise<NativeImageStorageV1>;
- openExisting(options:NativeFixedPlatformOptionsV1,mode:"mounted"|"maintenance"):Promise<NativeImageStorageV1>;
+ openExisting(options:NativeFixedPlatformOptionsV1,mode:"mounted"|"maintenance"|"remounting"):Promise<NativeImageStorageV1>;
  withStorage<T>(options:NativeFixedPlatformOptionsV1,run:(image:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>,open:(options:NativeFixedPlatformOptionsV1)=>Promise<NativeImageStorageV1>):Promise<T>;
  retire(options:NativeFixedPlatformOptionsV1,request:NativeImageRetirementRequestV1,recomputable?:NativePlatformRecomputableRetirementV1):Promise<boolean>;
  retireWithWriter(options:NativeFixedPlatformOptionsV1,request:NativeImageRetirementRequestV1,proof:ResourceLeaseWriterProofV1):Promise<boolean>;

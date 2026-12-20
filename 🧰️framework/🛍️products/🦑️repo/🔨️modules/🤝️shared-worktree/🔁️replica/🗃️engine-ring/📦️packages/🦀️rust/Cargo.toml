@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-engine-ring"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The recent-hash rings of a replica engine: the contents each path held before its head, kept across restarts"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-engine-ring"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-tiers = { path = "../../../../🎣️tiers/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

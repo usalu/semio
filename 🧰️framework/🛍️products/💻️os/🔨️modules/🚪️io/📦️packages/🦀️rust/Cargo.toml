@@ -47,6 +47,7 @@ semio-framework-diagnostic = { path = "../../../../../../🔨️modules/⚠️di
 semio-framework-io-control = { path = "../../../../../../🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust" }
 semio-framework-io-schema = { path = "../../../../../../🔨️modules/🚪️io/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-io-sqlite-snapshot = { path = "../../../../../../🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust" }
+semio-framework-io-sqlite-snapshot-physical = { path = "../../../../../../🔨️modules/🚪️io/🪶️sqlite-snapshot/🔁️transfer/🫴️receiving/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true }
 semio-framework-pack = { path = "../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
@@ -55,6 +56,8 @@ semio-ui-contract-validation = { path = "../../../../../../🔨️modules/🖱�
 semio-framework-value = { path = "../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+
+semio-framework-value-native-decoding-loan = { path = "../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-value-testing-admission = { path = "../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }

@@ -15,8 +15,16 @@ pub fn diff(payload: &super::ChangeStepInput, base: &Process3dSnapshot) -> proto
     if base.step_payloads[position].input == payload.new_input {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Step \"{}\" already consumes \"{}\".", payload.id, payload.new_input));
     }
+    if let Err(message) = semio_s_artifact_process_process3d_model::snapshot::validate_routed_step(&base.stock_id, &base.stock_payload.solid, &base.stock_pose, &payload.new_input, &base.step_payloads[position].measure) {
+        return protocol::MutationOutcome::error("mutation.invalid-routed-pass", message, [payload.id.clone()]);
+    }
     let others: Vec<_> = base.step_payloads.iter().filter(|step| step.id != payload.id).cloned().collect();
     if let Some((code, message)) = step_input_fault(&others, &base.stock_id, &payload.id, &payload.new_input, position) {
+        return protocol::MutationOutcome::error(code, message, [payload.id.clone()]);
+    }
+    let mut timeline = base.step_payloads.clone();
+    timeline[position].input = payload.new_input.clone();
+    if let Some((code, message)) = crate::step_read_fault(&timeline, &base.stock_id) {
         return protocol::MutationOutcome::error(code, message, [payload.id.clone()]);
     }
     protocol::MutationOutcome::new(Process3dDiff { step_payloads: Some(Process3dStepsDelta::modification(payload.id.clone(), Process3dStepPatch { input: Some(payload.new_input.clone()), ..Default::default() })), ..Default::default() })

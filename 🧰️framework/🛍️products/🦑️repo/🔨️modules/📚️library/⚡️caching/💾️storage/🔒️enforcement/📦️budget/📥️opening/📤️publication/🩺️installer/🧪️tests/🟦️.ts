@@ -18,3 +18,18 @@ test("installer evidence is allowlisted, bounded and retains terminal identity",
   expect(db.query<{found:number},[string,string]>("select instr(?, ?) found").get(JSON.stringify({message:error.message,cause}),"SECRET")!.found).toBe(0);
  }}finally{db.close();}
 });
+
+test("a rejected patchfile carries its reason key, error name and staged patch in the message",()=>{
+ const stderr="Resolving dependencies\nResolved, downloaded and extracted [2]\nerror: failed to parse patchfile: hunk_header_integrity_check_failed\nerror: failed to apply patchfile (patches/1.patch)\n",
+  error=repositoryDependencyInstallerFailureV1("Fixed current dependency installer failed",".",{status:1,signal:null,stdout:"x",stderr}),cause=error.cause as Record<string,unknown>;
+ expect(error.message).toBe("Fixed current dependency installer failed: patchfile rejected by installer (hunk_header_integrity_check_failed, patches/1.patch)");
+ expect(cause.reason).toBe("installer-reported-patchfile-invalid");expect(cause.detail).toBe("hunk_header_integrity_check_failed");expect(cause.patch).toBe("patches/1.patch");
+ expect(cause.stderrSha256).toBe(createHash("sha256").update(stderr).digest("hex"));
+ expect(cause.stderrSha256).toBe("f70b646e3744ae192c6a555e2d73ee354511efba8232038caf0cfefbf74a7796");
+});
+
+test("an unrecognised failure still names its exit status or signal",()=>{
+ const run=(status:number|null,signal:string|null)=>repositoryDependencyInstallerFailureV1("Failed","s",{status,signal,stdout:"",stderr:"error: network failed\n"}).message;
+ expect(run(2,null)).toBe("Failed: exit 2");expect(run(1,"SIGKILL")).toBe("Failed: signal SIGKILL");
+ expect(run(1,null)).not.toContain("network");
+});

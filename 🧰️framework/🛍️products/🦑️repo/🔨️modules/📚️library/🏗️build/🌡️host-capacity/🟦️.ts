@@ -574,34 +574,50 @@ export function reportBuildCapacityJoinedV1(joined:BuildCapacityJoinedV1,write:(
  return buildCapacityJoinedExitV1(joined);
 }
 
+/** 🎫️ The host-only reservation of a bounded command preparation. */
+type CommandPreparationCapacityV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;megabytes:number;write:(line:string)=>void;signal?:AbortSignal;directory?:string;policy?:HostCapacityPolicyV1}>;
+
 /** 🔎️ Holds host memory for a command input read and releases it before execution is scheduled. A live funded inherited grant can serve the read without a new reservation. */
 export async function withCommandFingerprintCapacityV1<T>(
- input:HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;megabytes:number;write:(line:string)=>void;signal?:AbortSignal;directory?:string;policy?:HostCapacityPolicyV1}>,
+ input:CommandPreparationCapacityV1,
  work:(signal:AbortSignal)=>Promise<T>,
+):Promise<T|undefined>{
+ return withCommandPreparationCapacityV1({...input,label:"command fingerprint"},work);
+}
+
+/** 🪜️ Holds an authenticated host reservation for one preparation and releases it before the caller can start execution. */
+export async function withCommandPreparationCapacityV1<T>(
+ input:CommandPreparationCapacityV1&Readonly<{label:string;requireInherited?:boolean;retainReservation?:boolean}>,
+ work:(signal:AbortSignal,grantEnvironment:Readonly<Record<string,string>>)=>Promise<T>,
 ):Promise<T|undefined>{
  const {environment,megabytes,write,signal}=input,policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1;
  signal?.throwIfAborted();
  const directory=input.directory??hostCapacityDirectoryV1(environment),addressed={...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory};
  const handover=environment.SEMIO_HOST_CAPACITY_HANDOVER!==undefined;
- if(handover&&readLiveHostCapacityReservationV1(addressed,policy)===undefined)return undefined;
+ if(input.requireInherited){
+  const ownGrant=environment.SEMIO_HOST_CAPACITY_GRANT;
+  if(ownGrant===undefined)return undefined;
+  const valid=readLiveHostCapacityReservationV1(addressed,policy);
+  if(valid===undefined||valid.id!==ownGrant||valid.reservedMegabytes<megabytes)return undefined;
+ }else if(handover&&readLiveHostCapacityReservationV1(addressed,policy)===undefined)return undefined;
  const own=handover?{...addressed,SEMIO_HOST_CAPACITY_HANDOVER:undefined}:addressed;
  const waiting=createCapacityControlV1(),stop=signal?AbortSignal.any([signal,waiting.control.signal]):waiting.control.signal;
  const control={...waiting.control,signal:stop},session=currentAgentSessionV1({environment:own});
  const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,
-  fixedMegabytes:megabytes,minimumMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:"command fingerprint"};
+  fixedMegabytes:megabytes,minimumMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:input.label,...input.retainReservation?{retainReservation:true}:{}};
  try{
   const {readHostWardenStateV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts");
-  return await withHostCapacityV1({...input,directory,environment:own,policy,request,control,write,
+  return await withHostCapacityV1({...input,...input.requireInherited?{immediate:true}:{},directory,environment:own,policy,request,control,write,
    warden:input.warden??(()=>readHostWardenStateV1(directory)),
    session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{
-   if(handle.bypassed||handle.reservedMegabytes<megabytes)return undefined;
+   if(handle.bypassed||handle.reservedMegabytes<megabytes||input.requireInherited&&!handle.inherited)return undefined;
    if(handle.inherited){
     const held=readLiveHostCapacityReservationV1({...own,...handle.environment},policy);
     if(held?.id!==handle.id||held.reservedMegabytes<megabytes)return undefined;
    }
    const active=handle.preempted?AbortSignal.any([stop,handle.preempted]):stop;
    active.throwIfAborted();
-   return work(active);
+   return work(active,handle.environment);
   });
  }finally{waiting.dispose();}
 }

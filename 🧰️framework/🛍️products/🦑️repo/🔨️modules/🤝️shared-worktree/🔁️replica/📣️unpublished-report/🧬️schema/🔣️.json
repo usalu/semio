@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Replica unpublished local edit blocker reports",
+  "description": "EN: The replica compares the file of every path it was asked to publish and did not with the winner of its manifest (`UnpublishedEditPolicy` of the tiers schema). A newer local edit that differs from the winner and stays unpublished for the bound is one line of `.cache/f/unpublished-edits.jsonl`; the supervisor turns it into a fleet blocker of the blockers domain, one blocker per path, with a fix suggestion, next to the replica work and never blocking it. DE: Die Replikation vergleicht die Datei jedes Pfads, den sie veröffentlichen sollte und nicht veröffentlichte, mit dem Gewinner ihres Manifests. Eine neuere lokale Änderung, die vom Gewinner abweicht und über die Schranke unveröffentlicht bleibt, ist eine Zeile von `.cache/f/unpublished-edits.jsonl`; der Supervisor macht daraus einen Flotten-Blocker der Blocker-Domäne, einen je Pfad, mit Lösungsvorschlag, neben der Replikationsarbeit und nie blockierend.",
+  "definitions": {
+    "Digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "UnpublishedEdit": {
+      "description": "EN: One logged edit: the path, why it waited (`held-back` by a hold or retry of the publish, `waiting-apply` behind the apply of the head), the local content with its file stamp, the winner of the manifest with its origin and hlc (null when the manifest has none), when it began to wait and when it was logged. DE: Eine protokollierte Änderung.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "path", "reason", "local", "winner", "sinceMs", "atMs"],
+      "properties": {
+        "version": {"const": 1},
+        "path": {"type": "string", "minLength": 1},
+        "reason": {"enum": ["held-back", "waiting-apply"]},
+        "local": {"type": "object", "additionalProperties": false, "required": ["sha256", "mtimeMs"], "properties": {"sha256": {"$ref": "#/definitions/Digest"}, "mtimeMs": {"type": "integer", "minimum": 0}}},
+        "winner": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["sha256", "origin", "hlc"], "properties": {"sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Digest"}]}, "origin": {"type": "string"}, "hlc": {"type": "string"}}}]},
+        "sinceMs": {"type": "integer", "minimum": 0},
+        "atMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "ReportPolicy": {
+      "const": {
+        "version": 1,
+        "agent": "fleet-replica-unpublished",
+        "category": "replica",
+        "scope": "fleet",
+        "severity": "degrading",
+        "suggestionKind": "fix",
+        "area": "fleet replica unpublished edit",
+        "maximumRecords": 200,
+        "maximumLogBytes": 1048576,
+        "maximumDetailRecords": 10,
+        "pollMilliseconds": 30000,
+        "texts": {
+          "summary": "Local edit of {path} stays unpublished",
+          "line": {
+            "en": "{atIso}: content {local} written at {mtimeIso} ({reason}) differs from winner {winner} of {winnerOrigin}, waiting since {sinceIso}",
+            "de": "{atIso}: Inhalt {local}, geschrieben {mtimeIso} ({reason}), weicht vom Gewinner {winner} von {winnerOrigin} ab, wartet seit {sinceIso}"
+          },
+          "headline": {
+            "en": "The replica did not publish a newer local edit of {path} within the bound (path {path}; log {log}).",
+            "de": "Die Replikation hat eine neuere lokale Änderung von {path} nicht innerhalb der Schranke veröffentlicht (Pfad {path}; Protokoll {log})."
+          },
+          "suggestion": {
+            "en": "Read the reason in {log}: `held-back` means a guard of the publish path kept the edit (see `.cache/f/held-stale.jsonl`, `repo replica status`, `.cache/f/lost/stale-writes.jsonl`); `waiting-apply` means the head of the path never applied here. If the edit is the content the fleet should hold, republish it over the stale winner with `repo replica quarantine --reassert` (or write the file again); if it is stale, restore the winner.",
+            "de": "Den Grund in {log} lesen: `held-back` heißt, ein Wächter des Veröffentlichungswegs hat die Änderung zurückgehalten (siehe `.cache/f/held-stale.jsonl`, `repo replica status`, `.cache/f/lost/stale-writes.jsonl`); `waiting-apply` heißt, der Kopf des Pfads wurde hier nie angewendet. Ist die Änderung der Inhalt, den die Flotte halten soll, sie mit `repo replica quarantine --reassert` über den veralteten Gewinner neu veröffentlichen (oder die Datei neu schreiben); ist sie veraltet, den Gewinner wiederherstellen."
+          },
+          "failed": {
+            "en": "The blocker report of an unpublished edit failed ({reason}); the replica is not affected.",
+            "de": "Die Blocker-Meldung einer unveröffentlichten Änderung ist fehlgeschlagen ({reason}); die Replikation ist nicht betroffen."
+          }
+        }
+      }
+    }
+  }
+}

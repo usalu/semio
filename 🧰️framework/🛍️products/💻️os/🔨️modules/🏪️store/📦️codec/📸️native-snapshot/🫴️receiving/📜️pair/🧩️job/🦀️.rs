@@ -1,5 +1,5 @@
 //! 📦️ A resumable pair stage keeps original sources and all partial owners through closure.
-use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use super::*;
 
 /// 🧩️ The erased source stage accepts only its original sources and native owner.

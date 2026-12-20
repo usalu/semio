@@ -74,6 +74,7 @@ type Process3dStepsRelocation {
 
 type Process3dStepPatch {
   label: String
+  input: String
   enabled: Boolean
   measure: ProcessMeasure
   origin: Process3dOptionalOrigin

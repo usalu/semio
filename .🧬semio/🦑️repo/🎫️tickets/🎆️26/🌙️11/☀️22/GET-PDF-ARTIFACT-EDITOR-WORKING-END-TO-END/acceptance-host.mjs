@@ -6,13 +6,13 @@ export function officialHost(env) {
   const module = env.PDF_OFFICIAL_CUT_MODULE;
   const sourceRoot = env.PDF_OFFICIAL_SOURCE_ROOT;
   if (!url && !module && !sourceRoot) return undefined;
-  if (!url || Boolean(module) !== Boolean(sourceRoot)) throw new Error("A PDF source cut requires the official origin, cut module, and source root");
+  if (!url || !module || !sourceRoot) throw new Error("A PDF source cut requires the official origin, cut module, and source root");
   const parsed = new URL(url);
   if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" || !parsed.port || parsed.pathname !== "/" || parsed.search || parsed.hash || parsed.username || parsed.password) throw new Error("Official PDF host must be an explicit loopback HTTP origin");
   const proof = env.PDF_ACCEPTANCE_STAGED_PROOF, instance = env.PDF_OFFICIAL_INSTANCE;
   if (!proof || !instance) throw new Error("Official PDF host requires a staged proof and official instance path");
   if (env.PDF_ACCEPTANCE_JOBS && env.PDF_ACCEPTANCE_JOBS !== "1") throw new Error("Official PDF host requires one worker");
-  return { url: parsed.href, proof, instance, jobs: 1, ...(module && sourceRoot ? { cut: { module, sourceRoot } } : {}) };
+  return { url: parsed.href, proof, instance, jobs: 1, cut: { module, sourceRoot } };
 }
 
 /** 🩺 Waits for the official HTTP endpoint within a cancellable readiness window. */
@@ -43,7 +43,7 @@ export async function waitForOfficialHost(url, signal, timeoutMs = 30_000) {
 }
 
 /** 🧾️ Requires one successful browser delivery proof from each official locale. */
-export function officialReceiptsComplete(verdicts) {
-  const receipts = verdicts.filter(verdict => verdict.suite === "journey" && verdict.step === "the official browser received fresh PDF 1.7 editor WASM");
+export function officialReceiptsComplete(verdicts, suite = "journey") {
+  const receipts = verdicts.filter(verdict => verdict.suite === suite && verdict.step === "the official browser received fresh PDF 1.7 editor WASM");
   return receipts.length === 2 && ["en-US", "de-DE"].every(locale => receipts.filter(receipt => receipt.evidence?.locale === locale && receipt.pass === true).length === 1);
 }

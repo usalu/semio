@@ -3,7 +3,12 @@
   "now": 10000000000,
   "stages": ["native", "repo-mcp", "dependencies", "worker-status", "tools", "workspace"],
   "keeping": ["stage-failed", "stage-timeout", "interrupted"],
+  "blocked": {"tools": ["tools", "workspace"], "workspace": ["workspace"], "repo-mcp": ["repo-mcp", "tools", "workspace"]},
   "vectors": [
+    {"name": "g1-m13: a degraded worker whose tools and workspace have no success in a week still becomes ready by the recent repo-mcp", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp", "tools", "workspace"], "ageDays": {"repo-mcp": 1, "tools": 20, "workspace": 20}, "never": [], "standing": {"stage": "tools", "ageDays": 1}, "first": ["repo-mcp", "tools", "workspace"], "index": 4},
+    {"name": "a standing of tools does not exempt a stale dependencies stage without recent success", "marker": false, "repo": true, "failure": null, "stale": ["dependencies", "tools"], "ageDays": {"dependencies": 20, "tools": 20}, "never": [], "standing": {"stage": "tools", "ageDays": 1}, "first": null, "index": 2},
+    {"name": "a standing older than the maximum age exempts nothing", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp", "tools"], "ageDays": {"repo-mcp": 1, "tools": 20}, "never": [], "standing": {"stage": "tools", "ageDays": 8}, "first": null, "index": 4},
+    {"name": "a standing exempts a failed stage that never passed", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp", "workspace"], "ageDays": {"repo-mcp": 1}, "never": ["workspace"], "standing": {"stage": "tools", "ageDays": 0}, "first": ["repo-mcp", "workspace"], "index": 5},
     {"name": "g1-m14: every stage succeeded recently, repo-mcp digest changed, no marker", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp"], "ageDays": {"repo-mcp": 1}, "never": [], "first": ["repo-mcp"], "index": 1},
     {"name": "several stale stages, all recent", "marker": false, "repo": true, "failure": null, "stale": ["repo-mcp", "tools"], "ageDays": {"repo-mcp": 2, "tools": 6}, "never": [], "first": ["repo-mcp", "tools"], "index": 1},
     {"name": "marker present: not the first-ready rule", "marker": true, "repo": true, "failure": null, "stale": ["repo-mcp"], "ageDays": {"repo-mcp": 1}, "never": [], "first": null, "index": 1},

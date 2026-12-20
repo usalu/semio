@@ -8,7 +8,7 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 
-export const FLEET_RUNTIME_DEFINITIONS_V1=["Policy","Messages","NativeReplicaViewPolicy","NativeReplicaViewRequest","NativeReplicaViewIdentity","NativeReplicaLagPolicy","NativeBacklogReadPolicy","ReplicaStatusRecord","NativeReplicaTailPolicy","NativeReplicaTailPosition","NativeReplicaTailRequest","NativeReplicaGapRequest","NativeReplicaHeadPolicy","NativeReplicaHeadRequest","NativeRatesReadPolicy"] as const;
+export const FLEET_RUNTIME_DEFINITIONS_V1=["Policy","Messages","NativeReplicaViewPolicy","NativeReplicaViewRequest","NativeReplicaViewIdentity","NativeReplicaLagPolicy","NativeBacklogReadPolicy","ReplicaStatusRecord","ReplicaStatusRefusal","ReplicaCutPolicy","ReplicaCutRefusal","ReplicaCutRecord","NativeReplicaTailPolicy","NativeReplicaTailPosition","NativeReplicaTailRequest","NativeReplicaGapRequest","NativeReplicaHeadPolicy","NativeReplicaHeadRequest","NativeRatesReadPolicy"] as const;
 const here=dirname(fileURLToPath(import.meta.url));
 export const FLEET_RUNTIME_SOURCES_V1={
  schema:join(here,"..","🔣️.json"),

@@ -1402,6 +1402,12 @@
         }
       }
     },
+    "ForeignHolderSettlePolicy": {
+      "const": {
+        "attempts": 20,
+        "backoffMilliseconds": 500
+      }
+    },
     "DescriptorRefusalPolicy": {
       "const": {
         "maximumPathCodePoints": 256

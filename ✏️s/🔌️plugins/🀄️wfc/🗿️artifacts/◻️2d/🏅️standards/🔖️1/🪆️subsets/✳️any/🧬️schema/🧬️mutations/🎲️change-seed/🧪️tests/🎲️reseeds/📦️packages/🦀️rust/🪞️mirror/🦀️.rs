@@ -41,6 +41,11 @@ pub mod standards {
                             pub mod tests_reseeds_the_solve_from_7_to_99;
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::*;
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::{diff, inverse};
+                        }
+                        #[path = "."]
                         pub mod create_slot {
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::*;
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::diff;

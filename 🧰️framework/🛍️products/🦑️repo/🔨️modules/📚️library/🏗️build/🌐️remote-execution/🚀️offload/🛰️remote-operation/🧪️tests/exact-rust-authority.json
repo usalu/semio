@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "package": "semio-framework-repo-cli",
+  "module": [
+    "serve_status"
+  ],
+  "test": "unknown_serve_routes_keep_the_native_usage_exit",
+  "nativeOptions": {
+    "json": true,
+    "noMerge": true
+  },
+  "attempts": [
+    {
+      "id": "test-rust",
+      "prefix": [
+        "test-rust"
+      ],
+      "authority": "replica",
+      "client": "refused-operation",
+      "worker": "refused-operation"
+    },
+    {
+      "id": "test-rust",
+      "prefix": [
+        "test-rust"
+      ],
+      "authority": "one-file",
+      "client": "refused-operation",
+      "worker": "refused-argument"
+    },
+    {
+      "id": "test-rust",
+      "prefix": [
+        "test-rust"
+      ],
+      "authority": "process-matrix",
+      "client": "refused-operation",
+      "worker": "refused-argument"
+    },
+    {
+      "id": "test-rust-alias",
+      "prefix": [
+        "build",
+        "test-rust"
+      ],
+      "authority": "replica",
+      "client": "refused-operation",
+      "worker": "refused-operation"
+    },
+    {
+      "id": "cargo test",
+      "authority": "replica",
+      "client": "refused-operation",
+      "worker": "refused-operation"
+    }
+  ]
+}

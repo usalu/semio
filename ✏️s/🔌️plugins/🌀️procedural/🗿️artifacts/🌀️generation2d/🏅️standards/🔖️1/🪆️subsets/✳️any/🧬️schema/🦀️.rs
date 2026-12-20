@@ -150,6 +150,9 @@ pub const GENERATION_2D_SCHEMA: &str = "generation.2d";
 /// `🏅️standards/🔖️1/🪆️subsets/✳️any` location.
 pub const GENERATION2D_DIALECT: Dialect = Dialect { artifact_kind: "s.procedural.generation2d", standard: StandardId("1"), subset: SubsetId::ANY };
 
+/// 📤️ The refusal code of a document export that could not be written.
+pub const GENERATION2D_IO_EXPORT: &str = "generation2d.io.export";
+
 //#region 🔖️Helpers
 /// 🌡️ A flow widget's stable id, across every widget variant (mirrors flow's private accessor).
 pub fn widget_id(widget: &Widget) -> &str {

@@ -1,0 +1,7 @@
+# Dashboard Fleet Overview History
+
+Each Fleet overview redraw previously allocated the timestamp map and aggregate point vector for both histories. The Compact preset draws neither history, Host draws CPU history, and Build draws unit-rate history. The overview now gives the total projection its actual column selection. The projection builds only the histories consumed by those columns. Visible series use the existing time buckets, live-worker selection, CPU averages and unit-rate sums.
+
+The neutral CSV fixture includes overlapping timestamps, disjoint timestamps, and stale-worker points. The SQLite oracle independently matched the four preset outputs in run `20261220T024805250Z-38564-1s4uak`. For the six live points in this fixture, the Full view needs six visits, Host and Build each need three, and Compact needs zero. Both histories previously visited all six points for every preset. These are aggregate input counts, with live frame time and RSS unmeasured.
+
+The Fleet view’s private Rust test uses the same fixture and checks that omitted histories are empty. Its test mount and both fixture paths resolved in run `20261220T024805170Z-38563-crmyme`. Scoped whitespace checks passed in `20261220T024805351Z-38562-qe24ae`. The selector is `semio-framework-repo-dashboard-terminal-fleet-view::tests::totals_materialize_only_the_histories_in_the_overview_preset`. This round did not run that Rust test or start a compiler, dashboard, or installer.

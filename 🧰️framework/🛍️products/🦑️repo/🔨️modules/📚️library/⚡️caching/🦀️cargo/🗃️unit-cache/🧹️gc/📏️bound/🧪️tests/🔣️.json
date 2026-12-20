@@ -1,0 +1,17 @@
+{
+ "volumes": [
+  {"name":"image below the minimum volume has no bound","volume":8589934592,"free":1073741824},
+  {"name":"32 GiB image with 7.5 GiB free starts and frees to 14 GiB","volume":34359738368,"free":8053063680},
+  {"name":"32 GiB image with exactly 10 GiB free needs nothing","volume":34359738368,"free":10737418240},
+  {"name":"32 GiB image with 5 GiB free","volume":34359738368,"free":5368709120},
+  {"name":"64 GiB image with 9 GiB free","volume":68719476736,"free":9663676416},
+  {"name":"20 GiB image is cut to the maximum share","volume":21474836480,"free":3221225472},
+  {"name":"926 GiB host root with ample free","volume":994284929024,"free":99428492903}
+ ],
+ "pressure":[
+  {"volume":34359738368,"free":9663676416,"emergency":4294967296,"nowMs":2000000000,"lastLaunchMs":null},
+  {"volume":34359738368,"free":9663676416,"emergency":4294967296,"nowMs":2000000000,"lastLaunchMs":1999999000},
+  {"volume":34359738368,"free":3221225472,"emergency":4294967296,"nowMs":2000000000,"lastLaunchMs":null},
+  {"volume":34359738368,"free":12884901888,"emergency":4294967296,"nowMs":2000000000,"lastLaunchMs":null}
+ ]
+}

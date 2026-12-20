@@ -1,6 +1,6 @@
 //! 🏠️ Artifact document-store and publication authorities.
 #![allow(clippy::result_large_err)]
-use semio_framework_job_publication::{RetainedJobPublication,JobPublicationKind};
+#![allow(unused_imports)]
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
@@ -41,24 +41,17 @@ use semio_s_artifact_procedural_2d_mutations::central_apply::generation2d_apply_
 #[cfg(any(test, feature = "testkit"))]
 use semio_s_artifact_procedural_2d_mutations::central_apply::generation2d_retire_mutations_cold;
 
-#[path = "📨️envelope-decode-authorities/🦀️.rs"]
-mod envelope_decode_authorities;
-pub use envelope_decode_authorities::*;
+/// 🧾️ Folds one finished retirement poll into a plain value step; a pending poll made no physical progress.
+pub fn generation2d_settle_poll(poll: semio_framework_value::OriginalRetirementPoll) -> Result<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> {
+    match poll {
+        semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())),
+        semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result.map_err(|failure| failure.into_parts().0.unwrap_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed, "retirement failed without a cause"))),
+    }
+}
 
-#[path = "🎬️mutation-session/🦀️.rs"]
-mod mutation_session;
-use mutation_session::*;
-
-#[path = "🔓️pack-snapshot-and-mutation-decode-authorities/🦀️.rs"]
-mod pack_snapshot_and_mutation_decode_authorities;
-use pack_snapshot_and_mutation_decode_authorities::*;
-
-#[path = "🧵️retained-mutation-owner/🦀️.rs"]
-mod retained_mutation_owner;
-pub use retained_mutation_owner::*;
-
-#[path = "🧰️retained-mutation-owner-accept/🦀️.rs"]
-mod retained_mutation_owner_accept;
+#[path = "✉️envelope/🦀️.rs"]
+mod envelope;
+pub use envelope::*;
 
 #[path = "📚️retained-owner-catalog/🦀️.rs"]
 mod retained_owner_catalog;

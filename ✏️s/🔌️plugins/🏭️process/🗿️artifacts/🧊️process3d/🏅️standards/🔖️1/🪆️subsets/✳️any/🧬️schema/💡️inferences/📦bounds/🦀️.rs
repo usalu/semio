@@ -36,7 +36,7 @@ impl Default for BoundingBox {
 /// internally; a zero-length axis or zero angle is a no-op).
 fn rotate_axis_angle(p: [f64; 3], axis: [f64; 3], angle: f64) -> [f64; 3] {
     let norm = (axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]).sqrt();
-    if norm < 1e-12 || angle == 0.0 {
+    if norm < 1e-12 || !norm.is_finite() || angle == 0.0 {
         return p;
     }
     let a = [axis[0] / norm, axis[1] / norm, axis[2] / norm];
@@ -44,6 +44,18 @@ fn rotate_axis_angle(p: [f64; 3], axis: [f64; 3], angle: f64) -> [f64; 3] {
     let dot = p[0] * a[0] + p[1] * a[1] + p[2] * a[2];
     let cross = [a[1] * p[2] - a[2] * p[1], a[2] * p[0] - a[0] * p[2], a[0] * p[1] - a[1] * p[0]];
     [p[0] * cos_a + cross[0] * sin_a + a[0] * dot * (1.0 - cos_a), p[1] * cos_a + cross[1] * sin_a + a[1] * dot * (1.0 - cos_a), p[2] * cos_a + cross[2] * sin_a + a[2] * dot * (1.0 - cos_a)]
+}
+
+/// 📍️ Transforms a local point by the same rotation and translation used for tool replay.
+pub fn point_at_pose(point: [f64; 3], pose: &Pose) -> [f64; 3] {
+    let rotated = rotate_axis_angle(point, pose.axis, pose.angle);
+    std::array::from_fn(|axis| rotated[axis] + pose.position[axis])
+}
+
+/// 🧭️ Converts a world point to the local coordinates of a posed solid.
+pub fn point_in_pose(point: [f64; 3], pose: &Pose) -> [f64; 3] {
+    let offset = std::array::from_fn(|axis| point[axis] - pose.position[axis]);
+    rotate_axis_angle(offset, pose.axis, -pose.angle)
 }
 
 /// 📦️ World-space AABB of `solid` (a resolved `SemioBrepSnapshot`) at `pose` — the AABB of the
@@ -58,8 +70,7 @@ pub fn brep_bounding_box(solid: &SemioBrepSnapshot, pose: &Pose) -> BoundingBox 
     let mut max = [f64::NEG_INFINITY; 3];
     for vertex in &solid.vertices {
         let corner = [vertex.point.x, vertex.point.y, vertex.point.z];
-        let rotated = rotate_axis_angle(corner, pose.axis, pose.angle);
-        let world = [rotated[0] + pose.position[0], rotated[1] + pose.position[1], rotated[2] + pose.position[2]];
+        let world = point_at_pose(corner, pose);
         for i in 0..3 {
             min[i] = min[i].min(world[i]);
             max[i] = max[i].max(world[i]);

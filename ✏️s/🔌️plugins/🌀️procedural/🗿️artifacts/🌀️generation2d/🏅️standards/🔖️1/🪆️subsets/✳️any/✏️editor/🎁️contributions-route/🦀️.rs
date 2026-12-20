@@ -194,6 +194,7 @@ impl Generation2dBoundedCommandJobFactoryProofs {
             "connectMediaPorts",
             "reorganize",
             "setEvalOutputs",
+            "exportDocument",
         ]
     }
 }

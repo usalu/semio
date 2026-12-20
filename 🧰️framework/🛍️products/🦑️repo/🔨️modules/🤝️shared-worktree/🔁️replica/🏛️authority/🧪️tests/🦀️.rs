@@ -31,6 +31,14 @@ fn the_restore_verdict_gives_every_expectation_of_the_held_release_fixture() {
     for case in cases { assert_eq!(held_restore_verdict(case), case["expected"].as_str().unwrap(), "{case}"); }
 }
 
+#[test]
+fn the_blind_verdict_gives_every_expectation_of_the_held_release_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧷️sidecars/🚑️healer/🩹️held-release/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let cases = fixture["blindCases"].as_array().unwrap();
+    assert!(cases.iter().any(|case| case["expected"] == "republish"));
+    for case in cases { assert_eq!(held_blind_verdict(case), case["expected"].as_str().unwrap(), "{case}"); }
+}
+
 fn request(index: usize, at_ms: u64) -> Request {
     Request { path: format!("d/{index}.txt"), sha256: format!("{:064x}", index + 1), base: format!("{:064x}", index + 1000), hlc: "0000000000001-000000-old".into(), origin: "old".into(), at_ms }
 }

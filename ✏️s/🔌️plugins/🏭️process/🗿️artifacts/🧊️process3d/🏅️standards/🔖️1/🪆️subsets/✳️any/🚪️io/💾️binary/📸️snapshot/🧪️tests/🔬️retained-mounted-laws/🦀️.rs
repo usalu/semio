@@ -1,6 +1,10 @@
 use crate::{standards::v1::subsets::any::io::component::binary::snapshot::Process3dMountedPackSession, standards::v1::subsets::any::io::component::binary::snapshot::Process3dMountedSnapshotOwner, standards::v1::subsets::any::io::component::binary::snapshot::process3d_mounted_pack_session};
 use super::*;
-use crate::{snapshot::ProcessMeasure, snapshot::StepOrigin, snapshot::StockQuantity};
+use crate::{snapshot::CapabilityDuration, snapshot::CatalogText, snapshot::Comparison, snapshot::DiscOrientation, snapshot::ParameterUnit, snapshot::ProcessMeasure, snapshot::RuleOperand, snapshot::RuleSeverity, snapshot::StepOrigin, snapshot::StockQuantity};
+
+fn text(en: &str, de: &str) -> CatalogText {
+    CatalogText::new(en, de)
+}
 
 /// 🪙️ Runs one closure inside one original effect funded by a fresh generous fixture wallet.
 fn cold<R>(run: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> R {
@@ -9,17 +13,26 @@ fn cold<R>(run: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect
 }
 
 fn capability(id: &str, recipe: MeasureRecipe) -> Capability {
+    let parameter = |id: &str, en: &str, de: &str, value: f64| CapabilityParameter { id: id.into(), label: text(en, de), value, unit: ParameterUnit::Length, min: 0.0, max: 10.0, step: 0.5 };
+    let rule = |id: &str, quantity: StockQuantity, comparison: Comparison, right: &str, margin: f64| CapabilityRule {
+        id: id.into(),
+        left: RuleOperand::Stock { quantity },
+        comparison,
+        right: RuleOperand::Parameter { id: right.into() },
+        factor: 1.0,
+        margin,
+        severity: RuleSeverity::Error,
+        message: text("The stock does not fit the tool.", "Das Werkstück passt nicht zum Werkzeug."),
+    };
     Capability {
         id: id.into(),
-        label: id.into(),
+        label: text(id, id),
+        description: text("Capability ünïcode.", "Fähigkeit ünïcode."),
         icon_id: "tool".into(),
         recipe,
-        parameters: vec![
-            CapabilityParameter { id: "first".into(), label: "First".into(), value: 1.0 },
-            CapabilityParameter { id: "second".into(), label: "Second".into(), value: 2.0 },
-            CapabilityParameter { id: "third".into(), label: "Third".into(), value: 3.0 },
-        ],
-        rules: vec![CapabilityRule::Min { quantity: StockQuantity::Width, parameter: "first".into(), margin: 0.1 }, CapabilityRule::Max { quantity: StockQuantity::MaxDimension, parameter: "third".into(), margin: 0.2 }],
+        parameters: vec![parameter("first", "First", "Erstes", 1.0), parameter("second", "Second", "Zweites", 2.0), parameter("third", "Third", "Drittes", 3.0)],
+        rules: vec![rule("width", StockQuantity::Width, Comparison::AtLeast, "first", 0.1), rule("largest", StockQuantity::MaxDimension, Comparison::AtMost, "third", 0.2)],
+        duration: CapabilityDuration { setup_seconds: 1.5, seconds_per_cubic_meter: 60.0 },
     }
 }
 
@@ -29,11 +42,12 @@ fn complete_snapshot() -> Process3dSnapshot {
         machines: vec![
             WorkshopMachine {
                 id: "machine".into(),
-                label: "Machine".into(),
+                label: text("Machine", "Maschine"),
+                description: text("A machine.", "Eine Maschine."),
                 icon_id: "machine".into(),
                 catalog_id: Some("catalog".into()),
                 capabilities: vec![
-                    capability("disc", MeasureRecipe::DiscCut { diameter: "first".into(), kerf: "second".into() }),
+                    capability("disc", MeasureRecipe::DiscCut { diameter: "first".into(), kerf: "second".into(), orientation: DiscOrientation::Bevel { angle: "third".into() } }),
                     capability("blade", MeasureRecipe::BladeCut { kerf: "first".into(), length: "second".into(), depth: "third".into() }),
                     capability("pocket", MeasureRecipe::PocketCut { diameter: "first".into(), depth: "second".into() }),
                     capability("bore", MeasureRecipe::BoreDrill { radius: "first".into(), depth: "second".into() }),
@@ -41,24 +55,24 @@ fn complete_snapshot() -> Process3dSnapshot {
                     capability("box", MeasureRecipe::BoxAttach { width: "first".into(), depth: "second".into(), height: "third".into() }),
                 ],
             },
-            WorkshopMachine { id: "bare".into(), label: "Bare".into(), icon_id: "plus".into(), catalog_id: None, capabilities: Vec::new() },
+            WorkshopMachine { id: "bare".into(), label: text("Bare", "Leer"), description: text("Nothing installed.", "Nichts installiert."), icon_id: "plus".into(), catalog_id: None, capabilities: Vec::new() },
         ],
     };
     snapshot.stock_payload.solid = WorkingSolid::ImportedMesh { mesh_url: "mesh.glb".into() };
     snapshot.stock_label = "Stock ünïcode".into();
     snapshot.step_payloads = vec![
-        ProcessStep {
+        ProcessStep { input: String::new(),
             id: "box".into(),
             label: "Box".into(),
             enabled: true,
             origin: Some(StepOrigin { machine_id: "machine".into(), capability_id: "disc".into() }),
             measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 1.0, depth: 2.0, height: 3.0 }, pose: Pose { position: [0.1, -0.2, 0.3], axis: [0.0, 1.0, 0.0], angle: 1.2 } },
         },
-        ProcessStep { id: "cylinder".into(), label: "Cylinder".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Cylinder { radius: 1.0, height: 2.0 }, pose: Pose::default() } },
-        ProcessStep { id: "sphere".into(), label: "Sphere".into(), enabled: true, origin: None, measure: ProcessMeasure::Attach { component: WorkingSolid::Sphere { radius: 1.0 }, pose: Pose::default() } },
-        ProcessStep { id: "solid".into(), label: "Solid".into(), enabled: false, origin: None, measure: ProcessMeasure::Attach { component: crate::snapshot::pack_imported_brep(&crate::snapshot::brep_snapshot_for_working_solid(&WorkingSolid::Sphere { radius: 0.5 })).expect("exact sphere fixture"), pose: Pose::default() } },
-        ProcessStep { id: "reference".into(), label: "Reference".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Reference { reference_id: "ref-1".into() }, pose: Pose::default() } },
-        ProcessStep { id: "drill".into(), label: "Drill".into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.2, depth: 0.4, pose: Pose::default() } },
+        ProcessStep { input: String::new(), id: "cylinder".into(), label: "Cylinder".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Cylinder { radius: 1.0, height: 2.0 }, pose: Pose::default() } },
+        ProcessStep { input: String::new(), id: "sphere".into(), label: "Sphere".into(), enabled: true, origin: None, measure: ProcessMeasure::Attach { component: WorkingSolid::Sphere { radius: 1.0 }, pose: Pose::default() } },
+        ProcessStep { input: String::new(), id: "solid".into(), label: "Solid".into(), enabled: false, origin: None, measure: ProcessMeasure::Attach { component: crate::snapshot::pack_imported_brep(&crate::snapshot::brep_snapshot_for_working_solid(&WorkingSolid::Sphere { radius: 0.5 })).expect("exact sphere fixture"), pose: Pose::default() } },
+        ProcessStep { input: String::new(), id: "reference".into(), label: "Reference".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Reference { reference_id: "ref-1".into() }, pose: Pose::default() } },
+        ProcessStep { input: String::new(), id: "drill".into(), label: "Drill".into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.2, depth: 0.4, pose: Pose::default() } },
     ];
     snapshot.tool_solids.push(snapshot.stock_solid.clone());
     snapshot

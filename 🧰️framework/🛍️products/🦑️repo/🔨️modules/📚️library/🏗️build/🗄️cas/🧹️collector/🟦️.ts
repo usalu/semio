@@ -59,6 +59,7 @@ const withoutLock=async():Promise<void>=>undefined;
 type LockV1={release:()=>Promise<void>;beat:(progress:number,atMs:number)=>Promise<void>;lockless:boolean};
 const noBeat=async():Promise<void>=>undefined;
 
+const progressAtOf=(text:string,fallback:number):number=>{try{const at=(JSON.parse(text) as {progressAtMs?:unknown}).progressAtMs;return typeof at==="number"&&Number.isFinite(at)?at:fallback;}catch{return fallback;}};
 const beatOf=(text:string,fallback:number):number=>{try{const at=(JSON.parse(text) as {atMs?:unknown}).atMs;return typeof at==="number"&&Number.isFinite(at)?at:fallback;}catch{return fallback;}};
 
 async function acquire(root:string,policy:CasPolicyV1,nowMs:number,pid:number,openLock:(path:string)=>Promise<FileHandle>,role?:string):Promise<LockV1|undefined>{
@@ -67,19 +68,19 @@ async function acquire(root:string,policy:CasPolicyV1,nowMs:number,pid:number,op
   try{
    const identity=processIdentityForPidV1(pid),nonce=randomBytes(16).toString("hex"),handle=await openLock(lock);
    const record={...identity,nonce,...role===undefined?{}:{role}};
-   try{await handle.writeFile(JSON.stringify({...record,atMs:nowMs}));}catch(error){let owned=false;try{const opened=await handle.stat(),named=await lstat(lock);owned=opened.dev===named.dev&&opened.ino===named.ino;if(owned)await unlink(lock);}catch{}await handle.close().catch(()=>undefined);if(fullDisk(error)){if(owned)return{release:withoutLock,beat:noBeat,lockless:true};throw refuseBuildV1("failed","cas.cas-collector-lock-custody-lost");}throw error;}
+   try{await handle.writeFile(JSON.stringify({...record,atMs:nowMs,progress:0,progressAtMs:nowMs}));}catch(error){let owned=false;try{const opened=await handle.stat(),named=await lstat(lock);owned=opened.dev===named.dev&&opened.ino===named.ino;if(owned)await unlink(lock);}catch{}await handle.close().catch(()=>undefined);if(fullDisk(error)){if(owned)return{release:withoutLock,beat:noBeat,lockless:true};throw refuseBuildV1("failed","cas.cas-collector-lock-custody-lost");}throw error;}
    const current=async():Promise<boolean>=>{try{const[opened,named,text]=await Promise.all([handle.stat(),lstat(lock),readFile(lock,"utf8")]),row=JSON.parse(text) as {pid?:number;startMs?:number;nonce?:string};return opened.dev===named.dev&&opened.ino===named.ino&&row.pid===identity.pid&&row.startMs===identity.startMs&&row.nonce===nonce;}catch{return false;}};
-   let last=-1,lastAt=Number.NEGATIVE_INFINITY;
+   let last=-1,lastAt=Number.NEGATIVE_INFINITY,movedAt=nowMs;
    return{release:async()=>{try{if(await current())await unlink(lock).catch(()=>undefined);}finally{await handle.close().catch(()=>undefined);}},lockless:false,beat:async(progress,atMs)=>{
-    if(!casBeatDueV1({progress,last,atMilliseconds:atMs,lastAtMilliseconds:lastAt,everyMilliseconds:casBeatEveryMillisecondsV1(policy.lockStaleMs)}))return;if(!await current())throw refuseBuildV1("failed","cas.cas-collector-lock-custody-lost");last=progress;lastAt=atMs;
-    const bytes=Buffer.from(JSON.stringify({...record,atMs}));await handle.write(bytes,0,bytes.length,0);await handle.truncate(bytes.length);
+    if(!casBeatDueV1({progress,last,atMilliseconds:atMs,lastAtMilliseconds:lastAt,everyMilliseconds:casBeatEveryMillisecondsV1(policy.lockStaleMs)}))return;if(!await current())throw refuseBuildV1("failed","cas.cas-collector-lock-custody-lost");if(progress!==last)movedAt=atMs;last=progress;lastAt=atMs;
+    const bytes=Buffer.from(JSON.stringify({...record,atMs,progress,progressAtMs:movedAt}));await handle.write(bytes,0,bytes.length,0);await handle.truncate(bytes.length);
    }};
   }catch(error){
    if(fullDisk(error))return{release:withoutLock,beat:noBeat,lockless:true};
    if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
    try{
     const before=await lstat(lock);if(!before.isFile()||before.isSymbolicLink())return undefined;const text=await readFile(lock,"utf8");let holder;try{holder=parseProcessIdentityV1(JSON.parse(text));}catch{}
-    if(!casLockHolderStateV1({known:holder!==undefined,alive:holder!==undefined&&processHolderAliveV1(holder),beatAgeMilliseconds:Math.max(0,nowMs-(holder===undefined?before.mtimeMs:beatOf(text,before.mtimeMs))),staleMilliseconds:policy.lockStaleMs}).reclaim)return undefined;
+    if(!casLockHolderStateV1({known:holder!==undefined,alive:holder!==undefined&&processHolderAliveV1(holder),beatAgeMilliseconds:Math.max(0,nowMs-(holder===undefined?before.mtimeMs:beatOf(text,before.mtimeMs))),staleMilliseconds:policy.lockStaleMs,...holder===undefined?{}:{progressAgeMilliseconds:Math.max(0,nowMs-progressAtOf(text,before.mtimeMs)),progressStaleMilliseconds:policy.lockProgressStaleMs}}).reclaim)return undefined;
     const after=await lstat(lock);if(before.dev!==after.dev||before.ino!==after.ino||before.mtimeMs!==after.mtimeMs||before.size!==after.size||await readFile(lock,"utf8")!==text)return undefined;
     await unlink(lock).catch(()=>undefined);
    }catch{return undefined;}
@@ -145,10 +146,13 @@ async function heldOnDisk(root:string,policy:CasPolicyV1,held:CasHeldV1,scanned:
  return blobs;
 }
 
+/** 🫂️ What one live holder keeps whatever the need: `holderProtectedShare` of the cap, shared by all `holders` together, so the protected entries of every holder add up to at most that share of the cap and never pin the store above it. */
+export const casHolderFloorBytesV1=(policy:Pick<CasPolicyV1,"holderProtectedShare"|"capBytes"|"heldCapBytes">,holders:number):number=>Math.floor(policy.holderProtectedShare*(policy.heldCapBytes??policy.capBytes)/Math.max(1,holders));
+
 /** 🫂️ The capacity stage, only for the store's own cap: when every object nobody references is gone and the cap still needs `need` bytes, the least recently used entries of the registered holders are removed, with measured compiler costs breaking the order within each age cohort, never below the protected share `holderProtectedShare` of the cap per live holder (their files first, recorded in the holder's own eviction log with the reason `capacity`, the pid and the role of the evicting process), then the objects no remaining entry references, a pin, a lease or a hard link keeps, and the minimum age protects, so no holder is ever left with an entry whose objects were taken behind its back. A dry run only counts. */
 async function evictHolders(options:CasCollectOptionsV1,policy:CasPolicyV1,held:CasHeldV1,scanned:ReadonlyMap<string,CasHolderPlanBlobV1&{access:number}>,need:number,now:()=>number):Promise<CasHolderEvictionV1>{
  const blobs=await heldOnDisk(options.root,policy,held,scanned),rows=held.entries.map(entry=>({id:entry.file,holder:entry.holder,access:entry.digests.reduce((latest,digest)=>Math.max(latest,blobs.get(digest)?.access??0),entry.digests.some(digest=>blobs.has(digest))?0:entry.mtimeMs),digests:entry.digests,...(entry.rebuildMs===undefined?{}:{rebuildMs:entry.rebuildMs})}));
- const floor=Math.floor(policy.holderProtectedShare*(policy.heldCapBytes??policy.capBytes)),pinned=pinnedUnitEntriesV1(held,now()),plan=planCasHolderEvictionV1(rows,blobs,need,new Map(held.holders.map(holder=>[holder.holder,floor])),pinned,policy.minAgeMs),summary={...holderSummary(held,blobs,pinned.size),protectedEntries:plan.protectedEntries};
+ const floor=casHolderFloorBytesV1(policy,held.holders.length),pinned=pinnedUnitEntriesV1(held,now()),plan=planCasHolderEvictionV1(rows,blobs,need,new Map(held.holders.map(holder=>[holder.holder,floor])),pinned,policy.minAgeMs),summary={...holderSummary(held,blobs,pinned.size),protectedEntries:plan.protectedEntries};
  if(plan.entries.length===0)return summary;
  if(options.dryRun)return{...summary,evictedEntries:plan.entries.length,evictedBlobs:plan.digests.length,freedBytes:plan.freedBytes};
  const owner=new Map(held.entries.map(entry=>[entry.file,entry.holder])),counts=new Map<string,{entries:number;bytes:number}>();
@@ -382,7 +386,7 @@ export function formatCasCollectionV1(result:CasCollectionV1,policy:CasPolicyV1,
  const text=casTextV1(result.dryRun?"previewCollection":"done",language,{evicted:result.evicted,freedMib:mib(result.freedBytes),keptGib:gib(result.totals.keptBytes),protectedMib:mib(result.totals.protectedBytes),partial:result.partial?casTextV1("partial",language):""})+policyLine;
  const evicted=result.holders&&result.holders.evictedEntries>0?" "+casTextV1("holderEvicted",language,{entries:result.holders.evictedEntries,holders:result.holders.holders,blobs:result.holders.evictedBlobs,mib:mib(result.holders.freedBytes)}):"";
  const remaining=Math.max(0,result.totals.capShortfallBytes-(result.holders?.freedBytes??0));
- const shielded=result.holders&&result.holders.protectedEntries>0&&remaining>0?" "+casTextV1("holderProtected",language,{entries:result.holders.protectedEntries,floorGib:gib(Math.floor(policy.holderProtectedShare*(policy.heldCapBytes??policy.capBytes)))}):"";
+ const shielded=result.holders&&result.holders.protectedEntries>0&&remaining>0?" "+casTextV1("holderProtected",language,{entries:result.holders.protectedEntries,floorGib:gib(casHolderFloorBytesV1(policy,result.holders.holders))}):"";
  const pressure=result.partition&&result.totals.partitionShortfallBytes>0?" "+casTextV1("partitionNotStore",language,{usedPercent:percent(result.partition.usedFraction),storeGib:gib(result.totals.keptBytes),sharePercent:percent(result.totals.keptBytes/result.partition.totalBytes),overGib:gib(result.totals.partitionShortfallBytes)}):"";
  if(remaining<=0)return text+evicted+pressure;
  return text+evicted+shielded+" "+casTextV1("shortfall",language,{overMib:mib(remaining)})+(result.graphClosureBytes?casTextV1("graphClosures",language,{protectedMib:mib(result.graphClosureBytes)}):"")+pressure;

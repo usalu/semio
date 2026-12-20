@@ -37,6 +37,10 @@ def need(volume,free):
 def decide(i):
     age=float("inf") if i["lastLaunchMs"] is None else i["nowMs"]-i["lastLaunchMs"]
     used=i["volumeBytes"]-i["freeBytes"]
+    if i["volumeBytes"]>=r["boundMinimumVolumeBytes"]:
+        start=min(r["laneMinimumFreeBytes"]+r["boundHeadroomBytes"],int(i["volumeBytes"]*r["boundMaximumShare"]))
+        if i["freeBytes"]<start and i["freeBytes"]>=i["emergencyBytes"]:
+            return "throttled" if age<r["collectorIntervalMilliseconds"] else "launch"
     if used<=int(i["volumeBytes"]*r["lowWaterShare"]):
         return "maintain" if age>=r["maintenanceIntervalMilliseconds"] else "enough"
     if i["freeBytes"]>=below(i["volumeBytes"]):
@@ -50,13 +54,14 @@ function sqliteDecision(input:typeof fixture.pressureVectors[number]["input"]):{
  const db=new Database(":memory:");
  try{
   const row=db.query(`
-   with i as (select ?1 as volume,?2 as free,?3 as emergency,?4 as now,?5 as last,?6+0.0 as high,?7+0.0 as low,?8 as collector,?9 as maintenance,?10 as above,?11 as gap),
-   u as (select *,max(0,volume-free) as used,cast(volume*high as integer) as highBytes,cast(volume*low as integer) as lowBytes,max(volume-cast(volume*high as integer),min(above,volume-cast(volume*low as integer)-gap)) as belowBytes,case when last is null then null else now-last end as age from i)
+   with i as (select ?1 as volume,?2 as free,?3 as emergency,?4 as now,?5 as last,?6+0.0 as high,?7+0.0 as low,?8 as collector,?9 as maintenance,?10 as above,?11 as gap,?12 as laneMin,?13 as headroom,?14 as boundMin,?15+0.0 as boundShare),
+   u as (select *,min(laneMin+headroom,cast(volume*boundShare as integer)) as startBytes,max(0,volume-free) as used,cast(volume*high as integer) as highBytes,cast(volume*low as integer) as lowBytes,max(volume-cast(volume*high as integer),min(above,volume-cast(volume*low as integer)-gap)) as belowBytes,case when last is null then null else now-last end as age from i)
    select case when free<belowBytes then used-lowBytes else 0 end as need,
-          case when used<=lowBytes then case when age is null or age>=maintenance then 'maintain' else 'enough' end
+          case when volume>=boundMin and free<startBytes and free>=emergency then case when age is not null and age<collector then 'throttled' else 'launch' end
+               when used<=lowBytes then case when age is null or age>=maintenance then 'maintain' else 'enough' end
                when free>=belowBytes then case when age is not null and age<collector then 'throttled' else 'watch' end
                when free<emergency then 'collect-now'
-               when age is not null and age<collector then 'throttled' else 'launch' end as decision from u`).get(input.volumeBytes,input.freeBytes,input.emergencyBytes,input.nowMs,input.lastLaunchMs,rules.highWaterShare,rules.lowWaterShare,rules.collectorIntervalMilliseconds,rules.maintenanceIntervalMilliseconds,rules.collectAboveFreeBytes,rules.watchMinimumGapBytes) as {need:number;decision:GcPressureV1};
+               when age is not null and age<collector then 'throttled' else 'launch' end as decision from u`).get(input.volumeBytes,input.freeBytes,input.emergencyBytes,input.nowMs,input.lastLaunchMs,rules.highWaterShare,rules.lowWaterShare,rules.collectorIntervalMilliseconds,rules.maintenanceIntervalMilliseconds,rules.collectAboveFreeBytes,rules.watchMinimumGapBytes,rules.laneMinimumFreeBytes,rules.boundHeadroomBytes,rules.boundMinimumVolumeBytes,rules.boundMaximumShare) as {need:number;decision:GcPressureV1};
   return row;
  }finally{db.close();}
 }
@@ -153,7 +158,7 @@ test("pressure relief launches nothing below the high-water mark, one background
   expect(await relieve(30*GIB,"en",now)).toBe("maintain");expect(started.length).toBe(1);expect(reports).toEqual([]);
   expect(await relieve(30*GIB,"en",now+1000)).toBe("enough");expect(started.length).toBe(1);
   expect(await relieve(8*GIB,"en",now+1500)).toBe("throttled");expect(started.length).toBe(1);
-  expect(await relieve(8*GIB,"en",now+rules.collectorIntervalMilliseconds+1500)).toBe("watch");expect(started.length).toBe(2);expect(reports).toEqual([]);
+  expect(await relieve(10.5*GIB,"en",now+rules.collectorIntervalMilliseconds+1500)).toBe("watch");expect(started.length).toBe(2);expect(reports).toEqual([]);
   expect(await relieve(5*GIB,"en",now+1600)).toBe("throttled");expect(started.length).toBe(2);
   expect(await relieve(5*GIB,"de",now+2*rules.collectorIntervalMilliseconds+2000)).toBe("launch");expect(started.length).toBe(3);
   expect(reports.length).toBe(1);expect(reports[0]).toContain("Hochwassermarke");expect(reports[0]).toContain("90 %");
@@ -231,7 +236,8 @@ test("the collection starts above the free space a command needs, so the image e
  expect(gcNeedBytesV1(40*GIB,8.5*GIB)).toBe(0);
  expect(gcNeedBytesV1(40*GIB,5.2*GIB)).toBe(40*GIB-5.2*GIB-30*GIB);
  expect(gcPressureV1({volumeBytes:40*GIB,freeBytes:7*GIB,emergencyBytes:4*GIB,nowMs:1e9,lastLaunchMs:null})).toBe("launch");
- expect(gcPressureV1({volumeBytes:40*GIB,freeBytes:9*GIB,emergencyBytes:4*GIB,nowMs:1e9,lastLaunchMs:null})).toBe("watch");
+ expect(gcPressureV1({volumeBytes:40*GIB,freeBytes:11*GIB,emergencyBytes:4*GIB,nowMs:1e9,lastLaunchMs:null})).toBe("maintain");
+ expect(gcPressureV1({volumeBytes:40*GIB,freeBytes:9*GIB,emergencyBytes:4*GIB,nowMs:1e9,lastLaunchMs:null})).toBe("launch");
  expect(gcCollectBelowFreeBytesV1(228*GIB)).toBe(228*GIB-Math.floor(228*GIB*rules.highWaterShare));
  expect(gcCollectBelowFreeBytesV1(96*GIB)).toBe(12*GIB);
  expect(gcCollectBelowFreeBytesV1(4096)).toBe(512);

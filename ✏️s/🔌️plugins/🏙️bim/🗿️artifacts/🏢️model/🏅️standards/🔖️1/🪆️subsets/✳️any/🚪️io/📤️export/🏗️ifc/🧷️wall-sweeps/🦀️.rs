@@ -73,8 +73,8 @@ pub fn sweep(x: &mut Export<'_>, id: &str, row: &WallSweep) {
     let scale = face.length() / layout.length;
     let section = inferred.quantities.elements.get(id).map_or_else(|| section_area(row), |quantity| quantity.gross_area);
     let straight = matches!(wall.axis, Axis::Line { .. }) && layout.base_profile.is_empty();
+    let mut emitted = false;
     for (index, run) in paths.iter().copied().enumerate() {
-        let key = if index == 0 { id.to_string() } else { format!("{id}:run{index}") };
         let shape = if straight {
             extruded(x, row, wall, layout, storey, run)
         } else {
@@ -90,15 +90,21 @@ pub fn sweep(x: &mut Export<'_>, id: &str, row: &WallSweep) {
             x.skip("wall sweep", id, "a run has no body");
             continue;
         };
+        let key = if emitted { format!("{id}:run{index}") } else { id.to_string() };
         let origin = x.ifc.axis3([0.0, 0.0, 0.0], None, None);
         let placement = x.ifc.place(Some(storey.placement), origin);
         let mut tail = vec![text("WallSweep"), rf(placement), rf(shape), Export::tag(id)];
         tail.extend(x.by(vec![], vec![en("USERDEFINED")]));
-        let member = x.ifc.rooted("IFCMEMBER", &key, &Export::label(&row.name, id), "", tail);
+        let member = if !emitted {
+            x.ifc.rooted_product("IFCMEMBER", &key, &Export::label(&row.name, id), "", tail)
+        } else {
+            x.ifc.rooted("IFCMEMBER", &key, &Export::label(&row.name, id), "", tail)
+        };
         x.contain(&wall.storey, &key, member);
-        if index > 0 {
+        if emitted {
             x.phase(id, member);
         }
+        emitted = true;
         if let Some(definition) = x.links.material_defs.get(&row.material).copied() {
             x.links.materials.entry(definition).or_default().push(member);
         }

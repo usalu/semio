@@ -4,23 +4,37 @@ use semio_s_artifact_process_process3d_model::{snapshot::brep_child_handle, snap
 use protocol::{ColdMutation, Mutation};
 
 fn cut_step(id: &str) -> ProcessStep {
-    ProcessStep { id: id.into(), label: "Cut".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Pose::default() } }
+    ProcessStep { input: "stock".into(), id: id.into(), label: "Cut".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Pose::default() } }
 }
 
 fn circular_saw_machine() -> WorkshopMachine {
-    use semio_s_artifact_process_process3d_model::{snapshot::CapabilityParameter, snapshot::CapabilityRule, snapshot::MeasureRecipe, snapshot::StockQuantity};
+    use semio_s_artifact_process_process3d_model::{snapshot::CapabilityDuration, snapshot::CapabilityParameter, snapshot::CapabilityRule, snapshot::CatalogText, snapshot::Comparison, snapshot::DiscOrientation, snapshot::MeasureRecipe, snapshot::ParameterUnit, snapshot::RuleOperand, snapshot::RuleSeverity, snapshot::StockQuantity};
+    let text = |en: &str, de: &str| CatalogText::new(en, de);
+    let length = |id: &str, en: &str, de: &str, value: f64| CapabilityParameter { id: id.into(), label: text(en, de), value, unit: ParameterUnit::Length, min: 0.001, max: 1.0, step: 0.001 };
     WorkshopMachine {
         id: "circularSaw".into(),
-        label: "Circular Saw".into(),
+        label: text("Circular Saw", "Handkreissäge"),
+        description: text("A handheld saw.", "Eine Handkreissäge."),
         icon_id: "scissors".into(),
         catalog_id: Some("wood".into()),
         capabilities: vec![Capability {
             id: "crosscut".into(),
-            label: "Crosscut".into(),
+            label: text("Crosscut", "Querschnitt"),
+            description: text("Cuts across the grain.", "Schneidet quer zur Faser."),
             icon_id: "scissors".into(),
-            recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-            parameters: vec![CapabilityParameter { id: "bladeDiameter".into(), label: "Blade Diameter".into(), value: 0.184 }, CapabilityParameter { id: "kerf".into(), label: "Kerf".into(), value: 0.002 }],
-            rules: vec![CapabilityRule::Min { quantity: StockQuantity::Width, parameter: "bladeDiameter".into(), margin: 0.0 }],
+            recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into(), orientation: DiscOrientation::EdgeOn {} },
+            parameters: vec![length("bladeDiameter", "Blade Diameter", "Sägeblattdurchmesser", 0.184), length("kerf", "Kerf", "Schnittfuge", 0.002)],
+            rules: vec![CapabilityRule {
+                id: "width-fits-blade".into(),
+                left: RuleOperand::Stock { quantity: StockQuantity::Width },
+                comparison: Comparison::AtLeast,
+                right: RuleOperand::Parameter { id: "bladeDiameter".into() },
+                factor: 1.0,
+                margin: 0.0,
+                severity: RuleSeverity::Error,
+                message: text("The stock must be wider than the blade.", "Das Werkstück muss breiter als das Sägeblatt sein."),
+            }],
+            duration: CapabilityDuration { setup_seconds: 5.0, seconds_per_cubic_meter: 90.0 },
         }],
     }
 }
@@ -79,7 +93,7 @@ async fn process3d_op_text_round_trips_delete_machine() {
 
 #[semio_framework_async_macros::async_test]
 async fn process3d_op_text_round_trips_rename_machine() {
-    semio_os_store_test_support::assert_op_line_round_trip(&Process3dMutation::RenameMachine(rename_machine::RenameMachine { id: "circularSaw".into(), new_label: "Big Saw".into() }));
+    semio_os_store_test_support::assert_op_line_round_trip(&Process3dMutation::RenameMachine(rename_machine::RenameMachine { id: "circularSaw".into(), new_label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("Big Saw", "Große Säge") }));
 }
 
 #[semio_framework_async_macros::async_test]

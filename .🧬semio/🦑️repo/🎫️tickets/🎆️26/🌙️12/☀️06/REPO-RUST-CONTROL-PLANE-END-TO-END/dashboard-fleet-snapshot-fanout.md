@@ -1,0 +1,7 @@
+# Dashboard Fleet Snapshot Fanout
+
+The daemon already shared one snapshot among the matching Fleet watchers for saved, preview and completed observations. Each recipient still deep-cloned the snapshot and encoded its own IPC control frame. One publication now encodes lazily on the first eligible delivery and enqueues references to those immutable bytes through the existing client queue. Every recipient retains its own byte cursor, queue bound and turn budget. Snapshot equality and heartbeat timing continue to determine when each watch receives a frame. Unchanged watches below the heartbeat interval do not trigger encoding.
+
+The existing neutral delivery fixture has two matching recipients and three other watches. SQLite independently reproduced the two recipients and one shared publication in run `20261220T025348708Z-52085-38e79k`. The mounted native regression now checks byte equality with the existing encoder, shared allocation identity across both recipients, and lazy encoding for an unchanged snapshot. Scoped source and whitespace checks passed in runs `20261220T025337502Z-51577-ipovv0` and `20261220T025337479Z-51579-4gxo6n`.
+
+The Rust selector is `semio-framework-repo-dashboard-daemon::fleet::tests::one_read_serves_matching_due_fleet_views`. This round did not run the Rust test or start a compiler, dashboard, or installer. Independently generated per-watch timeout snapshots and production frame latency remain outside this check.

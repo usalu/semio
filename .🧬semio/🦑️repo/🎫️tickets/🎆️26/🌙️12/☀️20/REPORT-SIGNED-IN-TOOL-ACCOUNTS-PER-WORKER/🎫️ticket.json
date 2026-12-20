@@ -1,0 +1,19 @@
+{
+  "title": "Report Signed-In Tool Accounts per Worker",
+  "emoji": "🔐",
+  "status": "open",
+  "description": "Every worker reports, for claude code (desktop), claude code cli, codex (app), codex cli, antigravity, antigravity cli, cursor, cursor cli: installed version, signed in yes/no, and only an account fingerprint (never email/name/token). Published like identity.json by the worker-status service, shown in menu-bar/tray clients (full email only live, on demand). Missing apps/CLIs declared as pinned installs in tools setup. Produce a where-to-log-in table per worker. Emails must never leak into repo, tickets, logs, store or configs.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 00:52:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Every worker reports, for claude code (desktop), claude code cli, codex (app), codex cli, antigravity, antigravity cli, cursor, cursor cli: installed version, signed in yes/no, and only an account fingerprint (never email/name/token). Published like identity.json by the worker-status service, shown in menu-bar/tray clients (full email only live, on demand). Missing apps/CLIs declared as pinned installs in tools setup. Produce a where-to-log-in table per worker. Emails must never leak into repo, tickets, logs, store or configs.",
+      "llm": "opus-5-5"
+    }
+  ]
+}

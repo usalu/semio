@@ -1,5 +1,5 @@
 {
- "policy":{"hardFloorShare":0.5,"censusMaximumMilliseconds":21600000,"usageMaximumMilliseconds":900000,"evictWaitMilliseconds":2000,"marginBasisPoints":500,"retirement":{"intervalMilliseconds":600000,"cooldownMilliseconds":60000,"tickMilliseconds":15000,"highWatermarkBasisPoints":9000}},
+ "policy":{"hardFloorShare":0.5,"controlBytes":262144,"censusMaximumMilliseconds":21600000,"usageMaximumMilliseconds":900000,"evictWaitMilliseconds":2000,"marginBasisPoints":500,"retirement":{"intervalMilliseconds":600000,"cooldownMilliseconds":60000,"tickMilliseconds":15000,"highWatermarkBasisPoints":9000}},
  "admit":[
   {"name":"fits inside cap and reserve","input":{"freeBytes":200,"reserveBytes":100,"usedBytes":50,"capBytes":120,"incomingBytes":10,"evictableBytes":0}},
   {"name":"the incident: free just below the reserve, garbage covers it","input":{"freeBytes":99,"reserveBytes":100,"usedBytes":48,"capBytes":47,"incomingBytes":1,"evictableBytes":38}},
@@ -46,5 +46,14 @@
   {"name":"partition near its reserve","input":{"nowMs":1000000,"lastRunMs":900000,"running":false,"usedBytes":10,"capBytes":100,"freeBytes":104,"reserveBytes":100}},
   {"name":"unknown size and free space wait for the schedule","input":{"nowMs":1000000,"lastRunMs":900000,"running":false,"usedBytes":null,"capBytes":100,"freeBytes":null,"reserveBytes":100}},
   {"name":"unknown size, interval over","input":{"nowMs":1000000,"lastRunMs":300000,"running":false,"usedBytes":null,"capBytes":100,"freeBytes":null,"reserveBytes":100}}
+ ],
+ "control":[
+ {"name":"a control write over the cap with nothing collectable is taken (the incident: free 72 GiB, reserve 74 GiB, pinned store)","input":{"freeBytes":77309411328,"reserveBytes":79456894976,"incomingBytes":4096}},
+ {"name":"a control write exactly at the size bound is taken","input":{"freeBytes":77309411328,"reserveBytes":79456894976,"incomingBytes":262144}},
+ {"name":"one byte above the bound is a content write","input":{"freeBytes":77309411328,"reserveBytes":79456894976,"incomingBytes":262145}},
+ {"name":"a control write is refused below the hard floor","input":{"freeBytes":38654705664,"reserveBytes":79456894976,"incomingBytes":4096}},
+ {"name":"a control write exactly at the hard floor is taken","input":{"freeBytes":39728451584,"reserveBytes":79456894976,"incomingBytes":4096}},
+ {"name":"an empty write is control data","input":{"freeBytes":77309411328,"reserveBytes":79456894976,"incomingBytes":0}},
+ {"name":"a control write that fits is taken as well","input":{"freeBytes":536870912000,"reserveBytes":79456894976,"incomingBytes":100}}
  ]
 }

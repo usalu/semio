@@ -1,4 +1,4 @@
-use semio_framework_value_native_decoding::NativeDecodeContinuationWithRetirement;
+use semio_framework_value_native_decoding_continuation::NativeDecodeContinuationWithRetirement;
 use super::*;
 
 pub(super) fn failure_variant(failure:&semio_framework_value_native_owned::native_decoding::NativeReceivingFailure)->u8{use semio_framework_value_native_owned::native_decoding::NativeReceivingFailure;match failure{NativeReceivingFailure::Primary(_)=>0,NativeReceivingFailure::ValueEffect(_)=>64,NativeReceivingFailure::RetirementEffect(_)=>128,NativeReceivingFailure::ReceivingEffect(_)=>192}}

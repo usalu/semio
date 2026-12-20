@@ -55,7 +55,7 @@ function cacheScanActivityV1(progress:ScriptProgress,policy=progressSchema.const
  const path=activity.resource.slice(policy.resourcePrefix.length);return path.length<=policy.maximumPathCharacters&&new RegExp(policy.pathPattern,"u").test(path);
 }
 
-function toolingActivityV1(progress:ScriptProgress):{key:keyof typeof progressSchema.const.tooling.labels.en;completed?:number}|null{
+function toolingActivityV1(progress:ScriptProgress):{key:keyof typeof progressSchema.const.tooling.labels.en;completed?:undefined}|{key:keyof typeof progressSchema.const.tooling.countLabels.en;completed:number}|null{
  const policy=progressSchema.const.tooling,activity=progress.activity;if(progress.stage!=="running"||!activity||activity.mode!=="shared"||!Number.isFinite(activity.elapsedMs)||activity.elapsedMs<0||activity.elapsedMs>policy.maximumElapsedMilliseconds||activity.resource.length>policy.maximumResourceCharacters||progress.command.length>policy.maximumCommandCharacters||!new RegExp(policy.commandPattern,"u").test(progress.command)||typeof progress.owner!=="string"||progress.owner.length>policy.maximumCommandCharacters||Object.keys(progress).sort().join(",")!=="activity,command,owner,stage"||Object.keys(activity).sort().join(",")!=="elapsedMs,mode,resource")return null;
  if(policy.resources.includes(activity.resource))return {key:activity.resource as keyof typeof policy.labels.en};
  if(activity.resource.startsWith(policy.namespacePrefix)){
@@ -142,7 +142,7 @@ export function formatScriptProcessActivityV1(progress:ScriptProgress,environmen
  if(tooling.resources.includes(resource)||resource.startsWith(tooling.namespacePrefix)||Object.hasOwn(tooling.countLabels.en,resource.slice(0,resource.lastIndexOf(":")))){
   const row=toolingActivityV1(progress);if(row===null)return null;
   const language=progressLanguage(environment);
-  const label=row.completed===undefined?tooling.labels[language][row.key]:tooling.countLabels[language][row.key as keyof typeof tooling.countLabels.en];
+  const label=row.completed===undefined?tooling.labels[language][row.key]:tooling.countLabels[language][row.key];
   return label.replace("{command}",progress.command).replace("{completed}",String(row.completed));
  }
  const provider=progressSchema.const.sourceProvider;

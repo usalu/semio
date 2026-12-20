@@ -1,10 +1,13 @@
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
 import {HostCapacityRefusedV1,hostCapacityErrorV1,hostGrowthLabelV1,isHostCapacityV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
 import {hostShapeLimitMegabytesV1} from "../../🧶️reshape/🟦️.ts";
+import {hostLaneGrantV1} from "../../📏️decision/🟦️.ts";
+import {tryHoldHostCapacityV1} from "../../🎫️gate/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
@@ -17,6 +20,26 @@ const control={signal:new AbortController().signal,remainingMilliseconds:()=>nul
 const request=(over:object)=>({id:newHostCapacityIdV1(),operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:2000,perJobMegabytes:0,cpuPerJob:1,...over});
 const options=(directory:string,over:object):HostCapacityOptionsV1=>({directory,policy,request:request({}),control,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:0}),...over});
 const read=(path:string)=>JSON.parse(readFileSync(path,"utf8")) as Record<string,unknown>;
+
+test("the ledger preserves an incoming lent grant outside the light lane",async()=>{
+ const directory=fresh(),at=Date.now(),lane={megabytes:1024,maximumRequestMegabytes:1024};
+ const base=options(directory,{now:()=>at,sample:async()=>({host:{...host,atMs:at},swappedOutMegabytes:0})});
+ const lent={...base.request,priority:"lent" as const,fixedMegabytes:512,retainReservation:true};
+ const check=async()=>{
+  const row=read(join(directory,"grants",lent.id+".json"));
+  expect(row.priority).toBe(lent.priority);
+  const status=await readHostCapacityStatusV1(base);
+  const grant=status.grants.find(grant=>grant.id===lent.id);
+  expect(grant?.priority).toBe(lent.priority);
+  using oracle=new Database(":memory:");
+  const result=oracle.query<{occupies:number},[string,number,number]>("SELECT ? != 'lent' AND ? <= ? AS occupies").get(lent.priority,lent.fixedMegabytes,lane.maximumRequestMegabytes);
+  expect(hostLaneGrantV1(lane,grant!)).toBe(Boolean(result?.occupies));
+ };
+ const immediate=await tryHoldHostCapacityV1({...base,request:lent},check);
+ expect(immediate.admit).toBe(true);
+ if(immediate.admit)await immediate.finished;
+ await withHostCapacityV1({...base,request:lent},check);
+});
 const parent=newHostCapacityIdV1();
 const cases:Array<[string,object]>=[
  ["a normal grant",{request:request({})}],

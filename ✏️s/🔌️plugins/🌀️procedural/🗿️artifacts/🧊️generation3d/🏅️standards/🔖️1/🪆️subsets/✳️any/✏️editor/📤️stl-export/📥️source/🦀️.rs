@@ -120,15 +120,11 @@ pub(super) fn with_document_evaluation<T>(input: &ArtifactCommandInputs<'_, Edit
         && input.context.is_some_and(|context| context.canonical_base_revision == operation.canonical_base_revision);
     if !current { return Err(ValueError::invariant("STL original snapshot authority changed").into()); }
     cx.consume_work(1);
-    match owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+    Ok(owner.with_original_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
         if owner.closing { return Err(ValueError::literal(ValueRefusalKind::Canceled, "STL evaluation source is closing").into()); }
         if owner.export_proof.failed(operation.generation, operation.canonical_base_revision) { return Ok(EvaluationTurn::Failed); }
         if !owner.export_proof.authorizes(operation.generation, operation.canonical_base_revision) { return Ok(EvaluationTurn::Pending); }
         let session = owner.eval_session.as_mut().ok_or_else(|| ValueError::invariant("STL evaluation session disappeared"))?;
         capture(session, cx).map(EvaluationTurn::Ready)
-    }) {
-        Ok(result) => result,
-        Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(EvaluationTurn::Pending),
-        Err(fault) => Err(fault.into()),
-    }
+    })?.unwrap_or(EvaluationTurn::Pending))
 }

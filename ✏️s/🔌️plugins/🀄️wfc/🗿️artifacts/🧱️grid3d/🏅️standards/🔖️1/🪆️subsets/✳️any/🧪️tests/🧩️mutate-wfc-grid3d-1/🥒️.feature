@@ -49,6 +49,7 @@ Feature: Apply every typed grid3d mutation twice — once in Rust, once in Pytho
       | change-rule        | 🔀️change-rule/🔀️forbids-and-turns |
       | change-tile-label  | 📛️change-tile-label/📛️relabels |
       | rename-tile        | 🏷️rename-tile/🏷️renames-and-cascades |
+      | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
 
   @id-inverse
   @level-exhaustive
@@ -87,3 +88,4 @@ Feature: Apply every typed grid3d mutation twice — once in Rust, once in Pytho
       | change-rule        | 🔀️change-rule/🔀️forbids-and-turns |
       | change-tile-label  | 📛️change-tile-label/📛️relabels |
       | rename-tile        | 🏷️rename-tile/🏷️renames-and-cascades |
+      | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |

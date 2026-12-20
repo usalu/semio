@@ -9,7 +9,7 @@
 //! and lives in the app transient lane instead (`🫧️transient`), never in this history.
 
 use semio_framework_value::{OriginalReceivingPrimary, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneProgress, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind};
-use semio_framework_value::native_decoding::construction::NativeRecoveryLoan;use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
+use semio_framework_value::native_decoding::construction::NativeRecoveryLoan;use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
 use semio_plugin::ToolExecutionContract;
 
 //#region 🔖️Config

@@ -13,9 +13,9 @@ test("only attributed warden peaks inform a bounded stage retry",()=>{
   expect(oracle.peak,row.id).toBe(row.expected);expect(readyWardenPeakMegabytesV1('native',row.runs),row.id).toBe(row.expected);
  }
  for(const row of rows.backoff){
-  const oracle=db.query("select (?1 or (?2 and ?3 in ('memory-cancelled','disk-guard','image-full','store-full'))) applies").get(Number(row.sameDigest),Number(row.sameStage),row.code) as {applies:number};
+  const oracle=db.query("select (?1 or (?2 and ?3 in ('memory-cancelled','disk-guard','image-full','store-full','host-room'))) applies").get(Number(row.sameDigest),Number(row.sameStage),row.code) as {applies:number};
   expect(!!oracle.applies,row.id).toBe(row.expected);
-  expect(readyFailureAppliesV1({digest:row.sameDigest?'a':'b',stage:row.sameStage?'native':'tools',code:row.code as Parameters<typeof readyFailureAppliesV1>[0]["code"],nextAttemptMs:10},'a','native'),row.id).toBe(row.expected);
+  expect(readyFailureAppliesV1({digest:row.sameDigest?'a':'b',stage:row.sameStage?'native':'tools',code:row.code as Parameters<typeof readyFailureAppliesV1>[0]["code"]},'a','native'),row.id).toBe(row.expected);
  }
  const base={server:false,digest:'a',stages:[{name:'native',digest:'a'}],done:{},marker:false,repo:true,human:false,lease:'free' as const,memoryOk:false,failure:null,now:0};
  expect(readyDecideV1({...base,inflight:'native'}).action).toBe('run');

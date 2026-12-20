@@ -125,10 +125,32 @@
           "en": "[setup] {task}: the other machine did not deliver within {seconds} s, building it here",
           "de": "[setup] {task}: die andere Maschine hat nicht innerhalb von {seconds} s geliefert, sie wird hier gebaut"
         },
+        "fallbackHolderDead": {
+          "en": "[setup] {task}: the build claim is held by a process of this machine that no longer exists, building it here instead of waiting",
+          "de": "[setup] {task}: der Bau-Anspruch gehoert einem Prozess dieser Maschine, den es nicht mehr gibt, sie wird hier gebaut statt zu warten"
+        },
+        "fallbackHolderStale": {
+          "en": "[setup] {task}: the build claim was not renewed for {seconds} s, building it here instead of waiting",
+          "de": "[setup] {task}: der Bau-Anspruch wurde {seconds} s lang nicht erneuert, sie wird hier gebaut statt zu warten"
+        },
+        "fallbackUnreachable": {
+          "en": "[setup] {task}: the fleet cannot be reached, building it here instead of waiting",
+          "de": "[setup] {task}: die Flotte ist nicht erreichbar, sie wird hier gebaut statt zu warten"
+        },
         "rejected": {
           "en": "[setup] {task}: the restored output did not pass its check ({reason}), building it here",
           "de": "[setup] {task}: die wiederhergestellte Ausgabe hat die Pruefung nicht bestanden ({reason}), sie wird hier gebaut"
         }
+      }
+    },
+    "Fallbacks": {
+      "description": "Which text names the reason an acquisition stopped waiting for the fleet, by the detail of its `fallback` event.",
+      "const": {
+        "stored-unrestorable": "fallbackStored",
+        "wait-exceeded": "fallbackTimeout",
+        "holder-dead": "fallbackHolderDead",
+        "claim-stale": "fallbackHolderStale",
+        "fleet-unreachable": "fallbackUnreachable"
       }
     },
     "Reasons": {

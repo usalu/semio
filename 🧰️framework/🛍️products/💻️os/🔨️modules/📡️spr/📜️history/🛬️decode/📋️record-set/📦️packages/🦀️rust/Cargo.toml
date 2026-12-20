@@ -35,3 +35,4 @@ semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/
 semio-os-history-schema = { path = "../../../../🧬️schema/📦️packages/🦀️rust" }
 semio-os-history-codec = { path = "../../../../⚙️codec/📦️packages/🦀️rust" }
 semio-os-history-identity = { path = "../../../../🛂️identity/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }

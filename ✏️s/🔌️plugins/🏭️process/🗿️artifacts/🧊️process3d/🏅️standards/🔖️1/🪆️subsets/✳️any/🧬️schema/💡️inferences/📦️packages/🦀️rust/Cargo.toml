@@ -19,7 +19,27 @@ path = "../../🦀️.rs"
 name = "process3d_inferences_unit"
 path = "../../🧪️tests/🔬️unit/🦀️.rs"
 
+[[test]]
+name = "process3d_machine_replay"
+path = "../../🧪️tests/🔬️machine-replay/🦀️.rs"
+
+[[test]]
+name = "process3d_machining_replay"
+path = "../../🧪️tests/🔬️machine-replay/🪚️machining/🦀️.rs"
+
+[[test]]
+name = "process3d_inferences_rules"
+path = "../../🧪️tests/🔬️rules/🦀️.rs"
+
+[[test]]
+name = "process3d_inferences_tree"
+path = "../../🌳tree/🧪️tests/🔬️cases/🦀️.rs"
+
 [dependencies]
+process3d-capability-rules = { workspace = true }
+semio-s-artifact-process-process3d-machine-planning = { workspace = true }
+semio-s-artifact-process-process3d-kernel-replay = { workspace = true }
+p3d-slot-boundaries = { workspace = true }
 semio-framework-3d-brep-engine = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
@@ -31,6 +51,7 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-process-process3d-model = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }
+semio-ui-locale = { workspace = true }
 
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }

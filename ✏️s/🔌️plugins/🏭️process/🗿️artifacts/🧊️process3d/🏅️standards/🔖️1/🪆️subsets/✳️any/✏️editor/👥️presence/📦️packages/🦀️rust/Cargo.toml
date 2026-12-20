@@ -30,6 +30,12 @@ semio-framework-value-derive = { workspace = true }
 semio-framework-value-native-owned = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-pack-json = { workspace = true }
+serde_json = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+
+[[test]]
+name = "process3d_presence"
+path = "../../🧪️tests/🔬️unit/🦀️.rs"

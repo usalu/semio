@@ -54,6 +54,7 @@ function applyRows<T, Q>(base: readonly T[], rows: Grid2dRows<T, Q>, key: (row: 
 export interface Grid2dTilePatch {
   weight: Binary64 | null;
   media: WfcTile2d["media"] | null;
+  symmetry: WfcTile2d["symmetry"] | null;
   label: Grid2dOptional<string> | null;
 }
 
@@ -92,8 +93,9 @@ export function cellId(x: number, y: number): string {
 }
 
 function patchedTile(row: WfcTile2d, patch: Grid2dTilePatch): WfcTile2d {
-  const { label: _held, ...rest } = row;
-  const next = { ...rest, weight: patch.weight ?? row.weight, media: patch.media ?? row.media };
+  const { label: _held, symmetry: _symmetry, ...rest } = row;
+  const symmetry = patch.symmetry ?? row.symmetry;
+  const next = { ...rest, weight: patch.weight ?? row.weight, media: patch.media ?? row.media, ...(symmetry === undefined || symmetry === "none" ? {} : { symmetry }) };
   const label = patch.label === null ? row.label : patch.label.value ?? undefined;
   return label === undefined ? next : { ...next, label };
 }

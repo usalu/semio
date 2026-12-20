@@ -1,9 +1,8 @@
-import{createHash}from"node:crypto";
 import{availableParallelism}from"node:os";
 import{spawn as nodeSpawn}from"node:child_process";
 import{hostAvailableOrFreeBytesV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import{fileURLToPath}from"node:url";
-import{rowKeyV1}from"../../../🕰️generations/🧮️fact-rows/🟨️.mjs";
+export{partIdOfV1}from"./🪪️part-id/🟨️.mjs";
 import{planFarmWorkersV1,reserveFarmV1}from"../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
 import{localMachineSpeedFactorV1,scaledMillisecondsV1}from"../../../../🐢️speed/🟨️.mjs";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -11,14 +10,6 @@ import{capturedWalkFarmLaunchV1}from"./🪆️captured/🟨️.mjs";
 
 /** 🏭️ The declared limits of the closure walk farm; the schema file is the single source. */
 export const WALK_FARM_V1=Object.freeze(structuredClone(schema.definitions.Policy.const));
-
-const partIds=new WeakMap();
-/** 🪪️ The identity of one part of a closure's support (the rows one module node observed, or the rows of one shared computation): the digest of its row keys, kept per array, so a part shared by thousands of closures is identified once. The settler and the walk children use this one function, so a child names a part the parent already holds by its id alone. */
-export function partIdOfV1(rows){
- let id=partIds.get(rows);
- if(id===undefined){const hash=createHash("sha256");for(const row of rows)hash.update(rowKeyV1(row)).update("\n");id=hash.digest("hex").slice(0,20);partIds.set(rows,id);}
- return id;
-}
 
 /** 📏️ How many walk children this process may run: the granted processors minus the one the parent uses, as many as the granted memory carries after the reserve, never more than the policy maximum; below two there is no farm. A syscall-bound walk gains from every child, so the host load is not subtracted: the grant is what the scheduler admitted.
  * @param {{cpus:number;availableBytes:number;reserveBytes?:number}} capacity */

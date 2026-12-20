@@ -10,9 +10,9 @@ use crate::editor::grid2d::modes::edit::tools::fill as fill_tool;
 use crate::editor::grid2d::modes::edit::windows::{grid, preview};
 use crate::editor::grid2d::window::{self, Grid2dWindowConfig};
 use crate::mutations::{
-    change_cell_size, change_periodicity, change_rule, change_seed, change_tile_label, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell,
+    change_cell_size, change_periodicity, change_rule, change_seed, change_solver, change_tile_symmetry, change_tile_label, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell,
 };
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcColor, WfcPathSegment, WfcPoint2, WfcTile2d, WfcTileMedia2d, WfcVectorPath};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcColor, WfcPathSegment, WfcPoint2, WfcTile2d, WfcTileMedia2d, WfcVectorPath, WfcHeuristic2d, WfcRestart2d, WfcRestartKind2d, WfcSolver2d, WfcTileSymmetry2d};
 use crate::{Grid2dMutation, Grid2dSnapshot, WFC_GRID2D_DIALECT, WFC_GRID2D_DOCUMENT_SCHEMA};
 use semio_framework::{ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
@@ -84,6 +84,10 @@ pub enum Grid2dEditorCommand {
     ChangeTileMedia { id: String, kind: String, color: String },
     #[dsl(key = "change-tile-label")]
     ChangeTileLabel { id: String, label: Option<String> },
+    #[dsl(key = "change-solver")]
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32 },
+    #[dsl(key = "change-tile-symmetry")]
+    ChangeTileSymmetry { id: String, symmetry: String },
     #[dsl(key = "change-rule")]
     ChangeRule { id: String, direction: String, allowed: bool },
     #[dsl(key = "create-rule")]
@@ -167,6 +171,8 @@ pub const GRID2D_TOOL_IDS: &[&str] = &[
     "change-tile-weight",
     "change-tile-media",
     "change-tile-label",
+    "change-solver",
+    "change-tile-symmetry",
     "change-rule",
     "create-rule",
     "delete-rule",
@@ -204,6 +210,8 @@ pub fn grid2d_command_id(command: &Grid2dEditorCommand) -> &'static str {
         Grid2dEditorCommand::ChangeTileWeight { .. } => "change-tile-weight",
         Grid2dEditorCommand::ChangeTileMedia { .. } => "change-tile-media",
         Grid2dEditorCommand::ChangeTileLabel { .. } => "change-tile-label",
+        Grid2dEditorCommand::ChangeSolver { .. } => "change-solver",
+        Grid2dEditorCommand::ChangeTileSymmetry { .. } => "change-tile-symmetry",
         Grid2dEditorCommand::ChangeRule { .. } => "change-rule",
         Grid2dEditorCommand::CreateRule { .. } => "create-rule",
         Grid2dEditorCommand::DeleteRule { .. } => "delete-rule",
@@ -264,6 +272,8 @@ const GRID2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("change-tile-weight"),
     artifact_route("change-tile-media"),
     artifact_route("change-tile-label"),
+    artifact_route("change-solver"),
+    artifact_route("change-tile-symmetry"),
     artifact_route("change-rule"),
     artifact_route("create-rule"),
     artifact_route("delete-rule"),
@@ -422,6 +432,30 @@ fn arg_u64(args: Option<&semio_framework_value::DslValue>, key: &str, fallback: 
     }
 }
 
+fn arg_optional_f64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<f64> {
+    match arg(args, key)? {
+        semio_framework_value::DslValue::String(text) if text.trim().is_empty() => None,
+        _ => Some(arg_f64(args, key, f64::NAN)).filter(|value| value.is_finite()),
+    }
+}
+
+fn arg_optional_u64(args: Option<&semio_framework_value::DslValue>, key: &str) -> Option<u64> {
+    arg_optional_f64(args, key).filter(|value| *value >= 0.0).map(|value| value as u64)
+}
+
+/// 🎛️ The solver settings one `change-solver` form states: tokens are parsed, parameters the chosen restart kind does not take are dropped, and a missing base or factor falls back to `1` and `2.0`. Admissibility (`maxAttempts >= 1`, …) stays the mutation's own refusal.
+pub fn solver_from_command(heuristic: &str, max_backtracks: Option<u64>, restart: &str, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32) -> Result<WfcSolver2d, Fault> {
+    let heuristic = WfcHeuristic2d::parse(heuristic).ok_or_else(|| Fault::from(format!("wfc-grid2d-invalid-solver-heuristic:{heuristic}")))?;
+    let kind = WfcRestartKind2d::parse(restart).ok_or_else(|| Fault::from(format!("wfc-grid2d-invalid-solver-restart:{restart}")))?;
+    let base = restart_base.unwrap_or(1);
+    let restart = match kind {
+        WfcRestartKind2d::Never => WfcRestart2d { kind, base: None, factor: None },
+        WfcRestartKind2d::Fixed | WfcRestartKind2d::Luby => WfcRestart2d { kind, base: Some(base), factor: None },
+        WfcRestartKind2d::Geometric => WfcRestart2d { kind, base: Some(base), factor: Some(restart_factor.unwrap_or(2.0)) },
+    };
+    Ok(WfcSolver2d { heuristic, max_backtracks, restart, max_attempts })
+}
+
 fn arg_bool(args: Option<&semio_framework_value::DslValue>, key: &str, fallback: bool) -> bool {
     match arg(args, key) {
         Some(semio_framework_value::DslValue::Bool(value)) => *value,
@@ -572,12 +606,14 @@ impl Grid2dEditor {
             Grid2dEditorCommand::ChangeCellSize { cell_width, cell_height } => change_cell_size(*cell_width, *cell_height),
             Grid2dEditorCommand::ChangePeriodicity { periodic_x, periodic_y } => change_periodicity(*periodic_x, *periodic_y),
             Grid2dEditorCommand::CreateTile { id, label, weight } => {
-                create_tile(WfcTile2d { id: id.clone(), label: label.clone(), weight: *weight, media: WfcTileMedia2d::default() })
+                create_tile(WfcTile2d { id: id.clone(), label: label.clone(), weight: *weight, symmetry: Default::default(), media: WfcTileMedia2d::default() })
             }
             Grid2dEditorCommand::DeleteTile { id } => delete_tile(id.clone()),
             Grid2dEditorCommand::ChangeTileWeight { id, weight } => change_tile_weight(id.clone(), *weight),
             Grid2dEditorCommand::ChangeTileMedia { id, kind, color } => change_tile_media(id.clone(), solid_media(kind, color)?),
             Grid2dEditorCommand::ChangeTileLabel { id, label } => change_tile_label(id.clone(), label.clone().filter(|label| !label.trim().is_empty())),
+            Grid2dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(solver_from_command(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts)?),
+            Grid2dEditorCommand::ChangeTileSymmetry { id, symmetry } => change_tile_symmetry(id.clone(), WfcTileSymmetry2d::parse(symmetry).ok_or_else(|| Fault::from(format!("wfc-grid2d-invalid-symmetry:{symmetry}")))?),
             Grid2dEditorCommand::ChangeRule { id, direction, allowed } => {
                 let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|error| Fault::from(format!("wfc-grid2d-invalid-direction:{error}")))?;
                 change_rule(id.clone(), direction, *allowed)
@@ -762,7 +798,9 @@ impl ArtifactEditor for Grid2dEditor {
             "change-tile-weight",
             "change-tile-media",
             "change-tile-label",
-            "change-rule",
+            "change-solver",
+    "change-tile-symmetry",
+    "change-rule",
             "create-rule",
             "delete-rule",
             "pin-cell",
@@ -828,6 +866,8 @@ impl ArtifactEditor for Grid2dEditor {
             "change-tile-weight" => Grid2dEditorCommand::ChangeTileWeight { id: arg_string(args, "id"), weight: arg_f64(args, "weight", 1.0) },
             "change-tile-media" => Grid2dEditorCommand::ChangeTileMedia { id: arg_string(args, "id"), kind: arg_string_any(args, &["kind"]), color: arg_color(args, "color") },
             "change-tile-label" => Grid2dEditorCommand::ChangeTileLabel { id: arg_string(args, "id"), label: Some(arg_string(args, "label")).filter(|label| !label.is_empty()) },
+            "change-solver" => Grid2dEditorCommand::ChangeSolver { heuristic: arg_string_any(args, &["heuristic"]), max_backtracks: arg_optional_u64(args, "maxBacktracks"), restart: arg_string_any(args, &["restart"]), restart_base: arg_optional_u64(args, "restartBase"), restart_factor: arg_optional_f64(args, "restartFactor"), max_attempts: arg_u32(args, "maxAttempts", 1) },
+            "change-tile-symmetry" => Grid2dEditorCommand::ChangeTileSymmetry { id: arg_string(args, "id"), symmetry: arg_string(args, "symmetry") },
             "change-rule" => Grid2dEditorCommand::ChangeRule { id: arg_string(args, "id"), direction: arg_string(args, "direction"), allowed: arg_bool(args, "allowed", true) },
             "create-rule" => Grid2dEditorCommand::CreateRule {
                 id: arg_string(args, "id"),

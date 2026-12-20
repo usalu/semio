@@ -1,5 +1,10 @@
 use crate::snapshot::*;
 
+fn with_effect<R>(run: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> R {
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 64 };
+    semio_plugin::artifact_app_laws::run_fixture_effect(grant, run).expect("fixture wallet admits the retained step")
+}
+
 fn synapse_digest(synapse: &semio_framework_artifact_flow_flow::SynapseSpec) -> u64 {
     let mut digest = 0xcbf2_9ce4_8422_2325u64;
     for field in [&synapse.id, &synapse.from, &synapse.from_port, &synapse.to, &synapse.to_port] {
@@ -16,7 +21,7 @@ fn synapse_digest(synapse: &semio_framework_artifact_flow_flow::SynapseSpec) -> 
 fn admit(session: &mut Generation2dMountedPackSession, value: u8) {
     loop {
         if let Some(exact) = session.next_retained_allocation_bytes().expect("P2 source allocation query") {
-            let step = session.reserve_retained_allocation(exact).expect("P2 source allocation grant");
+            let step = with_effect(|effect| session.reserve_retained_allocation(exact, effect)).expect("P2 source allocation grant");
             assert!(step.progressed);
             continue;
         }
@@ -31,7 +36,7 @@ fn close(session: &mut Generation2dMountedPackSession) {
     let mut released_allocation_bytes = 0;
     for _ in 0..100_000 {
         let maximum_bytes = session.next_retained_release_allocation_bytes().unwrap_or(0);
-        let step = session.close_step(1, maximum_bytes).expect("P2 retained session close");
+        let step = with_effect(|effect| session.close_step(1, maximum_bytes, effect)).expect("P2 retained session close");
         if let mounted::RetainedTypedPackCloseStep::Pending { released_bytes, .. } = step {
             released_allocation_bytes += released_bytes;
         }
@@ -83,7 +88,7 @@ fn non_empty_canonical_snapshot_round_trips_one_grant_at_a_time() {
     let mut ready = false;
     for _ in 0..1_000_000 {
         if let Some(exact) = session.next_retained_allocation_bytes().expect("P2 retained allocation query") {
-            assert!(session.reserve_retained_allocation(exact).expect("P2 retained allocation grant").progressed);
+            assert!(with_effect(|effect| session.reserve_retained_allocation(exact, effect)).expect("P2 retained allocation grant").progressed);
             continue;
         }
         if session.grant().expect("one retained snapshot grant") {

@@ -5,6 +5,11 @@
     {
       "name": "a waiting request runs when a slot frees; one that waits out its time is refused with a jittered retry-after",
       "ceiling": 4,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 0
+      },
       "random": [
         0.5
       ],
@@ -98,6 +103,11 @@
     {
       "name": "bulk bodies hold at most their share, a small request is still admitted at once and a freed bulk slot goes to the waiting bulk request",
       "ceiling": 10,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 0
+      },
       "random": [],
       "events": [
         {
@@ -189,6 +199,11 @@
     {
       "name": "a full queue refuses at once with the whole retry-after span (the cap of two seconds)",
       "ceiling": 2,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 0
+      },
       "random": [
         0.99
       ],
@@ -249,6 +264,11 @@
     {
       "name": "one peer with many connections holds its share only: the next peer is admitted at once and the capped request runs when its own peer frees a slot",
       "ceiling": 20,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 0
+      },
       "random": [],
       "events": [
         {
@@ -383,6 +403,11 @@
     {
       "name": "the status request has one slot above the ceiling, a second one is refused",
       "ceiling": 1,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 0
+      },
       "random": [
         0.99
       ],
@@ -433,6 +458,11 @@
     {
       "name": "background requests hold their share only while foreground runs: the third is queued and runs when one of the two background slots frees",
       "ceiling": 4,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 0
+      },
       "random": [
         0.5
       ],
@@ -518,6 +548,11 @@
     {
       "name": "a waiting foreground request goes before an older background one when a slot frees",
       "ceiling": 2,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 0
+      },
       "random": [
         0.5
       ],
@@ -595,6 +630,11 @@
     {
       "name": "background alone may use every slot",
       "ceiling": 4,
+      "policy": {
+        "waitMilliseconds": 2000,
+        "queuePercentOfCeiling": 100,
+        "peerContentionPercentOfCeiling": 0
+      },
       "random": [
         0.5
       ],
@@ -656,6 +696,709 @@
           "at": 0,
           "admitted": true,
           "waited": 0
+        }
+      ]
+    },
+    {
+      "name": "a lone peer may exceed its share while less than the contention mark of the ceiling runs",
+      "ceiling": 40,
+      "random": [
+        0.5
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a0",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a1",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a2",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a3",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a4",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a5",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a6",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a7",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a8",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a9",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a10",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a11",
+          "peer": "p1"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a0",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a2",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a3",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a4",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a5",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a6",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a7",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a8",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a9",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a10",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a11",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        }
+      ]
+    },
+    {
+      "name": "from the contention mark the share is enforced again: the request of the busy peer waits, the one of another peer runs, and a freed slot goes to the waiting one only when the peer is below its mark again",
+      "ceiling": 40,
+      "random": [
+        0.5
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a0",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a1",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a2",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a3",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a4",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a5",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a6",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a7",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a8",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a9",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a10",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a11",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a12",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a13",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a14",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a15",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a16",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a17",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a18",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a19",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a20",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a21",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a22",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a23",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a24",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a25",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a26",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a27",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a28",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a29",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "a30",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "b0",
+          "peer": "p2"
+        },
+        {
+          "at": 50,
+          "op": "release",
+          "id": "a0"
+        },
+        {
+          "at": 60,
+          "op": "release",
+          "id": "a1"
+        },
+        {
+          "at": 70,
+          "op": "release",
+          "id": "b0"
+        },
+        {
+          "at": 10000,
+          "op": "advance"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a0",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a2",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a3",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a4",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a5",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a6",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a7",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a8",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a9",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a10",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a11",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a12",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a13",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a14",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a15",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a16",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a17",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a18",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a19",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a20",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a21",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a22",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a23",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a24",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a25",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a26",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a27",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a28",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a29",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "b0",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "a30",
+          "at": 60,
+          "admitted": true,
+          "waited": 60
+        }
+      ]
+    },
+    {
+      "name": "a request waits ten seconds in a queue of three ceilings and is refused with the queue reason only when that queue is full",
+      "ceiling": 2,
+      "random": [
+        0.5
+      ],
+      "events": [
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r0",
+          "peer": "p0"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r1",
+          "peer": "p1"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r2",
+          "peer": "p2"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r3",
+          "peer": "p3"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r4",
+          "peer": "p4"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r5",
+          "peer": "p5"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r6",
+          "peer": "p6"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r7",
+          "peer": "p7"
+        },
+        {
+          "at": 0,
+          "op": "enter",
+          "id": "r8",
+          "peer": "p8"
+        },
+        {
+          "at": 9999,
+          "op": "release",
+          "id": "r0"
+        },
+        {
+          "at": 10000,
+          "op": "advance"
+        }
+      ],
+      "expected": [
+        {
+          "id": "r0",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "r1",
+          "at": 0,
+          "admitted": true,
+          "waited": 0
+        },
+        {
+          "id": "r8",
+          "at": 0,
+          "admitted": false,
+          "reason": "queue",
+          "retryAfterSeconds": 2
+        },
+        {
+          "id": "r2",
+          "at": 9999,
+          "admitted": true,
+          "waited": 9999
+        },
+        {
+          "id": "r3",
+          "at": 10000,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 2
+        },
+        {
+          "id": "r4",
+          "at": 10000,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 2
+        },
+        {
+          "id": "r5",
+          "at": 10000,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 2
+        },
+        {
+          "id": "r6",
+          "at": 10000,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 2
+        },
+        {
+          "id": "r7",
+          "at": 10000,
+          "admitted": false,
+          "reason": "ceiling",
+          "retryAfterSeconds": 2
         }
       ]
     }

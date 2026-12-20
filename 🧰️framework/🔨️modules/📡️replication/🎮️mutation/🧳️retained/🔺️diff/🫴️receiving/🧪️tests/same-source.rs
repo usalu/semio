@@ -1,4 +1,5 @@
-use semio_framework_value_native_decoding::{NativeDecodeContinuationWithRetirement,NativeDecodeWithRetirement};
+use semio_framework_value_native_decoding_continuation::NativeDecodeContinuationWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_framework_replication_retained as sut;
 #[path="../../../../../../🌱️value/📽️projection/👁️post/🧪️testing/🦀️.rs"]
 mod post_fixture;

@@ -1,0 +1,29 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/lock-hold.json",
+ "title": "Ready Lock Hold",
+ "description": "EN: In a live replicated tree the root lock file and the package manifests reach a worker file by file, and their author rewrites them one after the other, so for minutes the pair (manifests, lock) can disagree and Bun would refuse its frozen installation. A worker must not lose its capabilities for that. Hold: while the live pair is incoherent (the repo's own frozen-lock comparison finds drift), the stage that installs the dependencies keeps the digest it last passed for, so it stays current and the worker keeps serving its last good installation; the hold is bounded by `holdMaximumMilliseconds` from the first incoherent look, after which the live digest counts again and the stage fails for real with the refusal that names the fix. A worker whose stage never passed has nothing to hold and follows the live pair. The comparison is probed at most every `probeIntervalMilliseconds`. DE: In einem lebenden replizierten Baum erreichen die Wurzel-Lock-Datei und die Paketmanifeste einen Worker Datei für Datei und ihr Autor schreibt sie nacheinander um, sodass das Paar (Manifeste, Lock) minutenlang uneins sein kann und Bun seine eingefrorene Installation verweigern würde. Ein Worker darf dafür keine Fähigkeiten verlieren. Halten: Solange das lebende Paar unstimmig ist (der eigene Vergleich des Repos findet Abweichungen), behält die Stufe, die die Abhängigkeiten installiert, den Digest, für den sie zuletzt bestand; sie bleibt aktuell und der Worker bedient weiter seine letzte gute Installation; das Halten ist ab dem ersten unstimmigen Blick auf `holdMaximumMilliseconds` begrenzt, danach zählt wieder der lebende Digest und die Stufe scheitert wirklich mit der Verweigerung, die die Abhilfe nennt. Ein Worker, dessen Stufe nie bestand, hat nichts zu halten und folgt dem lebenden Paar. Der Vergleich wird höchstens alle `probeIntervalMilliseconds` geprüft.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "holdMaximumMilliseconds": 900000,
+    "probeIntervalMilliseconds": 3000,
+    "texts": {
+     "held": {
+      "en": "the lock file and the package manifests disagree (Bun would refuse its frozen installation): the stage {stage} keeps its last good installation for at most {minutes} min while the pair settles",
+      "de": "Lock-Datei und Paketmanifeste sind uneins (Bun würde seine eingefrorene Installation verweigern): die Stufe {stage} behält ihre letzte gute Installation höchstens {minutes} Min., während sich das Paar beruhigt"
+     },
+     "released": {
+      "en": "the lock file and the package manifests agree again: the stage {stage} follows the live pair",
+      "de": "Lock-Datei und Paketmanifeste sind wieder einig: die Stufe {stage} folgt wieder dem lebenden Paar"
+     },
+     "expired": {
+      "en": "the lock file and the package manifests still disagree after {minutes} min: the stage {stage} follows the live pair and fails with the command that regenerates the lock",
+      "de": "Lock-Datei und Paketmanifeste sind nach {minutes} Min. noch uneins: die Stufe {stage} folgt dem lebenden Paar und scheitert mit dem Befehl, der das Lock neu erzeugt"
+     }
+    }
+   }
+  }
+ }
+}

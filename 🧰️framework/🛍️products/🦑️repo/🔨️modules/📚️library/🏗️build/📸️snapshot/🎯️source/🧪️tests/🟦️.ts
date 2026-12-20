@@ -72,8 +72,8 @@ test("a Play release task of the real checkout resolves to a snapshot run with i
  expect(plan!.roots).toContain("media");
  expect(snapshotSourcePlanV1({root:checkout,operation:["run","@semio-tech/semio-tech-play:release-export","--configuration=release"]})?.outputs).toEqual(["🏢️semio-tech/🎡️play/dist/cdn"]);
  const manifest=JSON.parse(readFileSync(join(checkout,"🏢️semio-tech/🎡️play/📋️project.json"),"utf8")) as {targets:Record<string,{dependsOn?:string[];metadata?:{semio?:{release?:{prerequisites:string[]}}}}>};
- expect(manifest.targets.build!.metadata!.semio!.release!.prerequisites).toContain("@semio-tech/plugin-registry:generate");
- expect(manifest.targets["release-verify"]!.dependsOn).toContain("@semio-tech/plugin-registry:generate");
+ expect(manifest.targets.build!.metadata!.semio!.release!.prerequisites).toContain("@semio-tech/s-dev-composition:generate");
+ expect(manifest.targets["release-verify"]!.dependsOn).toContain("@semio-tech/s-dev-composition:generate");
  expect(snapshotSourcePlanV1({root:checkout,operation:["run","@semio-tech/semio-tech-play:serve"]})).toBeUndefined();
 });
 

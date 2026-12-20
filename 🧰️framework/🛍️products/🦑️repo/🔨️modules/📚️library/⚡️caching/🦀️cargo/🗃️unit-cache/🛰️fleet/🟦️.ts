@@ -87,7 +87,7 @@ export function fleetClientV1(root:string,environment:Environment):FleetClientV1
  try{
   const settings=readFleetSettingsV1(root,environment);if(!settings)return undefined;
   const laneRoot=environment.SEMIO_UNIT_CACHE_LANE_ROOT||undefined,name=settings.identity+"|"+root+"|"+(laneRoot??""),known=clients.get(name);if(known)return known;
-  const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined,identityRoot=workspace??fleetCacheRootV1(environment),plain=createFleetClientV1(settings,identityRoot===undefined?{}:{fetch:remoteCacheFetchV1(environment,{root:identityRoot})});
+  const workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined,identityRoot=workspace??fleetCacheRootV1(environment),plain=createFleetClientV1(settings,identityRoot===undefined?{}:{fetch:remoteCacheFetchV1(environment,{root:identityRoot,shortLived:true})});
   const client=laneRoot!==undefined&&existsSync(join(seedDirectoryV1(laneRoot),fleet.seed.acDirectory))?seededClientV1(plain,laneRoot):plain;
   clients.set(name,client);return client;
  }catch{return undefined;}

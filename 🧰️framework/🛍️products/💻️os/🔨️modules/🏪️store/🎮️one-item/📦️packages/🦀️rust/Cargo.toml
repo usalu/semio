@@ -39,6 +39,8 @@ semio-framework-diagnostic = { path="../../../../../../../🔨️modules/⚠️d
 semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-trace = { path = "../../../../../../../🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 serde_json = "1.0.140"

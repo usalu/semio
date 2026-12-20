@@ -65,5 +65,22 @@ for case in F["merge"]:
 for case in F["snapshots"]:
     got=sorted(l.strip() for l in case["text"].split("\n") if re.fullmatch(r"\d{4}-\d{2}-\d{2}-\d{6}",l.strip()))
     if got!=case["expect"]: bad.append("snapshots: "+case["text"][:20])
+I=F["images"]
+iroot=tempfile.mkdtemp()
+for row in I["tree"]:
+    path=os.path.join(iroot,row["path"]);os.makedirs(os.path.dirname(path),exist_ok=True)
+    with open(path,"wb") as handle: handle.write(os.urandom(row["size"]))
+seen=[]
+for base,_,names in os.walk(iroot):
+    for name in names:
+        if any(name.endswith(suffix) for suffix in I["names"]): seen.append((os.lstat(os.path.join(base,name)).st_blocks*512,os.path.relpath(os.path.join(base,name),iroot)))
+seen.sort(key=lambda row:(-row[0],row[1]))
+if [rel for _,rel in seen[:I["maximum"]]]!=I["expect"]: bad.append("images: "+str(seen))
+for case in F["volume"]:
+    info=case["info"]
+    if all(key in info for key in ("APFSContainerSize","APFSContainerFree","CapacityInUse")):
+        got={"containerBytes":info["APFSContainerSize"],"containerFreeBytes":info["APFSContainerFree"],"dataBytes":info["CapacityInUse"],"siblingBytes":max(0,info["APFSContainerSize"]-info["APFSContainerFree"]-info["CapacityInUse"])}
+    else: got=None
+    if got!=case["expect"]: bad.append("volume: "+case["name"])
 print("\n".join(bad))
 sys.exit(1 if bad else 0)

@@ -15,9 +15,9 @@ const oracle=(work:Record<string,unknown>):{daemons:{action:string;reason:string
  return JSON.parse(run.stdout);
 };
 const WAITING={ok:false,reason:"waiting: Store call refused: an earlier store call did not return within its deadline"};
-const world=(pending:{ok:boolean;reason:string}|undefined,options:Readonly<{terminate?:boolean;identified?:boolean}>={}):StaleDaemonPortsV1&{ended:number[]}=>{
- const ended:number[]=[],start=1_000_000_000-600_000;
- return{ended,now:()=>1_000_000_000,beat:()=>({pid:4242,startMs:start}),alive:()=>true,startOf:()=>options.identified===false?undefined:start,self:()=>false,attest:()=>pending===undefined?{known:true}:{known:true,pending},terminate:async target=>{ended.push(target.pid);return options.terminate!==false;}};
+const world=(pending:{ok:boolean;reason:string}|undefined,options:Readonly<{terminate?:boolean;identified?:boolean}>={}):StaleDaemonPortsV1&{ended:number[];spared:unknown[]}=>{
+ const ended:number[]=[],spared:unknown[]=[],start=1_000_000_000-600_000;
+ return{ended,spared,spare:()=>[{pid:4300,startMs:start+5}],now:()=>1_000_000_000,beat:()=>({pid:4242,startMs:start}),alive:()=>true,startOf:()=>options.identified===false?undefined:start,self:()=>false,attest:()=>pending===undefined?{known:true}:{known:true,pending},terminate:async target=>{ended.push(target.pid);spared.push(target.spare);return options.terminate!==false;}};
 };
 const run=(ports:StaleDaemonPortsV1,dryRun:boolean)=>collectStaleDaemonV1(ports,{dryRun});
 
@@ -49,6 +49,7 @@ test("a daemon that waits for newer code is ended once, pinned by pid and creati
  expect(dry.ended).toEqual([]);
  expect(preview.items).toEqual([{path:"replica daemon 4242",bytes:0,reason:"daemon-candidate-waiting"}]);
  expect(done.ended).toEqual([4242]);
+ expect(done.spared).toEqual([[{pid:4300,startMs:1_000_000_000-600_000+5}]]);
  expect(ended.items?.length).toBe(1);
  expect(ended.bytes).toBe(0);
 });

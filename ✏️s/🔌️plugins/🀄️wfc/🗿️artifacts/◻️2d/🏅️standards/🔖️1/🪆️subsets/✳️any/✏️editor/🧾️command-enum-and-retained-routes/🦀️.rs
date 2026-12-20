@@ -9,6 +9,8 @@ use super::*;
 pub enum Wfc2dEditorCommand {
     #[dsl(key = "change-seed")]
     ChangeSeed { seed: u64 },
+    #[dsl(key = "change-solver")]
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
     #[dsl(key = "create-slot")]
     CreateSlot { id: String, x: f64, y: f64, width: f64, height: f64 },
     #[dsl(key = "delete-slot")]
@@ -79,6 +81,7 @@ impl protocol::OpBinary for Wfc2dEditorCommand {
 pub fn wfc2d_command_id(command: &Wfc2dEditorCommand) -> &'static str {
     match command {
         Wfc2dEditorCommand::ChangeSeed { .. } => "change-seed",
+        Wfc2dEditorCommand::ChangeSolver { .. } => "change-solver",
         Wfc2dEditorCommand::CreateSlot { .. } => "create-slot",
         Wfc2dEditorCommand::DeleteSlot { .. } => "delete-slot",
         Wfc2dEditorCommand::MoveSlot { .. } => "move-slot",
@@ -122,6 +125,7 @@ pub const WFC_2D_NODE_GRAPH_EDIT: &str = "nodeGraphEdit";
 /// app-owned reducer job" — the verb is then dead in the running app however it is classified.
 pub const WFC_2D_RETAINED_TOOL_IDS: &[&str] = &[
     "change-seed",
+    "change-solver",
     "create-slot",
     "delete-slot",
     "move-slot",
@@ -173,6 +177,7 @@ const fn config_route(tool_id: &'static str) -> ArtifactToolPublicationContract 
 /// re-picking the boot example mints no phantom undo entry.
 const WFC_2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("change-seed"),
+    artifact_route("change-solver"),
     artifact_route("create-slot"),
     artifact_route("delete-slot"),
     artifact_route("move-slot"),

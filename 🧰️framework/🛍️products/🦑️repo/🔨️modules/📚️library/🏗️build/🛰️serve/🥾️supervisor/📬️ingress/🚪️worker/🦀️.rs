@@ -9,6 +9,26 @@ use std::io::{self, IsTerminal};
 use std::path::Path;
 use std::process::{Child, Command};
 use std::time::Duration;
+use std::sync::LazyLock;
+
+static REPLACEMENT: LazyLock<serde_json::Value> = LazyLock::new(|| serde_json::from_str(
+    include_str!("../../../../🧷️format-stamps/🔄️reexec/🧬️schema/🔣️.json")
+).expect("serve replacement environment policy"));
+
+fn exact_run(words: &[OsString], working: &Path) -> bool {
+    let [repository, root, run, target, tail @ ..] = words else { return false };
+    if repository != "--repo" || root.as_os_str() != working.as_os_str() || run != "run"
+        || target.is_empty() || target.as_encoded_bytes().starts_with(b"--") {
+        return false;
+    }
+    let tail = match tail {
+        [tool, more @ ..] if tool.as_encoded_bytes().starts_with(b"--tool=") && tool.as_encoded_bytes().len() > 7 => more,
+        _ => tail,
+    };
+    matches!(tail, [output] if output == "--output=stream")
+        || matches!(tail, [output, separator, _, ..] if output == "--output=stream" && separator == "--")
+}
+
 
 struct Request<'a> {
     name: &'a str,
@@ -29,7 +49,8 @@ fn parse(arguments: &[OsString]) -> io::Result<Request<'_>> {
     let name = name.to_str().filter(|value| NAME.is_match(value)).ok_or_else(invalid)?;
     let (directory, working, program) = (Path::new(directory), Path::new(working), Path::new(program));
     if separator != "--" || directory.file_name().and_then(std::ffi::OsStr::to_str) != Some(name)
-        || ![directory, working, program].into_iter().all(Path::is_absolute) {
+        || ![directory, working, program].into_iter().all(Path::is_absolute)
+        || program != std::env::current_exe()?.as_path() || !exact_run(words, working) {
         return Err(invalid());
     }
     let duration = |text: &OsString| text.to_str().and_then(|value| value.parse::<u64>().ok())
@@ -42,21 +63,48 @@ fn parse(arguments: &[OsString]) -> io::Result<Request<'_>> {
 impl Request<'_> {
     fn command(&self) -> Command {
         let mut service = Command::new(self.program);
-        service.current_dir(self.working).args(self.words);
+        service.current_dir(self.working).args(self.words).env("SEMIO_WORKSPACE_ROOT", self.working);
+        for name in REPLACEMENT["$defs"]["Policy"]["const"]["replacementUnset"].as_array().expect("serve replacement variables") {
+            service.env_remove(name.as_str().expect("serve replacement variable"));
+        }
         service
     }
 }
 
-fn selected(arguments: &[OsString]) -> bool {
+pub(in super::super::super) fn selected(arguments: &[OsString]) -> bool {
     arguments.first().is_some_and(|argument| argument == POLICY["workerArgument"].as_str().unwrap())
 }
 
+/// 📜️ A prepared native launch derived from the public serve request.
+pub(in super::super::super) struct Launch<'a> {
+    pub name: &'a str,
+    pub directory: &'a Path,
+    pub working: &'a Path,
+    pub program: &'a Path,
+    pub words: &'a [OsString],
+    pub first_log: Duration,
+    pub ready: Duration,
+    pub pattern: Option<&'a str>,
+}
+
 /// 🧷️ Starts the internal child path in the current physical executable.
-pub(in super::super::super) fn launch_current(arguments: &[OsString], timeout: Duration, cancelled: &impl Fn() -> bool) -> io::Result<Child> {
-    if !selected(arguments) { return Err(invalid()); }
-    let request = parse(arguments)?;
+pub(in super::super::super) fn launch_current(prepared: Launch<'_>, timeout: Duration, cancelled: &impl Fn() -> bool) -> io::Result<Child> {
+    let mut arguments = vec![
+        POLICY["workerArgument"].as_str().expect("native serve worker").into(),
+        prepared.name.into(),
+        prepared.directory.as_os_str().to_owned(),
+        prepared.working.as_os_str().to_owned(),
+        prepared.first_log.as_millis().to_string().into(),
+        prepared.ready.as_millis().to_string().into(),
+        serde_json::to_string(&prepared.pattern)?.into(),
+        "--".into(),
+        prepared.program.as_os_str().to_owned(),
+    ];
+    arguments.extend_from_slice(prepared.words);
+    if !selected(&arguments) { return Err(invalid()); }
+    let request = parse(&arguments)?;
     let mut supervisor = Command::new(std::env::current_exe()?);
-    supervisor.args(arguments);
+    supervisor.args(&arguments);
     launch(request.name, &request.command(), supervisor, timeout, cancelled).map(|(child, _)| child)
 }
 

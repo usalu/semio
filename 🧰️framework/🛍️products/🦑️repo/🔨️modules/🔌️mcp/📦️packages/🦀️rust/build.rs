@@ -37,7 +37,12 @@ fn table(pattern: &str) -> String {
         }
         index += 1;
     }
-    format!("Pattern {{ classes: &{classes:?}, width: {width}, transitions: &{transitions:?}, accepting: &{accepting:?} }}")
+    format!("Pattern{{classes:&[{}],width:{width},transitions:&[{}],accepting:&[{}]}}", compact(&classes), compact(&transitions), compact(&accepting))
+}
+
+/// 🗜️ Joins table values without spaces, so the generated pattern source stays small.
+fn compact<T: ToString>(values: &[T]) -> String {
+    values.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
 }
 
 fn main() {
@@ -66,7 +71,7 @@ fn main() {
         }
     }
     let mut source = String::from("match pattern {\n");
-    for pattern in patterns { source.push_str(&format!("{pattern:?} => Some(&{}),\n", table(pattern))); }
+    for pattern in patterns { source.push_str(&format!("{pattern:?}=>Some(&{}),\n", table(pattern))); }
     source.push_str("_ => None,\n}");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
     fs::write(out.join("build-patterns.rs"), source).expect("write native build argument patterns");

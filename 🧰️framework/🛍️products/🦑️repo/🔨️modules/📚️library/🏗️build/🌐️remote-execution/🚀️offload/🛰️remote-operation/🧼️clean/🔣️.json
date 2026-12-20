@@ -1,5 +1,6 @@
 {
   "workerPrefix": "w-",
+  "shortOverlayPattern": "^o-[0-9a-f]{12}$",
   "leaseSuffix": ".remote-lease",
   "marker": ".remote-owned",
   "markerValue": "semio-remote-overlay-v1"

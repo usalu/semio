@@ -52,6 +52,8 @@ Feature: Apply every typed grid2d mutation twice — once in Rust, once in Pytho
       | unmask-cell        | 🔳️unmask-cell/🔳️puts                     |
       | change-tile-label  | 📛️change-tile-label/📛️relabels |
       | change-rule        | 🔀️change-rule/🔀️forbids |
+      | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
+      | change-tile-symmetry | 🪞️change-tile-symmetry/🪞️classifies |
 
   @id-inverse
   @level-exhaustive
@@ -89,3 +91,5 @@ Feature: Apply every typed grid2d mutation twice — once in Rust, once in Pytho
       | unmask-cell        | 🔳️unmask-cell/🔳️puts                     |
       | change-tile-label  | 📛️change-tile-label/📛️relabels |
       | change-rule        | 🔀️change-rule/🔀️forbids |
+      | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
+      | change-tile-symmetry | 🪞️change-tile-symmetry/🪞️classifies |

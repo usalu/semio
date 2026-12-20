@@ -40,7 +40,7 @@ export function argumentsV1(args) {
       values.houseSheetsBcf = value === "all";
     }
     else {
-      assert.ok(["--source-root", "--source-cut", "--publication", "--provenance", "--component-sha256", "--url", "--ifc-reader", "--house-isolated", "--gbxml-diagnostics"].includes(key), `Unknown option ${key}`);
+      assert.ok(["--source-root", "--source-cut", "--publication", "--provenance", "--component-sha256", "--url", "--ifc-reader", "--house-isolated", "--gbxml-diagnostics", "--surface-probe"].includes(key), `Unknown option ${key}`);
       assert.equal(values[key], undefined, `Duplicate option ${key}`);
       values[key] = value;
     }
@@ -54,6 +54,7 @@ export function argumentsV1(args) {
     assert.ok(values["--source-cut"], "A cut-scoped publication requires an exact source cut");
   }
   if (values["--ifc-reader"] !== undefined) assert.equal(values["--ifc-reader"], "installed", "Unknown IFC reader");
+  if (values["--surface-probe"] !== undefined) assert.equal(values["--surface-probe"], "on", "Unknown surface probe mode");
   values.sources = [...new Set(values.sources)];
   assert.ok(values.sources.length > 0 && values.sources.every(path => !isAbsolute(path) && !win32.isAbsolute(path) && path.split("/").every(part => part && part !== "." && part !== "..")), "Provide relative source paths");
   if (values.scenarios.length === 0) values.scenarios.push(...scenariosV1);
@@ -193,15 +194,28 @@ export function acceptanceEvidenceV1(folder, scenarios) {
   return `Acceptance passed; scenarios: ${scenarios.map(scenario => scenario.name).join(", ")}; evidence: ${folder}`;
 }
 
-export function ifcOracleArgsV1(reader, oracle, download, scenario) {
-  if (reader === "installed") return ["tools", "exec", "--light", "python", "--", "-c", "import importlib.metadata, ifcopenshell, runpy, sys; version = importlib.metadata.version('ifcopenshell'); actual = ifcopenshell.version; version == actual == '0.8.4.post1' or sys.exit(f'Expected IfcOpenShell 0.8.4.post1, got distribution {version}, module {actual}'); sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')", oracle, download, scenario];
-  return ["tools", "exec", "uv", "--", "run", "--offline", "--no-project", "--python", "3.12", "--with", "ifcopenshell==0.8.4.post1", "python", oracle, download, scenario];
+export function ifcOracleArgsV1(reader, oracle, ...inputs) {
+  if (reader === "installed") return ["tools", "exec", "--light", "python", "--", "-c", "import importlib.metadata, ifcopenshell, runpy, sys; version = importlib.metadata.version('ifcopenshell'); actual = ifcopenshell.version; version == actual == '0.8.4.post1' or sys.exit(f'Expected IfcOpenShell 0.8.4.post1, got distribution {version}, module {actual}'); sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')", oracle, ...inputs];
+  return ["tools", "exec", "uv", "--", "run", "--offline", "--no-project", "--python", "3.12", "--with", "ifcopenshell==0.8.4.post1", "python", oracle, ...inputs];
 }
 
 const ticket = fileURLToPath(new URL(".", import.meta.url));
 const generated = join(ticket, "🗑️generated");
 
+export function acceptanceRuntimeV1(args, env) {
+  const capacity = args[0] === "capacity" && args[1] === "run" ? args.indexOf("--") : -1;
+  const toolArgs = capacity >= 0 ? args.slice(capacity + 1) : ["repo", ...args];
+  const [command, tools, exec, light, tool, boundary, ...payload] = toolArgs;
+  const runtime = tool === "bun" ? env.SEMIO_TOOL_BUN : tool === "python" ? env.SEMIO_TOOL_PYTHON : undefined;
+  if (command !== "repo" || tools !== "tools" || exec !== "exec" || light !== "--light" || boundary !== "--" || !runtime || !isAbsolute(runtime)) return { args, env };
+  const hostEnv = { ...env };
+  delete hostEnv.SEMIO_MACHINE_STATE_DIRECTORY;
+  const grant = capacity >= 0 ? args.slice(0, capacity) : ["capacity", "run", "--memory=1024", "--cpu=1", "--jobs=1"];
+  return { args: [...grant, "--", runtime, ...payload], env: hostEnv };
+}
+
 async function run(command, args, env, log) {
+  if (command === "repo") ({ args, env } = acceptanceRuntimeV1(args, env));
   console.log(`Starting ${log}`);
   const stream = createWriteStream(log, { flags: "wx" });
   const child = spawn(command, args, { cwd: process.cwd(), env, stdio: ["ignore", "pipe", "pipe"] });
@@ -287,12 +301,15 @@ async function runAcceptanceV1(options, signal) {
   await writeFile(join(folder, "receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
   await writeFile(join(folder, "source-inputs.json"), JSON.stringify(Object.fromEntries(sourceDigests), null, 2) + "\n");
   await writeFile(join(folder, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+  const pairedExports = new Set();
+  const houseIfc = "Family-House.ifc", houseBcf = "Family-House.bcfzip";
   const failures = await runScenariosV1(async scenario => {
     const extra = options.worldFormats && scenario.name === "house" ? ["Family-House.glb", "Family-House.gbxml", "Family-House.svg"] : [];
     const sheetsBcf = options.houseSheetsBcf && scenario.name === "house" ? ["Family-House.bcfzip", "Family-House-sheets.pdf"] : [];
     const output = await scenarioOutputV1(folder, scenario);
     const original = scenario.file && join(output, scenario.file);
     const smokeEnv = scenarioEnvironmentV1({ ...env, BIM_SMOKE_OUTPUT_DIR: output }, sha, scenario, options.worldFormats, options.houseSheetsBcf, options["--gbxml-diagnostics"]);
+    if (options["--surface-probe"] === "on") smokeEnv.BIM_SMOKE_SURFACE_PROBE = "1";
     await run("repo", ["capacity", "run", `--memory=${scenario.memory ?? 3072}`, "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", join(ticket, "bim-browser-smoke.ts")], smokeEnv, join(folder, scenario.name + ".log"));
     if (original) {
       assert.ok((await stat(original)).isFile(), `Fresh download missing: ${original}`);
@@ -312,6 +329,12 @@ async function runAcceptanceV1(options, signal) {
       await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-world-format-oracle.py"), join(folder, extra[1]), join(folder, extra[2])], env, join(folder, "house-xml.log"));
     }
     if (sheetsBcf.length) await run("repo", ["tools", "exec", "--light", "python", "--", join(ticket, "bim-house-exports-oracle.py"), ...sheetsBcf.map(file => join(folder, file))], env, join(folder, "house-sheets-bcf.log"));
+    if (scenario.file === houseIfc) pairedExports.add(houseIfc);
+    if (scenario.file === houseBcf || sheetsBcf.includes(houseBcf)) pairedExports.add(houseBcf);
+    if (pairedExports.size === 2) {
+      pairedExports.clear();
+      await run("repo", ifcOracleArgsV1(options["--ifc-reader"], join(ticket, "bcf-ifc-membership-oracle.py"), join(folder, houseIfc), join(folder, houseBcf)), env, join(folder, "house-bcf-ifc.log"));
+    }
   }, options.scenarios, {
     keepGoing: options.keepGoing,
     signal,

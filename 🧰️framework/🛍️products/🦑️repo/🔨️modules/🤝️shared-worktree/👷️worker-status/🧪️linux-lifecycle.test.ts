@@ -11,7 +11,7 @@ test("the user unit carries the worktree and language and is checked with system
   const root = mkdtempSync(join(tmpdir(), "worker-unit-")), path = join(root, "semio-fleet-worker-status.service");
   try {
     const unit = renderWorkerStatusAgentV1(readTopologyV1(), "g1", {home: root, user: "worker", worktree: root, language: "de"});
-    expect(unit).toContain(`SEMIO_WORKSPACE_ROOT=${root}`); expect(unit).toContain("SEMIO_LANGUAGE=de"); expect(unit).toContain("Restart=on-failure");
+    expect(unit).toContain(`SEMIO_WORKSPACE_ROOT=${root}`); expect(unit).toContain("SEMIO_LANGUAGE=de"); expect(unit).toContain('Environment="SEMIO_HOST_CAPACITY=off"'); expect(unit).toContain("Restart=always"); expect(unit).toContain("StartLimitIntervalSec=0");
     writeFileSync(path, unit.replace("/usr/local/bin/repo", "/bin/true"));
     const verified = spawnSync("systemd-analyze", ["verify", path], {encoding: "utf8"});
     if (!verified.error && !verified.stderr.includes("Operation not permitted")) expect(verified.status).toBe(0);

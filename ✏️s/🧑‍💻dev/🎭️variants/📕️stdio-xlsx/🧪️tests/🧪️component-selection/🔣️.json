@@ -61,6 +61,14 @@
       "mode": "prototype",
       "scope": "app",
       "plugin": "stdio-office",
+      "app": "s.stdio.xlsx@ecma-376/strict#editor",
+      "alternate": false
+    },
+    {
+      "variant": "stdio-xlsx",
+      "mode": "prototype",
+      "scope": "app",
+      "plugin": "stdio-office",
       "app": "s.stdio.docx@ecma-376/*#editor",
       "alternate": false
     }

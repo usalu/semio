@@ -1,5 +1,5 @@
 //! 📚️ Original source frames publish bounded coordinates only after exact committed-span verification.
-use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,HistoryReadLimits},format::retained::{RetainedSprVerification,RetainedSprLimits}};
 use semio_framework_value::{ValueError, ValueRefusalKind, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;

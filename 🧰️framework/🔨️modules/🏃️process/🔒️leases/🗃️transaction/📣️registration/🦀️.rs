@@ -51,6 +51,7 @@ impl PublishedFile {
     }
 
     fn remove(self) -> Result<(), Refusal> {
+        if self.path.symlink_metadata().is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) { return Ok(()); }
         if named_identity(&self.path)? != self.identity { return Err(Refusal::Invalid); }
         fs::remove_file(self.path).map_err(|_| Refusal::Unavailable)
     }

@@ -9,11 +9,11 @@ use std::process::{Child, ChildStderr, ChildStdout, Command, ExitStatus};
 
 #[path = "📬️ingress/🦀️.rs"]
 mod ingress;
-pub(super) use ingress::worker::{launch_current, try_run as try_run_worker};
+pub(super) use ingress::worker::{launch_current, selected as is_worker, try_run as try_run_worker, Launch};
 
 #[path = "📓️journal/🦀️.rs"]
 mod journal;
-pub(super) use journal::{request_stop, run_journaled, Monitoring};
+pub(super) use journal::{observe_generation, prepare_root, request_stop, retire_generation, run_journaled, Generation, Monitoring};
 
 /// 📡️ The child streams granted to the serve reporter while the native reaper retains the child.
 pub(super) struct Streams {

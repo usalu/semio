@@ -41,6 +41,31 @@ impl RetainedOriginalHost {
         self.0.issue(OriginalRequest::Abandon(*open), wake)
     }
 
+    /// 📤️ Opens an instance-scoped staged original upload.
+    pub fn original_upload_open_retained(&self, document_id: String, length: u64, media_type: String, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
+        self.0.issue(OriginalRequest::UploadOpen { document_id, length, media_type }, wake)
+    }
+
+    /// 📊️ Polls the same staged original upload.
+    pub fn original_upload_poll_retained(&self, owner: u64, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
+        self.0.issue(OriginalRequest::UploadPoll(owner), wake)
+    }
+
+    /// 📄️ Donates one page to the staged original upload.
+    pub fn original_upload_page_retained(&self, owner: u64, offset: u64, bytes: Vec<u8>, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
+        self.0.issue(OriginalRequest::UploadPage { owner, offset, bytes }, wake)
+    }
+
+    /// ✅️ Commits a complete staged original upload.
+    pub fn original_upload_commit_retained(&self, owner: u64, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
+        self.0.issue(OriginalRequest::UploadCommit(owner), wake)
+    }
+
+    /// 🛑️ Cancels a staged original upload.
+    pub fn original_upload_cancel_retained(&self, owner: u64, wake: Waker) -> Result<SharedRequestReceiver, Fault> {
+        self.0.issue(OriginalRequest::UploadCancel(owner), wake)
+    }
+
     /// 📏️ Quotes the fixed metadata move for disconnecting an exact pending receiver.
     pub fn cancel_original_receiver_demand() -> RetirementDemand {
         RetainedRegistryScope::cancel_receiver_demand()

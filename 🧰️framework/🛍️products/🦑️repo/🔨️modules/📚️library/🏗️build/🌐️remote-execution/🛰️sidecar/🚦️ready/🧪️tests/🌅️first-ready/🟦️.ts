@@ -12,9 +12,11 @@ const DAY=86400000,stages=vectors.stages.map(name=>({name,digest:`current-${name
 const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),JSON.stringify(vectors)],{encoding:"utf8"});
 const expected=JSON.parse(oracle.stdout) as {first:string[]|null;index:number}[];
 const inputOf=(vector:(typeof vectors.vectors)[number])=>{
- const done=Object.fromEntries(vectors.stages.filter(name=>!vector.never.includes(name)).map(name=>[name,vector.stale.includes(name)?"older":`current-${name}`]));
- const doneMs=Object.fromEntries(Object.keys(done).map(name=>[name,vectors.now-(vector.ageDays as Record<string,number>)[name]!*DAY*Number(vector.stale.includes(name))]));
- return{stages,done,doneMs,now:vectors.now,marker:vector.marker,repo:vector.repo,failure:vector.failure};
+ const never:readonly string[]=vector.never,stale:readonly string[]=vector.stale;
+ const done=Object.fromEntries(vectors.stages.filter(name=>!never.includes(name)).map(name=>[name,stale.includes(name)?"older":`current-${name}`]));
+ const doneMs=Object.fromEntries(Object.keys(done).map(name=>[name,vectors.now-(vector.ageDays as Record<string,number>)[name]!*DAY*Number(stale.includes(name))]));
+ const standing=(vector as {standing?:{stage:string;ageDays:number}}).standing;
+ return{stages,done,doneMs,now:vectors.now,marker:vector.marker,repo:vector.repo,failure:vector.failure,...standing===undefined?{}:{standing:{stage:standing.stage,atMs:vectors.now-standing.ageDays*DAY}}};
 };
 
 test("the oracle ran",()=>{expect(oracle.status,oracle.stderr).toBe(0);expect(expected.length).toBe(vectors.vectors.length);});

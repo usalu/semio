@@ -8,6 +8,10 @@
     "estimateReads": 1
   },
   {
+    "args": ["capacity", "status", "--summary", "--json"],
+    "estimateReads": 0
+  },
+  {
     "args": ["capacity", "status", "--pressure-history"],
     "estimateReads": 0
   }

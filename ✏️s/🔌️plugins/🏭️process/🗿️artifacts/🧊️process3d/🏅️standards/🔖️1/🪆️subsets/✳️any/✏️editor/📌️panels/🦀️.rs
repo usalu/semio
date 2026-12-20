@@ -9,6 +9,8 @@ pub mod catalogue;
 pub mod document;
 #[path = "🔍️inspection/🦀️.rs"]
 pub mod inspection;
+#[path = "👁️preview/🦀️.rs"]
+pub mod preview;
 #[path = "🛠️workshop/🦀️.rs"]
 pub mod workshop;
 //#endregion 🧩️Modules

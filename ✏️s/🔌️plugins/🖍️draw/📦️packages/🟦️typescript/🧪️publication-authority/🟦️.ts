@@ -63,7 +63,7 @@ const ANCHORS = [
 
 const exact = (left: string[], right: string[]): boolean => JSON.stringify([...left].sort()) === JSON.stringify([...right].sort()) && new Set(left).size === left.length && new Set(right).size === right.length;
 
-const contractPattern = (id: string): RegExp => new RegExp(`ArtifactToolPublicationContract \\{ tool_id: "${id}", lanes: &\\[[^\\]]*\\] \\},?`);
+const contractRows = /ArtifactToolPublicationContract\s*\{\s*tool_id\s*:\s*"([^"]+)"\s*,\s*lanes\s*:\s*&\[([^\]]*)\]\s*,?\s*\}/g;
 
 /** ⚖️ One app's routes must be the same set in its tool-id constants, its publication contracts and its
  * `Migrated` classifications — the exact three-way join `validate_tool_job_rows` demands. A route the
@@ -71,12 +71,12 @@ const contractPattern = (id: string): RegExp => new RegExp(`ArtifactToolPublicat
  * its constant row and its publication contract (draw has none today — the shell's utility swap is a
  * window-transient edit, not a routed tool). */
 function appAuthorityRefusal(app: AppAuthority, source: string): string | undefined {
-  const ids = app.toolIdsConstants.flatMap((constant) => [...(source.match(new RegExp(`${constant}: &\\[&str\\] = &\\[([^\\]]*)\\]`, "s"))?.[1]?.matchAll(/"([^"]+)"/g) ?? [])].map((match) => match[1]!));
-  const contracts = [...source.matchAll(/ArtifactToolPublicationContract \{ tool_id: "([^"]+)", lanes: &\[([^\]]*)\] \}/g)].map((match) => `${match[1]}:${[...match[2]!.matchAll(/ArtifactToolPublicationLane::(\w+)/g)].map((lane) => lane[1]).sort().join("+")}`);
+  const ids = app.toolIdsConstants.flatMap((constant) => [...(source.match(new RegExp(`${constant}\\s*:\\s*&\\[&str\\]\\s*=\\s*&\\[([^\\]]*)\\]`, "s"))?.[1]?.matchAll(/"([^"]+)"/g) ?? [])].map((match) => match[1]!));
+  const contracts = [...source.matchAll(contractRows)].map((match) => `${match[1]}:${[...match[2]!.matchAll(/ArtifactToolPublicationLane::(\w+)/g)].map((lane) => lane[1]).sort().join("+")}`);
   const classifications = [...source.matchAll(/\.action_interactive_job\("([^"]+)", (?:semio_plugin::)?InteractiveJobClassification::Migrated\)/g)].map((match) => match[1]!);
   const expected = app.routes.map(({ id }) => id);
   const authored = app.routes.filter((route) => route.frameworkInjected !== true).map(({ id }) => id);
-  const reserved=[...(source.match(new RegExp(`${app.reservedToolIdsConstant}: &\\[&str\\] = &\\[([^\\]]*)\\]`,"s"))?.[1]?.matchAll(/"([^"]+)"/g)??[])].map(match=>match[1]!);
+  const reserved=[...(source.match(new RegExp(`${app.reservedToolIdsConstant}\\s*:\\s*&\\[&str\\]\\s*=\\s*&\\[([^\\]]*)\\]`,"s"))?.[1]?.matchAll(/"([^"]+)"/g)??[])].map(match=>match[1]!);
   if (!Object.values(app.laws).every(Boolean)) return "a declared law is disabled";
   if (app.ui.locales.join(",") !== "en,de" || !app.ui.accessibleLabels || !app.ui.customizableUi) return "the UI fixture lacks its bilingual accessibility or customization declarations";
   if (!app.routes.every((route) => route.lanes.length > 0 && (!route.lanes.includes("host-only") || route.lanes.length === 1))) return "a route has an invalid publication lane list";
@@ -102,13 +102,12 @@ function oracle(fixture: Fixture, sources: Map<string, string>): boolean {
   return fixture.schema === "semio.app.publication-authority.v1" && fixture.apps.length > 0 && fixture.apps.every((app) => appAuthorityRefusal(app, sources.get(app.owner) ?? "") === undefined);
 }
 
-/** 🗡️ Four source mutations per app, derived from that app's own routes, that MUST break its oracle. */
+/** 🗡️ Removes each declared publication route and required owner authority to test refusals. */
 function hostileSources(app: AppAuthority, source: string): string[] {
-  const last = app.routes[app.routes.length - 1]!;
   const authored = app.routes.filter((route) => route.frameworkInjected !== true);
   const second = authored[Math.min(1, authored.length - 1)]!;
   return [
-    source.replace(contractPattern(last.id), ""),
+    ...app.routes.map(({ id }) => source.replaceAll(contractRows, (row, toolId) => toolId === id ? "" : row)),
     source.replaceAll("DrawingArtifactStorePreparationFactory::default()", ""),
     source.replace(`.action_interactive_job("${second.id}", semio_plugin::InteractiveJobClassification::Migrated)`, ""),
     source.replace("fn register_window_config_owners(", "fn register_window_config_owners_detached("),

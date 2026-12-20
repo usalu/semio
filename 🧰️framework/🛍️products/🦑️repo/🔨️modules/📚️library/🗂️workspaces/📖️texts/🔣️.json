@@ -222,10 +222,6 @@
       "en": "Current authored Bun installation scope required",
       "de": "Aktueller verfasster Bun-Installationsbereich erforderlich"
     },
-    "cargo.bounded-cargo-registry-home-required": {
-      "en": "Bounded Cargo registry home required",
-      "de": "Begrenztes Cargo-Registry-Home erforderlich"
-    },
     "cargo.membership-missing": {
       "en": "Workspace {workspace} does not list the crate on disk: {member}",
       "de": "Der Workspace {workspace} führt das vorhandene Crate nicht auf: {member}"

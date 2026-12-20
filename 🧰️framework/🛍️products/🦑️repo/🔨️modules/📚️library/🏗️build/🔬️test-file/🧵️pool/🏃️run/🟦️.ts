@@ -33,7 +33,7 @@ export async function runTestFilePooledV1(routes:readonly TestFileRouteV1[],opti
    if(output!=="")emit(output.endsWith("\n")?output:output+"\n");
    if(setup===undefined&&outcome.kind==="ran"&&testFilePoolSetupFaultV1(outcome.verdict,runner.ports.admitted?.(outcome.job)??false)){setup=outcome.job.file;control.abort(Error("setup"));}
    if(outcome.kind==="not-run")return;
-   const status=rowsOf(outcome).some(row=>row.status==="failed")?"failed":outcome.kind==="cancelled"?"cancelled":"passed";
+   const status=outcome.kind==="cancelled"?"cancelled":testFileResultV1(rowsOf(outcome),outcome.seconds,false).status;
    ports.notice(testFileTextV1(options.language,"run.pool-done",{done,total,file:outcome.job.file,status,seconds:outcome.seconds}));
   }},signal);
   if(setup!==undefined){ports.notice(testFileTextV1(options.language,"run.pool-setup-fault",{file:setup}));return undefined;}

@@ -7,6 +7,7 @@ use semio_s_artifact_procedural_2d_editor_commands::canvas_pointer_up;
 use semio_s_artifact_procedural_2d_editor_commands::canvas_wheel;
 use semio_s_artifact_procedural_2d_editor_commands::connect_media_ports;
 use semio_s_artifact_procedural_2d_editor_commands::enter_generate;
+use semio_s_artifact_procedural_2d_editor_commands::export_document;
 use semio_s_artifact_procedural_2d_editor_commands::flow_eval_resolve;
 use semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick;
 use semio_s_artifact_procedural_2d_editor_commands::generation;
@@ -46,7 +47,8 @@ use semio_plugin::MediaForm;
 use semio_plugin::MediaType;
 
 use semio_s_artifact_procedural_2d_editor::*;
-use crate::app_fixture::{app, app_with_registry, close, snapshot_read};
+use crate::app_fixture as context;
+use crate::app_fixture::{app, app_with_registry, close, snapshot_read, Generation2dApp};
 use semio_framework_artifact_flow_flow::Widget;
 use semio_plugin::artifact_app_laws::assert_undo_redo_round_trip;
 use semio_plugin::PluginApp;

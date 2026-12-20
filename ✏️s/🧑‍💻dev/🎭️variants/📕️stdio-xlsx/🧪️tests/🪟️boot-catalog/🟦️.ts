@@ -3,6 +3,7 @@ import {Database} from "bun:sqlite";
 import {admitPluginCatalogV1,pluginCatalogV1} from "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🟦️.ts";
 import {resolvePlaygroundBoot} from "../../../../../../🧰️framework/🔨️modules/🎠️kernel/🎮️playground-boot/🟦️.ts";
 import {preparedXlsxBootCatalogV1} from "../../🧩️session-catalog/🟦️.ts";
+import contribution from "../../🧬️schema/🔣️.json";
 import fixture from "./🔣️.json";
 
 test("the XLSX browser boots only the verified prepared session",()=>{
@@ -14,7 +15,8 @@ test("the XLSX browser boots only the verified prepared session",()=>{
  const projected=db.query(`SELECT json_object('variant',json_extract(?1,'$.variant'),'pluginId',json_extract(?1,'$.pluginId'),'aliases',json_extract(?1,'$.aliases'),'app',json_extract(?1,'$.app')) AS row`).get(JSON.stringify(fixture.playgrounds[0])) as {row:string};
  expect(raw.playgrounds).toEqual([JSON.parse(projected.row)]);
  expect(raw.playgrounds).toEqual([fixture.browserPlayground]);
- expect(rows.targets.find(row=>row.pluginId==="stdio-office")?.wasmOut).toBe("xlsx_prototype.wasm");
+ const wasm=db.query<{name:string},[string]>("SELECT replace(?1, '-', '_') || '.wasm' AS name").get(contribution.prototypeComponent.alternatePackage)!;
+ expect(rows.targets.find(row=>row.pluginId==="stdio-office")?.wasmOut).toBe(wasm.name);
  expect(fixture.descriptorApps).toHaveLength(6);expect(fixture.descriptorApps).toContain(boot.defaultAppId!);
  expect(()=>preparedXlsxBootCatalogV1(fixture.entries,fixture.playgrounds,{...fixture.session,defaultAppId:"wrong"},fixture.session.variant,"http://localhost/")).toThrow();
  expect(()=>preparedXlsxBootCatalogV1(fixture.entries,fixture.playgrounds,{...fixture.session,plugins:fixture.session.plugins.map(row=>row.pluginId==="stdio-office"?{...row,activationEvents:["on-artifact-kind:s.stdio.docx"]}:row)},fixture.session.variant,"http://localhost/")).toThrow();

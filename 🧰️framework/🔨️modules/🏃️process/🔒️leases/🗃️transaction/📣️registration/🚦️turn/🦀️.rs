@@ -11,6 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 fn observation(error: Error) -> Refusal {
     match error.kind {
         ErrorKind::Cancelled => Refusal::Cancelled,
+        ErrorKind::Busy | ErrorKind::Conflict => Refusal::Busy,
         _ => Refusal::Unavailable,
     }
 }

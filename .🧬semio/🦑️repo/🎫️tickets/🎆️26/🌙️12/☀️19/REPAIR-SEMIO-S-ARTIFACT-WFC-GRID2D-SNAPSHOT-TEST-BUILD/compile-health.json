@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-grid2d-snapshot",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T0000",
+ "origin": "g1-m13",
+ "atMs": 1797654717825,
+ "digest": "1642bf35d2ab65be",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_wfc_grid2d_snapshot",
+  "message": "unresolved import `crate::schema::snapshot::WfcSolver2d`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/././././././../../../../🚪️io/📝️text/📸️snapshot/🦀️.rs",
+  "line": 17
+ }
+}

@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { PNG } from "pngjs";
 import Ajv2020 from "ajv/dist/2020.js";
 import generation3dWorkflow from "./🧫️fixtures/🧊️generation3d/🔣️.json" with { type: "json" };
+import flowWorkflow from "./🧫️fixtures/🌊️flow/🔣️.json" with { type: "json" };
 import { fileURLToPath } from "node:url";
 import { resolveLabelV1 } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🟦️.ts";
 import { productLabelCataloguesV1 } from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🟦️.ts";
@@ -428,6 +429,60 @@ test.describe("semio-tech play", () => {
     expect(errors.consoleErrors).toEqual([]);
     expect(errors.resourceErrors).toEqual([]);
     expect(fallbackAssets, "assets answered by the SPA fallback").toEqual([]);
+  });
+
+  for (const locale of ["en-US", "de-DE"]) test.describe(`flow ${locale}`, () => {
+    test.use({ locale });
+    test("commits and replays a connected graph edit", async ({ page }) => {
+      test.setTimeout(TEST_TIMEOUT_MS);
+      const { variant, surface, slider, inspection, evaluation, wires, undo, redo } = flowWorkflow;
+      const errors = collectErrors(page);
+      const pane = playPanes().find(item => item.variant === variant)!;
+      await page.goto(`./#${variant}`);
+      expect(await waitForPaneShellOutcome(page, variant)).toBe("ready");
+      await dismissPaneIntroduction(page, pane);
+      const scope = page.locator(`[data-layered-pane="${variant}"]`);
+      const graph = scope.locator(`[data-surface-id="${surface}"][data-host-snapshot-json]`);
+      const thumb = graph.getByRole("slider", { name: slider.label, exact: true });
+      const snapshot = async () => JSON.parse((await graph.getAttribute("data-host-snapshot-json"))!);
+      const sliderValue = async () => (await snapshot()).widgets.find((widget: { id: string }) => widget.id === slider.id)?.value;
+      const evaluationStatus = async () => JSON.parse((await graph.getAttribute("data-status-json")) ?? "{}")[evaluation.id]?.status;
+      await expect(thumb).toHaveAttribute("aria-valuenow", String(slider.initial));
+      expect(await sliderValue()).toBe(slider.initial);
+      expect((await snapshot()).synapses).toMatchObject(wires);
+      expect((await paintWitness(page, variant)).painted).toBe(true);
+      await expect.poll(evaluationStatus).toBe(evaluation.status);
+
+      const panel = scope.locator(`[data-slot="panel"][data-active-tab-id="${inspection.tab}"][data-panel-visible="true"]`);
+      if (!(await panel.isVisible())) await scope.locator(`[id="${inspection.tab}"]`).click();
+      const inspectorRow = panel.getByRole("treeitem", { name: inspection.row, exact: true });
+      await expect(inspectorRow).toHaveCount(0);
+      const { widgets } = await snapshot();
+      for (let step = 0; step < widgets.length; step++) {
+        if ((await graph.getAttribute("data-diagram-focused-node")) === slider.id) break;
+        await graph.press(inspection.focusKey);
+      }
+      await expect(graph).toHaveAttribute("data-diagram-focused-node", slider.id);
+      await graph.press(inspection.selectKey);
+      await expect(inspectorRow).toBeVisible();
+      await graph.press(inspection.clearKey);
+      await expect(inspectorRow).toHaveCount(0);
+
+      await thumb.press(slider.key);
+      await expect.poll(sliderValue).toBe(slider.edited);
+      await expect(thumb).toHaveAttribute("aria-valuenow", String(slider.edited));
+      await graph.press(undo);
+      await expect.poll(sliderValue).toBe(slider.initial);
+      await graph.press(redo);
+      await expect.poll(sliderValue).toBe(slider.edited);
+      await expect.poll(evaluationStatus).toBe(evaluation.status);
+      expect((await snapshot()).synapses).toMatchObject(wires);
+      expect(await readFrameworkFaults(page, variant)).toEqual([]);
+      errors.stop();
+      expect(errors.pageErrors).toEqual([]);
+      expect(errors.consoleErrors).toEqual([]);
+      expect(errors.refusedInputs).toEqual([]);
+    });
   });
 
   test("VDI source correction is retained by the hosted editor", async ({ page }) => {

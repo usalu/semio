@@ -6,7 +6,7 @@ use semio_s_artifact_process_process3d_model::{snapshot::Pose, snapshot::Process
 use semio_plugin::HistoryView;
 
 fn timeline(steps: usize) -> Process3dSnapshot {
-    let step = |index: usize| ProcessStep { id: format!("step-{index}"), label: format!("Step {index}"), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.01, depth: 0.05, pose: Pose::default() } };
+    let step = |index: usize| ProcessStep { input: "stock".into(), id: format!("step-{index}"), label: format!("Step {index}"), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.01, depth: 0.05, pose: Pose::default() } };
     semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&ProcessWorkingScene { stock: Stock::default(), steps: (0..steps).map(step).collect() }, Workshop::default())
 }
 

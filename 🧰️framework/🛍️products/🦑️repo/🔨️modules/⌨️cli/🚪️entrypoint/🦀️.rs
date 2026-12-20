@@ -155,6 +155,8 @@ fn front(original: &[OsString], executable: PathBuf) -> Option<i32> {
 }
 
 fn dispatch_private_worker(original: &[OsString]) {
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+    if let Some(code) = repo_cli::serve_status::try_run_supervisor_worker(original) { finish(code); }
     use semio_framework_repo_scheduler_identity::worker as scheduler_identity;
     if original.first().is_some_and(|argument| argument == scheduler_identity::ARGUMENT) {
         let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };

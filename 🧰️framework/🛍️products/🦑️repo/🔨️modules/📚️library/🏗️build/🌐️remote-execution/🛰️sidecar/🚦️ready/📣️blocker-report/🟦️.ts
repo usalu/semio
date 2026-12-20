@@ -5,6 +5,7 @@ import {Blockers,cutCodePoints,fingerprint,type ReportRequest} from "../../../..
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.definitions.ReportPolicy.const;
+const plain=(row:string):string=>row.replace(new RegExp(policy.ansi,"gu"),"");
 const fill=(text:string,values:Readonly<Record<string,string>>):string=>text.replace(/\{(\w+)\}/gu,(_,key:string)=>values[key]??"");
 
 /** 🧾️ One stage outcome the supervisor saw: the stage, whether it failed or left readiness degraded, its outcome code, attempts, exit status and the last log lines. */
@@ -19,15 +20,18 @@ export function readyBlockerSummaryV1(line:string,code:string):string{
  return text.length>0?text:code;
 }
 
-/** 🎯️ The cause line of a stage's last log lines: the last line matching a declared cause pattern, else the last non-empty line that is no declared noise (run endings, exit codes, records, disk facts), else the last non-empty line. */
+/** 🎯️ The cause line of a stage's last log lines: the last line matching a declared cause pattern, else the last non-empty line that is no declared noise (run endings, exit codes, records, disk facts), else the last non-empty line. A cause that only names the command and its exit status (an opaque pattern: executable and script paths and `failed (1)`) gives way to the nearest line before it that is no declared noise, because that is what the failed command said. */
 export function readyBlockerCauseV1(lines:readonly string[]):string{
- const rows=[...lines].reverse().filter(row=>row.trim().length>0),test=(patterns:readonly string[],row:string)=>patterns.some(pattern=>new RegExp(pattern,"u").test(row));
- return rows.find(row=>test(policy.causePatterns,row))??rows.find(row=>!test(policy.noisePatterns,row))??rows[0]??"";
+ const rows=[...lines].reverse().map(plain).filter(row=>row.trim().length>0),test=(patterns:readonly string[],row:string)=>patterns.some(pattern=>new RegExp(pattern,"u").test(row));
+ const index=rows.findIndex(row=>test(policy.causePatterns,row));
+ if(index<0)return rows.find(row=>!test(policy.noisePatterns,row))??rows[0]??"";
+ const found=rows[index]!;
+ return test(policy.opaquePatterns,found)?rows.slice(index+1).find(row=>!test(policy.noisePatterns,row)&&!test(policy.opaquePatterns,row))??found:found;
 }
 
 /** 🖋️ The cause line the emitting side appends to a failed stage's log lines when none of them carries a declared cause: the last line that is no declared noise as `Cause: <line>`, else the bilingual statement that the stage ended with `ending` and left no cause line; `null` when a declared cause line is already there. */
 export function readyBlockerCauseLineV1(lines:readonly string[],ending:Readonly<{en:string;de:string}>):string|null{
- const rows=[...lines].reverse().filter(row=>row.trim().length>0),test=(patterns:readonly string[],row:string)=>patterns.some(pattern=>new RegExp(pattern,"u").test(row));
+ const rows=[...lines].reverse().map(plain).filter(row=>row.trim().length>0),test=(patterns:readonly string[],row:string)=>patterns.some(pattern=>new RegExp(pattern,"u").test(row));
  if(rows.some(row=>test(policy.causePatterns,row)))return null;
  const found=rows.find(row=>!test(policy.noisePatterns,row));
  return found!==undefined?fill(policy.texts.causeLog,{line:cutCodePoints(found.trim(),policy.maximumCauseCharacters)}):`${fill(policy.texts.causeNone.en,{ending:ending.en})} / ${fill(policy.texts.causeNone.de,{ending:ending.de})}`;

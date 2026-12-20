@@ -91,6 +91,13 @@
       "format": "uint32",
       "minimum": 0,
       "x-semio-state": "config"
+    },
+    "isolatedPiece": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-semio-state": "config"
     }
   }
 }

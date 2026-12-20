@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:remote-cache:keep-alive:v1",
+  "title": "The shared keep-alive HTTP client of the cache clients, and the local relay for short-lived processes",
+  "description": {
+    "en": "Every cache client (unit-cache wrapper, offload, remote operation, scheduler and worker content, health probes) used the runtime's `fetch`. Measured 12/2026 (cache-multicore.md section 5): Bun's `fetch` reconnects instead of reusing (548 connections for 300 workers, 3 736 with a 200 answer) and the coordinator's listen queue is the 128 of `kern.ipc.somaxconn` (system wide), so a burst of reconnects overflowed it and each refused SYN cost the client 1, 3 and 7 seconds: p50 100 ms, p99 3 to 9 s. A `node:http` client with keep-alive held 300 connections for 300 workers and answered p99 about 100 ms against the same server. The client is now one pool per process behind the runtime-neutral `fetch` signature: HTTP/1.1 keep-alive sockets reused per origin, at most `maximumSocketsPerOrigin` of them (the runtime's own agent does not bound them: Bun opened 100 connections for 100 parallel requests with `maxSockets` 8, so the bound is a first-come queue of the client), a stale reused socket is retried once for idempotent methods, a small unread body is drained so the socket is reused, a large one closes it. HTTP/2 is not used: the cache server is `Bun.serve` over HTTP/1.1 and a pool of 128 sockets is below the server's own admission ceiling. A process that lives for one compiler call cannot keep a pool, so the long-lived agent of the host serves a relay on a local socket (Unix domain socket, named pipe on Windows): the short-lived wrappers send their already signed request to it and the agent forwards it over its one pool, so a host opens `maximumSocketsPerOrigin` connections to the cache however many wrappers run. Language-agnostic vectors: `../🧪️tests/🔣️.json`; independent oracle: `../🧪️tests/🐍️.py`.",
+    "de": "Alle Cache-Clients (Unit-Cache-Wrapper, Offload, Remote-Operation, Scheduler- und Worker-Inhalt, Gesundheitsprüfungen) nutzten das `fetch` der Laufzeit. Gemessen 12/2026 (cache-multicore.md Abschnitt 5): Buns `fetch` verbindet neu statt wiederzuverwenden (548 Verbindungen für 300 Arbeiter, 3 736 bei Antwort 200), und die Warteschlange des Koordinators ist die 128 von `kern.ipc.somaxconn` (systemweit): Ein Schwall neuer Verbindungen lief über, jedes verworfene SYN kostete den Client 1, 3 und 7 Sekunden: p50 100 ms, p99 3 bis 9 s. Ein `node:http`-Client mit Keep-Alive hielt 300 Verbindungen für 300 Arbeiter und antwortete mit p99 etwa 100 ms am selben Server. Der Client ist jetzt ein Pool je Prozess hinter der laufzeitneutralen `fetch`-Signatur: HTTP/1.1-Keep-Alive-Verbindungen je Ursprung wiederverwendet, höchstens `maximumSocketsPerOrigin` (der Agent der Laufzeit begrenzt sie nicht: Bun öffnete 100 Verbindungen für 100 parallele Anfragen bei `maxSockets` 8, also begrenzt eine Warteschlange des Clients), eine veraltete wiederverwendete Verbindung wird für idempotente Methoden einmal wiederholt, ein kleiner ungelesener Rumpf wird geleert, damit die Verbindung weiterlebt, ein großer schließt sie. HTTP/2 wird nicht benutzt: der Cache-Server ist `Bun.serve` über HTTP/1.1, und ein Pool von 128 Verbindungen liegt unter der Zulassungsgrenze des Servers. Ein Prozess, der einen Compilerlauf lang lebt, kann keinen Pool halten; der langlebige Agent des Rechners bedient daher ein Relay auf einem lokalen Socket (Unix-Socket, unter Windows Named Pipe): die kurzlebigen Wrapper schicken ihre bereits signierte Anfrage dorthin, der Agent leitet sie über seinen einen Pool weiter, ein Rechner öffnet also höchstens `maximumSocketsPerOrigin` Verbindungen zum Cache, egal wie viele Wrapper laufen. Sprachneutrale Vektoren: `../🧪️tests/🔣️.json`; unabhängiges Orakel: `../🧪️tests/🐍️.py`."
+  },
+  "definitions": {
+    "Policy": {
+      "const": {
+        "maximumSocketsPerOrigin": 128,
+        "idleSocketMilliseconds": 15000,
+        "drainBodyBytes": 262144,
+        "staleRetryMethods": ["DELETE", "GET", "HEAD", "OPTIONS", "PUT"],
+        "relay": {
+          "environment": "SEMIO_CACHE_RELAY",
+          "off": "off",
+          "clientSockets": 8,
+          "upstreamSockets": 128,
+          "downMilliseconds": 5000,
+          "rebindMilliseconds": 2000,
+          "healthPath": "/.semio-relay/healthz",
+          "namePrefix": "semio-cache-relay",
+          "digestCharacters": 12,
+          "maximumPosixPathCharacters": 100,
+          "posixFallbackDirectory": "/tmp",
+          "windowsPrefix": "\\\\.\\pipe\\",
+          "hopByHopHeaders": ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"]
+        }
+      }
+    },
+    "Vectors": {
+      "description": "`../🧪️tests/🔣️.json`: `wire` cases (what the Python server must see for a request: method, target, headers, body digest, answer), `reuse` cases (requests in sequence or parallel and the number of connections the Python server accepted) and `relayPaths` (the socket name of a workspace root)."
+    }
+  }
+}

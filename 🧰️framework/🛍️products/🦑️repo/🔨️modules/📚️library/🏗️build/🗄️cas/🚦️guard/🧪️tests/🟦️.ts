@@ -37,6 +37,17 @@ test("when nothing collectable covers the shortfall the write is still refused w
  await expect(guard.admit(2**20)).rejects.toBeInstanceOf(CasCapRefusalV1);
 });
 
+test("the incident of the fan-out: a store pinned over its cap with nothing collectable still takes control data (request, action, command, directory) at once, while a content write is refused as before",async()=>{
+ const guard=guardOf(store(0),reserve-2**30,[]),began=Date.now();
+ for(const size of [0,4096,262144]){const verdict=await guard.admit(size);expect(verdict.action).toBe("collect-background");}
+ expect(Date.now()-began).toBeLessThan(2000);
+ await expect(guard.admit(262145)).rejects.toBeInstanceOf(CasCapRefusalV1);
+});
+
+test("control data is refused below half the reserve like everything else: the hard floor holds",async()=>{
+ await expect(guardOf(store(0),Math.floor(reserve*0.4),[]).admit(4096)).rejects.toBeInstanceOf(CasCapRefusalV1);
+});
+
 test("below half the reserve the write is refused whatever the census says: the hard floor holds",async()=>{
  const guard=guardOf(store(38*GiB),Math.floor(reserve*0.4),[]);
  await expect(guard.admit(2**20)).rejects.toBeInstanceOf(CasCapRefusalV1);

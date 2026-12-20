@@ -1,4 +1,4 @@
-"""🚦️ Independent model of the admission of the cache server: at most `ceiling` requests run; a peer holds at most max(peerFloor, ceil(ceiling * peer%)) of them (never more than the ceiling), bulk bodies at most max(1, floor(ceiling * bulk%)), background requests at most max(1, floor(ceiling * background%)) while a foreground request runs or waits (otherwise all slots), the queue has max(1, ceil(ceiling * queue%)) places; a request that fits runs at once, otherwise it waits first-in first-out and runs when the first waiting request that fits is reached after a release, or is refused after waitMilliseconds (reason: ceiling, peer, bulk, whatever blocks it then) or at once when the queue is full (reason queue); the status request may take one slot above the ceiling. A refusal's retry-after is retryAfterMin + floor(random * (span + 1)) with span = ceil((max - min) * fill), fill = share of the queue in use (1 when the queue is full or the request is the status request). Reads {"policy", "scenarios"} from stdin and writes {"results": [...]} (the outcome rows of every scenario, in order of resolution).
+"""🚦️ Independent model of the admission of the cache server: at most `ceiling` requests run; a peer holds at most max(peerFloor, ceil(ceiling * peer%)) of them (never more than the ceiling) but only while at least ceil(ceiling * peerContention%) requests run (below that a single peer may take every slot), bulk bodies at most max(1, floor(ceiling * bulk%)), background requests at most max(1, floor(ceiling * background%)) while a foreground request runs or waits (otherwise all slots), the queue has max(1, ceil(ceiling * queue%)) places; a request that fits runs at once, otherwise it waits first-in first-out and runs when the first waiting request that fits is reached after a release, or is refused after waitMilliseconds (reason: ceiling, peer, bulk, whatever blocks it then) or at once when the queue is full (reason queue); the status request may take one slot above the ceiling. A refusal's retry-after is retryAfterMin + floor(random * (span + 1)) with span = ceil((max - min) * fill), fill = share of the queue in use (1 when the queue is full or the request is the status request). Reads {"policy", "scenarios"} from stdin and writes {"results": [...]} (the outcome rows of every scenario, in order of resolution).
 Der unabhängige Rechner der Zulassung des Cache-Servers."""
 import json
 import math
@@ -9,6 +9,7 @@ def run(policy, scenario):
     ceiling = scenario["ceiling"]
     rules = {**policy, **scenario.get("policy", {})}
     peer_cap = min(ceiling, max(rules["peerFloor"], math.ceil(ceiling * rules["peerPercentOfCeiling"] / 100)))
+    contention = math.ceil(ceiling * rules["peerContentionPercentOfCeiling"] / 100)
     bulk_cap = max(1, ceiling * rules["bulkPercentOfCeiling"] // 100)
     background_cap = max(1, ceiling * rules["backgroundPercentOfCeiling"] // 100)
     queue_cap = max(1, math.ceil(ceiling * rules["queuePercentOfCeiling"] / 100))
@@ -26,7 +27,7 @@ def run(policy, scenario):
     def blocker(request):
         if len(running) >= ceiling:
             return "ceiling"
-        if sum(1 for held in running.values() if held["peer"] == request["peer"]) >= peer_cap:
+        if sum(1 for held in running.values() if held["peer"] == request["peer"]) >= peer_cap and len(running) >= contention:
             return "peer"
         if request["bulk"] and sum(1 for held in running.values() if held["bulk"]) >= bulk_cap:
             return "bulk"

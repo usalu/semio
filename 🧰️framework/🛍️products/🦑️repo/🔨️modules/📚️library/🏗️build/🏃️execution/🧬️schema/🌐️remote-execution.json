@@ -126,7 +126,9 @@
         "localWorkers",
         "unmatchedSeconds",
         "lingerSeconds",
+        "operationLingerSeconds",
         "leaseSeconds",
+        "busyLeaseFactor",
         "maximumAttempts",
         "defaultActionSeconds",
         "maximumActionSeconds",
@@ -183,6 +185,18 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 3600
+        },
+        "operationLingerSeconds": {
+          "description": "How long a remote operation (a build that runs for minutes or hours on one pinned worker) keeps running after its requester went away, so a requester that re-attaches by name after a scheduler hand-over, a network break or a load stall finds it still running; `lingerSeconds` is the time of the one-unit offloads.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "busyLeaseFactor": {
+          "description": "The factor of `leaseSeconds` that a worker which runs at least one action may stay silent before the scheduler counts it lost: a machine at full load stalls its event loop for tens of seconds, and an action must not be requeued for that.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
         },
         "leaseSeconds": {
           "type": "integer",

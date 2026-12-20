@@ -47,7 +47,7 @@ with log.open("xb") as sink:
         child_environment = dict(environment, S_HUB_CONTINUATION_READY_SECONDS=str(wait))
         child_environment.pop("S_HUB_EXPECTED_SOURCE_DIGEST", None)
         if cut is not None: child_environment["S_HUB_EXPECTED_SOURCE_DIGEST"] = cut
-        child = subprocess.Popen(["repo", "tools", "exec", "--light", "python", "--", str(here / "hub-continuation.py"), "--run", attempt, str(log), str(pid_marker), str(exit_marker), birth], cwd=root, env=child_environment)
+        child = subprocess.Popen([sys.executable, str(here / "hub-continuation.py"), "--run", attempt, str(log), str(pid_marker), str(exit_marker), birth], cwd=root, env=child_environment)
         continuations.append(child)
         status = child.wait()
         receipt = None

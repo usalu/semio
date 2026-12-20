@@ -517,6 +517,28 @@
       "agent": ""
     },
     {
+      "id": "fleet-mesh-call-input",
+      "tool": "fleet_mesh",
+      "arguments": {
+        "action": "call",
+        "origin": "g1-m03",
+        "verb": "read",
+        "input": "{\"paths\":[\"Cargo.toml\"]}"
+      },
+      "valid": true,
+      "argv": [
+        "fleet",
+        "mesh",
+        "call",
+        "g1-m03",
+        "read",
+        "--json",
+        "--input={\"paths\":[\"Cargo.toml\"]}"
+      ],
+      "environment": {},
+      "agent": ""
+    },
+    {
       "id": "fleet-mesh-refuses-shell",
       "tool": "fleet_mesh",
       "arguments": {

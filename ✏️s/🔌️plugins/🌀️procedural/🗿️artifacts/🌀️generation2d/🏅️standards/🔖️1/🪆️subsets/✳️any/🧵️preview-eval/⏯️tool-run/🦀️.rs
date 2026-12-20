@@ -639,7 +639,7 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
             let copy = O::preview_eval_proof_bytes() + std::mem::size_of::<bool>() + std::mem::size_of::<Option<(u64, u32)>>();
             if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 { return Ok(None); }
             cx.consume_fuel(1);
-            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+            cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
             let identity = self.identity;
             if !self.proof_started {
                 let started = self.owner.with_mut::<O, _>(|held| {

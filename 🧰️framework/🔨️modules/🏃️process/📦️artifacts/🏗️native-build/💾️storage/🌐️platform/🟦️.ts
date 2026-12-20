@@ -45,7 +45,7 @@ export async function openNativePlatformHostFundedDarwinStorageV1(input:NativeFi
 export async function openNativePlatformStorageV1(options:NativeFixedPlatformOptionsV1,selection?:NativeStorageSelectionV1):Promise<NativeImageStorageV1>{options=Object.freeze({...options});requireNativeRecomputableRetirementSettledV1(options.directory,options.control);const backend=nativePlatformBackendV1(options.directory,selection,false);const image=await nativeStorageOperationsV1(backend).open(options);return registerNativePlatformImageV1(image,options,backend);}
 
 /** 🧭️ Opens an existing mounted-image backing for recovery without creating a capsule or queueing behind an image holder; a backend without mounted images refuses. */
-export async function openExistingNativePlatformImageV1(input:NativeFixedPlatformOptionsV1,mode:"mounted"|"maintenance"):Promise<NativeImageStorageV1>{
+export async function openExistingNativePlatformImageV1(input:NativeFixedPlatformOptionsV1,mode:"mounted"|"maintenance"|"remounting"):Promise<NativeImageStorageV1>{
  const options=Object.freeze({...input}),backend=nativePlatformBackendV1(options.directory,undefined,false),operations=nativeStorageOperationsV1(backend);
  requireNativeRecomputableRetirementSettledV1(options.directory,options.control);
  return registerNativePlatformImageV1(await operations.openExisting(options,mode),options,backend);
@@ -181,6 +181,7 @@ import{acceptNativeImageMaintenanceV1,acceptNativeImageBorrowerCleanupV1,withNat
 import{requireArtifactDescriptorClosureV1}from"../../../../../📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import storageSchema from"../🧬️schema/🔣️.json" with { type: "json" };
 import type{AcceptedResourceLeaseCleanupV1,ResourceLease}from"../../../../🔒️leases/🟦️.ts";
+import{openNativeExistingRemountingV1}from"../🧹️cleanup/🎛️command/🪫️unmounted/🟦️.ts";
 const protectedParents=new WeakMap<NativeProtectedParentV1,{control:ResourceLeaseControl;read:NativeProtectedParentReadV1;options:NativeFixedPlatformOptionsV1;live:boolean;accepting:boolean}>(),unresolvedProtectedParents=new Set<unknown>();
 /** 🏛️ Retains actual nonwaiting parent EX through a real maintenance borrower and its prefunded cleanup. */
 export function withNativePlatformProtectedParentV1<T>(input:NativeFixedPlatformOptionsV1,value:unknown,body:(parent:NativeProtectedParentV1,actual:ResourceLeaseControl)=>Promise<T>,selection?:NativeStorageSelectionV1):Promise<import("./📋️contract/🟦️.ts").NativeImageMaintenanceResultV1<T>>{
@@ -217,19 +218,24 @@ export function requireNativePlatformExistingImageReadV1(read:NativeExistingImag
 export function nativePlatformExistingImageReadBackendV1(read:NativeExistingImageReadV1,control:ResourceLeaseControl):string{requireNativePlatformExistingImageReadV1(read,control);return nativePlatformImageBackendV1(platformReads.get(read)!.image);}
 /** 🔭️ Tells without side effects whether the lease databases an existing-only read of the image at `directory` holds (its image guard and its mapping) were ever published, so that the read is entered only when it can succeed. */
 export function nativePlatformExistingImageCustodyPublishedV1(leaseDirectory:string,directory:string):boolean{return existingResourceLeasesPublishedV1(leaseDirectory,["native-fixed-image:"+directory,nativeStorageMappingResourceV1(nativeImageRootV1(directory))]);}
-/** 👁️ Holds an already published mounted image shared while the body observes it; nothing is created, mounted, repaired or rewritten. */
+/** 🔁️ Opens an existing image of a partition attached: a verified inactive backing is remounted under the maintenance custody, an absent image refuses with its typed refusal. */
+export function openRemountedExistingNativePlatformImageV1(options:NativeFixedPlatformOptionsV1):Promise<NativeImageStorageV1>{
+ return openNativeExistingRemountingV1(mode=>openExistingNativePlatformImageV1(options,mode));
+}
+
+/** 👁️ Holds an already published image shared while the body observes it attached; nothing is created, repaired or rewritten, and a verified inactive backing is only remounted under the maintenance custody before the observation instead of refusing for ever. */
 export async function withNativePlatformExistingImageReadV1<T>(options:NativeFixedPlatformOptionsV1,body:(read:NativeExistingImageReadV1)=>Promise<T>):Promise<T>{
- const image=await openExistingNativePlatformImageV1(options,"mounted");
+ const image=await openRemountedExistingNativePlatformImageV1(options);
  return withRegisteredExistingNativeImageReadV1(image,options,body);
 }
 
-/** 🔐️ Reads an already-mounted Darwin backing under an existing shared lease for exact host commitment recovery. */
+/** 🔐️ Reads an already-mounted Darwin backing under an existing shared lease for exact host commitment recovery; a verified inactive backing is remounted first under the maintenance custody. */
 export async function withNativePlatformFundedDarwinExistingReadV1<T>(input:NativeFixedPlatformOptionsV1,body:(read:NativeExistingImageReadV1)=>Promise<T>):Promise<T>{
  const options=Object.freeze({...input,existingLeaseOnly:true as const});
  checkResourceLeaseControl(options.control);
  if(process.platform!=="darwin"||typeof body!=="function"||nativeStorageBackendOfDirectoryV1(options.directory).id!=="mounted-image")throw Error("Original mounted Darwin recovery backing required");
  requireNativeRecomputableRetirementSettledV1(options.directory,options.control);
- const image=registerNativePlatformImageV1(await nativeStorageOperationsV1("mounted-image").openExisting(options,"mounted"),options,"mounted-image");
+ const image=registerNativePlatformImageV1(await openNativeExistingRemountingV1(mode=>nativeStorageOperationsV1("mounted-image").openExisting(options,mode)),options,"mounted-image");
  return withRegisteredExistingNativeImageReadV1(image,options,body);
 }
 

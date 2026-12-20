@@ -10,7 +10,22 @@
     {"id": "no action", "args": [], "refused": true},
     {"id": "unknown option", "args": ["reach", "--all"], "refused": true},
     {"id": "repeated json", "args": ["reach", "--json", "--json"], "refused": true},
-    {"id": "reach takes no word", "args": ["reach", "g1-m08"], "refused": true}
+    {"id": "reach takes no word", "args": ["reach", "g1-m08"], "refused": true},
+    {"id": "input inline", "args": ["call", "g1-m03", "listing", "--input={\"dirs\":[\"\"]}"], "parsed": {"action": "call", "json": false, "origin": "g1-m03", "verb": "listing", "args": [], "input": "{\"dirs\":[\"\"]}"}},
+    {"id": "input separate word", "args": ["call", "g1-m03", "read", "--input", "{\"paths\":[\"Cargo.toml\"]}", "--json"], "parsed": {"action": "call", "json": true, "origin": "g1-m03", "verb": "read", "args": [], "input": "{\"paths\":[\"Cargo.toml\"]}"}},
+    {"id": "input from stdin", "args": ["call", "g1-m03", "listing", "--input=-"], "parsed": {"action": "call", "json": false, "origin": "g1-m03", "verb": "listing", "args": [], "input": "-"}},
+    {"id": "input twice", "args": ["call", "g1-m03", "listing", "--input=-", "--input=-"], "refused": true},
+    {"id": "input without value", "args": ["call", "g1-m03", "listing", "--input"], "refused": true},
+    {"id": "reach takes no input", "args": ["reach", "--input=-"], "refused": true}
+  ],
+  "inputs": [
+    {"id": "no input", "verb": "listing", "refusal": null},
+    {"id": "listing object", "verb": "listing", "input": "{\"dirs\":[\"\"]}", "refusal": null},
+    {"id": "read object", "verb": "read", "input": "{\"paths\":[\"Cargo.toml\"]}", "refusal": null},
+    {"id": "sweep object", "verb": "sweep-lost", "input": "{\"rows\":[]}", "refusal": null},
+    {"id": "status takes none", "verb": "status", "input": "{}", "refusal": "refuse.inputVerb"},
+    {"id": "array", "verb": "read", "input": "[]", "refusal": "refuse.input"},
+    {"id": "no json", "verb": "read", "input": "paths", "refusal": "refuse.input"}
   ],
   "calls": [
     {"id": "ping", "origin": "g1-m08", "verb": "ping", "args": []},

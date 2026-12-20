@@ -4,7 +4,7 @@ use std::task::Waker;
 use semio_framework_value_retained_clone::{ValueError,ValueRefusalKind};
 pub use semio_framework_job_context::original_return_source as source;
 use semio_framework_job_context::{OriginalCallerReturnPlace,RetainedCloneGrant,RetainedCloneProgress as P};
-use semio_framework_job_context::original_return_source::{OriginalReturnSourceInput,post_publisher};
+use semio_framework_job_context::original_return_source::{OriginalReturnSourceInput,post_publisher,capture_original_return_source_input};
 use semio_framework_value_retained_clone::{RetainedCloneStep,RetainedWorkOutcome};
 use semio_framework_job_return_escrow_publication::{OriginalEscrowPublisher,OriginalEscrowPublication};
 use semio_framework_job_payload::{OriginalReturnEscrowMessages as E,OriginalReturnEscrowTable,OriginalReturnEscrowIdentity};

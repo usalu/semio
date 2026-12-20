@@ -1,7 +1,7 @@
 //! 🔺️ `Grid2dDiff` — a field-sparse, id-keyed delta over `Grid2dSnapshot`: scalars are optional absolute values, every list carries removed identities, added rows
 //! (landing at their canonical position) and per-row field patches — never a whole row or list copy. `absorb` coalesces per id and per field, `inverse` restores exact base values.
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d};
+use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcSolver2d, WfcTileSymmetry2d, WfcTile2d, WfcTileMedia2d};
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -69,7 +69,7 @@ impl Grid2dRow for WfcTile2d {
 }
 
 wfc_patch!(/// 🀄️ Field patch over a tile (its id is the row identity).
-    Grid2dTilePatch for WfcTile2d { plain { weight: f64, media: WfcTileMedia2d } optional { label: Grid2dOptionalText } });
+    Grid2dTilePatch for WfcTile2d { plain { weight: f64, media: WfcTileMedia2d, symmetry: WfcTileSymmetry2d } optional { label: Grid2dOptionalText } });
 
 protocol::list_delta! {
     /// 📂 Row delta over the tiles.

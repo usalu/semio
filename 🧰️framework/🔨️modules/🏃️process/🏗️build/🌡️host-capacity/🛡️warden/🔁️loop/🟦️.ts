@@ -848,7 +848,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     quiet=subjects.length===0&&suspended.size===0&&booked.count===0&&foreign.heavy===0;
     {const used=process.cpuUsage();marks.push({wall:performance.now(),cpu:(used.user+used.system)/1000});}if(marks.length>policy.tickWindow)marks.shift();
     writeState(host,decision,subjects);
-    void checkpoint({atMs:now,host,decision,subjects,grants:listed}).catch(error=>ports.write(`[warden] pressure checkpoint failed / Druckmesspunkt fehlgeschlagen: ${String((error as Error)?.message??error).split("\n")[0]}`));
+    void checkpoint({atMs:now,startedAtMs:beganMs,host,decision,subjects,grants:listed}).catch(error=>ports.write(`[warden] pressure checkpoint failed / Druckmesspunkt fehlgeschlagen: ${String((error as Error)?.message??error).split("\n")[0]}`));
     if(now-lastSubjectAt>=policy.idleMilliseconds){stopReason="idle";break;}
    }catch(error){ports.write(`[warden] tick failed / Tick fehlgeschlagen: ${String((error as Error)?.message??error).split("\n")[0]}`);counters.ticks++;}
    if(ports.now()-lastCodeCheck>=policy.codeCheckMilliseconds){

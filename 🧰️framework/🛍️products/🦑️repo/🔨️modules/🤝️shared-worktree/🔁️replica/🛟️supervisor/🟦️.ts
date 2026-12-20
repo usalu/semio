@@ -101,7 +101,7 @@ const directivePollMs=(environment:Readonly<Record<string,string|undefined>>):nu
 
 /** 🛰️ One order to the boot stage of one origin: stop the daemon gracefully (SIGTERM, `drainMs` before the kill) and respawn it from the code of the worktree. The file `supervisor-restart.json` of the origin folder in the store holds at most one; `sequence` only grows, the stage runs a sequence once (it records it in `.cache/f/boot/directed-handled.json` before it stops the daemon) and ignores every sequence it handled. The stage reads this one file itself, so the order works while the daemon, its store guard and its attester are latched.
  * @see ../🧬️schema/🔣️.json `SupervisorDirective` */
-export type DirectiveV1=Readonly<{version:1;originId:string;by:string;sequence:number;wallMs:number;reason:string;drainMs?:number;mode?:"restart"|"rebaseline"}>;
+export type DirectiveV1=Readonly<{version:1;originId:string;by:string;sequence:number;wallMs:number;reason:string;drainMs?:number;mode?:"restart"|"rebaseline"|"adopt-store"}>;
 /** 🧾️ The outcome of one order: `stopping` (the stage ended the daemon, `exitCode` is the daemon's own), `restarted` (the new stage process is up), `refused` (the file was not an order for this origin). Its classification is never a watchdog kill: no `loop-blocked-restart.json` is written, so no code digest is refused for it.
  * @see ../🧬️schema/🔣️.json `DirectedOutcome` */
 export type DirectedOutcomeV1=Readonly<{version:1;originId:string;sequence:number;by:string;state:"stopping"|"restarted"|"refused";classification:"directed-restart"|"refused-directive";pid:number;atMs:number;exitCode:number|null;forced:boolean;reason:string;message:Readonly<{en:string;de:string}>}>;
@@ -507,11 +507,13 @@ function candidateOnce(args:readonly string[],root:string,environment:Readonly<R
   const startedAt=Date.now(),beatFile=join(bootDirectory(root),"beat.json"),readyFile=join(bootDirectory(root),"ready.json");
   let ready=false,waiting=false,stopping=false,finished=false,killed="",termTimer:ReturnType<typeof setTimeout>|undefined;
   let directed:DirectiveV1|undefined,directing=false,directedAt=0,chain:Promise<void>=Promise.resolve();const refusedSeen=new Set<string>();
-  let respawn=false,watchdog:(()=>Promise<unknown>)|undefined,staleReport:(()=>void)|undefined,watchPollMs=30_000,watchedAt=startedAt,watching=false;
+  let respawn=false,watchdog:(()=>Promise<unknown>)|undefined,staleReport:(()=>void)|undefined,unpublishedReport:(()=>void)|undefined,divergenceReport:(()=>Promise<void>)|undefined,watchPollMs=30_000,watchedAt=startedAt,watching=false;
   const restartStalled=(why:string):void=>{if(stopping||finished)return;respawn=true;killed=killed||`activity-stall-restart: ${why}`;halt(limits.graceMs);};
   const where=originOf(root);
   if(where!==undefined)void import(pathToFileURL(join(root,...bootModuleRelativeV1.split("/"),"🔁️replica","🛟️supervisor","🐕️activity-watchdog","🟦️.ts")).href).then((loaded:{createRealActivityWatchdogV1:(input:unknown)=>()=>Promise<unknown>;ACTIVITY_WATCHDOG_POLICY_V1:{pollMs:number}})=>{watchPollMs=loaded.ACTIVITY_WATCHDOG_POLICY_V1.pollMs;watchdog=loaded.createRealActivityWatchdogV1({root,origin:where.originId,store:where.store,storeMs:limits.storeMs,environment,spawnMs:startedAt,say:notice,restart:restartStalled});}).catch(()=>{});
   if(where!==undefined)void import(pathToFileURL(join(root,...bootModuleRelativeV1.split("/"),"🔁️replica","📣️stale-report","🟦️.ts")).href).then((loaded:{createRealStaleWriteReporterV1:(input:unknown)=>()=>void})=>{staleReport=loaded.createRealStaleWriteReporterV1({root,origin:where.originId,say:notice});}).catch(()=>{});
+  if(where!==undefined)void import(pathToFileURL(join(root,...bootModuleRelativeV1.split("/"),"🔁️replica","📣️unpublished-report","🟦️.ts")).href).then((loaded:{createRealUnpublishedEditReporterV1:(input:unknown)=>()=>void})=>{unpublishedReport=loaded.createRealUnpublishedEditReporterV1({root,origin:where.originId,say:notice});}).catch(()=>{});
+  if(where!==undefined)void import(pathToFileURL(join(root,...bootModuleRelativeV1.split("/"),"🔁️replica","📣️divergence-report","🟦️.ts")).href).then((loaded:{createRealDivergenceReporterV1:(input:unknown)=>()=>Promise<void>})=>{divergenceReport=loaded.createRealDivergenceReporterV1({root,origin:where.originId,store:where.store,say:notice});}).catch(()=>{});
   const proc=spawn(process.execPath,[fileURLToPath(import.meta.url),"--boot-child",...args],{env:{...environment,SEMIO_FLEET_BOOT_BASE:base,SEMIO_FLEET_BOOT_SOURCE:source,SEMIO_FLEET_BOOT_REASON:reason,SEMIO_FLEET_BOOT_FORCE:force?"1":""} as NodeJS.ProcessEnv,stdio:["inherit","pipe","pipe"],windowsHide:true});
   let errorTail="";
   const stampedOut=stampingV1(text=>{remember(text);try{process.stdout.write(text);}catch{}}),stampedErr=stampingV1(text=>{remember(text);try{process.stderr.write(text);}catch{}});
@@ -559,7 +561,7 @@ function candidateOnce(args:readonly string[],root:string,environment:Readonly<R
      else if(found.verdict.kind==="refused"&&!refusedSeen.has(found.digest)){refusedSeen.add(found.digest);void publish({version:1,originId:originOf(root)?.originId??"unknown",sequence:found.sequence,by:found.by,state:"refused",classification:"refused-directive",pid:process.pid,atMs:Date.now(),exitCode:null,forced:false,reason:found.verdict.why,message:directedMessageV1("refused",found.sequence,found.by,found.verdict.why)});}
     }).catch(()=>{}).finally(()=>{directing=false;});
    }
-   if(ready&&!stopping&&!watching&&now-watchedAt>=watchPollMs&&(watchdog!==undefined||staleReport!==undefined)){watchedAt=now;watching=true;try{staleReport?.();}catch{}void(watchdog===undefined?Promise.resolve():watchdog()).catch(()=>{}).finally(()=>{watching=false;});}
+   if(ready&&!stopping&&!watching&&now-watchedAt>=watchPollMs&&(watchdog!==undefined||staleReport!==undefined||unpublishedReport!==undefined||divergenceReport!==undefined)){watchedAt=now;watching=true;try{staleReport?.();}catch{}try{unpublishedReport?.();}catch{}try{void divergenceReport?.().catch(()=>{});}catch{}void(watchdog===undefined?Promise.resolve():watchdog()).catch(()=>{}).finally(()=>{watching=false;});}
    if(!ready&&!waiting&&now-startedAt>limits.readyMs&&!stopping)kill(`the daemon was not ready after ${Math.round(limits.readyMs/1000)} s`);
   },Math.max(20,Math.min(1000,limits.beatMs)));
   const halt=(graceMs:number):void=>{

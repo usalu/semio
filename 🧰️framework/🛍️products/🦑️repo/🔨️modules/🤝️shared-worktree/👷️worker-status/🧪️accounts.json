@@ -1,0 +1,128 @@
+{
+  "description": "Local reads of the eight tools per platform and the record and reveals they give. `{email}` stands for a test address the test builds at run time (no address is written in the repository); an object `{\"$jwt\": claims}` becomes an unsigned JWT with these claims. Fingerprints are HMAC-SHA-256 under `salt`, computed with Python's hmac module as the independent oracle.",
+  "salt": "fixture-salt",
+  "nowMs": 1797515400000,
+  "cases": [
+    {
+      "name": "macos",
+      "origin": "g1-m07",
+      "platform": "macos",
+      "environment": {"HOME": "/Users/w", "PATH": "/usr/bin:/bin"},
+      "exists": [
+        "/Applications/Claude.app/Contents/Info.plist",
+        "/Users/w/Applications/ChatGPT.app/Contents/Info.plist",
+        "/Applications/Cursor.app/Contents/Info.plist",
+        "/Users/w/Library/Application Support/Claude/Cookies",
+        "/Users/w/Library/Application Support/Cursor/User/globalStorage/state.vscdb",
+        "/Users/w/.local/bin/claude",
+        "/opt/homebrew/bin/codex",
+        "/Users/w/.local/bin/agy"
+      ],
+      "lists": {},
+      "commands": {
+        "plutil -extract CFBundleIdentifier raw -o - /Applications/Claude.app/Contents/Info.plist": "com.anthropic.claudefordesktop",
+        "plutil -extract CFBundleShortVersionString raw -o - /Applications/Claude.app/Contents/Info.plist": "19.28495.1",
+        "plutil -extract CFBundleIdentifier raw -o - /Users/w/Applications/ChatGPT.app/Contents/Info.plist": "com.openai.codex",
+        "plutil -extract CFBundleShortVersionString raw -o - /Users/w/Applications/ChatGPT.app/Contents/Info.plist": "26.1212.42035",
+        "plutil -extract CFBundleIdentifier raw -o - /Applications/Cursor.app/Contents/Info.plist": "com.todesktop.230313mzl4w4u92",
+        "plutil -extract CFBundleShortVersionString raw -o - /Applications/Cursor.app/Contents/Info.plist": "3.32.10",
+        "/Users/w/.local/bin/claude --version": "2.1.304 (Claude Code)",
+        "/Users/w/.local/bin/claude auth status": "{\"loggedIn\":true,\"authMethod\":\"claude.ai\",\"email\":\"{email}\",\"subscriptionType\":\"max\"}",
+        "/opt/homebrew/bin/codex --version": "codex-cli 0.135.0",
+        "/Users/w/.local/bin/agy --version": "1.0.14"
+      },
+      "files": {
+        "/Users/w/Library/Application Support/Claude/config.json": {"lastKnownAccountUuid": "acc-1"},
+        "/Users/w/.claude.json": {"oauthAccount": {"accountUuid": "acc-1", "emailAddress": "{email}", "displayName": "Fixture Worker"}},
+        "/Users/w/.codex/auth.json": {"auth_mode": "chatgpt", "OPENAI_API_KEY": null, "tokens": {"id_token": {"$jwt": {"email": "{email}", "name": "Fixture Worker", "sub": "s1", "https://api.openai.com/auth": {"chatgpt_plan_type": "plus", "chatgpt_user_id": "user-1"}}}, "access_token": "not-a-real-token"}},
+        "/Users/w/Library/Application Support/Antigravity/app_storage.json": {"agy.onboarding.lastLoginUsername": "{email}"}
+      },
+      "sqlite": {
+        "/Users/w/Library/Application Support/Claude/Cookies|chromium-session": [{"n": 1}],
+        "/Users/w/Library/Application Support/Cursor/User/globalStorage/state.vscdb|cursor-account": [{"key": "cursorAuth/accessToken", "v": "775"}, {"key": "cursorAuth/stripeMembershipType", "v": "Pro"}, {"key": "cursorAuth/stripeMembershipAuthId", "v": "github|42"}],
+        "/Users/w/Library/Application Support/Cursor/User/globalStorage/state.vscdb|cursor-email": [{"v": "{email}"}]
+      },
+      "expected": [
+        {"id": "claude-desktop", "supported": true, "installed": true, "version": "19.28495.1", "signedIn": true, "plan": null, "fingerprint": "df267b83c4c5"},
+        {"id": "claude-cli", "supported": true, "installed": true, "version": "2.1.304", "signedIn": true, "plan": "max", "fingerprint": "df267b83c4c5"},
+        {"id": "codex-app", "supported": true, "installed": true, "version": "26.1212.42035", "signedIn": true, "plan": "plus", "fingerprint": "b913caf93484"},
+        {"id": "codex-cli", "supported": true, "installed": true, "version": "0.135.0", "signedIn": true, "plan": "plus", "fingerprint": "b913caf93484"},
+        {"id": "antigravity-app", "supported": true, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "antigravity-cli", "supported": true, "installed": true, "version": "1.0.14", "signedIn": false, "plan": null, "fingerprint": null},
+        {"id": "cursor-app", "supported": true, "installed": true, "version": "3.32.10", "signedIn": true, "plan": "pro", "fingerprint": "d4d134cc294a"},
+        {"id": "cursor-cli", "supported": true, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null}
+      ],
+      "reveal": {"claude-desktop": null, "claude-cli": "{email}", "codex-app": "{email}", "codex-cli": "{email}", "antigravity-app": null, "antigravity-cli": null, "cursor-app": "{email}", "cursor-cli": null},
+      "logins": {"login": ["antigravity-cli"], "install": ["antigravity-app", "cursor-cli"], "unknown": [], "ok": ["claude-desktop", "claude-cli", "codex-app", "codex-cli", "cursor-app"]}
+    },
+    {
+      "name": "windows",
+      "origin": "g1-m05",
+      "platform": "windows",
+      "environment": {"USERPROFILE": "C:\\Users\\w", "APPDATA": "C:\\Users\\w\\AppData\\Roaming", "LOCALAPPDATA": "C:\\Users\\w\\AppData\\Local", "Path": "C:\\Windows\\system32"},
+      "exists": [
+        "C:\\Users\\w\\.local\\bin\\claude.exe",
+        "C:\\Users\\w\\AppData\\Roaming\\npm\\codex.cmd",
+        "C:\\Users\\w\\AppData\\Roaming\\Claude\\Network\\Cookies"
+      ],
+      "lists": {},
+      "commands": {
+        "powershell": "{\"claude-desktop\":\"1.0.3\",\"codex-app\":null,\"antigravity-app\":\"2.42.0\",\"cursor-app\":null}",
+        "C:\\Users\\w\\.local\\bin\\claude.exe --version": "2.1.304 (Claude Code)",
+        "C:\\Users\\w\\.local\\bin\\claude.exe auth status": "{\"loggedIn\":false,\"authMethod\":\"none\"}",
+        "cmd.exe /d /c C:\\Users\\w\\AppData\\Roaming\\npm\\codex.cmd --version": "codex-cli 0.135.0",
+        "cmdkey /list:gemini:antigravity": "Currently stored credentials:\n\n    Target: LegacyGeneric:target=gemini:antigravity\n    Type: Generic"
+      },
+      "files": {
+        "C:\\Users\\w\\AppData\\Roaming\\Antigravity\\app_storage.json": {"agy.onboarding.lastLoginUsername": "{email}"}
+      },
+      "sqlite": {
+        "C:\\Users\\w\\AppData\\Roaming\\Claude\\Network\\Cookies|chromium-session": [{"n": 0}]
+      },
+      "expected": [
+        {"id": "claude-desktop", "supported": true, "installed": true, "version": "1.0.3", "signedIn": false, "plan": null, "fingerprint": null},
+        {"id": "claude-cli", "supported": true, "installed": true, "version": "2.1.304", "signedIn": false, "plan": null, "fingerprint": null},
+        {"id": "codex-app", "supported": true, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "codex-cli", "supported": true, "installed": true, "version": "0.135.0", "signedIn": false, "plan": null, "fingerprint": null},
+        {"id": "antigravity-app", "supported": true, "installed": true, "version": "2.42.0", "signedIn": true, "plan": null, "fingerprint": "69c530185713"},
+        {"id": "antigravity-cli", "supported": true, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "cursor-app", "supported": true, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "cursor-cli", "supported": true, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null}
+      ],
+      "reveal": {"claude-desktop": null, "claude-cli": null, "codex-app": null, "codex-cli": null, "antigravity-app": "{email}", "antigravity-cli": null, "cursor-app": null, "cursor-cli": null},
+      "logins": {"login": ["claude-desktop", "claude-cli", "codex-cli"], "install": ["codex-app", "antigravity-cli", "cursor-app", "cursor-cli"], "unknown": [], "ok": ["antigravity-app"]}
+    },
+    {
+      "name": "linux",
+      "origin": "g1-m04",
+      "platform": "linux",
+      "environment": {"HOME": "/home/deck", "PATH": "/usr/bin"},
+      "exists": [
+        "/home/deck/.local/share/antigravity/2.42.0/Antigravity-x64/antigravity-app",
+        "/home/deck/.local/bin/agy",
+        "/home/deck/.local/bin/cursor-agent"
+      ],
+      "lists": {"/home/deck/Applications": ["Cursor-3.32.10-x86_64.AppImage", "notes.txt"], "/home/deck/.local/share/antigravity": ["2.41.0", "2.42.0"]},
+      "commands": {
+        "/home/deck/.local/bin/agy --version": "1.0.14",
+        "/home/deck/.local/bin/cursor-agent --version": "2026.10.22-27dcf5f"
+      },
+      "files": {
+        "/home/deck/.config/cursor/auth.json": {"accessToken": "not-a-real-token", "refreshToken": "not-a-real-token"}
+      },
+      "sqlite": {},
+      "expected": [
+        {"id": "claude-desktop", "supported": false, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "claude-cli", "supported": true, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "codex-app", "supported": false, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "codex-cli", "supported": true, "installed": false, "version": null, "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "antigravity-app", "supported": true, "installed": true, "version": "2.42.0", "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "antigravity-cli", "supported": true, "installed": true, "version": "1.0.14", "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "cursor-app", "supported": true, "installed": true, "version": "3.32.10", "signedIn": null, "plan": null, "fingerprint": null},
+        {"id": "cursor-cli", "supported": true, "installed": true, "version": "2026.10.22-27dcf5f", "signedIn": true, "plan": null, "fingerprint": null}
+      ],
+      "reveal": {"claude-desktop": null, "claude-cli": null, "codex-app": null, "codex-cli": null, "antigravity-app": null, "antigravity-cli": null, "cursor-app": null, "cursor-cli": null},
+      "logins": {"login": [], "install": ["claude-cli", "codex-cli"], "unknown": ["antigravity-app", "antigravity-cli", "cursor-app"], "ok": ["cursor-cli"]}
+    }
+  ]
+}

@@ -96,10 +96,64 @@
       "name": "published receipt without declared backing",
       "layout": [
         "image.json",
-        "fixed.dmg",
         "m/"
       ],
       "state": "published-backing-missing",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt with image backing",
+      "layout": [
+        "image.json",
+        "fixed.dmg",
+        "m/"
+      ],
+      "imageReceipt": "exact",
+      "state": "image-backed",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt with malformed image identity",
+      "layout": [
+        "image.json",
+        "fixed.dmg"
+      ],
+      "imageReceipt": "malformed",
+      "state": "published-backing-unverified",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt with replaced image file",
+      "layout": [
+        "image.json",
+        "fixed.dmg"
+      ],
+      "imageReceipt": "ino",
+      "state": "published-backing-unverified",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt with changed image size",
+      "layout": [
+        "image.json",
+        "fixed.dmg"
+      ],
+      "imageReceipt": "size",
+      "state": "published-backing-unverified",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt with image directory",
+      "layout": [
+        "image.json",
+        "fixed.dmg/"
+      ],
+      "state": "published-backing-unverified",
       "publication": "none",
       "age": null
     },

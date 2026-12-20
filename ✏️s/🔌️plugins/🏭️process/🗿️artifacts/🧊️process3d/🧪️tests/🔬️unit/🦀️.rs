@@ -1,6 +1,6 @@
 use semio_os_kernel::Patchable;
 use semio_s_artifact_process_process3d_config::Process3dConfigSetCursor;
-use semio_s_artifact_process_process3d_model::snapshot::{artifact_kind, brep_snapshot_for_working_solid, empty_process3d_snapshot, flow_node_from_process_step, flow_snapshot_for_steps, process_step_from_flow_node, process_steps_from_flow_snapshot, Capability, CapabilityParameter, CapabilityRule, MeasureRecipe, Pose, ProcessMeasure, ProcessStep, Process3dSnapshot, StepOrigin, StockQuantity, WorkingSolid, Workshop, WorkshopMachine, WorkshopMachinePatch, PROCESS_3D_SCHEMA};
+use semio_s_artifact_process_process3d_model::snapshot::{artifact_kind, brep_snapshot_for_working_solid, empty_process3d_snapshot, flow_node_from_process_step, flow_snapshot_for_steps, process_step_from_flow_node, process_steps_from_flow_snapshot, Capability, CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, Comparison, DiscOrientation, MeasureRecipe, ParameterUnit, Pose, ProcessMeasure, ProcessStep, Process3dSnapshot, RuleOperand, RuleSeverity, StepOrigin, StockQuantity, WorkingSolid, Workshop, WorkshopMachine, WorkshopMachinePatch, PROCESS_3D_SCHEMA};
 use semio_s_artifact_process_process3d_mutations::Process3dMutation;
 use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
 
@@ -14,7 +14,7 @@ fn inserted_step_cursor_matches_neutral_json_oracle() {
         let count = case["stepCount"].as_u64().unwrap() as usize;
         let cursor = case["cursor"].as_u64().map(|value| value as usize);
         let next = case["next"].as_u64().map(|value| value as usize);
-        let step = |id: String| ProcessStep { id: id.clone(), label: id, enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.1, depth: 0.2, pose: Pose::default() } };
+        let step = |id: String| ProcessStep { input: "stock".into(), id: id.clone(), label: id, enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.1, depth: 0.2, pose: Pose::default() } };
         let mut snapshot = empty_process3d_snapshot();
         snapshot.step_payloads = (0..count).map(|index| step(index.to_string())).collect();
         let config = Process3dConfig { resolved_up_to: cursor, ..Process3dConfig::default() };
@@ -83,19 +83,34 @@ async fn artifact_kind_declares_the_expected_media_surface() {
 }
 
 //#region 🔖️WorkshopTests
+fn text(en: &str, de: &str) -> CatalogText {
+    CatalogText::new(en, de)
+}
+
 fn sample_capability() -> Capability {
+    let length = |id: &str, en: &str, de: &str, value: f64| CapabilityParameter { id: id.into(), label: text(en, de), value, unit: ParameterUnit::Length, min: 0.001, max: 1.0, step: 0.001 };
+    let rule = |id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, margin: f64, en: &str, de: &str| CapabilityRule { id: id.into(), left, comparison, right, factor: 1.0, margin, severity: RuleSeverity::Error, message: text(en, de) };
     Capability {
         id: "crosscut".into(),
-        label: "Crosscut".into(),
+        label: text("Crosscut", "Querschnitt"),
+        description: text("Cuts across the grain.", "Schneidet quer zur Faser."),
         icon_id: "scissors".into(),
-        recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-        parameters: vec![CapabilityParameter { id: "bladeDiameter".into(), label: "Blade Diameter".into(), value: 0.184 }, CapabilityParameter { id: "kerf".into(), label: "Kerf".into(), value: 0.002 }],
-        rules: vec![CapabilityRule::Min { quantity: StockQuantity::Width, parameter: "bladeDiameter".into(), margin: 0.0 }, CapabilityRule::Max { quantity: StockQuantity::Height, parameter: "bladeDiameter".into(), margin: 0.05 }],
+        recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into(), orientation: DiscOrientation::EdgeOn {} },
+        parameters: vec![length("bladeDiameter", "Blade Diameter", "Sägeblattdurchmesser", 0.184), length("kerf", "Kerf", "Schnittfuge", 0.002)],
+        rules: vec![
+            rule("width-fits-blade", RuleOperand::Stock { quantity: StockQuantity::Width }, Comparison::AtLeast, RuleOperand::Parameter { id: "bladeDiameter".into() }, 0.0, "The stock must be wider than the blade.", "Das Werkstück muss breiter als das Sägeblatt sein."),
+            rule("height-below-blade", RuleOperand::Stock { quantity: StockQuantity::Height }, Comparison::AtMost, RuleOperand::Parameter { id: "bladeDiameter".into() }, 0.05, "The stock must be lower than the blade reaches.", "Das Werkstück muss niedriger als die Schnitttiefe sein."),
+        ],
+        duration: CapabilityDuration { setup_seconds: 5.0, seconds_per_cubic_meter: 90.0 },
     }
 }
 
+fn sample_machine() -> WorkshopMachine {
+    WorkshopMachine { id: "circularSaw".into(), label: text("Circular Saw", "Handkreissäge"), description: text("A handheld saw.", "Eine Handkreissäge."), icon_id: "scissors".into(), catalog_id: Some("wood".into()), capabilities: vec![sample_capability()] }
+}
+
 fn sample_workshop() -> Workshop {
-    Workshop { machines: vec![WorkshopMachine { id: "circularSaw".into(), label: "Circular Saw".into(), icon_id: "scissors".into(), catalog_id: Some("wood".into()), capabilities: vec![sample_capability()] }] }
+    Workshop { machines: vec![sample_machine()] }
 }
 
 /// 📜️ The document's deepest new nesting (workshop → machines → capabilities → parameters/rules,
@@ -119,22 +134,20 @@ async fn workshop_machines_round_trip_through_the_first_party_json_bridge() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn default_workshop_has_the_three_generic_machines() {
-    let workshop = Workshop::default();
-    let ids: Vec<&str> = workshop.machines.iter().map(|machine| machine.id.as_str()).collect();
-    assert_eq!(ids, ["saw", "drill", "attacher"]);
-    assert!(workshop.machines.iter().all(|machine| machine.catalog_id.is_none()));
+async fn default_workshop_installs_no_machines() {
+    assert!(Workshop::default().machines.is_empty());
 }
 
 #[semio_framework_async_macros::async_test]
 async fn workshop_machine_patch_apply_only_changes_the_named_fields() {
-    let mut machine = WorkshopMachine { id: "circularSaw".into(), label: "Circular Saw".into(), icon_id: "scissors".into(), catalog_id: Some("wood".into()), capabilities: vec![sample_capability()] };
+    let mut machine = sample_machine();
     let original = machine.clone();
-    let patch = WorkshopMachinePatch { label: Some("Big Saw".into()), icon_id: None, capabilities: None };
+    let patch = WorkshopMachinePatch { label: Some(text("Big Saw", "Große Säge")), icon_id: None, capabilities: None };
     machine.apply_patch(&patch);
-    assert_eq!(machine.label, "Big Saw");
+    assert_eq!(machine.label, text("Big Saw", "Große Säge"));
     assert_eq!(machine.capabilities, original.capabilities);
     assert_eq!(machine.icon_id, original.icon_id);
+    assert_eq!(machine.description, original.description);
 }
 //#endregion 🔖️WorkshopTests
 
@@ -176,7 +189,7 @@ async fn brep_snapshot_for_working_solid_round_trips_pack_and_dsl() {
 }
 
 fn sample_step(id: &str, measure: ProcessMeasure) -> ProcessStep {
-    ProcessStep { id: id.into(), label: format!("Step {id}"), enabled: true, origin: Some(StepOrigin { machine_id: "saw".into(), capability_id: "cut".into() }), measure }
+    ProcessStep { input: "stock".into(), id: id.into(), label: format!("Step {id}"), enabled: true, origin: Some(StepOrigin { machine_id: "saw".into(), capability_id: "cut".into() }), measure }
 }
 
 /// ⚖️ Flow round-trip law: `enabled`/`origin`/pose/measure-scalar fields survive
@@ -189,21 +202,47 @@ async fn process_step_flow_round_trips_scalar_fields() {
     let back = process_step_from_flow_node(&node);
     assert_eq!(back.id, step.id);
     assert_eq!(back.label, step.label);
+    assert_eq!(back.input, step.input);
     assert_eq!(back.enabled, step.enabled);
     assert_eq!(back.origin, step.origin);
     assert_eq!(back.measure, step.measure);
 }
 
 #[semio_framework_async_macros::async_test]
-async fn flow_snapshot_for_steps_is_a_real_linear_chain() {
-    let steps = vec![sample_step("a", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() }), sample_step("b", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() })];
+async fn flow_snapshot_for_steps_tracks_piece_producers() {
+    let a = sample_step("a", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() });
+    let mut b = sample_step("b", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() });
+    b.input = "a#0".into();
+    let c = sample_step("c", ProcessMeasure::Drill { radius: 0.1, depth: 0.1, pose: Pose::default() });
+    let steps = vec![a, b, c];
     let flow = flow_snapshot_for_steps(&steps, &Default::default());
-    assert_eq!(flow.nodes.len(), 2);
+    assert_eq!(flow.nodes.len(), 3);
     assert_eq!(flow.edges.len(), 1);
     assert_eq!(flow.edges[0].from.node, "a");
+    assert_eq!(flow.edges[0].from.port, "out#0");
     assert_eq!(flow.edges[0].to.node, "b");
+    assert_eq!(flow.edges[0].kind, "piece");
     let recovered = process_steps_from_flow_snapshot(&flow);
-    assert_eq!(recovered.iter().map(|s| s.id.clone()).collect::<Vec<_>>(), vec!["a".to_string(), "b".to_string()]);
+    assert_eq!(recovered.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), vec!["a", "b", "c"]);
+}
+
+#[test]
+fn flow_snapshot_tracks_secondary_member_dependencies() {
+    let weld = sample_step("weld", ProcessMeasure::SpotWeld { lower_input: "b#0".into(), electrode_radius: 1.0, nugget_radius: 1.0, lower_penetration: 1.0, upper_penetration: 1.0, stroke: 1.0, max_stack: 1.0, throat_reach: 1.0, pose: Pose::default() });
+    let nail = sample_step("nail", ProcessMeasure::NailGunContact { radius: 1.0, length: 1.0, tip_length: 1.0, head_radius: 1.0, head_height: 1.0, nose_radius: 1.0, nose_opening_radius: 1.0, nose_height: 1.0, contact_travel: 1.0, approach: 1.0, minimum_edge: 1.0, minimum_bottom_web: 1.0, body_size: [0.0; 3], body_offset: [0.0; 3], handle_size: [0.0; 3], handle_offset: [0.0; 3], magazine_size: [0.0; 3], magazine_offset: [0.0; 3], backing_input: "b#1".into(), datum: [0.0; 3], table_min: [0.0; 3], table_max: [0.0; 3], clamp_min: [0.0; 3], clamp_max: [0.0; 3], contact_depressed: true, trigger_intent: true });
+    let mut steps = vec![weld, nail];
+    steps[0].input = "a#0".into();
+    steps[1].input = "a#1".into();
+    let flow = flow_snapshot_for_steps(&steps, &Default::default());
+    let actual: Vec<Vec<String>> = flow.edges.iter().map(|edge| vec![edge.id.clone(), edge.from.node.clone(), edge.from.port.clone(), edge.to.node.clone(), edge.to.port.clone(), edge.kind.clone()]).collect();
+    let expected: Vec<Vec<String>> = serde_json::from_str(include_str!("../🧫️fixtures/🔀️flow-secondary-edges.json")).unwrap();
+    assert_eq!(actual, expected);
+    steps[1].enabled = false;
+    assert_eq!(flow_snapshot_for_steps(&steps, &Default::default()).edges[3].kind, "read");
+    steps[0].measure = ProcessMeasure::BlindRivet { lower_input: "b#0".into(), shank_radius: 1.0, body_length: 1.0, min_grip: 1.0, max_grip: 2.0, min_radial_clearance: 0.1, max_radial_clearance: 0.2, head_radius: 1.0, head_height: 1.0, upset_radius: 1.0, upset_height: 1.0, nose_radius: 1.0, nose_length: 1.0, mandrel_radius: 1.0, pose: Pose::default() };
+    let rivet = flow_snapshot_for_steps(&steps, &Default::default());
+    assert_eq!(rivet.edges[1].to.port, "lower");
+    assert_eq!(rivet.edges[1].kind, "read");
 }
 
 #[semio_framework_async_macros::async_test]

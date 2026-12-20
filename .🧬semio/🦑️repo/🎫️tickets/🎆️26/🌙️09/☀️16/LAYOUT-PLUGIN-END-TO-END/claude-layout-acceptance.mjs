@@ -4,18 +4,20 @@
  * Selector sources: `🏛️ShellHost/🟦️.tsx` (ready beacon), `🪟️window-panes/🟦️.tsx` (action rows/args/execute),
  * `🪟️Window/🟦️.tsx` (engagement pane), `🌳️Tree/🍃️item/🟦️.tsx` (treeitem), `🧭️PanelTabBar/🟦️.tsx` (data-tab-id).
  */
-import { chromium } from "playwright";
+import { persistenceMatches } from "./acceptance-persistence.mjs";
 import { mkdirSync, writeFileSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { repoToolCacheEnv } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts";
 
 const url = process.env.SEMIO_PROBE_URL ?? "http://127.0.0.1:6079/?plugin=layout";
 const run = process.env.SEMIO_PROBE_RUN ?? new Date().toISOString().replace(/[:.]/g, "-");
-const outDir = join(dirname(fileURLToPath(import.meta.url)), "🗑️generated", "claude", `acceptance-${run}`);
+const ticket = dirname(fileURLToPath(import.meta.url));
+const outDir = join(ticket, "🗑️generated", "claude", `acceptance-${run}`);
 const wanted = process.env.SEMIO_PROBE_STEPS ? new Set(process.env.SEMIO_PROBE_STEPS.split(",").map((s) => s.trim().toUpperCase())) : null;
 const ART = "framework.panel.artifact";
 const INSPECT = "framework.panel.inspection";
-const SOFT = new Set(["A10"]);
+const SOFT = new Set();
 mkdirSync(outDir, { recursive: true });
 
 const lines = [];
@@ -191,7 +193,7 @@ const settleTree = async (predicate, seconds = 12) => {
   return t;
 };
 
-const ctx = { frames: [], pages: [], newFrame: null, pageAdded: false, tree: null };
+const ctx = { frames: [], pages: [], newFrame: null, newPage: null, pageAdded: false, tree: null };
 const downloadTo = async (name, trigger) => {
   const pending = page.waitForEvent("download", { timeout: 90000 }).then(async (d) => {
     const target = join(outDir, `${name}-${d.suggestedFilename() || "download"}`);
@@ -304,6 +306,7 @@ const steps = {
     const t = await settleTree((x) => x.pageIds.length === before.length + 1);
     const added = t.pageIds.filter((id) => !before.includes(id));
     ctx.pageAdded = added.length === 1;
+    ctx.newPage = added[0] ?? null;
     ctx.pages = t.pageIds;
     let back = { found: false };
     if (ctx.pageAdded) {
@@ -315,7 +318,7 @@ const steps = {
         await setPanel(ART, false);
       }
     }
-    return { ok: added.length === 1 && added[0] === "page-3", detail: `pagesBefore=${before} pagesAfter=${t.pageIds} added=${added} setActivePage=${back.found ? back.via ?? back.executed : "unmapped"}`, evidence: { action: a, added, setActivePage: back, pageIds: t.pageIds } };
+    return { ok: added.length === 1, detail: `pagesBefore=${before} pagesAfter=${t.pageIds} added=${added} setActivePage=${back.found ? back.via ?? back.executed : "unmapped"}`, evidence: { action: a, added, setActivePage: back, pageIds: t.pageIds } };
   },
   async A8() {
     const ev = {};
@@ -378,11 +381,16 @@ const steps = {
   },
   async A10() {
     const before = await readTree();
+    await sleep(4000);
     await page.reload({ waitUntil: "domcontentloaded" });
     const r = await waitReady(page, "layout");
     if (!r.ok) return { ok: false, detail: r.reason, evidence: {} };
-    const after = await readTree();
-    return { ok: true, detail: `observed: frames ${before.frameIds.length}->${after.frameIds.length} pages ${before.pageIds.length}->${after.pageIds.length}; newFrameSurvived=${ctx.newFrame ? after.frameIds.includes(ctx.newFrame) : null} page3Survived=${after.pageIds.includes("page-3")}`, evidence: { before: { frameIds: before.frameIds, pageIds: before.pageIds }, after: { frameIds: after.frameIds, pageIds: after.pageIds } } };
+    const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const after = await settleTree((tree) => equal(tree.frameIds, before.frameIds) && equal(tree.pageIds, before.pageIds), 60);
+    const frameSurvived = Boolean(ctx.newFrame && after.frameIds.includes(ctx.newFrame));
+    const pageSurvived = Boolean(ctx.newPage && after.pageIds.includes(ctx.newPage));
+    const ok = persistenceMatches(before, after, ctx.newFrame, ctx.newPage);
+    return { ok, detail: `frames ${before.frameIds.length}->${after.frameIds.length} pages ${before.pageIds.length}->${after.pageIds.length}; newFrameSurvived=${frameSurvived} newPageSurvived=${pageSurvived}`, evidence: { before: { frameIds: before.frameIds, pageIds: before.pageIds }, after: { frameIds: after.frameIds, pageIds: after.pageIds } } };
   },
   async A11() {
     const second = await context.newPage();
@@ -402,6 +410,8 @@ const steps = {
 };
 
 try {
+  process.env.PLAYWRIGHT_BROWSERS_PATH = repoToolCacheEnv(resolve(ticket, "../../../../../../..")).PLAYWRIGHT_BROWSERS_PATH;
+  const { chromium } = await import("playwright");
   browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
   context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
   page = await context.newPage();

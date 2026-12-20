@@ -24,6 +24,13 @@ function requireRepoMcpBinary(root: string): string {
 
 //#region 🔖️DevScript
 export class DevScript extends Script {
+  protected async runProcessMatrixChildV1(launch: Readonly<{digest:string;hubArgs:string[];artifactDirectory:string}>): Promise<void> {
+    const {issueRepositoryScriptProvidersV1} = await import("../../🏃️process/🔌️providers/🟦️.ts");
+    issueRepositoryScriptProvidersV1(process.env);
+    const {withRetainedProcessMatrixChildV1} = await import("../../../../../../../🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🟦️.ts");
+    return withRetainedProcessMatrixChildV1(this.repoRoot, this.invocation, launch.hubArgs, launch.digest, launch.artifactDirectory);
+  }
+
   protected async loadDevHubOwnerV1(): Promise<{ Owner: ScriptCommand; packageRoot: string }> {
     const {loadRootCommandOwnerV1} = await import("../🗂️registry/🟦️.ts");
     return loadRootCommandOwnerV1(this.repoRoot,"dev",["hub"]);
@@ -50,6 +57,15 @@ export class DevScript extends Script {
         );
         return new Owner(packageRoot, this.repoRoot, this.invocation).run(segments.slice(1));
       });
+    }
+    if (segments[0] === "process-matrix") {
+      const argv = ["dev", ...segments];
+      const [{readOwnedBuildInvocationV1}, {rootDevProcessMatrixLaunchV1}] = await Promise.all([
+        import("../../🏗️build/📥️caller/🟦️.ts"),
+        import("./🌱️birth/🟦️.ts"),
+      ]);
+      const launch = rootDevProcessMatrixLaunchV1(this.repoRoot, argv, readOwnedBuildInvocationV1(this.repoRoot, this.invocation, argv) as Parameters<typeof rootDevProcessMatrixLaunchV1>[2]);
+      return this.runProcessMatrixChildV1(launch);
     }
     if (segments[0] === "playground") {
       const argv = ["dev", ...segments];

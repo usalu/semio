@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-mcp-front",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T0000",
+ "origin": "g1-m10",
+ "atMs": 1797678312123,
+ "digest": "4ae2eaacae14e467",
+ "firstError": {
+  "target": "test:session-across-restart",
+  "message": "environment variable `CARGO_BIN_EXE_semio-mcp-front-fake-backend` not defined at compile time",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🛡️front/🧪️tests/🔁️session-across-restart/🦀️.rs",
+  "line": 49
+ }
+}

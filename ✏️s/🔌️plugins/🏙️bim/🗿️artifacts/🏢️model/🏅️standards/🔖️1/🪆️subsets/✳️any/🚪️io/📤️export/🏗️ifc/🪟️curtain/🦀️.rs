@@ -43,7 +43,7 @@ pub fn emit(x: &mut Export<'_>) {
             let mesh = mesh_where(solid, storey.elevation, |group, _| keep(group));
             let shape = brep_definition(&mut x.ifc, &mesh)?;
             let part_place = x.ifc.place(Some(storey.placement), x.ifc.origin);
-            let member = x.product(entity, &key, &row.name, part_place, Some(shape), tail);
+            let member = x.generated_product(entity, &key, &row.name, part_place, Some(shape), tail);
             if let Some(definition) = x.links.material_defs.get(material).copied() {
                 x.links.materials.entry(definition).or_default().push(member);
             }

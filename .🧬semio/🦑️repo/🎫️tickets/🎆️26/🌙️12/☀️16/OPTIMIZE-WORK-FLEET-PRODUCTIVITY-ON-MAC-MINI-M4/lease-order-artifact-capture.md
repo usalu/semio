@@ -1,0 +1,18 @@
+# lease-order: artifact-capture requested under the native-storage-mapping
+
+## Observation
+`repo run repo-mcp:install` (g1-server) printed `[lease-order] Lock order violated: artifact-capture:<image>/published/4376dabb0271a340fa47/release (artifact, rank 6) is requested while native-storage-mapping:<digest> (image-mapping, rank 7) is held shared`.
+
+## Verdict
+- The warning is a diagnostic, not the failure: policy `rules.outOfOrder` is `observe`, so the build went on. It broke nothing and degraded nothing.
+- The nested "repository:command failed with exit code 1" is a different event: after the native binary was published and staged, `repo:install` tried to start the graph service and got `The repo graph service did not become ready: timeout` (`repo:install failed (1)`). The install code treats that as non-fatal on purpose ("the first repo run starts it"), so exit 0 with a published native record is correct; the install itself was not degraded, only the graph service pre-warm was skipped.
+- Which target: the native Rust build of the repo tool (compiler workspace image `p-16c1dec9`, output dir `<image>/published/<sha(manifest)[:20]>/release`), via `publishedCargoArtifactDirectoryV1` and `stageVerifiedArtifactsV1` (`native-build/🟦️.ts:391,1648`).
+
+## Root cause
+`withNativeStorageMappingReadV1` keeps the image mapping shared for the whole compile (the storage reservation of the compiler workspace). Everything the build then takes (Cargo registry, store, build and custody leases, `cargo:configuration-view`, host capacity, `artifact-capture:`/`artifact:` of the published release) is a lease file or directory inside that same image, unreachable without the mapping. So the acquisition order mapping first is structural and cannot be reordered in code (taking artifact-capture first would need the mapping to open its lease directory; releasing and re-acquiring would let a maintenance writer retire the image under the build). The policy declared the mapping rank 7, above all of them, with no edges, so every nested lease was flagged. Registry census (`lease-registry/*/violations.jsonl`, all hosts): held `image-mapping` -> requested `cargo-coordination` 91, `compiler-capacity` 38, `artifact` 32, `toolchain` 19, `cargo-custody` 10; never `image-mapping` requested under another class, so no inversion exists in code. The `artifact` line is just the one the per-class-pair dedupe printed.
+
+## Fix (policy data, no code path change)
+`🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🔣️policy.json`: five declared edges `image-mapping -> toolchain | cargo-coordination | cargo-custody | compiler-capacity | artifact` with EN+DE reason (the files they guard live in the image; holders never request the mapping of their own image; the mapping writers use try-locks; cycle detector still enforces). Rank stays 7, so the inverse (e.g. a held `cargo:registry-fetch:` requesting the mapping) is still refused; the ground class text got a sentence pointing at the edges. `📓️build-guide.md` documents it. Re-ranking the mapping to 0 was rejected: it would silently drop the existing "inverse refused" law.
+
+## Tests
+New `🧭️order/🧪️tests/🗺️mapping-custody/🟦️.ts` + `🐍️.py` (independent Python oracle reading the same policy JSON) + `🧫️fixtures/mapping-custody.json` (15 census cases incl. negative controls): TS checker, Python oracle and hand-written expectation agree. 2 tests pass. Existing suites: ground 2/2 pass, order `🟦️.ts` pass; `🧭️sites` has 4 failures that are independent of this change (census drift from peers: 218 sites vs 199 in fixture, new unclassified `dependencies-ensure:`, `semio.native-image.attach/v1` ground class, new per-file counts) and failed identically before the edit.

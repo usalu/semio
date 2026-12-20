@@ -7,6 +7,9 @@ POLICY=json.load(open(sys.argv[1],encoding="utf-8"))["definitions"]["ReportPolic
 VECTORS=json.load(open(sys.argv[2],encoding="utf-8"))
 STOP={"and","are","but","can","cannot","did","does","for","from","got","has","have","its","not","that","the","then","there","they","this","was","were","when","which","while","will","with","after","before","into","than"}
 
+def plain(row):
+    return re.sub(POLICY["ansi"],"",row)
+
 def summary(line,code):
     text=line
     for rule in POLICY["summaryRules"]:
@@ -15,12 +18,18 @@ def summary(line,code):
     return text or code
 
 def cause(lines):
-    rows=[row for row in reversed(lines) if row.strip()]
+    rows=[row for row in (plain(line) for line in reversed(lines)) if row.strip()]
     match=lambda patterns,row:any(re.search(pattern,row) for pattern in patterns)
-    return next((row for row in rows if match(POLICY["causePatterns"],row)),None) or next((row for row in rows if not match(POLICY["noisePatterns"],row)),None) or (rows[0] if rows else "")
+    index=next((i for i,row in enumerate(rows) if match(POLICY["causePatterns"],row)),None)
+    if index is None:
+        return next((row for row in rows if not match(POLICY["noisePatterns"],row)),None) or (rows[0] if rows else "")
+    found=rows[index]
+    if not match(POLICY["opaquePatterns"],found):
+        return found
+    return next((row for row in rows[index+1:] if not match(POLICY["noisePatterns"],row) and not match(POLICY["opaquePatterns"],row)),found)
 
 def cause_line(lines,ending):
-    rows=[row for row in reversed(lines) if row.strip()]
+    rows=[row for row in (plain(line) for line in reversed(lines)) if row.strip()]
     match=lambda patterns,row:any(re.search(pattern,row) for pattern in patterns)
     if any(match(POLICY["causePatterns"],row) for row in rows):
         return None

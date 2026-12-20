@@ -1,0 +1,6 @@
+[
+  {"name":"bounded store home","environment":{"CARGO_HOME":"/store/home"},"inherited":{"CARGO_HOME":"/user/cargo"},"home":"/store/home"},
+  {"name":"inherited home","environment":{},"inherited":{"CARGO_HOME":"/user/cargo"},"home":"/user/cargo"},
+  {"name":"empty bounded home falls through","environment":{"CARGO_HOME":""},"inherited":{"CARGO_HOME":"/user/cargo"},"home":"/user/cargo"},
+  {"name":"cargo default","environment":{},"inherited":{},"home":"~/.cargo"}
+]

@@ -23,6 +23,8 @@ semio-s-artifact-draw-drawing-editor-member-wire = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }
 semio-s-artifact-draw-drawing-mutations = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-pack-json = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }

@@ -25,7 +25,15 @@
       "cargo-nextest",
       "cargo-llvm-cov",
       "chromium",
-      "bazel"
+      "bazel",
+      "claude-desktop",
+      "claude-cli",
+      "codex-app",
+      "codex-cli",
+      "antigravity-app",
+      "antigravity-cli",
+      "cursor-app",
+      "cursor-cli"
     ]
   },
   "tools": [
@@ -840,6 +848,286 @@
         "prepare": [
           "sync",
           "browsers"
+        ]
+      }
+    },
+    {
+      "id": "claude-desktop",
+      "summary": {
+        "en": "Claude desktop app (with the Code tab), installed per user when missing.",
+        "de": "Claude-Desktop-App (mit dem Tab Code), fehlend je Benutzer installiert."
+      },
+      "platforms": [
+        "darwin",
+        "win32"
+      ],
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json",
+        "pointer": "/tools/claude-desktop/version"
+      },
+      "probe": {
+        "mode": "hook",
+        "arguments": [],
+        "pattern": ""
+      },
+      "locate": [
+        {
+          "kind": "hook"
+        }
+      ],
+      "setup": {
+        "kind": "script",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
+        "prepare": [
+          "prepare",
+          "claude-desktop"
+        ],
+        "verify": [
+          "verify",
+          "claude-desktop"
+        ]
+      }
+    },
+    {
+      "id": "claude-cli",
+      "summary": {
+        "en": "Claude Code CLI, installed per user into ~/.local/bin when missing.",
+        "de": "Claude-Code-CLI, fehlend je Benutzer nach ~/.local/bin installiert."
+      },
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json",
+        "pointer": "/tools/claude-cli/version"
+      },
+      "probe": {
+        "mode": "hook",
+        "arguments": [],
+        "pattern": ""
+      },
+      "locate": [
+        {
+          "kind": "hook"
+        }
+      ],
+      "setup": {
+        "kind": "script",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
+        "prepare": [
+          "prepare",
+          "claude-cli"
+        ],
+        "verify": [
+          "verify",
+          "claude-cli"
+        ]
+      }
+    },
+    {
+      "id": "codex-app",
+      "summary": {
+        "en": "Codex desktop app, installed per user when missing (Windows: Microsoft Store by hand).",
+        "de": "Codex-Desktop-App, fehlend je Benutzer installiert (Windows: Microsoft Store von Hand)."
+      },
+      "platforms": [
+        "darwin",
+        "win32"
+      ],
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json",
+        "pointer": "/tools/codex-app/version"
+      },
+      "probe": {
+        "mode": "hook",
+        "arguments": [],
+        "pattern": ""
+      },
+      "locate": [
+        {
+          "kind": "hook"
+        }
+      ],
+      "setup": {
+        "kind": "script",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
+        "prepare": [
+          "prepare",
+          "codex-app"
+        ],
+        "verify": [
+          "verify",
+          "codex-app"
+        ]
+      }
+    },
+    {
+      "id": "codex-cli",
+      "summary": {
+        "en": "Codex CLI, installed per user into ~/.local/bin when missing.",
+        "de": "Codex-CLI, fehlend je Benutzer nach ~/.local/bin installiert."
+      },
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json",
+        "pointer": "/tools/codex-cli/version"
+      },
+      "probe": {
+        "mode": "hook",
+        "arguments": [],
+        "pattern": ""
+      },
+      "locate": [
+        {
+          "kind": "hook"
+        }
+      ],
+      "setup": {
+        "kind": "script",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
+        "prepare": [
+          "prepare",
+          "codex-cli"
+        ],
+        "verify": [
+          "verify",
+          "codex-cli"
+        ]
+      }
+    },
+    {
+      "id": "antigravity-app",
+      "summary": {
+        "en": "Antigravity desktop app, installed per user when missing.",
+        "de": "Antigravity-Desktop-App, fehlend je Benutzer installiert."
+      },
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json",
+        "pointer": "/tools/antigravity-app/version"
+      },
+      "probe": {
+        "mode": "hook",
+        "arguments": [],
+        "pattern": ""
+      },
+      "locate": [
+        {
+          "kind": "hook"
+        }
+      ],
+      "setup": {
+        "kind": "script",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
+        "prepare": [
+          "prepare",
+          "antigravity-app"
+        ],
+        "verify": [
+          "verify",
+          "antigravity-app"
+        ]
+      }
+    },
+    {
+      "id": "antigravity-cli",
+      "summary": {
+        "en": "Antigravity CLI (agy), installed per user into ~/.local/bin when missing.",
+        "de": "Antigravity-CLI (agy), fehlend je Benutzer nach ~/.local/bin installiert."
+      },
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json",
+        "pointer": "/tools/antigravity-cli/version"
+      },
+      "probe": {
+        "mode": "hook",
+        "arguments": [],
+        "pattern": ""
+      },
+      "locate": [
+        {
+          "kind": "hook"
+        }
+      ],
+      "setup": {
+        "kind": "script",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
+        "prepare": [
+          "prepare",
+          "antigravity-cli"
+        ],
+        "verify": [
+          "verify",
+          "antigravity-cli"
+        ]
+      }
+    },
+    {
+      "id": "cursor-app",
+      "summary": {
+        "en": "Cursor desktop app, installed per user when missing.",
+        "de": "Cursor-Desktop-App, fehlend je Benutzer installiert."
+      },
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json",
+        "pointer": "/tools/cursor-app/version"
+      },
+      "probe": {
+        "mode": "hook",
+        "arguments": [],
+        "pattern": ""
+      },
+      "locate": [
+        {
+          "kind": "hook"
+        }
+      ],
+      "setup": {
+        "kind": "script",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
+        "prepare": [
+          "prepare",
+          "cursor-app"
+        ],
+        "verify": [
+          "verify",
+          "cursor-app"
+        ]
+      }
+    },
+    {
+      "id": "cursor-cli",
+      "summary": {
+        "en": "Cursor CLI (cursor-agent), installed per user when missing.",
+        "de": "Cursor-CLI (cursor-agent), fehlend je Benutzer installiert."
+      },
+      "pin": {
+        "format": "json",
+        "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json",
+        "pointer": "/tools/cursor-cli/version"
+      },
+      "probe": {
+        "mode": "hook",
+        "arguments": [],
+        "pattern": ""
+      },
+      "locate": [
+        {
+          "kind": "hook"
+        }
+      ],
+      "setup": {
+        "kind": "script",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
+        "prepare": [
+          "prepare",
+          "cursor-cli"
+        ],
+        "verify": [
+          "verify",
+          "cursor-cli"
         ]
       }
     }

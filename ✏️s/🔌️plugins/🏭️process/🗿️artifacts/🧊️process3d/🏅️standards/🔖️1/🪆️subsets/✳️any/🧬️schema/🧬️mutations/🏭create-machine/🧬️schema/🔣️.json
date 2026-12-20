@@ -36,6 +36,7 @@
       "additionalProperties": false,
       "required": [
         "capabilities",
+        "description",
         "iconId",
         "id",
         "label"
@@ -45,7 +46,60 @@
           "type": "string"
         },
         "label": {
-          "type": "string"
+          "title": "CatalogText",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "de",
+            "en"
+          ],
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Label",
+              "de": "Bezeichnung"
+            },
+            "description": {
+              "en": "The machine name in every language.",
+              "de": "Der Maschinenname in allen Sprachen."
+            }
+          }
+        },
+        "description": {
+          "title": "CatalogText",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "de",
+            "en"
+          ],
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Description",
+              "de": "Beschreibung"
+            },
+            "description": {
+              "en": "What the machine does, in every language.",
+              "de": "Was die Maschine tut, in allen Sprachen."
+            }
+          }
         },
         "iconId": {
           "type": "string",
@@ -69,6 +123,8 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
+              "description",
+              "duration",
               "iconId",
               "id",
               "label",
@@ -81,7 +137,60 @@
                 "type": "string"
               },
               "label": {
-                "type": "string"
+                "title": "CatalogText",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "de",
+                  "en"
+                ],
+                "properties": {
+                  "en": {
+                    "type": "string"
+                  },
+                  "de": {
+                    "type": "string"
+                  }
+                },
+                "x-semio-ui": {
+                  "role": "value",
+                  "label": {
+                    "en": "Label",
+                    "de": "Bezeichnung"
+                  },
+                  "description": {
+                    "en": "The capability name in every language.",
+                    "de": "Der Fähigkeitsname in allen Sprachen."
+                  }
+                }
+              },
+              "description": {
+                "title": "CatalogText",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "de",
+                  "en"
+                ],
+                "properties": {
+                  "en": {
+                    "type": "string"
+                  },
+                  "de": {
+                    "type": "string"
+                  }
+                },
+                "x-semio-ui": {
+                  "role": "value",
+                  "label": {
+                    "en": "Description",
+                    "de": "Beschreibung"
+                  },
+                  "description": {
+                    "en": "What the capability does, in every language.",
+                    "de": "Was die Fähigkeit tut, in allen Sprachen."
+                  }
+                }
               },
               "iconId": {
                 "type": "string",
@@ -106,7 +215,8 @@
                     "required": [
                       "recipe",
                       "diameter",
-                      "kerf"
+                      "kerf",
+                      "orientation"
                     ],
                     "properties": {
                       "recipe": {
@@ -149,6 +259,66 @@
                             "de": "ID des Fähigkeitsparameters, der dieses Maß liefert."
                           }
                         }
+                      },
+                      "orientation": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "kind"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "const": "axial"
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "kind"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "const": "edgeOn"
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "kind",
+                              "angle"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "const": "bevel"
+                              },
+                              "angle": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "kind",
+                              "angle"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "const": "miter"
+                              },
+                              "angle": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        ]
                       }
                     },
                     "x-semio-ui": {
@@ -287,6 +457,156 @@
                       "label": {
                         "en": "Pocket cut",
                         "de": "Taschenschnitt"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "bore",
+                      "cutter",
+                      "depth",
+                      "angle"
+                    ],
+                    "properties": {
+                      "recipe": {
+                        "const": "countersinkCut"
+                      },
+                      "bore": {
+                        "type": "string"
+                      },
+                      "cutter": {
+                        "type": "string"
+                      },
+                      "depth": {
+                        "type": "string"
+                      },
+                      "angle": {
+                        "type": "string"
+                      }
+                    },
+                    "x-semio-ui": {
+                      "label": {
+                        "en": "Pocket cut",
+                        "de": "Taschenschnitt"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "width",
+                      "length",
+                      "depth"
+                    ],
+                    "properties": {
+                      "recipe": {
+                        "const": "slotCut",
+                        "x-semio-ui": {
+                          "widget": "hidden",
+                          "role": "discriminator",
+                          "label": {
+                            "en": "Recipe type",
+                            "de": "Rezeptart"
+                          }
+                        }
+                      },
+                      "width": {
+                        "type": "string",
+                        "x-semio-ui": {
+                          "widget": "text",
+                          "role": "value",
+                          "label": {
+                            "en": "Width",
+                            "de": "Breite"
+                          },
+                          "description": {
+                            "en": "Id of the capability parameter that supplies this size.",
+                            "de": "ID des Fähigkeitsparameters, der dieses Maß liefert."
+                          }
+                        }
+                      },
+                      "length": {
+                        "type": "string",
+                        "x-semio-ui": {
+                          "widget": "text",
+                          "role": "value",
+                          "label": {
+                            "en": "Length",
+                            "de": "Länge"
+                          },
+                          "description": {
+                            "en": "Id of the capability parameter that supplies this size.",
+                            "de": "ID des Fähigkeitsparameters, der dieses Maß liefert."
+                          }
+                        }
+                      },
+                      "depth": {
+                        "type": "string",
+                        "x-semio-ui": {
+                          "widget": "text",
+                          "role": "value",
+                          "label": {
+                            "en": "Depth",
+                            "de": "Tiefe"
+                          },
+                          "description": {
+                            "en": "Id of the capability parameter that supplies this size.",
+                            "de": "ID des Fähigkeitsparameters, der dieses Maß liefert."
+                          }
+                        }
+                      }
+                    },
+                    "x-semio-ui": {
+                      "label": {
+                        "en": "Slot cut",
+                        "de": "Schlitzschnitt"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "radius"
+                    ],
+                    "properties": {
+                      "recipe": {
+                        "const": "sphereCut",
+                        "x-semio-ui": {
+                          "widget": "hidden",
+                          "role": "discriminator",
+                          "label": {
+                            "en": "Recipe type",
+                            "de": "Rezeptart"
+                          }
+                        }
+                      },
+                      "radius": {
+                        "type": "string",
+                        "x-semio-ui": {
+                          "widget": "text",
+                          "role": "value",
+                          "label": {
+                            "en": "Radius",
+                            "de": "Radius"
+                          },
+                          "description": {
+                            "en": "Id of the capability parameter that supplies this size.",
+                            "de": "ID des Fähigkeitsparameters, der dieses Maß liefert."
+                          }
+                        }
+                      }
+                    },
+                    "x-semio-ui": {
+                      "label": {
+                        "en": "Sphere cut",
+                        "de": "Kugelschnitt"
                       }
                     }
                   },
@@ -479,6 +799,367 @@
                         "de": "Quaderanbau"
                       }
                     }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "radius"
+                    ],
+                    "properties": {
+                      "recipe": {
+                        "const": "sphereAttach",
+                        "x-semio-ui": {
+                          "widget": "hidden",
+                          "role": "discriminator",
+                          "label": {
+                            "en": "Recipe type",
+                            "de": "Rezeptart"
+                          }
+                        }
+                      },
+                      "radius": {
+                        "type": "string",
+                        "x-semio-ui": {
+                          "widget": "text",
+                          "role": "value",
+                          "label": {
+                            "en": "Radius",
+                            "de": "Radius"
+                          },
+                          "description": {
+                            "en": "Id of the capability parameter that supplies this size.",
+                            "de": "ID des Fähigkeitsparameters, der dieses Maß liefert."
+                          }
+                        }
+                      }
+                    },
+                    "x-semio-ui": {
+                      "label": {
+                        "en": "Sphere attach",
+                        "de": "Kugelanbau"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "duration",
+                      "width",
+                      "depth"
+                    ],
+                    "properties": {
+                      "recipe": {
+                        "const": "wetCure"
+                      },
+                      "duration": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "width": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "depth": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "diameter",
+                      "depth"
+                    ],
+                    "properties": {
+                      "recipe": {
+                        "const": "routedPass",
+                        "x-semio-ui": {
+                          "role": "discriminator",
+                          "label": {
+                            "en": "Routed pass",
+                            "de": "Fräsbahn"
+                          },
+                          "widget": "hidden"
+                        }
+                      },
+                      "diameter": {
+                        "type": "string",
+                        "minLength": 1,
+                        "x-semio-ui": {
+                          "role": "value",
+                          "label": {
+                            "en": "Cutter diameter parameter",
+                            "de": "Parameter für Fräserdurchmesser"
+                          }
+                        }
+                      },
+                      "depth": {
+                        "type": "string",
+                        "minLength": 1,
+                        "x-semio-ui": {
+                          "role": "value",
+                          "label": {
+                            "en": "Cut depth parameter",
+                            "de": "Parameter für Frästiefe"
+                          }
+                        }
+                      }
+                    },
+                    "x-semio-ui": {
+                      "label": {
+                        "en": "Routed pass",
+                        "de": "Fräsbahn"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "const": "vibrateConcrete"
+                      },
+                      "needleRadius": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "needleLength": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "immersionDepth": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "actionRadius": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "duration": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "needleRadius",
+                      "needleLength",
+                      "immersionDepth",
+                      "actionRadius",
+                      "duration"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "const": "shearSheet"
+                      },
+                      "gap": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "length": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "maxThickness": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "rake": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "gap",
+                      "length",
+                      "maxThickness",
+                      "rake"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "const": "airBend"
+                      },
+                      "dieOpening": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "bendLength": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "maxStroke": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "bendRadius": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "bendAngle": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "maxThickness": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "tableLength": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "dieOpening",
+                      "bendLength",
+                      "maxStroke",
+                      "bendRadius",
+                      "bendAngle",
+                      "maxThickness",
+                      "tableLength"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "const": "bandSawCurve"
+                      },
+                      "kerf": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "bladeWidth": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minimumRadius": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "throatDepth": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "maxCutHeight": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "kerf",
+                      "bladeWidth",
+                      "minimumRadius",
+                      "throatDepth",
+                      "maxCutHeight"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "const": "annularDrill"
+                      },
+                      "diameter": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "wallThickness": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "strokeDepth": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "requiredMaterial": {
+                        "enum": [
+                          "concrete",
+                          "mildSteel"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "diameter",
+                      "wallThickness",
+                      "strokeDepth",
+                      "requiredMaterial"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "recipe": {
+                        "const": "throughProfile"
+                      },
+                      "process": {
+                        "enum": [
+                          "plasma",
+                          "fiberLaser",
+                          "oxyFuel",
+                          "abrasiveWaterjet"
+                        ]
+                      },
+                      "edgeStart": {
+                        "type": "boolean"
+                      },
+                      "kerf": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "nozzleDiameter": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "standoff": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "maxStandoff": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "maxThickness": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "maxLength": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "recipe",
+                      "process",
+                      "edgeStart",
+                      "kerf",
+                      "nozzleDiameter",
+                      "standoff",
+                      "maxStandoff",
+                      "maxThickness",
+                      "maxLength"
+                    ]
                   }
                 ],
                 "x-semio-ui": {
@@ -488,8 +1169,8 @@
                     "de": "Rezept"
                   },
                   "description": {
-                    "en": "How the parameters size the tool: disc, blade or pocket cut, bore drill, cylinder or box attach.",
-                    "de": "Wie die Parameter das Werkzeug bemessen: Scheiben-, Klingen- oder Taschenschnitt, Bohrung, Zylinder- oder Quaderanbau."
+                    "en": "How the parameters size the tool: disc, blade, pocket, slot or sphere cut, bore drill, cylinder, box or sphere attach.",
+                    "de": "Wie die Parameter das Werkzeug bemessen: Scheiben-, Klingen-, Taschen-, Schlitz- oder Kugelschnitt, Bohrung, Zylinder-, Quader- oder Kugelanbau."
                   }
                 }
               },
@@ -502,6 +1183,10 @@
                   "required": [
                     "id",
                     "label",
+                    "max",
+                    "min",
+                    "step",
+                    "unit",
                     "value"
                   ],
                   "properties": {
@@ -509,22 +1194,149 @@
                       "type": "string"
                     },
                     "label": {
-                      "type": "string"
+                      "title": "CatalogText",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "de",
+                        "en"
+                      ],
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "de": {
+                          "type": "string"
+                        }
+                      },
+                      "x-semio-ui": {
+                        "role": "value",
+                        "label": {
+                          "en": "Label",
+                          "de": "Bezeichnung"
+                        },
+                        "description": {
+                          "en": "The parameter name in every language.",
+                          "de": "Der Parametername in allen Sprachen."
+                        }
+                      }
                     },
                     "value": {
                       "type": "number",
                       "x-semio-ui": {
                         "label": {
-                          "en": "Size",
-                          "de": "Maß"
+                          "en": "Value",
+                          "de": "Wert"
+                        },
+                        "description": {
+                          "en": "In the unit's SI base: metres, radians or seconds.",
+                          "de": "In der SI-Basis der Einheit: Meter, Radiant oder Sekunden."
                         },
                         "widget": "stepper",
+                        "role": "value"
+                      }
+                    },
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "length",
+                        "angle",
+                        "count",
+                        "ratio",
+                        "duration",
+                        "speed",
+                        "frequency",
+                        "pressure",
+                        "force",
+                        "mass",
+                        "volumeFlow"
+                      ],
+                      "x-semio-ui": {
+                        "widget": "select",
                         "role": "value",
-                        "unit": "m",
-                        "displayUnit": "mm",
-                        "displayFactor": 1000,
-                        "precision": 1,
-                        "step": 0.001
+                        "label": {
+                          "en": "Unit",
+                          "de": "Einheit"
+                        },
+                        "options": {
+                          "length": {
+                            "en": "Length",
+                            "de": "Länge"
+                          },
+                          "angle": {
+                            "en": "Angle",
+                            "de": "Winkel"
+                          },
+                          "count": {
+                            "en": "Count",
+                            "de": "Anzahl"
+                          },
+                          "ratio": {
+                            "en": "Ratio",
+                            "de": "Verhältnis"
+                          },
+                          "duration": {
+                            "en": "Duration",
+                            "de": "Dauer"
+                          },
+                          "speed": {
+                            "en": "Speed",
+                            "de": "Geschwindigkeit"
+                          },
+                          "frequency": {
+                            "en": "Frequency",
+                            "de": "Frequenz"
+                          },
+                          "pressure": {
+                            "en": "Pressure",
+                            "de": "Druck"
+                          },
+                          "force": {
+                            "en": "Force",
+                            "de": "Kraft"
+                          },
+                          "mass": {
+                            "en": "Mass",
+                            "de": "Masse"
+                          },
+                          "volumeFlow": {
+                            "en": "Volume Flow",
+                            "de": "Volumenstrom"
+                          }
+                        }
+                      }
+                    },
+                    "min": {
+                      "type": "number",
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Minimum",
+                          "de": "Minimum"
+                        },
+                        "widget": "stepper",
+                        "role": "value"
+                      }
+                    },
+                    "max": {
+                      "type": "number",
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Maximum",
+                          "de": "Maximum"
+                        },
+                        "widget": "stepper",
+                        "role": "value"
+                      }
+                    },
+                    "step": {
+                      "type": "number",
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Step",
+                          "de": "Schritt"
+                        },
+                        "widget": "stepper",
+                        "role": "value"
                       }
                     }
                   }
@@ -536,224 +1348,550 @@
                     "de": "Parameter"
                   },
                   "description": {
-                    "en": "Named tool sizes in metres, referenced by the recipe and rules.",
-                    "de": "Benannte Werkzeugmaße in Metern, auf die Rezept und Regeln verweisen."
+                    "en": "Named tool sizes with unit and range, referenced by the recipe and rules.",
+                    "de": "Benannte Werkzeugmaße mit Einheit und Bereich, auf die Rezept und Regeln verweisen."
                   }
                 }
               },
               "rules": {
                 "type": "array",
                 "items": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": [
-                        "kind",
-                        "quantity",
-                        "parameter",
-                        "margin"
-                      ],
-                      "properties": {
-                        "kind": {
-                          "const": "min",
-                          "x-semio-ui": {
-                            "widget": "hidden",
-                            "role": "discriminator",
-                            "label": {
-                              "en": "Rule type",
-                              "de": "Regelart"
-                            }
-                          }
-                        },
-                        "quantity": {
-                          "type": "string",
-                          "enum": [
-                            "width",
-                            "depth",
-                            "height",
-                            "maxDimension",
-                            "minDimension"
+                  "title": "CapabilityRule",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "comparison",
+                    "factor",
+                    "id",
+                    "left",
+                    "margin",
+                    "message",
+                    "right",
+                    "severity"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "left": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "operand",
+                            "quantity"
                           ],
+                          "properties": {
+                            "operand": {
+                              "const": "stock",
+                              "x-semio-ui": {
+                                "widget": "hidden",
+                                "role": "discriminator",
+                                "label": {
+                                  "en": "Operand type",
+                                  "de": "Operandenart"
+                                }
+                              }
+                            },
+                            "quantity": {
+                              "type": "string",
+                              "enum": [
+                                "width",
+                                "depth",
+                                "height",
+                                "maxDimension",
+                                "minDimension"
+                              ],
+                              "x-semio-ui": {
+                                "widget": "select",
+                                "role": "value",
+                                "label": {
+                                  "en": "Stock dimension",
+                                  "de": "Rohteilmaß"
+                                },
+                                "options": {
+                                  "width": {
+                                    "en": "Width",
+                                    "de": "Breite"
+                                  },
+                                  "depth": {
+                                    "en": "Depth",
+                                    "de": "Tiefe"
+                                  },
+                                  "height": {
+                                    "en": "Height",
+                                    "de": "Höhe"
+                                  },
+                                  "maxDimension": {
+                                    "en": "Largest dimension",
+                                    "de": "Größtes Maß"
+                                  },
+                                  "minDimension": {
+                                    "en": "Smallest dimension",
+                                    "de": "Kleinstes Maß"
+                                  }
+                                }
+                              }
+                            }
+                          },
                           "x-semio-ui": {
-                            "widget": "select",
-                            "role": "value",
                             "label": {
                               "en": "Stock dimension",
                               "de": "Rohteilmaß"
-                            },
-                            "options": {
-                              "width": {
-                                "en": "Width",
-                                "de": "Breite"
-                              },
-                              "depth": {
-                                "en": "Depth",
-                                "de": "Tiefe"
-                              },
-                              "height": {
-                                "en": "Height",
-                                "de": "Höhe"
-                              },
-                              "maxDimension": {
-                                "en": "Largest dimension",
-                                "de": "Größtes Maß"
-                              },
-                              "minDimension": {
-                                "en": "Smallest dimension",
-                                "de": "Kleinstes Maß"
-                              }
                             }
                           }
                         },
-                        "parameter": {
-                          "type": "string",
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "operand",
+                            "id"
+                          ],
+                          "properties": {
+                            "operand": {
+                              "const": "parameter",
+                              "x-semio-ui": {
+                                "widget": "hidden",
+                                "role": "discriminator",
+                                "label": {
+                                  "en": "Operand type",
+                                  "de": "Operandenart"
+                                }
+                              }
+                            },
+                            "id": {
+                              "type": "string",
+                              "x-semio-ui": {
+                                "widget": "text",
+                                "role": "value",
+                                "label": {
+                                  "en": "Parameter",
+                                  "de": "Parameter"
+                                },
+                                "description": {
+                                  "en": "Id of the capability parameter.",
+                                  "de": "ID des Fähigkeitsparameters."
+                                }
+                              }
+                            }
+                          },
                           "x-semio-ui": {
-                            "widget": "text",
-                            "role": "value",
                             "label": {
                               "en": "Parameter",
                               "de": "Parameter"
-                            },
-                            "description": {
-                              "en": "Id of the capability parameter the stock dimension is compared with.",
-                              "de": "ID des Fähigkeitsparameters, mit dem das Rohteilmaß verglichen wird."
                             }
                           }
                         },
-                        "margin": {
-                          "type": "number",
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "operand",
+                            "quantity"
+                          ],
+                          "properties": {
+                            "operand": {
+                              "const": "placement",
+                              "x-semio-ui": {
+                                "widget": "hidden",
+                                "role": "discriminator",
+                                "label": {
+                                  "en": "Operand type",
+                                  "de": "Operandenart"
+                                }
+                              }
+                            },
+                            "quantity": {
+                              "type": "string",
+                              "enum": [
+                                "edgeDistance"
+                              ],
+                              "x-semio-ui": {
+                                "widget": "select",
+                                "role": "value",
+                                "label": {
+                                  "en": "Placement quantity",
+                                  "de": "Platzierungsgröße"
+                                },
+                                "options": {
+                                  "edgeDistance": {
+                                    "en": "Edge distance",
+                                    "de": "Kantenabstand"
+                                  }
+                                }
+                              }
+                            }
+                          },
                           "x-semio-ui": {
-                            "widget": "stepper",
-                            "role": "value",
                             "label": {
-                              "en": "Margin",
-                              "de": "Zugabe"
+                              "en": "Placement",
+                              "de": "Platzierung"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "operand",
+                            "value"
+                          ],
+                          "properties": {
+                            "operand": {
+                              "const": "constant",
+                              "x-semio-ui": {
+                                "widget": "hidden",
+                                "role": "discriminator",
+                                "label": {
+                                  "en": "Operand type",
+                                  "de": "Operandenart"
+                                }
+                              }
                             },
-                            "description": {
-                              "en": "Added to the parameter value before the comparison.",
-                              "de": "Wird vor dem Vergleich zum Parameterwert addiert."
-                            },
-                            "unit": "m",
-                            "displayUnit": "mm",
-                            "displayFactor": 1000,
-                            "step": 0.001,
-                            "precision": 1
+                            "value": {
+                              "type": "number",
+                              "x-semio-ui": {
+                                "widget": "stepper",
+                                "role": "value",
+                                "label": {
+                                  "en": "Value",
+                                  "de": "Wert"
+                                }
+                              }
+                            }
+                          },
+                          "x-semio-ui": {
+                            "label": {
+                              "en": "Constant",
+                              "de": "Konstante"
+                            }
                           }
                         }
-                      },
+                      ],
                       "x-semio-ui": {
+                        "role": "value",
                         "label": {
-                          "en": "At least",
-                          "de": "Mindestens"
+                          "en": "Left operand",
+                          "de": "Linker Operand"
                         }
                       }
                     },
-                    {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": [
-                        "kind",
-                        "quantity",
-                        "parameter",
-                        "margin"
+                    "comparison": {
+                      "type": "string",
+                      "enum": [
+                        "atLeast",
+                        "atMost"
                       ],
-                      "properties": {
-                        "kind": {
-                          "const": "max",
-                          "x-semio-ui": {
-                            "widget": "hidden",
-                            "role": "discriminator",
-                            "label": {
-                              "en": "Rule type",
-                              "de": "Regelart"
-                            }
-                          }
+                      "x-semio-ui": {
+                        "widget": "select",
+                        "role": "value",
+                        "label": {
+                          "en": "Comparison",
+                          "de": "Vergleich"
                         },
-                        "quantity": {
-                          "type": "string",
-                          "enum": [
-                            "width",
-                            "depth",
-                            "height",
-                            "maxDimension",
-                            "minDimension"
+                        "options": {
+                          "atLeast": {
+                            "en": "At least",
+                            "de": "Mindestens"
+                          },
+                          "atMost": {
+                            "en": "At most",
+                            "de": "Höchstens"
+                          }
+                        }
+                      }
+                    },
+                    "right": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "operand",
+                            "quantity"
                           ],
+                          "properties": {
+                            "operand": {
+                              "const": "stock",
+                              "x-semio-ui": {
+                                "widget": "hidden",
+                                "role": "discriminator",
+                                "label": {
+                                  "en": "Operand type",
+                                  "de": "Operandenart"
+                                }
+                              }
+                            },
+                            "quantity": {
+                              "type": "string",
+                              "enum": [
+                                "width",
+                                "depth",
+                                "height",
+                                "maxDimension",
+                                "minDimension"
+                              ],
+                              "x-semio-ui": {
+                                "widget": "select",
+                                "role": "value",
+                                "label": {
+                                  "en": "Stock dimension",
+                                  "de": "Rohteilmaß"
+                                },
+                                "options": {
+                                  "width": {
+                                    "en": "Width",
+                                    "de": "Breite"
+                                  },
+                                  "depth": {
+                                    "en": "Depth",
+                                    "de": "Tiefe"
+                                  },
+                                  "height": {
+                                    "en": "Height",
+                                    "de": "Höhe"
+                                  },
+                                  "maxDimension": {
+                                    "en": "Largest dimension",
+                                    "de": "Größtes Maß"
+                                  },
+                                  "minDimension": {
+                                    "en": "Smallest dimension",
+                                    "de": "Kleinstes Maß"
+                                  }
+                                }
+                              }
+                            }
+                          },
                           "x-semio-ui": {
-                            "widget": "select",
-                            "role": "value",
                             "label": {
                               "en": "Stock dimension",
                               "de": "Rohteilmaß"
-                            },
-                            "options": {
-                              "width": {
-                                "en": "Width",
-                                "de": "Breite"
-                              },
-                              "depth": {
-                                "en": "Depth",
-                                "de": "Tiefe"
-                              },
-                              "height": {
-                                "en": "Height",
-                                "de": "Höhe"
-                              },
-                              "maxDimension": {
-                                "en": "Largest dimension",
-                                "de": "Größtes Maß"
-                              },
-                              "minDimension": {
-                                "en": "Smallest dimension",
-                                "de": "Kleinstes Maß"
-                              }
                             }
                           }
                         },
-                        "parameter": {
-                          "type": "string",
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "operand",
+                            "id"
+                          ],
+                          "properties": {
+                            "operand": {
+                              "const": "parameter",
+                              "x-semio-ui": {
+                                "widget": "hidden",
+                                "role": "discriminator",
+                                "label": {
+                                  "en": "Operand type",
+                                  "de": "Operandenart"
+                                }
+                              }
+                            },
+                            "id": {
+                              "type": "string",
+                              "x-semio-ui": {
+                                "widget": "text",
+                                "role": "value",
+                                "label": {
+                                  "en": "Parameter",
+                                  "de": "Parameter"
+                                },
+                                "description": {
+                                  "en": "Id of the capability parameter.",
+                                  "de": "ID des Fähigkeitsparameters."
+                                }
+                              }
+                            }
+                          },
                           "x-semio-ui": {
-                            "widget": "text",
-                            "role": "value",
                             "label": {
                               "en": "Parameter",
                               "de": "Parameter"
-                            },
-                            "description": {
-                              "en": "Id of the capability parameter the stock dimension is compared with.",
-                              "de": "ID des Fähigkeitsparameters, mit dem das Rohteilmaß verglichen wird."
                             }
                           }
                         },
-                        "margin": {
-                          "type": "number",
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "operand",
+                            "quantity"
+                          ],
+                          "properties": {
+                            "operand": {
+                              "const": "placement",
+                              "x-semio-ui": {
+                                "widget": "hidden",
+                                "role": "discriminator",
+                                "label": {
+                                  "en": "Operand type",
+                                  "de": "Operandenart"
+                                }
+                              }
+                            },
+                            "quantity": {
+                              "type": "string",
+                              "enum": [
+                                "edgeDistance"
+                              ],
+                              "x-semio-ui": {
+                                "widget": "select",
+                                "role": "value",
+                                "label": {
+                                  "en": "Placement quantity",
+                                  "de": "Platzierungsgröße"
+                                },
+                                "options": {
+                                  "edgeDistance": {
+                                    "en": "Edge distance",
+                                    "de": "Kantenabstand"
+                                  }
+                                }
+                              }
+                            }
+                          },
                           "x-semio-ui": {
-                            "widget": "stepper",
-                            "role": "value",
                             "label": {
-                              "en": "Margin",
-                              "de": "Zugabe"
-                            },
-                            "description": {
-                              "en": "Added to the parameter value before the comparison.",
-                              "de": "Wird vor dem Vergleich zum Parameterwert addiert."
-                            },
-                            "unit": "m",
-                            "displayUnit": "mm",
-                            "displayFactor": 1000,
-                            "step": 0.001,
-                            "precision": 1
+                              "en": "Placement",
+                              "de": "Platzierung"
+                            }
                           }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "operand",
+                            "value"
+                          ],
+                          "properties": {
+                            "operand": {
+                              "const": "constant",
+                              "x-semio-ui": {
+                                "widget": "hidden",
+                                "role": "discriminator",
+                                "label": {
+                                  "en": "Operand type",
+                                  "de": "Operandenart"
+                                }
+                              }
+                            },
+                            "value": {
+                              "type": "number",
+                              "x-semio-ui": {
+                                "widget": "stepper",
+                                "role": "value",
+                                "label": {
+                                  "en": "Value",
+                                  "de": "Wert"
+                                }
+                              }
+                            }
+                          },
+                          "x-semio-ui": {
+                            "label": {
+                              "en": "Constant",
+                              "de": "Konstante"
+                            }
+                          }
+                        }
+                      ],
+                      "x-semio-ui": {
+                        "role": "value",
+                        "label": {
+                          "en": "Right operand",
+                          "de": "Rechter Operand"
+                        }
+                      }
+                    },
+                    "factor": {
+                      "type": "number",
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Factor",
+                          "de": "Faktor"
+                        },
+                        "description": {
+                          "en": "Multiplies the right operand before the comparison.",
+                          "de": "Wird vor dem Vergleich mit dem rechten Operanden multipliziert."
+                        },
+                        "widget": "stepper",
+                        "role": "value"
+                      }
+                    },
+                    "margin": {
+                      "type": "number",
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Margin",
+                          "de": "Zugabe"
+                        },
+                        "description": {
+                          "en": "Added to (at least) or subtracted from (at most) the scaled right operand.",
+                          "de": "Wird beim Mindestwert addiert, beim Höchstwert subtrahiert."
+                        },
+                        "widget": "stepper",
+                        "role": "value"
+                      }
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": [
+                        "error",
+                        "warning"
+                      ],
+                      "x-semio-ui": {
+                        "widget": "select",
+                        "role": "value",
+                        "label": {
+                          "en": "Severity",
+                          "de": "Schweregrad"
+                        },
+                        "options": {
+                          "error": {
+                            "en": "Error",
+                            "de": "Fehler"
+                          },
+                          "warning": {
+                            "en": "Warning",
+                            "de": "Warnung"
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "title": "CatalogText",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "de",
+                        "en"
+                      ],
+                      "properties": {
+                        "en": {
+                          "type": "string"
+                        },
+                        "de": {
+                          "type": "string"
                         }
                       },
                       "x-semio-ui": {
+                        "role": "value",
                         "label": {
-                          "en": "At most",
-                          "de": "Höchstens"
+                          "en": "Message",
+                          "de": "Meldung"
+                        },
+                        "description": {
+                          "en": "Shown when the rule fails.",
+                          "de": "Wird angezeigt, wenn die Regel verletzt ist."
                         }
                       }
                     }
-                  ]
+                  }
                 },
                 "x-semio-ui": {
                   "role": "value",
@@ -762,8 +1900,60 @@
                     "de": "Regeln"
                   },
                   "description": {
-                    "en": "Stock limits the capability requires; all must hold.",
-                    "de": "Rohteilgrenzen, die die Fähigkeit voraussetzt; alle müssen gelten."
+                    "en": "Limits the capability requires; errors block, warnings annotate.",
+                    "de": "Grenzen, die die Fähigkeit voraussetzt; Fehler blockieren, Warnungen markieren nur."
+                  }
+                }
+              },
+              "duration": {
+                "title": "CapabilityDuration",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "secondsPerCubicMeter",
+                  "setupSeconds"
+                ],
+                "properties": {
+                  "setupSeconds": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "label": {
+                        "en": "Setup",
+                        "de": "Rüstzeit"
+                      },
+                      "description": {
+                        "en": "Fixed seconds per step.",
+                        "de": "Feste Sekunden pro Schritt."
+                      },
+                      "widget": "stepper",
+                      "role": "value"
+                    }
+                  },
+                  "secondsPerCubicMeter": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "label": {
+                        "en": "Rate",
+                        "de": "Rate"
+                      },
+                      "description": {
+                        "en": "Seconds per cubic metre of tool volume.",
+                        "de": "Sekunden pro Kubikmeter Werkzeugvolumen."
+                      },
+                      "widget": "stepper",
+                      "role": "value"
+                    }
+                  }
+                },
+                "x-semio-ui": {
+                  "role": "value",
+                  "label": {
+                    "en": "Duration",
+                    "de": "Dauer"
+                  },
+                  "description": {
+                    "en": "The time model of the capability.",
+                    "de": "Das Zeitmodell der Fähigkeit."
                   }
                 }
               }

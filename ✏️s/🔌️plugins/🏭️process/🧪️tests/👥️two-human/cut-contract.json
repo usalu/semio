@@ -1,0 +1,6 @@
+{
+  "machineId": "saw",
+  "capabilityId": "cut",
+  "stock": { "width": 0.32, "depth": 0.24, "height": 0.025 },
+  "cutZ": 0.0125
+}

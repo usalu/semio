@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Repo Runtime Adoption Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-repo-runtime-adoption` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: E0063 missing fields `archive_bytes` and `archive_name` in initializer of `fleet_archive::ArchiveRuntime\u003c'_\u003e` (🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🎒️fleet-archive/🧪️tests/🦀️.rs:51). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-server-storage -p semio-framework-server-throttle -p semio-framework-server-policy -p semio-framework-server-contract -p semio-framework-server-tests -p semio-framework-repo-cli-event-stream -p semio-framework-repo-cli -p semio-framework-repo-cli-mcp-verb -p semio-framework-repo-cli-command-tree -p semio-framework-repo-cli-command-framework -p semio-framework-repo-runtime-adoption -p semio-framework-repo-cli-help-catalogue -p semio-framework-repo-cli-launcher-context -p semio-framework-repo-cli-tree-source-and-search -p semio-framework-replica-join-verbs -p semio-framework-replica-conflict-verbs -p semio-framework-repo-cli-verbs -p semio-framework-repo-cli-replica-verbs -p semio-framework-replica-verify-verbs -p semio-framework-replica-store-verbs -p semio-framework-repo-cli-replica-verbs-conformance -p semio-framework-repo-tool-process -p semio-framework-repo-tree -p semio-framework-repo-dashboard-preferences`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-19 08:05:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "`semio-framework-repo-runtime-adoption` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: E0063 missing fields `archive_bytes` and `archive_name` in initializer of `fleet_archive::ArchiveRuntime\u003c'_\u003e` (🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🎒️fleet-archive/🧪️tests/🦀️.rs:51). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-server-storage -p semio-framework-server-throttle -p semio-framework-server-policy -p semio-framework-server-contract -p semio-framework-server-tests -p semio-framework-repo-cli-event-stream -p semio-framework-repo-cli -p semio-framework-repo-cli-mcp-verb -p semio-framework-repo-cli-command-tree -p semio-framework-repo-cli-command-framework -p semio-framework-repo-runtime-adoption -p semio-framework-repo-cli-help-catalogue -p semio-framework-repo-cli-launcher-context -p semio-framework-repo-cli-tree-source-and-search -p semio-framework-replica-join-verbs -p semio-framework-replica-conflict-verbs -p semio-framework-repo-cli-verbs -p semio-framework-repo-cli-replica-verbs -p semio-framework-replica-verify-verbs -p semio-framework-replica-store-verbs -p semio-framework-repo-cli-replica-verbs-conformance -p semio-framework-repo-tool-process -p semio-framework-repo-tree -p semio-framework-repo-dashboard-preferences`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

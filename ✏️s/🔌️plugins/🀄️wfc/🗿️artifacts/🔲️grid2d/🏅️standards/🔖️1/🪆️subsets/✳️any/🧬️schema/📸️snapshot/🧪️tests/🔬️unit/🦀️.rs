@@ -68,3 +68,43 @@ fn addressing_finds_every_collection_by_its_own_key() {
     assert_eq!(masked_index(&document, 2, 0), Some(0));
     assert_eq!(tile_index(&document, "missing"), None);
 }
+/// 🪞️ Symmetry expands only shared invariances and explicit rules retain priority.
+#[test]
+fn symmetry_expands_shared_directions_without_overwriting_authored_rules() {
+    use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileSymmetry2d};
+    let tile = |id: &str, symmetry| WfcTile2d { id: id.into(), symmetry, ..Default::default() };
+    let rule = |id: &str, direction, allowed| WfcAdjacencyRule2d { id: id.into(), tile_a_id: "a".into(), tile_b_id: "b".into(), direction, allowed };
+    let document = Grid2dSnapshot { tiles: vec![tile("a", WfcTileSymmetry2d::X), tile("b", WfcTileSymmetry2d::I)], rules: vec![rule("left", WfcDirection2d::Left, true), rule("right", WfcDirection2d::Right, false)], ..Default::default() }.with_derived_rules();
+    assert_eq!(document.rules.len(), 2);
+    assert!(!document.rules.iter().find(|row| row.direction == WfcDirection2d::Right).unwrap().allowed);
+    let document = Grid2dSnapshot { tiles: vec![tile("a", WfcTileSymmetry2d::X), tile("b", WfcTileSymmetry2d::X)], rules: vec![rule("left", WfcDirection2d::Left, true)], ..Default::default() }.with_derived_rules();
+    assert_eq!(document.rules.len(), 4);
+}
+
+/// 🧪️ The bounded rule scan gives explicit and earlier derived rules the same precedence as expansion.
+#[test]
+fn symmetry_scan_matches_expansion_when_derived_rules_conflict() {
+    use crate::schema::snapshot::{blocks_derived_rule, unique_symmetry_direction, Grid2dSnapshot, WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileSymmetry2d};
+    use semio_s_plugin_wfc_engine::symmetry::Transform2d;
+    let rule = |id: &str, direction, allowed| WfcAdjacencyRule2d { id: id.into(), tile_a_id: "a".into(), tile_b_id: "b".into(), direction, allowed };
+    let original = Grid2dSnapshot {
+        tiles: ["a", "b"].into_iter().map(|id| WfcTile2d { id: id.into(), symmetry: WfcTileSymmetry2d::X, ..Default::default() }).collect(),
+        rules: vec![rule("first", WfcDirection2d::Left, false), rule("second", WfcDirection2d::Top, true)],
+        ..Default::default()
+    };
+    let expanded = original.clone().with_derived_rules();
+    for (index, candidate) in original.rules.iter().enumerate() {
+        let mut visited = Vec::new();
+        for transform in 0..Transform2d::ALL.len() {
+            let Some(direction) = unique_symmetry_direction(WfcTileSymmetry2d::X, WfcTileSymmetry2d::X, candidate.direction, transform) else { continue };
+            assert!(!visited.contains(&direction));
+            visited.push(direction);
+            if direction == candidate.direction { continue }
+            let blocked = original.rules.iter().enumerate().any(|(earlier_index, earlier)| blocks_derived_rule(candidate, direction, index, earlier, earlier_index, WfcTileSymmetry2d::X, WfcTileSymmetry2d::X));
+            let winner = expanded.rules.iter().find(|row| row.direction == direction).unwrap();
+            if !blocked { assert_eq!(winner.allowed, candidate.allowed); }
+            if candidate.id == "second" && direction == WfcDirection2d::Bottom { assert!(blocked); assert!(!winner.allowed); }
+        }
+        assert_eq!(visited.len(), 4);
+    }
+}

@@ -20,7 +20,7 @@ fn every_variant() -> Vec<BitmapMutation> {
         paint_input_stroke(vec![BitmapStrokePoint { x: 0, y: 0 }, BitmapStrokePoint { x: 1, y: 0 }], 1),
         pin_solution(vec![BitmapPinnedPixel { x: 0, y: 0, color: 1 }]),
         restore_pins(vec![BitmapPinnedPixel { x: 1, y: 0, color: 0 }]),
-        change_solver(BitmapSolver { heuristic: "mrv".into(), max_backtracks: Some(50), restart: BitmapRestart { kind: "geometric".into(), base: Some(4), factor: Some(1.5) }, max_attempts: 3 }),
+        change_solver(BitmapSolver { heuristic: crate::schema::snapshot::BitmapHeuristic::Mrv, max_backtracks: Some(50), restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 }),
     ]
 }
 

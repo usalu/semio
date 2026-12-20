@@ -957,10 +957,13 @@
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "state": {
+          "description": "Image-backed means a physical image file matches the receipt's version, device, file index and byte length. It describes the backing observation alone.",
           "enum": [
             "directory",
+            "image-backed",
             "absent",
-            "published-backing-missing"
+            "published-backing-missing",
+            "published-backing-unverified"
           ]
         },
         "publication": {

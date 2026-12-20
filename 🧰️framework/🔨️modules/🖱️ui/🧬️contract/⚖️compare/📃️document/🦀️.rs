@@ -1,7 +1,8 @@
 //! 📄️ An admitted comparison owns one exact immutable document read and the incoming component.
 
 use super::*;
-use crate::{Component, UiComponentCompareProgress, UiComponentComparisonCursor, UiTypedRetirementCursor, UiValueRetirementStep};
+use semio_ui_contract_values_compare::UiComponentCompareProgress;
+use crate::{Component, UiComponentComparisonCursor, UiTypedRetirementCursor, UiValueRetirementStep};
 use std::mem::{size_of, ManuallyDrop};
 
 //#region 🎟️Admission

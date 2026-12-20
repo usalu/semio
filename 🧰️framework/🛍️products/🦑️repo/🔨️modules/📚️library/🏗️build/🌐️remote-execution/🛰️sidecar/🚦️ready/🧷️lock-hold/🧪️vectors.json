@@ -1,0 +1,25 @@
+{
+ "hold": [
+  {"name": "agreeing pair", "coherent": true, "now": 1000, "since": null, "want": {"since": null, "hold": false}},
+  {"name": "agreement ends a running hold", "coherent": true, "now": 5000, "since": 1000, "want": {"since": null, "hold": false}},
+  {"name": "first incoherent look starts the hold", "coherent": false, "now": 1000, "since": null, "want": {"since": 1000, "hold": true}},
+  {"name": "incoherent for a while", "coherent": false, "now": 600000, "since": 1000, "want": {"since": 1000, "hold": true}},
+  {"name": "one millisecond before the bound", "coherent": false, "now": 900999, "since": 1000, "want": {"since": 1000, "hold": true}},
+  {"name": "at the bound", "coherent": false, "now": 901000, "since": 1000, "want": {"since": 1000, "hold": false}},
+  {"name": "long after the bound", "coherent": false, "now": 5000000, "since": 1000, "want": {"since": 1000, "hold": false}}
+ ],
+ "digest": [
+  {"name": "held with a pass", "hold": true, "live": "live", "passed": "passed", "want": "passed"},
+  {"name": "held without a pass follows the live pair", "hold": true, "live": "live", "passed": null, "want": "live"},
+  {"name": "not held", "hold": false, "live": "live", "passed": "passed", "want": "live"}
+ ],
+ "transition": [
+  {"name": "start", "before": {"since": null, "hold": false}, "after": {"since": 1000, "hold": true}, "want": "held"},
+  {"name": "running", "before": {"since": 1000, "hold": true}, "after": {"since": 1000, "hold": true}, "want": null},
+  {"name": "agreement", "before": {"since": 1000, "hold": true}, "after": {"since": null, "hold": false}, "want": "released"},
+  {"name": "agreement after expiry", "before": {"since": 1000, "hold": false}, "after": {"since": null, "hold": false}, "want": "released"},
+  {"name": "bound", "before": {"since": 1000, "hold": true}, "after": {"since": 1000, "hold": false}, "want": "expired"},
+  {"name": "after the bound", "before": {"since": 1000, "hold": false}, "after": {"since": 1000, "hold": false}, "want": null},
+  {"name": "quiet", "before": {"since": null, "hold": false}, "after": {"since": null, "hold": false}, "want": null}
+ ]
+}

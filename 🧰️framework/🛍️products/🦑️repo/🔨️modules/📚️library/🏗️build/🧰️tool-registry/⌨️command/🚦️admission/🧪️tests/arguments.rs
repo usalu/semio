@@ -58,3 +58,19 @@ fn rustc_metadata_queries_use_exact_argument_admission() {
         }
     }
 }
+
+#[test]
+fn uv_light_only_exempts_its_exact_version_query() {
+    let registry: RegistryValue = serde_json::from_str(include_str!(
+        "../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🔣️.json"
+    )).unwrap();
+    let cases: RegistryValue = serde_json::from_str(include_str!("uv-light.json")).unwrap();
+    let uv = owner(&registry, "uv", false).unwrap();
+    for row in array(&cases) {
+        let args = array(&row["arguments"]).iter().map(|value| text(value).to_owned()).collect::<Vec<_>>();
+        for platform in ["darwin", "linux", "win32"] {
+            assert_eq!(admitted_here(&registry, uv, "uv", &args, platform, true), row["lightExempt"] == true, "{platform}: {args:?}");
+            assert!(!admitted_here(&registry, uv, "uv", &args, platform, false), "{platform}: {args:?}");
+        }
+    }
+}

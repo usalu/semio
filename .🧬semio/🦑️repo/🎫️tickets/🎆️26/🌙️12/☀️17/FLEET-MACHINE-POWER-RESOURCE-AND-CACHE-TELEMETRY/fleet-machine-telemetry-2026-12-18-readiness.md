@@ -111,3 +111,11 @@ The status service runs and identity records with RustDesk IDs are published for
 - Status service publishing (identity under 10 min old): g1-server, m10, m11, m13, m14, m15, m16, m18, m20 (9). Stale: m12 (13 h). None: m01–m09, m17, m19, m21.
 - g1-server's own agent had exited with code 0 and was not restarted by launchd (identity 8 h stale); kickstarted at 17:27, publishing again.
 - All `retired.json` records hold `"retired": false`; no worker is retired.
+
+## State 2026-12-19 04:35 CET
+
+- Root cause of status services that stop for good: the macOS agent used `KeepAlive` only after failure and the Linux unit `Restart=on-failure`, while the service exits 0 after a drain or signal. Now `KeepAlive` true and `Restart=always` + `StartLimitIntervalSec=0` (`🗺️topology/🟦️.ts`, tests, README, drain docstrings). Lifecycle 9/9, Linux 3/3 pass; verified on g1-server: after a drain launchd started a fresh instance. The template change re-runs the worker-status stage everywhere.
+- Mesh: 18/19 reachable; g1-m05 (Windows) unreachable. restart-replica on m01, m04, m06 (`fleet-mesh-unstick-2026-12-19.md`). Code faults of m15/m17/m18 were already fixed in tree (`fleet-worker-setup-faults-2026-12-19.md`).
+- Stages: workspace m07, m11, m14, m15; tools m03, m17; dependencies m06, m16; repo-mcp m10, m13, m19, m20; native m01, m02, m04, m05, m08, m12, m18, m21; m09 none.
+- Status service publishing: g1-server, m03, m07, m10, m11, m13, m14, m15, m16, m17, m20 (11). Stale: m12, m18 (old agent without KeepAlive).
+- Operator actions: `fleet-operator-prompt-2026-12-19.md`.

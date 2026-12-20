@@ -24,9 +24,11 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-runtime-language = { path = "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-replica-engine = { path = "../../../⚙️engine/📦️packages/🦀️rust" }
+semio-framework-replica-engine-authority = { path = "../../../🏛️authority/📦️packages/🦀️rust" }
 semio-framework-replica-engine-base = { path = "../../../🧱️engine-base/📦️packages/🦀️rust" }
 semio-framework-replica-engine-follow = { path = "../../../🛬️engine-follow/📦️packages/🦀️rust" }
 semio-framework-replica-engine-persist = { path = "../../../💽️engine-persist/📦️packages/🦀️rust" }
+semio-framework-replica-engine-refresh = { path = "../../../🔄️engine-refresh/📦️packages/🦀️rust" }
 semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust" }
 semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }

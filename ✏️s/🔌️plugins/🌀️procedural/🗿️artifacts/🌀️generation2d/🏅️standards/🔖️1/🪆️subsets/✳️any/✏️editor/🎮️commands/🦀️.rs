@@ -19,6 +19,8 @@ pub mod connect_media_ports;
 pub mod enter_generate;
 #[path = "✅️flow-eval-resolve/🦀️.rs"]
 pub mod flow_eval_resolve;
+#[path = "📤️export-document/🦀️.rs"]
+pub mod export_document;
 #[path = "🧩️set-contributions/🦀️.rs"]
 pub mod set_contributions;
 #[path = "⏱️flow-eval-tick/🦀️.rs"]

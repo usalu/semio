@@ -26,6 +26,7 @@
         },
         "componentPackageId": {
           "type": "string",
+          "description": "The pluginId prefixed with semio:.",
           "pattern": "^semio:[a-z][a-z0-9-]*$"
         },
         "productionPackage": {
@@ -49,6 +50,7 @@
         },
         "outputName": {
           "type": "string",
+          "description": "The alternate Cargo package name with hyphens replaced by underscores and the .wasm suffix.",
           "pattern": "^[a-z][a-z0-9_]*\\.wasm$"
         },
         "variants": {
@@ -62,6 +64,7 @@
         },
         "apps": {
           "type": "array",
+          "description": "The exact application for each variant at the same index.",
           "minItems": 1,
           "uniqueItems": true,
           "items": {

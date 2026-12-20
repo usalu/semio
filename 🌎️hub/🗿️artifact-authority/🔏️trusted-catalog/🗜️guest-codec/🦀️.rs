@@ -176,30 +176,6 @@ impl GuestArtifactCodecBinding {
         Ok(ArtifactPair { pack: next.pack, spr: next.spr })
     }
 
-    /// 🔍️ Queries one original from the verified codec's owned candidate.
-    pub(super) async fn query_original(&self, pair: ArtifactPair, document_id: &str, link_id: &str, context: &OperationContext<'_>) -> Result<Option<directory::os_store::serialization::ArtifactOriginalQueryResult>, AuthorityError> {
-        use directory::os_store::serialization::ArtifactOriginalQueryResult;
-        use semio_plugin_host::OwnedOriginalQueryResult;
-        let identity_bytes = pair.pack.len().checked_add(pair.spr.len()).and_then(|bytes| bytes.checked_add(document_id.len())).and_then(|bytes| bytes.checked_add(link_id.len())).and_then(|bytes| bytes.checked_mul(16)).ok_or(AuthorityError::ResourceLimit("original query identity source capacity"))?;
-        self.component.verified(context).await?;
-        let compiled = self.component.compiled(context).await?;
-        let (runtime, schema, document_id, link_id, guest) = (Arc::clone(&self.component.runtime), self.artifact_schema.clone(), document_id.to_owned(), link_id.to_owned(), Arc::clone(&compiled));
-        let answer = interpret_off_worker(context, move |handle, progress, cancellation| {
-            let mut observer = |_: semio_framework_value_native_encoding::native_encoding::NativeEncodeProgress| true;
-            let observer: &mut directory::os_vcs::io::binary::entity_identity::control::Observer<'_> = &mut observer;
-            let mut identity = directory::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(identity_bytes, observer).map_err(semio_plugin_guest_contract::identity_turn_fault)?;
-            handle.block_on(runtime.codec_query_original_observed(&guest, &schema, &pair.pack, &pair.spr, &document_id, &link_id, GUEST_CODEC_BUDGET, |fuel, _elapsed| progress(fuel), cancellation, &mut identity))
-        }).await?;
-        self.component.compiled.remeasure(&compiled, context).await;
-        context.checkpoint()?;
-        let result = answer.map_err(|error| AuthorityError::Codec { stage: ArtifactValidationStage::Input, message: bounded_message(error) })?;
-        Ok(match result {
-            OwnedOriginalQueryResult::Absent => None,
-            OwnedOriginalQueryResult::Missing => Some(ArtifactOriginalQueryResult::Missing),
-            OwnedOriginalQueryResult::Available { blake3 } => Some(ArtifactOriginalQueryResult::Available(blake3)),
-        })
-    }
-
     /// 📜️ The guest's own replica fold of a ledger stream; fuel progress reaches the caller's stall
     /// bound exactly as [`Self::genesis`]'s does.
     pub(super) async fn replay_envelopes(&self, pair: ArtifactPair, envelopes: &[u8], context: &OperationContext<'_>) -> Result<ArtifactPair, AuthorityError> {

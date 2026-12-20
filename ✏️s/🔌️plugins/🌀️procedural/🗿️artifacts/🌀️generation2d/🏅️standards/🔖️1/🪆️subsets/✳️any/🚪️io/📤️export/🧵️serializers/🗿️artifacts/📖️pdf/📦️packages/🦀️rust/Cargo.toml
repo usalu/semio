@@ -27,4 +27,6 @@ semio-s-artifact-stdio-semio-drawing-pdf-export = { workspace = true }
 
 [dev-dependencies]
 lopdf = { version = "0.44", default-features = false }
+semio-os-flow = { workspace = true }
+semio-s-plugin-flow-draw = { path = "../../../../../../../../../../../../../../🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust" }
 semio-s-artifact-procedural-2d-io-text = { workspace = true }

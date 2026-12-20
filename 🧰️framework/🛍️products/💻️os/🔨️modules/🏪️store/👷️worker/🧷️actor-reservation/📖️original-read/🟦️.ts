@@ -3,7 +3,7 @@ import { canvasOriginalRequest, type OriginalReadReceipt, type OriginalReadSink 
 import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import type { ReservationSession } from "../🗃️state/🟦️.ts";
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
-type Entry = { owner:bigint; openRequest:bigint; operationId:string; clientInstanceId:string; bindingGeneration:bigint; child:object; expected:Uint8Array; latest:OriginalReadReceipt|null; opened:number|null; pending:{offset:number;length:number}|null; closing:boolean; verified:number; total:number; sink:OriginalReadSink; wake?:()=>void; reconciliation?:PromiseWithResolvers<Uint8Array> };
+type Entry = { owner:bigint; openRequest:bigint; operationId:string; clientInstanceId:string; documentId:string; bindingGeneration:bigint; child:object; expected:Uint8Array; latest:OriginalReadReceipt|null; opened:number|null; pending:{offset:number;length:number}|null; closing:boolean; verified:number; total:number; sink:OriginalReadSink; wake?:()=>void; reconciliation?:PromiseWithResolvers<Uint8Array> };
 let nextOwner=0n;
 const object=(v:unknown):Record<string,unknown>|null=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;
 const word=(v:unknown):bigint|null=>typeof v==="bigint"&&v>=0n&&v<=0xffffffffffffffffn?v:typeof v==="number"&&Number.isSafeInteger(v)&&v>=0?BigInt(v):null;
@@ -29,7 +29,8 @@ export class ReservationOriginalReads {
  private readonly hub:ReservationHub;
  constructor(hub:ReservationHub){this.hub=hub;this.session=hub.session;this.session.abort.signal.addEventListener("abort",()=>this.cancel(),{once:true});}
  private scope(e:Entry){return {...this.session.scope,clientInstanceId:e.clientInstanceId,operationId:e.operationId};}
- private valid(e:Entry){return !this.session.closed&&!this.session.abort.signal.aborted&&this.session.child===e.child&&this.session.documentBindingGeneration===e.bindingGeneration&&this.session.artifact.openClientInstanceId===e.clientInstanceId;}
+ private sameBinding(e:Entry){return this.session.child===e.child&&this.session.documentBindingGeneration===e.bindingGeneration&&this.session.artifact.openClientInstanceId===e.clientInstanceId&&this.session.scope.documentId===e.documentId;}
+ private valid(e:Entry){return !this.session.closed&&!this.session.abort.signal.aborted&&this.sameBinding(e);}
  private cancel(){const e=this.entry;if(!e)return;this.entry=null;e.reconciliation?.resolve(failure(5));e.wake?.();canvasOriginalRequest({kind:"canvas-original-cancel",...this.scope(e)},e.sink);}
  private beginClose(entry: Entry): void {
   if (entry.closing) return;
@@ -39,7 +40,7 @@ export class ReservationOriginalReads {
  }
  private receive(entry: Entry, message: OriginalReadReceipt): void {
   if (this.entry !== entry) return;
-  if (!this.valid(entry)) { this.cancel(); return; }
+  if (!(entry.reconciliation ? this.sameBinding(entry) : this.valid(entry))) { this.cancel(); return; }
   if (entry.closing && (message.kind === "progress" || message.kind === "opened" || message.kind === "page")) return;
   if (entry.reconciliation) {
    this.entry = null;
@@ -59,23 +60,24 @@ export class ReservationOriginalReads {
   else this.beginClose(entry);
   return reconciliation.promise;
  }
- async handle(raw:BrowserActorChildValue):Promise<BrowserActorChildValue|null>{
+ async handle(raw:BrowserActorChildValue,retiring=false):Promise<BrowserActorChildValue|null>{
   const effect=object(raw);if(!effect||typeof effect.tag!=="string"||!effect.tag.startsWith("document-original-" )||effect.tag.startsWith("document-original-upload-"))return null;
   const data=object(effect.val),req=word(data?.req);if(!data||req===null)throw new Error("signed-original-read.invalid-request");
-  this.hub.backbone.assertDocumentOwnerCurrent();if(this.session.documentBinding===null||!this.session.documentBackboneReady)throw new Error("signed-original-read.document-unavailable");
+  if(retiring){const entry=this.entry;if(effect.tag!=="document-original-abandon"||!entry||!this.sameBinding(entry)||entry.openRequest!==word(data.openReq))throw new Error("signed-original-read.retirement-refused");}
+  else {this.hub.backbone.assertDocumentOwnerCurrent();if(this.session.documentBinding===null||!this.session.documentBackboneReady)throw new Error("signed-original-read.document-unavailable");}
   let result:Uint8Array;
   if(effect.tag==="document-original-open"){
    const expected=bytes(data.expectedHash),clientInstanceId=this.session.artifact.openClientInstanceId,child=this.session.child;
    if(this.entry)result=failure(6);else if(req===0n||!clientInstanceId||!child||data.documentId!==this.session.scope.documentId||typeof data.link!=="string"||!data.link||!expected||expected.length!==32||nextOwner===0xffffffffffffffffn)result=failure(0);
    else {
-    const owner=++nextOwner,entry:Entry={owner,openRequest:req,operationId:"signed-read-"+owner.toString(),clientInstanceId,child,bindingGeneration:this.session.documentBindingGeneration,expected:expected.slice(),latest:null,opened:null,pending:null,closing:false,verified:0,total:0,sink:message=>this.receive(entry,message)};
+    const owner=++nextOwner,entry:Entry={owner,openRequest:req,operationId:"signed-read-"+owner.toString(),clientInstanceId,documentId:this.session.scope.documentId,child,bindingGeneration:this.session.documentBindingGeneration,expected:expected.slice(),latest:null,opened:null,pending:null,closing:false,verified:0,total:0,sink:message=>this.receive(entry,message)};
     this.entry=entry;
     canvasOriginalRequest({kind:"canvas-original-open",...this.scope(entry),linkId:data.link},entry.sink);
     if(entry.latest?.kind==="failed"){result=failure(errorCode(entry.latest.code));this.entry=null;}else result=pending(entry);
    }
   } else if(effect.tag==="document-original-abandon") {
    const entry = this.entry;
-   result = entry && this.valid(entry) && entry.openRequest === word(data.openReq) ? await this.abandon(entry) : failure(5);
+   result = entry && (retiring ? this.sameBinding(entry) : this.valid(entry)) && entry.openRequest === word(data.openReq) ? await this.abandon(entry) : failure(5);
   } else {
    const e=this.entry,owner=word(data.owner);
    if(!e||!this.valid(e)||owner!==e.owner)result=failure(5);
@@ -107,6 +109,6 @@ export class ReservationOriginalReads {
     this.beginClose(e);result=pending(e);
    } else throw new Error("signed-original-read.invalid-effect");
   }
-  return {tag:"completed",val:{req,outcome:{tag:"ok",val:result}}} as BrowserActorChildValue;
+  return {tag:"document-original-completed",val:{req,outcome:{tag:"ok",val:result}}} as BrowserActorChildValue;
  }
 }

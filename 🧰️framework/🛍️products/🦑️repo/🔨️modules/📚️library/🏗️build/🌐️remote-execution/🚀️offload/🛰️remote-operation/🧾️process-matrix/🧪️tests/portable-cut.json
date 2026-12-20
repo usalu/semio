@@ -1,0 +1,12 @@
+[
+ {"path":"node_modules","target":"vendor","portable":true},
+ {"path":"node_modules","target":"./vendor/../store","portable":true},
+ {"path":"node_modules","target":"../outside","portable":false},
+ {"path":"node_modules","target":"/absolute/store","portable":false},
+ {"path":"node_modules","target":"C:/store","portable":false},
+ {"path":"node_modules","target":"","portable":false},
+ {"path":"src/node_modules","target":"vendor","portable":true},
+ {"path":"src/node_modules","target":"../vendor","portable":true},
+ {"path":"src/node_modules","target":"../../outside","portable":false},
+ {"path":"src/node_modules","target":"/absolute/store","portable":false}
+]

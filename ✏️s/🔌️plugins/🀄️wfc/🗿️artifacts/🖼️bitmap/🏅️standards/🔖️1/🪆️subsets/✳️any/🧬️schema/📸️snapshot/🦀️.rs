@@ -184,6 +184,173 @@ pub fn pin_key(x: u32, y: u32) -> String {
 }
 //#endregion 🔖️Pinned
 
+//#region 🔖️Solver
+/// 🎯️ Which unresolved cell the solver collapses next — the wire twin of the engine's `ObserveHeuristic`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "kebab-case")]
+pub enum BitmapHeuristic {
+    #[default]
+    WeightedEntropy,
+    Mrv,
+    Scanline,
+}
+
+impl BitmapHeuristic {
+    pub const ALL: [BitmapHeuristic; 3] = [BitmapHeuristic::WeightedEntropy, BitmapHeuristic::Mrv, BitmapHeuristic::Scanline];
+
+    /// 🔤️ The wire token of this heuristic.
+    pub fn label(self) -> &'static str {
+        match self {
+            BitmapHeuristic::WeightedEntropy => "weighted-entropy",
+            BitmapHeuristic::Mrv => "mrv",
+            BitmapHeuristic::Scanline => "scanline",
+        }
+    }
+
+    /// 🔤️ The heuristic a wire token names.
+    pub fn parse(token: &str) -> Option<BitmapHeuristic> {
+        Self::ALL.into_iter().find(|heuristic| heuristic.label() == token)
+    }
+}
+
+/// 🎰️ Which restart schedule the solver follows once an attempt spends its backtrack budget — the wire twin of the engine's `RestartSchedule`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "kebab-case")]
+pub enum BitmapRestartKind {
+    #[default]
+    Never,
+    Fixed,
+    Geometric,
+    Luby,
+}
+
+impl BitmapRestartKind {
+    pub const ALL: [BitmapRestartKind; 4] = [BitmapRestartKind::Never, BitmapRestartKind::Fixed, BitmapRestartKind::Geometric, BitmapRestartKind::Luby];
+
+    /// 🔤️ The wire token of this restart kind.
+    pub fn label(self) -> &'static str {
+        match self {
+            BitmapRestartKind::Never => "never",
+            BitmapRestartKind::Fixed => "fixed",
+            BitmapRestartKind::Geometric => "geometric",
+            BitmapRestartKind::Luby => "luby",
+        }
+    }
+
+    /// 🔤️ The restart kind a wire token names.
+    pub fn parse(token: &str) -> Option<BitmapRestartKind> {
+        Self::ALL.into_iter().find(|kind| kind.label() == token)
+    }
+}
+
+/// 🎰️ The restart schedule: `never` carries neither `base` nor `factor`; `fixed` and `luby` carry a `base >= 1` and no
+/// `factor`; `geometric` carries a `base >= 1` and a finite `factor > 1`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct BitmapRestart {
+    pub kind: BitmapRestartKind,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<u64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub factor: Option<f64>,
+}
+
+/// ⚙️ The persisted solver settings — PERSISTED, authored only via `change-solver`, never ambient: the solve
+/// inference's `DepHash` caching is sound only because `compute` is a pure function of snapshot content. The default
+/// reproduces the engine's `WfcJobConfig::default()`: weighted entropy, unlimited backtracks, no restarts, one attempt.
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct BitmapSolver {
+    pub heuristic: BitmapHeuristic,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_backtracks: Option<u64>,
+    pub restart: BitmapRestart,
+    pub max_attempts: u32,
+}
+
+impl Default for BitmapSolver {
+    fn default() -> Self {
+        Self { heuristic: BitmapHeuristic::WeightedEntropy, max_backtracks: None, restart: BitmapRestart::default(), max_attempts: 1 }
+    }
+}
+
+/// 📽️ The solver is one fixed-size copy root of the snapshot projection, exactly like a scalar: it is sealed, immutable and owns no allocation.
+unsafe impl semio_framework_value::__private::snapshot_projection::ImmutableRootProjection for BitmapSolver {
+    fn root_native_copy() -> Option<semio_framework_value::retained_clone::RetainedCopy<Self>> {
+        Some(semio_framework_value::retained_clone::RetainedCopy::new())
+    }
+    fn root_projection_demand(_: semio_framework_value::RetainedCloneRef<'_, Self>) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Self>() + std::mem::size_of::<Option<Self>>(), depth: 1, ..Default::default() })
+    }
+    fn root_projection_work_demand(_: semio_framework_value::RetainedCloneRef<'_, Self>) -> Result<u64, semio_framework_value::ValueError> {
+        Ok(1)
+    }
+    fn project_root_into<'r>(original: semio_framework_value::RetainedCloneRef<'_, Self>, output: &mut Option<Self>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::retained_clone::OriginalEffectReply<'r, semio_framework_value::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>) -> Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'r, semio_framework_value::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>, semio_framework_value::ValueError> {
+        if output.is_some() {
+            return Err(semio_framework_value::ValueError::invariant("solver projection output occupied"));
+        }
+        let demand = Self::root_projection_demand(original)?;
+        if effect.remaining_work_units()? < 1 || !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) {
+            return Ok(reply.complete(Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))));
+        }
+        if !effect.performed(1)? {
+            return Ok(reply.complete(Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "solver projection exceeded Work").into())));
+        }
+        *output = Some(*original.get());
+        Ok(reply.complete(Ok(semio_framework_value::RetainedCloneStep::Complete(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))))
+    }
+    fn recover_project_root_into<'r>(_: semio_framework_value::RetainedCloneRef<'_, Self>, _: &mut Option<Self>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, _: semio_framework_value::retained_clone::OriginalEffectReply<'r, semio_framework_value::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>) -> Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'r, semio_framework_value::RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>, semio_framework_value::ValueError> {
+        Err(semio_framework_value::ValueError::invariant("solver projection has no unrecorded callback"))
+    }
+}
+
+impl BitmapSolver {
+    /// 🛡️ Why these settings are refused, `None` when they are admissible: at least one attempt and restart parameters that
+    /// match the kind (`fixed`/`luby` a `base >= 1`, `geometric` also a finite `factor > 1`, `never` none).
+    pub fn refusal(&self) -> Option<&'static str> {
+        if self.max_attempts == 0 {
+            return Some("The attempt count must be at least 1.");
+        }
+        let BitmapRestart { kind, base, factor } = self.restart;
+        match kind {
+            BitmapRestartKind::Never if base.is_some() || factor.is_some() => Some("The never restart takes no base and no factor."),
+            BitmapRestartKind::Fixed | BitmapRestartKind::Luby if base.is_none_or(|base| base == 0) || factor.is_some() => Some("The fixed and luby restarts take a base of at least 1 and no factor."),
+            BitmapRestartKind::Geometric if base.is_none_or(|base| base == 0) || factor.is_none_or(|factor| !factor.is_finite() || factor <= 1.0) => Some("The geometric restart takes a base of at least 1 and a finite factor above 1."),
+            _ => None,
+        }
+    }
+
+    /// 🔌️ The ONE mapping from these settings to the engine's job configuration — host inference and interactive fill
+    /// both read it, so a cached solve equals the interactive preview. Out-of-range values are clamped like every reader
+    /// of this document (`attempts >= 1`, `base >= 1`, `factor > 1`).
+    pub fn job_config(&self) -> semio_s_plugin_wfc_engine::job::WfcJobConfig {
+        use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
+        let base = self.restart.base.unwrap_or(1).max(1);
+        let factor = self.restart.factor.filter(|factor| factor.is_finite() && *factor > 1.0).unwrap_or(2.0);
+        WfcJobConfig {
+            heuristic: match self.heuristic {
+                BitmapHeuristic::WeightedEntropy => ObserveHeuristic::WeightedEntropy,
+                BitmapHeuristic::Mrv => ObserveHeuristic::Mrv,
+                BitmapHeuristic::Scanline => ObserveHeuristic::Scanline,
+            },
+            max_backtracks: self.max_backtracks,
+            restart: match self.restart.kind {
+                BitmapRestartKind::Never => RestartSchedule::Never,
+                BitmapRestartKind::Fixed => RestartSchedule::Fixed(base),
+                BitmapRestartKind::Geometric => RestartSchedule::Geometric { base, factor },
+                BitmapRestartKind::Luby => RestartSchedule::Luby(base),
+            },
+            max_attempts: self.max_attempts.max(1),
+            ..WfcJobConfig::default()
+        }
+    }
+}
+//#endregion 🔖️Solver
+
 //#region 🔖️Snapshot
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::SnapshotProjection)]
 #[value(rename_all = "camelCase", by_value_projection)]
@@ -196,6 +363,8 @@ pub struct BitmapSnapshot {
     /// snapshot content, seed included.
     #[state(artifact)]
     pub seed: u64,
+    #[state(artifact)]
+    pub solver: BitmapSolver,
     #[state(artifact)]
     pub input: BitmapInput,
     #[state(artifact)]
@@ -212,6 +381,7 @@ impl Default for BitmapSnapshot {
         Self {
             schema: WFC_BITMAP_DOCUMENT_SCHEMA.into(),
             seed: 0,
+            solver: BitmapSolver::default(),
             input: BitmapInput::default(),
             output: BitmapOutputSpec::default(),
             model: BitmapOverlappingModel::default(),
@@ -228,6 +398,7 @@ impl BitmapSnapshot {
         Self {
             schema: WFC_BITMAP_DOCUMENT_SCHEMA.into(),
             seed: 7,
+            solver: BitmapSolver::default(),
             input: BitmapInput { width: 4, height: 3, palette: vec![BitmapColor::opaque(0, 0, 0), BitmapColor::opaque(255, 255, 255)], pixels: ([0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0]).to_vec() },
             output: BitmapOutputSpec { width: 6, height: 4, periodic: false },
             model: BitmapOverlappingModel { pattern_size: 2, symmetry: 1, periodic_input: true, ground: None },

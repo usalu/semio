@@ -1,0 +1,38 @@
+[
+  {
+    "name": "repo",
+    "platform": "darwin",
+    "mode": "auto",
+    "outcome": "refuse"
+  },
+  {
+    "name": "repo-dispatch",
+    "platform": "darwin",
+    "mode": "auto",
+    "outcome": "refuse"
+  },
+  {
+    "name": "repo",
+    "platform": "darwin",
+    "mode": null,
+    "outcome": "refuse"
+  },
+  {
+    "name": "repo",
+    "platform": "darwin",
+    "mode": "off",
+    "outcome": "original"
+  },
+  {
+    "name": "repo",
+    "platform": "linux",
+    "mode": "auto",
+    "outcome": "original"
+  },
+  {
+    "name": "repo.exe",
+    "platform": "win32",
+    "mode": "auto",
+    "outcome": "original"
+  }
+]

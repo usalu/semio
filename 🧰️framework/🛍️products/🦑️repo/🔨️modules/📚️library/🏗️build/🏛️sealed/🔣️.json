@@ -45,6 +45,7 @@
     "agedMilliseconds": 14400000,
     "verdictKeep": 256,
     "settleMilliseconds": 120000,
+    "deferMaximumMilliseconds": 1800000,
     "noticeMilliseconds": 300000,
     "current": [
       ["run", "repo-mcp:install"],
@@ -54,6 +55,7 @@
       "environment": "SEMIO_READY_STAGE",
       "value": "1",
       "settleMilliseconds": 20000,
+      "deferMaximumMilliseconds": 600000,
       "reuseMilliseconds": 600000
     },
     "adoption": {
@@ -281,6 +283,18 @@
     "startup": {
       "en": "[implementation] The sealed front door did not start ({reason}); the snapshot is withdrawn and the next start promotes the tree again (exit 75).",
       "de": "[implementation] Die versiegelte Vordertür ist nicht gestartet ({reason}); der Schnappschuss ist zurückgezogen und der nächste Start befördert den Baum erneut (Exit 75)."
+    },
+    "noneWaiting": {
+      "en": "[implementation] No sealed snapshot of {entry} exists yet and the promotion that process {pid} runs did not finish within {seconds} s (reason: promotion-in-flight); nothing can run from this entry until it finishes. Run again once that promotion has ended.",
+      "de": "[implementation] Es gibt noch keinen versiegelten Schnappschuss von {entry} und die Beförderung, die Prozess {pid} ausführt, wurde innerhalb von {seconds} s nicht fertig (Grund: promotion-in-flight); aus diesem Eintrag kann nichts laufen, bis sie fertig ist. Erneut starten, sobald diese Beförderung beendet ist."
+    },
+    "blockedEmpty": {
+      "en": "the record of the blocked promotion names no file (reason: blocked-record-without-rows)",
+      "de": "der Eintrag der blockierten Beförderung nennt keine Datei (Grund: blocked-record-without-rows)"
+    },
+    "kernelFailed": {
+      "en": "[implementation] The promotion of the kernel {entry} did not finish: {reason}. A command that needs the current tree stops with exit 75; any other command runs the newest sound snapshots it has.",
+      "de": "[implementation] Die Beförderung des Kerns {entry} wurde nicht fertig: {reason}. Ein Befehl, der den aktuellen Baum braucht, endet mit Exit 75; jeder andere Befehl führt die neuesten einwandfreien Schnappschüsse aus, die er hat."
     },
     "promoter": {
       "en": "[implementation] The promotion of the live tree failed ({reason}); running the last sealed snapshot.",

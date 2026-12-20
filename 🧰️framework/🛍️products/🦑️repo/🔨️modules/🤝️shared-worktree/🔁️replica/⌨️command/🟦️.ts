@@ -27,7 +27,7 @@ import {DELETE_TRASH_RETENTION_MILLISECONDS_V1,writeDeleteConfirmV1} from "../�
 import {listDeleteBatchesV1,readDeleteDecisionsV1,writeDeleteIntentV1} from "../🧯️delete-breaker/🗑️ledger/🟦️.ts";
 import {restoreDeletedV1,undoDeletesV1} from "../↩️undo/🟦️.ts";
 import quarantineTexts from "../🚧️quarantine/📖️texts/🔣️.json" with {type:"json"};
-import {gitHeadHashV1,quarantineStalePutsV1,releaseHeldPutsV1} from "../🚧️quarantine/🟦️.ts";
+import {quarantineStalePutsV1,reassertHeadPathsV1,releaseHeldPutsV1} from "../🚧️quarantine/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {openConflictsV1,queueResolutionV1} from "../📣️conflicts/🔒️holds/🟦️.ts";
 import {acknowledgeConflictsV1,listConflictsV1,pendingNoticeV1,publicConflictV1,readLocalConflictsV1,retrieveConflictV1,type ConflictHomeV1} from "../📣️conflicts/🟦️.ts";
@@ -77,7 +77,7 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
   confirm:{valued:["--worktree","--origin","--language"],plain:["--discard"]},
   undo:{valued:["--worktree","--store","--origin","--since","--until","--language"],plain:["--dry-run","--json"]},
   intend:{valued:["--worktree","--store","--origin","--prefix","--path","--max","--minutes","--reason","--agent","--language"],plain:["--revert"]},
-  quarantine:{valued:["--worktree","--store","--origin","--since","--language"],plain:["--dry-run","--json","--release"]},
+  quarantine:{valued:["--worktree","--store","--origin","--since","--path","--stale","--language"],plain:["--dry-run","--json","--release","--reassert"]},
   restore:{valued:["--worktree","--store","--path","--batch","--language"],plain:["--audit","--dry-run","--json"]},
   "self-check":{valued:["--language","--boot-seconds"],plain:[]}
  };
@@ -431,6 +431,15 @@ async function intend(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,
 
 async function quarantine(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
  const origin=parsed.values["--origin"],since=parsed.values["--since"];
+ if(parsed.flags.has("--reassert")){
+  const stale=parsed.values["--stale"],paths=(parsed.values["--path"]??"").split(",").filter(path=>path!=="");
+  if(stale===undefined||paths.length===0){say("quarantine.reassert.arguments");return {exitCode:1};}
+  const {worktree,storeRoot}=await storeOf(parsed,context),dryRun=parsed.flags.has("--dry-run"),rows=await reassertHeadPathsV1(storeRoot,worktree,{paths,stale,dryRun},{signal:context.signal});
+  if(parsed.flags.has("--json"))context.write(JSON.stringify(rows));
+  for(const row of rows)say("quarantine.reassert.row",{path:row.path,sha:row.sha256.slice(0,8),stale:stale.slice(0,8),outcome:row.outcome});
+  if(!dryRun){const queued=rows.filter(row=>row.outcome==="reasserted").map(row=>row.path);if(queued.length>0)await writeHintV1(worktree,queued);}
+  return {exitCode:rows.every(row=>row.outcome==="reasserted"||row.outcome==="would-reassert")?0:1};
+ }
  if(origin===undefined){say("quarantine.origin");return {exitCode:1};}
  if(since===undefined){say("quarantine.window");return {exitCode:1};}
  const {worktree,storeRoot}=await storeOf(parsed,context),origins=origin.split(",").filter(name=>name!==""),dryRun=parsed.flags.has("--dry-run");
@@ -441,10 +450,11 @@ async function quarantine(parsed:ReplicaArgumentsV1,context:ReplicaCommandContex
   say("quarantine.release.report",{mode:dryRun?"@undo.mode.dry":"@undo.mode.apply",origins:origins.join(", "),released:released.released,stale:released.stale,applied:released.applied,deletes:released.deletes,scanned:released.scanned});
   return {exitCode:0};
  }
- const report=await quarantineStalePutsV1(storeRoot,worktree,{origins,sinceMs:timeOf(since,0),dryRun,headSha256:gitHeadHashV1(worktree)},{signal:context.signal});
+ const report=await quarantineStalePutsV1(storeRoot,worktree,{origins,sinceMs:timeOf(since,0),dryRun},{signal:context.signal});
  if(parsed.flags.has("--json"))context.write(JSON.stringify(report));
+ if(!dryRun){const changed=report.rows.filter(row=>row.outcome==="restored"||row.outcome==="reasserted").map(row=>row.path);if(changed.length>0)await writeHintV1(worktree,changed);}
  for(const row of report.rows)say("quarantine.row",{path:row.path,stale:row.stale.slice(0,8),restored:row.restored.slice(0,8),origin:row.origin,hlc:row.hlc,outcome:row.outcome});
- say("quarantine.report",{mode:dryRun?"@undo.mode.dry":"@undo.mode.apply",candidates:report.candidates,origins:origins.join(", "),restored:report.restored,changed:report.changed,missing:report.missing,scanned:report.scanned});
+ say("quarantine.report",{mode:dryRun?"@undo.mode.dry":"@undo.mode.apply",candidates:report.candidates,origins:origins.join(", "),restored:report.restored,reasserted:report.reasserted,changed:report.changed,missing:report.missing,scanned:report.scanned});
  return {exitCode:0};
 }
 

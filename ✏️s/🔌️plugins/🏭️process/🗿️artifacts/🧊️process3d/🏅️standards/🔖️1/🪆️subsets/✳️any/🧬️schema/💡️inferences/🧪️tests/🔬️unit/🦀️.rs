@@ -35,7 +35,7 @@ async fn step_count_is_zero_pending_a_resolver() {
 
 //#region 🧪️KernelReplay
 fn drill_step(id: &str, radius: f64, depth: f64, pose: Pose) -> ProcessStep {
-    ProcessStep { id: id.into(), label: "Drill".into(), enabled: true, origin: Some(StepOrigin { machine_id: "drill".into(), capability_id: "drill".into() }), measure: ProcessMeasure::Drill { radius, depth, pose } }
+    ProcessStep { input: "stock".into(), id: id.into(), label: "Drill".into(), enabled: true, origin: Some(StepOrigin { machine_id: "drill".into(), capability_id: "drill".into() }), measure: ProcessMeasure::Drill { radius, depth, pose } }
 }
 
 fn session_volume(session: &mut ProcessKernelReplay, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> f64 {
@@ -45,9 +45,9 @@ fn session_volume(session: &mut ProcessKernelReplay, scene: &ProcessWorkingScene
 
 #[semio_framework_async_macros::async_test]
 async fn drill_reduces_volume_below_stock() {
-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
     let stock_volume = processed_volume(&scene, None).expect("stock volume");
-    scene.steps.push(ProcessStep {
+    scene.steps.push(ProcessStep { input: "stock".into(),
         id: "drill-1".into(),
         label: "Drill".into(),
         enabled: true,
@@ -61,9 +61,9 @@ async fn drill_reduces_volume_below_stock() {
 #[semio_framework_async_macros::async_test]
 async fn attach_increases_volume_above_stock() {
     for _ in 0..32 {
-        let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+        let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
         let stock_volume = processed_volume(&scene, None).expect("stock volume");
-        scene.steps.push(ProcessStep {
+        scene.steps.push(ProcessStep { input: "stock".into(),
             id: "attach-1".into(),
             label: "Attach".into(),
             enabled: true,
@@ -78,9 +78,9 @@ async fn attach_increases_volume_above_stock() {
 #[semio_framework_async_macros::async_test]
 async fn disabled_step_is_skipped_on_replay() {
     let mut session = ProcessKernelReplay::new();
-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
     let stock_volume = session_volume(&mut session, &scene, None);
-    scene.steps.push(ProcessStep { id: "drill-1".into(), label: "Drill".into(), enabled: false, origin: None, measure: ProcessMeasure::Drill { radius: 0.2, depth: 1.0, pose: Pose::default() } });
+    scene.steps.push(ProcessStep { input: "stock".into(), id: "drill-1".into(), label: "Drill".into(), enabled: false, origin: None, measure: ProcessMeasure::Drill { radius: 0.2, depth: 1.0, pose: Pose::default() } });
     let volume_with_disabled_step = session_volume(&mut session, &scene, None);
     assert!((volume_with_disabled_step - stock_volume).abs() < 1e-6);
 }
@@ -88,7 +88,7 @@ async fn disabled_step_is_skipped_on_replay() {
 #[semio_framework_async_macros::async_test]
 async fn cursor_zero_yields_stock_volume() {
     let mut session = ProcessKernelReplay::new();
-    let mut scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
+    let mut scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, pose: Pose::default() }, steps: Vec::new() };
     let stock_volume = session_volume(&mut session, &scene, None);
     scene.steps.push(drill_step("drill-1", 0.2, 1.0, Pose::default()));
     let volume_at_cursor_zero = session_volume(&mut session, &scene, Some(0));
@@ -126,7 +126,7 @@ async fn timber_document_replays_every_step_with_monotone_subtractive_volume() {
     let expected = ProcessWorkingScene::from_value(exact["scene"].clone()).expect("neutral typed working scene");
     assert_eq!(scene, expected, "the complete authored demo retains every neutral stock, pose, origin and measure");
     for row in fixture["poseScalarBits"].as_array().unwrap() {
-        let position = match &scene.steps[row["step"].as_u64().unwrap() as usize].measure { ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => &pose.position };
+        let position = scene.steps[row["step"].as_u64().unwrap() as usize].measure.pose().map(|pose| &pose.position).expect("a posed measure");
         assert_eq!(format!("{:016x}", position[row["coordinate"].as_u64().unwrap() as usize].to_bits()), row["bits"].as_str().unwrap());
     }
     assert_eq!(scene.steps.len(), 4, "timber fixture steps: {:?}", scene.steps.iter().map(|step| step.id.as_str()).collect::<Vec<_>>());

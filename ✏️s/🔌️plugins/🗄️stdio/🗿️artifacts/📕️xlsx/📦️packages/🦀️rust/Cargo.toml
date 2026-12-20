@@ -93,6 +93,10 @@ name = "window_model_scope_laws"
 path = "../../🧪️tests/🔬️window-model-scope-laws/🦀️.rs"
 
 [[test]]
+name = "window_model_laws"
+path = "../../🧪️tests/🔬️window-model-laws/🦀️.rs"
+
+[[test]]
 name = "edit_rules_laws"
 path = "../../🧪️tests/🔬️edit-rules-laws/🦀️.rs"
 

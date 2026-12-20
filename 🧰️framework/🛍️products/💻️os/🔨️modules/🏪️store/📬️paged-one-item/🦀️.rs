@@ -4,7 +4,7 @@
 //! their original authorities while the shared diff applier prepares changed paths. This module owns genuine sources,
 //! independently funded projection/transfer turns, the sealer and the complete original-issuer close ladder.
 
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_os_store_one_item_publication::batch_digest::{admit_artifact_batch_digest, ArtifactStoreBatchDigest};
 use semio_framework_value_snapshot_read::{artifact_retirement_admit_owned, artifact_retirement_box_close_step, artifact_retirement_box_demands, artifact_retirement_owned_birth_demands, SnapshotRead};
 use semio_framework_pack_json::ArtifactCanonicalJsonTree;
@@ -914,7 +914,7 @@ where
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{
         if self.edit_close_effect.has_pending_recovery(){self.edit_close_effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement)}else if self.edit.has_pending_receiving_recovery(){self.edit.pending_receiving_recovery()}else{self.edit.original_close_pending_recovery()}
     }
-    fn finish_receiving_recovery(&mut self,body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+    fn finish_receiving_recovery(&mut self,body:usize,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
         if self.edit_close_effect.has_pending_recovery(){return control.finish_retirement_receiving(&mut self.edit_close_effect)}
         if let Some(mode)=self.edit.closing_recovery_post_mode(){
             let turn=(||{let before=self.source.as_ref().ok_or_else(||fault("structural","before-source"))?.try_borrow()?;let post=self.custody.access(mode)?;self.edit.recover_closing_edit(before,post,control).ok_or_else(||fault("structural","pending-semantic-recovery"))})();

@@ -10,8 +10,8 @@ async fn bearbeiten_pane_loads_applies_undoes_and_closes() {
         let mut app = app();
         let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
         let labels = process3d_labels(&view);
-        let language = artifact_app_laws::PaneSmokeLanguage { body_key: PROCESS_3D_PLAY_BODY_ARTIFACT, catalog: vec![labels.stock.as_str().into(), labels.steps.as_str().into()], view };
-        let command = Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None });
+        let language = artifact_app_laws::PaneSmokeLanguage { body_key: PROCESS_3D_PLAY_BODY_ARTIFACT, catalog: vec![labels.stock.as_str().into(), labels.piece.as_str().into(), labels.process.as_str().into()], view };
+        let command = Process3dCommand::AddStep(add_step::AddStep { machine_id: "surfaceGrinder".into(), capability_id: "grind".into(), position: None });
         let example = Process3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: PROCESS3D_EXAMPLE_CONCRETE_FOREST.into() });
         let (loaded, applied) = artifact_app_laws::assert_pane_smoke_by_example(&mut app.0, &language, example, command, |app| app.snapshot().expect("snapshot"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await;
         assert_eq!(loaded.stock_label, "Hexagonal Cut Concrete Forest Left");
@@ -29,6 +29,6 @@ async fn bearbeiten_pane_renders_the_loaded_forest_in_en_and_de() {
     for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
         let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
         let rendered = super::context::render_with_view(&mut app, &body_key, &view);
-        assert!(rendered.contains("processed") && !rendered.contains("Unknown body"), "{locale:?}: {rendered}");
+        assert!(rendered.contains("meshId") && !rendered.contains("Unknown body"), "{locale:?}: {rendered}");
     }
 }

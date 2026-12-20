@@ -25,6 +25,7 @@ message Wfc3dMutation {
     ChangeTileLabel change_tile_label = 18;
     ChangeRule change_rule = 19;
     ChangeEdge change_edge = 20;
+    ChangeSolver change_solver = 21;
   }
 }
 
@@ -49,3 +50,4 @@ message SetSlotPositions { repeated Wfc3dSlotPosition positions = 1; }
 message ChangeTileLabel { string id = 1; optional string label = 2; }
 message ChangeRule { string id = 1; optional string relation = 2; bool allowed = 3; }
 message ChangeEdge { string id = 1; string from_slot_id = 2; string to_slot_id = 3; string relation = 4; }
+message ChangeSolver { semio.s.wfc.wfc3d.snapshot.Wfc3dSolver solver = 1; }

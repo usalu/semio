@@ -105,18 +105,26 @@ impl LedgerTransaction {
         self.lock.verify()?;
         let directory = self.root.join(group);
         require_directory(&directory)?;
-        let workspace = semio_framework_filesystem_workspace::Workspace::new(&directory).map_err(io::Error::other)?;
+        let (facts, bytes) = Self::observe_row(&directory, name, maximum)?;
+        self.lock.verify()?;
+        facts.map(|facts| Ok((parse_record(&bytes)?, facts.modified.ok_or_else(invalid)?))).transpose()
+    }
+
+    /// 🔏️ Observes one row from its anchored descriptor. A refusal is contention (`WouldBlock`, the caller waits and reads again) when the row was reclaimed, is being written, or its opened descriptor is an older file that a writer replaced (the unlink of the last link leaves it without a link) while the pathname names a regular file with at most one link (a file replaced again meanwhile is itself unlinked: zero links); a stable hard link, symlink, directory or foreign object stays a hard refusal.
+    fn observe_row(directory: &Path, name: &str, maximum: usize) -> io::Result<(Option<semio_framework_filesystem_workspace::EntryFacts>, Vec<u8>)> {
+        use semio_framework_filesystem_workspace::ErrorKind;
+        let workspace = semio_framework_filesystem_workspace::Workspace::new(directory).map_err(io::Error::other)?;
         let mut bytes = Vec::new();
         let facts = workspace.observe_owned_file_bytes(name, maximum as u64, None, &|| false, &mut |chunk| bytes.extend_from_slice(chunk))
             .map_err(|error| {
-                use semio_framework_filesystem_workspace::ErrorKind;
                 let reclaimed = directory.join(name).symlink_metadata().is_err_and(|failure| failure.kind() == io::ErrorKind::NotFound);
-                if matches!(error.kind, ErrorKind::Busy | ErrorKind::Conflict) || reclaimed {
+                let replaced = error.kind == ErrorKind::Boundary
+                    && workspace.entry_facts(name, &|| false).is_ok_and(|now| now.is_some_and(|now| !now.directory && now.link_count() <= 1));
+                if matches!(error.kind, ErrorKind::Busy | ErrorKind::Conflict) || reclaimed || replaced {
                     io::Error::new(io::ErrorKind::WouldBlock, error)
                 } else { io::Error::other(error) }
             })?;
-        self.lock.verify()?;
-        facts.map(|facts| Ok((parse_record(&bytes)?, facts.modified.ok_or_else(invalid)?))).transpose()
+        Ok((facts, bytes))
     }
 
     pub(super) fn read_grant(&self, id: &str) -> io::Result<Option<Value>> {
@@ -237,10 +245,7 @@ impl LedgerTransaction {
         self.lock.verify()?;
         let directory = self.root.join(&LAYOUT.grants);
         require_directory(&directory)?;
-        let workspace = semio_framework_filesystem_workspace::Workspace::new(&directory).map_err(io::Error::other)?;
-        let mut bytes = Vec::new();
-        let facts = workspace.observe_owned_file_bytes(name, maximum as u64, None, &|| false, &mut |chunk| bytes.extend_from_slice(chunk))
-            .map_err(io::Error::other)?;
+        let (facts, bytes) = Self::observe_row(&directory, name, maximum)?;
         self.lock.verify()?;
         facts.map(|_| String::from_utf8(bytes).map_err(|_| invalid())).transpose()
     }

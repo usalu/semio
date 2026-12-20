@@ -252,6 +252,97 @@ pub struct Grid3dCell {
 }
 //#endregion 🔖️Cells
 
+/// 🎯️ The order in which the solver selects an unresolved cell.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "kebab-case")]
+pub enum Grid3dHeuristic {
+    #[default]
+    WeightedEntropy,
+    Mrv,
+    Scanline,
+}
+
+impl Grid3dHeuristic {
+    pub const ALL: [Self; 3] = [Self::WeightedEntropy, Self::Mrv, Self::Scanline];
+    pub fn label(self) -> &'static str { match self { Self::WeightedEntropy => "weighted-entropy", Self::Mrv => "mrv", Self::Scanline => "scanline" } }
+    pub fn parse(value: &str) -> Option<Self> { Self::ALL.into_iter().find(|item| item.label() == value) }
+}
+
+/// 🎰️ The restart schedule used after a failed attempt.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "kebab-case")]
+pub enum Grid3dRestartKind {
+    #[default]
+    Never,
+    Fixed,
+    Geometric,
+    Luby,
+}
+
+impl Grid3dRestartKind {
+    pub const ALL: [Self; 4] = [Self::Never, Self::Fixed, Self::Geometric, Self::Luby];
+    pub fn label(self) -> &'static str { match self { Self::Never => "never", Self::Fixed => "fixed", Self::Geometric => "geometric", Self::Luby => "luby" } }
+    pub fn parse(value: &str) -> Option<Self> { Self::ALL.into_iter().find(|item| item.label() == value) }
+}
+
+/// 🔁️ The parameters of the restart schedule.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct Grid3dRestart {
+    pub kind: Grid3dRestartKind,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<u64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub factor: Option<f64>,
+}
+
+/// ⚙️ Persisted settings used to solve the grid.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct Grid3dSolver {
+    pub heuristic: Grid3dHeuristic,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub max_backtracks: Option<u64>,
+    pub restart: Grid3dRestart,
+    pub max_attempts: u32,
+}
+
+impl Default for Grid3dSolver {
+    fn default() -> Self { Self { heuristic: Grid3dHeuristic::WeightedEntropy, max_backtracks: None, restart: Grid3dRestart::default(), max_attempts: 1 } }
+}
+
+impl Grid3dSolver {
+    pub fn refusal(&self) -> Option<&'static str> {
+        if self.max_attempts == 0 { return Some("grid3d-solver-max-attempts-below-one"); }
+        match (self.restart.kind, self.restart.base, self.restart.factor) {
+            (Grid3dRestartKind::Never, None, None) => None,
+            (Grid3dRestartKind::Fixed | Grid3dRestartKind::Luby, Some(base), None) if base > 0 => None,
+            (Grid3dRestartKind::Geometric, Some(base), Some(factor)) if base > 0 && factor.is_finite() && factor > 1.0 => None,
+            (Grid3dRestartKind::Never, _, _) => Some("grid3d-solver-restart-never-takes-no-parameters"),
+            (Grid3dRestartKind::Fixed | Grid3dRestartKind::Luby, _, _) => Some("grid3d-solver-restart-needs-base-at-least-one-and-no-factor"),
+            _ => Some("grid3d-solver-restart-geometric-needs-base-at-least-one-and-factor-above-one"),
+        }
+    }
+
+    /// 🔌️ Maps persisted settings to the solver's job configuration.
+    pub fn job_config(&self) -> semio_s_plugin_wfc_engine::job::WfcJobConfig {
+        use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule, WfcJobConfig};
+        let base = self.restart.base.unwrap_or(1).max(1);
+        let factor = self.restart.factor.filter(|factor| factor.is_finite() && *factor > 1.0).unwrap_or(2.0);
+        WfcJobConfig {
+            heuristic: match self.heuristic { Grid3dHeuristic::WeightedEntropy => ObserveHeuristic::WeightedEntropy, Grid3dHeuristic::Mrv => ObserveHeuristic::Mrv, Grid3dHeuristic::Scanline => ObserveHeuristic::Scanline },
+            max_backtracks: self.max_backtracks,
+            restart: match self.restart.kind { Grid3dRestartKind::Never => RestartSchedule::Never, Grid3dRestartKind::Fixed => RestartSchedule::Fixed(base), Grid3dRestartKind::Geometric => RestartSchedule::Geometric { base, factor }, Grid3dRestartKind::Luby => RestartSchedule::Luby(base) },
+            max_attempts: self.max_attempts.max(1),
+            ..WfcJobConfig::default()
+        }
+    }
+}
+
 //#region 🔖️Snapshot
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
@@ -304,6 +395,8 @@ pub struct Grid3dSnapshot {
     #[value(default)]
     #[dsl(table)]
     pub masked: Vec<Grid3dCell>,
+    #[state(artifact)]
+    pub solver: Grid3dSolver,
 }
 
 impl Default for Grid3dSnapshot {
@@ -324,6 +417,7 @@ impl Default for Grid3dSnapshot {
             rules: Vec::new(),
             pinned: Vec::new(),
             masked: Vec::new(),
+            solver: Grid3dSolver::default(),
         }
     }
 }

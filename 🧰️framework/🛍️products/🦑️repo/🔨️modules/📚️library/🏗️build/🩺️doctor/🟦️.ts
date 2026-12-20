@@ -40,7 +40,7 @@ export type DoctorPolicyV1=Readonly<{
 export type DoctorProbeStatusV1="ok"|"unavailable"|"failed"|"timeout"|"skipped";
 export type DoctorProbeRowV1=Readonly<{area:DoctorAreaV1;status:DoctorProbeStatusV1;durationMs:number;reason?:string}>;
 export type HostFactsV1=Readonly<{cores:number;totalMegabytes:number;availableMegabytes:number;floorMegabytes:number;pressure:"normal"|"warn"|"critical";swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;load:number|null;openFiles:number|null;openFilesMaximum:number|null;governor:"on"|"off"}>;
-export type PartitionFactsV1=Readonly<{id:string;state:"directory"|"absent"|"published-backing-missing";publication:"none"|"intent"|"receipt";publicationAgeSeconds:number|null}>;
+export type PartitionFactsV1=Readonly<{id:string;state:"directory"|"image-backed"|"absent"|"published-backing-missing"|"published-backing-unverified";publication:"none"|"intent"|"receipt";publicationAgeSeconds:number|null}>;
 export type StorageFactsV1=Readonly<{hostFreeBytes:number|null;hostTotalBytes:number|null;partitions:readonly PartitionFactsV1[]}>;
 export type ToolRowFactsV1=Readonly<{id:string;state:"ok"|"missing"|"drift"|"unprobed";pin:string|null;found:string|null}>;
 /** 🔒️ One lockfile a wasm build resolves against: the `wasm-bindgen` crate version it locks (null when unreadable) and the version of the pinned binding generator. */

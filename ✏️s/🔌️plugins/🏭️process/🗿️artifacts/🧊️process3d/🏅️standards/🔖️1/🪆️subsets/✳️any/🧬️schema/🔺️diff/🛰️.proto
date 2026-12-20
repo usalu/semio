@@ -86,6 +86,7 @@ message Process3dStepPatch {
   optional bool enabled = 2;
   optional Process3dMeasure measure = 3;
   optional Process3dOptionalOrigin origin = 4;
+  optional string input = 5;
 }
 
 message Process3dOptionalOrigin { optional Process3dOrigin value = 1; }

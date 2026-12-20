@@ -21,6 +21,7 @@ use semio_s_artifact_procedural_2d_editor_commands::canvas_pointer_up;
 use semio_s_artifact_procedural_2d_editor_commands::canvas_wheel;
 use semio_s_artifact_procedural_2d_editor_commands::connect_media_ports;
 use semio_s_artifact_procedural_2d_editor_commands::enter_generate;
+use semio_s_artifact_procedural_2d_editor_commands::export_document;
 use semio_s_artifact_procedural_2d_editor_commands::flow_eval_resolve;
 use semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick;
 use semio_s_artifact_procedural_2d_editor_commands::generation;
@@ -139,9 +140,6 @@ pub use contributions_route::*;
 
 use semio_s_artifact_procedural_2d_store_preparation::{Generation2dArtifactStorePreparationFactory, Generation2dConfigPreparationFactory};
 
-#[path = "📤️svg-file/🦀️.rs"]
-mod svg_file;
-
 #[path = "🎞️reserved-import/🦀️.rs"]
 mod reserved_import;
 use reserved_import::*;
@@ -153,6 +151,10 @@ pub use play_app_editor::*;
 #[path = "🖱️graph-interaction-and-render/🦀️.rs"]
 mod graph_interaction_and_render;
 pub use graph_interaction_and_render::*;
+
+#[path = "📤️svg-file/🦀️.rs"]
+mod svg_file;
+pub use svg_file::GENERATION2D_SVG_FORMAT;
 
 //#endregion 🔖️Constants
 
@@ -189,6 +191,7 @@ semio_plugin::app_commands! {
         "setContributions" as "set-contributions" => set_contributions::SetContributions,
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
         "flowDrawTextScan" as "flow-draw-text-scan" => text_scan::FlowDrawTextScan,
+        "exportDocument" as "export-document" => export_document::ExportDocument,
     }
 }
 
@@ -264,6 +267,14 @@ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
         .view_action("canvasWheel", LocalizedLabel::native("Canvas Wheel", "Canvas-Mausrad"))
         .action_audience("canvasWheel", semio_plugin::CapabilityAudience::Input)
         .view_command("selectGeneration", LocalizedLabel::native("Select Generation", "Generation auswählen"), "document")
+        .shell_command("exportDocument", LocalizedLabel::native("Export Drawing as SVG", "Zeichnung als SVG exportieren"), "transfer")
+        .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
+        .action_destructive("exportDocument")
+        .command_args("exportDocument", vec![
+            ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![ActionArgOption::new(GENERATION2D_SVG_FORMAT, LocalizedLabel::native("SVG Drawing", "SVG-Zeichnung"))]).required().default_value(&GENERATION2D_SVG_FORMAT),
+        ])
+        .keybinding("mod+shift+e", "exportDocument")
+        .action_describe("exportDocument", LocalizedLabel::native("Writes the drawing the generator evaluates to a downloaded SVG file on the user's machine.", "Schreibt die vom Generator ausgewertete Zeichnung in eine heruntergeladene SVG-Datei auf dem Rechner des Nutzers."))
         .action_interactive_job("nodeGraphEdit", InteractiveJobClassification::Migrated)
         .action_interactive_job("moveMediaNode", InteractiveJobClassification::Migrated)
         .action_interactive_job("addWidget", InteractiveJobClassification::Migrated)
@@ -357,7 +368,6 @@ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
         .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
         .action_destructive("reorganize")
         .build_definition();
-    definition.commands.push(svg_file::command());
     definition
 }
 //#endregion 🔖️Manifest

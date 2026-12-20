@@ -5,7 +5,7 @@ use super::*;
 fn production_initial_snapshot(label: &str) -> Process3dSnapshot {
     let mut snapshot = semio_s_artifact_process_process3d_model::snapshot::empty_process3d_snapshot();
     snapshot.stock_label = label.into();
-    snapshot.workshop.machines.push(WorkshopMachine { id: "machine".into(), label: "Original Machine".into(), icon_id: "original-tool".into(), catalog_id: Some("original-catalog".into()), capabilities: Vec::new() });
+    snapshot.workshop.machines.push(WorkshopMachine { id: "machine".into(), label: CatalogText::new("Original Machine", "Original Machine"), description: CatalogText::default(), icon_id: "original-tool".into(), catalog_id: Some("original-catalog".into()), capabilities: Vec::new() });
     snapshot
 }
 
@@ -15,11 +15,17 @@ fn production_semantic_digest(snapshot: &Process3dSnapshot) -> [u8; 32] {
     digest.finish()
 }
 
+/// 🧬️ The first retained fixture of every mutation variant in declaration order; further fixtures of one variant exist for the retained laws only.
+fn one_mutation_per_variant() -> Vec<Process3dMutation> {
+    let mut seen = Vec::new();
+    semio_s_artifact_process_process3d_mutations::standards::v1::subsets::any::io::binary::mutations::process3d_all_retained_mutation_fixtures_for_test().into_iter().filter(|mutation| { let kind = std::mem::discriminant(mutation); !seen.contains(&kind) && { seen.push(kind); true } }).collect()
+}
+
 fn production_envelope_wire(label: &str) -> (Vec<u8>, Process3dSnapshot, [u8; 32]) {
     let snapshot = production_initial_snapshot(label);
     let snapshot_pack = snapshot.encode_pack();
     let snapshot_hex = snapshot_pack.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    let mutations = semio_s_artifact_process_process3d_mutations::standards::v1::subsets::any::io::binary::mutations::process3d_all_retained_mutation_fixtures_for_test();
+    let mutations = one_mutation_per_variant();
     assert_eq!(mutations.len(), semio_s_artifact_process_process3d_mutations::KINDS.len(), "production ingress carries every Process3d mutation variant");
     let mutation_hex: Vec<String> = mutations.iter().map(|mutation| semio_s_artifact_process_process3d_mutations::standards::v1::subsets::any::io::binary::mutations::encode_op(mutation).expect("deep Process3d mutation encoding").iter().map(|byte| format!("{byte:02x}")).collect()).collect();
     let mut expected = production_initial_snapshot(label);
@@ -134,12 +140,12 @@ fn admit_production_envelope(app: &mut super::context::Process3dApp, wire: &[u8]
     handle
 }
 
-async fn drive_production_envelope(app: &mut super::context::Process3dApp, handle: semio_plugin::ArtifactEnvelopeDecodeOperationHandle) -> semio_plugin::ArtifactEnvelopeDecodeOperationPoll {
+async fn drive_production_envelope(app: &mut super::context::Process3dApp, handle: semio_plugin::ArtifactEnvelopeDecodeOperationHandle, wire_bytes: usize) -> semio_plugin::ArtifactEnvelopeDecodeOperationPoll {
     use semio_plugin::artifact_app_laws::{OriginalFixtureCaller, fixture_identity, fixture_next_host_turn};
     use semio_plugin::ArtifactEnvelopeDecodeOperationPoll::{Pending, Ready, Cancelled, Fault};
     let mut identity = fixture_identity();
     let mut poll = Pending;
-    let turns = OriginalFixtureCaller::maximum_window_restore_turns();
+    let turns = OriginalFixtureCaller::window_restore_turns(wire_bytes);
     let sample_interval = (turns / 4).max(1);
     let mut samples = Vec::new();
     let mut service_denials = 0usize;
@@ -161,6 +167,7 @@ async fn drive_production_envelope(app: &mut super::context::Process3dApp, handl
         PluginApp::maintenance_step(&mut app.0, app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("one Process3d production maintenance turn");
         poll = app.0.advance_artifact_envelope_load(handle, app.1.cx()).expect("Process3d production load advancement");
         if matches!(poll, Ready | Cancelled | Fault) {
+            eprintln!("MEASURE production decode: {wire_bytes} wire bytes, {turn} turns, allowance {turns}");
             return poll;
         }
         if turn % sample_interval == 0 {
@@ -187,13 +194,13 @@ async fn vcs_artifact_app_production_maintenance_swap_publishes_the_deep_documen
     let base_generation = accepted.artifact_generation_now();
     let (accepted_wire, expected_snapshot, expected_digest) = production_envelope_wire(accepted_label);
     let accepted_handle = admit_production_envelope(&mut accepted, &accepted_wire);
-    let accepted_poll = drive_production_envelope(&mut accepted, accepted_handle).await;
+    let accepted_poll = drive_production_envelope(&mut accepted, accepted_handle, accepted_wire.len()).await;
     assert_eq!(accepted_poll, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Ready, "production load refusal: {:?}", accepted.0.artifact_store_replacement_refusal(accepted_handle));
     assert_eq!(accepted.artifact_generation_now().0, base_generation.0 + 1);
     let accepted_snapshot = accepted.snapshot().expect("accepted Process3d production snapshot");
     assert_eq!(&accepted_snapshot, &expected_snapshot, "real maintenance replay must publish the complete deep semantic state");
     assert_eq!(production_semantic_digest(&accepted_snapshot), expected_digest, "real maintenance replay must publish the deterministic semantic digest");
-    let fixtures = semio_s_artifact_process_process3d_mutations::standards::v1::subsets::any::io::binary::mutations::process3d_all_retained_mutation_fixtures_for_test();
+    let fixtures = one_mutation_per_variant();
     let (renamed_id, renamed_label) = match &fixtures[9] {
         Process3dMutation::RenameMachine(value) => (value.id.clone(), value.new_label.clone()),
         _ => unreachable!("fixed all-variant fixture order"),
@@ -203,7 +210,7 @@ async fn vcs_artifact_app_production_maintenance_swap_publishes_the_deep_documen
         _ => unreachable!("fixed all-variant fixture order"),
     };
     let machine = accepted_snapshot.workshop.machines.iter().find(|machine| machine.id == renamed_id).expect("deep production machine");
-    assert_eq!((machine.label.as_str(), machine.icon_id.as_str()), (renamed_label.as_str(), renamed_icon.as_str()));
+    assert_eq!((&machine.label, machine.icon_id.as_str()), (&renamed_label, renamed_icon.as_str()));
     let capability = machine.capabilities.first().expect("deep production capability");
     assert!(matches!(&capability.recipe, MeasureRecipe::BoxAttach { width, depth, height } if (width.as_str(), depth.as_str(), height.as_str()) == ("width", "depth", "height")));
     assert_eq!((capability.parameters.len(), capability.rules.len(), accepted_snapshot.stock_label.as_str()), (3, 2, "Beam"));
@@ -224,7 +231,7 @@ async fn vcs_artifact_app_production_retires_history_before_faulting_on_genesis(
     let mut app = super::context::unseeded_app_with_registry();
     let base_generation = app.artifact_generation_now();
     let handle = admit_production_envelope(&mut app, wire);
-    assert_eq!(drive_production_envelope(&mut app, handle).await, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Fault);
+    assert_eq!(drive_production_envelope(&mut app, handle, wire.len()).await, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Fault);
     assert!(app.0.artifact_envelope_decode_worker_owners_are_terminal(handle));
     assert_eq!(app.artifact_generation_now(), base_generation);
 }

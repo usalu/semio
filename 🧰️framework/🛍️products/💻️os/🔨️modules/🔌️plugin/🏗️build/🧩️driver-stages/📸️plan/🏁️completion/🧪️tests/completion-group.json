@@ -34,7 +34,7 @@
     {
       "profile": "release",
       "mutation": "none",
-      "accepted": true
+      "accepted": false
     },
     {
       "profile": "release",

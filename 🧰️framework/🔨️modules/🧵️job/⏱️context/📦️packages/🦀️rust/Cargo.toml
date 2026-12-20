@@ -27,6 +27,7 @@ testkit = ["semio-framework-job-context-step/testkit", "semio-framework-job-rece
 
 [dependencies]
 semio-framework-trace = { workspace = true }
+semio-framework-job-context-ledger = { workspace = true }
 semio-framework-job-context-step = { workspace = true }
 semio-framework-value-native-outcome = { path = "../../../../🌱️value/🛬️decode/📬️outcome/📦️packages/🦀️rust" }
 semio-framework-value-native-receiving-frame = { path = "../../../../🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust" }
@@ -53,6 +54,8 @@ semio-framework-trace = { workspace = true }
 semio-framework-diagnostic = { path = "../../../../⚠️diagnostic/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 
+
+semio-framework-value-native-decoding-loan = { path = "../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [[test]]
 name = "original-native-receiving-context"

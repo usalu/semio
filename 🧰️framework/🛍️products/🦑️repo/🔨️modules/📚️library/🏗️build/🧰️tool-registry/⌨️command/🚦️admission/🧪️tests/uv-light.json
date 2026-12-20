@@ -1,0 +1,6 @@
+[
+  {"arguments": ["--version"], "lightExempt": true},
+  {"arguments": ["--version", "run", "python"], "lightExempt": false},
+  {"arguments": ["run", "python", "-c", "print(1)"], "lightExempt": false},
+  {"arguments": ["pip", "install", "package"], "lightExempt": false}
+]

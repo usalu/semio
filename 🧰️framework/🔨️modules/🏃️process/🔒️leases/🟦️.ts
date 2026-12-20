@@ -385,7 +385,10 @@ export async function acquireExistingSharedResourceLeaseV1(input:Readonly<{direc
   const database=await openDatabase(path,true,false);let accepted=false;try{database.exec("PRAGMA busy_timeout=0; PRAGMA trusted_schema=OFF; BEGIN");if(readOwnedResourceLeaseV1(database,directory,path)!==resource)throw Error("Exact existing lease identity required");requireResourceLeaseCandidateV1(candidate);checkResourceLeaseControl(options.control!);const issued:IssuedResourceLeaseV1={path,directory,resource,database,control:options.control,signal:options.signal,phase:"held",mode:"shared"};let released=false;const result:ResourceLease={resource,mode:"shared",release(){if(released)return;issued.phase="closing";database.close();released=true;issued.phase="closed";}};originalLeases.set(result,issued);accepted=true;return result;}finally{if(!accepted)try{database.close();}catch(error){protectAdmission(gate??{resource,mode:"shared",release(){}},database);throw error;}}
  };
  try{gate=await open(admissionResource);requireAdmission(gate,directory);lease=await open(options.resource);requireAdmission(gate,directory);checkResourceLeaseControl(options.control!);}catch(error){failed=true;failure=error;}
- if(failed&&lease)try{lease.release();lease=undefined;}catch(error){if(gate)protectAdmission(gate,originalLeases.get(lease)!.database);failure=new AggregateError([failure,error],"Existing resource reader and close failed");}
+ if(failed&&lease){
+  const closing=lease;
+  try{closing.release();lease=undefined;}catch(error){if(gate)protectAdmission(gate,originalLeases.get(closing)!.database);failure=new AggregateError([failure,error],"Existing resource reader and close failed");}
+ }
  try{releaseAdmission(gate);}catch(error){if(!failed){failed=true;failure=error;}try{lease?.release();}catch{if(gate&&lease)protectAdmission(gate,originalLeases.get(lease)!.database);}}
  if(failed){order?.finish();throw failure;}try{order?.hold(lease!);}catch(error){lease!.release();order?.finish();throw error;}return lease!;
 }

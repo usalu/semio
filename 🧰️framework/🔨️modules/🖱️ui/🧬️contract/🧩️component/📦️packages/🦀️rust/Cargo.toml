@@ -29,5 +29,9 @@ serde = { workspace = true, features = ["derive"] }
 semio-framework-value-derive = { workspace = true }
 semio-framework-value = { workspace = true }
 
+semio-ui-contract-values-compare = { path = "../../../🌱️values/⚖️compare/📦️packages/🦀️rust" }
+
+semio-ui-contract-values-copy = { path = "../../../🌱️values/📋️copy/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 serde_json.workspace = true

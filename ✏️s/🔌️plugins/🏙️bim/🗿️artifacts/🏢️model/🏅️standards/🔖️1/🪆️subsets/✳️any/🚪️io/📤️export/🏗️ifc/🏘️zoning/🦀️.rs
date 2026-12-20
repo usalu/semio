@@ -45,9 +45,9 @@ pub fn emit(x: &mut Export<'_>) {
     for (id, zone) in &model.zones {
         let members: Vec<u64> = model.spaces.iter().filter(|(_, space)| space.zone.as_deref() == Some(id.as_str())).filter_map(|(space, _)| x.links.elements.get(space).copied()).collect();
         let entity = if members.is_empty() && x.by(true, false) {
-            group_proxy(x, id, &zone.name, "UnassignedZone")
+            x.ifc.rooted_product("IFCPROXY", id, &zone.name, "", vec![text("UnassignedZone"), unset(), unset(), en("GROUP"), opt_text(id)])
         } else {
-            x.ifc.rooted("IFCZONE", id, &zone.name, "", x.by(vec![opt_text(&zone.category)], vec![opt_text(&zone.category), unset()]))
+            x.ifc.rooted_product("IFCZONE", id, &zone.name, "", x.by(vec![opt_text(&zone.category)], vec![opt_text(&zone.category), unset()]))
         };
         x.links.elements.insert(id.clone(), entity);
         x.links.authoring.push((entity, vec![("Id", label(id)), ("Category", label(&zone.category)), ("OccupancyDensity", number(zone.occupancy_density))]));

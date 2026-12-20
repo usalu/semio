@@ -7,7 +7,9 @@ def first(a,v):
     if v["failure"] is not None and v["failure"]["code"] not in a["keeping"]:return None
     stale=stale_of(a,v)
     if not stale:return None
+    exempt=a["blocked"].get(v["standing"]["stage"],[]) if v.get("standing") and v["standing"]["ageDays"]*DAY<=a["maximum"] else []
     for n in stale:
+        if n in exempt:continue
         if n in v["never"]:return None
         if v["ageDays"][n]*DAY>a["maximum"]:return None
     return stale

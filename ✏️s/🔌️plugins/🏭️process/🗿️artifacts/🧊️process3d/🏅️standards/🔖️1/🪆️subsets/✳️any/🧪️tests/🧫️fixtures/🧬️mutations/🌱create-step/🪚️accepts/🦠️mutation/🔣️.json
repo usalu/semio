@@ -3,6 +3,7 @@
   "index": 0,
   "step": {
     "id": "step-1",
+    "input": "stock",
     "label": "Rip Cut",
     "enabled": true,
     "origin": {

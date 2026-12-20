@@ -1,5 +1,5 @@
 //! 🧪️ Closed original Binary receiving laws with physical allocator observations.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use super::{bind,Carrier};
 use semio_os_kernel::NativeSnapshotBodyWallet;

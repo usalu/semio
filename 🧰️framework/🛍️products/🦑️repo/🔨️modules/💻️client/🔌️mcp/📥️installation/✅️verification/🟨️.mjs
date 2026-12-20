@@ -6,13 +6,16 @@ import { homedir } from "node:os";
 import { dirname, join, posix, resolve, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const load = name => JSON.parse(readFileSync(new URL("../🧬️schema/" + name, import.meta.url), "utf8"));
-const definitions = load("🧬️generation.json").$defs;
+import generationSchema from "../🧬️schema/🧬️generation.json" with { type: "json" };
+import installationSchema from "../🧬️schema/🔣️.json" with { type: "json" };
+import launcherSchema from "../../../../🚀️launcher/📥️install/🧬️schema/🔣️.json" with { type: "json" };
+import layout from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json" with { type: "json" };
+import release from "../../🔨️build/📦️release/🔣️.json" with { type: "json" };
+
+const definitions = generationSchema.$defs;
 const generation = definitions.Protocol.const;
-const install = load("🔣️.json").$defs.Protocol.const;
-const launcher = JSON.parse(readFileSync(new URL("../../../../🚀️launcher/📥️install/🧬️schema/🔣️.json", import.meta.url), "utf8")).const;
-const layout = JSON.parse(readFileSync(new URL("../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json", import.meta.url), "utf8"));
-const release = JSON.parse(readFileSync(new URL("../../🔨️build/📦️release/🔣️.json", import.meta.url), "utf8"));
+const install = installationSchema.$defs.Protocol.const;
+const launcher = launcherSchema.const;
 const releasePolicy = release.definitions.publication.const;
 const digest = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 const facts = file => lstatSync(file, { throwIfNoEntry: false });

@@ -1,0 +1,141 @@
+{
+ "_comment": "Cases of the memory bounds of the worker status service (2026-12-19). `expect` is written by the independent Python oracle (python3 🧪️bounds.py --write 🧪️bounds.json), never by the JavaScript implementation.",
+ "cases": [
+  {
+   "name": "an empty backlog sends",
+   "kind": "backlog",
+   "input": {
+    "backlogBytes": 0,
+    "stalledSinceMs": 0,
+    "nowMs": 1000000
+   },
+   "expect": {
+    "action": "send",
+    "stalledSinceMs": 0
+   }
+  },
+  {
+   "name": "a backlog exactly at the limit still sends",
+   "kind": "backlog",
+   "input": {
+    "backlogBytes": 2097152,
+    "stalledSinceMs": 0,
+    "nowMs": 1000000
+   },
+   "expect": {
+    "action": "send",
+    "stalledSinceMs": 0
+   }
+  },
+  {
+   "name": "a backlog that recovered clears the stall",
+   "kind": "backlog",
+   "input": {
+    "backlogBytes": 1024,
+    "stalledSinceMs": 900000,
+    "nowMs": 1000000
+   },
+   "expect": {
+    "action": "send",
+    "stalledSinceMs": 0
+   }
+  },
+  {
+   "name": "the first byte above the limit holds and starts the stall",
+   "kind": "backlog",
+   "input": {
+    "backlogBytes": 2097153,
+    "stalledSinceMs": 0,
+    "nowMs": 1000000
+   },
+   "expect": {
+    "action": "hold",
+    "stalledSinceMs": 1000000
+   }
+  },
+  {
+   "name": "a stall shorter than the deadline holds",
+   "kind": "backlog",
+   "input": {
+    "backlogBytes": 5000000,
+    "stalledSinceMs": 990000,
+    "nowMs": 1000000
+   },
+   "expect": {
+    "action": "hold",
+    "stalledSinceMs": 990000
+   }
+  },
+  {
+   "name": "a stall one millisecond short of the deadline holds",
+   "kind": "backlog",
+   "input": {
+    "backlogBytes": 5000000,
+    "stalledSinceMs": 970001,
+    "nowMs": 1000000
+   },
+   "expect": {
+    "action": "hold",
+    "stalledSinceMs": 970001
+   }
+  },
+  {
+   "name": "a stall exactly at the deadline closes",
+   "kind": "backlog",
+   "input": {
+    "backlogBytes": 5000000,
+    "stalledSinceMs": 970000,
+    "nowMs": 1000000
+   },
+   "expect": {
+    "action": "close",
+    "stalledSinceMs": 970000
+   }
+  },
+  {
+   "name": "a long stall closes",
+   "kind": "backlog",
+   "input": {
+    "backlogBytes": 90000000,
+    "stalledSinceMs": 100000,
+    "nowMs": 1000000
+   },
+   "expect": {
+    "action": "close",
+    "stalledSinceMs": 100000
+   }
+  },
+  {
+   "name": "a healthy service of 120 MB keeps running",
+   "kind": "resident",
+   "input": {
+    "megabytes": 120
+   },
+   "expect": "keep"
+  },
+  {
+   "name": "exactly the budget keeps running",
+   "kind": "resident",
+   "input": {
+    "megabytes": 768
+   },
+   "expect": "keep"
+  },
+  {
+   "name": "one megabyte above the budget is recycled",
+   "kind": "resident",
+   "input": {
+    "megabytes": 769
+   },
+   "expect": "recycle"
+  },
+  {
+   "name": "the 9.4 GB of g1-m16 is recycled",
+   "kind": "resident",
+   "input": {
+    "megabytes": 9367
+   },
+   "expect": "recycle"
+  }
+ ]
+}

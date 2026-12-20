@@ -1,5 +1,5 @@
 import {test,expect} from "bun:test";
-import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
@@ -17,6 +17,14 @@ import {newHostCapacityIdV1,recordHostPhasesV1,updateHostEstimateStoreV1,withHos
 declareLibraryBuildTestEnvelopeV1({suite:"build-command-line",maximumElapsedMilliseconds:180000});
 const protocol=schema.$defs.Protocol.const;
 const actualOwner=()=>JSON.parse(readFileSync(join(process.cwd(),protocol.owner,"📋️project.json"),"utf8"));
+
+test("native recovery composition closes every relative import before sealing",()=>{
+ const file=new URL("../🔌️ports/🟦️.ts",import.meta.url),source=readFileSync(file,"utf8");
+ const imports=ts.preProcessFile(source,true,true).importedFiles.map(entry=>entry.fileName).filter(path=>path.startsWith("."));
+ expect(imports.length).toBeGreaterThan(1);
+ expect(imports.filter(path=>!existsSync(new URL(path,file)))).toEqual([]);
+});
+
 function actualRecovery(readOwner:(path:string)=>string){
  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("recovery.ts",source,ts.ScriptTarget.Latest,true),names=new Set(["readNativeRepoRecoveryPlanV1","nativeRepoRecoveryBuildDescendantsV1","runNativeRepoRecoveryV1"]),functions=tree.statements.filter(node=>ts.isFunctionDeclaration(node)&&node.name&&names.has(node.name.text));expect(functions.length).toBe(names.size);
  const code=ts.transpileModule(functions.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText,bindings={protocol,schema,join,laneBoundPathV1:(path:string)=>path,captureBoundedSourceRevisionV1:(path:string,maximum:number,text:boolean)=>{expect(maximum).toBe(protocol.maximumOwnerBytes);expect(text).toBe(true);return {text:readOwner(path)};},captureWorkspaceProjectRevisionV1:(root:string)=>({text:readOwner(join(root,"📋️project.json"))}),validateJsonSchemaSubset,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl};
@@ -52,7 +60,7 @@ test("native recovery prebirth closes only the authored build child and retains 
 test("actual Root entry dispatches native recovery before generic image admission",async()=>{
  const source=readFileSync(new URL("../../../⌨️command/⚙️runtime/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("build.ts",source,ts.ScriptTarget.Latest,true),fn=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="runAdmittedBuildInvocationV1");if(!fn)throw Error("Actual Root build dispatch required");
  const code=ts.transpileModule(fn.getText(tree).replace(/^export /u,"").replace(/(await |=>\s*)import\(([^)]+)\)/gu,"$1load($2)").replace(/import\.meta\.url/gu,JSON.stringify(new URL("../../../⌨️command/⚙️runtime/🟦️.ts",import.meta.url).href)),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,{createBuildBootstrapCapabilitiesV1}=await import("../../../📥️caller/📤️child/🟦️.ts"),caller=await import("../../../📥️caller/🟦️.ts"),invocation=await import("../../../🧭️invocation/🟦️.ts"),recovery=await import("../🟦️.ts");
- for(const request of ["repo-mcp:build","repo-mcp:install","repo-cache-retirement:cache-retire-inactive-preview","repo-cache-retirement:cache-retire-inactive","repo-cache-reset:cache-reset-nx","repo-cache-reset:cache-reset-graph","repo-cache-reset:cache-reset-rust","repo-cache-reset:cache-reset-products"]){const args=["run",request],capabilities=await createBuildBootstrapCapabilitiesV1(process.cwd(),["repo",...args],{SEMIO_BUILD_MODE:"prototype",SEMIO_BUILD_TOOL:"nx"});await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:native-recovery-dispatch",maximumElapsedMilliseconds:30000},capabilities,Date.now()),async original=>{const phase=routing.createIssuedResourceControlV1(original,"native-recovery-dispatch",5000);let bodies=0,stores=0;const bindings={profilePhaseV1:(_phase:string,body:()=>unknown)=>body(),profileMarkV1:()=>{},process,console,checkResourceLeaseControl,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,runOwnedBuildInLeasesV1:async(root:string,actualArgs:string[],actualOriginal:any,actualPhase:any)=>{expect(root).toBe(process.cwd());expect(actualArgs).toEqual(args);expect(actualOriginal).toBe(original);expect(actualPhase).toBe(phase);bodies++;await Promise.resolve();},load:async(path:string)=>{if(path==="../../📥️caller/🟦️.ts")return caller;if(path==="../../🧭️invocation/🟦️.ts")return invocation;if(path==="../../🚀️bootstrap/⌨️cli/🟦️.ts")return recovery;stores++;throw Error("Generic image or graph import reached during native recovery: "+path);}};const run=new Function(...Object.keys(bindings),code+";return runAdmittedBuildInvocationV1")(...Object.values(bindings));await run(process.cwd(),args,original,phase);expect(bodies).toBe(1);expect(stores).toBe(0);});}
+ for(const request of ["repo-mcp:build","repo-mcp:install","repo-cache-retirement:cache-retire-inactive-preview","repo-cache-retirement:cache-retire-inactive","repo-cache-reset:cache-reset-nx","repo-cache-reset:cache-reset-graph","repo-cache-reset:cache-reset-rust","repo-cache-reset:cache-reset-products"]){const args=["run",request],capabilities=await createBuildBootstrapCapabilitiesV1(process.cwd(),["repo",...args],{SEMIO_BUILD_TOOL:"nx"});await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:native-recovery-dispatch",maximumElapsedMilliseconds:30000},capabilities,Date.now()),async original=>{const phase=routing.createIssuedResourceControlV1(original,"native-recovery-dispatch",5000);let bodies=0,stores=0;const bindings={profilePhaseV1:(_phase:string,body:()=>unknown)=>body(),profileMarkV1:()=>{},process,console,checkResourceLeaseControl,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,runOwnedBuildInLeasesV1:async(root:string,actualArgs:string[],actualOriginal:any,actualPhase:any)=>{expect(root).toBe(process.cwd());expect(actualArgs).toEqual(args);expect(actualOriginal).toBe(original);expect(actualPhase).toBe(phase);bodies++;await Promise.resolve();},load:async(path:string)=>{if(path==="../../📥️caller/🟦️.ts")return caller;if(path==="../../🧭️invocation/🟦️.ts")return invocation;if(path==="../../🚀️bootstrap/⌨️cli/🟦️.ts")return recovery;stores++;throw Error("Generic image or graph import reached during native recovery: "+path);}};const run=new Function(...Object.keys(bindings),code+";return runAdmittedBuildInvocationV1")(...Object.values(bindings));await run(process.cwd(),args,original,phase);expect(bodies).toBe(1);expect(stores).toBe(0);});}
 },30000);
 
 
@@ -162,5 +170,3 @@ test("native recovery asks the injected provider only for the ports of the selec
  expect(await sut.runNativeRepoRecoveryV1("/workspace",["run","unrelated:build"],original,issued,provider)).toBe(false);
  expect(plans).toEqual(["frontend:build"]);expect(events).toEqual(["build"]);
 }));
-
-

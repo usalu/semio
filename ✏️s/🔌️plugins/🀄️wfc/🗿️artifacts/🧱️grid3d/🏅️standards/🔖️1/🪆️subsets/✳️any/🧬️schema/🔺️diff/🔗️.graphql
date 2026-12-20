@@ -1,5 +1,15 @@
 # 🔺️ grid3d diff — scalars are optional absolutes; every list is a positional list delta: removed ids at their base index, inserted rows at their after index, moved ids, id-keyed modifications.
 
+type Grid3dAxisSize {
+  index: Int!
+  size: Float!
+}
+
+type Grid3dAxisPatch {
+  length: Int
+  sizes: [Grid3dAxisSize!]!
+}
+
 type Grid3dTilePatch {
   weight: Float
   media: Grid3dTileMedia

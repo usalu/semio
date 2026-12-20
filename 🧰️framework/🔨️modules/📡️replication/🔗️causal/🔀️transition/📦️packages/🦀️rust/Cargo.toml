@@ -42,6 +42,8 @@ semio-framework-value-persistent.workspace = true
 semio-framework-job-context = { workspace = true }
 semio-framework-value-native-owned.workspace = true
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 blake3 = "1.8.2"
 semio-framework-replication-conflict = { path = "../../../../⚔️conflict/📦️packages/🦀️rust" }

@@ -22,10 +22,13 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-value-native-decoding = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-value-native-decoding-continuation = { path = "../../../🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
 semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+
+semio-framework-value-native-decoding-loan = { path = "../../../♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [[test]]
 name = "terminal_handoff"

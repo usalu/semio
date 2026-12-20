@@ -63,20 +63,20 @@ export class InstallScript extends BundleScript {
   check();
   const {binary:source,mode}=nativeRepoPublicationV1(this.repoRoot,this.invocation,control);
   if(mode!=="release")throw Error("The installed repo command is always the optimized release build; run repo run repo-mcp:install, which selects release itself / Der installierte repo-Befehl ist immer der optimierte Release-Build; repo run repo-mcp:install wählt Release selbst");
-  const run=async(program:string,args:string[],env:NodeJS.ProcessEnv)=>{
+  const run=async(program:string,args:string[],env:NodeJS.ProcessEnv,silent=false)=>{
    check();
-   await runOwnedCommand(program,args,this.repoRoot,"repo:install",scriptInvocationBudget(this.invocation,compilerAdmissionBudgetV1(control)),{control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(this.invocation,env)),signal:control.signal});
+   await runOwnedCommand(program,args,this.repoRoot,"repo:install",scriptInvocationBudget(this.invocation,compilerAdmissionBudgetV1(control)),{control,...silent?{stdout:"ignore" as const}:{},env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(this.invocation,env)),signal:control.signal});
    check();
   };
   const plan=await withNativeRepoInstallationArtifactV1({source,mode,platform:process.platform,leaseDirectory:repositoryLeaseDirectoryV1(this.originalRoot),control,check,...this.expectedRelease?{expectedRelease:this.expectedRelease}:{}},async digest=>{
    const candidate=nativeRepoInstallationPlanV1(process.platform,homedir(),process.env.LOCALAPPDATA??"",digest);
-   await run(source,["--help"],process.env);
+   await run(source,["--help"],process.env,true);
    await probeNativeRepoToolDispatchV1(source,this.repoRoot,process.env,this.invocation,control);
    await run(source,[...installationPolicy.nativeProbe],process.env);
    return candidate;
   },(digest,receiptDigest)=>run(source,[generationPolicy.publishFlag,digest,mode,...receiptDigest?[receiptDigest]:[],generationPolicy.userPathFlag],process.env));
   const pathKey=Object.keys(process.env).find(key=>key.toLowerCase()==="path")??"PATH",environment={...process.env,[pathKey]:plan.directory+(process.platform==="win32"?";":":")+(process.env[pathKey]??"")};
-  await run("repo",["--help"],environment);
+  await run("repo",["--help"],environment,true);
   await probeNativeRepoToolDispatchV1("repo",this.repoRoot,environment,this.invocation,control);
   const active=nativeRepoActiveFrontendV1(process.platform,plan.root,plan.digest);
   console.log(`[repo] Installed native repository command: ${plan.executable} dispatching to generation ${active.generation} (${active.frontend}) at ${active.path}`);

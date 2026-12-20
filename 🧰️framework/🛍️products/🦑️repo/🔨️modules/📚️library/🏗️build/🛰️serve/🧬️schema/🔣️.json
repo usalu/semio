@@ -12,6 +12,8 @@
         "journalFile": "events.jsonl", "maximumJournalBytes": 8388608,
         "heartbeatFile": "heartbeat",
         "stopFile": "stop",
+        "launchFile": "launch.json",
+        "stopCustodyFile": "custody.json",
         "logFile": "output.log",
         "namePattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
         "phases": ["starting", "building", "ready", "failed", "stopped"],
@@ -20,6 +22,10 @@
         "staleHeartbeatMilliseconds": 8000,
         "pollMilliseconds": 250,
         "firstLogSeconds": 60,
+        "startAckMilliseconds": 10000,
+        "startPollMilliseconds": 50,
+        "startValued": ["name", "timeout", "ready-pattern", "first-log-timeout", "tool"],
+        "startPlain": ["json", "wait-ready"],
         "readySeconds": 900,
         "stopSeconds": 30,
         "defaultTail": 40,
@@ -72,7 +78,7 @@
         "startedAtMs": { "type": "integer", "minimum": 0 },
         "supervisorPid": { "type": ["integer", "null"] },
         "childPid": { "type": ["integer", "null"] },
-        "logFile": { "type": ["string", "null"] },
+        "logFile": { "type": ["string", "null"], "description": "Reports the generation's log path while its public name still selects the observed directory. Queries open the generation-local filename from policy." },
         "url": { "type": ["string", "null"] },
         "firstFailure": { "type": ["string", "null"] },
         "failure": { "enum": [null, "no-log", "log-unwritable", "spawn-error", "exited", "ready-timeout", "supervisor-lost"] },
@@ -82,6 +88,15 @@
         "exitCode": { "type": ["integer", "null"] },
         "stopRequested": { "type": "boolean" },
         "logBytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "StopPending": {
+      "type": "object",
+      "required": ["stop"],
+      "additionalProperties": false,
+      "properties": {
+        "stop": { "enum": ["timeout", "unproven"] },
+        "record": { "$ref": "#/definitions/Record" }
       }
     },
     "Fixture": {
@@ -136,6 +151,7 @@
           "id.required": { "en": "Name the serve id (see repo serve list)", "de": "Die Serve-Id nennen (siehe repo serve list)" },
           "unknown": { "en": "No serve named {name} (see repo serve list)", "de": "Kein Serve namens {name} (siehe repo serve list)" },
           "conflict": { "en": "{name} already runs a different command ({command}); stop it first with repo serve stop {name} or choose another --name", "de": "{name} führt bereits einen anderen Befehl aus ({command}); zuerst mit repo serve stop {name} beenden oder einen anderen --name wählen" },
+          "start.unproven": { "en": "Could not verify start custody for {name}", "de": "Die Zuständigkeit für den Start von {name} ließ sich nicht verifizieren" },
           "reused": { "en": "{name} already runs ({phase}); reusing it", "de": "{name} läuft bereits ({phase}); wird wiederverwendet" },
           "started": { "en": "{name} started under the supervisor (pid {pid}); wait with repo serve wait {name}, read with repo serve logs {name}", "de": "{name} läuft unter dem Supervisor (pid {pid}); warten mit repo serve wait {name}, lesen mit repo serve logs {name}" },
           "phase.starting": { "en": "{name}: starting, no output yet", "de": "{name}: startet, noch keine Ausgabe" },
@@ -156,7 +172,8 @@
           "list.empty": { "en": "no serves", "de": "keine Serves" },
           "stop.done": { "en": "{name} stopped", "de": "{name} wurde beendet" },
           "stop.already": { "en": "{name} is not running ({phase})", "de": "{name} läuft nicht ({phase})" },
-          "stop.timeout": { "en": "{name} did not stop within {seconds} s; its process tree was terminated", "de": "{name} endete nicht innerhalb von {seconds} s; sein Prozessbaum wurde beendet" },
+          "stop.timeout": { "en": "{name} did not confirm shutdown within {seconds} s", "de": "{name} hat die Beendigung nicht innerhalb von {seconds} s bestätigt" },
+          "stop.unproven": { "en": "Could not verify shutdown custody for {name}", "de": "Die Zuständigkeit für die Beendigung von {name} ließ sich nicht verifizieren" },
           "log.missing": { "en": "{name} has no log yet", "de": "{name} hat noch kein Protokoll" }
         }
       }

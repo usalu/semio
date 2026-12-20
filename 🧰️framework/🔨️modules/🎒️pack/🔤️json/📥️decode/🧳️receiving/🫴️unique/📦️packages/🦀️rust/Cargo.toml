@@ -26,6 +26,8 @@ semio-framework-pack-json = { path = "../../../../../📦️packages/🦀️rust
 semio-framework-value = { path = "../../../../../../../🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 serde_json = { workspace = true }
 serde = { workspace = true }

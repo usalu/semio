@@ -1,6 +1,6 @@
 //! 🖼️ Authored overlapping-model bitmap fields and ordered problem entities.
 use pack::snapshot::ArtifactSqliteSnapshot as _;
-use crate::standards::v1::subsets::any::schema::snapshot::{BitmapSnapshot,BitmapInput,BitmapOutputSpec,BitmapOverlappingModel,BitmapColor,BitmapPinnedPixel,BitmapSolver,BitmapRestart,BITMAP_HEURISTICS,BITMAP_RESTART_KINDS};
+use crate::standards::v1::subsets::any::schema::snapshot::{BitmapSnapshot,BitmapInput,BitmapOutputSpec,BitmapOverlappingModel,BitmapColor,BitmapPinnedPixel,BitmapSolver,BitmapHeuristic,BitmapRestart,BitmapRestartKind};
 use semio_os_kernel::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot::{SqliteDatabase,SqliteRow,SqliteSnapshotControl,SqliteSnapshotPhase,SqliteValue,SnapshotEncoding,validate_sqlite_database_schema,artifact::{Cell,RowWriter,Reconstruction,NativeEncodingBound}}};
 use std::collections::BTreeSet;
 use semio_framework_value::{ValueError,ValueRefusalKind};
@@ -23,7 +23,7 @@ impl BitmapSnapshot{
  p.insert_key("wfc_bitmap_output",1,&[Cell::Integer(i64::from(self.output.width)),Cell::Integer(i64::from(self.output.height)),Cell::Integer(i64::from(self.output.periodic))])?;
  p.insert_key("wfc_bitmap_model",1,&[Cell::Integer(i64::from(self.model.pattern_size)),Cell::Integer(i64::from(self.model.symmetry)),Cell::Integer(i64::from(self.model.periodic_input)),self.model.ground.map_or(Cell::Null,|n|Cell::Integer(i64::from(n)))])?;
  for(i,color)in self.input.palette.iter().enumerate(){p.insert("wfc_bitmap_palette",&[Cell::Integer(1),Cell::Integer(index(i)?),Cell::Integer(i64::from(color.r)),Cell::Integer(i64::from(color.g)),Cell::Integer(i64::from(color.b)),Cell::Integer(i64::from(color.a))])?;}
- p.insert_key("wfc_bitmap_solver",1,&[Cell::Text(&self.solver.heuristic),self.solver.max_backtracks.map_or(Cell::Null,|n|Cell::Text(decimal(n,&mut budget))),Cell::Text(&self.solver.restart.kind),self.solver.restart.base.map_or(Cell::Null,|n|Cell::Text(decimal(n,&mut base))),self.solver.restart.factor.map_or(Cell::Null,Cell::Real),Cell::Integer(i64::from(self.solver.max_attempts))])?;
+ p.insert_key("wfc_bitmap_solver",1,&[Cell::Text(self.solver.heuristic.label()),self.solver.max_backtracks.map_or(Cell::Null,|n|Cell::Text(decimal(n,&mut budget))),Cell::Text(self.solver.restart.kind.label()),self.solver.restart.base.map_or(Cell::Null,|n|Cell::Text(decimal(n,&mut base))),self.solver.restart.factor.map_or(Cell::Null,Cell::Real),Cell::Integer(i64::from(self.solver.max_attempts))])?;
  for(i,pin)in self.pinned.iter().enumerate(){p.insert("wfc_bitmap_pin",&[Cell::Integer(1),Cell::Integer(index(i)?),Cell::Integer(i64::from(pin.x)),Cell::Integer(i64::from(pin.y)),Cell::Integer(i64::from(pin.color))])?;}
  Ok(())
  }
@@ -47,9 +47,8 @@ fn from_sqlite_database(d:&SqliteDatabase,c:&mut SqliteSnapshotControl<'_>)->Res
  let solver_row=one(d,"wfc_bitmap_solver",7)?;
  let heuristic=solver_row.text(1)?;
  let restart_kind=solver_row.text(3)?;
- if !BITMAP_HEURISTICS.contains(&heuristic)||!BITMAP_RESTART_KINDS.contains(&restart_kind){return Err(invalid("bitmap solver token differs"))}
  let mut owned=Reconstruction::new(c)?;
- let solver=BitmapSolver{heuristic:owned.text(heuristic)?,max_backtracks:decimal_option(solver_row,2)?,restart:BitmapRestart{kind:owned.text(restart_kind)?,base:decimal_option(solver_row,4)?,factor:real_option(solver_row,5)?},max_attempts:unsigned(solver_row,6)?};
+ let solver=BitmapSolver{heuristic:BitmapHeuristic::parse(heuristic).ok_or_else(||invalid("bitmap solver heuristic differs"))?,max_backtracks:decimal_option(solver_row,2)?,restart:BitmapRestart{kind:BitmapRestartKind::parse(restart_kind).ok_or_else(||invalid("bitmap solver restart differs"))?,base:decimal_option(solver_row,4)?,factor:real_option(solver_row,5)?},max_attempts:unsigned(solver_row,6)?};
  if let Some(reason)=solver.refusal(){return Err(invalid(reason))}let ground=match model.values[4]{SqliteValue::Null=>None,_=>Some(unsigned(model,4)?)};
  let schema=owned.text(document.text(1)?)?;let pixels=owned.blob(input.blob(3)?)?;let mut palette=Vec::new();let mut ids=BTreeSet::new();
  for row in d.table("wfc_bitmap_palette")?.ordered_rows(2)?{identity(row,7)?;if row.integer(1)?!=1||!ids.insert(row.rowid){return Err(invalid("bitmap palette ownership differs"))}for _ in 0..4{owned.scalar()?;}palette.push(BitmapColor{r:unsigned(row,3)?,g:unsigned(row,4)?,b:unsigned(row,5)?,a:unsigned(row,6)?});}

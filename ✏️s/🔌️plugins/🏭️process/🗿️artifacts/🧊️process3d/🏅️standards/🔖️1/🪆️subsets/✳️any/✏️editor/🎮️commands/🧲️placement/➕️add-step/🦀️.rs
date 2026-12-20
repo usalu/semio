@@ -41,7 +41,7 @@ pub mod add_step {
         let fixture = doc.snapshot;
         let locale = ctx.locale();
         let Some((machine, capability)) = find_capability(&fixture.workshop, &payload.machine_id, &payload.capability_id) else {
-            return Ok(Emit::default());
+            return Err(semio_s_artifact_process_process3d_kit::process3d_notice_fault("process3d.capability.missing", &[]));
         };
         if matches!(&capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::BlindRivet { .. }) {
             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.blind-rivet.bores-required"),
@@ -129,7 +129,7 @@ pub mod add_step {
             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("process3d.capability.coverage"), message.resolve(locale).to_owned()));
         }
         let origin = StepOrigin { machine_id: machine.id, capability_id: capability.id.clone() };
-        let mut step = ProcessStep { id: next_step_id(fixture), label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure };
+        let mut step = ProcessStep { id: next_step_id(doc.operation()?, "0")?, label: capability.label.resolve(locale).to_owned(), input, enabled: true, origin: Some(origin), measure };
         if miter {
             let angle=angle_override.or_else(||capability.parameters.iter().find(|p|p.id=="miterAngle").map(|p|p.value)).ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("process3d.sliding-miter.angle-required"),ctx.labels().sliding_miter_invalid.as_str().to_owned()))?;
             let scene=semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);

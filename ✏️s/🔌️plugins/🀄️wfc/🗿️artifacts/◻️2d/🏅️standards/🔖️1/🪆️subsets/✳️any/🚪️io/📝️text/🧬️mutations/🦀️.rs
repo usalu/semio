@@ -15,6 +15,7 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 use crate::schema::mutations::change_edge_relation::ChangeEdgeRelation;
 use crate::schema::mutations::change_rule::ChangeRule;
 use crate::schema::mutations::change_seed::ChangeSeed;
+use crate::schema::mutations::change_solver::ChangeSolver;
 use crate::schema::mutations::change_tile_label::ChangeTileLabel;
 use crate::schema::mutations::change_tile_media::ChangeTileMedia;
 use crate::schema::mutations::change_tile_weight::ChangeTileWeight;
@@ -122,10 +123,12 @@ pub enum Wfc2dOperationDsl {
         id: String,
         relation: String,
     },
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart_kind: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
 }
 
 pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
     match operation {
+        Wfc2dMutation::ChangeSolver(ChangeSolver { solver }) => Wfc2dOperationDsl::ChangeSolver { heuristic: solver.heuristic.as_str().into(), max_backtracks: solver.max_backtracks, restart_kind: solver.restart.kind.as_str().into(), restart_base: solver.restart.base, restart_factor: solver.restart.factor, max_attempts: solver.max_attempts.into() },
         Wfc2dMutation::ChangeSeed(ChangeSeed { seed }) => Wfc2dOperationDsl::ChangeSeed { seed: *seed },
         Wfc2dMutation::CreateSlot(CreateSlot { slot }) => Wfc2dOperationDsl::CreateSlot { slot: slot_to_dsl(slot) },
         Wfc2dMutation::DeleteSlot(DeleteSlot { id }) => Wfc2dOperationDsl::DeleteSlot { id: id.clone() },
@@ -155,6 +158,7 @@ pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
 
 pub fn operation_from_dsl(operation: Wfc2dOperationDsl) -> Result<Wfc2dMutation, semio_framework_diagnostic::TextError> {
     Ok(match operation {
+        Wfc2dOperationDsl::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts } => Wfc2dMutation::ChangeSolver(ChangeSolver { solver: crate::schema::snapshot::Wfc2dSolver::from_parts(&heuristic, max_backtracks, &restart_kind, restart_base, restart_factor, max_attempts).map_err(|reason| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, reason, semio_framework_diagnostic::TextSpan::at(1, 1)))? }),
         Wfc2dOperationDsl::ChangeSeed { seed } => Wfc2dMutation::ChangeSeed(ChangeSeed { seed }),
         Wfc2dOperationDsl::CreateSlot { slot } => Wfc2dMutation::CreateSlot(CreateSlot { slot: slot_from_dsl(slot) }),
         Wfc2dOperationDsl::DeleteSlot { id } => Wfc2dMutation::DeleteSlot(DeleteSlot { id }),

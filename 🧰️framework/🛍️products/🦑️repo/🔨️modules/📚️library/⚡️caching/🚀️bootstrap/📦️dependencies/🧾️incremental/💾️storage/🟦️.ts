@@ -3,7 +3,7 @@ import {lstatSync,readFileSync,readdirSync,readlinkSync,unlinkSync} from "node:f
 import {join} from "node:path";
 import type {ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
-import { javascriptDependencyGenerationDirectoryV1, javascriptDependencySourceOwnerRuntimeV1, selectObsoleteJavascriptDependencyGenerationsV1, type JavascriptDependencyReadContextV1 } from "../../💾️storage/📥️read-context/🟦️.ts";
+import { javascriptDependencyGenerationDirectoryV1, javascriptDependencyMissingMemberProvidersOfDirectoryV1, javascriptDependencySourceOwnerRuntimeV1, selectObsoleteJavascriptDependencyGenerationsV1, type JavascriptDependencyReadContextV1 } from "../../💾️storage/📥️read-context/🟦️.ts";
 import {javascriptInstallSchemaV1 as installSchema} from "../../💾️storage/🧱️schemas/🟦️.ts";
 import {verifyJavascriptDependencyGenerationReceiptV1,writeJavascriptDependencyGenerationFilesV1} from "../../🧾️generation/💾️storage/🟦️.ts";
 import {generationCauseV1,generationSha256V1} from "../../🧾️generation/🟦️.ts";
@@ -136,6 +136,7 @@ export async function verifyJavascriptDependencySyncCurrentV1(workspace:string,c
    if(sha!==undefined){installed=await verifyJavascriptDependencyInstalledReceiptV1(root,directoryOf,row.generation,incremental);if(installed?.sha256===sha)repaired.set(row.scope,sha);}
   }
   if(!installed||installed.sha256!==(repaired.get(row.scope)??row.installed))return stale("installed:"+row.scope);
+  if(javascriptDependencyMissingMemberProvidersOfDirectoryV1(directoryOf).length)return stale("providers:"+row.scope);
  }
  if(repaired.size){
   try{

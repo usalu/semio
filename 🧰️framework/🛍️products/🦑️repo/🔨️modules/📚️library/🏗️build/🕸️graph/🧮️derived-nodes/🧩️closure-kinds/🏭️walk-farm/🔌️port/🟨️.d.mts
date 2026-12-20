@@ -1,0 +1,2 @@
+/** 🔌️ The walk farm as the port the closure settlers start their children from, installed when this module loads. */
+export declare const WALK_FARM_PORT_V1:Readonly<{policy:Readonly<{failuresToStop:number;afterDerivations:number}>;off:()=>boolean;size:(capacity:{cpus:number;availableBytes:number;reserveBytes?:number})=>number;reserve:(...input:never[])=>any;create:(...input:never[])=>any;bindCapacity:(source:()=>unknown)=>void}>;

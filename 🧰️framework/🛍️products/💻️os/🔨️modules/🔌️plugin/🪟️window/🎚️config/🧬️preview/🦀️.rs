@@ -1,5 +1,5 @@
 //! 🧬️ Window preview retains one original press projection and the installed semantic producer across granted turns.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_value::retained_clone::{RetainedCloneRef,RetainedOwnedProjection,RetainedOwnedProjectionAdmission};
 use semio_framework_value::{OriginalRetirementControl,OriginalRetirementFailure,ReplyStash,RetainedAllocationEffect,RetirementPollExit as Exit};

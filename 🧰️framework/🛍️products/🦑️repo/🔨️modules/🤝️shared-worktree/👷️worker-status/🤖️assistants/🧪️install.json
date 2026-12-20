@@ -1,0 +1,21 @@
+{
+  "description": "What `verify` decides per detection and pin (exit 0: nothing for the readiness loop to install; 1: install), and which hosts the registry sets each tool up on.",
+  "verify": [
+    {"name": "present in any version", "found": {"supported": true, "installed": true, "version": "0.1.0"}, "distribution": "download", "exit": 0, "notice": "present"},
+    {"name": "missing with a pin", "found": {"supported": true, "installed": false, "version": null}, "distribution": "download", "exit": 1, "notice": "absent"},
+    {"name": "missing, manual on this host", "found": {"supported": true, "installed": false, "version": null}, "distribution": "manual", "exit": 0, "notice": "manual"},
+    {"name": "missing, no pin for this host", "found": {"supported": true, "installed": false, "version": null}, "distribution": "none", "exit": 0, "notice": "none"},
+    {"name": "not existing for the platform", "found": {"supported": false, "installed": false, "version": null}, "distribution": "none", "exit": 0, "notice": "none"}
+  ],
+  "fleetHosts": ["darwin-arm64", "win32-x64", "linux-x64"],
+  "registryPlatforms": {
+    "claude-desktop": ["darwin", "win32"],
+    "claude-cli": ["darwin", "linux", "win32"],
+    "codex-app": ["darwin", "win32"],
+    "codex-cli": ["darwin", "linux", "win32"],
+    "antigravity-app": ["darwin", "linux", "win32"],
+    "antigravity-cli": ["darwin", "linux", "win32"],
+    "cursor-app": ["darwin", "linux", "win32"],
+    "cursor-cli": ["darwin", "linux", "win32"]
+  }
+}

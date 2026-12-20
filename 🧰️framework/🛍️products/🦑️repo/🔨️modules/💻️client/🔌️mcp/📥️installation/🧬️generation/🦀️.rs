@@ -268,19 +268,33 @@ fn release_generation(platform: Platform, frontend: &str, receipt: &str) -> Stri
     sha256_hex(format!("{}\0{}\0{frontend}\0{receipt}", name("releaseDomain"), platform.text()).as_bytes())
 }
 
+/// 🧾️ The refusal of a release source receipt that is not closed: it names the receipt file and its state in English and German, of the kind `NotFound` when the file is absent and `InvalidData` otherwise, so a replaceable installation treats both as unreadable.
+fn receipt_state(path: &Path, kind: io::ErrorKind, english: &str, german: &str) -> io::Error {
+    let file = path.display();
+    io::Error::new(kind, format!("Closed release source receipt required; {file} {english} / Geschlossener Release-Quellnachweis erforderlich; {file} {german}"))
+}
+
 fn release_evidence(path: &Path, platform: Platform, frontend: &str, size: u64, expected: &str) -> io::Result<ReleaseEvidence> {
-    let file = open_path(path, false)?;
+    let file = open_path(path, false).map_err(|error| if error.kind() == io::ErrorKind::NotFound {
+        receipt_state(path, io::ErrorKind::NotFound, "is missing", "fehlt")
+    } else { error })?;
     let length = file.metadata()?.len();
     let maximum = release_policy()["maximumReceiptBytes"].as_u64().unwrap();
-    if length > maximum { return Err(refused("Bounded release source receipt required")); }
+    let invalid = |english: &str, german: &str| receipt_state(path, io::ErrorKind::InvalidData, english, german);
+    if length > maximum {
+        return Err(invalid(&format!("holds {length} bytes, more than the bound of {maximum}"), &format!("enthält {length} Bytes, mehr als die Grenze von {maximum}")));
+    }
     let mut bytes = Vec::with_capacity(length as usize);
     file.take(maximum + 1).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 != length || sha256_hex(&bytes) != expected {
-        return Err(refused("Original release source receipt digest required"));
+    if bytes.len() as u64 != length {
+        return Err(invalid("is torn, its length changed while it was read", "ist abgerissen, seine Länge änderte sich beim Lesen"));
     }
-    let text = std::str::from_utf8(&bytes).map_err(|_| refused("UTF-8 release source receipt required"))?;
+    if sha256_hex(&bytes) != expected {
+        return Err(invalid("differs from the digest the installation recorded (torn or replaced)", "weicht von der vermerkten Prüfsumme der Installation ab (abgerissen oder ersetzt)"));
+    }
+    let text = std::str::from_utf8(&bytes).map_err(|_| invalid("is not UTF-8", "ist kein UTF-8"))?;
     let (row, _) = RELEASE_VALIDATOR.validate_document_with_control(text, &Default::default())
-        .map_err(|_| refused("Closed release source receipt required"))?;
+        .map_err(|error| invalid(&format!("is not closed by the receipt schema ({error})"), &format!("ist vom Nachweis-Schema nicht geschlossen ({error})")))?;
     let binary = &row["binary"];
     if binary["name"].as_str() != Some(platform.filename().as_str()) || binary["sha256"].as_str() != Some(frontend) || binary["bytes"].as_u64() != Some(size) {
         return Err(refused("Release source receipt does not bind the executable"));
@@ -427,8 +441,8 @@ impl Store {
     /// 📦️ Stages the original binaries, then publishes one activation record.
     pub fn publish(&self, source: InstallSource<'_>, mut check: impl FnMut(Progress) -> io::Result<()>) -> io::Result<Generation> {
         let _lock = self.lock(&mut check)?;
-        self.discard_unreadable()?;
-        let prior = self.selected()?;
+        match self.discard_unreadable() { Err(error) if unreadable(&error) => {}, other => other? }
+        let prior = self.selected_or_replaceable()?;
         let candidate = self.stage(source, &mut check)?;
         self.activate(&candidate, prior.as_ref(), &mut check)?;
         Ok(candidate)

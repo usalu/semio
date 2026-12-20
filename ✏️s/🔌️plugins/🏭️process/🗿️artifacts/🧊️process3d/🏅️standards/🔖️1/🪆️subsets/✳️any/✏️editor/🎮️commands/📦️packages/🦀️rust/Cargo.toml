@@ -32,13 +32,16 @@ semio-s-artifact-process-process3d-inferences = { workspace = true }
 semio-s-artifact-process-process3d-io = { workspace = true }
 semio-s-artifact-process-process3d-kit = { workspace = true }
 semio-s-artifact-process-process3d-model = { workspace = true }
+semio-s-artifact-process-process3d-placement-commands = { workspace = true }
 semio-s-artifact-process-process3d-modes = { workspace = true }
 semio-s-artifact-process-process3d-mut-machines = { workspace = true }
 semio-s-artifact-process-process3d-mut-steps = { workspace = true }
 semio-s-artifact-process-process3d-mut-stock = { workspace = true }
 semio-s-artifact-process-process3d-mutations = { workspace = true }
+semio-ui-locale = { workspace = true }
 
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }
+serde_json = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

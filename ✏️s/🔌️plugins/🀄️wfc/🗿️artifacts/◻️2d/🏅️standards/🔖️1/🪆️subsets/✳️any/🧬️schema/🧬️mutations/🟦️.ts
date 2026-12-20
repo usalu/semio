@@ -1,12 +1,12 @@
 import {binary64,binary64Value,type Binary64} from "@semio-tech/framework/value/ieee754";
-import {wfc2dMediaEqual} from "../📸️snapshot/🟦️.ts";
+import {wfc2dMediaEqual,wfc2dSolverRefusal} from "../📸️snapshot/🟦️.ts";
 // 🧬️ WFC 2D mutations — the TypeScript twin of `🦀️.rs` and its seventeen triad leaves, ported branch
 // by branch from the Rust diff builders (never generated). This is the SECOND implementation the
 // cross-language fixture oracle replays every committed quintet through: it must produce the same
 // sparse delta, the same diagnostics and the same inverse as Rust, from the same JSON.
 
 import { applyWfc2dDiff, edgePatch, emptyWfc2dDiff, rulePatch, slotPatch, tilePatch, wfc2dRows, type Wfc2dDiff } from "../🔺️diff/🟦️.ts";
-import { type Wfc2dRule, type Wfc2dSlot, type Wfc2dSlotEdge, type Wfc2dSnapshot, type Wfc2dTile, type Wfc2dTileMedia } from "../📸️snapshot/🟦️.ts";
+import { type Wfc2dRule, type Wfc2dSlot, type Wfc2dSlotEdge, type Wfc2dSnapshot, type Wfc2dSolver, type Wfc2dTile, type Wfc2dTileMedia } from "../📸️snapshot/🟦️.ts";
 
 /** 🏷️ Every kind, in the Rust enum's declaration order — the binary tag order too. */
 export const WFC_2D_MUTATION_KINDS = [
@@ -30,10 +30,12 @@ export const WFC_2D_MUTATION_KINDS = [
   "change-tile-label",
   "change-rule",
   "change-edge-relation",
+  "change-solver",
 ] as const;
 
 /** 🧬️ Externally tagged, exactly as the Rust enum encodes: one variant key per object. */
 export type Wfc2dMutation =
+  | { readonly ChangeSolver: { readonly solver: Wfc2dSolver } }
   | { readonly ChangeSeed: { readonly seed: bigint } }
   | { readonly CreateSlot: { readonly slot: Wfc2dSlot } }
   | { readonly DeleteSlot: { readonly id: string } }
@@ -126,6 +128,12 @@ function distinctIds(ids: readonly string[]): boolean {
 
 /** 🔺️ The whole dispatch: one branch per kind, mirroring each `🔺️diff/🦀️.rs` leaf exactly. */
 export function wfc2dDiff(mutation: Wfc2dMutation, base: Wfc2dSnapshot): Wfc2dOutcome {
+  if ("ChangeSolver" in mutation) {
+    const solver = mutation.ChangeSolver.solver, previous = base.solver;
+    if (wfc2dSolverRefusal(solver) !== null) return refuse("fatal", "mutation.invariant");
+    if (solver.heuristic === previous.heuristic && solver.maxBacktracks === previous.maxBacktracks && solver.maxAttempts === previous.maxAttempts && solver.restart.kind === previous.restart.kind && solver.restart.base === previous.restart.base && solver.restart.factor === previous.restart.factor) return noop();
+    return ok({ solver });
+  }
   if ("DragSlots" in mutation) {
     const { targets, dx, dy } = mutation.DragSlots;
     if (!distinctIds(targets) || !Number.isFinite(binary64Value(dx)) || !Number.isFinite(binary64Value(dy))) return refuse("fatal", "mutation.invariant");
@@ -296,6 +304,7 @@ export function applyWfc2dMutation(mutation: Wfc2dMutation, base: Wfc2dSnapshot)
 
 /** ↩️ The inverse steps, mirroring each `↩️inverse/🦀️.rs` leaf exactly. */
 export function wfc2dInverse(mutation: Wfc2dMutation, base: Wfc2dSnapshot): readonly Wfc2dMutation[] {
+  if ("ChangeSolver" in mutation) return [{ ChangeSolver: { solver: base.solver } }];
   if ("DragSlots" in mutation) {
     const { targets, dx, dy } = mutation.DragSlots;
     if (!distinctIds(targets) || !Number.isFinite(binary64Value(dx)) || !Number.isFinite(binary64Value(dy)) || (binary64Value(dx) === 0 && binary64Value(dy) === 0)) return [];

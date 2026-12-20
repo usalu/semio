@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-ui-contract-values-copy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Retained typed copying of canonical UI values with distinct allocation and byte admission"
+
+[lints]
+workspace = true
+
+[package.metadata.semio]
+role = "framework"
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-ui-contract-values = { path = "../../../📦️packages/🦀️rust" }

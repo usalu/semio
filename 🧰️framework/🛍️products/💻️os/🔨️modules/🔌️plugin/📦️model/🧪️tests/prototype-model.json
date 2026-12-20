@@ -16,5 +16,12 @@
     "target": "ordinary",
     "held": true,
     "accepted": true
+  },
+  {
+    "name": "alternate rejected in release",
+    "target": "alternate",
+    "held": true,
+    "mode": "release",
+    "accepted": false
   }
 ]

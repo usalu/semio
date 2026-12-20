@@ -200,7 +200,7 @@ impl TextEvaluationScan {
         let demand = RetirementDemand { copy_bytes, depth: 1, ..Default::default() };
         if cx.should_yield() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(false); }
         cx.consume_fuel(1);
-        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes, ..Default::default() })?;
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })?;
         Ok(true)
     }
 }

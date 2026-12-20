@@ -5,13 +5,14 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 SCHEMA=os.path.join(HERE,"..","..","🧬️schema","🔣️.json")
 POLICY=json.load(open(SCHEMA))["definitions"]["Policy"]["const"]
 TARGET=os.path.join(HERE,"🔣️.json")
-PATTERN=POLICY["providerMissingPattern"]
+MARKERS=[POLICY["providerMissingPattern"],POLICY["providerMissingPatternDe"],POLICY["providerMissingKey"]]
 LIMIT=POLICY["providerRepeatLimit"]
 
 EVIDENCE=[
  ("the line of g1-m12 (11/30 05:33), bare","tools",["Internal error: Original physical body, drain and cleanup settlement failed: Protected maintenance and accepted drainage failed: Producer reader and completed input validation failed: Required declared runtime provider missing; Original process admission closed - first failure: Required declared runtime provider missing"]),
  ("the line with the package named","tools",["Internal error: Producer reader and completed input validation failed: Required declared runtime provider missing {\"package\":\"@semio-tech/framework-filesystem\",\"range\":\"workspace:*\",\"from\":\"j/98bcd02f92e33a230c9a/w/0\"}"]),
  ("the line with the package and the declaring manifest","tools",["Internal error: Producer reader failed: Required declared runtime provider missing {\"package\":\"@semio-tech/print\",\"range\":\"workspace:*\",\"from\":\"j/4eab113fe6aca4aa0688\",\"manifest\":\"🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📦️packages/🟦️typescript/package.json\"}; Original process admission closed"]),
+ ("the machine line of g1-m13 (12/19 03:52), the refusal key with its nested fault","tools",["Internal error: Original physical body, drain and cleanup settlement failed: Protected maintenance and accepted drainage failed: Producer reader and completed input validation failed: invalid caching.bootstrap.declared-runtime-provider-missing {\"fault\":\"{\\\"package\\\":\\\"@semio-tech/print\\\",\\\"range\\\":\\\"workspace:*\\\",\\\"from\\\":\\\"j/07c216e0176dc54f1c7e\\\",\\\"manifest\\\":\\\"♻️mit-bestand/package.json\\\"}\",\"package\":\"@semio-tech/print\",\"range\":\"workspace:*\",\"from\":\"j/07c216e0176dc54f1c7e\",\"manifest\":\"♻️mit-bestand/package.json\"}"]),
  ("another failure of tools","tools",["[tools:setup-refusal] {\"id\":\"rustup\",\"phase\":\"verify\",\"status\":\"differs\",\"pin\":\"1.29.0\",\"found\":\"1.29.2\",\"location\":\"/x\",\"primary\":null}","repository:command failed with exit code 1"]),
  ("the same text in another stage","dependencies",["Required declared runtime provider missing"]),
  ("no lines","tools",[]),
@@ -20,17 +21,33 @@ RERUN=[
  ("tools",True,True,False),("tools",True,True,True),("tools",True,False,False),("tools",False,True,False),("native",True,True,False),
 ]
 
+def object_after(line,at):
+    start=line.find("{",at)
+    if start<0:return {}
+    depth=0;quoted=False;escaped=False
+    for index in range(start,len(line)):
+        char=line[index]
+        if quoted:
+            if escaped:escaped=False
+            elif char=="\\":escaped=True
+            elif char=='"':quoted=False
+            continue
+        if char=='"':quoted=True
+        elif char=="{":depth+=1
+        elif char=="}":
+            depth-=1
+            if depth==0:
+                try:row=json.loads(line[start:index+1])
+                except ValueError:return {}
+                return row if isinstance(row,dict) else {}
+    return {}
+
 def fault_of(stage,lines):
     if stage!="tools":return None
     for line in lines:
-        at=line.find(PATTERN)
-        if at<0:continue
-        row={}
-        open_=line.find("{",at)
-        if open_>=0:
-            close=line.find("}",open_)
-            try:row=json.loads(line[open_:close+1])
-            except ValueError:row={}
+        found=[line.find(marker) for marker in MARKERS if marker in line]
+        if not found:continue
+        row=object_after(line,min(found))
         def text(key):
             value=row.get(key)
             return value if isinstance(value,str) and value else "-"

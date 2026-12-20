@@ -56,6 +56,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
     const sealedQuery=command==="show"?Boolean(sealedProject)||subject==="projects"||subject==="targets":command==="graph"&&process.env.SEMIO_BUILD_GRAPH_VERIFY!=="1";
     if(sealedQuery&&(selected.graphPolicy==="current"||selected.graphPolicy===undefined&&!(command==="show"&&subject==="project"))&&process.env.SEMIO_BUILD_REUSE_GRAPH!=="true"&&(await import("../../🕸️graph/📍️pin/🟦️.ts")).boundGenerationPinV1()===undefined){await runBuildGraphQueryV1(root,resolved.args,invocation,phaseControl,"current",sealedProject);return;}
     await ensureTaskDependenciesV1(root,phaseControl,{capabilities,selected,resolved,original,ancestor,invocation,previous});
+    if(process.platform==="darwin"&&(await import("../../🧰️tool-setup/🎯️role-scope/🟦️.ts")).isCompilerLaneDemandV1(resolved.args))await(await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🛠️setup.ts")).ensureDarwinCompilerLaneV1(invocation,phaseControl);
     if(command==="remote-execution"){
       const {runRemoteExecutionCommandV1}=await import("../../🌐️remote-execution/⌨️command/🟦️.ts");
       const entry=join(import.meta.dirname,"🌐️remote-execution","🏃️entry","🟦️.ts");
@@ -118,6 +119,9 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
     if(!(await import("../🧭️selection/🟦️.ts")).repositoryCommandReadsGraphV1(resolved.args)&&process.env.SEMIO_BUILD_REUSE_GRAPH!=="true"&&process.env.SEMIO_BUILD_PLAN_REPLY===undefined)throw(await import("../../📖️texts/🟦️.ts")).refuseBuildV1("unsupported","native.required",{command});
     await runTaskGraphV1(root,args,parent,phaseControl,{capabilities,selected,resolved,original,ancestor,invocation,previous});
 
-    });});}finally{prepare?.finish();}});}
+    });});}finally{prepare?.finish();}
+    const{publishProcessMatrixReadinessAdvisoryV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧾️process-matrix/🚦️readiness/🏠️local.ts");
+    await publishProcessMatrixReadinessAdvisoryV1(root,invocation,phaseControl,process.env,(process.exitCode??0)===0);
+  });}
 /** ⚙️ Executes the existing graph and tool command body inside its captured runtime kernel. */
 export async function runCapturedBuildSourceV1(args:readonly string[],proof:CapturedBuildCommandProofV1):Promise<void>{if(answerKernelCheckV1(args,proof))return;await runCapturedRepositoryKernelV1(args,proof,import.meta.semioCapturedImplementationIdentity,import.meta.semioCapturedLoaderIdentity,runAdmittedBuildInvocationV1);}

@@ -19,11 +19,11 @@ use replace_step_measure::ReplaceStepMeasure;
 use replace_stock_solid::ReplaceStockSolid;
 
 fn cut_step(id: &str) -> ProcessStep {
-    ProcessStep { id: id.into(), label: "Cut".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Pose::default() } }
+    ProcessStep { input: "stock".into(), id: id.into(), label: "Cut".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Pose::default() } }
 }
 
 fn saw_machine(id: &str) -> WorkshopMachine {
-    WorkshopMachine { id: id.into(), label: "Saw".into(), icon_id: "scissors".into(), catalog_id: None, capabilities: vec![] }
+    WorkshopMachine { id: id.into(), label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("Saw", "Säge"), description: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("A saw.", "Eine Säge."), icon_id: "scissors".into(), catalog_id: None, capabilities: vec![] }
 }
 
 fn round_trip(base: &Process3dSnapshot, mutation: &Process3dMutation) -> Process3dSnapshot {
@@ -49,7 +49,7 @@ fn every_mutation() -> Vec<Process3dMutation> {
         Process3dMutation::ReorderSteps(ReorderSteps { id: "step-1".into(), to_index: 0 }),
         Process3dMutation::CreateMachine(CreateMachine { index: 0, machine: saw_machine("machine-fresh") }),
         Process3dMutation::DeleteMachine(DeleteMachine { id: "machine-1".into() }),
-        Process3dMutation::RenameMachine(RenameMachine { id: "machine-1".into(), new_label: "Renamed".into() }),
+        Process3dMutation::RenameMachine(RenameMachine { id: "machine-1".into(), new_label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("Renamed", "Umbenannt") }),
         Process3dMutation::ChangeMachineIcon(ChangeMachineIcon { id: "machine-1".into(), new_icon_id: "drill".into() }),
         Process3dMutation::ReplaceMachineCapabilities(ReplaceMachineCapabilities { id: "machine-1".into(), new_capabilities: vec![] }),
         Process3dMutation::MoveStock(MoveStock { new_pose: Pose { position: [1.0, 0.0, 0.0], ..Pose::default() } }),
@@ -182,8 +182,8 @@ async fn inverse_delete_machine_when_missing_returns_empty() {
 async fn rename_machine_round_trips() {
     let mut base = empty_process3d_snapshot();
     base.workshop.machines.push(saw_machine("machine-1"));
-    let after = round_trip(&base, &Process3dMutation::RenameMachine(RenameMachine { id: "machine-1".into(), new_label: "Big Saw".into() }));
-    assert_eq!(after.workshop.machines.iter().find(|machine| machine.id == "machine-1").expect("machine-1 present").label, "Big Saw");
+    let after = round_trip(&base, &Process3dMutation::RenameMachine(RenameMachine { id: "machine-1".into(), new_label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("Big Saw", "Große Säge") }));
+    assert_eq!(after.workshop.machines.iter().find(|machine| machine.id == "machine-1").expect("machine-1 present").label, semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("Big Saw", "Große Säge"));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -282,7 +282,7 @@ async fn delete_machine_missing_target_is_an_error() {
 #[semio_framework_async_macros::async_test]
 async fn rename_machine_missing_target_is_an_error() {
     let base = empty_process3d_snapshot();
-    let mutation = Process3dMutation::RenameMachine(RenameMachine { id: "does-not-exist".into(), new_label: "X".into() });
+    let mutation = Process3dMutation::RenameMachine(RenameMachine { id: "does-not-exist".into(), new_label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("X", "X") });
     protocol::os_spr::protocol_laws::assert_missing_target_is_error(&base, &mutation).await;
 }
 
@@ -308,7 +308,7 @@ async fn delete_machine_outcome_obeys_the_policy_matrix() {
 async fn rename_machine_outcome_obeys_the_policy_matrix() {
     let mut base = empty_process3d_snapshot();
     base.workshop.machines.push(saw_machine("machine-1"));
-    let mutation = Process3dMutation::RenameMachine(RenameMachine { id: "machine-1".into(), new_label: "X".into() });
+    let mutation = Process3dMutation::RenameMachine(RenameMachine { id: "machine-1".into(), new_label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("X", "X") });
     protocol::os_spr::protocol_laws::assert_outcome_policy_matrix(&base, &mutation).await;
 }
 

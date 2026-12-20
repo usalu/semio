@@ -67,7 +67,14 @@ async fn a_document_archive_loads_into_a_fresh_instance_through_the_import_door(
     let expected: Vec<String> = context::snapshot_read(&source).host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_2d_model::widget_id(widget).to_string()).collect();
     assert!(!expected.is_empty(), "the exported document carries widgets to compare");
     let mut target = app_with_registry().await;
-    PluginApp::begin_document_archive_load(&mut target.0, 91, archive).expect("archive admission");
+    let mut archive = archive;
+    let mut admission = semio_plugin::plugin_app_close_prelude::semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty();
+    let mut admitted = false;
+    for _ in 0..200_000 {
+        admitted = PluginApp::begin_document_archive_load(&mut target.0, 91, &mut archive, &mut admission, target.1.cx()).expect("archive admission");
+        if admitted { break; }
+    }
+    assert!(admitted, "the archive load is admitted");
     let mut status = None;
     for _ in 0..200_000 {
         let polled = PluginApp::poll_document_archive_load(&mut target.0, 91, &mut semio_plugin::artifact_app_laws::fixture_identity(), target.1.cx()).await.expect("archive status");

@@ -3,7 +3,7 @@
 use super::*;
 
 #[path = "📝️text-preview/🦀️.rs"]
-pub(crate) mod text_preview;
+pub mod text_preview;
 
 pub fn close_flow_session(session: &mut FlowEvalSession) {
     session.begin_close();
@@ -32,15 +32,15 @@ pub(super) fn migrated_command(mut definition: CommandDefinition) -> CommandDefi
     definition
 }
 
-/// 🧠️ The retained evaluation state of one app instance: the document session the flow and edit
+/// 🧠️ The retained evaluation state of one app instance, each session boxed so the owner stays far below the final-backings release grant: the document session the flow and edit
 /// preview windows render, the generation session the generate preview evaluates the selected
 /// generation into, and the `previewEval` run's surface-owned link. Two sessions, because a generation
 /// is a patched fixture of its own and one session holds one evaluation. Mirrors
 /// `Generation3dInstanceOperationOwner` and the framework's reference `FlowInstanceOperationOwner`.
 pub struct Generation2dInstanceOperationOwner {
     pub(super) operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner,
-    pub(super) eval_session: Option<FlowEvalSession>,
-    pub(super) generation_session: Option<FlowEvalSession>,
+    pub(super) eval_session: Option<Box<FlowEvalSession>>,
+    pub(super) generation_session: Option<Box<FlowEvalSession>>,
     pub(super) run_link: PreviewEvalRunLink,
     pub(super) export_proof: export_input::ExportEvaluationProof,
     pub(super) text_replies: text_preview::TextPreviewReads,
@@ -50,20 +50,20 @@ pub struct Generation2dInstanceOperationOwner {
 impl Generation2dInstanceOperationOwner {
     pub(super) fn new() -> Self {
         let(registry,generation)=semio_os_flow::registry::bootstrap_flow_operator_registry_source();
-        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(FlowEvalSession::new()), generation_session: Some(FlowEvalSession::new()), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), text_replies: Default::default(), closing: false }
+        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(Box::new(FlowEvalSession::new())), generation_session: Some(Box::new(FlowEvalSession::new())), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), text_replies: Default::default(), closing: false }
     }
 
     pub(super) fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
         if self.closing {
             return Err(Fault::from("generation2d-eval-session-closing"));
         }
-        self.eval_session.as_mut().map(body).ok_or_else(|| Fault::from("generation2d-eval-session-owner-missing"))
+        self.eval_session.as_deref_mut().map(body).ok_or_else(|| Fault::from("generation2d-eval-session-owner-missing"))
     }
 
     /// 🧳️ Both sessions and the run link, while the instance is live.
-    pub(super) fn parts(&mut self) -> Result<(PreviewEvalSessions<'_>, &mut PreviewEvalRunLink), Fault> {
+    pub fn parts(&mut self) -> Result<(PreviewEvalSessions<'_>, &mut PreviewEvalRunLink), Fault> {
         let Self { eval_session, generation_session, run_link, closing, .. } = self;
-        match (eval_session.as_mut(), generation_session.as_mut()) {
+        match (eval_session.as_deref_mut(), generation_session.as_deref_mut()) {
             (Some(document), Some(generation)) if !*closing => Ok((PreviewEvalSessions { document, generation }, run_link)),
             _ => Err(Fault::from("generation2d-eval-session-closing")),
         }
@@ -230,7 +230,6 @@ pub async fn generation2d_io() -> semio_plugin::AppIo {
             required: false,
             multiplicity: semio_framework::PortMultiplicity::Many,
         },
-        super::svg_file::port(),
     ])
     .await
 }

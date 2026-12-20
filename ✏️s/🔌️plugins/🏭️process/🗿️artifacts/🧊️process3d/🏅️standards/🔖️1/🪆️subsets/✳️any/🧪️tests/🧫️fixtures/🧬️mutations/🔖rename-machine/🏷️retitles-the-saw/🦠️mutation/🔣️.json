@@ -1,5 +1,8 @@
 {
   "mutation": "renameMachine",
   "id": "saw",
-  "newLabel": "Panel Saw"
+  "newLabel": {
+    "en": "Panel Saw",
+    "de": "Plattensäge"
+  }
 }

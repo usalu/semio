@@ -473,7 +473,7 @@ fn document_maximum_is_the_store_retained_snapshot_maximum_and_refuses_the_step_
     let mut admitted = process3d_document_bytes(&document).expect("the default document is admitted");
     let mut count = 0usize;
     let refusal = loop {
-        document.step_payloads.push(ProcessStep { id: format!("s{count:05}"), label: label.clone(), enabled: false, origin: None, measure: ProcessMeasure::Drill { radius: 0.125, depth: 0.5, pose: Pose::default() } });
+        document.step_payloads.push(ProcessStep { input: "stock".into(), id: format!("s{count:05}"), label: label.clone(), enabled: false, origin: None, measure: ProcessMeasure::Drill { radius: 0.125, depth: 0.5, pose: Pose::default() } });
         match process3d_document_bytes(&document) {
             Ok(bytes) => { admitted = bytes; count += 1; }
             Err(error) => break error,

@@ -8,7 +8,7 @@ import type{NativeImageMaintenanceCustodyV1}from"../../../../../../../../../🔨
 import{stateChargePolicyV1}from"./📐️layout/🟦️.ts";
 import{requoteRepositoryCacheChargeOwnedV1}from"./🏪️store/🎟️reservation/🟦️.ts";
 import{callerMachineWorkspaceV1,readNativeCallerAuthorityV1,sameCallerCheckoutV1}from"../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
-import{openExistingNativePlatformImageV1,withNativePlatformExistingImageReadV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import{openRemountedExistingNativePlatformImageV1,withNativePlatformExistingImageReadV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import{recheckNativePersistentStateReleaseProofV1,type NativePersistentStateReleaseProofV1}from"../../../../../../../../../🔨️modules/🏃️process/💾️state/🤝️handoff/📥️source/🟦️.ts";
 import{withNativePersistentStateV1,type NativePersistentStateV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/💾️state/🟦️.ts";
 import{readNativeArtifactCacheParentPolicyV1,readNativeArtifactCachePolicyV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/💾️cache/🟦️.ts";
@@ -102,7 +102,7 @@ export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:
   const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
   await leases.recheck();requireNativeStoragePathV1(leases.root,leaseDirectory);mkdirSync(leaseDirectory,{recursive:true});
   const options={directory:declaration.directory,leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control};
-  if(dedicated)image=await openExistingNativePlatformImageV1(options,"mounted");
+  if(dedicated)image=await openRemountedExistingNativePlatformImageV1(options);
   else{mkdirSync(dirname(declaration.directory),{recursive:true});image=await openNativePlatformStorageV1(options);}
   restoreCarriedPathsV1(id,declaration.directory,image.root);
   if(id==="dependencies")requireRepositoryDependencyFundingSettledV1(declaration.directory,()=>checkResourceLeaseControl(control));

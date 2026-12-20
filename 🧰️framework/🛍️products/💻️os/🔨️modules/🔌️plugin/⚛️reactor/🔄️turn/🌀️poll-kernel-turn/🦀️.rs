@@ -111,7 +111,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
         (continuation, typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;
     }
     let typed_operation_contended = typed_operation_scan.contended;
-    if typed_units!=0{semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation continuation units={typed_units} items_at_entry={items_at_entry} items_left={} grant={:?} {} {}",cx.retained_grant().maximum_items,cx.retained_grant(),semio_framework_job::StepContext::silent_gate_text(),semio_framework_job::StepContext::silent_gate_detail_text()))}
+    if typed_units!=0{semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation continuation units={typed_units} items_at_entry={items_at_entry} items_left={} grant={:?} {} {}",cx.retained_grant().maximum_items,cx.retained_grant(),semio_framework_job::StepLedger::silent_gate_text(),semio_framework_job::StepLedger::silent_gate_detail_text()))}
 
     trace_turn_phase_retention("continuation");
     let result_page_work=semio_plugin_reactor_lifecycle::result_publication::plugin_drive_result_pages(runtime,&mut effects,budget.max_effects as usize,cx)?;

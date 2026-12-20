@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Repo Mcp Front Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-repo-mcp-front` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: environment variable `CARGO_BIN_EXE_semio-mcp-front-fake-backend` not defined at compile time (🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🛡️front/🧪️tests/🔁️session-across-restart/🦀️.rs:49). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-library-build-unit-planner -p semio-framework-repo-scheduler-identity -p semio-framework-repo-task-model -p semio-framework-repo-native-tools -p semio-framework-repo-tool-report -p semio-framework-repo-task-cache-status -p semio-framework-repo-cache-status -p semio-repo-cache-gc-in-use -p semio-repo-cache-gc-idle -p semio-framework-repo-doctor -p semio-framework-repo-dependency-facts -p semio-framework-repo-preflight -p semio-framework-repo-discovery -p semio-framework-repo-js-regex -p semio-framework-repo-ecma-command-routes -p semio-framework-repo-semantic-census -p semio-framework-repo-schema-catalog -p semio-framework-repo-agent-clients -p semio-framework-repo-workspace-cleanup -p semio-framework-repo-statutes -p semio-framework-repo-todos -p semio-framework-repo-events -p semio-framework-repo-mcp -p semio-framework-repo-mcp-front`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-19 11:05:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "`semio-framework-repo-mcp-front` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: environment variable `CARGO_BIN_EXE_semio-mcp-front-fake-backend` not defined at compile time (🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🛡️front/🧪️tests/🔁️session-across-restart/🦀️.rs:49). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-library-build-unit-planner -p semio-framework-repo-scheduler-identity -p semio-framework-repo-task-model -p semio-framework-repo-native-tools -p semio-framework-repo-tool-report -p semio-framework-repo-task-cache-status -p semio-framework-repo-cache-status -p semio-repo-cache-gc-in-use -p semio-repo-cache-gc-idle -p semio-framework-repo-doctor -p semio-framework-repo-dependency-facts -p semio-framework-repo-preflight -p semio-framework-repo-discovery -p semio-framework-repo-js-regex -p semio-framework-repo-ecma-command-routes -p semio-framework-repo-semantic-census -p semio-framework-repo-schema-catalog -p semio-framework-repo-agent-clients -p semio-framework-repo-workspace-cleanup -p semio-framework-repo-statutes -p semio-framework-repo-todos -p semio-framework-repo-events -p semio-framework-repo-mcp -p semio-framework-repo-mcp-front`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

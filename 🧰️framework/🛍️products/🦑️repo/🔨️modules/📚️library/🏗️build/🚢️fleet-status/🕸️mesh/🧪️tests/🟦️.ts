@@ -3,7 +3,7 @@ import {chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {runFleetMeshCliV1} from "../⌨️command/🟦️.ts";
-import {meshArgumentsV1,meshCallRefusalV1,meshLaunchV1,meshProbeV1,meshReachRowsV1,meshTextV1,type MeshRunV1} from "../🟦️.ts";
+import {meshArgumentsV1,meshCallRefusalV1,meshInputRefusalV1,meshLaunchV1,meshProbeV1,meshReachRowsV1,meshTextV1,type MeshRunV1} from "../🟦️.ts";
 import cases from "./🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import mesh from "../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json" with {type:"json"};
@@ -121,4 +121,45 @@ test("words after the separator are verb arguments, the way the MCP tool passes 
  expect(meshArgumentsV1(["call","g1-m04","adopt","--json","--",`${"a".repeat(64)}`])).toEqual({action:"call",json:true,origin:"g1-m04",verb:"adopt",args:["a".repeat(64)]});
  expect(meshArgumentsV1(["call","g1-m04","rebaseline","--","--json"])).toMatchObject({json:false,args:["--json"]});
  expect(()=>meshArgumentsV1(["call","g1-m04","adopt","--x"])).toThrow();
+});
+
+test("every input case is accepted or refused against the input verbs of the mesh schema before anything spawns",()=>{
+ for(const row of cases.inputs)expect(meshInputRefusalV1(row.verb,(row as {input?:string}).input)?.key,row.id).toBe(row.refusal??undefined);
+ const taking=Object.entries(mesh.definitions.Policy.const.verbs).filter(([,rule])=>(rule as {input?:string}).input==="json").map(([name])=>name);
+ expect(taking).toEqual(["listing","sweep-lost","read"]);
+ expect(meshInputRefusalV1("read",JSON.stringify({paths:["a".repeat(mesh.definitions.Policy.const.lost.maximumInputBytes)]}))?.key).toBe("refuse.inputSize");
+});
+
+test("call carries the request object of listing and read to the launch script as its whole stdin",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"mesh-input-")),bodies:(string|undefined)[]=[];
+ try{
+  fake(directory);
+  const run:MeshRunV1=async(_file,_args,_signal,_timeout,input)=>{bodies.push(input);return {status:0,stdout:'{"ok":true}\n',stderr:""};};
+  const body='{"paths":["Cargo.toml"]}';
+  expect(await runFleetMeshCliV1(["call","g1-m03","read",`--input=${body}`,"--json"],environment(directory),()=>{},{run,platform:"macos"})).toBe(0);
+  expect(await runFleetMeshCliV1(["call","g1-m03","listing","--input=-","--json"],environment(directory),()=>{},{run,platform:"macos",stdin:async()=>'{"dirs":[""]}'})).toBe(0);
+  expect(await runFleetMeshCliV1(["call","g1-m03","status","--json"],environment(directory),()=>{},{run,platform:"macos"})).toBe(0);
+  expect(bodies).toEqual([body,'{"dirs":[""]}',undefined]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("call refuses an input the verb cannot take in both languages without spawning",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"mesh-input-bad-")),said:string[]=[];let spawned=0;
+ try{
+  fake(directory);
+  const run:MeshRunV1=async()=>{spawned++;return {status:0,stdout:"",stderr:""};};
+  expect(await runFleetMeshCliV1(["call","g1-m03","status","--input={}"],{SEMIO_FLEET_MESH_DIR:directory} as NodeJS.ProcessEnv,()=>{},{run,platform:"macos",refuse:text=>said.push(text)})).toBe(2);
+  expect(await runFleetMeshCliV1(["call","g1-m03","read","--input=[]"],{SEMIO_FLEET_MESH_DIR:directory} as NodeJS.ProcessEnv,()=>{},{run,platform:"macos",refuse:text=>said.push(text)})).toBe(2);
+  expect(spawned).toBe(0);expect(said.join("\n")).toContain("takes no request object");expect(said.join("\n")).toContain("nimmt kein Anfrageobjekt");expect(said.join("\n")).toContain("no JSON object");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test.skipIf(process.platform==="win32")("the real runner writes the input to the stdin of the launch script",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"mesh-stdin-")),lines:string[]=[];
+ try{
+  fake(directory);
+  writeFileSync(join(directory,"mesh.sh"),'#!/bin/sh\nbody=$(cat)\nprintf \'{"ok":true,"echo":%s}\\n\' "$body"\n');
+  expect(await runFleetMeshCliV1(["call","g1-m03","read","--input={\"paths\":[\"a\"]}","--json"],environment(directory),line=>lines.push(line),{platform:"macos"})).toBe(0);
+  expect(JSON.parse(lines[0]!)).toEqual({ok:true,echo:{paths:["a"]},target:"g1-m03"});
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

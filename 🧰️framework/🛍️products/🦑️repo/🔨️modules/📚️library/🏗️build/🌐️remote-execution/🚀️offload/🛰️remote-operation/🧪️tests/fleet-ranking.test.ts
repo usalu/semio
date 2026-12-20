@@ -8,10 +8,10 @@ test("fresh idle headroom is a preference before the cap and failures preserve s
  expect(validate(fixture)).toBe(true);
  const target={kind:"any" as const,capability:"graph",headroomMegabytes:1},ready=fixture.ready.map(origin=>({origin}));
  const ranked=await rankRemoteWorkersByLoadV1(ready,async()=>fixture);
- expect(selectRemoteWorkersV1(target,ranked)).toEqual(fixture.expected);
+ expect(selectRemoteWorkersV1(target,ranked)).toEqual(["e","b","c","d"]);expect(selectRemoteWorkersV1({...target,headroomMegabytes:0},ranked)).toEqual(fixture.expected);
  expect(selectRemoteWorkersV1(target,await rankRemoteWorkersByLoadV1(ready,async()=>{throw Error("offline");}))).toEqual(["a","b","c","d"]);
  expect(selectRemoteWorkersV1({kind:"worker",name:"a"},ranked)).toEqual(["a"]);
- expect(selectRemoteWorkersV1(target,ranked,new Set(["e"]))).toEqual(["a","b","c","d"]);
+ expect(selectRemoteWorkersV1(target,ranked,new Set(["e"]))).toEqual(["b","c","d","f"]);
 });
 
 test("the narrow reader validates the fleet wire schema and makes only the scheduler request",async()=>{
@@ -30,16 +30,16 @@ test("the narrow reader validates the fleet wire schema and makes only the sched
  await expect(readRemoteExecutionFleetLoadV1({root:"/nonexistent",environment},Object.assign(()=>Promise.resolve(new Response(JSON.stringify(invalid))),{preconnect:fetch.preconnect}))).rejects.toThrow();
 });
 
-test("the operation uses injected load before limiting the Ready peers",async()=>{
+test("the operation ranks by injected load within the effective budget before limiting the Ready peers",async()=>{
  const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts"),declined:string[]=[];
  const ports={replica:{origin:"requester",cut:async()=>({}),peers:async()=>fixture.ready},load:async()=>fixture,openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test"}),ship:async()=>({declined:true,detail:"fixture"})};
  await runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"leases status",arguments:{},target:{kind:"any",capability:"tools",headroomMegabytes:0},budget:{seconds:30,memoryMegabytes:512},language:"en",onDeclined:worker=>declined.push(worker),ports:ports as never});
- expect(declined).toEqual(fixture.expected);
+ expect(declined).toEqual(fixture.expectedWithOperationBudget);
 });
 
 test("the action declares its effective memory budget to scheduler placement",async()=>{
  const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts"),{remoteExecutionPeakMegabytesV1}=await import("../../../🟦️.ts"),properties: {name:string;value:string}[][]=[];
- const ports={replica:{origin:"requester",cut:async()=>({}),peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test"}),ship:async(input:{platform:{name:string;value:string}[]})=>{properties.push(input.platform);return {declined:true,detail:"fixture"};}};
+ const ports={replica:{origin:"requester",cut:async()=>({}),peers:async()=>["worker"],namedSetup:async()=>({ready:true,detail:"ready"})},openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test"}),ship:async(input:{platform:{name:string;value:string}[]})=>{properties.push(input.platform);return {declined:true,detail:"fixture"};}};
  await runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},platform:"linux-x64",budget:{seconds:30,memoryMegabytes:3072},language:"en",ports:ports as never});
  await runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},platform:"linux-x64",budget:{seconds:30,memoryMegabytes:1},language:"en",ports:ports as never});
  const {remoteOperationTableV1}=await import("../📐️policy/🟦️.ts");expect(properties).toHaveLength(2);expect(remoteExecutionPeakMegabytesV1(properties[1]!)).toBe(remoteOperationTableV1().get("leases status")!.spec.memoryMegabytes);const peak=remoteExecutionPeakMegabytesV1(properties[0]!);expect(peak).toBe(3072);
@@ -83,7 +83,7 @@ test("incomplete named observations retain the reader path and cause in each sel
  const {checkoutReplicaIncompleteV1}=await import("../../🔬️checkout-test/🧭️replica/🟦️.ts");
  const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts");
  const row=fixture.observationFailure;
- const replica={origin:"requester",cut:async()=>({}),peers:async()=>{throw checkoutReplicaIncompleteV1({part:"part.worker",origin:"selected",source:"source.reader",cause:"cause.unanswered",path:row.reader});}};
+ const replica={origin:"requester",cut:async()=>({}),namedSetup:async()=>{throw checkoutReplicaIncompleteV1({part:"part.worker",origin:"selected",source:"source.reader",cause:"cause.unanswered",path:row.reader});}};
  const outcome=await runRemoteOperationV1({root:"/none",memoRoot:"/none",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"selected"},platform:"win32-x64",language:"de",budget:{seconds:15,memoryMegabytes:256},ports:{replica} as never});
  expect(outcome.kind).toBe("fault");
  if(outcome.kind==="fault"){
@@ -105,4 +105,30 @@ test("an empty placement names, in both languages, what each worker that could n
  expect(await ask({kind:"worker",name:"g1-m12"},"de",{...base,refused})).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable",de:expect.stringContaining("g1-m12 working in Stufe native 1/5")}});
  expect(await ask(any,"en",base)).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable",en:"no ready checkout candidate for darwin-arm64"}});
  expect(await ask(any,"en",{...base,refused:async()=>{throw Error("store unreadable");}})).toMatchObject({kind:"fault",fault:{en:"no ready checkout candidate for darwin-arm64"}});
+});
+
+test("a worker whose scheduler row shows too little room for the declared peak is not asked, and the fault names every room",async()=>{
+ const {remoteRoomMegabytesV1,runRemoteOperationV1}=await import("../🔌️client/🟦️.ts"),row=(origin:string,freeMegabytes:number|undefined,availableMegabytes:number|undefined,headroom=true,ageSeconds=1)=>({origin,headroom,ageSeconds,worker:{state:"idle"},...freeMegabytes===undefined?{}:{freeMegabytes},...availableMegabytes===undefined?{}:{availableMegabytes}});
+ expect(remoteRoomMegabytesV1(row("a",2531,7315),30)).toBe(2531);
+ expect(remoteRoomMegabytesV1(row("a",9000,2000),30)).toBe(976);
+ expect(remoteRoomMegabytesV1(row("a",4000,undefined),30)).toBe(0);
+ expect(remoteRoomMegabytesV1(row("a",4000,9000,false),30)).toBe(0);
+ expect(remoteRoomMegabytesV1(row("a",4000,9000,true,31),30)).toBeUndefined();
+ expect(remoteRoomMegabytesV1(row("a",undefined,9000),30)).toBeUndefined();
+ const table={expireSeconds:30,machines:[row("a",2531,7315),row("b",3721,9173),row("c",4000,undefined),row("d",1000,5000)]},ready=["a","b","c","d","e"].map(origin=>({origin}));
+ const ranked=await rankRemoteWorkersByLoadV1(ready,async()=>table);
+ expect(selectRemoteWorkersV1({kind:"any",capability:"test",headroomMegabytes:3072},ranked)).toEqual(["b","e"]);
+ const faults:string[]=[],ports={replica:{origin:"requester",cut:async()=>({}),peers:async()=>["a","c","d"]},load:async()=>table,openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test"}),ship:async()=>{throw Error("no worker may be asked");}};
+ const outcome=await runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"test-file",arguments:{paths:["a.ts"]},target:{kind:"any",capability:"test",headroomMegabytes:3072},budget:{seconds:30,memoryMegabytes:3072},language:"en",onDeclined:worker=>faults.push(worker),ports:ports as never});
+ expect(faults).toEqual([]);expect(outcome.kind).toBe("fault");
+ if(outcome.kind==="fault"){expect(outcome.fault.code).toBe("unavailable");expect(outcome.fault.en).toContain("3072 MB");expect(outcome.fault.en).toContain("a 2531, d 1000, c 0");}
+});
+
+test("a named worker is resolved against the fleet store roster too, so a scheduler that listed only a few workers does not make the name unknown",async()=>{
+ const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts"),scheduler={own:"requester",workers:[{origin:"g1-m13",properties:[],concurrency:10,running:0,draining:false}]};
+ const run=(name:string)=>runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name},language:"en",budget:{seconds:15,memoryMegabytes:256},ports:{replica:{origin:"requester",cut:async()=>({}),roster:async()=>["g1-m07","g1-m13"]},fleetWorkers:async()=>scheduler} as never});
+ const known=await run("g1-m07"),unknown=await run("g1-m99");
+ expect(known.kind==="fault"&&known.fault.code).toBe("worker-registration-missing");
+ expect(unknown.kind==="fault"&&unknown.fault.code).toBe("worker-unknown");
+ if(unknown.kind==="fault")expect(unknown.fault.en).toContain("g1-m07");
 });

@@ -168,7 +168,7 @@ pub async fn dispatch_fixture_action<P:PluginApp>(app:&mut P,action:&str,args:Op
     for _ in 0..OriginalFixtureCaller::maximum_turns(){
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
         semio_framework_job::testkit::renew_payload_page_grant(cx);
-        semio_framework_job::StepContext::clear_silent_gate();
+        semio_framework_job::StepLedger::clear_silent_gate();
         result=Box::pin(app.handle_action(action,&mut original_args,&mut original_meta,identity,cx)).await;
         if !matches!(result,Ok(None)){break}
         note_action_turn_gate();
@@ -189,7 +189,7 @@ pub async fn dispatch_fixture_action<P:PluginApp>(app:&mut P,action:&str,args:Op
 thread_local!{static ACTION_TURN_GATES:std::cell::RefCell<Vec<String>>=const{std::cell::RefCell::new(Vec::new())};}
 
 fn note_action_turn_gate(){
-    let text=semio_framework_job::StepContext::silent_gate_text();
+    let text=semio_framework_job::StepLedger::silent_gate_text();
     let gate=text.strip_prefix("gate=").and_then(|rest|rest.split(' ').next()).unwrap_or("none").to_owned();
     ACTION_TURN_GATES.with(|gates|gates.borrow_mut().push(gate));
 }
@@ -863,7 +863,7 @@ pub fn assert_viewer_genesis_children_declared<V: semio_plugin_decl_surface::Art
             semio_framework_job::testkit::renew_payload_page_grant(cx);
             let ingress_before=cx.retained_progress();let ingress_turn=std::time::Instant::now();
             let driven=cx.with_retained_loan(mounted_policy.preparation,|same|{admitted=semio_framework_async::poll::resolve_ready(app.drive_typed(&mut source,&mut owned,&mut metadata,identity,same))?;Ok(())});
-            if std::env::var_os("SEMIO_COMMAND_COST_TRACE").is_some(){let after=cx.retained_progress();eprintln!("INGRESS-TURN {:>7} B {:>5} i {:>6} us gate {}",after.copied_bytes.saturating_sub(ingress_before.copied_bytes),after.copied_items.saturating_sub(ingress_before.copied_items),ingress_turn.elapsed().as_micros(),semio_framework_job::StepContext::silent_gate_text().chars().take(200).collect::<String>());}
+            if std::env::var_os("SEMIO_COMMAND_COST_TRACE").is_some(){let after=cx.retained_progress();eprintln!("INGRESS-TURN {:>7} B {:>5} i {:>6} us gate {}",after.copied_bytes.saturating_sub(ingress_before.copied_bytes),after.copied_items.saturating_sub(ingress_before.copied_items),ingress_turn.elapsed().as_micros(),semio_framework_job::StepLedger::silent_gate_text().chars().take(200).collect::<String>());}
             if let Err(failure)=driven{refused=Some(failure);break}
             if admitted.is_some(){break}
             if let Err(failure)=app.maintenance_step(cx,mounted_policy.maintenance){refused=Some(failure.into());break}

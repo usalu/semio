@@ -1,5 +1,6 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {javascriptDependencyContentKeyV1,javascriptDependencyWorkspaceLinksConfinedV1} from "../../🟦️.ts";
 import {javascriptInstallSchemaV1 as installSchema} from "../../🧱️schemas/🟦️.ts";
@@ -25,4 +26,14 @@ test("a root-qualified or escaping input path and a non canonical link root are 
 test("workspace links of a generation lie under its own link root, equal to the python oracle",()=>{
  const expected=oracle().confined;
  fixture.links.forEach((row,index)=>{expect(javascriptDependencyWorkspaceLinksConfinedV1(row.linkRoot,row.links),row.name).toBe(row.confined);expect(row.confined,row.name).toBe(expected[index]!);});
+});
+
+test("a fixed patch yields a new generation: the patch bytes are part of the content key and the capture reads them into the material",()=>{
+ const base=input(fixture.cases[0]!),patch=(text:string)=>javascriptDependencyContentKeyV1({...base,material:[...base.material,{path:"patches/x.patch",bytes:Buffer.from(text)}]});
+ expect(patch("@@ -104,7 +110,7 @@\n")).not.toBe(patch("@@ -102,6 +108,6 @@\n"));
+ expect(patch("a")).toBe(patch("a"));
+ const source=readFileSync(join(import.meta.dirname,"..","..","🟦️.ts"),"utf8");
+ expect(source).toContain("material.set(file,bytes)");
+ expect(source).toMatch(/const bytes=capture\(join\(workspace,source\)\)!,flaw=javascriptDependencyPatchFlawV1\(bytes\)/u);
+ expect(source.indexOf("javascriptDependencyPatchFlawV1(bytes)")).toBeLessThan(source.indexOf("const generation=javascriptDependencyContentKeyV1"));
 });

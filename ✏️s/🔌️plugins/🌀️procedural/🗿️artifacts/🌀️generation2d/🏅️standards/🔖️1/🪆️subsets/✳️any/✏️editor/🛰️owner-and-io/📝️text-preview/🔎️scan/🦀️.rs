@@ -11,8 +11,8 @@ use semio_s_artifact_procedural_2d_preview_eval::text_read::custody::{TextReadDr
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "flow-draw-text-scan")]
 pub struct FlowDrawTextScan {
-    pub(crate) window_id: String,
-    pub(crate) window_kind_id: String,
+    pub window_id: String,
+    pub window_kind_id: String,
 }
 
 /// 🧷️ The scanner is only admitted through its original retained command work.

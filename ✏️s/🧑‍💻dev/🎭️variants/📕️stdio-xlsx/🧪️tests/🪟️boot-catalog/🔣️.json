@@ -20,8 +20,8 @@
       "pluginId": "stdio-office",
       "packageId": "semio:stdio-office",
       "cratePath": "owner/stdio-office",
-      "packageName": "stdio-office",
-      "wasmOut": "xlsx_prototype.wasm",
+      "packageName": "semio-hub-stdio-office-xlsx-prototype-component",
+      "wasmOut": "semio_hub_stdio_office_xlsx_prototype_component.wasm",
       "directoryName": "stdio-office",
       "role": "plugin",
       "dependsOn": [

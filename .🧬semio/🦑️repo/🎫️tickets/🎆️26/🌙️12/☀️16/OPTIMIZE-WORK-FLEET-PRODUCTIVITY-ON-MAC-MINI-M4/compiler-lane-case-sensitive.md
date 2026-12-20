@@ -23,3 +23,10 @@
 
 ## Not verified
 No shell on m14 (mesh `shell` verb disabled): the actual birth on m14 and the stage retry (`workspace` retries in the background after the next code adoption) are to be observed in its next `ready-log-workspace.txt`.
+
+## Follow-up: nested task process has no birth authority (g1-m14, generate:prototype)
+The first fix was live but the lane was still unborn: the compiler store of `generate:prototype` opens inside the nx task process, whose caller authority is `native-owner-command` (no original `arguments`), so `requireDarwinRustBirthAuthorityV1` refuses there and the store-level birth is a no-op.
+
+Fix: the orchestrating command births the lane once. In `build/command/runtime/🟦️.ts`, right after `ensureTaskDependenciesV1` and before any task spawns, a Darwin command whose arguments are a `CompilerLaneDemand` (`run`, `run-many`, `test`) calls `ensureDarwinCompilerLaneV1(invocation,phaseControl)` (it holds the `build-orchestration` authority; a present, committed lane or a case-sensitive host returns at once). Nested task processes keep refusing to birth (no `arguments` in their authority) and only adopt the lane through the store-level path, so births never run concurrently. The store-level call stays for the orchestrated-in-process consumers. Caveat: a pure JavaScript `run`/`run-many` on a case-insensitive Mac now births the lane too (once per host).
+
+Tests: `birth/🧪️tests/orchestrator.{json,test.ts}` (single birth call, placement after task dependencies and before the remote-execution spawn branch, guards, nested authority needs `arguments`); `ensure.test.ts` (32 vectors incl. unauthorized nested role) and `lane-demand.test.ts` still pass: 4 tests pass in the runtime, role-scope and birth tests.

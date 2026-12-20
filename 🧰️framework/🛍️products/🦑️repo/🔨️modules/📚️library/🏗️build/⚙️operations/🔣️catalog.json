@@ -152,6 +152,27 @@
       "description": { "en": "cargo check: check the test targets of the workspace.", "de": "cargo check: prüft die Test-Ziele des Workspaces." }
     },
     {
+      "name": "--target",
+      "value": "required",
+      "valueName": "triple",
+      "operations": ["cargo"],
+      "description": { "en": "cargo build: the WebAssembly target of the build (wasm32-wasip2 or wasm32-unknown-unknown).", "de": "cargo build: das WebAssembly-Ziel des Baus (wasm32-wasip2 oder wasm32-unknown-unknown)." }
+    },
+    {
+      "name": "--packages",
+      "value": "required",
+      "valueName": "crate[,crate...]",
+      "operations": ["cargo"],
+      "description": { "en": "cargo build: the comma separated packages of the workspace to build; their .wasm files are the artifacts the fleet returns.", "de": "cargo build: die durch Komma getrennten Pakete des Workspaces, die gebaut werden; ihre .wasm-Dateien sind die Artefakte, die die Flotte zurückgibt." }
+    },
+    {
+      "name": "--output",
+      "value": "required",
+      "valueName": "directory",
+      "operations": ["cargo"],
+      "description": { "en": "fleet run cargo build: the folder of the requester that receives the returned artifacts as <target>/<configuration>/<file>.wasm (at most the artifact limits of the remote operation policy, every file verified by its sha256).", "de": "fleet run cargo build: der Ordner des Anfragenden, der die zurückgegebenen Artefakte als <Ziel>/<Konfiguration>/<Datei>.wasm erhält (höchstens die Artefaktgrenzen der Richtlinie der Fernoperation, jede Datei durch ihren sha256 geprüft)." }
+    },
+    {
       "name": "--no-importers",
       "value": "none",
       "operations": ["typecheck"],
@@ -372,6 +393,12 @@
       "description": { "en": "capacity status: print the pressure history of the host sample; answers the state native-unavailable (exit 2) where the native sampler is not installed.", "de": "capacity status: gibt den Druckverlauf der Rechnermessung aus; antwortet mit dem Zustand native-unavailable (Exit 2), wo der native Messer nicht installiert ist." }
     },
     {
+      "name": "--summary",
+      "value": "none",
+      "operations": ["capacity"],
+      "description": { "en": "With capacity status --json, print a compact current host, admission and warden report.", "de": "Gibt mit capacity status --json einen kompakten Bericht zum aktuellen Rechner-, Zulassungs- und Wächterzustand aus." }
+    },
+    {
       "name": "--tasks",
       "value": "none",
       "operations": ["cache"],
@@ -389,8 +416,8 @@
       "valueName": "fresh|current",
       "operations": ["graph", "show"],
       "description": {
-        "en": "fresh (default) verifies the graph and waits for a rebuild when a project changed; current serves the newest sealed graph at once and never waits; otherwise SEMIO_BUILD_GRAPH_POLICY.",
-        "de": "fresh (Standard) prüft den Graphen und wartet bei geänderten Projekten auf den Neuaufbau; current liefert sofort den neuesten versiegelten Graphen und wartet nie; sonst SEMIO_BUILD_GRAPH_POLICY."
+        "en": "current reads the newest sealed graph without rebuilding it and is the default for whole-graph and native single-project queries. The managed runtime defaults to fresh for queries naming one literal project. fresh checks the graph and rebuilds when inputs changed. Without the flag, SEMIO_BUILD_GRAPH_POLICY can set the policy.",
+        "de": "current liest die neueste versiegelte Graph-Generation ohne Neuaufbau und ist der Standard für Abfragen des gesamten Graphen und für native Einzelprojektabfragen. Die verwaltete Laufzeit verwendet fresh als Standard für Abfragen mit einem konkreten Projektnamen. fresh prüft den Graphen und baut ihn bei geänderten Eingaben neu auf. Ohne Flag kann SEMIO_BUILD_GRAPH_POLICY die Richtlinie vorgeben."
       }
     },
     {
@@ -722,7 +749,8 @@
       "operations": ["remote-execution"],
       "description": { "en": "remote-execution workers: platform properties the worker offers in addition to OSFamily and Arch.", "de": "remote-execution workers: Plattform-Eigenschaften, die der Worker zusätzlich zu OSFamily und Arch anbietet." }
     },
-    {"name":"--on","value":"required","valueName":"worker|any","operations":["fleet"],"description":{"en":"Fleet operation worker or eligible worker class.","de":"Worker der Flottenoperation oder passende Worker-Klasse."}},
+    {"name":"--on","value":"required","valueName":"worker|any","operations":["fleet"],"description":{"en":"Fleet operation worker: an origin id such as g1-m03 chooses exactly that worker, any lets the fleet choose an eligible one. Only repo fleet run takes it (repo fleet run --on g1-m03 test-file <path>, before or after the operation); the local repo test-file has no --on, use --remote-only there for any eligible worker.","de":"Worker der Flottenoperation: eine Origin-Id wie g1-m03 wählt genau diesen Worker, any lässt die Flotte einen passenden wählen. Nur repo fleet run nimmt es (repo fleet run --on g1-m03 test-file <Pfad>, vor oder nach der Operation); das lokale repo test-file hat kein --on, dort wählt --remote-only einen beliebigen passenden Worker."}},
+    {"name":"--input","value":"required","valueName":"json","operations":["fleet"],"description":{"en":"fleet mesh call: the request object of the verbs listing, read and sweep-lost as one JSON object, for example --input={\"dirs\":[\"\"]} or --input={\"paths\":[\"Cargo.toml\"]}; - reads it from the standard input of this command.","de":"fleet mesh call: das Anfrageobjekt der Verben listing, read und sweep-lost als ein JSON-Objekt, zum Beispiel --input={\"dirs\":[\"\"]} oder --input={\"paths\":[\"Cargo.toml\"]}; - liest es von der Standardeingabe dieses Befehls."}},
     {"name":"--platform","value":"required","valueName":"os-arch","operations":["fleet"],"description":{"en":"Require an operating system and architecture for a fleet operation, for example win32-x64.","de":"Verlangt ein Betriebssystem und eine Architektur für eine Flottenoperation, zum Beispiel win32-x64."}},
     {"name":"--capability","value":"required","valueName":"name","operations":["fleet"],"description":{"en":"Filter eligible workers by capability.","de":"Filtert passende Worker nach Fähigkeit."}},
     {"name":"--headroom","value":"required","valueName":"megabytes","operations":["fleet"],"description":{"en":"Minimum available memory of an eligible worker.","de":"Verfügbarer Mindestspeicher eines passenden Workers."}},
@@ -805,7 +833,7 @@
     {
       "name": "--what",
       "value": "required",
-      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|worktree-cache|cache-images|build-outputs|implementation|stale-daemon|repository-partitions|content-store-unreferenced",
+      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|worktree-cache|cache-images|build-outputs|implementation|implementation-refresh|stale-daemon|repository-partitions|content-store-unreferenced",
       "operations": ["fleet"],
       "description": {
         "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h. Leaked processes are trees of repository work (the processes the memory warden manages, never a foreign process) whose owner is gone (reparented to init or a reaper), that no live capacity grant covers and that are at least 15 min old and 64 MB big; they get SIGTERM, then SIGKILL after 5 s. The worktree cache (routine, only while the free space is below the reclaim trigger of the disk policy) is the cache root of the checkout, swept without repo cache gc: a runaway file of a declared cache area is emptied by its apparent size, and every folder that no ledger area declares goes once it is idle, held by no process and no mount point, the biggest first below the hard disk floor and the oldest first above it. Repository partitions (explicit, only while the free space is below the hard disk floor) are the rebuildable cache partitions (products, nx, diagnostics) and the unit cache that no live process holds and no live lease covers; each is set aside under its retained sibling name and removed, and a volume that is still mounted stays set aside until the next restart.",
@@ -1159,7 +1187,7 @@
       "effect": "command",
       "nativeGraphRequests": ["pinned-task-plan", "current-task-plan"],
       "kernel": "task",
-      "remote": {"mode": "allowed", "execution": "command", "capability": "run", "memoryMegabytes": 4096, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "excludeDependencies", "kind": "flag", "flag": "--exclude-dependencies"}, {"name": "source", "kind": "choice", "flag": "--source", "values": ["snapshot", "live"]}, {"name": "snapshot", "kind": "token", "flag": "--snapshot", "pattern": "^sha256:[0-9a-f]{64}$"}, {"name": "task", "kind": "words", "min": 1, "max": 1}]},
+      "remote": {"mode": "allowed", "execution": "command", "capability": "run", "memoryMegabytes": 1536, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "excludeDependencies", "kind": "flag", "flag": "--exclude-dependencies"}, {"name": "source", "kind": "choice", "flag": "--source", "values": ["snapshot", "live"]}, {"name": "snapshot", "kind": "token", "flag": "--snapshot", "pattern": "^sha256:[0-9a-f]{64}$"}, {"name": "task", "kind": "words", "min": 1, "max": 1}]},
       "requires": "dependencies",
       "nativeHandlers": ["run_many_request::try_run_single"],
       "synopsis": "run <project:target[:configuration]>",
@@ -1290,7 +1318,7 @@
       "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["test_file_plan::try_run"],
-      "remote": {"mode": "allowed", "execution": "command", "capability": "test", "memoryMegabytes": 3072, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "bail", "kind": "flag", "flag": "--bail"}, {"name": "level", "kind": "choice", "flag": "--level", "values": ["quick", "long"]}, {"name": "paths", "kind": "paths", "min": 1, "max": 64}]},
+      "remote": {"mode": "allowed", "execution": "command", "capability": "test", "memoryMegabytes": 3072, "measuredBy": "paths", "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "bail", "kind": "flag", "flag": "--bail"}, {"name": "level", "kind": "choice", "flag": "--level", "values": ["quick", "long"]}, {"name": "paths", "kind": "paths", "min": 1, "max": 64}]},
       "requires": "none",
       "synopsis": "test-file [--json] [--bail] [--dry-run] [--affected] [--level=quick|long] [--remote-only] [--] <path>...",
       "summary": { "en": "Run one or more test files exactly as their suite runner would, without reading the project graph.", "de": "Führt eine oder mehrere Testdateien genau so aus, wie ihr Suite-Runner es täte, ohne den Projektgraphen zu lesen." },
@@ -1310,6 +1338,10 @@
         {
           "command": "repo test-file --json --bail first.ts second.ts",
           "description": { "en": "Run several files, stop after the first failing one and print one structured result.", "de": "Führt mehrere Dateien aus, stoppt nach der ersten fehlschlagenden und gibt ein strukturiertes Ergebnis aus." }
+        },
+        {
+          "command": "repo fleet run --on g1-m03 test-file path/to/test-file.ts",
+          "description": { "en": "Run the file on one chosen worker: repo test-file itself has no --on (it takes --remote-only for any eligible worker); the worker is chosen with repo fleet run.", "de": "Führt die Datei auf einem gewählten Worker aus: repo test-file selbst hat kein --on (es kennt --remote-only für einen beliebigen passenden Worker); den Worker wählt repo fleet run." }
         },
         {
           "command": "repo test-file --dry-run --json path/to/test-file.ts",
@@ -1975,14 +2007,33 @@
       "effect": "command",
       "kernel": "runtime",
       "nativeHandlers": ["cargo_request::try_run"],
-      "remote": {"verb": "check", "mode": "allowed", "execution": "command", "capability": "cargo", "memoryMegabytes": 6144, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "lib", "kind": "flag", "flag": "--lib"}, {"name": "bins", "kind": "flag", "flag": "--bins"}, {"name": "tests", "kind": "flag", "flag": "--tests"}, {"name": "workspace", "kind": "paths", "min": 1, "max": 1}]},
       "requires": "none",
-      "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args> | cargo check [--configuration=prototype|release] [--lib] [--bins] [--tests] <workspace>",
+      "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args> | cargo check [--configuration=prototype|release] [--lib] [--bins] [--tests] <workspace> | cargo build --configuration=prototype|release --target=wasm32-wasip2|wasm32-unknown-unknown --packages=<crate>[,<crate>...] <workspace>",
       "summary": { "en": "Compile through the repository's Cargo ingress gate.", "de": "Kompiliert über das Cargo-Eingangstor des Repositorys." },
       "dryRun": false,
       "progress": true,
       "cancellable": true,
-      "flags": ["--store", "--configuration", "--parallelism", "--fresh-lane", "--capture", "--hold", "--offload", "--lib", "--bins", "--tests"],
+      "flags": ["--store", "--configuration", "--parallelism", "--fresh-lane", "--capture", "--hold", "--offload", "--lib", "--bins", "--tests", "--target", "--packages", "--output"],
+      "subcommands": [
+        {
+          "name": "check",
+          "remote": {"mode": "allowed", "execution": "command", "capability": "cargo", "memoryMegabytes": 6144, "seconds": 3600, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "lib", "kind": "flag", "flag": "--lib"}, {"name": "bins", "kind": "flag", "flag": "--bins"}, {"name": "tests", "kind": "flag", "flag": "--tests"}, {"name": "workspace", "kind": "paths", "min": 1, "max": 1}]},
+          "synopsis": "cargo check [--configuration=prototype|release] [--lib] [--bins] [--tests] <workspace>", "flags": ["--configuration", "--lib", "--bins", "--tests"],
+          "summary": {
+            "en": "Type-check one workspace of the checkout in the shared store (the command the fleet operation cargo check runs on a worker).",
+            "de": "Prüft einen Workspace des Checkouts im gemeinsamen Speicher (der Befehl, den die Flottenoperation cargo check auf einem Worker ausführt)."
+          }
+        },
+        {
+          "name": "build",
+          "remote": {"mode": "allowed", "execution": "command", "capability": "cargo", "memoryMegabytes": 2048, "seconds": 14400, "arguments": [{"name": "configuration", "kind": "choice", "flag": "--configuration", "values": ["prototype", "release"]}, {"name": "target", "kind": "choice", "flag": "--target", "values": ["wasm32-wasip2", "wasm32-unknown-unknown"]}, {"name": "packages", "kind": "token", "flag": "--packages", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,99}(,[A-Za-z0-9][A-Za-z0-9_-]{0,99}){0,63}$"}, {"name": "output", "kind": "output", "flag": "--output"}, {"name": "workspace", "kind": "paths", "min": 1, "max": 1}]},
+          "synopsis": "cargo build --configuration=prototype|release --target=wasm32-wasip2|wasm32-unknown-unknown --packages=<crate>[,<crate>...] <workspace>", "flags": ["--configuration", "--target", "--packages", "--output"],
+          "summary": {
+            "en": "Build the named packages of one workspace of the checkout for a WebAssembly target in the shared store with the locked dependencies and a JSON artifact report (the command the fleet operation cargo build runs on a worker; the fleet returns the .wasm files of the named packages through the content store into the requester's --output folder, digests verified).",
+            "de": "Baut die genannten Pakete eines Workspaces des Checkouts für ein WebAssembly-Ziel im gemeinsamen Speicher mit den gesperrten Abhängigkeiten und einem JSON-Artefaktbericht (der Befehl, den die Flottenoperation cargo build auf einem Worker ausführt; die Flotte gibt die .wasm-Dateien der genannten Pakete über den Inhaltsspeicher in den --output-Ordner des Anfragenden zurück, Digests geprüft)."
+          }
+        }
+      ],
       "examples": [
         {
           "command": "repo cargo --store=shared --configuration=prototype -- check -p <crate> --lib",
@@ -2197,7 +2248,7 @@
         {
           "name": "status",
           "effect": "query",
-          "synopsis": "capacity status [--json] [--pressure-history]", "flags": ["--json", "--pressure-history"],
+          "synopsis": "capacity status [--json [--summary] | --pressure-history]", "flags": ["--json", "--pressure-history", "--summary"],
           "summary": {
             "en": "Print the host sample, the free-memory floor, every running grant with what it reserved and what it holds, and every waiting request.",
             "de": "Gibt die Messung des Rechners, die Untergrenze des freien Speichers, jede laufende Zusage mit Reservierung und Verbrauch und jede wartende Anfrage aus."
@@ -2215,6 +2266,7 @@
       "flags": [
         "--json",
         "--pressure-history",
+        "--summary",
         "--operation",
         "--memory",
         "--cpu",
@@ -2349,8 +2401,8 @@
           "name": "run",
           "synopsis": "fleet run --on <worker|any> [--platform=<os-arch>] [--capability=<name>] [--headroom=<MB>] [--memory=<MB>] [--seconds=<n>] <operation> [arguments]",
           "summary": {
-            "en": "Run a declared operation on a ready worker. Use --platform=win32-x64, linux-x64, or another declared platform to request a different host. The fleet validates and signs the action and reports progress until it completes or is cancelled.",
-            "de": "Führt eine deklarierte Operation auf einem bereiten Worker aus. Mit --platform=win32-x64, linux-x64 oder einer anderen deklarierten Plattform wird ein anderer Host angefragt. Die Flotte validiert und signiert die Aktion und meldet den Fortschritt bis zum Abschluss oder Abbruch."
+            "en": "Run a declared operation on a ready worker. Use --platform=win32-x64, linux-x64, or another declared platform to request a different host. The fleet validates and signs the action and reports progress until it completes or is cancelled. --on is required: --on <origin> (for example --on g1-m03) runs on exactly that worker, --on any lets the fleet choose; it may stand before or after the operation, and words after -- are operands.",
+            "de": "Führt eine deklarierte Operation auf einem bereiten Worker aus. Mit --platform=win32-x64, linux-x64 oder einer anderen deklarierten Plattform wird ein anderer Host angefragt. Die Flotte validiert und signiert die Aktion und meldet den Fortschritt bis zum Abschluss oder Abbruch. --on ist erforderlich: --on <Origin> (zum Beispiel --on g1-m03) läuft genau auf diesem Worker, --on any lässt die Flotte wählen; es darf vor oder nach der Operation stehen, Wörter nach -- sind Operanden."
           }
         },
         {
@@ -2363,11 +2415,11 @@
         },
         {
           "name": "mesh",
-          "flags": ["--json"],
-          "synopsis": "fleet mesh reach [--json] | fleet mesh call <origin> <verb> [args...] [--json] | fleet mesh probe [--json]",
+          "flags": ["--json", "--input"],
+          "synopsis": "fleet mesh reach [--json] | fleet mesh call <origin> <verb> [args...] [--input=<json>|--input=-] [--json] | fleet mesh probe [--json]",
           "summary": {
-            "en": "Reach, ask and probe the machines of the fleet over the fleet SSH mesh with the mesh installed for this account, without knowing where it lives: reach prints the reach matrix of this machine (one row per origin with its cause and fix); call runs one verb of the closed gate verb set (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <cancel-word>, sync-on, sync-off, adopt <digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) on one peer, prints its answer and exits with its status (a verb outside that set, a wrong argument or a shell is refused before anything starts); probe calls ping (else status) on every roster peer at once with progress and prints one verdict per peer. A machine without a provisioned mesh refuses in English and German (exit 2).",
-            "de": "Erreicht, befragt und prüft die Maschinen der Flotte über das SSH-Netz der Flotte mit dem für dieses Konto installierten Netz, ohne dessen Ort zu kennen: reach gibt die Erreichbarkeitsmatrix dieser Maschine aus (eine Zeile je Origin mit Ursache und Abhilfe); call führt ein Verb der geschlossenen Gate-Verbmenge (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <Abbruchwort>, sync-on, sync-off, adopt <Digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) auf einem Peer aus, gibt dessen Antwort aus und endet mit dessen Status (ein Verb außerhalb der Menge, ein falsches Argument oder eine Shell wird abgelehnt, bevor etwas startet); probe ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig mit Fortschritt auf und gibt ein Urteil je Peer aus. Eine Maschine ohne eingerichtetes Netz lehnt auf Englisch und Deutsch ab (Exit 2)."
+            "en": "Reach, ask and probe the machines of the fleet over the fleet SSH mesh with the mesh installed for this account, without knowing where it lives: reach prints the reach matrix of this machine (one row per origin with its cause and fix); call runs one verb of the closed gate verb set (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <cancel-word>, sync-on, sync-off, adopt <digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) on one peer, prints its answer and exits with its status (listing, read and sweep-lost take their request object with --input=<json>, or --input=- from standard input, for example --input={\"paths\":[\"Cargo.toml\"]}; a verb outside that set, a wrong argument or a shell is refused before anything starts); probe calls ping (else status) on every roster peer at once with progress and prints one verdict per peer. A machine without a provisioned mesh refuses in English and German (exit 2).",
+            "de": "Erreicht, befragt und prüft die Maschinen der Flotte über das SSH-Netz der Flotte mit dem für dieses Konto installierten Netz, ohne dessen Ort zu kennen: reach gibt die Erreichbarkeitsmatrix dieser Maschine aus (eine Zeile je Origin mit Ursache und Abhilfe); call führt ein Verb der geschlossenen Gate-Verbmenge (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <Abbruchwort>, sync-on, sync-off, adopt <Digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) auf einem Peer aus, gibt dessen Antwort aus und endet mit dessen Status (listing, read und sweep-lost nehmen ihr Anfrageobjekt mit --input=<json> oder --input=- von der Standardeingabe, zum Beispiel --input={\"paths\":[\"Cargo.toml\"]}; ein Verb außerhalb der Menge, ein falsches Argument oder eine Shell wird abgelehnt, bevor etwas startet); probe ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig mit Fortschritt auf und gibt ein Urteil je Peer aus. Eine Maschine ohne eingerichtetes Netz lehnt auf Englisch und Deutsch ab (Exit 2)."
           }
         },
         {
@@ -2391,6 +2443,7 @@
         "--no-wait",
         "--all",
         "--on",
+        "--input",
         "--platform",
         "--capability",
         "--headroom",
@@ -2417,6 +2470,14 @@
         {
           "command": "repo fleet mesh reach",
           "description": { "en": "See from this machine which origins the fleet SSH mesh reaches, why not, and the fix for each.", "de": "Zeigt von dieser Maschine aus, welche Origins das SSH-Netz der Flotte erreicht, warum nicht und die Abhilfe je Origin." }
+        },
+        {
+          "command": "repo fleet run --on g1-m03 test-file path/to/test-file.ts",
+          "description": { "en": "Run one test file on exactly this worker (the origin id after --on); --on any lets the fleet pick one; a refusal names why the worker cannot take it, for example that it has no ready checkout.", "de": "Führt eine Testdatei genau auf diesem Worker aus (die Origin-Id nach --on); --on any lässt die Flotte einen wählen; eine Ablehnung nennt den Grund, zum Beispiel dass der Worker keinen bereiten Checkout hat." }
+        },
+        {
+          "command": "repo fleet mesh call g1-m03 read --input='{\"paths\":[\"Cargo.toml\"]}'",
+          "description": { "en": "Read files below the worktree of one peer through the gate verb read; listing takes {\"dirs\":[\"\"]} (the root) and one level per call.", "de": "Liest Dateien unter dem Arbeitsbaum eines Peers über das Gate-Verb read; listing nimmt {\"dirs\":[\"\"]} (die Wurzel) und eine Ebene je Aufruf." }
         },
         {
           "command": "repo fleet mesh call g1-m08 status",
@@ -2925,8 +2986,8 @@
           "name": "stop",
           "synopsis": "serve stop <id> [--timeout=<s>] [--json]",
           "summary": {
-            "en": "Ask the supervisor to end the launch and its process tree and wait until it left its phase; when the supervisor does not answer in time its tree is terminated directly.",
-            "de": "Bittet den Supervisor, den Start und seinen Prozessbaum zu beenden, und wartet, bis er seine Phase verlassen hat; antwortet der Supervisor nicht rechtzeitig, wird sein Baum direkt beendet."
+            "en": "Ask the supervisor to end the launch and its process tree. Exit 0 means the supervisor confirmed shutdown or the launch was already terminal, exit 1 means custody could not be verified and exit 3 means the wait expired.",
+            "de": "Bittet den Supervisor, den Start und seinen Prozessbaum zu beenden. Exit 0 bedeutet, dass der Supervisor die Beendigung bestätigt hat oder der Start bereits beendet war, Exit 1 bedeutet ungeklärte Zuständigkeit und Exit 3 eine abgelaufene Wartefrist."
           }
         }
       ],

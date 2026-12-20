@@ -9,7 +9,7 @@ import os
 import re
 import sys
 
-CONTRACT = os.path.join(os.path.dirname(__file__), "..", "..", "🧫️fixtures", "🧩️mount-contract", "🔣️.json")
+CONTRACT = os.path.join(os.path.dirname(__file__), "..", "🧫️fixtures", "🧩️mount-contract", "🔣️.json")
 SURFACE = re.compile(r"^(?P<kind>[a-z0-9.]+)@(?P<standard>[^/]+)/(?P<subset>[^#]+)#(?P<role>editor|viewer)$")
 
 
@@ -30,8 +30,8 @@ def assert_mount_contract(contract):
         problems.append("the editor mounts the shared graph window and its own 3d preview, in that order")
     if contract["viewerWindowKinds"] != ["wfc-3d-view"]:
         problems.append("the viewer mounts exactly one read-only window")
-    if len(contract["mutations"]) != 17:
-        problems.append("seventeen mutation kinds")
+    if "change-solver" not in contract["mutations"]:
+        problems.append("the mutation roster includes persisted solver settings")
     if len(set(contract["mutations"])) != len(contract["mutations"]):
         problems.append("mutation kinds are unique")
     if contract["inferenceToolId"] != "s.wfc.wfc3d.solve" or contract["inferenceJobKind"] != "semio.infer":

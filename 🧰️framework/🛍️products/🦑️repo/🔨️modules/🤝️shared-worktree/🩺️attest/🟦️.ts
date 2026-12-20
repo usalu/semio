@@ -8,13 +8,10 @@ import {CURRENT_HEAD_POLICY_V1,ensureStoreDirectoryV1,formatHlcV1,listOriginsV1,
 import {incompleteCheckV1} from "../🚦️canary/🟦️.ts";
 import resilienceSchema from "../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
 import {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,StoreStalledV1,type FailureSummaryV1} from "../🛡️resilience/🧱️attestation-support/🟦️.ts";
-import gitSchema from "../🌿️git/🧬️schema/🔣️.json" with {type:"json"};
 import type {GitStageObservationV1,GitStateV1} from "../🌿️git/🟦️.ts";
 import {platformV1} from "../🗺️topology/🟦️.ts";
 import {nextDelayV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,retirementWatchVerdictV1,silentLatencyV1,type LatencyReportV1,type PublishObservationV1,type TierNameV1} from "../🎣️tiers/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import storageKitSchema from "../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🩺️storagekit/🧬️schema/🔣️.json" with {type:"json"};
-import applyStallSchema from "../🔁️replica/🐕️apply-stall/🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🪟️ The digest and counts of the working-tree view of one worker (`git status` as a git GUI shows it): entries with a staged change, worktree-modified, worktree-deleted and untracked entries; `stale` is true while the counts and the digest are not those of the working tree: they are those of the previous run of the daemon (kept until the first fresh `git status` arrives), or the daemon knows of changes (published, applied, a moved stage) that the view does not yet reflect; an origin with a stale view is not settled, so the fleet verdict waits (`lagging`) instead of reporting `diverged`; `digest` is the sha256 over the sorted `XY path` lines of everything not purely staged, joined by `\n`, which is also the sha256 of `origins/<origin>/view.txt`. */
 export type FleetViewV1=Readonly<{staged:number;modified:number;deleted:number;untracked:number;digest:string;stale?:boolean}>;
@@ -48,7 +45,7 @@ export const ATTEST_CAPABILITIES_V1:readonly string[]=Object.freeze(["snapshot-r
 /** 🏃️ The record `origins/<origin>/activity.json` (schema `Activity`): what the loop of a daemon does, in a file of its own because the attestation is closed and older daemons read an attestation with an unknown field as absent. */
 export type FleetActivityV1=Readonly<{version:1;originId:string;wallMs:number;progressMs:number;stage:string;sinceMs:number;startedMs:number;done:number;total:number;turnMs:number;stages:Readonly<Record<string,number>>;absorb?:Readonly<{examined:number;settled:number;left:number}>}>;
 
-export type FleetAttestationV1=Readonly<{version:1;originId:string;groupId:string;platform:string;wallMs:number;hlc:string;sync:boolean;code:string;expected?:number;manifestRows?:number;manifestDigest?:string;manifestFinding?:string;manifestBasis?:"none"|"save"|"journal";manifestHeads?:string;manifestExplained?:Readonly<Record<string,number>>;manifestJudged?:Readonly<{missing:number;extra:number;digest:string}>;publishGround?:"ok"|"unsealed"|"basis"|"register";driftAudit?:Readonly<{running:boolean;startedMs?:number;finishedMs?:number;cycles:number;checked:number;matched:number;restored:number;restoredTotal:number;pending:number;recent:number;held:number;skipped:number;bytes?:number}>;unappliable?:Readonly<{count:number;examples:readonly Readonly<{path:string;reason:string}>[]}>;daemonDigest?:string;capabilities?:readonly string[];snapshot?:string;eventSource?:FleetEventSourceV1;localGit?:FleetLocalGitV1;publishCode?:number;cursors:Readonly<Record<string,FleetCursorV1>>;files:number;manifest:string;head:Readonly<{ref:string;commit:string}>|null;indexTree:string|null;view:FleetViewV1|null;guards:FleetGuardsV1|null;latency:LatencyReportV1;queue:Readonly<{incoming:number;checkout?:number;blobs?:readonly string[]}>;checkpoints?:FleetCheckpointsV1;pending?:Readonly<{code:string;ok:false;reason:string}>;failures?:readonly FailureSummaryV1[];fallback?:FleetFallbackV1;legacy?:true}>;
+export type FleetAttestationV1=Readonly<{version:1;originId:string;groupId:string;platform:string;wallMs:number;hlc:string;sync:boolean;code:string;expected?:number;manifestRows?:number;manifestDigest?:string;manifestFinding?:string;manifestBasis?:"none"|"save"|"journal";manifestHeads?:string;manifestExplained?:Readonly<Record<string,number>>;manifestJudged?:Readonly<{missing:number;extra:number;digest:string}>;publishGround?:"ok"|"unsealed"|"basis"|"register";driftAudit?:Readonly<{running:boolean;startedMs?:number;lastMs?:number;finishedMs?:number;cycles:number;checked:number;matched:number;restored:number;restoredTotal:number;pending:number;recent:number;held:number;skipped:number;bytes?:number;holding?:number;releasedTotal?:number}>;unappliable?:Readonly<{count:number;examples:readonly Readonly<{path:string;reason:string}>[]}>;daemonDigest?:string;capabilities?:readonly string[];snapshot?:string;eventSource?:FleetEventSourceV1;localGit?:FleetLocalGitV1;publishCode?:number;cursors:Readonly<Record<string,FleetCursorV1>>;files:number;manifest:string;head:Readonly<{ref:string;commit:string}>|null;indexTree:string|null;view:FleetViewV1|null;guards:FleetGuardsV1|null;latency:LatencyReportV1;queue:Readonly<{incoming:number;checkout?:number;blobs?:readonly string[]}>;checkpoints?:FleetCheckpointsV1;pending?:Readonly<{code:string;ok:false;reason:string}>;failures?:readonly FailureSummaryV1[];fallback?:FleetFallbackV1;legacy?:true}>;
 export type FleetAttestationInputV1=Readonly<{origins:Promise<readonly string[]|undefined>;records:Promise<Readonly<Record<string,FleetAttestationV1>>|undefined>}>;
 
 /** 📍️ A cut through the event history: for every origin the position up to which the worker has read and folded its journal. The fold of the events below a cut is deterministic, so two workers that hold the same cut hold the same shared files. */
@@ -70,7 +67,7 @@ export type FleetCheckpointsV1=Readonly<{manifest?:FleetManifestCheckpointV1;git
 export type FleetFallbackV1=Readonly<{guard:"code-fallback";source:"snapshot"|"store";reason:string}>;
 
 /** 🔎️ The fields over which settled workers must agree: the manifest, the head commit, the stage tree, the view digest and the guards that produce a divergence (the pins hash, private exclude rules, case-dependent ignore rules, case mismatches, tracked files that an ignore rule matches, refused tracked paths and, among machines that can read it, the executable-bit mismatches). */
-export type FleetFieldV1="code"|"manifest"|"manifestDigest"|"head.commit"|"indexTree"|"view.digest"|"guards.pins"|"guards.infoExclude"|"guards.caseIgnore"|"guards.caseMismatch"|"guards.trackedIgnored"|"guards.trackedRefused"|"guards.modeMismatch";
+export type FleetFieldV1="code"|"manifest"|"manifestDigest"|"manifestHeads"|"head.commit"|"indexTree"|"view.digest"|"guards.pins"|"guards.infoExclude"|"guards.caseIgnore"|"guards.caseMismatch"|"guards.trackedIgnored"|"guards.trackedRefused"|"guards.modeMismatch";
 
 /** ⚠️ A difference of capability that does not make a verdict fail: `git-version` (this origin runs another git than most), `volume` (another case or normalisation behaviour than most), `over-budget` (tracked paths longer than this operating system holds) and `symlinks` (tracked links on a volume that cannot create them). */
 export type FleetWarningV1=Readonly<{originId:string;kind:"git-version"|"volume"|"over-budget"|"symlinks"|"code-fallback"|"guards-unknown"|"blobs"|"no-checkpoints"|"git-broken"|"stage"|"never-attested"|"view"|"disk-short"|"apply-stalled"|"storagekit-wedged"|"manifest-heads"|"manifest-unproven";detail:string}>;
@@ -263,6 +260,7 @@ export function sameCutV1(left:FleetCutV1,right:FleetCutV1):boolean{
 const holdGitMilliseconds=30_000;
 
 /** 📖️ The most events and the most segments of one origin that the comparison reads. */
+export const headAuthorityV1=Object.freeze(schema.definitions.HeadAuthority.const);
 export const gapLimitsV1=Object.freeze(schema.definitions.GapReadPolicy.const);
 export type ReplicaGapRangeV1=Readonly<{origin:string;start:FleetCursorV1;to:FleetCursorV1;head:FleetCursorV1}>;
 export type ReplicaGapReaderV1=(ranges:readonly ReplicaGapRangeV1[])=>Promise<Readonly<Record<string,GapWindowV1>>>;
@@ -598,7 +596,13 @@ const majority=(values:readonly string[]):string|undefined=>{
  for(const [value,count] of [...counts].sort((left,right)=>left[0]<right[0]?-1:1))if(count>most){best=value;most=count;}
  return best;
 };
-const storageKitWedgedWarnMilliseconds=storageKitSchema.definitions.Protocol.const.warnMilliseconds,blobsWarnMilliseconds=120_000,brokenWindowMilliseconds=120_000,applyStalledWarnMilliseconds=applyStallSchema.definitions.Policy.const.reportMs;
+/** 📌️ What the attestation warnings take from the schemas of three neighbour modules (the apply stall, the storagekit probe, the git stage observation), bound into the code snapshot at promotion time and never read from those schemas while the module loads (a replica that is behind may hold this code next to an old schema file); `./🧪️tests/🔒️bound-policies.test.ts` proves every value equals its schema.
+ * @see ../🔁️replica/🐕️apply-stall/🧬️schema/🔣️.json `Policy`
+ * @see ../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🩺️storagekit/🧬️schema/🔣️.json `Protocol`
+ * @see ../🌿️git/🧬️schema/🔣️.json `StageObservation` */
+export const ATTEST_NEIGHBOUR_POLICY_V1=Object.freeze({applyStallFailureKind:"apply-stalled",applyStallReportMilliseconds:21_600_000,storageKitFailureKind:"storagekit-wedged",storageKitWarnMilliseconds:1_200_000,stageObservationKinds:Object.freeze(["index-changed","index-missing","locked-snapshot-failed","write-tree-failed","ref-changed","observation-failed"] as const)});
+
+const storageKitWedgedWarnMilliseconds=ATTEST_NEIGHBOUR_POLICY_V1.storageKitWarnMilliseconds,blobsWarnMilliseconds=120_000,brokenWindowMilliseconds=120_000,applyStalledWarnMilliseconds=ATTEST_NEIGHBOUR_POLICY_V1.applyStallReportMilliseconds;
 
 /** 🩹 The reason an origin states for a git repository it cannot read (`git-broken-<reason>` among its failures, noted while the daemon finds it broken), `undefined` when it states none within the last two minutes. */
 const brokenReasonV1=(attestation:FleetAttestationV1):string|undefined=>attestation.failures?.find(failure=>failure.kind.startsWith("git-broken-")&&attestation.wallMs-failure.lastMs<brokenWindowMilliseconds)?.kind.slice(11);
@@ -617,8 +621,8 @@ const capabilities=(origins:readonly string[],attestations:Readonly<Record<strin
  for(const origin of origins){const item=attestations[origin]!;if(item.legacy===true)warnings.push({originId:origin,kind:"guards-unknown",detail:item.code.slice(0,12)});}
  for(const origin of origins){const item=attestations[origin]!,wanted=item.failures?.find(failure=>failure.kind==="blob-wanted"&&item.wallMs-failure.lastMs<blobsWarnMilliseconds);if(wanted!==undefined)warnings.push({originId:origin,kind:"blobs",detail:String(wanted.count)});}
  for(const origin of origins){const item=attestations[origin]!,short=item.failures?.find(failure=>failure.kind==="blocked-disk-short"&&item.wallMs-failure.lastMs<blobsWarnMilliseconds);if(short!==undefined)warnings.push({originId:origin,kind:"disk-short",detail:String(short.count)});}
- for(const origin of origins){const item=attestations[origin]!,stalled=item.failures?.find(failure=>failure.kind===applyStallSchema.definitions.Policy.const.failureKind&&item.wallMs-failure.lastMs<applyStalledWarnMilliseconds);if(stalled!==undefined)warnings.push({originId:origin,kind:"apply-stalled",detail:String(stalled.count)});}
- for(const origin of origins){const item=attestations[origin]!,wedged=item.failures?.find(failure=>failure.kind===storageKitSchema.definitions.Protocol.const.failureKind&&item.wallMs-failure.lastMs<storageKitWedgedWarnMilliseconds);if(wedged!==undefined)warnings.push({originId:origin,kind:"storagekit-wedged",detail:String(wedged.count)});}
+ for(const origin of origins){const item=attestations[origin]!,stalled=item.failures?.find(failure=>failure.kind===ATTEST_NEIGHBOUR_POLICY_V1.applyStallFailureKind&&item.wallMs-failure.lastMs<applyStalledWarnMilliseconds);if(stalled!==undefined)warnings.push({originId:origin,kind:"apply-stalled",detail:String(stalled.count)});}
+ for(const origin of origins){const item=attestations[origin]!,wedged=item.failures?.find(failure=>failure.kind===ATTEST_NEIGHBOUR_POLICY_V1.storageKitFailureKind&&item.wallMs-failure.lastMs<storageKitWedgedWarnMilliseconds);if(wedged!==undefined)warnings.push({originId:origin,kind:"storagekit-wedged",detail:String(wedged.count)});}
  for(const origin of origins){const fallback=attestations[origin]!.fallback;if(fallback!==undefined)warnings.push({originId:origin,kind:"code-fallback",detail:`${fallback.source}: ${fallback.reason}`.slice(0,200)});}
  return warnings;
 };
@@ -778,6 +782,21 @@ export function judgeFleetV1(input:Readonly<{now:number;heads:Readonly<Record<st
  const viewOnly=new Set([...diverged].filter(([,names])=>names.length===1&&names[0]==="view.digest").map(([origin])=>origin));
  for(const origin of viewOnly)diverged.delete(origin);
  const viewWarnings:FleetWarningV1[]=differing.filter(item=>viewOnly.has(item.originId)).map(item=>({originId:item.originId,kind:"view" as const,detail:item.value??"-"}));
+ const headGroups=(()=>{
+  const groups=new Map<string,string[]>();
+  for(const origin of live){const item=input.attestations[origin]!;if(item.manifestDigest===undefined||item.manifestHeads===undefined)continue;const key=manifestFoldV1(item)!;groups.set(key,[...(groups.get(key)??[]),origin]);}
+  return [...groups.values()];
+ })();
+ const sameCursors=(one:FleetAttestationV1,two:FleetAttestationV1):boolean=>[...new Set([...Object.keys(one.cursors),...Object.keys(two.cursors)])].every(name=>{const left=one.cursors[name],right=two.cursors[name];return left?.segment===right?.segment&&left?.bytes===right?.bytes;});
+ const headDiverged=new Map<string,Readonly<{value:string;expected:string}>>();
+ for(const members of headGroups){
+  const authority=members.find(origin=>headAuthorityV1.origins.includes(origin));
+  if(authority===undefined)continue;
+  const settled=input.attestations[authority]!;
+  for(const origin of members)if(origin!==authority&&input.attestations[origin]!.manifestHeads!==settled.manifestHeads&&sameCursors(input.attestations[origin]!,settled))headDiverged.set(origin,{value:input.attestations[origin]!.manifestHeads!,expected:settled.manifestHeads!});
+ }
+ for(const origin of live){const holding=input.attestations[origin]!.driftAudit?.holding??0;if(holding>0&&!headDiverged.has(origin))headDiverged.set(origin,{value:`holding ${holding}`,expected:"holding 0"});}
+ for(const [origin,item] of headDiverged){differing.push({originId:origin,field:"manifestHeads",value:item.value,expected:item.expected});diverged.set(origin,[...diverged.get(origin)??[],"manifestHeads"]);}
  const finished=origins.map(origin=>{
   const row=rows.get(origin)!,names=diverged.get(origin);
   if(names!==undefined)return {...row,verdict:"diverged" as const,differs:names};
@@ -795,7 +814,9 @@ export function judgeFleetV1(input:Readonly<{now:number;heads:Readonly<Record<st
    for(const origin of members){const heads=input.attestations[origin]!.manifestHeads!;counts.set(heads,(counts.get(heads)??0)+1);}
    let expected="",best=-1;
    for(const [heads,count] of [...counts].sort((left,right)=>left[0]<right[0]?-1:1))if(count>best){best=count;expected=heads;}
-   for(const origin of members)if(input.attestations[origin]!.manifestHeads!==expected)found.push({originId:origin,kind:"manifest-heads",detail:`${input.attestations[origin]!.manifestHeads} against ${expected}`});
+   const authority=members.find(origin=>headAuthorityV1.origins.includes(origin));
+   if(authority!==undefined)expected=input.attestations[authority]!.manifestHeads!;
+   for(const origin of members)if(!headDiverged.has(origin)&&input.attestations[origin]!.manifestHeads!==expected)found.push({originId:origin,kind:"manifest-heads",detail:`${input.attestations[origin]!.manifestHeads} against ${expected}`});
   }
   return found;
  })();
@@ -809,9 +830,37 @@ export function repairableDriftV1(report:FleetReportV1,originId:string):readonly
  return row?.verdict==="diverged"?row.differs.filter(field=>field==="manifest"):[];
 }
 
+async function readPublishedFleetRecordsV1(storeRoot:string,signal?:AbortSignal){
+ signal?.throwIfAborted();
+ const origins=await listOriginsV1(storeRoot);
+ const records=await mapBoundedV1(origins,schema.definitions.ViewReadPolicy.const.parallelOrigins,async origin=>{
+  signal?.throwIfAborted();
+  const attestation=await readAttestationV1(storeRoot,origin,signal);
+  signal?.throwIfAborted();
+  const retirement=await readRetirementV1(storeRoot,origin,signal);
+  return {origin,attestation,retirement};
+ });
+ signal?.throwIfAborted();
+ const attestations=Object.fromEntries(records.flatMap(({origin,attestation})=>attestation===undefined?[]:[[origin,attestation] as const]));
+ const retirements=Object.fromEntries(records.flatMap(({origin,retirement})=>retirement===undefined?[]:[[origin,retirement] as const]));
+ return {origins,attestations,retirements};
+}
+
+/** 🚦️ Reads only the published fleet evidence needed to exclude manifest-diverged workers. */
+export async function fleetManifestDivergedOriginsV1(storeRoot:string,now:number=Date.now(),signal?:AbortSignal):Promise<ReadonlySet<string>>{
+ const {origins,attestations,retirements}=await readPublishedFleetRecordsV1(storeRoot,signal);
+ const peers=Object.values(attestations).filter(item=>item.sync&&recentAt(now,item.wallMs)&&retirements[item.originId]?.retired!==true);
+ const possibleHolding=peers.some(item=>(item.driftAudit?.holding??0)>0);
+ const headed=peers.filter(item=>item.manifestDigest!==undefined&&item.manifestHeads!==undefined);
+ const possibleMismatch=headed.some(item=>headAuthorityV1.origins.includes(item.originId))&&new Set(headed.map(item=>item.manifestHeads)).size>1;
+ if(!possibleHolding&&!possibleMismatch)return new Set();
+ const report=await judgePublishedFleetV1(storeRoot,now,origins,attestations,retirements,false,signal);
+ return new Set(report.rows.filter(row=>row.verdict==="diverged"&&row.differs.includes("manifestHeads")).map(row=>row.originId));
+}
+
 /** 🌐️ Reads the attestations, retirement records and heads of a store, reads the journal events that lie between the cuts of the checkpoints, and judges the fleet at `now`. */
 export async function fleetReportV1(storeRoot:string,now:number=Date.now(),signal?:AbortSignal):Promise<FleetReportV1>{
- const attestations=await readAttestationsV1(storeRoot,signal),retirements=await readRetirementsV1(storeRoot,signal),origins=await listOriginsV1(storeRoot);
+ const {origins,attestations,retirements}=await readPublishedFleetRecordsV1(storeRoot,signal);
  return judgePublishedFleetV1(storeRoot,now,origins,attestations,retirements,true,signal);
 }
 
@@ -885,7 +934,7 @@ export async function fleetViewStatusV1(storeRoot:string,reference:string,now:nu
 }
 
 /** 🧰️ What the attester reads from the replica every round. */
-export type AttesterSnapshotV1=Readonly<{sync:boolean;files:number;expected?:number;manifestRows?:number;manifestDigest?:string;manifestFinding?:string;manifestBasis?:"none"|"save"|"journal";manifestHeads?:string;manifestExplained?:Readonly<Record<string,number>>;manifestJudged?:Readonly<{missing:number;extra:number;digest:string}>;publishGround?:"ok"|"unsealed"|"basis"|"register";driftAudit?:Readonly<{running:boolean;startedMs?:number;finishedMs?:number;cycles:number;checked:number;matched:number;restored:number;restoredTotal:number;pending:number;recent:number;held:number;skipped:number;bytes?:number}>;unappliable?:Readonly<{count:number;examples:readonly Readonly<{path:string;reason:string}>[]}>;manifest:string;cursors:Readonly<Record<string,FleetCursorV1>>;incoming:number;checkout?:number;queueBlobs?:readonly string[];hlc:string;activity?:number;buckets?:string;busy?:boolean}>;
+export type AttesterSnapshotV1=Readonly<{sync:boolean;files:number;expected?:number;manifestRows?:number;manifestDigest?:string;manifestFinding?:string;manifestBasis?:"none"|"save"|"journal";manifestHeads?:string;manifestExplained?:Readonly<Record<string,number>>;manifestJudged?:Readonly<{missing:number;extra:number;digest:string}>;publishGround?:"ok"|"unsealed"|"basis"|"register";driftAudit?:Readonly<{running:boolean;startedMs?:number;lastMs?:number;finishedMs?:number;cycles:number;checked:number;matched:number;restored:number;restoredTotal:number;pending:number;recent:number;held:number;skipped:number;bytes?:number;holding?:number;releasedTotal?:number}>;unappliable?:Readonly<{count:number;examples:readonly Readonly<{path:string;reason:string}>[]}>;manifest:string;cursors:Readonly<Record<string,FleetCursorV1>>;incoming:number;checkout?:number;queueBlobs?:readonly string[];hlc:string;activity?:number;buckets?:string;busy?:boolean}>;
 
 /** 🪟️ The working-tree view the attester asks for: the counts, the digest and the sorted lines that `view.txt` holds. */
 export type AttesterViewV1=FleetViewV1&Readonly<{lines:readonly string[];stage?:readonly string[]}>;
@@ -898,7 +947,7 @@ export type AttesterChangesV1=Readonly<{paths:readonly string[];overflow:boolean
 
 /** 🌿️ The git state the attestation carries. */
 export type AttesterGitV1=GitStateV1;
-const gitObservationKinds=new Set<string>(gitSchema.definitions.StageObservation.enum);
+const gitObservationKinds=new Set<string>(ATTEST_NEIGHBOUR_POLICY_V1.stageObservationKinds);
 const gitUnavailable=(state:AttesterGitV1|undefined):boolean=>state?.observation!==undefined||state?.present===true&&state.indexTree===null;
 
 /** 🧪️ The answer of the self-check of new code: it starts (`ok`), it does not (`reason`), or the code changed meanwhile and the check must be repeated (`again`). */

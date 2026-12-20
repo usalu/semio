@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-workspace-cleanup",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m11",
+ "atMs": 1797691668969,
+ "digest": "80d8120ec487d30a",
+ "firstError": {
+  "target": "test:workspace-cleanup-fixture",
+  "message": "couldn't read `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/../🛡️protection/🧪️tests/native-backends.json`: No such file or directory (os error 2)",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs",
+  "line": 21
+ }
+}

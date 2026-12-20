@@ -16,8 +16,8 @@
   },
   "definitions": {
     "FaultDetail": {
-      "description": "A stage of the ready supervisor sets `environment` to `enabled`: every internal fault at the CLI boundary then also writes one line `prefix` + reference + the JSON of its cause chain (name, message and the first `maximumStackLines` stack frames of each of at most `maximumErrors` faults, cut at `maximumCharacters`) before the internal-error line, so the failed-stage log in the fleet store names the throwing frame. A terminal run without the variable never prints a stack.",
-      "const": {"environment": "SEMIO_FAULT_DETAIL", "enabled": "1", "prefix": "[DATA] Fault detail / Fehlerdetail ", "maximumErrors": 8, "maximumStackLines": 10, "maximumCharacters": 3600}
+      "description": "A stage of the ready supervisor sets `environment` to `enabled`: every internal fault at the CLI boundary then also writes one line `prefix` + reference + the JSON of its cause chain (name, message and the first `maximumStackLines` stack frames of each of at most `maximumErrors` faults, cut at `maximumCharacters`; a cause that is a plain data object is rendered as its JSON cut at `maximumPlainCauseCharacters`, not as `[object Object]`) before the internal-error line, so the failed-stage log in the fleet store names the throwing frame. A terminal run without the variable never prints a stack.",
+      "const": {"environment": "SEMIO_FAULT_DETAIL", "enabled": "1", "prefix": "[DATA] Fault detail / Fehlerdetail ", "maximumErrors": 8, "maximumStackLines": 10, "maximumPlainCauseCharacters": 600, "maximumCharacters": 3600}
     },
     "FaultStore": {
       "description": "Every unexpected fault at the CLI boundary also writes its cause chain (the line of `FaultDetail`) to the local-only file `<directory>/<reference><extension>`: `environment` names the folder, else `directory` beneath the working folder; the reference of the internal-error line is the file name, so an unredacted message and stack can be read on the machine that failed. The store is never shared or replicated.",

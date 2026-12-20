@@ -12,8 +12,6 @@ import {gcOutOfSpaceV1,gcPressureV1,measureVolumeV1,type GcPressureV1} from "../
 import {collectGarbageNativeV1} from "../🧹️gc/🚰️single-flight/🟦️.ts";
 import {repositoryDiskFullV1,withEnospcReliefV1} from "../../../💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
 import {routeRegisteredCommandV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
-import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {fleetCacheRootV1,readLocalFleetCacheFactsV1,resolveRemoteCacheV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1;
 /** 🏃️ The registered Bun that owns the sealed compiler and collector. */
@@ -29,6 +27,9 @@ export function unitCacheSealedShimIdV1(digest:string,runtime:string):string{ret
 export const UNIT_CACHE_SCRIPT_V1=fileURLToPath(new URL("../📜️script.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)));
 /** 🏁️ The module a native compiler wrapper is built from. */
 export const UNIT_CACHE_ENTRY_V1=fileURLToPath(new URL("../🏁️entry.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)));
+export const UNIT_CACHE_LOCAL_SCRIPT_V1=fileURLToPath(new URL("../📜️local.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)));
+export const UNIT_CACHE_LOCAL_ENTRY_V1=fileURLToPath(new URL("../🏁️local.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)));
+export function unitCacheModeV1(environment:Readonly<Record<string,string|undefined>>):"local"|"fleet"{return environment.SEMIO_UNIT_CACHE_REMOTE==="off"?"local":"fleet";} 
 
 /** 🎯️ The package names a Cargo command line selects with `-p` or `--package`; their units always compile incrementally in the lane and are never published, while every other unit is served from the shared cache first (a workspace unit that misses still compiles with its incremental session in the lane). */
 export function focusFromCargoArgumentsV1(args:readonly string[]):string[]{
@@ -46,11 +47,11 @@ export function focusFromCargoArgumentsV1(args:readonly string[]):string[]{
 export function canonicalCacheRootV1(cacheRoot:string):string{const given=resolve(cacheRoot);try{return realpathSync(given);}catch{return given;}}
 
 /** 🏛️ Seals the module set the compiler wrapper runs (script and native entry, with every file they import) into the cache root and answers the sealed copies: every process of one build session runs this snapshot, which this process leases for as long as it lives ({@link leaseSealedV1}: the collector of a peer never retires a snapshot a running build uses), so a concurrent edit of the live tooling reaches the next session only, and a tree that is mid-edit is retried and never sealed (see {@link sealModulesV1}). */
-export function sealedUnitCacheV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1()):SealedModulesV1{return sealModulesV1(canonicalCacheRootV1(cacheRoot),[UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{checked:[UNIT_CACHE_SCRIPT_V1],runtime,lease:{}});}
+export function sealedUnitCacheV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1(),mode:"local"|"fleet"="fleet"):SealedModulesV1{const script=mode==="local"?UNIT_CACHE_LOCAL_SCRIPT_V1:UNIT_CACHE_SCRIPT_V1,entry=mode==="local"?UNIT_CACHE_LOCAL_ENTRY_V1:UNIT_CACHE_ENTRY_V1;return sealModulesV1(canonicalCacheRootV1(cacheRoot),[script,entry],{checked:[script],runtime,lease:{}});}
 
 /** 📜️ The executable compiler wrapper of a process that names it in its environment (`SEMIO_UNIT_CACHE_WRAPPER`, the one `RUSTC_WRAPPER` convention of {@link unitCacheEnvironmentV1}), or `undefined` after a bilingual notice when no wrapper could be made (the unit cache is then off for that process, never half-working). `RUSTC` is never the wrapper. */
 export function unitCacheWrapperV1(cacheRoot:string,report:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):string|undefined{
- try{return ensureUnitCacheShimV1(cacheRoot);}catch(error){report(unitCacheWrapperRefusalV1(String((error as Error)?.message??error).split("\n")[0]!));return undefined;}
+ try{return ensureUnitCacheShimV1(cacheRoot,unitCacheRuntimeV1(),undefined,undefined,undefined,undefined,unitCacheModeV1(process.env));}catch(error){report(unitCacheWrapperRefusalV1(String((error as Error)?.message??error).split("\n")[0]!));return undefined;}
 }
 
 /** 🪞️ Where the executable stand-in for the compiler wrapper lives: Cargo runs it as `<wrapper> <rustc> <arguments>`. Its name carries the digest of the code it runs (`rustc-wrapper-<digest>`; on Windows a native executable `….exe`, see {@link ensureUnitCacheShimV1}, because Cargo passes arguments with quotes (`--cfg feature="std"`) and Rust refuses to hand those to a batch file), so sessions of different tooling never share a stand-in. */
@@ -96,9 +97,9 @@ function ensureNativeWrapperV1(cacheRoot:string,runtime:string,entry:string,plat
 }
 
 /** 🛠️ Writes the stand-in once (atomically, executable) and returns its path. Unless the caller names `script` and `entry` itself, both are the sealed copies of this session ({@link sealedUnitCacheV1}), so neither the stand-in nor the native executable ever runs or embeds a live file that a peer is editing. POSIX: a `/bin/sh` script named by the snapshot digest. Windows: a native executable built from the sealed `🏁️entry.ts`; a build or seal that fails throws, and {@link unitCacheEnvironmentV1} turns that into a bilingual refusal. Build scripts that run `$RUSTC` reach the real compiler; only Cargo's own compiler calls go through the wrapper. */
-export function ensureUnitCacheShimV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1(),script?:string,platform:NodeJS.Platform=process.platform,build:UnitCacheNativeBuildV1=UNIT_CACHE_NATIVE_BUILD_V1,entry?:string):string{
+export function ensureUnitCacheShimV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1(),script?:string,platform:NodeJS.Platform=process.platform,build:UnitCacheNativeBuildV1=UNIT_CACHE_NATIVE_BUILD_V1,entry?:string,mode:"local"|"fleet"="fleet"):string{
  cacheRoot=canonicalCacheRootV1(cacheRoot);
- const sealed=(platform==="win32"?entry:script)===undefined?sealedUnitCacheV1(cacheRoot,runtime):undefined;
+ const sealed=(platform==="win32"?entry:script)===undefined?sealedUnitCacheV1(cacheRoot,runtime,mode):undefined;
  script??=sealed?.entries[0];entry??=sealed?.entries[1];
  for(const digest of sealed?.removed??[]){
   rmSync(unitCacheShimPathV1(cacheRoot,platform,digest),{force:true});
@@ -111,47 +112,13 @@ export function ensureUnitCacheShimV1(cacheRoot:string,runtime:string=unitCacheR
  return path;
 }
 
-/** 🛰️ The fleet cache as the rustc wrapper reads it (`SEMIO_REMOTE_CACHE_*`), resolved once per Cargo process by the one resolver of the remote cache (the environment first, field by field, then the fleet facts of this machine's local copy; the copy is read, never refreshed, so a launch waits for no network). Empty when the tier is switched off (`SEMIO_UNIT_CACHE_REMOTE=off`) or nothing names a cache. The token travels in the environment like the Nx cache token does: every process of the Cargo tree can read it. */
-export function fleetRemoteEnvironmentV1(environment:Readonly<Record<string,string|undefined>>=process.env,workspaceRoot?:string):Record<string,string>{
- try{
-  if(environment.SEMIO_UNIT_CACHE_REMOTE==="off")return{};
-  const root=workspaceRoot??fleetCacheRootV1(environment),copy=root===undefined?undefined:readLocalFleetCacheFactsV1(root);
-  const resolved=resolveRemoteCacheV1(environment,copy===undefined||root===undefined?{}:{root,copy});
-  if(resolved===undefined)return{};
-  const contract=resolved.contract;
-  return{SEMIO_REMOTE_CACHE_ENDPOINT:contract.endpoint,SEMIO_REMOTE_CACHE_INSTANCE:contract.instance,SEMIO_REMOTE_CACHE_ACCESS:contract.access,SEMIO_REMOTE_CACHE_UPLOAD:String(contract.upload),SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS:String(contract.timeoutSeconds),SEMIO_REMOTE_CACHE_RETRIES:String(contract.retries),...(resolved.token===undefined?{}:{SEMIO_REMOTE_CACHE_TOKEN:resolved.token}),...(resolved.generation===null?{}:{SEMIO_REMOTE_CACHE_GENERATION:String(resolved.generation)}),...(resolved.environment.SEMIO_REMOTE_CACHE_SIGNED==="1"&&root!==undefined?{SEMIO_REMOTE_CACHE_SIGNED:"1",SEMIO_UNIT_CACHE_WORKSPACE_ROOT:root}:{})};
- }catch{return{};}
-}
-
-/** 🏠️ The checkout that holds `start`: the nearest directory above it (or it) with the replica's `.cache/f/machine.json`; `undefined` outside any checkout. A launcher that was not started by `repo` (no `SEMIO_WORKSPACE_ROOT`) still names its checkout, so the fleet tier, the offload and their counters never silently switch off. */
-export function checkoutRootFromV1(start:string):string|undefined{
- for(let at=start;;at=dirname(at)){if(existsSync(join(at,".cache","f","machine.json")))return at;if(dirname(at)===at)return undefined;}
-}
-
-/** 🧩️ The one assembly of the environment block that routes every compiler call of a Cargo process through the unit cache, whoever launches it (`repo cargo` through {@link unitCacheEnvironmentV1}, the native-build driver for its passes): the wrapper, the cache and lane, the compiler chain (`inner`), the slots and the fleet tier ({@link fleetRemoteEnvironmentV1}, empty when `SEMIO_UNIT_CACHE_REMOTE=off`). Nothing else builds these variables, so no entry point can leave the fleet out. */
-export function unitCacheChainEnvironmentV1(input:Readonly<{wrapper:string;cacheRoot:string;lane:string;laneRoot:string;inner:readonly string[];toolchain?:string;focus:readonly string[];slots:number;lightSlots?:number;workspaceRoot?:string;environment?:Readonly<Record<string,string|undefined>>;features?:Readonly<{buildScripts?:boolean;brokerReplay?:boolean}>}>):Record<string,string>{
- const workspace=input.workspaceRoot??fleetCacheRootV1(input.environment??process.env)??checkoutRootFromV1(input.cacheRoot)??checkoutRootFromV1(process.cwd());
- return{
-  RUSTC_WRAPPER:input.wrapper,
-  SEMIO_UNIT_CACHE_ROOT:input.cacheRoot,
-  SEMIO_UNIT_CACHE_LANE:input.lane,
-  SEMIO_UNIT_CACHE_LANE_ROOT:input.laneRoot,
-  SEMIO_UNIT_CACHE_INNER:JSON.stringify(input.inner),
-  ...(input.toolchain===undefined?{}:{SEMIO_UNIT_CACHE_TOOLCHAIN:input.toolchain}),
-  SEMIO_UNIT_CACHE_SLOTS:String(input.slots),
-  SEMIO_UNIT_CACHE_FOCUS:input.focus.join(","),
-  ...(input.lightSlots?{SEMIO_UNIT_CACHE_LIGHT_SLOTS:String(input.lightSlots)}:{}),
-  ...(input.features?.buildScripts?{SEMIO_UNIT_CACHE_BUILD_SCRIPTS:"on"}:{}),
-  ...(input.features?.brokerReplay?{SEMIO_UNIT_CACHE_BROKER_REPLAY:"on"}:{}),
-  ...(workspace?{SEMIO_UNIT_CACHE_WORKSPACE_ROOT:workspace}:{}),
-  ...fleetRemoteEnvironmentV1(input.environment,workspace),
- };
-}
+import {unitCacheChainEnvironmentV1} from "./🌐️environment/🟦️.ts";
+export {unitCacheChainEnvironmentV1,fleetRemoteEnvironmentV1,checkoutRootFromV1} from "./🌐️environment/🟦️.ts";
 
 /** 🧩️ The environment block of a launcher that makes its own wrapper: it ensures the sealed stand-in, then {@link unitCacheChainEnvironmentV1} assembles the block. Cargo runs the stand-in as `<wrapper> <rustc> <arguments>`, which serves a unit from the cache or falls back to the memory-admitting scheduler for every miss. `RUSTC` stays the real compiler, so build scripts that exec it work whatever the file mode of the script or `PATH`. A launcher adds this after its storage admission and never before; without a `scheduler` a miss runs the compiler directly. */
 export function unitCacheEnvironmentV1(input:Readonly<{cacheRoot:string;lane:string;laneRoot:string;scheduler?:string;compiler:string;toolchain:string;focus:readonly string[];slots?:number;lightSlots?:number;workspaceRoot?:string;environment?:Readonly<Record<string,string|undefined>>;runtime?:string;platform?:NodeJS.Platform;build?:UnitCacheNativeBuildV1;features?:Readonly<{buildScripts?:boolean;brokerReplay?:boolean}>}>):Record<string,string>{
  let wrapper:string;
- try{wrapper=ensureUnitCacheShimV1(input.cacheRoot,input.runtime??unitCacheRuntimeV1(input.environment??process.env),undefined,input.platform,input.build);}
+ try{wrapper=ensureUnitCacheShimV1(input.cacheRoot,input.runtime??unitCacheRuntimeV1(input.environment??process.env),undefined,input.platform,input.build,undefined,unitCacheModeV1(input.environment??process.env));}
  catch(error){return{RUSTC_WRAPPER:"",SEMIO_UNIT_CACHE:"off",SEMIO_UNIT_CACHE_REFUSAL:unitCacheWrapperRefusalV1(String((error as Error)?.message??error).split("\n")[0]!)};}
  return unitCacheChainEnvironmentV1({wrapper,cacheRoot:input.cacheRoot,lane:input.lane,laneRoot:input.laneRoot,inner:input.scheduler===undefined?[input.compiler]:[input.scheduler,input.compiler],toolchain:input.toolchain,focus:input.focus,slots:input.slots??(Number((input.environment??process.env).SEMIO_UNIT_CACHE_SLOTS)||availableParallelism()),...(input.lightSlots?{lightSlots:input.lightSlots}:{}),...(input.workspaceRoot===undefined?{}:{workspaceRoot:input.workspaceRoot}),...(input.environment===undefined?{}:{environment:input.environment}),...(input.features===undefined?{}:{features:input.features})});
 }
@@ -165,10 +132,8 @@ export function unitCacheRootV1(storeRoot:string):string{return join(storeRoot,"
 /** 📏️ The share of the image each part of the cache may use. */
 export const UNIT_CACHE_SHARES_V1=Object.freeze({lanes:policy.gc.laneShare,incremental:policy.gc.incrementalShare});
 
-/** 💬️ One operator message with its placeholders filled. */
-export function laneMessageV1(kind:keyof typeof schema.definitions.Messages.const,parameters:Readonly<Record<string,string|number>>,language:"en"|"de"):string{
- return schema.definitions.Messages.const[kind][language].replace(/\{(\w+)\}/gu,(_,name:string)=>String(parameters[name]??""));
-}
+import {laneMessageV1} from "../🧵️lane/💬️message/🟦️.ts";
+export {laneMessageV1};
 
 /** 🔁️ How often a command that ran out of space is repeated after the cleanup. */
 export const UNIT_CACHE_OUT_OF_SPACE_RETRIES_V1=policy.gc.outOfSpaceRetries;
@@ -180,11 +145,12 @@ export function startUnitCacheCollectorV1(options:Readonly<{root:string;capacity
  try{
   const stamp=join(options.root,"gc.stamp"),log=join(options.root,"gc.log"),env:Record<string,string>={SEMIO_CACHE_BACKGROUND:"1"};
   for(const key of collectorEnvironmentKeys){const value=options.environment[key];if(value!==undefined)env[key]=value;}
+  if(unitCacheModeV1(options.environment)==="local")env.SEMIO_UNIT_CACHE_REMOTE="off";
   mkdirSync(options.root,{recursive:true});writeFileSync(stamp,String(Date.now()));
   try{if(statSync(log).size>UNIT_CACHE_POLICY_V1.gc.eventLogMaximumBytes)renameSync(log,log+".1");}catch{}
   const fd=openSync(log,"a");
   try{
-   const runtime=options.runtime??unitCacheRuntimeV1(options.environment),sealed=options.script===undefined?sealedUnitCacheV1(options.root,runtime):undefined,child=spawn(runtime,[options.script??sealed!.entries[0]!,"--semio-unit-cache","gc","--single-flight",...options.watch?["--watch"]:[],"--root",options.root,"--capacity",String(options.capacityBytes)],{env,detached:true,stdio:["ignore",fd,fd],windowsHide:true});
+   const runtime=options.runtime??unitCacheRuntimeV1(options.environment),sealed=options.script===undefined?sealedUnitCacheV1(options.root,runtime,unitCacheModeV1(options.environment)):undefined,child=spawn(runtime,[options.script??sealed!.entries[0]!,"--semio-unit-cache","gc","--single-flight",...options.watch?["--watch"]:[],"--root",options.root,"--capacity",String(options.capacityBytes)],{env,detached:true,stdio:["ignore",fd,fd],windowsHide:true});
    child.on("error",error=>{try{appendFileSync(log,"launch failed: "+error.message+"\n");}catch{}});child.unref();
    if(child.pid!==undefined&&sealed!==undefined)try{leaseSealedV1(options.root,sealed.digest,{pid:child.pid});}catch{}
    if(child.pid!==undefined)try{setPriority(child.pid,10);}catch(error){appendFileSync(log,"priority not lowered: "+String((error as Error).message)+"\n");}
@@ -253,4 +219,21 @@ export async function retryWhenFullV1<E extends Readonly<{full:boolean}>>(run:()
 /** 🧾️ The retry failed the same way: the space is held by running lanes, not by anything collectable. */
 export function reportUnitCacheStillFullV1(options:Readonly<{root:string;writeRoot?:string;capacityBytes:number;language:"en"|"de";report:(line:string)=>void}>):void{
  const volume=measureVolumeV1(outOfSpaceVolumePathV1(options.root,options.writeRoot),options.capacityBytes);options.report(laneMessageV1("stillFull",{freeGib:gib(volume.freeBytes),volumeGib:gib(volume.volumeBytes)},options.language));
+}
+
+/** 🈵️ After a compile in a lane found its image full and nothing reclaimable (the retry failed the same way): records the capacity as the peak the crate set needs (so the next birth and the next growth aim above it), decides from the growth plan whether the image grows when no build holds it or is capped, and says which in the selected language: the typed refusal of a full lane, never a silent restart from an empty lane. Answers the verdict, `undefined` for a lane without an image of its own. Never throws. */
+export async function reportLaneFullV1(options:Readonly<{root:string;lane:string;language:"en"|"de";report:(line:string)=>void}>):Promise<{kind:"grows";targetBytes:number}|{kind:"capped";reason:string}|undefined>{
+ try{
+  const image=await import("../🧵️lane/🏊️pool/🧩️image/🟦️.ts"),lane=await import("../🧵️lane/🟦️.ts"),shard=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts");
+  const ports=await image.laneImagePortsV1(options.root);if(ports===undefined)return undefined;
+  const live=shard.nativeImageShardFoldV1(shard.readNativeImageShardLedgerV1(ports.directory)),record=[...live.values()].find(row=>row.path===image.laneImagePathV1(options.lane));if(record===undefined)return undefined;
+  const facts=ports.measure?.(shard.nativeImageShardLayoutV1(ports.directory,record));if(facts===undefined)return undefined;
+  const found=lane.readLaneV1(options.root,options.lane),key=lane.laneAffinityV1(found?.workspace,found?.crateKey),peak=Math.max(record.capacityBytes,facts.usedBytes,lane.readLaneSizeV1(options.root,options.lane)?.bytes??0);
+  if(key!==undefined)lane.recordLanePeakV1(options.root,key,peak);
+  const budget=ports.budgetBytes?.(),room=Math.min(budget===undefined?Infinity:budget-shard.nativeImageShardCommittedBytesV1(live,record.root),image.laneImageHostRoomBytesV1(ports)??Infinity),keep=ports.hostFreeFloorBytes?.();
+  const verdict=image.laneFullVerdictV1(ports.platform,ports.rule,{capacityBytes:record.capacityBytes,usedBytes:facts.usedBytes,peakBytes:peak,hostFreeBytes:facts.hostFreeBytes,...keep===undefined?{}:{hostKeepBytes:keep},...Number.isFinite(room)?{budgetRoomBytes:room}:{}});
+  const parameters={lane:options.lane,usedGib:gib(facts.usedBytes),capacityGib:gib(record.capacityBytes)};
+  options.report(verdict.kind==="grows"?laneMessageV1("laneFullGrows",{...parameters,targetGib:gib(verdict.targetBytes)},options.language):laneMessageV1("laneFullCapped",{...parameters,reason:verdict.reason},options.language));
+  return verdict;
+ }catch{return undefined;}
 }

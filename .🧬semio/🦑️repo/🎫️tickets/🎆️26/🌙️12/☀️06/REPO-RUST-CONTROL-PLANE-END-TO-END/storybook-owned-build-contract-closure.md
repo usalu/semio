@@ -1,0 +1,7 @@
+# Storybook Owned Build Contract in the Source Closure
+
+Both whole-source guards reproduced the external package `vitest`. Tracing the literal specifiers in each closure led to the Storybook scope registry. Its `OwnedBuildPlugin` type import used the public UI build-tooling barrel, which also exported the adapter whose runtime import is `vitest/config`. TypeScript erases the registry import at runtime. Repo's source closure intentionally follows it because type declarations are source inputs for reuse and retained execution.
+
+The UI module now owns the existing declarations in a type-only contract beside the public build-tooling barrel. The Storybook scope registry imports that contract directly. The public barrel and the adapter continue to export their former type names, and the adapter still implements the same runtime operations. The source closure analyzer and its two whole-closure guards were kept intact.
+
+The full snapshot used-sources suite passed 10 tests with 49 assertions, including both whole-source guards. The UI adapter, Storybook scope and Storybook engine-preparation suites passed 19 tests with 100 assertions. An independent TypeScript parser check found 17 type declarations in the leaf and its sole import `node:http` was type-only. The parser also confirmed that Storybook uses a type-only edge directly into the contract. The exact tracked-file whitespace check passed. Verification ran through sealed `repo tools exec --light` without a build or release.

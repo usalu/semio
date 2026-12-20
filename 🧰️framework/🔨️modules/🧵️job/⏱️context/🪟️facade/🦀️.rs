@@ -8,9 +8,8 @@ pub use semio_framework_job_context_step::{
     JOB_PAYLOAD_PAGE_BYTES, JOB_PAYLOAD_PROCESS_BYTES, JOB_PAYLOAD_PROCESS_OWNED_BYTES, JobFault, JobOutcomeAdmission, JobOutcomeBorrow, JobOutcomeDescriptor,
     JobOutcomeDescriptorSlot, JobOutcomeKind, JobOutcomeSlot, JobOutcomeView, JobPayloadAdmissionFault, JobPayloadAuthority,
     JobPayloadOperationLedger, JobPayloadPageSource, JobPayloadSlot, JobPayloadStep, JobPayloadStream, JobSequenceExhausted, Lane,
-    MAINTENANCE_LANE_FUEL, MAINTENANCE_LANE_WALL_US, NativeEncoderWork, NativeReadinessInterruption, NativeReadinessWitness,
-    Operation, OperationId, OriginalCallerCloseReturn, OriginalCallerReturnPlace,
-    OriginalCallerSource, OriginalCallerSourceLoan, OriginalCallerSourceParent, OriginalCancelRootAdmission, OriginalCancelRootIdentity, OriginalClockAction,
+    MAINTENANCE_LANE_FUEL, MAINTENANCE_LANE_WALL_US, Operation, OperationId, OriginalCallerCloseReturn, OriginalCallerReturnPlace,
+    OriginalCallerSourceLoan, OriginalCallerSourceParent, OriginalCancelRootAdmission, OriginalCancelRootIdentity, OriginalClockAction,
     OriginalClockAuthority, OriginalClockDeadline, OriginalClockDecisionFrame, OriginalClockDecisionStatus, OriginalClockObservation,
     OriginalClockProducer, OriginalClockReply, OriginalClockReplyComplete, OriginalClosureFailure, OriginalCreditedOutput, OriginalDomainFailure,
     OriginalDomainPrimary, OriginalDomainProjection, OriginalDomainReservation, OriginalDomainView, OriginalEscrowHeaderLoanCell,
@@ -19,23 +18,26 @@ pub use semio_framework_job_context_step::{
     OriginalPayloadSourceIdentity, OriginalReceivingPrimary, OriginalRetainedLoanIdentity, OriginalRetirementReceivingPrimary,
     OriginalSizedClaimReserve, OriginalSourceBinding, OriginalSourceCloseFailure, OriginalSourceTurn, OriginalSourceTurnIdentity,
     OriginalSourceTurnWitness, OriginalSystemClock, OriginalSystemClockContext, OriginalTurnFailure, OriginalTurnPrimary, OriginalWorkFailure,
-    ParkedState, ProcessKind, RUNTIME_DIAGNOSTICS_ENV, ReplacementIdentity, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep,
+    ProcessKind, RUNTIME_DIAGNOSTICS_ENV, ReplacementIdentity, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep,
     RetainedJobPayload, RetainedPayloadBuilder, RetirementDemand, RevisionId, SUSTAINED_OVERRUN_QUARANTINE_STEPS, StepBudget, StepContext,
     StepOutcome, USER_VISIBLE_LANE_FUEL, USER_VISIBLE_LANE_WALL_US, WorkerPool, WorkerPoolConfig, admit_original_domain_failure,
-    LawHygiene, register_law_reset, allocate_operation_id, allocate_operation_id_in_slot, child_cancel_token, close_original_effect_step, close_original_granted_step,
+    allocate_operation_id, allocate_operation_id_in_slot, child_cancel_token, close_original_effect_step, close_original_granted_step,
     close_original_nested_step, close_original_quoted_retained_step, close_original_retained_effect_step, close_original_retained_step,
     close_original_retained_turn, close_original_source_effect_step, close_step_outcome_slot, default_now_ms, default_now_us,
     install_microsecond_clock, interactive_step_contract_violated, key_original_fault,
     key_original_receiving_primary, key_original_retirement_failure, key_original_retirement_receiving, key_original_source_close_failure,
     key_original_turn_failure, key_original_value_error, logical_now_us, microseconds_from_milliseconds, original_domain_failure_demand,
-    original_receiving_scope_headroom, original_receiving_service_scope_headroom, original_receiving_step_items, retained_items_held_back, release_bytes_held_back, TurnFloor, TurnReserve, original_return_source, project_original_fault,
+    project_original_fault,
     project_original_receiving_primary, project_original_retirement_failure, project_original_retirement_receiving,
     project_original_source_close_failure, project_original_turn_failure, project_original_value_error, receive_original_receiving_work,
     receive_original_retained_work, retained_work, root_cancel_token, runtime_diagnostics_enabled, set_runtime_diagnostics,
-    step_outcome_slot_retirement_demands, step_outcome_slot_retirement_work, unquoted_receiving_work, validate_commit, validate_commit_with
+    step_outcome_slot_retirement_demands, step_outcome_slot_retirement_work, validate_commit, validate_commit_with
 };
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 pub use semio_framework_job_context_step::install_browser_monotonic_clock;
+pub use semio_framework_job_context_ledger::{StepLedger,NativeReadinessInterruption,NativeReadinessWitness,OriginalCallerSource,quota::{original_receiving_scope_headroom,original_receiving_service_scope_headroom,original_receiving_step_items,unquoted_receiving_work},NativeEncoderWork,ParkedState,LawHygiene,register_law_reset,retained_items_held_back,release_bytes_held_back,TurnFloor,TurnReserve};
+/// 🎟️ The Source return namespace: the origin types below the step ledger beside the context-bound claim and receiving functions above it.
+pub mod original_return_source{pub use semio_framework_job_context_ledger::origin::*;pub use semio_framework_job_context_step::original_return_source::*;}
 use semio_framework_job_context_step::*;
 use semio_framework_job_context_step::sealed::*;
 use std::mem::ManuallyDrop;

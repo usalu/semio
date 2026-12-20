@@ -46,6 +46,8 @@ semio-os-mcp-probe-document = { path = "../../../🔬️probe-document/📦️pa
 semio-framework-job = { workspace = true }
 semio-framework-job-worker = { path = "../../../../../../../🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-continuation = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 semio-framework-dsl-record = { path = "../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-job-native-decode = { path = "../../../../../../../🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }

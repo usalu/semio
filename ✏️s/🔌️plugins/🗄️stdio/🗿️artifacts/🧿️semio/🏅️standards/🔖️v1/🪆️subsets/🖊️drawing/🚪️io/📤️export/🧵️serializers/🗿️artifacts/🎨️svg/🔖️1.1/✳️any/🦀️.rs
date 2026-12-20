@@ -128,7 +128,7 @@ fn svg_element_from_draw_node(node: &DrawNode, styles: &[DrawStyle]) -> SvgEleme
                 let mut line = 0;
                 loop {
                     let end = remaining.find(['\r', '\n']).unwrap_or(remaining.len());
-                    children.push(SvgElement::Tspan { common: CommonAttrs::default(), x: Some(at.x), y: size.unwrap().unitless_line_baseline(at.y, line), children: vec![SvgElement::TextNode(remaining[..end].to_string())] });
+                    children.push(SvgElement::Tspan { common: CommonAttrs::default(), x: Some(at.x), y: Some(at.y + line as f64 * size.and_then(|size| size.as_unitless()).unwrap() * semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT), children: vec![SvgElement::TextNode(remaining[..end].to_string())] });
                     if end == remaining.len() { break; }
                     let width = if remaining[end..].starts_with("\r\n") { 2 } else { 1 };
                     children.push(SvgElement::TextNode(remaining[end..end + width].to_string()));

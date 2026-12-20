@@ -135,3 +135,18 @@ test("the provider loader roots equal the provider designation",()=>{
  expect([...(row?.roots??[])].sort(compare)).toEqual(expected);
  for(const path of expected)expect(existsSync(join(root,path)),path).toBe(true);
 });
+
+/** 🚫️ A computed-site root exclusion names a sealed entry and an owner of the table, and the capture of that entry holds none of the owner's roots, while the capture of an entry without exclusion holds all of them. The pinned graph reader reads a sealed graph and never runs a script provider, and every provider reaches graph load.
+ * @see ../../🧬️schema/🔣️.json `ComputedRootExclusions` */
+test("a computed-site root exclusion leaves the roots of its owner out of the capture of its entry only",async()=>{
+ const exclusions=schema.$defs.ComputedRootExclusions.const,sealed=schema.$defs.SealedEntries.const as readonly string[];
+ expect(exclusions.length).toBeGreaterThan(0);
+ for(const row of exclusions){expect(sealed,row.entry).toContain(row.entry);expect(table.find(site=>site.owner===row.owner)?.roots.length??0,row.owner).toBeGreaterThan(0);}
+ const pinned=command+(selection.properties.kernels.const as Record<string,string>)["graph-pinned"],runtime=command+(selection.properties.kernels.const as Record<string,string>).runtime;
+ expect(exclusions.map(row=>row.entry)).toContain(pinned);
+ const owner=exclusions.find(row=>row.entry===pinned)!.owner,roots=table.find(site=>site.owner===owner)!.roots;
+ const held=async(entry:string)=>new Set(nxAuthorizerCapturedBytesV1(await captureNxAuthorizerSourcesV1(root,entry,AbortSignal.timeout(300000),{installed:true})).keys());
+ const [left,kept]=await Promise.all([held(pinned),held(runtime)]);
+ for(const path of roots){expect(left.has(path),"pinned excludes "+path).toBe(false);expect(kept.has(path),"runtime holds "+path).toBe(true);}
+ expect(left.has(owner)).toBe(true);
+},900000);

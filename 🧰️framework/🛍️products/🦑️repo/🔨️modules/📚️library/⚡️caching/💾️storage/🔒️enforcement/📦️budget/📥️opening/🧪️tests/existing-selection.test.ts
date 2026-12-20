@@ -15,5 +15,5 @@ test("physical partition anchors select their current declared owner",()=>{
 
 test("partition opener retains leases before dispatching to the current platform owner",()=>{
  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),start=source.indexOf("export async function openRepositoryCachePartitionAttemptV1"),body=source.slice(start,source.indexOf("export function",start)),lease=body.indexOf("await leases.recheck()");
- expect(lease).toBeGreaterThan(-1);expect(body.indexOf("openExistingNativePlatformImageV1(options,\"mounted\")")).toBeGreaterThan(lease);expect(body.indexOf("openNativePlatformStorageV1(options)")).toBeGreaterThan(lease);
+ expect(lease).toBeGreaterThan(-1);expect(body.indexOf("openRemountedExistingNativePlatformImageV1(options)")).toBeGreaterThan(lease);expect(body.indexOf("openNativePlatformStorageV1(options)")).toBeGreaterThan(lease);
 });

@@ -11,7 +11,7 @@ pub use crate::{NativeAllocationEvent,NativeAllocationRequest};
 pub use crate::NativeSendAllocationLoan;
 pub use semio_framework_value_native_outcome::NativeDecodeAllocationOutcome;
 pub use semio_framework_value_native_outcome::{NativeDecodeAllocationProgress,NativeDecodeAllocationPhase};
-pub(super) use semio_framework_value_native_outcome::{NativeDecodeAllocationBinding as Binding,NativeDecodeAllocationAdmission};
+pub use semio_framework_value_native_outcome::{NativeDecodeAllocationBinding as Binding,NativeDecodeAllocationAdmission};
 fn allocation_refused(primary:ValueError)->NativeDecodeAllocationOutcome{NativeDecodeAllocationOutcome{request:None,admitted:false,primary:Some(primary),quote_refusal:None,extent_refusal:None,settlement_refusal:None,actual:None}}
 impl NativeDecodeControl<'_>{
  /// 📦️ Quotes and settles a caller-retained allocation effect.

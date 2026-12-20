@@ -1,0 +1,101 @@
+{
+ "cases": [
+  {
+   "name": "the new package id with name and version",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/a#semio-a-component@0.1.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/semio_a_component.wasm\"]}"
+   ],
+   "packages": [
+    "semio-a-component"
+   ],
+   "target": "wasm32-wasip2",
+   "configuration": "release"
+  },
+  {
+   "name": "the package id of a folder that carries the name",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/semio-b-component#0.1.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/semio_b_component.wasm\"]}"
+   ],
+   "packages": [
+    "semio-b-component"
+   ],
+   "target": "wasm32-wasip2",
+   "configuration": "release"
+  },
+  {
+   "name": "the old package id form",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"semio-c-component 0.1.0 (path+file:///r/ws/c)\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/semio_c_component.wasm\"]}"
+   ],
+   "packages": [
+    "semio-c-component"
+   ],
+   "target": "wasm32-unknown-unknown",
+   "configuration": "prototype"
+  },
+  {
+   "name": "dependencies and other packages are skipped",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"registry+https://github.com/rust-lang/crates.io-index#serde@1.0.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/libserde.rlib\"]}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/d#semio-d-component@0.1.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/deps/libx.rlib\", \"/w/t/wasm32-wasip2/release/semio_d_component.wasm\"]}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/e#semio-e-component@0.1.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/semio_e_component.wasm\"]}"
+   ],
+   "packages": [
+    "semio-d-component"
+   ],
+   "target": "wasm32-wasip2",
+   "configuration": "release"
+  },
+  {
+   "name": "noise lines and other reasons are skipped",
+   "lines": [
+    "   Compiling x",
+    "not json {",
+    "{\"reason\": \"build-script-executed\", \"package_id\": \"path+file:///r/ws/a#a@1.0.0\", \"filenames\": [\"/w/t/wasm32-wasip2/release/a.wasm\"]}",
+    "{\"reason\": \"build-finished\", \"success\": true}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/a#a@1.0.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/a.wasm\"]}"
+   ],
+   "packages": [
+    "a"
+   ],
+   "target": "wasm32-wasip2",
+   "configuration": "release"
+  },
+  {
+   "name": "a file named twice is kept once and the result is sorted",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/z#z@1.0.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/z.wasm\"]}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/b#b@1.0.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/b.wasm\"]}",
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/z#z@1.0.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/z.wasm\"]}"
+   ],
+   "packages": [
+    "b",
+    "z"
+   ],
+   "target": "wasm32-wasip2",
+   "configuration": "release"
+  },
+  {
+   "name": "a package that built no wasm file returns nothing",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/l#l@1.0.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/libl.rlib\"]}"
+   ],
+   "packages": [
+    "l"
+   ],
+   "target": "wasm32-wasip2",
+   "configuration": "release"
+  },
+  {
+   "name": "a package that was not requested returns nothing",
+   "lines": [
+    "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///r/ws/q#q@1.0.0\", \"target\": {\"name\": \"x\", \"kind\": [\"cdylib\"]}, \"filenames\": [\"/w/t/wasm32-wasip2/release/q.wasm\"]}"
+   ],
+   "packages": [
+    "p"
+   ],
+   "target": "wasm32-wasip2",
+   "configuration": "release"
+  }
+ ]
+}

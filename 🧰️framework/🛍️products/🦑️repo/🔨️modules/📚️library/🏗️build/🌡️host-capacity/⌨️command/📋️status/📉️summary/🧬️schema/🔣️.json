@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Host Capacity Status Summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "sampleAtMs", "sampleAgeMs", "sampleFresh", "counters", "cores", "load", "pressure", "totalMegabytes", "availableMegabytes", "floorMegabytes", "headroomMegabytes", "runningGrants", "waitingRequests", "disk", "warden"],
+  "properties": {
+    "version": { "const": 1 },
+    "sampleAtMs": { "$ref": "#/definitions/natural" },
+    "sampleAgeMs": { "$ref": "#/definitions/natural" },
+    "sampleFresh": { "type": "boolean" },
+    "counters": { "enum": [null, "partial"] },
+    "cores": { "type": "integer", "minimum": 1 },
+    "load": { "type": ["number", "null"], "minimum": 0 },
+    "pressure": { "type": "string" },
+    "totalMegabytes": { "type": "integer", "minimum": 1 },
+    "availableMegabytes": { "$ref": "#/definitions/natural" },
+    "floorMegabytes": { "$ref": "#/definitions/natural" },
+    "headroomMegabytes": { "type": "integer" },
+    "runningGrants": { "$ref": "#/definitions/natural" },
+    "waitingRequests": { "$ref": "#/definitions/natural" },
+    "disk": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["atMs", "enabled", "level", "freeBytes"],
+      "properties": {
+        "atMs": { "$ref": "#/definitions/natural" },
+        "enabled": { "type": "boolean" },
+        "level": { "type": ["string", "null"] },
+        "freeBytes": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "warden": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["atMs", "level", "mode"],
+      "properties": {
+        "atMs": { "$ref": "#/definitions/natural" },
+        "level": { "type": "string" },
+        "mode": { "type": "string" }
+      }
+    }
+  },
+  "definitions": {
+    "natural": { "type": "integer", "minimum": 0 }
+  }
+}

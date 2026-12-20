@@ -6,6 +6,7 @@ import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundl
 import type { BrowserActorActionRequestV1, BrowserActorMountedDownloadActionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { ReservationActionDispatch } from "../🟦️.ts";
 import { ClaimedDownloadRegistry } from "../../📤️turn-effects/download-claims.ts";
+import { ReservationSession } from "../../🗃️state/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 import schema from "../../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with { type: "json" };
 
@@ -35,13 +36,16 @@ test("the mailbox only accepts the current actor's exact mounted download receip
 
 test("the Store drives retained native read, paid acknowledge and close for the exact published handle", async () => {
   const { owner } = fixture;
-  const child = {}, claimedDownloads = new ClaimedDownloadRegistry();
-  claimedDownloads.publish(child, 91n, 0n, { filename:"geometry.ifc", mimeType:"application/ifc", data:"91", encoding:"semio-claimed-handle-v1:0:2", maximumBytes:2 });
-  const session = {
-    generation: BigInt(owner.activationGeneration), child, closed: false, lastActionSequence: 0, pendingUiPatch: null, viewRefresh: null,
-    renderedSurfaceRevisions:new Map([["terrain", owner.surfaceRevision]]), claimedDownloads,
-    lease:{ fields: () => ({ scope: owner.scope, surface: { surfaceId: owner.verifiedSurfaceId, windowKindId: "terrain" } }) },
+  const child = {};
+  const lease = {
+    fields: () => ({ scope: owner.scope, surface: { surfaceId: owner.verifiedSurfaceId, windowKindId: "terrain" } }),
+    renderSurfaces: () => ({ windows: [{ key: "terrain" }], panels: [] }),
+    assertBrowserActorCurrent: () => {},
   };
+  const session = new ReservationSession({ browserActorViewState: null } as never, lease as never, {} as never, () => {}, () => BigInt(owner.activationGeneration));
+  session.child = child as never;
+  session.renderedSurfaceRevisions.set("terrain", owner.surfaceRevision);
+  session.claimedDownloads.publish(child, 91n, 0n, { filename:"geometry.ifc", mimeType:"application/ifc", data:"91", encoding:"semio-claimed-handle-v1:0:2", maximumBytes:2 });
   const events: Array<Record<string, unknown>> = [];
   let pending: Record<string, unknown> | undefined;
   let retirement = 0;
@@ -81,6 +85,9 @@ test("the Store drives retained native read, paid acknowledge and close for the 
   await expect(step("read","0",0)).rejects.toThrow("claimed-download-foreign-source");
   expect(events.map(event => [event.action,event.instance,event.activationGeneration])).toEqual([["read",0,session.generation],["acknowledge",0,session.generation],["close",0,session.generation]]);
   expect(retirement).toBe(0);
+  session.claimedDownloads.publish(child, 92n, 0n, { filename:"geometry.ifc", mimeType:"application/ifc", data:"92", encoding:"semio-claimed-handle-v1:0:2", maximumBytes:2 });
+  session.abort.abort();
+  expect(() => session.claimedDownloads.require(child, { operationId: "92", generation: "0", action: "read", offset: "0", length: 0 })).toThrow("claimed-download-foreign-source");
   mailbox.close();
 });
 

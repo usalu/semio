@@ -23,7 +23,13 @@
       "capacityBytes": 103080263680,
       "maximumLogicalBytes": 103079215104,
       "hostSharePercent": 40,
-      "minimumBytes": {"darwin": 8589934592, "linux": 8589934592, "win32": 8589934592}
+      "minimumBytes": {"darwin": 8589934592, "linux": 8589934592, "win32": 8589934592},
+      "imageShards": {
+        "enabled": true,
+        "headroomPercent": 100,
+        "hostFreeReservePercent": 50,
+        "roots": [{"prefix": "u/l", "pattern": "^[a-z0-9]{1,12}$", "needBytes": 8589934592}]
+      }
     },
     "tools": {
       "directory": ".cache/b/t",

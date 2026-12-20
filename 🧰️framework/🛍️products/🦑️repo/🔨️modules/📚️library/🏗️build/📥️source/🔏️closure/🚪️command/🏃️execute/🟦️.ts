@@ -2,7 +2,7 @@ import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../🍞️
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 import{prepareRepoCpuProfileArgumentsV1}from"../../../../⏱️profile/📊️cpu/🟨️.mjs";
 import{resolve}from"node:path";
-import{captureCompilerBuildSourceClosureV1,captureCompilerBuildSourceInventoryV1}from"../../🏗️compiler/🟦️.ts";
+import{captureCompilerBuildSourceClosureV1,captureCompilerBuildSourceInventoryV1,type NxAuthorizerCatalogueCollectorV1}from"../../🏗️compiler/🟦️.ts";
 import{nativeSourceMaterializerV1,sourceSnapshotFileVariableV1,withNativeSourceSnapshotV1}from"../../🧱️materialization/🟦️.ts";
 import{buildSourceClosureTextV1,buildSourceClosureStreamLoaderV1}from"../../🟦️.ts";
 import{runOwnedCommand,writeOwnedCommandOutputV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -12,7 +12,7 @@ import{implementationProcessEnvironmentV1,withRecapturedSnapshotV1}from"../🟦�
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🏃️ Streams an admitted command with unchanged caller stdin, Original, output and cancellation; the child never uses Bun's transpiler cache, which is keyed by file content and replays the absolute import paths of whichever checkout or overlay it saw first. */
-export async function executeCapturedBuildSourceV1(workspace:string,entry:string,args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>=process.env,catalogueData:boolean=false):Promise<void>{
+export async function executeCapturedBuildSourceV1(workspace:string,entry:string,args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>=process.env,catalogueData:false|NxAuthorizerCatalogueCollectorV1=false):Promise<void>{
  requireIssuedScriptInvocationV1(original);
  requireIssuedResourceControlInvocationV1(control,original);
  await withIssuedResourceOperationV1(control,async()=>{

@@ -24,7 +24,7 @@
         "from": "note-a",
         "to": "note-b",
         "fromPort": "out",
-        "toPort": "in"
+        "toPort": "in-before"
       },
       {
         "id": "link-ab",
@@ -38,7 +38,7 @@
         "from": "note-a",
         "to": "note-b",
         "fromPort": "out",
-        "toPort": "in"
+        "toPort": "in-after"
       }
     ],
     "layout": {

@@ -4,7 +4,14 @@ import type {Binary64} from "@semio-tech/framework/value/ieee754";
  * with no enum-level tag attribute, so it serializes EXTERNALLY TAGGED:
  * `{ "<PascalCaseVariantName>": { ...payload fields } }`. Every leaf struct declares
  * `#[value(rename_all = "camelCase")]`, so payload keys are camelCase. */
-import type { WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d } from "../📸️snapshot/🟦️.ts";
+import type { WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d, WfcTileSymmetry2d, WfcSolver2d } from "../📸️snapshot/🟦️.ts";
+
+export interface ChangeSolver extends WfcSolver2d {}
+
+export interface ChangeTileSymmetry {
+  id: string;
+  symmetry: WfcTileSymmetry2d;
+}
 
 export interface ChangeSeed {
   seed: bigint;
@@ -84,6 +91,8 @@ export interface ChangeRule {
 }
 
 export type Grid2dMutation =
+  | { ChangeSolver: ChangeSolver }
+  | { ChangeTileSymmetry: ChangeTileSymmetry }
   | { ChangeSeed: ChangeSeed }
   | { ResizeGrid: ResizeGrid }
   | { ChangeCellSize: ChangeCellSize }
@@ -103,6 +112,8 @@ export type Grid2dMutation =
 
 /** 🏷️ The kebab-case spelling of every variant, in declaration order. */
 export const GRID2D_MUTATION_KINDS = [
+  "change-solver",
+  "change-tile-symmetry",
   "change-seed",
   "resize-grid",
   "change-cell-size",

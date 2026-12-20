@@ -5,7 +5,7 @@ use crate::schema::mutations::{
     Grid2dMutation, change_cell_size::ChangeCellSize, change_periodicity::ChangePeriodicity,
     change_seed::ChangeSeed, change_tile_media::ChangeTileMedia, change_tile_weight::ChangeTileWeight,
     create_rule::CreateRule, create_tile::CreateTile, delete_rule::DeleteRule, delete_tile::DeleteTile,
-    mask_cell::MaskCell, change_tile_label::ChangeTileLabel, change_rule::ChangeRule, pin_cell::PinCell, resize_grid::ResizeGrid, unmask_cell::UnmaskCell,
+    mask_cell::MaskCell, change_solver::ChangeSolver, change_tile_symmetry::ChangeTileSymmetry, change_tile_label::ChangeTileLabel, change_rule::ChangeRule, pin_cell::PinCell, resize_grid::ResizeGrid, unmask_cell::UnmaskCell,
     unpin_cell::UnpinCell,
 };
 use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d};
@@ -113,6 +113,7 @@ pub struct Grid2dWireTile {
     id: String,
     label: Option<String>,
     weight: f64,
+    symmetry: crate::schema::snapshot::WfcTileSymmetry2d,
     media: Grid2dWireMedia,
 }
 
@@ -142,7 +143,9 @@ pub enum Grid2dWireOperation {
     MaskCell { x: u32, y: u32 },
     UnmaskCell { x: u32, y: u32 },
     ChangeTileLabel { id: String, label: Option<String> },
+    ChangeTileSymmetry { id: String, symmetry: crate::schema::snapshot::WfcTileSymmetry2d },
     ChangeRule { id: String, direction: Grid2dWireDirection, allowed: bool },
+    ChangeSolver { #[dsl(block)] solver: crate::schema::snapshot::WfcSolver2d },
 }
 
 impl OpBinary for Grid2dWireOperation {
@@ -161,8 +164,8 @@ fn receive_operation(operation: Grid2dWireOperation) -> Grid2dMutation {
         Grid2dWireOperation::ResizeGrid { width, height } => Grid2dMutation::ResizeGrid(ResizeGrid { width, height }),
         Grid2dWireOperation::ChangeCellSize { cell_width, cell_height } => Grid2dMutation::ChangeCellSize(ChangeCellSize { cell_width, cell_height }),
         Grid2dWireOperation::ChangePeriodicity { periodic_x, periodic_y } => Grid2dMutation::ChangePeriodicity(ChangePeriodicity { periodic_x, periodic_y }),
-        Grid2dWireOperation::CreateTile { tile: Grid2dWireTile { id, label, weight, media } } => {
-            Grid2dMutation::CreateTile(CreateTile { tile: WfcTile2d { id, label, weight, media: media.0.unwrap_or_default() } })
+        Grid2dWireOperation::CreateTile { tile: Grid2dWireTile { id, label, weight, symmetry, media } } => {
+            Grid2dMutation::CreateTile(CreateTile { tile: WfcTile2d { id, label, weight, symmetry, media: media.0.unwrap_or_default() } })
         }
         Grid2dWireOperation::DeleteTile { id } => Grid2dMutation::DeleteTile(DeleteTile { id }),
         Grid2dWireOperation::ChangeTileWeight { id, weight } => Grid2dMutation::ChangeTileWeight(ChangeTileWeight { id, weight }),
@@ -176,6 +179,8 @@ fn receive_operation(operation: Grid2dWireOperation) -> Grid2dMutation {
         Grid2dWireOperation::MaskCell { x, y } => Grid2dMutation::MaskCell(MaskCell { x, y }),
         Grid2dWireOperation::UnmaskCell { x, y } => Grid2dMutation::UnmaskCell(UnmaskCell { x, y }),
         Grid2dWireOperation::ChangeTileLabel { id, label } => Grid2dMutation::ChangeTileLabel(ChangeTileLabel { id, label }),
+        Grid2dWireOperation::ChangeTileSymmetry { id, symmetry } => Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }),
+        Grid2dWireOperation::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver { solver }),
         Grid2dWireOperation::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction.0, allowed }),
     }
 }

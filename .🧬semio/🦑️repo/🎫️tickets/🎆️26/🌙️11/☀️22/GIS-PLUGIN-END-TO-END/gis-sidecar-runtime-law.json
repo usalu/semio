@@ -1,0 +1,12 @@
+{
+  "files": {
+    "main.ts": "import {active} from \"./active\"; import {unused} from \"./unused\"; console.log(active); export const load=()=>import(\"./other.ts\");",
+    "active.ts": "export const active=21;",
+    "unused.ts": "export const unused=99;",
+    "other.ts": "console.log('other role');"
+  },
+  "contributing": [
+    "active.ts",
+    "main.ts"
+  ]
+}

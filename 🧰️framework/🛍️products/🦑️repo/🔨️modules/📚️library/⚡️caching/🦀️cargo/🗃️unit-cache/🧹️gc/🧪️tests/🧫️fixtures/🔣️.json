@@ -155,7 +155,7 @@
       "decision": "watch"
     },
     {
-      "name": "observed macOS image watches above the adjusted floor",
+      "name": "observed macOS image launches below the lane minimum plus headroom",
       "input": {
         "volumeBytes": 34358689792,
         "freeBytes": 7516192768,
@@ -163,7 +163,7 @@
         "nowMs": 1000000,
         "lastLaunchMs": null
       },
-      "decision": "watch"
+      "decision": "launch"
     },
     {
       "name": "observed macOS image collects before the component reserve",

@@ -374,3 +374,142 @@ async fn every_edit_round_trips_through_the_operation_wire() {
     assert!(Process3dPresenceMutation::decode_op(&[]).is_err());
 }
 //#endregion 🔖️Codecs
+
+//#region 🔖️Store
+type Roster = protocol::PresenceStore<Process3dPresence, Process3dPresenceMutation>;
+
+/// 🚪️ A peer joins: a roster born from the authored default with both retirement owners installed, exactly what the editor's original presence owners hand the runtime.
+fn join() -> Roster {
+    let mut store = Roster::new(Process3dPresence::default());
+    store.install_local_retirement_factory(process3d_presence_retirement_factory()).expect("local retirement owner installs once");
+    store.install_peer_retirement_factory(process3d_presence_retirement_factory()).expect("peer retirement owner installs once");
+    store
+}
+
+/// 👋️ A peer leaving: the host's bounded close of a roster, one item per turn, until the terminal-empty shell its `Drop` asserts.
+struct Leaving {
+    disposer: Box<dyn semio_plugin::ArtifactOwnedDisposer<Roster>>,
+    closing: semio_plugin::ArtifactColdClose,
+}
+
+impl Leaving {
+    fn new() -> Self {
+        Self { disposer: process3d_presence_store_disposer(), closing: semio_plugin::ArtifactColdClose::new() }
+    }
+
+    fn advance(&mut self, store: &mut Roster) -> bool {
+        let demand = self.disposer.retirement_demands(store, semio_plugin::PLUGIN_SELF_FUNDED_BODY_BYTES).expect("presence close demand");
+        match self.closing.step(&mut *self.disposer, store, semio_plugin::plugin_self_funded_grant(demand, semio_plugin::PLUGIN_SELF_FUNDED_BODY_BYTES)).expect("presence close step") {
+            semio_plugin::PluginLifecycleStep::Complete(_) => {
+                assert!(self.disposer.terminal_is_empty(store));
+                true
+            }
+            semio_plugin::PluginLifecycleStep::AwaitingInput { reason } => panic!("presence close awaits input: {reason}"),
+            semio_plugin::PluginLifecycleStep::Progress(_) | semio_plugin::PluginLifecycleStep::Blocked { .. } => false,
+        }
+    }
+
+    fn finish(mut self, store: &mut Roster) {
+        for _ in 0..1_048_576 {
+            if self.advance(store) {
+                return;
+            }
+        }
+        panic!("presence roster did not reach its terminal-empty witness")
+    }
+}
+
+fn leave(mut store: Roster) {
+    Leaving::new().finish(&mut store);
+}
+
+/// 🚪️ Joining yields the authored default at generation zero with no peer yet, and leaving drains it without a panic.
+#[semio_framework_async_macros::async_test]
+async fn a_joining_peer_starts_at_the_default_with_an_empty_roster() {
+    let store = join();
+    assert_eq!(store.local(), &presence_of(&fixture()["default"]));
+    assert_eq!(store.generation_now(), 0);
+    assert!(store.peers_root().is_empty(), "nobody else is in the roster before a frame arrives");
+    assert!(store.peer_retirement_available());
+    leave(store);
+}
+
+/// 🖱️ Publishing the camera and the engagement text (the cursor and selection of a 3d editor) replaces the local root and bumps the generation once per applied batch, so a heartbeat coalescer sees exactly one change per batch.
+#[semio_framework_async_macros::async_test]
+async fn publishing_bumps_the_generation_once_per_batch() {
+    let mut store = join();
+    store.apply(&[Process3dPresenceMutation::SetCamera { position: [1.0, 2.0, 3.0], target: [0.0, 1.0, 0.0], fov: 30.0 }]).await.expect("camera publishes");
+    assert_eq!((store.generation_now(), store.local().camera_position, store.local().camera_fov), (1, [1.0, 2.0, 3.0], 30.0));
+    store.apply(&[Process3dPresenceMutation::SetEngagementInput { value: "cut".into() }, Process3dPresenceMutation::SetCamera { position: [4.0, 4.0, 4.0], target: [0.0, 0.0, 0.0], fov: 60.0 }]).await.expect("a batch publishes atomically");
+    assert_eq!(store.generation_now(), 2, "a two-edit batch is one change");
+    assert_eq!((store.local().engagement_input.as_str(), store.local().camera_position), ("cut", [4.0, 4.0, 4.0]));
+    store.apply(&[]).await.expect("an empty batch is accepted");
+    assert_eq!(store.generation_now(), 2, "an empty batch changes nothing");
+    assert!(store.local_read().is_ok(), "the local root stays readable for the broadcaster");
+    leave(store);
+}
+
+/// 🧭️ A publication carries the generation it was prepared against: a stale item is refused with its mutation handed back and the roster untouched, and the retry against the current generation lands, so a slow link never wedges the editor.
+#[semio_framework_async_macros::async_test]
+async fn a_stale_publication_is_refused_untouched_and_retried() {
+    let mut store = join();
+    let receipt = store.apply_one(0, Process3dPresenceMutation::SetEngagementInput { value: "a".into() }).expect("the fresh generation publishes");
+    assert_eq!((receipt.generation_before, receipt.generation_after), (0, 1));
+    let before = store.local().clone();
+    let late = Process3dPresenceMutation::SetEngagementInput { value: "late".into() };
+    let (reason, handed_back) = store.apply_one(0, late.clone()).err().expect("generation 0 is stale now");
+    assert!(reason.contains("stale"), "{reason}");
+    assert_eq!(handed_back, late, "the refused mutation returns to its sender for the retry");
+    assert_eq!((store.local(), store.generation_now()), (&before, 1), "a refusal leaves the roster as it was");
+    let retried = store.apply_one(store.generation_now(), late).expect("the retry against the current generation lands");
+    assert_eq!((retried.generation_before, retried.generation_after, store.local().engagement_input.as_str()), (1, 2, "late"));
+    leave(store);
+}
+
+/// 🔌️ During a connection shortage the local peer keeps publishing and never blocks: every edit lands locally, the replica falls behind only inside the outage window, and one absorbed catch-up diff brings it back to the live local root.
+#[semio_framework_async_macros::async_test]
+async fn a_connection_shortage_never_freezes_the_local_peer() {
+    let fixture = fixture();
+    let window = &fixture["partition"];
+    let partitioned = window["peer"].as_str().expect("peer").to_string();
+    let (from, to) = (window["from"].as_u64().expect("from") as usize, window["to"].as_u64().expect("to") as usize);
+    let mut store = join();
+    let mut replica = store.local().clone();
+    let mut held = Process3dPresenceDiff::default();
+    let mut fell_behind = false;
+    for (index, entry) in fixture["script"].as_array().expect("script").iter().enumerate().filter(|(_, entry)| entry["peer"] == partitioned.as_str()) {
+        let mutation = mutation_of(&entry["set"]);
+        let (before, generation) = (store.local().clone(), store.generation_now());
+        store.apply(std::slice::from_ref(&mutation)).await.expect("the local peer publishes whatever the link does");
+        assert_eq!(store.generation_now(), generation + 1, "step {index} published locally");
+        let diff = diff_of(&mutation, &before);
+        if (from..to).contains(&index) {
+            held.absorb(diff);
+            fell_behind |= store.local() != &replica;
+            continue;
+        }
+        replica = apply(&apply(&replica, &std::mem::take(&mut held)), &diff);
+        assert_eq!(&replica, store.local(), "step {index} outside the outage converges at once");
+    }
+    assert!(fell_behind, "the outage window must actually hold changes back");
+    replica = apply(&replica, &std::mem::take(&mut held));
+    assert_eq!(&replica, store.local(), "reconnect converges the replica on the live local root");
+    leave(store);
+}
+
+/// 👋️ After leaving, the roster is closed for good: once its retirement began, a late publication or a second retirement is refused instead of corrupting the terminal state.
+#[semio_framework_async_macros::async_test]
+async fn a_left_peer_refuses_late_publications() {
+    let mut store = join();
+    store.apply(&[Process3dPresenceMutation::SetEngagementInput { value: "typing".into() }]).await.expect("publishes while joined");
+    let mut leaving = Leaving::new();
+    while !store.retirement_started() {
+        assert!(!leaving.advance(&mut store), "the close cannot finish before it begins");
+    }
+    let late = Process3dPresenceMutation::SetEngagementInput { value: "late".into() };
+    assert!(store.apply(&[late.clone()]).await.is_err(), "a closed roster admits no publication");
+    assert!(store.apply_one(store.generation_now(), late).is_err());
+    assert!(store.local_read().is_err(), "a closed roster hands out no local read");
+    leaving.finish(&mut store);
+}
+//#endregion 🔖️Store

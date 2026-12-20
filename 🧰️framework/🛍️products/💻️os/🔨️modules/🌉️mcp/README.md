@@ -119,6 +119,12 @@ The development launcher selects the prototype executable from the original comp
 
 Toolchain preparation and native compilation go through the repository tool registry and build catalogue on Windows, macOS, Linux and devcontainers. Release packaging and signing use the native build owner's distribution functions.
 
+`repo run workspace:publish -- os-mcp` produces a local archive containing the native executable,
+`host-driver-policy.json`, and `host-operation-policy.json`. To run the archive's executable, use
+absolute paths to those two files for `--host-driver-policy` and `--operation-policy` in the client
+configuration. Plugin discovery and execution use the configured checkout, catalog, and component
+models described below.
+
 ### Binding it to your work: `--folder` vs `--hub`
 
 A gateway with neither flag refuses every mutation call with a typed `PLUGIN_UNAVAILABLE` naming
@@ -212,8 +218,9 @@ not a network protocol.
 
 ### Worked client configs
 
-Both examples assume you cloned this repository to `~/src/semio` and want the assistant to work in
-`~/Documents/my-semio-space`. Adjust both paths.
+Replace the example paths with absolute paths on your machine. On Windows, use forward slashes in
+JSON paths, for example `C:/Users/you/Documents/my-semio-space`, and use `semio-os-mcp.exe` for the
+native executable. On Linux and in a devcontainer, use the paths visible to the client process.
 
 **Claude Code** — a `.mcp.json` in the project you want the server available from:
 
@@ -277,8 +284,14 @@ grant here can still be refused there.
 
 **Claude Desktop** — `claude_desktop_config.json`
 (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`;
-Windows: `%APPDATA%\Claude\claude_desktop_config.json`). Claude Desktop does not take a `cwd`, so
-invoke the built binary by absolute path instead of going through `bun`:
+Windows: `%APPDATA%\Claude\claude_desktop_config.json`). Build the release executable and generate the
+catalog from the checkout before adding the configuration. The client starts the executable using
+absolute paths for the checkout, catalog, policies, and workspace.
+
+```bash
+repo run @semio-tech/framework-os-mcp-rs:build-release
+repo run @semio-tech/s-dev-composition:generate
+```
 
 ```json
 {
@@ -293,6 +306,7 @@ invoke the built binary by absolute path instead of going through `bun`:
         "--scopes", "workspace.read,artifact.read,artifact.write,inference.execute,ui.observe,ui.control,conversation.write"
       ],
       "env": {
+        "SEMIO_REPO_ROOT": "/Users/you/src/semio",
         "SEMIO_PLUGIN_CATALOG": "/Users/you/src/semio/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated"
       }
     }

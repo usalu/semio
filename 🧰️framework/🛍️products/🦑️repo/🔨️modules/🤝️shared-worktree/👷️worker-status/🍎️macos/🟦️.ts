@@ -3,7 +3,7 @@ import {closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, read
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {FLEET_WORKER_HOME_PLACEHOLDER_V1, FLEET_WORKER_USER_PLACEHOLDER_V1, workerPartsV1, type FleetTopologyV1} from "../../🗺️topology/🟦️.ts";
-import {bootWorkerStatusV1, settleWorkerStatusV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
+import {bootWorkerStatusV1, settleWorkerStatusV1, workerStatusAdmissionV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sources = (): string[] => readdirSync(here).filter(name => name.endsWith(".swift")).sort().map(name => join(here, name));
@@ -38,11 +38,12 @@ const paths = (ports: WorkerStatusPortsV1) => ({
   build: join(ports.directory, "build"),
 });
 
-/** 📄️ The agent definition of the account: the `status-definition` part of the topology with the home and account filled in and the environment the service and its client need (`SEMIO_WORKSPACE_ROOT`, `SEMIO_LANGUAGE`; there is no default language). */
+/** 📄️ The agent definition of the account: the `status-definition` part of the topology with the home and account filled in and the environment the service and its client need (`SEMIO_WORKSPACE_ROOT`, `SEMIO_LANGUAGE`; there is no default language; the admission bypass of `🧬️service.json#/$defs/admission`, so that `repo` does not queue the service behind the stage that installs it). */
 export function renderWorkerStatusAgentV1(topology: FleetTopologyV1, groupId: string, input: Readonly<{home: string; user: string; worktree: string; language: "en" | "de"}>): string {
   const marker = "<key>EnvironmentVariables</key><dict>";
   const text = workerPartsV1(topology, groupId, "macos")["status-definition"]!.replaceAll(FLEET_WORKER_HOME_PLACEHOLDER_V1, xml(input.home.replace(/\/+$/u, ""))).replaceAll(FLEET_WORKER_USER_PLACEHOLDER_V1, xml(input.user));
-  return text.replace(marker, `${marker}<key>SEMIO_WORKSPACE_ROOT</key><string>${xml(input.worktree)}</string><key>SEMIO_LANGUAGE</key><string>${input.language}</string>`);
+  const admission = Object.entries(workerStatusAdmissionV1.environment).map(([name, value]) => `<key>${xml(name)}</key><string>${xml(value)}</string>`).join("");
+  return text.replace(marker, `${marker}<key>SEMIO_WORKSPACE_ROOT</key><string>${xml(input.worktree)}</string><key>SEMIO_LANGUAGE</key><string>${input.language}</string>${admission}`);
 }
 
 /** 🔐️ The digest of every Swift source of the client and its bundle: the build folder of a client is `build/<digest>`, so the same sources are compiled once. */
@@ -214,7 +215,7 @@ export async function workerStatusStateV1(ports: WorkerStatusPortsV1): Promise<W
     : result(ports, "running", identity, notice(`The worker status service runs as pid ${identity.pid}, client ${identity.client.state}`, `Der Worker-Status-Dienst läuft als PID ${identity.pid}, Client ${identity.client.state}`));
 }
 
-/** 🚰️ Lets the running service finish its requests and stop with 0: the agent stays loaded (it restarts only after a failure) and starts again at the next login or with start. */
+/** 🚰️ Lets the running service finish its requests and stop: the agent stays loaded with `KeepAlive`, so launchd starts a fresh instance after its throttle; only `stop` (bootout) keeps it stopped. */
 export async function drainWorkerStatusV1(ports: WorkerStatusPortsV1): Promise<WorkerStatusResultV1> {
   const asked = await ports.drain(), gone = asked ? await settleWorkerStatusV1(ports, {gone: true}) === undefined : true;
   return result(ports, gone ? "drained" : "failed", await ports.identity(), gone ? notice("The worker status service drained and stopped", "Der Worker-Status-Dienst wurde geleert und beendet") : notice("The worker status service still answers after its drain", "Der Worker-Status-Dienst antwortet nach dem Leeren noch"));

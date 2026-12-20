@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "directory": "/scratch/checkout/.cache/b/g/data",
+  "mapping": "native-storage-mapping:9f120166e410c70e956725f3d0bf3b0924d71994f450b23607fe12cff55c86bf",
+  "image": "/Users/ueli/.l/3f08/x/p-16c1dec9/m",
+  "title": {
+    "en": "Census of the requests a native build makes while it holds the mapping of its image shared, taken from the violations of the lease registry: the mapping precedes every lease whose files live in the image, so none of them is out of order, and the order of the other classes is unchanged.",
+    "de": "Zählung der Anforderungen, die ein nativer Build stellt, während er die Abbildung seines Images geteilt hält, aus den Verstößen der Lease-Registrierung: die Abbildung geht jeder Lease voraus, deren Dateien im Image liegen, daher ist keine davon außer der Reihe, und die Reihenfolge der übrigen Klassen bleibt unverändert."
+  },
+  "cases": [
+    { "name": "artifact destination of the published release", "held": ["{mapping}"], "requested": "artifact:{image}/published/4376dabb0271a340fa47/release", "outOfOrder": false },
+    { "name": "artifact capture of the published release", "held": ["{mapping}"], "requested": "artifact-capture:{image}/published/4376dabb0271a340fa47/release", "outOfOrder": false },
+    { "name": "cargo registry", "held": ["{mapping}"], "requested": "cargo:registry:{image}/cargo-home", "outOfOrder": false },
+    { "name": "cargo build lease", "held": ["{mapping}"], "requested": "[\"semio.cargo.build-lease/v1\",\"{image}/target\"]", "outOfOrder": false },
+    { "name": "cargo custody lease", "held": ["{mapping}"], "requested": "[\"semio.cargo.custody-lease/v1\",\"{image}/target\"]", "outOfOrder": false },
+    { "name": "compiler host capacity", "held": ["{mapping}"], "requested": "semio.compiler.host-capacity/v1", "outOfOrder": false },
+    { "name": "toolchain configuration view", "held": ["{mapping}"], "requested": "cargo:configuration-view:21", "outOfOrder": false },
+    { "name": "namespace requested under the mapping is not declared", "held": ["{mapping}"], "requested": "rust-code-publication:{image}/code", "outOfOrder": true },
+    { "name": "registry fetch requested under the mapping is ascending", "held": ["{mapping}"], "requested": "cargo:registry-fetch:/h:-", "outOfOrder": false },
+    { "name": "mapping requested under the registry fetch stays out of order", "held": ["cargo:registry-fetch:/h:-"], "requested": "{mapping}", "outOfOrder": true },
+    { "name": "mapping requested under an image lease", "held": ["native-fixed-image:/Users/ueli/.l/3f08/x/p-16c1dec9"], "requested": "{mapping}", "outOfOrder": false },
+    { "name": "mapping requested under an artifact lease", "held": ["artifact:{image}/published/4376dabb0271a340fa47/release"], "requested": "{mapping}", "outOfOrder": false },
+    { "name": "namespace requested under an artifact lease stays out of order", "held": ["artifact:{image}/published/4376dabb0271a340fa47/release"], "requested": "rust-code-publication:{image}/code", "outOfOrder": true },
+    { "name": "artifact requested under the mapping and an image lease stays out of order by the image lease", "held": ["{mapping}", "native-fixed-image:/Users/ueli/.l/3f08/x/p-16c1dec9"], "requested": "artifact:{image}/published/4376dabb0271a340fa47/release", "outOfOrder": true },
+    { "name": "cargo build lease requested under the compiler writer stays out of order", "held": ["repo:compiler-writer:{image}"], "requested": "[\"semio.cargo.build-lease/v1\",\"{image}/target\"]", "outOfOrder": true }
+  ]
+}

@@ -7,11 +7,13 @@ vi.mock("../../../🧾️document-state/🟦️.ts", () => ({ artifactState: () 
 vi.mock("../../../🛰️hub-relay/🟦️.ts", () => ({ sendWireFrame: (_state: unknown, frame: unknown) => h.sent.push(frame) }));
 import { disconnectOriginalUpload, originalUploadFrame } from "../../../📤️original-upload/🟦️.ts";
 import { ReservationOriginalUploads } from "../🟦️.ts";
+import { ReservationTurnEffects } from "../../📤️turn-effects/🟦️.ts";
 
 describe("signed actor original upload", () => {
   let uploader: ReservationOriginalUploads;
   const effect = async (tag: string, val: Record<string, unknown> = {}) => {
     const result = await uploader.handle({ tag, val: { req: 1n, ...val } } as never) as any;
+    expect(result).toMatchObject({ tag: "document-original-completed", val: { req: 1n, outcome: { tag: "ok" } } });
     return result.val.outcome.val as Uint8Array;
   };
   beforeEach(() => {
@@ -19,6 +21,23 @@ describe("signed actor original upload", () => {
     h.state = { config: { documentId: fixture.scope.documentId }, openClientInstanceId: fixture.scope.clientInstanceId, frontier: { document_id: fixture.scope.documentId, head_edit_ordinal: 0, head_edit_id: "", last_commit_seq: 0, chain_hash: Array(32).fill(0) }, hubActorReady: true, status: { remote: { kind: "live" } }, socket: { readyState: WebSocket.OPEN, send: (text: string) => h.sent.push(JSON.parse(text)) } };
     const session = { artifact: h.state, abort: new AbortController(), closed: false, child: {}, documentBindingGeneration: 1n, documentBinding: {}, documentBackboneReady: true, scope: { spaceId: fixture.scope.spaceId, documentId: fixture.scope.documentId } };
     uploader = new ReservationOriginalUploads({ session, backbone: { assertDocumentOwnerCurrent() {} } } as never);
+  });
+  it("allows retirement to poll and cancel only the matching upload owner", async () => {
+    const pending = await effect("document-original-upload-open", { documentId: fixture.scope.documentId, length: fixture.bytes.length, mediaType: "image/png" });
+    const owner = new DataView(pending.buffer, pending.byteOffset).getBigUint64(1, true);
+    const wrong = await uploader.handle({ tag: "document-original-upload-cancel", val: { req: 2n, owner: owner + 1n } } as never, true) as any;
+    expect([...wrong.val.outcome.val]).toEqual([5, 5]);
+    await expect(uploader.handle({ tag: "document-original-upload-page", val: { req: 3n, owner, offset: 0, bytes: Uint8Array.of(1) } } as never, true)).rejects.toThrow("signed-original-upload.retirement-refused");
+    const cancel = await uploader.handle({ tag: "document-original-upload-cancel", val: { req: 4n, owner } } as never, true) as any;
+    expect(cancel).toMatchObject({ tag: "document-original-completed", val: { req: 4n } });
+    expect(h.sent.at(-1).OriginalUploadCancel).toBeDefined();
+  });
+  it("routes retirement polling to the original completion lane", async () => {
+    const pending = await effect("document-original-upload-open", { documentId: fixture.scope.documentId, length: fixture.bytes.length, mediaType: "image/png" });
+    const owner = new DataView(pending.buffer, pending.byteOffset).getBigUint64(1, true);
+    const router = new ReservationTurnEffects({ session: { localEffectTail: Promise.resolve(), localEffectFailure: null }, uploads: uploader } as never);
+    const routed = await router.routeTurnEffects({ status: { tag: "idle" }, effects: [{ tag: "document-original-upload-poll", val: { req: 9n, owner } }] } as never, "ordinary", undefined, true);
+    expect(routed.acknowledgements).toMatchObject([{ tag: "document-original-completed", val: { req: 9n, outcome: { tag: "ok" } } }]);
   });
   it("wakes an awaiting signed guest with failure on the matching socket loss", async () => {
     const pending = await effect("document-original-upload-open", { documentId: fixture.scope.documentId, length: fixture.bytes.length, mediaType: "image/png" });

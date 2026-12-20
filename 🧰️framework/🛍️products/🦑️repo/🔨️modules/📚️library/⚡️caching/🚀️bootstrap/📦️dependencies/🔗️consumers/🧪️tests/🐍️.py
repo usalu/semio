@@ -15,7 +15,8 @@ for case in cases["pins"]:
             dead.append(row["id"])
             continue
         keys = set()
-        for item in row["rows"]:
+        unbound = row["root"] == "present" and len(row["rows"]) > 0 and all(len(item["targets"]) > 0 and all(target is None for target in item["targets"]) for item in row["rows"])
+        for item in ([] if unbound else row["rows"]):
             keys.add(item["generation"][:20])
             keys.update(target for target in item["targets"] if target is not None)
         bound |= keys

@@ -1,0 +1,71 @@
+{
+ "cases": [
+  {
+   "id": "anchor-file-replaced",
+   "receipt": {
+    "dev": "+1",
+    "ino": "+1",
+    "size": "+1"
+   },
+   "expected": {
+    "outcome": "reconciled",
+    "fields": [
+     "dev",
+     "ino",
+     "size"
+    ]
+   }
+  },
+  {
+   "id": "receipt-capacity-above-anchor",
+   "receipt": {
+    "filesystemBytes": "+MiB*64",
+    "maximumPhysicalBytes": "+MiB*64"
+   },
+   "expected": {
+    "outcome": "reconciled",
+    "fields": [
+     "filesystemBytes",
+     "maximumPhysicalBytes"
+    ]
+   }
+  },
+  {
+   "id": "receipt-capacity-one-field-off",
+   "receipt": {
+    "filesystemBytes": "-MiB"
+   },
+   "expected": {
+    "outcome": "reconciled",
+    "fields": [
+     "filesystemBytes"
+    ]
+   }
+  },
+  {
+   "id": "mount-numbers-instead-of-strings",
+   "mountAsNumbers": true,
+   "expected": {
+    "outcome": "current",
+    "fields": []
+   }
+  },
+  {
+   "id": "different-placeholder-in-receipt",
+   "mountIno": "+1",
+   "expected": {
+    "outcome": "foreign"
+   }
+  },
+  {
+   "id": "partition-reborn-under-the-same-numbers",
+   "liveIno": "+1",
+   "receipt": {
+    "size": "+1"
+   },
+   "expected": {
+    "outcome": "foreign"
+   }
+  }
+ ]
+}

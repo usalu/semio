@@ -57,6 +57,8 @@ const FULL_SCAN_MILLISECONDS_V1=3600000;
 
 /** 📌️ The shortest time between two writes of the pins a restart inherits (the pins are written at every pin pass that is due, and always at the close). */
 const PINS_PERSIST_MILLISECONDS_V1=30000;
+/** 📍️ How many blobs a pin pass measures at once (bounded by the file budget): a pass over the persisted pins of a predecessor is tens of thousands of stats, which one after the other took minutes on a loaded host and held back the start of the service that hosts the endpoint. */
+const PIN_MEASURE_WIDTH_V1=64;
 
 /** 🧮️ How long the count of the entries stored in the last 24 h is reused while no slot changed: the count walks every sidecar, so a status read for nothing but the bound of an entry never pays for it (the age window moves slowly). */
 const PRESENT_REFRESH_MILLISECONDS_V1=5000;
@@ -605,7 +607,9 @@ export class RemoteCacheStoreV1{
  private async writePins(sources:Readonly<Partial<Record<RemoteCachePinSourceV1,readonly number[]>>>,slicer:CasSlicerV1,fresh?:number):Promise<number>{
   const host=this.options.host!,digests=this.index.digests,ceiling=fresh??await this.options.blobBoundBytes?.()??this.lastBound??undefined;
   if(ceiling!==undefined)this.lastBound=ceiling;
-  for(const ids of Object.values(sources))for(const id of ids??[]){if(digests.size(id)>=0)continue;await this.blobSize(id);await slicer.turn();}
+  const unmeasured:number[]=[],width=remoteCacheWidthV1(PIN_MEASURE_WIDTH_V1,this.options.fileBudget??remoteCacheFileBudgetOfMachineV1());
+  for(const ids of Object.values(sources))for(const id of ids??[])if(digests.size(id)<0)unmeasured.push(id);
+  for(let at=0;at<unmeasured.length;at+=width){await Promise.all(unmeasured.slice(at,at+width).map(id=>this.blobSize(id)));await slicer.turn();}
   const plan=planRemoteCachePinsV1<number>(sources,id=>Math.max(0,digests.size(id)),ceiling,this.lastPinned.ids()),pinned=plan.pinned.map(id=>digests.hex(id));
   await host.pin(this.pinHolder,pinned,3600000,slicer);
   for(const id of plan.released)this.released.set(id,true);

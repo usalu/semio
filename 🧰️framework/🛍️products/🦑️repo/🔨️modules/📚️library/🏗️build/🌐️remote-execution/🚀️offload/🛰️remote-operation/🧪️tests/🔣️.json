@@ -494,6 +494,26 @@
  ],
  "resolve": [
   {
+   "name": "the exact Rust harness requires its own retained worker",
+   "id": "test-rust",
+   "arguments": {
+    "package": "semio-framework-repo-cli",
+    "module": "serve_status",
+    "test": "unknown_serve_routes_keep_the_native_usage_exit",
+    "json": true,
+    "noMerge": true
+   },
+   "ok": false,
+   "code": "refused-operation"
+  },
+  {
+   "name": "arbitrary Cargo test is not a fleet operation",
+   "id": "cargo test",
+   "arguments": {},
+   "ok": false,
+   "code": "refused-operation"
+  },
+  {
    "name": "test-file at the long level",
    "id": "test-file",
    "arguments": {

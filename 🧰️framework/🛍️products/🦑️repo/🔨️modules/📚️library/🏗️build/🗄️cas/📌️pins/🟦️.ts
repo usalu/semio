@@ -8,6 +8,7 @@ import {processIdentityForPidV1,requireProcessIdentityV1,processHolderAliveV1} f
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const HOLDER=new RegExp(schema.definitions.PinFile.properties.holder.pattern,"u"),DIGEST=new RegExp(schema.definitions.Digest.pattern,"u");
+type LeaseSegmentEndV1=Readonly<{size:number;until:number;lines:number}>;
 
 /** 📌️ Directory of the pin files of the store; one file per holder, rewritten atomically. */
 export const casPinDirectoryV1=(root:string):string=>join(root,"v1","p");
@@ -133,18 +134,38 @@ async function appendCasTransientsV1(root:string,policy:Pick<CasPolicyV1,"transi
  const directory=casTransientDirectoryV1(root),until=nowMs+Math.min(Math.max(ttlMs,0),policy.transientLeaseMs*4);
  await mkdir(directory,{recursive:true});
  const text=[...new Set(digests)].map(d=>JSON.stringify({d,u:until,a:nowMs,...action===""?{}:{h:action},...release?{x:1}:{}})+"\n").join("");
- await appendFile(join(directory,await segmentOfWriterV1(directory,writer,Buffer.byteLength(text),policy.transientSegmentBytes??CAS_TRANSIENT_SEGMENT_BYTES_V1)),text);
+ await appendFile(join(directory,await segmentOfWriterV1(directory,writer,Buffer.byteLength(text),policy.transientSegmentBytes??CAS_TRANSIENT_SEGMENT_BYTES_V1,new Set(digests).size,until)),text);
 }
 
 /** 🔄️ The size from which a writer starts a new lease segment, so that a long-lived writer never grows one file without bound and closed segments can be compacted (declared as `Policy.transientSegmentBytes`). */
 export const CAS_TRANSIENT_SEGMENT_BYTES_V1=8388608;
-const writerSegments=new Map<string,{name:string;bytes:number}>();
+type WriterSegmentV1={name:string;bytes:number;lines:number;until:number|undefined};
+const writerSegments=new Map<string,WriterSegmentV1>();
 
-async function segmentOfWriterV1(directory:string,writer:string,adding:number,limit:number):Promise<string>{
+/** 🔚️ The suffix of the end marker beside a closed lease segment (`<segment>.jsonl.end`, schema `LeaseSegmentEnd`). */
+const SEGMENT_END_SUFFIX_V1=".end";
+
+async function writeSegmentEndV1(directory:string,segment:WriterSegmentV1):Promise<void>{
+ if(segment.until===undefined)return;
+ const path=join(directory,segment.name+SEGMENT_END_SUFFIX_V1),temporary=join(directory,`.${segment.name}${SEGMENT_END_SUFFIX_V1}.${process.pid}`);
+ try{await writeFile(temporary,JSON.stringify({version:1,size:segment.bytes,until:segment.until,lines:segment.lines}));await rename(temporary,path);}catch{await unlink(temporary).catch(()=>undefined);}
+}
+
+async function readSegmentEndV1(path:string):Promise<LeaseSegmentEndV1|undefined>{
+ try{
+  const row=JSON.parse(await readFile(path+SEGMENT_END_SUFFIX_V1,"utf8")) as {version?:unknown;size?:unknown;until?:unknown;lines?:unknown};
+  return row.version===1&&Number.isSafeInteger(row.size)&&Number.isSafeInteger(row.until)&&Number.isSafeInteger(row.lines)?Object.freeze({size:row.size as number,until:row.until as number,lines:row.lines as number}):undefined;
+ }catch{return undefined;}
+}
+
+async function segmentOfWriterV1(directory:string,writer:string,adding:number,limit:number,lines:number,until:number):Promise<string>{
  const key=directory+"\0"+writer;let segment=writerSegments.get(key);
- if(segment===undefined){const info=await lstat(join(directory,writer+".jsonl")).catch(()=>undefined);segment={name:writer+".jsonl",bytes:info?.size??0};}
- if(segment.bytes>=limit)segment={name:`${writer}.${Date.now().toString(36)}.jsonl`,bytes:0};
- segment={name:segment.name,bytes:segment.bytes+adding};writerSegments.set(key,segment);return segment.name;
+ if(segment===undefined){const info=await lstat(join(directory,writer+".jsonl")).catch(()=>undefined);segment={name:writer+".jsonl",bytes:info?.size??0,lines:0,until:info===undefined?0:undefined};}
+ const closed=segment.bytes>=limit?segment:undefined;
+ if(closed!==undefined)segment={name:`${writer}.${Date.now().toString(36)}.jsonl`,bytes:0,lines:0,until:0};
+ segment={name:segment.name,bytes:segment.bytes+adding,lines:segment.lines+lines,until:segment.until===undefined?undefined:Math.max(segment.until,until)};writerSegments.set(key,segment);
+ if(closed!==undefined)await writeSegmentEndV1(directory,closed);
+ return segment.name;
 }
 
 /** ⏳️ How long a read of the leases is answered again as it was while no segment grew (a lease that ended in between is settled by the next read). */
@@ -159,6 +180,9 @@ const leaseStates=new Map<string,LeaseStateV1>(),leaseReads=new Map<string,Promi
 
 /** 🗓️ How long after its expiry a settled lease is still remembered: as long as compaction keeps its lines (segments nobody appended to for two transient leases), after which the object is a plain candidate of the collector, so the settled digests follow the segments instead of every digest the process ever saw. */
 const SETTLED_RETENTION_MS_V1=2*schema.definitions.Policy.const.transientLeaseMs;
+
+/** 🗓️ How long after its last write a segment cannot hold a lease in force any more: a lease runs at most four transient leases from the moment its line was appended (`appendCasTransientsV1`), plus the settle margin; such a segment is neither read nor folded and the compaction removes it by its modification time alone. */
+const SEGMENT_ENDED_AGE_MS_V1=4*schema.definitions.Policy.const.transientLeaseMs+SETTLE_MARGIN_MS_V1;
 
 /** 🧽️ Forgets what the process holds of the lease segments of one root (the next read reads them again): the memory a cache server gives back under pressure. */
 export function dropCasTransientsCacheV1(root:string):void{leaseStates.delete(root);}
@@ -190,8 +214,16 @@ export function readCasTransientsV1(root:string,requesterLeaseMs:number=REQUESTE
 async function readCasTransientsOnceV1(root:string,requesterLeaseMs:number,slicer:CasSlicerV1,nowMs:number,settleMarginMs:number):Promise<ReadonlyMap<string,number>>{
  const directory=casTransientDirectoryV1(root);let names:string[];
  try{names=(await readdir(directory)).filter(name=>name.endsWith(".jsonl")).sort();}catch{leaseStates.delete(root);return new Map();}
- let state=leaseStates.get(root);const infos=new Map<string,{ino:number;size:number}>();
- for(const name of names)try{const info=await lstat(join(directory,name));infos.set(name,{ino:info.ino,size:info.size});}catch{}
+ let state=leaseStates.get(root);const infos=new Map<string,{ino:number;size:number}>(),realNow=Math.min(nowMs,Date.now());
+ for(const name of names)try{
+  const info=await lstat(join(directory,name)),folded=state?.files.has(name)===true;
+  if(!folded){
+   if(realNow-info.mtimeMs>SEGMENT_ENDED_AGE_MS_V1)continue;
+   const end=await readSegmentEndV1(join(directory,name));
+   if(end!==undefined&&end.size===info.size&&end.until+SETTLE_MARGIN_MS_V1<=nowMs)continue;
+  }
+  infos.set(name,{ino:info.ino,size:info.size});
+ }catch{}
  if(state!==undefined)for(const [name,cursor] of state.files){const info=infos.get(name);if(info===undefined||info.ino!==cursor.ino||info.size<cursor.offset){state=undefined;break;}}
  if(state===undefined){state={files:new Map(),rows:new Map(),settled:new Map(),result:undefined,settledAt:0,horizon:0};}
  leaseStates.set(root,state);
@@ -232,24 +264,37 @@ export function casLeaseUntilV1(action:string,row:Readonly<{at:number;until:numb
 export const CAS_OPERATION_LEASE_PREFIX_V1="op-";
 const REQUESTER_LEASE_MS_V1=schema.definitions.Policy.const.requesterLeaseMs;
 
-/** 🧹️ Drops what no longer matters from segments nobody appended to for two leases: lines whose lease ended or whose blob is gone (`exists` false); the objects of an ended lease are plain candidates of the collector from then on. A segment that ends up empty is removed. */
-export async function compactCasTransientsV1(root:string,policy:Pick<CasPolicyV1,"transientLeaseMs">,nowMs:number,exists:(digest:string)=>Promise<boolean>):Promise<number>{
- const directory=casTransientDirectoryV1(root);let names:string[],removed=0;
+/** 🧹️ Drops what no longer matters from the lease segments, so the segments, and with them the fold of every process that starts, stay as small as the leases in force: a segment with an end marker at its current size whose last lease ended is removed without reading it; a segment nobody wrote to for four transient leases (plus the settle margin) holds no lease in force and is removed by its modification time alone; a segment nobody appended to for two transient leases loses its lines whose lease ended or whose blob is gone (`exists` false) and gets an end marker, an empty one is removed. At most `maxReads` segments are read per call (default all) and the lines are read in slices, so a periodic tick never holds the event loop. Returns the lines removed (segments removed unread count the lines their marker names, none when it names none).
+ * @see ../🚦️guard/🟦️.ts */
+export async function compactCasTransientsV1(root:string,policy:Pick<CasPolicyV1,"transientLeaseMs">,nowMs:number,exists:(digest:string)=>Promise<boolean>,options:Readonly<{maxReads?:number;signal?:AbortSignal;slicer?:CasSlicerV1}>={}):Promise<number>{
+ const directory=casTransientDirectoryV1(root),slicer=options.slicer??createCasSlicerV1(8);let names:string[],removed=0,reads=0;
  try{names=await readdir(directory);}catch{return 0;}
+ const present=new Set(names),drop=async(path:string):Promise<void>=>{await unlink(path).catch(()=>undefined);await unlink(path+SEGMENT_END_SUFFIX_V1).catch(()=>undefined);};
  for(const name of names){
+  options.signal?.throwIfAborted();
+  if(name.endsWith(SEGMENT_END_SUFFIX_V1)&&!name.startsWith(".")){if(!present.has(name.slice(0,-SEGMENT_END_SUFFIX_V1.length)))await unlink(join(directory,name)).catch(()=>undefined);continue;}
   if(!name.endsWith(".jsonl"))continue;
   const path=join(directory,name);let info;try{info=await lstat(path);}catch{continue;}
-  if(nowMs-info.mtimeMs<policy.transientLeaseMs*2)continue;
+  const end=await readSegmentEndV1(path);
+  if(end!==undefined&&end.size===info.size){if(end.until+SETTLE_MARGIN_MS_V1<=nowMs){await drop(path);removed+=end.lines;}continue;}
+  if(nowMs-info.mtimeMs>=policy.transientLeaseMs*4+SETTLE_MARGIN_MS_V1){await drop(path);continue;}
+  if(nowMs-info.mtimeMs<policy.transientLeaseMs*2||reads>=(options.maxReads??Number.POSITIVE_INFINITY))continue;
+  reads++;
   let text:string;try{text=await readFile(path,"utf8");}catch{continue;}
-  const kept:string[]=[];
+  const kept:string[]=[];let total=0,until=0;
   for(const line of text.split("\n")){
    if(line==="")continue;
-   try{const row=JSON.parse(line) as {d:string;u?:number};if(!(typeof row.u==="number"&&row.u<=nowMs)&&await exists(row.d))kept.push(line);else removed++;}catch{removed++;}
+   total++;
+   try{const row=JSON.parse(line) as {d:string;u?:number};if(!(typeof row.u==="number"&&row.u<=nowMs)&&await exists(row.d)){kept.push(line);until=Math.max(until,row.u??Number.MAX_SAFE_INTEGER);}else removed++;}catch{removed++;}
+   await slicer.turn();
   }
-  if(kept.length===0){await unlink(path).catch(()=>undefined);continue;}
-  if(kept.length===text.split("\n").filter(Boolean).length)continue;
-  const temporary=join(directory,`.${name}.${process.pid}`);
-  try{await writeFile(temporary,kept.join("\n")+"\n");await rename(temporary,path);}catch{await unlink(temporary).catch(()=>undefined);}
+  if(kept.length===0){await drop(path);continue;}
+  let size=info.size;
+  if(kept.length!==total){
+   const body=kept.join("\n")+"\n",temporary=join(directory,`.${name}.${process.pid}`);
+   try{await writeFile(temporary,body);await rename(temporary,path);size=Buffer.byteLength(body);}catch{await unlink(temporary).catch(()=>undefined);continue;}
+  }
+  await writeSegmentEndV1(directory,{name,bytes:size,lines:kept.length,until});
  }
  return removed;
 }

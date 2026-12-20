@@ -18,10 +18,10 @@ test("the snapshot names every command and subcommand in both languages",()=>{
 test("graph help describes the defaults by query scope",()=>{
  const {snapshots}=JSON.parse(helpSnapshotTextV1());
  for(const [language,words] of Object.entries({
-  en:["whole-graph queries default to current","managed single-project queries can default to fresh"],
-  de:["Abfragen des gesamten Graphen verwenden standardmäßig current","verwaltete Einzelprojektabfragen können standardmäßig fresh verwenden"]
+  en:["the default for whole-graph and native single-project queries","The managed runtime defaults to fresh for queries naming one literal project"],
+  de:["der Standard für Abfragen des gesamten Graphen und für native Einzelprojektabfragen","Die verwaltete Laufzeit verwendet fresh als Standard für Abfragen mit einem konkreten Projektnamen"]
  })){
-  for(const name of ["graph","show","show project"]){
+  for(const name of ["graph","show","show projects","show project","show targets"]){
    const help=snapshots[language][name].join("\n");
    for(const phrase of words)expect(help).toContain(phrase);
   }

@@ -1,15 +1,17 @@
+import {withRepositoryCargoPreparationV1,repositoryCargoPreparationStorageV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
+import {withPreparedNativeCargoBatchV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts";
 import {createHash} from "node:crypto";
 import {readFileSync,realpathSync} from "node:fs";
 import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,withExistingCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
 import {cargoPreparationInputV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
 import {assertCargoPreparationCutInputsV1,assertCargoPreparationCutObservationsV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts";
-import {requireRetainedPlaygroundPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import {requireRetainedPlaygroundPreparationOverlayV1,withRetainedSourceCutPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {componentSnapshotPlanV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -52,3 +54,16 @@ export async function prepareRetainedComponentClaimV1(invocation:ScriptInvocatio
 export function sealRetainedComponentClaimV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,retainedControl:ResourceLeaseControl):RetainedComponentClaimV1{if(!value||typeof value!=="object")throw Error("Pending retained component claim required");const scope=pending.get(value);if(!scope)throw Error("Pending retained component claim required");requireCompletedCargoPreparationBatchV1(scope.batch,control);requireIssuedResourceControlInvocationV1(retainedControl,invocation);requireIssuedResourceControlRefinementV1(retainedControl,control);check(scope,invocation,control);pending.delete(value);const token=Object.freeze({}) as RetainedComponentClaimV1;claims.set(token,{...scope,control:retainedControl});return token;}
 /** 🧵️ Borrows a sealed claim and retires it after its consumer settles. */
 export async function withRetainedComponentClaimV1<T>(value:RetainedComponentClaimV1,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(claim:RetainedComponentClaimV1)=>Promise<T>):Promise<T>{const scope=claims.get(value);if(!scope||scope.borrowing||typeof body!=="function")throw Error("Sealed retained component claim required");if(scope.invocation!==invocation)throw Error("Exact retained component Original required");requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(scope.control,control);scope.borrowing=true;try{return await withExistingCheckoutSnapshotV1(scope.workspace,scope.source.sourceRoot,control.signal,async snapshot=>{if(snapshot.digest!==scope.source.sourceDigest)throw Error("Exact retained component source receipt required");scope.active=true;try{check(scope,invocation,control);const result=await body(value);check(scope,invocation,control);return result;}finally{scope.active=false;}});}finally{scope.borrowing=false;claims.delete(value);}}
+
+export function withPreparedRetainedComponentClaimV1<T>(workspace:string,invocation:ScriptInvocation,source:Source,pluginIds:ReadonlySet<string>,body:(claim:RetainedComponentClaimV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+ const selected=new Set(pluginIds),current=Object.freeze({...source}),authority=readNativeCallerAuthorityV1(invocation.capabilities);
+ if(authority.original.buildMode!=="release"||!selected.size||typeof body!=="function")throw Error("Actual selected release components required");
+ const rows=componentSnapshotPlanV1(workspace,current.sourceRoot,selected,"release").passes.map(pass=>({manifest:relative(workspace,pass.manifest).split(sep).join("/"),packages:pass.packages.map(row=>row.name)}));
+ return withRetainedSourceCutPreparationOverlayV1(workspace,invocation,[],current.sourceDigest,async(cut,overlay,control)=>{
+  const sealed=await withRepositoryCargoPreparationV1(workspace,overlay.root,invocation,control,scriptInvocationEnvironment(invocation,process.env),async(_environment,phase)=>{
+   const pending=await withPreparedNativeCargoBatchV1(workspace,rows,invocation,repositoryCargoPreparationStorageV1(workspace,authority.codeRoot),phase,(held,batch)=>Promise.resolve(prepareRetainedComponentClaimV1(invocation,current,phase.leaseControl,held,batch,selected,{cut,overlay})),{cut,overlay});
+   return sealRetainedComponentClaimV1(pending,invocation,phase.leaseControl,control);
+  });
+  return withRetainedComponentClaimV1(sealed,invocation,control,claim=>body(claim,control));
+ });
+}

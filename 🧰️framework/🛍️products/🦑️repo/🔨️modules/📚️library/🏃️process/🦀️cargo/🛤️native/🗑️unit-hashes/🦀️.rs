@@ -534,15 +534,16 @@ fn prune_empty(directory: &Path, keep: bool) -> bool {
     empty && (keep || std::fs::remove_dir(directory).is_ok())
 }
 
-/// 🧹️ Collects the compiler temporaries of every lane of the cache root `u_root`: the holders and the compilers of a lane are read again before every batch of files and each file is checked against them right before its removal, so a compiler that starts meanwhile keeps its files; a vanished file is fine. Without `pressure` only the files untouched for the stale age go. Removal stops once `enough()` says the volume has what was needed. Cancellation and progress are served between batches of 256 files.
+/// 🧹️ Collects the compiler temporaries and the test scratch (`CARGO_TARGET_TMPDIR`, which test binaries fill and a killed run never empties) of every lane of the cache root `u_root`, the reserved test lane included: the holders and the compilers of a lane are read again before every batch of files and each file is checked against them right before its removal, so a compiler that starts meanwhile keeps its files; a vanished file is fine. Without `pressure` only the files untouched for the stale age go. Removal stops once `enough()` says the volume has what was needed. Cancellation and progress are served between batches of 256 files.
 pub fn reclaim_temporaries(u_root: &Path, pressure: bool, enough: &dyn Fn() -> bool, options: &Options<'_>) -> Report {
     let store = u_root.parent().unwrap_or(u_root);
     let mut report = Report { dry_run: options.dry_run, ..Report::default() };
-    let measured: Vec<(lanes::LanePaths, TemporaryLane)> = lanes::lane_ids(u_root).into_iter().filter(|id| !lanes::reserved(id)).filter_map(|id| {
+    let measured: Vec<(lanes::LanePaths, TemporaryLane)> = lanes::lane_ids(u_root).into_iter().filter_map(|id| {
         let paths = lanes::lane_paths(u_root, &id)?;
         let mut holders: Vec<TemporaryHolder> = lanes::holder_starts(&paths).into_iter().map(|started_ms| TemporaryHolder { started_ms }).collect();
         if compiler_active(store, &id) { holders.push(TemporaryHolder { started_ms: None }); }
-        let files = temporary_files(&paths.temporaries);
+        let mut files = temporary_files(&paths.temporaries);
+        files.extend(temporary_files(&paths.target.join(word("testScratchDirectory"))));
         Some((paths, TemporaryLane { id, holders, files }))
     }).collect();
     report.live_lanes = measured.iter().filter(|(_, lane)| !lane.holders.is_empty()).count();
@@ -569,7 +570,7 @@ pub fn reclaim_temporaries(u_root: &Path, pressure: bool, enough: &dyn Fn() -> b
         }
         report.files += gained.0;
         report.freed_bytes += gained.1;
-        if gained.0 > 0 { report.lanes.insert(lane.id.clone(), (gained.0, gained.1)); if !options.dry_run { prune_empty(&paths.temporaries, true); } }
+        if gained.0 > 0 { report.lanes.insert(lane.id.clone(), (gained.0, gained.1)); if !options.dry_run { prune_empty(&paths.temporaries, true); prune_empty(&paths.target.join(word("testScratchDirectory")), true); } }
         if report.cancelled { break; }
     }
     report

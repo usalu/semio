@@ -15,6 +15,9 @@ use crate::schema::mutations::change_cell_size::ChangeCellSize;
 use crate::schema::mutations::change_periodicity::ChangePeriodicity;
 use crate::schema::mutations::change_seed::ChangeSeed;
 use crate::schema::mutations::change_rule::ChangeRule;
+use crate::schema::mutations::change_solver::ChangeSolver;
+use crate::schema::mutations::change_tile_symmetry::ChangeTileSymmetry;
+use crate::schema::snapshot::{WfcSolver2d, WfcTileSymmetry2d};
 use crate::schema::mutations::change_tile_label::ChangeTileLabel;
 use crate::schema::mutations::change_tile_media::ChangeTileMedia;
 use crate::schema::mutations::change_tile_weight::ChangeTileWeight;
@@ -92,11 +95,13 @@ pub enum Grid2dOperationDsl {
         id: String,
         label: Option<String>,
     },
+    ChangeTileSymmetry { id: String, symmetry: WfcTileSymmetry2d },
     ChangeRule {
         id: String,
         direction: String,
         allowed: bool,
     },
+    ChangeSolver { #[dsl(block)] solver: WfcSolver2d },
 }
 
 pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
@@ -116,6 +121,8 @@ pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
         Grid2dMutation::MaskCell(MaskCell { x, y }) => Grid2dOperationDsl::MaskCell { x: *x, y: *y },
         Grid2dMutation::UnmaskCell(UnmaskCell { x, y }) => Grid2dOperationDsl::UnmaskCell { x: *x, y: *y },
         Grid2dMutation::ChangeTileLabel(ChangeTileLabel { id, label }) => Grid2dOperationDsl::ChangeTileLabel { id: id.clone(), label: label.clone() },
+        Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }) => Grid2dOperationDsl::ChangeTileSymmetry { id: id.clone(), symmetry: *symmetry },
+        Grid2dMutation::ChangeSolver(ChangeSolver { solver }) => Grid2dOperationDsl::ChangeSolver { solver: *solver },
         Grid2dMutation::ChangeRule(ChangeRule { id, direction, allowed }) => Grid2dOperationDsl::ChangeRule { id: id.clone(), direction: direction_token(*direction).to_owned(), allowed: *allowed },
     }
 }
@@ -143,6 +150,8 @@ pub fn operation_from_dsl(operation: Grid2dOperationDsl) -> Result<Grid2dMutatio
         Grid2dOperationDsl::MaskCell { x, y } => Grid2dMutation::MaskCell(MaskCell { x, y }),
         Grid2dOperationDsl::UnmaskCell { x, y } => Grid2dMutation::UnmaskCell(UnmaskCell { x, y }),
         Grid2dOperationDsl::ChangeTileLabel { id, label } => Grid2dMutation::ChangeTileLabel(ChangeTileLabel { id, label }),
+        Grid2dOperationDsl::ChangeTileSymmetry { id, symmetry } => Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }),
+        Grid2dOperationDsl::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver { solver }),
         Grid2dOperationDsl::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction_from_token(&direction)?, allowed }),
     })
 }

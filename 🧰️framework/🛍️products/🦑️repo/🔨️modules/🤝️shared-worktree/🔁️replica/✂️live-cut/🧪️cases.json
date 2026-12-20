@@ -1,0 +1,243 @@
+{
+ "description": "Shared cases of the live replica cut record: the TypeScript reader and its Rust twin must serve the same cursors, or nothing.",
+ "cases": [
+  {
+   "name": "a fresh record serves its cursors",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 990000,
+    "cursors": {
+     "g1-m02": {
+      "segment": 120,
+      "bytes": 824809
+     },
+     "g1-server": {
+      "segment": 1484,
+      "bytes": 1148751
+     }
+    }
+   },
+   "served": {
+    "g1-m02": {
+     "segment": 120,
+     "bytes": 824809
+    },
+    "g1-server": {
+     "segment": 1484,
+     "bytes": 1148751
+    }
+   }
+  },
+  {
+   "name": "a record at the edge of freshness serves",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 970000,
+    "cursors": {
+     "g1-m02": {
+      "segment": 120,
+      "bytes": 824809
+     },
+     "g1-server": {
+      "segment": 1484,
+      "bytes": 1148751
+     }
+    }
+   },
+   "served": {
+    "g1-m02": {
+     "segment": 120,
+     "bytes": 824809
+    },
+    "g1-server": {
+     "segment": 1484,
+     "bytes": 1148751
+    }
+   }
+  },
+  {
+   "name": "a stale record serves nothing",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 969999,
+    "cursors": {
+     "g1-m02": {
+      "segment": 120,
+      "bytes": 824809
+     },
+     "g1-server": {
+      "segment": 1484,
+      "bytes": 1148751
+     }
+    }
+   },
+   "served": null
+  },
+  {
+   "name": "a stamp far in the future serves nothing",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 1030001,
+    "cursors": {
+     "g1-m02": {
+      "segment": 120,
+      "bytes": 824809
+     },
+     "g1-server": {
+      "segment": 1484,
+      "bytes": 1148751
+     }
+    }
+   },
+   "served": null
+  },
+  {
+   "name": "a stamp slightly in the future serves",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 1005000,
+    "cursors": {
+     "g1-m02": {
+      "segment": 120,
+      "bytes": 824809
+     },
+     "g1-server": {
+      "segment": 1484,
+      "bytes": 1148751
+     }
+    }
+   },
+   "served": {
+    "g1-m02": {
+     "segment": 120,
+     "bytes": 824809
+    },
+    "g1-server": {
+     "segment": 1484,
+     "bytes": 1148751
+    }
+   }
+  },
+  {
+   "name": "an empty cut serves as an empty cut",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 990000,
+    "cursors": {}
+   },
+   "served": {}
+  },
+  {
+   "name": "an unknown property is damaged",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 990000,
+    "cursors": {
+     "g1-m02": {
+      "segment": 120,
+      "bytes": 824809
+     },
+     "g1-server": {
+      "segment": 1484,
+      "bytes": 1148751
+     }
+    },
+    "extra": 1
+   },
+   "served": null
+  },
+  {
+   "name": "a missing cursors field is damaged",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 990000
+   },
+   "served": null
+  },
+  {
+   "name": "an origin that is no origin name is damaged",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 990000,
+    "cursors": {
+     "G1 Server": {
+      "segment": 1,
+      "bytes": 1
+     }
+    }
+   },
+   "served": null
+  },
+  {
+   "name": "a negative byte offset is damaged",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 990000,
+    "cursors": {
+     "g1-m02": {
+      "segment": 1,
+      "bytes": -1
+     }
+    }
+   },
+   "served": null
+  },
+  {
+   "name": "a cursor with an extra field is damaged",
+   "now": 1000000,
+   "record": {
+    "version": 1,
+    "origin": "g1-m03",
+    "wallMs": 990000,
+    "cursors": {
+     "g1-m02": {
+      "segment": 1,
+      "bytes": 1,
+      "x": 1
+     }
+    }
+   },
+   "served": null
+  },
+  {
+   "name": "another version is damaged",
+   "now": 1000000,
+   "record": {
+    "version": 2,
+    "origin": "g1-m03",
+    "wallMs": 990000,
+    "cursors": {
+     "g1-m02": {
+      "segment": 120,
+      "bytes": 824809
+     },
+     "g1-server": {
+      "segment": 1484,
+      "bytes": 1148751
+     }
+    }
+   },
+   "served": null
+  }
+ ]
+}

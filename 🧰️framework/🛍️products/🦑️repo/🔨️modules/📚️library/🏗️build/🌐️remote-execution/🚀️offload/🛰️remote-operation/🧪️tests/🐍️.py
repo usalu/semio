@@ -63,9 +63,11 @@ def valid_path(path):
         return False
     return all(part not in ("", ".", "..") for part in path.split("/"))
 
-def table(catalogue):
+def table(catalogue, unbound):
     rows = {}
     for op in catalogue["operations"]:
+        if op["name"] in unbound:
+            continue
         remote = op.get("remote")
         if remote and remote["mode"] == "allowed":
             rows[" ".join([op["name"]] + ([remote["verb"]] if "verb" in remote else []))] = ([op["name"]] + ([remote["verb"]] if "verb" in remote else []), remote)
@@ -115,7 +117,7 @@ def resolve(rows, name_pattern, case):
 
 request = json.load(sys.stdin)
 schema = request["schema"]
-rows = table(request["catalogue"])
+rows = table(request["catalogue"], schema["policy"]["unboundNativeOperations"])
 pattern = schema["policy"]["clean"]["namePattern"]
 out = {
     "valid": [[definition, validate(schema, definition, value)] for definition, values in request["valid"].items() for value in values],

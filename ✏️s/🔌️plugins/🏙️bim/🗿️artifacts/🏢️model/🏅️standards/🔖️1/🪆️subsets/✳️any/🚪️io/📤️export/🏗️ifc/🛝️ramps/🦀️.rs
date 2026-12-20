@@ -51,7 +51,7 @@ pub fn ramp(x: &mut Export<'_>, id: &str, row: &Ramp) {
         let shape = brep_definition(&mut x.ifc, &body_mesh(&stations[first..end], row.thickness));
         let axis = x.ifc.axis3([0.0, 0.0, 0.0], None, None);
         let place = x.ifc.place(Some(storey.placement), axis);
-        x.product(entity, &key, &row.name, place, shape, tail)
+        x.generated_product(entity, &key, &row.name, place, shape, tail)
     };
     for (index, flight) in run.flights.iter().enumerate() {
         let flight_tail = x.by(Vec::new(), vec![en(if row.path.iter().take(row.path.len().saturating_sub(1)).any(|vertex| vertex.bulge != 0.0) { "SPIRAL" } else { "STRAIGHT" })]);
@@ -68,7 +68,7 @@ pub fn ramp(x: &mut Export<'_>, id: &str, row: &Ramp) {
         let shape = brep_definition(&mut x.ifc, &mesh_where(solid, storey.elevation, |group, _| !body(&group.part)));
         let axis = x.ifc.axis3([0.0, 0.0, 0.0], None, None);
         let place = x.ifc.place(Some(storey.placement), axis);
-        components.push(x.product("IFCRAILING", &format!("{id}:railing"), &row.name, place, shape, vec![en("GUARDRAIL")]));
+        components.push(x.generated_product("IFCRAILING", &format!("{id}:railing"), &row.name, place, shape, vec![en("GUARDRAIL")]));
     }
     x.links.aggregated.insert(entity, components);
     if let Some(definition) = x.links.material_defs.get(&row.material).copied() {

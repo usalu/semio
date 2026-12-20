@@ -13,13 +13,13 @@ const source = file.slice(file.indexOf("export function describeComponentModelV1
 const code = new Bun.Transpiler({loader:"ts"}).transformSync(source.replace(/^export /u, "") + "\nreturn describeComponentModelV1;");
 
 for (const row of fixture) test(row.name, async () => {
-  const alternate = row.target === "alternate";
+  const alternate = row.target === "alternate", mode = "mode" in row ? row.mode : "prototype";
   const owner = alternate ? authored.alternatePackage : "semio-hub-stdio-component";
   const pluginId = alternate ? authored.pluginId : "stdio";
   const packageId = alternate ? authored.componentPackageId : "semio:stdio";
   const manifest = join(workspace, alternate ? authored.manifest : ordinary);
   const proof = Object.freeze({}), invocation = Object.freeze({}), control = Object.freeze({});
-  const intent = {mode:"prototype", pluginId, cratePath:relative(workspace, dirname(manifest))};
+  const intent = {mode, pluginId, cratePath:relative(workspace, dirname(manifest))};
   const scope = {
     options:{workspace, invocation, preparedCut:row.held ? proof : undefined, storage:{recheck:async () => {}, backing:{root:"/linked"}}},
     describing:new Set(), allowed:new Map([[manifest, {manifest, packageName:owner, packageId, intent}]]),
@@ -29,9 +29,9 @@ for (const row of fixture) test(row.name, async () => {
   let described = false;
   const ports = {
     live:() => scope, withIssuedResourceOperationV1:async (_:unknown, body:() => unknown) => body(),
-    buildModePolicy:() => ({cargoProfile:"prototype"}), requireComponentSourceV1:() => ({sourceRoot:workspace}),
+    buildModePolicy:() => ({cargoProfile:mode}), requireComponentSourceV1:() => ({sourceRoot:workspace}),
     requireNativeStoragePathV1:(_:unknown, path:string) => path, dirname, join, protocol:{receipt:"receipt.json"},
-    componentProfileV1:() => "prototype", componentStageTargetV1,
+    componentProfileV1:() => mode, componentStageTargetV1,
     requirePreparedPrototypeComponentV1:(held:unknown, caller:unknown, operation:unknown) => {
       expect([held, caller, operation]).toEqual([proof, invocation, control]);
       return authored;
@@ -44,10 +44,10 @@ for (const row of fixture) test(row.name, async () => {
     CATALOG_DESCRIPTOR_MAX_BYTES:1024, policy:{maximumOutputBytes:1024}, verifySemanticDescriptorPairBytesV1:() => {},
   };
   try {
-    const oracle = db.query("SELECT NOT (?1 AND NOT ?2) AS allowed").get(Number(alternate), Number(row.held)) as {allowed:number};
+    const oracle = db.query("SELECT NOT (?1 AND (NOT ?2 OR ?3)) AS allowed").get(Number(alternate), Number(row.held), Number(mode === "release")) as {allowed:number};
     expect(row.accepted).toBe(Boolean(oracle.allowed));
     const describe = new Function(...Object.keys(ports), code)(...Object.values(ports));
-    const run = describe({}, {package:{manifest, name:owner}, pass:{profile:"prototype"}, wasm:"/linked/component.wasm"},
+    const run = describe({}, {package:{manifest, name:owner}, pass:{profile:mode}, wasm:"/linked/component.wasm"},
       {control, signal:new AbortController().signal}, {});
     if (row.accepted) await run;
     else await expect(run).rejects.toThrow("Missing authored component kind");

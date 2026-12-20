@@ -58,10 +58,32 @@ try {
       }
     }
 
+    const imagePath = path.join(root, "fixed.dmg");
+    const receiptPath = path.join(root, protocol.receipt);
+    if (scenario.imageReceipt) {
+      const file = fs.statSync(imagePath);
+      const record = { version: 1, dev: file.dev, ino: file.ino, size: file.size };
+      if (scenario.imageReceipt === "malformed") record.dev = String(record.dev);
+      if (scenario.imageReceipt === "ino") record.ino = file.ino === 0 ? 1 : 0;
+      if (scenario.imageReceipt === "size") record.size += 1;
+      fs.writeFileSync(receiptPath, JSON.stringify(record));
+    }
     const owner = inspect(root);
     const anchor = inspect(path.join(root, protocol.anchor));
     const payload = inspect(path.join(root, protocol.root));
-    const receipt = inspect(path.join(root, protocol.receipt));
+    const receipt = inspect(receiptPath);
+    const image = inspect(imagePath);
+    let imageState = "published-backing-missing";
+    if (image) {
+      imageState = "published-backing-unverified";
+      if (image.isFile() && receipt?.isFile()) {
+        const observed = [1, image.dev, image.ino, image.size];
+        const record = read(receiptPath);
+        const published = ["version", "dev", "ino", "size"].map(key => record[key]);
+        if (image.nlink === 1 && receipt.nlink === 1 && image.dev === owner.dev && receipt.dev === owner.dev
+          && published.every((value, index) => value === observed[index])) imageState = "image-backed";
+      }
+    }
     const directory = owner?.isDirectory() && anchor?.isFile() && payload?.isDirectory()
       && owner.dev === anchor.dev && owner.dev === payload.dev;
     const candidates = [
@@ -72,7 +94,7 @@ try {
     const marker = candidates.find(([, stat]) => stat?.isFile());
     const observed = {
       id: "products",
-      state: directory ? "directory" : receipt?.isFile() && !anchor ? "published-backing-missing" : "absent",
+      state: directory ? "directory" : receipt?.isFile() && !anchor ? imageState : "absent",
       publication: marker?.[0] ?? "none",
       publicationAgeSeconds: marker ? Math.max(0, Math.floor((observedAt - marker[1].mtimeMs) / 1000)) : null,
     };

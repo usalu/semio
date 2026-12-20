@@ -1,0 +1,96 @@
+[
+  {
+    "name": "preview",
+    "targets": [
+      "output-preview"
+    ],
+    "values": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expect": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "name": "export",
+    "targets": [
+      "output-export"
+    ],
+    "values": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expect": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "name": "intermediate-excluded",
+    "targets": [
+      "neuron"
+    ],
+    "values": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expect": null
+  },
+  {
+    "name": "duplicate",
+    "targets": [
+      "output-preview",
+      "output-export"
+    ],
+    "values": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "expect": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "name": "multiple",
+    "targets": [
+      "output-preview",
+      "output-export"
+    ],
+    "values": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    ],
+    "expect": "unsupported"
+  },
+  {
+    "name": "nested",
+    "targets": [
+      "output-preview"
+    ],
+    "values": [
+      "nested"
+    ],
+    "expect": "unsupported"
+  },
+  {
+    "name": "unsupported-projection",
+    "targets": [
+      "output-preview"
+    ],
+    "values": [
+      "unsupported-projection"
+    ],
+    "expect": "unsupported"
+  },
+  {
+    "name": "malformed-projection",
+    "targets": [
+      "output-preview"
+    ],
+    "values": [
+      "malformed-projection"
+    ],
+    "expect": "malformed"
+  },
+  {
+    "name": "nontext-projection",
+    "targets": [
+      "output-preview"
+    ],
+    "values": [
+      "nontext-projection"
+    ],
+    "expect": "malformed"
+  }
+]

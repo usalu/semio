@@ -42,7 +42,7 @@ pub fn emit(x: &mut Export<'_>) {
             x.skip("space", id, &format!("its outline is not resolved ({:?})", room.status));
         }
         let args = vec![opt_text(id), rf(placement), shape.map_or(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::unset(), rf), opt_text(&row.name), en("ELEMENT"), en("INTERNAL"), real(room.floor_z)];
-        let entity = x.ifc.rooted("IFCSPACE", id, &row.number, &row.usage, args);
+        let entity = x.ifc.rooted_product("IFCSPACE", id, &row.number, &row.usage, args);
         x.links.elements.insert(id.clone(), entity);
         x.links.aggregated.entry(storey.ifc).or_default().push(entity);
         x.phase(id, entity);

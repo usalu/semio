@@ -7,7 +7,7 @@ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync} from
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {appendEventsV1,formatHlcV1,writeBlobV1} from "../../../📒️journal/🟦️.ts";
-import {quarantineStalePutsV1,quarantineTextV1} from "../🟦️.ts";
+import {quarantineStalePutsV1,quarantineTextV1,reassertHeadPathsV1} from "../🟦️.ts";
 
 const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-quarantine-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -69,4 +69,48 @@ test("a file edited between the check and the swap is never overwritten (compare
  expect(report.restored).toBe(0);
  expect(readFileSync(join(worktree,"a.txt"),"utf8")).toBe("newer local edit\n");
  expect(existsSync(join(worktree,".cache","f","quarantine.jsonl"))).toBe(false);
+},60_000);
+
+test("a blind put of any older content of the path is caught and a replica that holds the replaced bytes queues a republish",async()=>{
+ const {store,worktree,now,put,write}=await world();
+ await put("good","package.json","one\n",-9000,null);
+ await put("good","package.json","two\n",-8000,sha("one\n"));
+ await put("good","package.json","three\n",-7000,sha("two\n"));
+ await put("bad","package.json","one\n",-2000,null);
+ await put("good","fresh.txt","same\n",-4000,null);
+ await put("bad","fresh.txt","brand new\n",-1000,null);
+ await put("good","held.txt","a\n",-9000,null);
+ await put("good","held.txt","b\n",-8000,sha("a\n"));
+ await put("bad","held.txt","a\n",-2000,null);
+ write("package.json","one\n");write("fresh.txt","brand new\n");write("held.txt","b\n");
+ const request={origins:["bad"],sinceMs:now-10_000,dryRun:true} as const;
+ const dry=await quarantineStalePutsV1(store,worktree,request);
+ expect(dry.rows.map(row=>[row.path,row.outcome]).sort()).toEqual([["held.txt","would-reassert"],["package.json","would-restore"]]);
+ expect(existsSync(join(worktree,".cache","f","reassert-queue.jsonl"))).toBe(false);
+ const done=await quarantineStalePutsV1(store,worktree,{...request,dryRun:false});
+ expect([done.restored,done.reasserted]).toEqual([1,1]);
+ expect(readFileSync(join(worktree,"package.json"),"utf8")).toBe("three\n");
+ expect(readFileSync(join(worktree,"held.txt"),"utf8")).toBe("b\n");
+ expect(readFileSync(join(worktree,"fresh.txt"),"utf8")).toBe("brand new\n");
+ const queue=readFileSync(join(worktree,".cache","f","reassert-queue.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+ expect(queue).toEqual([{version:1,path:"held.txt",sha256:sha("b\n"),base:sha("a\n"),hlc:expect.any(String)}]);
+ const audit=readFileSync(join(worktree,".cache","f","quarantine.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line).outcome).sort();
+ expect(audit).toEqual(["reasserted","restored"]);
+},60_000);
+
+test("the journal head of a path is republished on the stale content the fleet pins, only from a file that holds exactly that head",async()=>{
+ const {store,worktree,put,write}=await world();
+ await put("m16","patch.txt","good\n",-9000,null);
+ await put("m14","patch.txt","half\n",-3000,sha("good\n"));
+ await put("m14","patch.txt","fixed\n",-2994,sha("half\n"));
+ await put("m14","other.txt","x\n",-2990,null);
+ write("patch.txt","fixed\n");write("other.txt","different\n");
+ const request={paths:["patch.txt","other.txt","gone.txt"],stale:sha("half\n"),dryRun:true};
+ expect((await reassertHeadPathsV1(store,worktree,request)).map(row=>[row.path,row.outcome])).toEqual([["patch.txt","would-reassert"],["other.txt","differs"],["gone.txt","no-put"]]);
+ expect(existsSync(join(worktree,".cache","f","reassert-queue.jsonl"))).toBe(false);
+ const done=await reassertHeadPathsV1(store,worktree,{...request,dryRun:false});
+ expect(done.map(row=>row.outcome)).toEqual(["reasserted","differs","no-put"]);
+ const queue=readFileSync(join(worktree,".cache","f","reassert-queue.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+ expect(queue).toEqual([{version:1,path:"patch.txt",sha256:sha("fixed\n"),base:sha("half\n"),hlc:expect.any(String)}]);
+ expect(readFileSync(join(worktree,"patch.txt"),"utf8")).toBe("fixed\n");
 },60_000);

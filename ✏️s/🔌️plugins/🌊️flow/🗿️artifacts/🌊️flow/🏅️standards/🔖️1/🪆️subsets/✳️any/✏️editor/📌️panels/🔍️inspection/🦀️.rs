@@ -1,6 +1,8 @@
-//! 🔍️ Flow play app panel — the active selection's inspector (name, per-kind fields).
+//! 🔍️ Flow play app panel — the active selection's inspector.
 
 use crate::editor::flow::terminology::FlowPlayLabels;
+use crate::schema::widget_id;
+use semio_framework_artifact_flow_flow::{widget_display_meta, FlowSnapshotSource};
 use semio_ui_contract::Label;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -36,22 +38,22 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: the per-widget field groups (rename,
-/// slider value, note text — driven by which widgets are selected) used to read `FlowMainWindowConfig`; the
-/// "graph" domain's selection is framework-owned `InteractionState` now, and `ArtifactApp::render` is
-/// not threaded an `InteractionView` this wave (only `handle`/`copy_fragment`/`cut_operations` are, see
-/// `FlowPlayApp::handle`) — dropped rather than shown stale, mirroring lowpoly's identical
-/// `render`/status-line note for the exact same gap. Peer/self selection surfaces generically off the
-/// declared domain regardless.
-pub fn render(labels: &FlowPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+/// 🔍️ Inspects selected widgets from the live graph source.
+pub fn render(source: &dyn FlowSnapshotSource, selection: &[String], labels: &FlowPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let widgets: Vec<_> = selection.iter().filter_map(|id| source.widgets().iter().find(|widget| widget_id(widget) == id.as_str())).collect();
     PanelTreeBuilder::new("flow-play-inspector")?
         .window_section_or_placeholder(
             windows,
             "flow-play-inspector",
             Some(ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?),
             true,
-            &[] as &[&str],
-            |_| unreachable!("the flow inspector has no selection rows while `render` carries no `InteractionView`"),
+            &widgets,
+            |widget| {
+                let id = widget_id(widget);
+                let (name, _, _) = widget_display_meta(widget, &flow::flow_neuron_kind_infos_ref());
+                let label = if name.is_empty() { id.to_string() } else { format!("{name} ({id})") };
+                semio_plugin::tree_item(&format!("flow-play-inspector.node.{id}"), label)
+            },
             ui_label(labels.no_selection.as_str())?,
         )?
         .build()

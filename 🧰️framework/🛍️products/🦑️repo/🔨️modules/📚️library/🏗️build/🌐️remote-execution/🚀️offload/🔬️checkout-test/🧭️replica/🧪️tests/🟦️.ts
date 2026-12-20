@@ -182,6 +182,7 @@ test("named setup requires the selected origin's own current operation-ready rec
  writeFileSync(join(directory,"ready.json"),JSON.stringify({version:1,origin:identity.origin,platform:"windows",state:"running",ready:false,updatedMs:now}));
  expect(await replica.peers!(identity.platform,caller.signal,identity.origin)).toEqual([identity.origin]);
  expect(polled).toBe(1);
+ expect(await replica.roster!(caller.signal)).toEqual(["g1-peer"]);
  caller.abort(Error("cancelled setup observation"));
  await expect(replica.namedSetup!(identity,caller.signal)).rejects.toThrow("cancelled setup observation");
 });

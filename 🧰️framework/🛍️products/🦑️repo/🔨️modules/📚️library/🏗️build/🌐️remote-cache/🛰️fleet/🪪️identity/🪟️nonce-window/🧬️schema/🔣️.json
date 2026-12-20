@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:remote-cache:fleet:identity:nonce-window:v1",
+  "title": "The window of seen request nonces of the cache server: expiry by whole buckets of time, never by a scan",
+  "description": "A signed request is accepted once: the server remembers the nonce of every request for the replay window (twice the clock skew plus a second, 121 s). The first table was one map swept entry by entry: at 200 000 entries a sweep takes 49 ms of the single event loop (measured, bun 1.4, 11/2026 coordinator), the table held 200 000 entries at 1 650 requests per second, and a full table swept again on EVERY further request, so a fleet of 20 machines with 64 offers each turned a full table into a loop that did nothing but sweep, answered 503 Busy and let health probes and uploads time out. The window is now a queue of buckets of `bucketMilliseconds`: an entry lives in the bucket of its expiry, a bucket is dropped whole when its time has passed (the work is the number of entries that expire, once, never the number that live), and `maximumNonces` is sized for the fleet: 5 000 requests per second for the whole window. An entry therefore lives up to one bucket longer than the window (never shorter, so replay protection only gets stricter). A request that finds the table full is refused with 503 and retry-after 1, without any scan. Language-agnostic vectors: `../🧪️tests/🔣️.json`; independent oracle: `../🧪️tests/🐍️.py`.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "bucketMilliseconds": 1000,
+        "maximumNonces": 600000
+      }
+    }
+  }
+}

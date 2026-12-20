@@ -42,6 +42,10 @@
             "en": "Image {image}: an interrupted growth was found and finished; the image now holds {to} MiB.",
             "de": "Image {image}: ein unterbrochenes Wachsen wurde gefunden und abgeschlossen; das Image fasst jetzt {to} MiB."
           },
+          "receiptReconciled": {
+            "en": "Image {image}: its receipt disagreed with its anchor in {fields} while both describe the same partition; the anchor stands ({from} MiB) and the receipt was rewritten from it.",
+            "de": "Image {image}: sein Beleg wich in {fields} von seinem Anker ab, obwohl beide dieselbe Partition beschreiben; der Anker gilt ({from} MiB) und der Beleg wurde aus ihm neu geschrieben."
+          },
           "recoveredBack": {
             "en": "Image {image}: an interrupted growth was found and undone; the image still holds {from} MiB.",
             "de": "Image {image}: ein unterbrochenes Wachsen wurde gefunden und zurückgenommen; das Image fasst weiterhin {from} MiB."

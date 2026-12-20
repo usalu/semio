@@ -44,6 +44,8 @@ semio-os-store-codec-registry = { path = "../../../../../../🏪️store/📦️
 semio-os-store-operation-wire = { path = "../../../../../../🏪️store/🧵️operation-wire/📦️packages/🦀️rust" }
 semio-plugin-window-config = { path = "../../../📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-async-macros = { path = "../../../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }

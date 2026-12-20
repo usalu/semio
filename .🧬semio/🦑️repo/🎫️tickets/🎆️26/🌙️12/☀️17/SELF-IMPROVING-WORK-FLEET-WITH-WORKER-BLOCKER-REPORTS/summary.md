@@ -178,6 +178,50 @@ The coordinator read `repo blocker list` (ranked by score, duplicates rolled up)
 - **Readiness:** the furthest workers have reached the later stages (m11 workspace 6/6, m10 repo-mcp). The rest sit on the families above, whose fixes reach them with the next promotion.
 - **Need an operator:** m02 is powered down, m09 was never enrolled, and m19 is retired.
 
+## Rounds 4–8: from reports to a fleet that takes work
+
+The coordinator kept working the ranked blocker list, one family per agent. Every fix landed at the source, with tests, and reached the workers through a green generation (89f45bf6 → 3cb14858 → 16f0ba2a → 0f2452f9 → b5bde767).
+
+### Reporting and self-healing
+| Area | Change | Report |
+| --- | --- | --- |
+| Opaque causes | Summaries strip ANSI, skip stack frames and noise, and name the real `error:` line. | `workspace-faults-round7.md`, `opaque-exit-causes.md` |
+| Duplicates | Readiness and APFS-commitment duplicates fold into one blocker. | `auto-report-dedupe-round3.md` |
+| Crashed wrapper | A stage wrapper that crashes writes an exit receipt, and the supervisor says "the wrapper crashed" instead of guessing memory pressure. | `native-faults-round7.md` |
+| Disk room | A host below its disk floor gets a `host-room` code: caches are reclaimed and retried, with no blocker loop. | `native-faults-round7.md` |
+| Interrupted installs | An install the readiness loop itself stops (exit 143) is transient, and the summary names the sender. | `worker-faults-round8-3-exit143.md` |
+| Readiness wording | `why-not-ready` says "loop not running" or "machine silent for N minutes" instead of a bare expiry. | `worker-faults-round8-4-loop-not-running.md` |
+| Loop healer | A peer whose replica is live but whose readiness loop is dead gets `restart-ready` within bounds. A replica that is exhausted or stuck in `starting` gets `restart-replica`. Operator-only states are reported once with a fix and not retried in a loop. | `loop-healer-round8.md` |
+| Crash-loop class | Policies bound at import time travel with the code, so a lagging replica never crash-loops on an older schema file. A law test guards the boot closure. | `replica-cut-boot-round8.md`, `replica-boot-schema-reads-round8.md` |
+
+### Coordinator can see and use the workers
+| Area | Change | Report |
+| --- | --- | --- |
+| Remote probing | `repo fleet mesh call <origin> <verb> --input=<json>` carries the request. `--on` targeting is documented. | `fleet-remote-probe-round7.md` |
+| Live replica cut | Workers and requester read the live cut (`.cache/f/replica-cut.json`, 2 s heartbeat, 30 s freshness) instead of a stale attestation. | `remote-candidate-round7.md` |
+| Eligibility | A refusal names the excluding predicate (for example "g1-m07 excluded by memory: 1922 of 3072 MB"). `--on any` skips short workers. Name lookup uses the fleet-store roster. | `offload-eligibility-round7.md` |
+| Measured budgets | `test-file` budgets come from measured per-file peaks, and every remote single-file run records its peak. | `remote-execution-residuals-round8.md` |
+| Registrations | A drained registration retires once idle, so there is one live registration per origin. | `scheduler-registrations-round8.md` |
+| Result | A test file submitted from g1-server reached g1-m15 and ran 9 of its 12 tests remotely; the final verdict wasn't captured. Placement now declines only for real memory shortage. | — |
+
+### Build infrastructure fixed on the way
+| Area | Change | Report |
+| --- | --- | --- |
+| Compiler lane headroom | A compile short of headroom sheds idle unit-cache lanes, oldest first, before it refuses. The CAS reclaim no longer rereads 2 GB of lease logs per object. | `compiler-image-headroom-round7.md`, `compiler-lane-reclaim-round7.md` |
+| Ledger | The `unit-cache` area follows the funded Darwin lane. Status measures mounted images again. | `unit-cache-ledger-round7.md` |
+| Budget envelope | The cache budget and the strict storage derive capacity from one sample. The custody queue honours the declared wait. | `capacity-residuals-round7.md` |
+| Test images | Each isolated test gets a private scratch directory. Its images are force-detached after it settles, and a sentinel fails the file on any survivor. | `test-image-teardown-round7.md` |
+| Dependency store | The sync runs the same provider walk as the tools stage and rebuilds a generation that fails it. A held inactive owner is retired first. The dependencies image grows in declared steps. | `tools-provider-round7.md`, `worker-faults-round8.md` |
+| Workspace mirrors | Reuse refreshes the mirror's mtime, so the ledger no longer collects it while it is in use. | `workspace-faults-round7.md` |
+| Host identity | An attaching image entity without a device entry is not mistaken for the host container. | this summary |
+
+### Fleet state (12-19, 21:56)
+- **Installed generation:** g1-server runs b5bde767, which is published as green.
+- **Ready:** m03, m07, m10, m11, m13, m14, m15 and m17 are ready and registered. m02 is ready but degraded.
+- **Working:** m06, m16, m20, m21 and m22 are working through stages.
+- **Need an operator:** m01 has its readiness roles switched off (g1-server-1071). m05, m08, m12 and m18 are silent or have stuck replicas, and the healer reports them with a fix. m09 was never enrolled, and m19 is retired.
+- **Round 9, in progress:** dependency installer and lock families (11 origins), storage-policy families, and partition-group coherence with live-tree imports.
+
 ## Follow-ups (recorded as blockers or deferred audit items)
 
 - Audit items 12 and 16 are deferred (request constructors; German MCP tool descriptions need a

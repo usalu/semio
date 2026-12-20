@@ -260,6 +260,15 @@
    "cargoCwd": "/w",
    "text": "deps/libpkg-canon.rlib: crates/pkg/lib.rs\n",
    "expected": "deps/libpkg-cargo.rlib: crates/pkg/lib.rs\n"
+  },
+  {
+   "label": "checksum sources follow the same frame as the make rules",
+   "canonical": "-canon",
+   "cargo": "-cargo",
+   "frame": "/w",
+   "cargoCwd": "/w/crates/pkg",
+   "text": "x-canon.d: crates/pkg/src/lib.rs /outside/absolute.rs crates/space\\ dir/x.rs\n# checksum:blake3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa file_len:3 crates/pkg/src/lib.rs\n# checksum:blake3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa file_len:4 /outside/absolute.rs\n# checksum:blake3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa file_len:5 crates/space dir/x.rs\n# env-dep:A=b\n",
+   "expected": "../../x-cargo.d: src/lib.rs /outside/absolute.rs ../space\\ dir/x.rs\n# checksum:blake3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa file_len:3 src/lib.rs\n# checksum:blake3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa file_len:4 /outside/absolute.rs\n# checksum:blake3=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa file_len:5 ../space dir/x.rs\n# env-dep:A=b\n"
   }
  ]
 }

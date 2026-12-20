@@ -7,6 +7,14 @@
         "reason": "installer-reported-no-space",
         "message": "ENOSPC reported by installer"
       }
+    },
+    "PatchfileObservation": {
+      "const": {
+        "parsePattern": "^error: failed to parse patchfile: ([a-z][a-z0-9_]{2,63})$",
+        "applyPattern": "^error: failed to apply patchfile \\((patches/[0-9]{1,3}\\.patch)\\)$",
+        "reason": "installer-reported-patchfile-invalid",
+        "message": "patchfile rejected by installer"
+      }
     }
   }
 }

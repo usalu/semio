@@ -20,6 +20,7 @@ import{runtimeCollectGarbageV1}from"../../../../../../../../📦️packages/🟦
 
 import {renderGenerationMessageV1,withheldFieldsV1,generationAgeTextV1,announceCurrentCatalogueV1} from "../🗣️messages/🟨️.mjs";
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+export{extractGraphPolicyV1}from"../🚦️policy/🟨️.mjs";
 export {GENERATION_MESSAGES_V1,renderGenerationMessageV1,describeUnavailableProjectV1,generationAgeTextV1} from "../🗣️messages/🟨️.mjs";
 
 /**
@@ -37,20 +38,6 @@ export function withholdDanglingTestProjectsV1({projects,configs,unavailable,dan
 
 /** 📣️ Says, once per build, which projects the partial inference withheld and what repairs each of them. */
 export function announceWithheldProjectsV1(host,part){for(const owner of part.owners)if(owner.unavailable)host.say(owner.unavailable.missing?"withheldDependency":"withheldSource",withheldFieldsV1(owner.unavailable));}
-
-/** 🚦️ Reads the graph policy from `--graph-policy fresh|current` (before `--`) or the environment; `--graph` is taken by the portable dry-run alias. Returns the policy, whether anything chose it and the remaining arguments. */
-export function extractGraphPolicyV1(args,environment){
- let policy=environment.SEMIO_BUILD_GRAPH_POLICY??"fresh",explicit=environment.SEMIO_BUILD_GRAPH_POLICY!==undefined;const remaining=[];
- for(let index=0;index<args.length;index++){
-  const argument=args[index];
-  if(argument==="--"){remaining.push(...args.slice(index));break;}
-  if(argument==="--graph-policy"){policy=args[++index]??"";explicit=true;continue;}
-  if(argument.startsWith("--graph-policy=")){policy=argument.slice("--graph-policy=".length);explicit=true;continue;}
-  remaining.push(argument);
- }
- if(!GENERATION_POLICY_V1.policies.includes(policy))throw Error("Graph policy fresh or current required: "+policy);
- return{policy,explicit,args:remaining};
-}
 
 /** 🧱️ Splits the facts of the loaded implementation by their consumers: a data file nobody covers belongs to every project and the environment, the stamp of an inferrer of scope `all` or `environment` belongs to the environment, and the stamp of a project inferrer belongs to nobody here because every project record names exactly the stamps it took part in. */
 export function scopeImplementationRowsV1(rows){

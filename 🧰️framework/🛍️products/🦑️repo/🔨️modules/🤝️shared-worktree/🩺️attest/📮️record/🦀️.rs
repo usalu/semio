@@ -13,6 +13,7 @@ static DEFINITIONS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Va
 static ATTESTATION: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("Attestation"));
 static ACTIVITY: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("Activity"));
 static RESTART: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("RestartDirective"));
+static HEADS: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("Heads"));
 static RETIREMENT: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("Retirement"));
 static AUDIT: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| validator("RetirementAudit"));
 
@@ -44,6 +45,21 @@ pub fn write_activity(store: &Path, activity: &Value) -> Result<(), Error> {
 pub fn read_activity(store: &Path, origin: &str) -> Option<Value> {
     let value: Value = serde_json::from_str(&read_text(&activity_path(store, origin))?).ok()?;
     (ACTIVITY.validate_json(&value.to_string()).is_ok() && value["originId"] == origin).then_some(value)
+}
+
+/// 📍️ The path of the record of the heads of an origin (`HeadsPolicy.fileName` of the tiers).
+pub fn heads_path(store: &Path, origin: &str) -> PathBuf { store_paths(store).origins.join(origin).join("heads.json") }
+
+/// ✍️ Replaces the heads record of the own origin (schema `Heads`, built by `semio_framework_replica_tiers::heads::record`); a value that is not closed is refused. It is a file of its own, never a field of the attestation.
+pub fn write_heads(store: &Path, heads: &Value) -> Result<(), Error> {
+    if let Err(error) = HEADS.validate_json(&heads.to_string()) { return Err(Error::Refused("fleet heads", format!("{error:?}"))); }
+    replace_origin_file(store, heads["originId"].as_str().unwrap_or(""), "heads.json", &heads.to_string())
+}
+
+/// 👀️ Reads the heads record of one origin; `None` when there is none, it is torn, invalid or of another origin.
+pub fn read_heads(store: &Path, origin: &str) -> Option<Value> {
+    let value: Value = serde_json::from_str(&read_text(&heads_path(store, origin))?).ok()?;
+    (HEADS.validate_json(&value.to_string()).is_ok() && value["originId"] == origin).then_some(value)
 }
 
 /// 🛡️ Whether a value is a closed attestation.

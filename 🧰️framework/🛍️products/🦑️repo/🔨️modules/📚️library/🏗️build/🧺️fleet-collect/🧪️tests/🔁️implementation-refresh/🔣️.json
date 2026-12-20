@@ -1,0 +1,11 @@
+{
+ "promotedAtMs": 1000,
+ "generations": [
+  {"implementation": "a1", "pid": 11, "startedAt": 100, "busy": 0},
+  {"implementation": "b2", "pid": 12, "startedAt": 999, "busy": 3},
+  {"implementation": "c3", "pid": 13, "startedAt": 1000, "busy": 0},
+  {"implementation": "d4", "pid": 14, "startedAt": 1500, "busy": 1},
+  {"implementation": "e5", "pid": 10, "startedAt": 100, "busy": 0},
+  {"implementation": "f6", "pid": 15, "startedAt": 0, "busy": 0}
+ ]
+}

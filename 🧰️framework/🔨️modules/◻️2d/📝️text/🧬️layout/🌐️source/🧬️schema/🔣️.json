@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Explicitly present source typography; absent members mean the source did not supply that information.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "family": { "$ref": "#/$defs/sourceText" },
+    "size": { "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/sourceText" }] },
+    "transform": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" } }
+  },
+  "$defs": {
+    "sourceText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[^\\t\\n\\r ]",
+      "not": { "pattern": "[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\ufffe\\uffff\\ud800-\\udfff]" }
+    }
+  }
+}

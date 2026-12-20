@@ -39,10 +39,28 @@
     "republishAgeMilliseconds": 604800000,
     "republishFirstSegments": 16,
     "maximumRepublishes": 200,
-    "maximumRepublishPending": 1000
+    "maximumRepublishPending": 1000,
+    "maximumBlindChecks": 500
    }
   },
   "RestoreVerdict": {"enum": ["restore", "republish", "excluded", "ignored", "restored", "moved", "superseded", "intended", "no-newer", "not-older", "no-blob"]},
+  "BlindVerdict": {"enum": ["republish", "excluded", "ignored", "applied", "superseded", "no-newer", "not-older"]},
+  "BlindCase": {
+   "description": "EN: One input of the blind regression verdict (2026-12-19: g1-m04 republished the stale tree of an old checkout as blind puts, no base and no `reassert` mark, over newer content that the coordinator holds back and some peers applied, so the peers kept the stale head for ever): a journal put without base (`sha256`) that is the newest event of its path (`latest`), the coordinator's file now (`current`: sha256, null or `other`), whether the coordinator's content was put by another origin before the event (`newerPut`: ok, missing, or coordinator when the coordinator itself put it, which is the usual case) and whether the stale content was put before that (`older`). The verdict is `republish` only when the file holds other content than the event, the event is the newest of its path and the journal proves that its content is older than the content of the file: the authority then republishes its own content on the stale content (`reassert-authority`); `applied` when there is nothing to answer (the file holds the content, is absent or no regular file). DE: Eine Eingabe des Urteils über einen blinden Rückschritt: ein Put ohne Basis, der das neueste Ereignis seines Pfads ist, gegen den Inhalt der Datei des Koordinators; `republish` nur, wenn das Journal beweist, dass der Inhalt des Ereignisses älter ist als der der Datei.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["path", "sha256", "current", "latest", "newerPut", "older", "ignored", "expected"],
+   "properties": {
+    "path": {"type": "string"},
+    "sha256": {"$ref": "#/definitions/Sha256"},
+    "current": {"oneOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}, {"const": "other"}]},
+    "latest": {"type": "boolean"},
+    "newerPut": {"enum": ["ok", "missing", "coordinator"]},
+    "older": {"enum": ["ok", "missing"]},
+    "ignored": {"type": "boolean"},
+    "expected": {"$ref": "#/definitions/BlindVerdict"}
+   }
+  },
   "RestoreCase": {
    "description": "EN: One input of the restore verdict: a journal event that re-asserted older content (`sha256`, put by `origin` over a base `newer`), the coordinator's file now (`current`: sha256, null or `other`), whether that event is the newest put of the path in the whole journal (`latest`), whether `newer` is a put of another origin that precedes the event (`newerPut`: ok, missing, or coordinator when the coordinator itself put it, a possibly intended revert that is never undone) and whether the re-asserted content was already put before it (`older`: ok, missing), whether the blob of `newer` is in the store, whether the path is ignored. The verdict is `republish` when the file holds other content than the event and the event is the newest of its path: the authority then republishes its own content as a put on the stale content (`reassert-authority`, `../../../🏛️authority/🧬️schema/🔣️.json`), because an unchanged file emits no event and the peers that applied the stale put would keep it for ever. DE: Eine Eingabe des Wiederherstellungsurteils; `republish`, wenn die Datei anderen Inhalt hält als das Ereignis und dieses das neueste seines Pfads ist.",
    "type": "object",
@@ -83,8 +101,8 @@
   "Fixture": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["version", "cases", "restoreCases"],
-   "properties": {"version": {"const": 1}, "cases": {"type": "array", "items": {"$ref": "#/definitions/ReleaseCase"}}, "restoreCases": {"type": "array", "items": {"$ref": "#/definitions/RestoreCase"}}}
+   "required": ["version", "cases", "restoreCases", "blindCases"],
+   "properties": {"version": {"const": 1}, "cases": {"type": "array", "items": {"$ref": "#/definitions/ReleaseCase"}}, "restoreCases": {"type": "array", "items": {"$ref": "#/definitions/RestoreCase"}}, "blindCases": {"type": "array", "items": {"$ref": "#/definitions/BlindCase"}}}
   },
   "State": {
    "description": "EN: The cursor of a coordinator (`.cache/f/held-release.json`, local only): the byte offset into held-stale.jsonl behind the last row read, the rows deferred because the sender could not be asked, and the released counts per origin since the cursor began. DE: Der Cursor eines Koordinators.",

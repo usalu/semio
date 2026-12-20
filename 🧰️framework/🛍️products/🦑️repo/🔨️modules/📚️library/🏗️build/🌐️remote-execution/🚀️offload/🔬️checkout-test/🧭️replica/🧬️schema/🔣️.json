@@ -6,7 +6,7 @@
     "Messages": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["incomplete", "part.fleet", "part.worker", "source.store", "source.reader", "cause.empty", "cause.unanswered"],
+      "required": ["incomplete", "part.fleet", "part.worker", "source.store", "source.reader", "cause.empty", "cause.unanswered", "deadline", "sources"],
       "properties": {
         "incomplete": {"type": "string"},
         "part.fleet": {"type": "string"},
@@ -14,7 +14,16 @@
         "source.store": {"type": "string"},
         "source.reader": {"type": "string"},
         "cause.empty": {"type": "string"},
-        "cause.unanswered": {"type": "string"}
+        "cause.unanswered": {"type": "string"},
+        "deadline": {"type":"string"},
+        "sources": {
+          "type":"object","additionalProperties":false,
+          "required":["store","records","reader","attestation","scheduler","divergence"],
+          "properties":{
+            "store":{"type":"string"},"records":{"type":"string"},"reader":{"type":"string"},
+            "attestation":{"type":"string"},"scheduler":{"type":"string"},"divergence":{"type":"string"}
+          }
+        }
       }
     }
   },
@@ -39,7 +48,9 @@
       "source.store": "the fleet store {path}",
       "source.reader": "the fleet reader {path}",
       "cause.empty": "it holds no worker record",
-      "cause.unanswered": "it ended without a complete answer"
+      "cause.unanswered": "it ended without a complete answer",
+      "deadline": "Fleet observation exceeded {milliseconds} ms waiting for {sources}",
+      "sources": {"store":"fleet store access ({path})","records":"readiness records ({path})","reader":"readiness reader ({path})","attestation":"local replica attestation ({path})","scheduler":"scheduler polls","divergence":"replica divergence report ({path})"}
     },
     "de": {
       "incomplete": "Unvollständige Flottenbeobachtung: {part} konnten nicht aus {source} gelesen werden ({cause})",
@@ -48,7 +59,9 @@
       "source.store": "dem Flottenspeicher {path}",
       "source.reader": "dem Flottenleser {path}",
       "cause.empty": "er enthält keinen Worker-Eintrag",
-      "cause.unanswered": "er endete ohne vollständige Antwort"
+      "cause.unanswered": "er endete ohne vollständige Antwort",
+      "deadline": "Flottenbeobachtung hat {milliseconds} ms beim Warten auf {sources} überschritten",
+      "sources": {"store":"Zugriff auf den Flottenspeicher ({path})","records":"Bereitschaftsdaten ({path})","reader":"Bereitschaftsleser ({path})","attestation":"lokale Replikationsbestätigung ({path})","scheduler":"Scheduler-Abfragen","divergence":"Replikationsabweichungsbericht ({path})"}
     }
   }
 }

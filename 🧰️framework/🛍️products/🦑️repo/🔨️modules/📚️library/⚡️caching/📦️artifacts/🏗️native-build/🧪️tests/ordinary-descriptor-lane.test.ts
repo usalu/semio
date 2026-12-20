@@ -30,10 +30,10 @@ test("ordinary descriptor lane borrows exact held custody and expires",async()=>
 },30000);
 
 
-test("ordinary authorization reaches only descriptor lane identity",()=>{
+test("ordinary authorization reaches only lane identity",()=>{
  const native=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),emitter=readFileSync(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🟦️.ts"),"utf8"),driver=readFileSync(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts"),"utf8");
  expect(driver).toContain("snapshotDigest:proof.digest");expect(driver).toContain("withOrdinaryDescriptorLaneV1(repoRoot,sourceRoot,options.snapshotDigest,options.invocation,options.control,ensure)");expect(emitter).toContain("buildDescriptorEmitterV1(workspace,invocation,phase(),publishing,release,sourceRoot,descriptorLaneOrdinary)");expect(emitter).toContain('buildRepositoryCargoArtifacts(join(sourceRoot,DESCRIPTOR_EMITTER_MANIFEST_V1)');
- expect(native).toContain('options.producer!=="descriptor-emitter"||options.liveSourceOrigin!==undefined||options.descriptorLaneCut!==undefined');expect(native.match(/manifest:lanePath/g)?.length).toBe(2);expect(native).toContain("withCargoArtifactPlanV1(path,args");expect(native).toContain("publishedCargoArtifactDirectoryV1(store.storage.backing.root,identityPath,policy.mode)");
+ expect(native).toContain('options.producer!=="descriptor-emitter"||options.liveSourceOrigin!==undefined||options.descriptorLaneCut!==undefined');expect(native.match(/manifest:lanePath/g)?.length).toBe(2);expect(native).toContain("{ordinarySourceCut:options.artifactLaneOrdinary}");expect(native).toContain('options.producer!=="artifact"||options.liveSourceOrigin!==undefined||options.descriptorLaneCut!==undefined||options.descriptorLaneOrdinary!==undefined||options.releaseSourceCut!==undefined||options.artifactSourceCut!==undefined');expect(native).toContain("withCargoArtifactPlanV1(path,args");expect(native).toContain("publishedCargoArtifactDirectoryV1(store.storage.backing.root,identityPath,policy.mode)");
 });
 
 test("prepared descriptor prewait and acquisition use the same held cut",()=>{
@@ -45,4 +45,10 @@ test("prepared descriptor prewait and acquisition use the same held cut",()=>{
   expect(actual).toEqual(expected);
   expect(native).toContain("sourceCut:options.descriptorLaneCut");
  }finally{db.close();}
+});
+
+test("playground run source threads its ordinary lane into the transpiler and the descriptor emitter",()=>{
+ const playground=readFileSync(resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts"),"utf8");
+ expect(playground).toContain("withOrdinaryDescriptorLaneV1(workspace, source.root, source.digest, invocation, control, lane => ensureNativeTranspileV1(workspace, invocation, control, process.env, source.root, undefined, lane))");
+ expect(playground).toContain("withOrdinaryDescriptorLaneV1(workspace, source.root, source.digest, invocation, control, lane => buildDescriptorEmitterV1(workspace, invocation, control, undefined, undefined, source.root, lane))");
 });

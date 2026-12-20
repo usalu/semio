@@ -1,0 +1,104 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+
+/** 📜️ The owned configuration and plugin interfaces shared by React build-tooling consumers. */
+export type OwnedBuildNext = (error?: unknown) => void;
+export type OwnedBuildMiddleware = (request: IncomingMessage, response: ServerResponse, next: OwnedBuildNext) => void | Promise<void>;
+
+export type OwnedBuildServer = {
+  readonly middlewares: { use(middleware: OwnedBuildMiddleware): void };
+  readonly ws: { send(payload: Readonly<Record<string, unknown>>): void };
+  readonly config: { readonly root: string; readonly cacheDir: string; readonly base: string; readonly server: { readonly hmr?: unknown } };
+  readonly watcher: { emit(event: string, ...args: readonly unknown[]): boolean; on(event: "change", listener: (file: string) => void): unknown };
+  readonly httpServer: { readonly listening:boolean; on(event:"upgrade",listener:(request:{readonly url?:string;readonly headers:Record<string,string|string[]|undefined>},socket:{destroy():void},head:unknown)=>void):unknown; once(event:string,listener:()=>void):void; } | null;
+};
+
+export type OwnedResolvedBuildConfig = {
+  readonly root: string;
+  readonly build: { readonly outDir: string; readonly write?: boolean };
+};
+
+export type OwnedBuildEnvironment = { readonly command: "build" | "serve"; readonly mode: string; readonly isSsrBuild?: boolean; readonly isPreview?: boolean };
+export type OwnedBuildServerHookResult = void | (() => void);
+export type OwnedBuildHtmlTag = {
+  readonly tag: string;
+  readonly attrs?: Readonly<Record<string, string | boolean | undefined>>;
+  readonly children?: string | readonly OwnedBuildHtmlTag[];
+  readonly injectTo?: "head" | "head-prepend" | "body" | "body-prepend";
+};
+export type OwnedBuildOutput = { readonly type: string; readonly fileName: string; readonly facadeModuleId?: string | null };
+export type OwnedBuildHtmlContext = { readonly path: string; readonly filename: string; readonly server?: OwnedBuildServer; readonly bundle?: Readonly<Record<string, OwnedBuildOutput>> };
+export type OwnedBuildHtmlResult = void | string | readonly OwnedBuildHtmlTag[] | { readonly html?: string; readonly tags: readonly OwnedBuildHtmlTag[] };
+export type OwnedBuildHtmlHook = (html: string, context: OwnedBuildHtmlContext) => OwnedBuildHtmlResult | Promise<OwnedBuildHtmlResult>;
+
+export type OwnedBuildResolver = { resolve(id: string, importer?: string, options?: Readonly<{ skipSelf?: boolean }>): Promise<Readonly<{ id: string }> | null> };
+
+export type OwnedBuildPlugin = {
+  readonly name: string;
+  readonly enforce?: "pre" | "post";
+  readonly apply?: "build" | "serve";
+  resolveId?(this: OwnedBuildResolver, id: string, importer?: string): string | Readonly<{id:string;external:true}> | undefined | null | Promise<string | Readonly<{id:string;external:true}> | undefined | null>;
+  buildEnd?(error?: Error): void | Promise<void>;
+  load?(id: string): string | undefined | null | Promise<string | undefined | null>;
+  config?(config: OwnedBuildConfig, environment: OwnedBuildEnvironment): void | OwnedBuildConfig | Promise<void | OwnedBuildConfig>;
+  configureServer?(server: OwnedBuildServer): OwnedBuildServerHookResult | Promise<OwnedBuildServerHookResult>;
+  configurePreviewServer?(server: OwnedBuildServer): OwnedBuildServerHookResult | Promise<OwnedBuildServerHookResult>;
+  configResolved?(config: OwnedResolvedBuildConfig): void;
+  closeBundle?(): void | Promise<void>;
+  generateBundle?: { readonly order?: "pre" | "post"; handler(options: Readonly<{ dir?: string }>, bundle: Readonly<Record<string, OwnedBuildOutput & { code?: string }>>): void };
+  writeBundle?: { readonly order?: "pre" | "post"; handler(): void | Promise<void> };
+  renderChunk?(code: string, chunk: Readonly<{ fileName: string; modules: Readonly<Record<string, unknown>> }>): Promise<{ code: string; map: null } | null>;
+  readonly transformIndexHtml?: OwnedBuildHtmlHook | { readonly order?: "pre" | "post"; readonly handler: OwnedBuildHtmlHook };
+};
+
+export type OwnedBuildOptions = {
+  readonly target?: string;
+  readonly outDir?: string;
+  readonly emptyOutDir?: boolean;
+  readonly sourcemap?: boolean;
+  readonly minify?: string | boolean;
+  readonly cssMinify?: boolean | string;
+  readonly reportCompressedSize?: boolean;
+  readonly rollupOptions?: { readonly treeshake?: boolean | { readonly moduleSideEffects: (id: string) => boolean }; readonly [key: string]: unknown };
+  readonly esbuild?: {
+    readonly drop?: readonly string[];
+    readonly legalComments?: string;
+    readonly [key: string]: unknown;
+  };
+  readonly [key: string]: unknown;
+};
+
+export type OwnedBuildConfig = {
+  readonly root?: string;
+  readonly base?: string;
+  readonly publicDir?: string | false;
+  readonly assetsInclude?: readonly string[];
+  readonly plugins?: readonly (OwnedBuildPlugin | readonly OwnedBuildPlugin[])[];
+  readonly worker?: {
+    readonly format?: "es" | "iife";
+    readonly plugins?: () => readonly (OwnedBuildPlugin | readonly OwnedBuildPlugin[])[];
+    readonly [key: string]: unknown;
+  };
+  readonly define?: Readonly<Record<string, unknown>>;
+  readonly build?: OwnedBuildOptions;
+  readonly server?: {
+    readonly fs?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] };
+    readonly watch?: Readonly<Record<string, unknown>> | null;
+    readonly [key: string]: unknown;
+  };
+  readonly resolve?: {
+    readonly alias?: readonly { readonly find: string | RegExp; readonly replacement: string }[];
+    readonly dedupe?: readonly string[];
+    readonly [key: string]: unknown;
+  };
+  readonly optimizeDeps?: {
+    readonly include?: readonly string[];
+    readonly exclude?: readonly string[];
+    readonly [key: string]: unknown;
+  };
+  readonly test?: Readonly<Record<string, unknown>>;
+  readonly [key: string]: unknown;
+};
+
+export type OwnedTestProjectConfig = OwnedBuildConfig & { root?: string };
+
+export type OwnedBuildConfigFactory = (environment: OwnedBuildEnvironment) => OwnedBuildConfig | Promise<OwnedBuildConfig>;

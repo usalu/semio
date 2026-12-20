@@ -534,22 +534,22 @@ fn typed_snapshot_codec<P:semio_os_store_space_history::lifted_serialization::Ar
     if provider.snapshot_type!=Some(std::any::TypeId::of::<P>())||provider.schema!=P::SQLITE_SCHEMA{return Err(refusal(ValueRefusalKind::InvalidValue,"typed snapshot does not own the requested exact dialect"))}Ok(())
 }
 
-struct TypedSnapshotExportFrame{metadata:SnapshotMetadataFrame,physical:semio_framework_io_sqlite_snapshot::PhysicalExportFrame,validation:Option<IoResult<()>>,result:Option<IoResult<Vec<u8>>>,workspaces:[semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;2]}
+struct TypedSnapshotExportFrame{metadata:SnapshotMetadataFrame,physical:semio_framework_io_sqlite_snapshot_physical::PhysicalExportFrame,validation:Option<IoResult<()>>,result:Option<IoResult<Vec<u8>>>,workspaces:[semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;2]}
 impl semio_framework_value::retirement::RetireOwned for TypedSnapshotExportFrame{
-    type RetirementCursor=semio_framework_value::retirement_fields_type!(SnapshotMetadataFrame,semio_framework_io_sqlite_snapshot::PhysicalExportFrame,Option<IoResult<()>>,Option<IoResult<Vec<u8>>>,[semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;2]);
+    type RetirementCursor=semio_framework_value::retirement_fields_type!(SnapshotMetadataFrame,semio_framework_io_sqlite_snapshot_physical::PhysicalExportFrame,Option<IoResult<()>>,Option<IoResult<Vec<u8>>>,[semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;2]);
     fn retirement_seed(self)->Self::RetirementCursor{let Self{metadata,physical,validation,result,workspaces}=self;semio_framework_value::retirement_fields_seed!(metadata,physical,validation,result,workspaces)}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self::RetirementCursor>())}
-    fn controlled_retirement_supported()->bool{SnapshotMetadataFrame::controlled_retirement_supported()&&semio_framework_io_sqlite_snapshot::PhysicalExportFrame::controlled_retirement_supported()&&<IoResult<()>>::controlled_retirement_supported()&&<IoResult<Vec<u8>>>::controlled_retirement_supported()&&<semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient>::controlled_retirement_supported()}
+    fn controlled_retirement_supported()->bool{SnapshotMetadataFrame::controlled_retirement_supported()&&semio_framework_io_sqlite_snapshot_physical::PhysicalExportFrame::controlled_retirement_supported()&&<IoResult<()>>::controlled_retirement_supported()&&<IoResult<Vec<u8>>>::controlled_retirement_supported()&&<semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient>::controlled_retirement_supported()}
 }
-impl TypedSnapshotExportFrame{fn new()->Self{Self{metadata:SnapshotMetadataFrame::new(),physical:semio_framework_io_sqlite_snapshot::PhysicalExportFrame::new(),validation:None,result:None,workspaces:std::array::from_fn(|_|semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new())}}}
-struct TypedSnapshotImportFrame<P:semio_framework_value::retirement::RetireOwned>{metadata:SnapshotMetadataFrame,physical:semio_framework_io_sqlite_snapshot::PhysicalImportFrame,snapshot:Option<P>,validation:Option<IoResult<()>>,result:Option<IoResult<P>>,workspaces:[semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;2]}
+impl TypedSnapshotExportFrame{fn new()->Self{Self{metadata:SnapshotMetadataFrame::new(),physical:semio_framework_io_sqlite_snapshot_physical::PhysicalExportFrame::new(),validation:None,result:None,workspaces:std::array::from_fn(|_|semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new())}}}
+struct TypedSnapshotImportFrame<P:semio_framework_value::retirement::RetireOwned>{metadata:SnapshotMetadataFrame,physical:semio_framework_io_sqlite_snapshot_physical::PhysicalImportFrame,snapshot:Option<P>,validation:Option<IoResult<()>>,result:Option<IoResult<P>>,workspaces:[semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;2]}
 impl<P:semio_framework_value::retirement::RetireOwned> semio_framework_value::retirement::RetireOwned for TypedSnapshotImportFrame<P>{
-    type RetirementCursor=semio_framework_value::retirement_fields_type!(SnapshotMetadataFrame,semio_framework_io_sqlite_snapshot::PhysicalImportFrame,Option<P>,Option<IoResult<()>>,Option<IoResult<P>>,[semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;2]);
+    type RetirementCursor=semio_framework_value::retirement_fields_type!(SnapshotMetadataFrame,semio_framework_io_sqlite_snapshot_physical::PhysicalImportFrame,Option<P>,Option<IoResult<()>>,Option<IoResult<P>>,[semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;2]);
     fn retirement_seed(self)->Self::RetirementCursor{let Self{metadata,physical,snapshot,validation,result,workspaces}=self;semio_framework_value::retirement_fields_seed!(metadata,physical,snapshot,validation,result,workspaces)}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self::RetirementCursor>())}
-    fn controlled_retirement_supported()->bool{SnapshotMetadataFrame::controlled_retirement_supported()&&semio_framework_io_sqlite_snapshot::PhysicalImportFrame::controlled_retirement_supported()&&P::controlled_retirement_supported()&&<IoResult<()>>::controlled_retirement_supported()&&<IoResult<P>>::controlled_retirement_supported()&&<semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient>::controlled_retirement_supported()}
+    fn controlled_retirement_supported()->bool{SnapshotMetadataFrame::controlled_retirement_supported()&&semio_framework_io_sqlite_snapshot_physical::PhysicalImportFrame::controlled_retirement_supported()&&P::controlled_retirement_supported()&&<IoResult<()>>::controlled_retirement_supported()&&<IoResult<P>>::controlled_retirement_supported()&&<semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient>::controlled_retirement_supported()}
 }
-impl<P:semio_framework_value::retirement::RetireOwned> TypedSnapshotImportFrame<P>{fn new()->Self{Self{metadata:SnapshotMetadataFrame::new(),physical:semio_framework_io_sqlite_snapshot::PhysicalImportFrame::new(),snapshot:None,validation:None,result:None,workspaces:std::array::from_fn(|_|semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new())}}}
+impl<P:semio_framework_value::retirement::RetireOwned> TypedSnapshotImportFrame<P>{fn new()->Self{Self{metadata:SnapshotMetadataFrame::new(),physical:semio_framework_io_sqlite_snapshot_physical::PhysicalImportFrame::new(),snapshot:None,validation:None,result:None,workspaces:std::array::from_fn(|_|semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new())}}}
 
 fn typed_file_validation(slot:&mut Option<IoResult<()>>)->Result<(),IoError>{
     match slot.as_ref().unwrap(){Err(_)=>Err(slot.take().unwrap().unwrap_err()),Ok(outcome)if outcome.diagnostics.iter().any(|diagnostic|matches!(diagnostic.severity,semio_framework_diagnostic::Severity::Error|semio_framework_diagnostic::Severity::Fatal))=>Err(IoError{cause:ValueError::literal(ValueRefusalKind::InvalidValue,"owned snapshot violates its requested subset").into(),diagnostics:slot.take().unwrap().unwrap().diagnostics}),Ok(_)=>Ok(())}
@@ -618,7 +618,7 @@ pub(crate) fn export_sqlite_snapshot_receiving<P:semio_os_store_space_history::l
                 meter.take(staged(control,&mut frame.workspaces[1],native,&mut |control,native|{let mut out=None;let turn=snapshot.validate_sqlite_snapshot_subset_decoding(dialect,frame.metadata.database.as_ref().unwrap(),control,native,&mut out);settle(turn,out,&mut frame.validation)}))?;
                 typed_file_validation(&mut frame.validation)?;
                 attach_metadata_decoding(&mut frame.metadata,dialect,encoding,control,native,meter)?;
-                metered_port!(meter,native,control,Decode,|port|semio_framework_io_sqlite_snapshot::export_sqlite_database_receiving_into(frame.metadata.database.as_ref().unwrap(),&mut frame.physical,&mut port))?;
+                metered_port!(meter,native,control,Decode,|port|semio_framework_io_sqlite_snapshot_physical::export_sqlite_database_receiving_into(frame.metadata.database.as_ref().unwrap(),&mut frame.physical,&mut port))?;
                 typed_file_work!(meter,native,control,Decode,size_of::<Vec<u8>>()+size_of::<Vec<Diagnostic>>())?;
                 Ok(IoOutcome{value:std::mem::take(&mut frame.physical.output),diagnostics:frame.validation.take().unwrap().unwrap().diagnostics})
             })());
@@ -648,7 +648,7 @@ pub(crate) fn import_sqlite_snapshot_receiving<P:semio_os_store_space_history::l
             if slot.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"typed snapshot import frame slot must be empty").into())}
             meter.take(encode_move(native,marker,failure,size_of::<TypedSnapshotImportFrame<P>>(),||*slot=Some(TypedSnapshotImportFrame::new())))?;let frame=slot.as_mut().unwrap();
             frame.result=Some((||{
-                metered_port!(meter,native,control,Encode,|port|semio_framework_io_sqlite_snapshot::import_sqlite_database_receiving_into(bytes,&mut frame.physical,&mut port))?;
+                metered_port!(meter,native,control,Encode,|port|semio_framework_io_sqlite_snapshot_physical::import_sqlite_database_receiving_into(bytes,&mut frame.physical,&mut port))?;
                 typed_file_work!(meter,native,control,Encode,size_of::<SqliteDatabase>())?;
                 frame.metadata.database=Some(std::mem::replace(&mut frame.physical.database,SqliteDatabase{tables:Vec::new()}));
                 metered!(meter,native,take_metadata_encoding(&mut frame.metadata,control,native))?;
@@ -725,7 +725,7 @@ struct SnapshotMetadataFrame{database:Option<SqliteDatabase>,metadata:Option<Sql
 impl SnapshotMetadataFrame{fn new()->Self{Self{database:None,metadata:None,dialect:None,tables:Vec::new()}}}
 
 #[derive(semio_framework_value::RetireOwned)]
-struct SnapshotHopFrame{input:Option<IoPayload>,snapshot:SnapshotMetadataFrame,projected:Option<IoResult<SqliteDatabase>>,reconstructed:Option<IoResult<IoPayload>>,physical_export:Option<semio_framework_io_sqlite_snapshot::PhysicalExportFrame>,physical_import:Option<semio_framework_io_sqlite_snapshot::PhysicalImportFrame>,result:Option<IoResult<IoPayload>>}
+struct SnapshotHopFrame{input:Option<IoPayload>,snapshot:SnapshotMetadataFrame,projected:Option<IoResult<SqliteDatabase>>,reconstructed:Option<IoResult<IoPayload>>,physical_export:Option<semio_framework_io_sqlite_snapshot_physical::PhysicalExportFrame>,physical_import:Option<semio_framework_io_sqlite_snapshot_physical::PhysicalImportFrame>,result:Option<IoResult<IoPayload>>}
 impl SnapshotHopFrame{fn new(input:IoPayload)->Self{Self{input:Some(input),snapshot:SnapshotMetadataFrame::new(),projected:None,reconstructed:None,physical_export:None,physical_import:None,result:None}}}
 
 fn attach_metadata_decoding(frame:&mut SnapshotMetadataFrame,dialect:&ArtifactDialect,encoding:SnapshotEncoding,control:&mut SqliteSnapshotControl<'_>,native:&mut semio_framework_io_control::NativeSnapshotDecodeOwner<'_,'_>,meter:&mut semio_framework_io_control::NativeSnapshotWork)->Result<(),semio_framework_io_control::NativeSnapshotFailure>{
@@ -784,8 +784,8 @@ fn run_snapshot_hop(snapshots:&NativeSnapshotMap,hop:&IoEntryDescriptor,input:&m
                 metered_port!(meter,native,control,Decode,|port|semio_framework_io_sqlite_snapshot::artifact::receiving::check_database(database,&mut port))?;
                 let encoding=match frame.input.as_ref().unwrap(){IoPayload::Binary(_)=>SnapshotEncoding::Binary,IoPayload::Text(_)=>SnapshotEncoding::Text};
                 attach_metadata_decoding(&mut frame.snapshot,&hop.from,encoding,control,native,meter)?;
-                typed_file_work!(meter,native,control,Decode,size_of::<semio_framework_io_sqlite_snapshot::PhysicalExportFrame>())?;frame.physical_export=Some(semio_framework_io_sqlite_snapshot::PhysicalExportFrame::new());
-                metered_port!(meter,native,control,Decode,|port|semio_framework_io_sqlite_snapshot::export_sqlite_database_receiving_into(frame.snapshot.database.as_ref().unwrap(),frame.physical_export.as_mut().unwrap(),&mut port))?;
+                typed_file_work!(meter,native,control,Decode,size_of::<semio_framework_io_sqlite_snapshot_physical::PhysicalExportFrame>())?;frame.physical_export=Some(semio_framework_io_sqlite_snapshot_physical::PhysicalExportFrame::new());
+                metered_port!(meter,native,control,Decode,|port|semio_framework_io_sqlite_snapshot_physical::export_sqlite_database_receiving_into(frame.snapshot.database.as_ref().unwrap(),frame.physical_export.as_mut().unwrap(),&mut port))?;
                 typed_file_work!(meter,native,control,Decode,size_of::<Vec<u8>>()+size_of::<Vec<Diagnostic>>())?;
                 Ok(IoOutcome{value:IoPayload::Binary(std::mem::take(&mut frame.physical_export.as_mut().unwrap().output)),diagnostics:frame.projected.take().unwrap().unwrap().diagnostics})
             })());
@@ -806,8 +806,8 @@ fn run_snapshot_hop(snapshots:&NativeSnapshotMap,hop:&IoEntryDescriptor,input:&m
         frame.result=Some((||{
             control.checkpoint(SqliteSnapshotPhase::DecodeNative,0,1).map_err(IoError::from_value_error)?;
             let IoPayload::Binary(bytes)=frame.input.as_ref().unwrap()else{return Err(refusal(ValueRefusalKind::InvalidValue,"SQLite snapshot import requires a binary payload"))};
-            typed_file_work!(meter,native,control,Encode,size_of::<semio_framework_io_sqlite_snapshot::PhysicalImportFrame>())?;frame.physical_import=Some(semio_framework_io_sqlite_snapshot::PhysicalImportFrame::new());
-            metered_port!(meter,native,control,Encode,|port|semio_framework_io_sqlite_snapshot::import_sqlite_database_receiving_into(bytes,frame.physical_import.as_mut().unwrap(),&mut port))?;
+            typed_file_work!(meter,native,control,Encode,size_of::<semio_framework_io_sqlite_snapshot_physical::PhysicalImportFrame>())?;frame.physical_import=Some(semio_framework_io_sqlite_snapshot_physical::PhysicalImportFrame::new());
+            metered_port!(meter,native,control,Encode,|port|semio_framework_io_sqlite_snapshot_physical::import_sqlite_database_receiving_into(bytes,frame.physical_import.as_mut().unwrap(),&mut port))?;
             typed_file_work!(meter,native,control,Encode,size_of::<Option<SqliteDatabase>>())?;
             frame.snapshot.database=Some(std::mem::replace(&mut frame.physical_import.as_mut().unwrap().database,SqliteDatabase{tables:Vec::new()}));
             let encoding=metered!(meter,native,take_metadata_encoding(&mut frame.snapshot,control,native))?;

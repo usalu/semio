@@ -1,4 +1,4 @@
-use semio_ui_contract_values::compare_protocol::*;
+use semio_ui_contract_values_compare::*;
 use semio_ui_contract_values::*;
 use semio_ui_contract_values::testkit::*;
 use semio_framework_test_fixtures::fixture_text;

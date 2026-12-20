@@ -29,7 +29,8 @@
         "mode": { "enum": ["allowed"] },
         "execution": { "enum": ["command"] },
         "capability": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
-        "memoryMegabytes": { "type": "integer", "minimum": 1 },
+        "memoryMegabytes": { "type": "integer", "minimum": 1, "description": "The memory budget of the operation; with `measuredBy` it is only the default for what has no measurement." },
+        "measuredBy": { "enum": ["paths"], "description": "The budget follows the measured peak of each path argument (the peaks the checkout tests record, margin and bounds of the checkout test policy `measured`); a path without a measurement is budgeted with `memoryMegabytes`." },
         "seconds": { "type": "integer", "minimum": 1 },
         "adopts": { "enum": ["graph-generation"] },
         "arguments": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/RemoteArgument" } }
@@ -41,7 +42,7 @@
       "required": ["name", "kind"],
       "properties": {
         "name": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
-        "kind": { "enum": ["flag", "choice", "token", "words", "paths", "names"] },
+        "kind": { "enum": ["flag", "choice", "token", "words", "paths", "names", "output"] },
         "flag": { "$ref": "#/definitions/FlagName" },
         "values": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } },
         "pattern": { "type": "string", "minLength": 1, "maxLength": 200 },

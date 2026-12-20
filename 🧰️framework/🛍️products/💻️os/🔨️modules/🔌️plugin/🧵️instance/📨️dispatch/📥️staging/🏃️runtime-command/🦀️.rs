@@ -26,7 +26,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let mut make=Some(make);
         for unit in 0..RUNTIME_UNITS_PER_TURN{
             let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
-            if unit>0{semio_framework_job::StepContext::clear_silent_gate()}
+            if unit>0{semio_framework_job::StepLedger::clear_silent_gate()}
             let ready=source.input_ready() || source.receipt.is_some() || source.metadata.is_some();
             let reply=if ready||self.prepare_runtime_typed_command(source,||make.take().and_then(|make|make()),cx).await?{self.dispatch_typed_command_inner(source, tool_tag, metadata, false, identity, cx).await?}else{None};
             if reply.is_some(){return Ok(reply)}

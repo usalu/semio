@@ -1,4 +1,3 @@
-import { originalUploadFrame } from "../📤️original-upload/🟦️.ts";
 import { canvasOriginalFrame } from "../🖼️canvas-original/🟦️.ts";
 import { acknowledgeAtomicHubGroup } from "../📦️atomic-hub-group/🟦️.ts";
 import type { ServerFrame } from "@semio-tech/framework-replication";
@@ -27,7 +26,7 @@ export async function handleHubFrame(
 ): Promise<void> {
   if (sourceSocket !== null && state.socket !== sourceSocket) return;
   if (typeof frame === "string") return;
-  if (canvasOriginalFrame(state,frame) || originalUploadFrame(state, frame)) return;
+  if (canvasOriginalFrame(state,frame)) return;
   if ("Welcome" in frame) {
     requeuePendingBatches(state);
     const bootstrap = frame.Welcome.bootstrap;

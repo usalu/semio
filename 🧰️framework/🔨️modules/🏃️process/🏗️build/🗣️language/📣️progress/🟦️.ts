@@ -112,12 +112,18 @@ export const faultMessageV1 = (error: unknown): string => error instanceof Aggre
 /** 🔖️ The reference of an unexpected fault: eight hexadecimal digits of the digest of its name and message, so the same fault carries the same reference on every machine and a report can be matched without a stack. */
 export const faultReferenceV1 = (error: unknown): string => createHash("sha256").update(`${error instanceof Error ? error.name : typeof error}\n${faultMessageV1(error)}`).digest("hex").slice(0, 8);
 
+/** 🧾️ The message of a cause that is no `Error`: the JSON of a plain data object (the structured evidence a thrower attached, e.g. an installer exit status and digests) cut at `maximumPlainCauseCharacters`, otherwise its string form, so `[object Object]` never hides it. */
+const plainCauseMessageV1 = (value: unknown, maximum: number): string => {
+  if (value === null || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return String(value);
+  try { return JSON.stringify(value).slice(0, maximum); } catch { return String(value); }
+};
+
 /** 🔬️ The line of the cause chain of an unexpected fault for the failed-stage log of a fleet worker: reference, then name, message and top stack frames of the fault, of its causes and of the faults it aggregates, bounded by `FaultDetail`. */
 export const faultDetailLineV1 = (error: unknown): string => {
   const policy = schema.definitions.FaultDetail.const, chain: object[] = [];
   const visit = (value: unknown): void => {
     if (chain.length >= policy.maximumErrors) return;
-    chain.push(value instanceof Error ? { name: value.name, message: value.message, stack: (value.stack ?? "").split("\n").slice(1, 1 + policy.maximumStackLines).map((row) => row.trim()) } : { name: typeof value, message: String(value), stack: [] });
+    chain.push(value instanceof Error ? { name: value.name, message: value.message, stack: (value.stack ?? "").split("\n").slice(1, 1 + policy.maximumStackLines).map((row) => row.trim()) } : { name: typeof value, message: plainCauseMessageV1(value, policy.maximumPlainCauseCharacters), stack: [] });
     if (value instanceof AggregateError) for (const member of value.errors) visit(member);
     else if (value instanceof Error && value.cause !== undefined) visit(value.cause);
   };

@@ -3,16 +3,9 @@
  "crate": "semio-framework-replica-engine-follow",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261214T0000",
- "origin": "g1-server",
- "atMs": 1797228315447,
- "digest": "6044964f2aaed557",
- "firstError": {
-  "code": "E0433",
-  "target": "lib:semio_framework_replica_engine_follow",
-  "message": "cannot find module or crate `semio_framework_hash` in this scope",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/📦️packages/🦀️rust/../../🦀️.rs",
-  "line": 152
- }
+ "status": "ok",
+ "revision": "tree-20261219T0000",
+ "origin": "g1-m03",
+ "atMs": 1797675877572,
+ "digest": ""
 }

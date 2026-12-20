@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-mcp-capabilities",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m07",
+ "atMs": 1797690880218,
+ "digest": "1b51512f758b1c92",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_os_mcp_capabilities",
+  "message": "`&mut NonEmptyVec<WindowKindDefinition>` is not an iterator",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧰️capabilities/../🔎️search/🧪️tests/🔬️quick/🦀️.rs",
+  "line": 227
+ }
+}

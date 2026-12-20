@@ -125,7 +125,25 @@ pub fn read_anchor_file(files: &dyn Files, directory: &Path) -> Result<Anchor, S
     read_anchor(&bytes)
 }
 
-struct Seen { anchor: Anchor, file: (u64, u64, u64), receipt: Json, behind: bool }
+struct Seen { anchor: Anchor, file: (u64, u64, u64), receipt: Json, behind: bool, drift: Vec<&'static str> }
+
+fn identity_json(row: &Identity) -> Json { Json::obj().with("dev", Json::str(row.dev.as_str())).with("ino", Json::str(row.ino.as_str())).with("mode", Json::from(row.mode)) }
+
+fn foreign(receipt: &Json, anchor: &Json) -> String {
+    ["en", "de"].map(|language| name(at(growth("refusals"), &["foreign", language])).replace("{receipt}", &receipt.compact()).replace("{anchor}", &anchor.compact())).join(" / ")
+}
+
+fn decimal(value: &Json) -> Option<String> {
+    value.as_str().map(str::to_owned).or_else(|| value.as_f64().filter(|number| number.fract() == 0.0 && *number >= 0.0).map(|number| (number as u64).to_string()))
+}
+
+fn normalized(value: &Json) -> Option<Identity> {
+    Some(Identity { dev: decimal(value.get("dev")?)?, ino: decimal(value.get("ino")?)?, mode: value.get("mode")?.as_f64().filter(|mode| mode.fract() == 0.0 && *mode >= 0.0)? as u64 })
+}
+
+/// 🧾️ What a reconciliation found: the receipt fields that disagreed with the anchor, the capacity the receipt described and the one that stands (the anchor's).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reconciliation { pub fields: Vec<&'static str>, pub receipt_maximum_bytes: Option<u64>, pub anchor_maximum_bytes: u64 }
 
 fn observe(place: &Layout, files: &dyn Files) -> Result<Seen, String> {
     let damaged = || refuse("damaged");
@@ -134,16 +152,21 @@ fn observe(place: &Layout, files: &dyn Files) -> Result<Seen, String> {
     if receipt_bytes.len() as f64 > growth("maximumReceiptBytes").as_f64().unwrap_or(0.0) { return Err(damaged()); }
     let anchor = read_anchor(&anchor_bytes).map_err(|_| damaged())?;
     let receipt = std::str::from_utf8(&receipt_bytes).ok().and_then(Json::parse).filter(|row| matches!(row, Json::Obj(_))).ok_or_else(damaged)?;
-    let mounted = receipt.get("mountDirectory").ok_or_else(damaged)?;
-    let underlying = Json::obj().with("dev", Json::str(anchor.underlying.dev.as_str())).with("ino", Json::str(anchor.underlying.ino.as_str())).with("mode", Json::from(anchor.underlying.mode));
-    if *mounted != underlying { return Err(damaged()); }
+    let named = normalized(receipt.get("mountDirectory").ok_or_else(damaged)?).ok_or_else(damaged)?;
+    if named != anchor.underlying { return Err(foreign(&identity_json(&named), &identity_json(&anchor.underlying))); }
     let value = |key: &str| receipt.get(key).and_then(Json::as_f64);
     if value("dev") == Some(file.0 as f64) && value("ino") == Some(file.1 as f64) && value("size") == Some(file.2 as f64) && value("filesystemBytes") == Some(anchor.filesystem_bytes as f64) && value("maximumPhysicalBytes") == Some(anchor.maximum_physical_bytes as f64) {
-        return Ok(Seen { anchor, file, receipt, behind: false });
+        return Ok(Seen { anchor, file, receipt, behind: false, drift: Vec::new() });
     }
     match (value("maximumPhysicalBytes"), value("filesystemBytes")) {
-        (Some(maximum), Some(filesystem)) if maximum < anchor.maximum_physical_bytes as f64 && filesystem < anchor.filesystem_bytes as f64 => Ok(Seen { anchor, file, receipt, behind: true }),
-        _ => Err(damaged()),
+        (Some(maximum), Some(filesystem)) if maximum < anchor.maximum_physical_bytes as f64 && filesystem < anchor.filesystem_bytes as f64 => Ok(Seen { anchor, file, receipt, behind: true, drift: Vec::new() }),
+        _ => {
+            let live: Vec<Identity> = [&place.volume, &place.root].into_iter().filter_map(|path| files.identity(path).ok()).collect();
+            if !live.iter().any(|row| *row == anchor.underlying) { return Err(foreign(&identity_json(&named), &live.first().map_or(Json::Null, identity_json))); }
+            let expected = [("dev", file.0 as f64), ("ino", file.1 as f64), ("size", file.2 as f64), ("filesystemBytes", anchor.filesystem_bytes as f64), ("maximumPhysicalBytes", anchor.maximum_physical_bytes as f64)];
+            let drift = expected.iter().filter(|(key, number)| value(key) != Some(*number)).map(|(key, _)| *key).collect();
+            Ok(Seen { anchor, file, receipt, behind: false, drift })
+        }
     }
 }
 
@@ -154,6 +177,15 @@ fn write_receipt(place: &Layout, seen: &Seen, files: &dyn Files) -> Result<(), S
     files.create(&next, format!("{}\n", receipt.compact()).as_bytes())?;
     files.rename(&next, &place.receipt)?;
     files.flush(&place.directory)
+}
+
+/// 🧾️ Rewrites the receipt from the anchor when both describe the same live partition and only `dev`, `ino`, `size` or a capacity differ (the anchor, the commit point of every growth, stands); `None` when nothing disagreed; a foreign placeholder or a reborn partition is refused with both values and nothing is changed. Only the exclusive lease holder of the partition may call it.
+pub fn reconcile(files: &dyn Files, directory: &Path) -> Result<Option<Reconciliation>, String> {
+    let place = layout(directory);
+    let seen = observe(&place, files)?;
+    if seen.drift.is_empty() { return Ok(None); }
+    write_receipt(&place, &seen, files)?;
+    Ok(Some(Reconciliation { fields: seen.drift, receipt_maximum_bytes: seen.receipt.get("maximumPhysicalBytes").and_then(Json::as_f64).map(|bytes| bytes as u64), anchor_maximum_bytes: seen.anchor.maximum_physical_bytes }))
 }
 
 /// 🪺️ Whether an interrupted growth waits beside a partition: a staging file is left, or the anchor holds a capacity its receipt does not describe yet.
@@ -177,6 +209,8 @@ pub fn recover(files: &dyn Files, directory: &Path) -> Result<Recovery, String> 
     Ok(outcome)
 }
 
+fn step_reconciled(control: &Control<'_>, label: &str, done: &Reconciliation) { (control.progress)(&format!("storage-reconciled:{label}:{}", done.fields.join(","))); }
+
 /// 🌱️ Raises the declared capacity of an idle partition to `capacity_bytes`: stage the new anchor and make it durable, rename it over the old one (the commit), then derive the receipt from it. Cancellation is honored until the commit, never after it. Returns the capacity before and after.
 pub fn grow_directory(files: &dyn Files, directory: &Path, capacity_bytes: u64, control: &Control, label: &str) -> Result<(u64, u64), String> {
     let place = layout(directory);
@@ -185,6 +219,7 @@ pub fn grow_directory(files: &dyn Files, directory: &Path, capacity_bytes: u64, 
     control.check()?;
     step(0);
     recover(files, directory)?;
+    if let Some(done) = reconcile(files, directory)? { step_reconciled(control, label, &done); }
     let before = observe(&place, files)?;
     let from = before.anchor.maximum_physical_bytes;
     if before.behind { return Err(refuse("damaged")); }
@@ -247,7 +282,7 @@ fn small_row(id: &str, capacity: u64, need: u64, host: Option<u64>) -> Row {
     Row::skipped(id, "small", "small", Json::obj().with("image", Json::str(id)).with("from", Json::from(capacity / MIB)).with("needed", Json::from(need.div_ceil(MIB))).with("free", free))
 }
 
-fn grow_partition(part: &Partition, dry_run: bool, world: &dyn World, control: &Control<'_>) -> Result<Option<Row>, String> {
+fn grow_partition(part: &Partition, dry_run: bool, world: &dyn World, control: &Control<'_>, audit: &mut Vec<Row>) -> Result<Option<Row>, String> {
     let (id, files) = (part.id.as_str(), world.files());
     if !part.directory.exists() { return Ok(None); }
     let directory = std::fs::canonicalize(&part.directory).map_err(|error| error.to_string())?;
@@ -264,6 +299,9 @@ fn grow_partition(part: &Partition, dry_run: bool, world: &dyn World, control: &
     let held = world.lease().try_exclusive(id, &part.directory)?;
     if matches!(held, Leased::Busy) { return Ok(Some(Row::skipped(id, "held", "held", Json::obj().with("image", Json::str(id))))); }
     let recovered = recover(files, &directory)?;
+    if let Some(done) = reconcile(files, &directory)? {
+        audit.push(Row::skipped(id, "reconciled", "receiptReconciled", Json::obj().with("image", Json::str(id)).with("fields", Json::str(done.fields.join(", ").as_str())).with("from", Json::from(done.anchor_maximum_bytes / MIB))));
+    }
     let current = read_anchor_file(files, &directory)?.maximum_physical_bytes;
     match decide_at(current) {
         Decision::Grow(target) => { let (from, to) = grow_directory(files, &directory, target as u64, control, id)?; Ok(Some(Row::Grown { id: id.to_owned(), added_bytes: to - from })) }
@@ -281,7 +319,7 @@ pub fn grow_directories(partitions: &[Partition], dry_run: bool, world: &dyn Wor
     let mut rows = Vec::new();
     for part in partitions {
         control.check()?;
-        match grow_partition(part, dry_run, world, control) {
+        match grow_partition(part, dry_run, world, control, &mut rows) {
             Ok(Some(row)) => rows.push(row),
             Ok(None) => {}
             Err(error) => { control.check()?; rows.push(Row::failed(&part.id, &error, 300)); }

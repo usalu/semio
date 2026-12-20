@@ -3,7 +3,7 @@ use semio_ui_locale::Terminology;
 use semio_s_artifact_procedural_2d_mode_generate::windows::generations::*;
 use semio_s_artifact_procedural_2d_editor_commands::add_generation;
 use crate::app_fixture::{app, close, dispatch, render as render_body, render_with_view, Generation2dApp};
-use semio_os_kernel::os_store::snapshot_read;
+use crate::app_fixture::snapshot_read;
 use semio_s_artifact_procedural_2d_editor::Generation2dCommand;
 use semio_plugin::{TreeWindowRequest, ViewModel};
 

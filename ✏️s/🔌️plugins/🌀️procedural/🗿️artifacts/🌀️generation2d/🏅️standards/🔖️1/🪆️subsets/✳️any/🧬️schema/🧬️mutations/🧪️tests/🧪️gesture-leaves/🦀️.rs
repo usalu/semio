@@ -8,6 +8,7 @@ use semio_s_artifact_procedural_2d_model::widget_id;
 use protocol::Mutation;
 
 use semio_s_artifact_procedural_2d_mutations::*;
+use semio_s_artifact_procedural_2d_mutations::central_apply::apply_generation2d_mutation;
 use semio_s_artifact_procedural_2d_model::empty_generation2d_snapshot;
 use semio_framework_artifact_flow_flow::{Widget, WidgetLayout};
 
@@ -61,14 +62,14 @@ use semio_framework_diagnostic::Severity::Fatal;
 use semio_framework_diagnostic::Severity::Warning;
     let base = base();
     for (value, range) in [(7.5, (0.0, 10.0)), (42.0, (0.0, 50.0))] {
-        let applied = applied_and_restored(&change_slider_value("height", value), &base);
+        let applied = applied_and_restored(&change_slider_value::<Generation2dMutation>("height", value), &base);
         assert_eq!(slider(&applied, "height"), Some((value, range)));
         applied.retire_cold();
     }
-    assert_eq!(outcome_codes(&change_slider_value("height", 6.0), &base), vec![(Warning, "mutation.no-op".into())]);
-    assert_eq!(outcome_codes(&change_slider_value("note", 1.0), &base), vec![(Error, "mutation.target-mismatch".into())]);
-    assert_eq!(outcome_codes(&change_slider_value("ghost", 1.0), &base), vec![(Error, "mutation.target-missing".into())]);
-    assert_eq!(outcome_codes(&change_slider_value("height", f64::NAN), &base), vec![(Fatal, "mutation.invariant".into())]);
+    assert_eq!(outcome_codes(&change_slider_value::<Generation2dMutation>("height", 6.0), &base), vec![(Warning, "mutation.no-op".into())]);
+    assert_eq!(outcome_codes(&change_slider_value::<Generation2dMutation>("note", 1.0), &base), vec![(Error, "mutation.target-mismatch".into())]);
+    assert_eq!(outcome_codes(&change_slider_value::<Generation2dMutation>("ghost", 1.0), &base), vec![(Error, "mutation.target-missing".into())]);
+    assert_eq!(outcome_codes(&change_slider_value::<Generation2dMutation>("height", f64::NAN), &base), vec![(Fatal, "mutation.invariant".into())]);
     base.retire_cold();
 }
 
@@ -80,20 +81,19 @@ fn a_node_drag_moves_placed_nodes_relative_to_their_base_position() {
     use semio_framework_diagnostic::Severity::Error;
 use semio_framework_diagnostic::Severity::Fatal;
 use semio_framework_diagnostic::Severity::Warning;
-use semio_s_artifact_procedural_2d_mutations::central_apply::apply_generation2d_mutation;
     let base = base();
-    let applied = applied_and_restored(&move_nodes(vec!["height".into(), "note".into()], 40.0, -12.5), &base);
+    let applied = applied_and_restored(&move_nodes::<Generation2dMutation>(vec!["height".into(), "note".into()], 40.0, -12.5), &base);
     assert_eq!(applied.host_snapshot.layout.get("height").map(|layout| (layout.x, layout.y)), Some((50.0, 7.5)));
     assert_eq!(applied.host_snapshot.layout.get("note").map(|layout| (layout.x, layout.y)), Some((35.0, -12.5)));
     applied.retire_cold();
-    assert_eq!(outcome_codes(&move_nodes(vec!["height".into(), "ghost".into()], 1.0, 1.0), &base), vec![(Warning, "mutation.partial".into())]);
-    assert_eq!(outcome_codes(&move_nodes(vec!["height".into(), "loose".into()], 1.0, 1.0), &base), vec![(Warning, "mutation.partial".into())]);
-    assert_eq!(outcome_codes(&move_nodes(vec!["ghost".into()], 1.0, 1.0), &base), vec![(Error, "mutation.target-missing".into())]);
-    assert_eq!(outcome_codes(&move_nodes(vec!["loose".into()], 1.0, 1.0), &base), vec![(Error, "mutation.target-mismatch".into())]);
-    assert_eq!(outcome_codes(&move_nodes(vec!["height".into()], 0.0, 0.0), &base), vec![(Warning, "mutation.no-op".into())]);
-    assert_eq!(outcome_codes(&move_nodes(vec!["height".into(), "height".into()], 1.0, 1.0), &base), vec![(Fatal, "mutation.invariant".into())]);
-    assert_eq!(outcome_codes(&move_nodes(Vec::new(), 1.0, 1.0), &base), vec![(Fatal, "mutation.invariant".into())]);
-    assert!(inverse_generation2d_mutation(&base, &move_nodes(vec!["height".into()], 0.0, 0.0)).expect("valid retained mutation inverse fixture").is_empty(), "an identity drag owes no inverse");
+    assert_eq!(outcome_codes(&move_nodes::<Generation2dMutation>(vec!["height".into(), "ghost".into()], 1.0, 1.0), &base), vec![(Warning, "mutation.partial".into())]);
+    assert_eq!(outcome_codes(&move_nodes::<Generation2dMutation>(vec!["height".into(), "loose".into()], 1.0, 1.0), &base), vec![(Warning, "mutation.partial".into())]);
+    assert_eq!(outcome_codes(&move_nodes::<Generation2dMutation>(vec!["ghost".into()], 1.0, 1.0), &base), vec![(Error, "mutation.target-missing".into())]);
+    assert_eq!(outcome_codes(&move_nodes::<Generation2dMutation>(vec!["loose".into()], 1.0, 1.0), &base), vec![(Error, "mutation.target-mismatch".into())]);
+    assert_eq!(outcome_codes(&move_nodes::<Generation2dMutation>(vec!["height".into()], 0.0, 0.0), &base), vec![(Warning, "mutation.no-op".into())]);
+    assert_eq!(outcome_codes(&move_nodes::<Generation2dMutation>(vec!["height".into(), "height".into()], 1.0, 1.0), &base), vec![(Fatal, "mutation.invariant".into())]);
+    assert_eq!(outcome_codes(&move_nodes::<Generation2dMutation>(Vec::new(), 1.0, 1.0), &base), vec![(Fatal, "mutation.invariant".into())]);
+    assert!(inverse_generation2d_mutation(&base, &move_nodes::<Generation2dMutation>(vec!["height".into()], 0.0, 0.0)).expect("valid retained mutation inverse fixture").is_empty(), "an identity drag owes no inverse");
     base.retire_cold();
 }
 
@@ -101,8 +101,8 @@ use semio_s_artifact_procedural_2d_mutations::central_apply::apply_generation2d_
 #[test]
 fn gesture_leaves_label_their_rows_in_english_and_german() {
     for (mutation, english, german) in [
-        (change_slider_value("height", 7.5), "Set slider \"height\" to 7.5", "Schieberegler \"height\" auf 7,5 setzen"),
-        (move_nodes(vec!["a".into(), "b".into()], 40.0, -12.5), "Move 2 node(s) by (40, -12.5)", "2 Knoten um (40; -12,5) verschieben"),
+        (change_slider_value::<Generation2dMutation>("height", 7.5), "Set slider \"height\" to 7.5", "Schieberegler \"height\" auf 7,5 setzen"),
+        (move_nodes::<Generation2dMutation>(vec!["a".into(), "b".into()], 40.0, -12.5), "Move 2 node(s) by (40, -12.5)", "2 Knoten um (40; -12,5) verschieben"),
     ] {
         let label = <Generation2dMutation as protocol::SemanticMutation<Generation2dSnapshot>>::label(&mutation);
         assert_eq!(label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En), english);
@@ -143,8 +143,8 @@ fn fresh_fold(base: &Generation2dSnapshot, log: &[Generation2dMutation]) -> Gene
 #[semio_framework_async_macros::async_test]
 async fn an_edited_gesture_leaf_replays_its_downstream_like_a_fresh_fold() {
     use protocol::OpBinary;
-    let log = vec![move_nodes(vec!["height".into()], 5.0, 5.0), change_slider_value("height", 7.5), move_nodes(vec!["height".into(), "note".into()], -1.0, 2.0)];
-    for (edited_at, edited) in [(0, move_nodes(vec!["height".into(), "note".into()], 40.0, -12.5)), (1, change_slider_value("height", 2.5))] {
+    let log = vec![move_nodes::<Generation2dMutation>(vec!["height".into()], 5.0, 5.0), change_slider_value::<Generation2dMutation>("height", 7.5), move_nodes::<Generation2dMutation>(vec!["height".into(), "note".into()], -1.0, 2.0)];
+    for (edited_at, edited) in [(0, move_nodes::<Generation2dMutation>(vec!["height".into(), "note".into()], 40.0, -12.5)), (1, change_slider_value::<Generation2dMutation>("height", 2.5))] {
         let base = base();
         let mut store = semio_s_artifact_procedural_2d_testkit::store_fixture::document_store(base.clone()).await;
         for mutation in &log {
@@ -152,7 +152,7 @@ async fn an_edited_gesture_leaf_replays_its_downstream_like_a_fresh_fold() {
         }
         let ids: Vec<protocol::MutationId> = store.mutation_ops().expect("applied operations").into_iter().map(|operation| operation.mutation_id).collect();
         let target = ids[edited_at].clone();
-        let drafts: std::collections::BTreeMap<protocol::MutationId, protocol::InputReplacement> = [(target.clone(), protocol::InputReplacement::Input { schema: semio_s_artifact_procedural_2d_model::GENERATION_2D_SCHEMA.into(), payload: edited.encode_op().expect("the edited leaf encodes") })].into_iter().collect();
+        let drafts: protocol::HistoryInputDrafts = [(target.clone(), protocol::InputReplacement::Input { schema: semio_s_artifact_procedural_2d_model::GENERATION_2D_SCHEMA.into(), payload: edited.encode_op().expect("the edited leaf encodes") })].into_iter().collect();
         let preview_base = store.state_before(&target, &drafts).expect("the preview base folds");
         let preview = preview_base.as_ref().clone();
         if let Ok(state) = std::sync::Arc::try_unwrap(preview_base) {

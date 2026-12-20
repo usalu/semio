@@ -125,7 +125,7 @@ test("an unreachable peer with a stale attestation is woken, a fresh one is left
  const store=temporary(),now=Date.now(),write=(name:string,ageMs:number)=>{mkdirSync(join(store,"v1","origins",name),{recursive:true});writeFileSync(join(store,"v1","origins",name,"attest.json"),JSON.stringify({wallMs:now-ageMs,daemonDigest:""}));};
  write("g1-m06",3_600_000);write("g1-m07",60_000);
  const round=await healRoundV1({storeRoot:store,self:"g1-server",directory:temporary(),roster:[entry("g1-server"),entry("g1-m06"),entry("g1-m07")],revocations:{version:1,entries:[]},pinned:null,call:async()=>({status:255,answer:undefined,error:"timeout"}),settleMs:10,nowMs:now});
- expect(round.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m06 wake started","g1-m06 wake done"]);
+ expect(round.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m06 wake started","g1-m06 wake done","g1-m06 operator refused"]);
  expect(round.targets.map(row=>row.reachable)).toEqual([false,false]);
 });
 
@@ -167,7 +167,7 @@ test("a wake with only the placeholder or other unusable addresses is refused wi
  const placeholder=entry("g1-m06",{macs:["02:00:00:00:00:00"]}),down=async()=>({status:255,answer:undefined,error:"timeout"});
  const round=()=>healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),placeholder],revocations:{version:1,entries:[]},pinned:null,call:down,settleMs:10,nowMs:now});
  const first=await round();
- expect(first.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m06 wake refused"]);
+ expect(first.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m06 wake refused","g1-m06 operator refused"]);
  expect(first.rows[0].notice.key).toBe("heal.wake-placeholder");
  expect(first.rows[0].notice.en).toContain("02:00:00:00:00:00");expect(first.rows[0].notice.de).toContain("Platzhalter");
  expect(validate("AuditRow",first.rows[0])).toBe(true);

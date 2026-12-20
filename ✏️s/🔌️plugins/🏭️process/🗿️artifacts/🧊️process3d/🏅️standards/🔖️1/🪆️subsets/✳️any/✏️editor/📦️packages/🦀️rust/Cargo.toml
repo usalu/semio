@@ -32,6 +32,10 @@ name = "process3d_bearbeiten_pane_smoke"
 path = "../../🧪️tests/🪧️pane-smoke-target/🦀️.rs"
 
 [[test]]
+name = "process3d_editor_unit"
+path = "../../🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
 name = "process3d_interaction_behavior"
 path = "../../🧪️tests/🎮️interaction-behavior/🦀️.rs"
 

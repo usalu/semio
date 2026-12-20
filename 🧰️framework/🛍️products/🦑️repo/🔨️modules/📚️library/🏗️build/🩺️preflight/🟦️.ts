@@ -28,7 +28,7 @@ const render=(text:Readonly<{en:string;de:string}>,language=languageOfPreflight(
 
 /** 🔠️ Observes the exact journaled Windows fallback already supported by directory storage; other failures retain their identity. */
 export function probeBuildPreflightCaseV1(platform:string,kind:NativeDirectoryPlatformPortV1["kind"],probe:()=>boolean):BuildPreflightFactsV1["caseSensitive"] {
- try{return probe()?"yes":"no";}catch(error){const protocol=nativeDirectoryProtocolV1();if(platform==="win32"&&kind==="journaled"&&error instanceof Error&&protocol.foldSafeRefusals.some(key=>(protocol.refusals as Readonly<Record<string,string>>)[key]===error.message))return"fold-safe";throw error;}
+ try{return probe()?"yes":"no";}catch(error){const protocol=nativeDirectoryProtocolV1();if(platform==="win32"&&kind==="journaled"&&error instanceof Error&&protocol.foldSafeRefusals.some(key=>new Map<string,unknown>(Object.entries(protocol.refusals)).get(key)===error.message))return"fold-safe";throw error;}
 }
 /** 🧱️ Observes physical capabilities in order without converting probe or cancellation failures. */
 export function probeBuildPreflightFilesystemV1(platform:string,kind:NativeDirectoryPlatformPortV1["kind"],port:Readonly<{exchange():void;caseSensitive():boolean;check():void}>):Readonly<{exchange:"supported";caseSensitive:BuildPreflightFactsV1["caseSensitive"]}>{
@@ -77,7 +77,7 @@ export async function runBuildPreflightV1(root:string,args:readonly string[],inv
  const platform=process.platform,rows=readBuildPreflightPolicyV1().platforms as Record<string,BuildPreflightPlatformV1>,required=rows[platform];
  const language=languageOfPreflight(),refusal=render(texts.refused,language);
  if(!required)throw Error(`${refusal}:\n${render(texts.platform,language).replaceAll("{platform}",platform)}`);
- const stale=(await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts")).javascriptStaleLockTextsV1(root,language?[language]:undefined);
+ const stale=[...(await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts")).javascriptStaleLockTextsV1(root,language?[language]:undefined),...(await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🩹️patch-integrity/🟦️.ts")).javascriptDependencyPatchTextsV1(root,language?[language]:undefined)];
  if(stale.length)throw Error(`${refusal}:\n${stale.join("\n")}`);
  await advanceScriptInvocation(invocation,"preflight","running");
  const native=nativePreflightV1(root,invocation);

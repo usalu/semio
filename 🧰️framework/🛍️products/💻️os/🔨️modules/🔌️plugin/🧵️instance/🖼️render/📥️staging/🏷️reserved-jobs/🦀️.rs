@@ -156,14 +156,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !intact{return Err(semio_framework_value::ValueError::invariant("picker import changed its original destination").into())}
         self.advance_reserved_paged("import-media",meta,cx,|owner,cx|{
             if input.is_none(){return Ok(false)}
-            Self::donate_paged(owner,cx,ArtifactReservedToolInput::OriginalPicker{input:input.take().unwrap()})
+            Self::donate_paged(owner,cx,|| ArtifactReservedToolInput::OriginalPicker{input:input.take().unwrap()})
         })
     }
     /// 🌐 Donates the sealed natural file source to the reserved natural import producer without recopying its pages.
     pub fn advance_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         self.advance_reserved_paged(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,cx,|owner,cx|{
             if source.is_none(){return Ok(false)}
-            Self::donate_paged(owner,cx,ArtifactReservedToolInput::NaturalPaged{port:semio_framework::NATURAL_FILE_PORT_ID.into(),source:source.take().unwrap()})
+            Self::donate_paged(owner,cx,|| ArtifactReservedToolInput::NaturalPaged{port:semio_framework::NATURAL_FILE_PORT_ID.into(),source:source.take().unwrap()})
         })
     }
     /// 🧱️ Drives the shared preparation of a paged original input with an empty wire until its concrete job is built.
@@ -176,11 +176,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !self.prepare_reserved_snapshot_read(cx)?||!self.prepare_reserved_wire_admission(cx)?{return Ok(false)}
         let mut no_external_admission=None;self.assemble_reserved_request(verb,meta,&mut no_external_admission,1,cx)?;Ok(false)
     }
-    fn donate_paged(owner:&mut semio_plugin_instance_reserved::ReservedPreparation<A>,cx:&mut semio_framework_job::StepContext<'_>,input:ArtifactReservedToolInput)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    fn donate_paged(owner:&mut semio_plugin_instance_reserved::ReservedPreparation<A>,cx:&mut semio_framework_job::StepContext<'_>,take_input:impl FnOnce()->ArtifactReservedToolInput)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if !Self::media_donation_funded(cx){return Ok(false)}
         if owner.raw_wire.is_some(){return Err(semio_framework_value::ValueError::invariant("paged reserved wire receiver is occupied").into())}
-        *owner.input=Some(input);*owner.raw_wire=Some(Vec::new());
-        cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:Self::MEDIA_DONATION_BYTES,..Default::default()})?;cx.consume_fuel(1);Ok(true)
+        cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:Self::MEDIA_DONATION_BYTES,..Default::default()})?;
+        *owner.input=Some(take_input());*owner.raw_wire=Some(Vec::new());
+        cx.consume_fuel(1);Ok(true)
     }
     /// 🎟️ Donates the complete staged request only after its exact registered wire admission.
     pub fn assemble_reserved_request(&mut self,action:&str,meta:&ActionMeta,admission:&mut Option<semio_framework::ToolWireAdmission>,decoded_items:usize,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{

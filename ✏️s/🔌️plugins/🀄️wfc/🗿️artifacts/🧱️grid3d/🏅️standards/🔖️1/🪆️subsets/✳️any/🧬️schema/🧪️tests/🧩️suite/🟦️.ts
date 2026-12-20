@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "bun:test";
 import Ajv from "ajv";
 import snapshotSchema from "../../📸️snapshot/🔣️.json";
+import mutationSchema from "../../🧬️mutations/🔣️.json";
 
 const subset = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const root = join(subset, "🧪️tests/🧫️fixtures/🧬️mutations");
@@ -18,6 +19,26 @@ describe("grid3d portable snapshots", () => {
     const mutations = readdirSync(mutationsRoot, { withFileTypes: true }).filter(entry => entry.isDirectory() && existsSync(join(mutationsRoot, entry.name, "🧬️schema/🔣️.json")));
     expect(vectors.length).toBeGreaterThanOrEqual(mutations.length);
     expect(new Set(vectors.map(vector => vector.kind))).toEqual(new Set(mutations.map(entry => entry.name)));
+  });
+
+  it("validates every committed mutation against the aggregate schema", () => {
+    const mutationsRoot = join(subset, "🧬️schema/🧬️mutations");
+    const ajv = new Ajv({ strict: false });
+    for (const entry of readdirSync(mutationsRoot, { withFileTypes: true })) {
+      const schema = join(mutationsRoot, entry.name, "🧬️schema/🔣️.json");
+      if (entry.isDirectory() && existsSync(schema)) ajv.addSchema(read(schema));
+    }
+    const validateMutation = ajv.compile(mutationSchema);
+    for (const vector of vectors) expect(validateMutation(read(join(vector.path, "🦠️mutation/🔣️.json"))), JSON.stringify(validateMutation.errors)).toBe(true);
+  });
+
+  it("requires a valid solver configuration", () => {
+    const sample = read(join(vectors[0]!.path, "📸️snapshot", "⬅️before", "🔣️.json"));
+    const { solver, ...missing } = sample;
+    expect(validate(missing)).toBe(false);
+    expect(validate({ ...sample, solver: { ...solver, maxAttempts: 0 } })).toBe(false);
+    expect(validate({ ...sample, solver: { ...solver, restart: { kind: "geometric", base: 2 } } })).toBe(false);
+    expect(validate(sample)).toBe(true);
   });
 
   it.each(vectors.map(vector => [`${vector.kind}/${vector.name}`, vector] as const))("%s snapshots conform and reference their own tiles", (_label, vector) => {

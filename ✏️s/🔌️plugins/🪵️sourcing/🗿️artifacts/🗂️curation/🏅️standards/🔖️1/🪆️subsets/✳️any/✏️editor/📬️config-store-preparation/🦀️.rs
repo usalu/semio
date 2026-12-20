@@ -192,7 +192,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Sour
     fn has_pending_receiving_recovery(&self) -> bool { false }
     fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
-    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
+    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
     fn begin_close(&mut self) { self.owners.begin_close(); }
     fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { self.owners.close_step(effect) }
     fn next_close_work(&self, body: usize) -> Result<u64, semio_framework_value::ValueError> { self.owners.next_close_work(body) }

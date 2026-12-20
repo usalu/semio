@@ -1,6 +1,6 @@
 //! 🔌️ The `PluginApp` implementation of the mounted artifact instance with the framework-reserved settle helpers and the maintenance stage constants.
 
-use semio_framework_job::{OriginalTurnFailure, StepContext};
+use semio_framework_job::{OriginalTurnFailure, StepContext, StepLedger};
 /// 🔗️ Paid units one command advance may chain (route capture plus dispatch) before it yields to the host.
 const COMMAND_UNITS_PER_TURN:usize=128;
 use semio_plugin_instance_reserved::ReservedPreparation;
@@ -499,7 +499,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let lw=(0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|i|self.tools.latest_wins_commands.entry(i)).map(|(id,p)|format!(" lw{id}:ctx/lookup/accepted/closing/key={:?}",(p.context_ready,p.lookup_started,p.accepted,p.closing,p.key_copy.as_ref().map(|k|(k.part,k.prefix,k.offset))))).unwrap_or_default();
         let command = format!("command idle={} shared pending={} reason={:?} route cache={} route delivery={} action delivery={} original emission={} original typed command={}", self.original_command_scope.is_idle(), self.lifecycle_ref().shared_command_source_pending(), self.lifecycle_ref().shared_command_source_pending_reason(), self.host_events.routes.cache_busy(), self.host_events.routes.delivering, !self.host_events.action_delivery.terminal_is_empty(), self.original_emission.pending(), self.original_typed_command.pending());
         let diagnostic = format!("{operations}{lw} | {command} | gates resumes={} delivering={} typing={} emission_host={} emission_input={} typed_input={} typed_receipt={} typed_meta={} typed_production={} action_source={} | lw={} ob={}/{}/{}/{} pr={} fa={} q={} ctor={} ext={} reserved={}/{} resumes_pending={} routes_pending={}", self.host_events.resumes.in_flight(), self.host_events.delivering, self.original_typing.pending(), self.original_emission.host_active(), self.original_emission.input.is_some(), self.original_typed_command.input_ready(), self.original_typed_command.receipt.is_some(), self.original_typed_command.metadata.is_some(), self.original_typed_command.production_pending(), self.ingress.action_source_pending(), self.tools.latest_wins_commands.len(), self.tools.typed_effect_outbox.len(), self.tools.typed_event_outbox.len(), self.tools.typed_ui_outbox.len(), self.tools.typed_completion_outbox.len(), self.tools.operation_progress_retired, self.child_composition.derivable_follow_awaits_retirement(&self.stores), self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()),self.constructor.store_constructor_is_pending(),InstanceExtensions::has_pending_work(&self.extension_ref()),self.pending.reserved_commits.len(),self.pending.reserved_commit_outcome.is_some(),self.host_events.resumes.pending(),self.host_events.routes.pending());
-        format!("{diagnostic} | follow={:?} refold={}/{} | {} {} | close blockers: {}", self.tools.original_tool_follow.as_ref().map(|follow|follow.progress()), self.tool_machines.refold_owed, self.tool_machines.refold_request, semio_framework_job::StepContext::silent_gate_text(), semio_framework_job::StepContext::silent_gate_detail_text(), self.lifecycle_ref().close_blockers_debug().replace('\n', "; "))
+        format!("{diagnostic} | follow={:?} refold={}/{} | {} {} | close blockers: {}", self.tools.original_tool_follow.as_ref().map(|follow|follow.progress()), self.tool_machines.refold_owed, self.tool_machines.refold_request, semio_framework_job::StepLedger::silent_gate_text(), semio_framework_job::StepLedger::silent_gate_detail_text(), self.lifecycle_ref().close_blockers_debug().replace('\n', "; "))
     }
 
     fn has_pending_typed_operations(&self) -> bool {
@@ -721,7 +721,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         for unit in 0..COMMAND_UNITS_PER_TURN{
             let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
-            if unit>0{StepContext::clear_silent_gate()}
+            if unit>0{StepLedger::clear_silent_gate()}
             if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command#host-event-route-pending"),None)}
             else{
                 let log_generation_before = self.history.log_generation;
@@ -742,7 +742,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         for unit in 0..COMMAND_UNITS_PER_TURN{
             let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
-            if unit>0{StepContext::clear_silent_gate()}
+            if unit>0{StepLedger::clear_silent_gate()}
             if !self.capture_command_host_event_route(Some(meta),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command-frame#host-event-route-pending"),None)}
             else{
                 let log_generation_before = self.history.log_generation;

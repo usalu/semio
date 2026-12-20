@@ -40,6 +40,8 @@ semio-s-artifact-stdio-zip-opc-owner-retained = { path = "../../../../../../../.
 semio-s-artifact-stdio-zip-opc-retained = { path = "../../../../../../../../🎒️zip/📦️opc/🔺️diff/🧳️retained/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-control-contract = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
@@ -51,6 +53,8 @@ semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 serde_json = { workspace = true }
 zip = { version = "6", default-features = false, features = ["deflate"] }
+
+semio-framework-value-native-decoding-continuation = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
 
 [[test]]
 name = "snapshot_projection_laws"

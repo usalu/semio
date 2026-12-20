@@ -9,6 +9,7 @@ import {dirname,join} from "node:path";
 import {createSidecarClosureWatchV1,createSidecarRestartDebounceV1} from "../../🧮️closure/🟦️.ts";
 import {superviseGraphChildV1} from "../../👷️agent/🟦️.ts";
 import {createSidecarRestartV1,sidecarRestartPolicyForV1,sidecarRestartPolicyV1,sidecarRestartTextV1} from "../../🟦️.ts";
+import {readRemoteExecutionPolicyV1} from "../../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import sealedPolicy from "../../../../🏛️sealed/🔣️.json" with {type:"json"};
 import type {SidecarWorkV1} from "../../🧰️shared/🟦️.ts";
@@ -269,7 +270,8 @@ test("an agent that serves actions for other agents is drained, never aborted: i
  expect(waited.events.filter(event=>event.startsWith("abort@")).length).toBe(1);
  const bounded=results[3]!;expect(bounded.lines.some(line=>line.includes("the bound of the drain")&&line.includes("Grenze des Auslaufens"))).toBe(true);
  expect(results[0]!.lines.some(line=>line.includes("never aborted"))).toBe(false);
- expect(sidecarRestartPolicyForV1("agent").drainMilliseconds).toBe(360_000);
+ expect(sidecarRestartPolicyForV1("agent").drainMilliseconds).toBe(3_900_000);
+ expect(sidecarRestartPolicyForV1("agent").drainMilliseconds!,"a code change never cuts a build in flight: the drain covers the longest action a worker may run").toBeGreaterThanOrEqual(readRemoteExecutionPolicyV1().server.maximumActionSeconds*1000);
 });
 
 test("the Python oracle derives the same abort times of the drain",()=>{
@@ -314,7 +316,7 @@ test("the cache server, whose restart is a hand-over, restarts for landings at m
 
 test("every role reloads within the bound of the schema after the first edit of its closure: the deferral plus the drain of the role never exceeds it, only the graph server serving a read is exempt",()=>{
  for(const role of ["agent","scheduler","spool","pool","ready","cache"] as const){
-  const policy=sidecarRestartPolicyForV1(role),drain=role==="agent"||role==="ready"?policy.drainMilliseconds!:role==="cache"||role==="pool"?0:policy.graceMilliseconds;
+  const policy=sidecarRestartPolicyForV1(role),drain=role==="ready"?policy.drainMilliseconds!:role==="agent"?policy.graceMilliseconds:role==="cache"||role==="pool"?0:policy.graceMilliseconds;
   expect(policy.maximumDeferralMilliseconds+drain,role).toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
   expect(policy.quietMilliseconds,role).toBeLessThanOrEqual(policy.maximumDeferralMilliseconds);
  }

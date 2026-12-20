@@ -1,6 +1,8 @@
 syntax = "proto3";
 package semio.s.wfc.grid3d.diff;
 
+import "📸️snapshot/🛰️.proto";
+
 // 🔺️ grid3d diff — scalars are optional absolutes; every list is a positional list delta (`protocol::list_delta`): removed ids at their base index, inserted rows at their after index, moved ids, id-keyed modifications.
 
 message Grid3dAxisSize {
@@ -15,7 +17,7 @@ message Grid3dAxisPatch {
 
 message Grid3dTilePatch {
   optional double weight = 1;
-  optional Grid3dTileMedia media = 2;
+  optional semio.s.wfc.grid3d.v1.Grid3dTileMedia media = 2;
   optional string label = 3; // set or clear
 }
 
@@ -26,7 +28,7 @@ message Grid3dTilesRemoval {
 
 message Grid3dTilesInsertion {
   uint32 index = 1;
-  Grid3dTile row = 2;
+  semio.s.wfc.grid3d.v1.Grid3dTile row = 2;
 }
 
 message Grid3dTilesRelocation {
@@ -50,7 +52,7 @@ message Grid3dTilesDelta {
 message Grid3dRulePatch {
   optional string tile_a_id = 1;
   optional string tile_b_id = 2;
-  optional Grid3dDirection direction = 3;
+  optional semio.s.wfc.grid3d.v1.Grid3dDirection direction = 3;
   optional bool allowed = 4;
 }
 
@@ -61,7 +63,7 @@ message Grid3dRulesRemoval {
 
 message Grid3dRulesInsertion {
   uint32 index = 1;
-  Grid3dRule row = 2;
+  semio.s.wfc.grid3d.v1.Grid3dRule row = 2;
 }
 
 message Grid3dRulesRelocation {
@@ -93,7 +95,7 @@ message Grid3dPinnedRemoval {
 
 message Grid3dPinnedInsertion {
   uint32 index = 1;
-  Grid3dPinnedCell row = 2;
+  semio.s.wfc.grid3d.v1.Grid3dPinnedCell row = 2;
 }
 
 message Grid3dPinnedRelocation {
@@ -124,7 +126,7 @@ message Grid3dMaskedRemoval {
 
 message Grid3dMaskedInsertion {
   uint32 index = 1;
-  Grid3dCell row = 2;
+  semio.s.wfc.grid3d.v1.Grid3dCell row = 2;
 }
 
 message Grid3dMaskedRelocation {
@@ -161,5 +163,5 @@ message Grid3dDiff {
   Grid3dRulesDelta rules = 13;
   Grid3dPinnedDelta pinned = 14;
   Grid3dMaskedDelta masked = 15;
-  optional Grid3dSolver solver = 16;
+  optional semio.s.wfc.grid3d.v1.Grid3dSolver solver = 16;
 }

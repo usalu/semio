@@ -5469,6 +5469,7 @@
     "stageCount": {"type": "integer", "minimum": 0},
     "attempts": {"type": "integer", "minimum": 0},
     "recordAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
+    "recordUpdatedMs": {"description": "When the worker last wrote its readiness record, in milliseconds since the epoch; absent when the record is missing or carries no valid stamp.", "type": "integer", "minimum": 1},
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
@@ -5564,6 +5565,7 @@
     "stageCount": {"type": "integer", "minimum": 0},
     "attempts": {"type": "integer", "minimum": 0},
     "recordAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
+    "recordUpdatedMs": {"description": "When the worker last wrote its readiness record, in milliseconds since the epoch; absent when the record is missing or carries no valid stamp.", "type": "integer", "minimum": 1},
     "heartbeatAgeSeconds": {"type": ["integer", "null"], "minimum": 0},
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
@@ -5729,6 +5731,19 @@
     "backlog":{"type":"object","additionalProperties":false,"required":["over","toolOutput"],"properties":{"over":{"type":"array","maxItems":512},"toolOutput":{"type":"array","maxItems":512}}},
     "dirModes":{"type":"object","additionalProperties":false,"required":["count","sample"],"properties":{"count":{"type":"integer","minimum":0},"sample":{"type":"array","maxItems":5,"items":{"type":"string"}}}},
     "changes":{"type":"object","additionalProperties":false,"required":["eventsPerMinute","windowMilliseconds","events"],"properties":{"eventsPerMinute":{"type":"number","minimum":0},"windowMilliseconds":{"type":"integer","minimum":1},"events":{"type":"integer","minimum":0}}}
+   }
+  },
+  "ReplicaCutPolicy": {"const":{"fileName":"replica-cut.json","freshMilliseconds":30000,"heartbeatMilliseconds":2000,"maximumBytes":65536,"maximumOrigins":512}},
+  "ReplicaStatusRefusal": {"description":"The typed refusal of the replica status record when the fleet-status schema of this tree does not carry `ReplicaStatusRecord` or a `NativeBacklogReadPolicy` equal to the status subset bound into the code: the replica boots and keeps catching up (the schema arrives with it), publishes no status record, and names this finding as a blocked event. Never a crash: the status policy is bound into the code snapshot at promotion time, not read from the schema while the module loads.","const":{"code":"replica-status-schema-behind","en":"The fleet-status schema of this tree does not match the replica status bound into the code (a replica that is still catching up); no status record is published until it does, the replica keeps syncing","de":"Das Fleet-Status-Schema dieses Baums passt nicht zum im Code gebundenen Replikat-Status (ein Replikat, das noch aufholt); bis dahin wird kein Status-Datensatz veröffentlicht, das Replikat synchronisiert weiter"}},
+  "ReplicaCutRefusal": {"description":"The typed refusal of the live cut when the fleet-status schema of this tree does not carry `ReplicaCutRecord` or a `ReplicaCutPolicy` equal to the one bound into the code: the replica boots and keeps catching up (the schema arrives with it), publishes no cut, and names this finding as a blocked event. Never a crash: the policy is bound into the code snapshot at promotion time, not read from the schema at runtime.","const":{"code":"replica-cut-schema-behind","en":"The fleet-status schema of this tree does not match the live cut bound into the code (a replica that is still catching up); no replica cut is published until it does, the replica keeps syncing","de":"Das Fleet-Status-Schema dieses Baums passt nicht zum im Code gebundenen Live-Schnitt (ein Replikat, das noch aufholt); bis dahin wird kein Replikat-Schnitt veröffentlicht, das Replikat synchronisiert weiter"}},
+  "ReplicaCutRecord": {
+   "description": "The live applied cut of this machine's replica, `.cache/f/replica-cut.json`: for every origin the segment and byte the daemon has applied, with the wall time it was taken. The replica daemon rewrites it every turn in which a cursor moved (and as a heartbeat every `heartbeatMilliseconds`), so a worker answers the revision check of a remote request from what its replica holds now, not from the attestation, which a busy daemon publishes only every 15 to 300 seconds. A record older than `freshMilliseconds` serves nothing: a replica whose cut is unknown is never served.",
+   "type":"object","additionalProperties":false,"required":["version","origin","wallMs","cursors"],
+   "properties":{
+    "version":{"const":1},
+    "origin":{"type":"string","minLength":1,"maxLength":40},
+    "wallMs":{"type":"integer","minimum":0},
+    "cursors":{"type":"object","maxProperties":512,"propertyNames":{"pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"type":"object","additionalProperties":false,"required":["segment","bytes"],"properties":{"segment":{"type":"integer","minimum":0},"bytes":{"type":"integer","minimum":0}}}}
    }
   },
   "NativeBacklogReading": {

@@ -2,6 +2,7 @@
 """Independent model of the change journal (shares no code with 🟦️.ts): strict record decoding, the contiguity-checked read of an epoch after a sequence number, the affects rule, row merging, cursor text and exclusion.
 
   🐍️.py vectors VECTORS.json     -> JSON {decode, affects, merge, cursor, excluded, read} computed from the vectors
+  🐍️.py coverage VECTORS.json    -> JSON {coverage, seals} verdicts of 🧪️tests/coverage.json computed independently
   🐍️.py diff    SNAPSHOT.json    -> JSON delta of two tree snapshots {before, after}
 """
 import json
@@ -125,6 +126,53 @@ def cursor_text(text):
     return {"epoch": m.group(1), "seq": int(m.group(2))} if m else None
 
 
+def path_ok(value):
+    return isinstance(value, str) and 0 < len(utf16(value)) <= 4096 and not re.search(r"[\\:\x00]", value) and all(part not in ("", ".", "..") for part in value.split("/"))
+
+
+def name_ok(value):
+    return path_ok(value) and "/" not in value and len(utf16(value)) <= 255
+
+
+def utf16(value):
+    return value.encode("utf-16-le")[::2]
+
+
+def within(ancestor, path):
+    return ancestor == "" or ancestor == path or path.startswith(ancestor + "/")
+
+
+def overlap(left, right, insensitive):
+    if insensitive:
+        if not (left.isascii() and right.isascii()):
+            return True
+        left, right = left.lower(), right.lower()
+    return within(left, right) or within(right, left)
+
+
+def uncovered(case):
+    watch, opaque, scopes = case["watch"], case["opaque"], case["scopes"]
+    if not scopes or not all(s == "" or path_ok(s) for s in scopes) or not all(path_ok(r) for r in watch["rooted"] + opaque["rooted"]) or not all(name_ok(n) for n in watch["names"] + opaque["names"]):
+        return ""
+    for root in watch["rooted"]:
+        if root not in opaque["rooted"] and any(overlap(scope, root, case["insensitive"]) for scope in scopes):
+            return root
+    for name in watch["names"]:
+        if name not in opaque["names"]:
+            return name
+    return None
+
+
+def cursor_ok(cursor):
+    return re.fullmatch(r"[0-9a-f]{16}", cursor["epoch"]) is not None and is_int(cursor["seq"]) and 0 <= cursor["seq"] <= 2**53 - 1
+
+
+def sealed(case):
+    before, after = case["identityBefore"], case["identityAfter"]
+    return (not case["touched"] and 0 < len(utf16(before)) <= 4096 and before == after and cursor_ok(case["before"]) and cursor_ok(case["after"])
+            and case["before"]["epoch"] == case["after"]["epoch"] and case["after"]["seq"] > case["before"]["seq"])
+
+
 def diff(before, after):
     return {
         "added": sorted(p for p in after if p not in before),
@@ -136,6 +184,9 @@ def diff(before, after):
 def main():
     command = sys.argv[1]
     data = json.load(open(sys.argv[2], encoding="utf8"))
+    if command == "coverage":
+        print(json.dumps({"coverage": [uncovered(c) for c in data["coverage"]], "seals": [sealed(c) for c in data["seals"]]}))
+        return
     if command == "diff":
         print(json.dumps(diff(data["before"], data["after"])))
         return

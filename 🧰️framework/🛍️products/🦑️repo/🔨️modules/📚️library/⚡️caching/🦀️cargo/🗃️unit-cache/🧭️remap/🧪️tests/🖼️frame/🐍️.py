@@ -70,6 +70,11 @@ def depinfo(case):
         return escape(posixpath.relpath(absolute(case["frame"],path),case["cargoCwd"]))+(":" if colon else "")
     lines=[]
     for line in text.split("\n"):
+        checksum=re.fullmatch(r"(# checksum:blake3=[0-9a-f]{64} file_len:[0-9]+ )(.+)",line)
+        if checksum:
+            path=checksum.group(2)
+            lines.append(checksum.group(1)+(path if path.startswith("/") else posixpath.relpath(absolute(case["frame"],path),case["cargoCwd"])))
+            continue
         if line.startswith("#") or line.strip()=="": lines.append(line); continue
         tokens=[];current=""
         k=0

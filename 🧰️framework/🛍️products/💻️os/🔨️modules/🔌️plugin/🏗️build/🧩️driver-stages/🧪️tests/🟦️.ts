@@ -202,7 +202,7 @@ test("describe forwards the verified prototype emitter into the normal descripto
   expect(rooted.indexOf("await ensurePinnedDescriptorEmitterV1(")).toBeGreaterThan(rooted.indexOf('if(mode!=="prototype"'));
 });
 
-test("managed source selects manifest and plan before the runtime driver",()=>{const entry=body("buildComponentClosureV1");expect(script).toContain("authority.sourceRoot");expect(entry).toContain("componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode)");expect(driver).toContain("snapshotTargets?componentStageTargetV1(sourceRoot,toSource(row.manifest),prototype?.productionPackage===row.name?prototype:undefined)");expect(driver).toContain("workspace:repoRoot,invocation:options.invocation");});
+test("managed source selects manifest and plan before the runtime driver",()=>{const entry=body("buildComponentClosureV1");expect(script).toContain("authority.sourceRoot");expect(entry).toContain("componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode)");expect(driver).toContain("snapshotTargets?componentStageTargetV1(sourceRoot,toSource(row.manifest),prototype?.alternatePackage===row.name?prototype:undefined)");expect(driver).toContain("workspace:repoRoot,invocation:options.invocation");});
 
 
 test("the actual prototype runtime gate uses the declared or requested source",async()=>{

@@ -1,10 +1,11 @@
 import {afterAll,expect,test} from "bun:test";
-import {mkdtempSync,readdirSync,readFileSync,rmSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
 import fleetSchema from "../../../../📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
-import {createReplicaStatusPublisherV1,replicaStatusPathV1,requireReplicaStatusV1,writeReplicaStatusV1} from "../🟦️.ts";
+import {REPLICA_STATUS_POLICY_V1,REPLICA_STATUS_REFUSAL_V1,createReplicaStatusPublisherV1,replicaStatusPathV1,replicaStatusRefusalV1,requireReplicaStatusV1,writeReplicaStatusV1} from "../🟦️.ts";
 import cases from "./🔣️.json" with {type:"json"};
 
 const scratch:string[]=[];
@@ -40,4 +41,26 @@ test("a failed store read publishes nothing, so the record goes stale instead of
  publisher.note(cases.failure.note);
  expect(await publisher.tick()).toBe(cases.failure.published);
  expect(()=>readFileSync(replicaStatusPathV1(root))).toThrow();
+});
+
+test("the bound policy and refusal equal the schema, and four behind-schema shapes refuse and publish nothing",async()=>{
+ const held=fleetSchema.definitions.NativeBacklogReadPolicy.const as Record<string,unknown>;
+ for(const [key,value] of Object.entries(REPLICA_STATUS_POLICY_V1))expect(held[key],key).toBe(value);
+ expect<unknown>(REPLICA_STATUS_REFUSAL_V1).toEqual(fleetSchema.definitions.ReplicaStatusRefusal.const);
+ expect(replicaStatusRefusalV1()).toBeUndefined();
+ const behind=[{definitions:{}},{},{definitions:{ReplicaStatusRecord:fleetSchema.definitions.ReplicaStatusRecord}},{definitions:{ReplicaStatusRecord:fleetSchema.definitions.ReplicaStatusRecord,NativeBacklogReadPolicy:{const:{...held,statusFreshMilliseconds:1}}}}];
+ for(const schema of behind){
+  expect(replicaStatusRefusalV1(schema)).toEqual(REPLICA_STATUS_REFUSAL_V1);
+  const root=worktree(),publisher=createReplicaStatusPublisherV1({worktree:root,storeRoot:"unused",origin:"m",now:()=>cases.start,facts:async()=>cases.facts,schema});
+  publisher.note("x");
+  expect(publisher.refusal()).toEqual(REPLICA_STATUS_REFUSAL_V1);
+  expect(await publisher.tick()).toBe(false);
+  expect(existsSync(replicaStatusPathV1(root))).toBe(false);
+  expect(()=>requireReplicaStatusV1({},schema)).toThrow(REPLICA_STATUS_REFUSAL_V1.code);
+ }
+});
+
+test("a child process imports the module against an old schema file and fails nothing at load",()=>{
+ const code=`import("${join(import.meta.dir,"..","🟦️.ts").replaceAll("\\\\","/")}").then(module=>{const refusal=module.replicaStatusRefusalV1({definitions:{}});process.exit(refusal?.code==="replica-status-schema-behind"?0:3);},()=>process.exit(2));`;
+ expect(spawnSync(process.execPath,["-e",code],{encoding:"utf8"}).status).toBe(0);
 });

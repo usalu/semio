@@ -30,7 +30,7 @@ impl Grid3dMutation {
             ChangeRule(operation) => Some(Segment::Id(&operation.id)),
             ChangeTileLabel(operation) => Some(Segment::Id(&operation.id)),
             RenameTile(operation) => Some(Segment::Id(&operation.id)),
-            ChangeSeed(_) | ResizeGrid(_) | ChangeCellSizes(_) | ChangePeriodicity(_) => None,
+            ChangeSeed(_) | ResizeGrid(_) | ChangeCellSizes(_) | ChangePeriodicity(_) | ChangeSolver(_) => None,
         }
     }
 

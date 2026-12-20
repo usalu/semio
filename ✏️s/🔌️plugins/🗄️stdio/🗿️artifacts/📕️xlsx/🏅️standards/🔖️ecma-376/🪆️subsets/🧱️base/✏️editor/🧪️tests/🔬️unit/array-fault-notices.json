@@ -1,0 +1,16 @@
+[
+  {
+    "range": "invalid",
+    "formula": "=1",
+    "code": "stdio.xlsx.array-create-range",
+    "en": "Enter a valid array range such as B2:B4.",
+    "de": "Geben Sie einen gültigen Matrixbereich wie B2:B4 ein."
+  },
+  {
+    "range": "B2:B4",
+    "formula": "invalid",
+    "code": "stdio.xlsx.array-create-formula",
+    "en": "Enter a formula beginning with =.",
+    "de": "Geben Sie eine Formel ein, die mit = beginnt."
+  }
+]

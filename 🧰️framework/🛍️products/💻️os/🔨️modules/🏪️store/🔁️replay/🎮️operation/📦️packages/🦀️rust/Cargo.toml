@@ -53,6 +53,8 @@ semio-framework-value-snapshot-read = { path = "../../../../../../../../🔨️m
 semio-framework-value-factory = { path = "../../../../../../../../🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
 semio-framework-value-source-hold = { path = "../../../../../../../../🔨️modules/🌱️value/🔗️source-hold/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-os-store-replay-post = { path = "../../🧬️native/👁️post/📦️packages/🦀️rust", features = ["test-support"] }
 semio-framework-job = { workspace = true, features = ["testkit"] }

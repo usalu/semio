@@ -2254,6 +2254,18 @@
         "^document: en: invalid .+ shows a localized alert and leaves the document unchanged$",
         "^document: de: invalid .+ shows a localized alert and leaves the document unchanged$"
       ]
+    },
+    {
+      "id": "iphone-touch",
+      "feature": "Touch PDF open, edit, save and reopen",
+      "steps": [
+        "^touch: en: touch opens the two-page PDF$",
+        "^touch: en: touch edit survives Save$",
+        "^touch: en: reopened touch document retains edited text$",
+        "^touch: de: touch opens the two-page PDF$",
+        "^touch: de: touch edit survives Save$",
+        "^touch: de: reopened touch document retains edited text$"
+      ]
     }
   ]
 }

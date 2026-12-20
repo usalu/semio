@@ -55,42 +55,53 @@ impl OpBinaryReceiving for Process3dMutation {
 
 #[cfg(any(test, feature = "testkit"))]
 pub fn process3d_all_retained_mutation_fixtures_for_test() -> Vec<Process3dMutation> {
-    use semio_s_artifact_process_process3d_model::snapshot::{Capability, CapabilityParameter, CapabilityRule, MeasureRecipe, Pose, ProcessMeasure, ProcessStep, StepOrigin, StockQuantity, WorkingSolid, WorkshopMachine};
+    use semio_s_artifact_process_process3d_model::snapshot::{Capability, CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, Comparison, MeasureRecipe, ParameterUnit, Pose, ProcessMeasure, ProcessStep, RuleOperand, RuleSeverity, StepOrigin, StockQuantity, WorkingSolid, WorkshopMachine};
     use semio_s_artifact_process_process3d_mut_machines::{
         change_machine_icon::ChangeMachineIcon, create_machine::CreateMachine, delete_machine::DeleteMachine, rename_machine::RenameMachine, replace_machine_capabilities::ReplaceMachineCapabilities,
     };
     use semio_s_artifact_process_process3d_mut_steps::{
-        change_step_enabled::ChangeStepEnabled, change_step_origin::ChangeStepOrigin, create_step::CreateStep, delete_step::DeleteStep, rename_step::RenameStep, reorder_steps::ReorderSteps, replace_step_measure::ReplaceStepMeasure,
+        change_step_enabled::ChangeStepEnabled, change_step_input::ChangeStepInput, change_step_origin::ChangeStepOrigin, create_step::CreateStep, delete_step::DeleteStep, rename_step::RenameStep, reorder_steps::ReorderSteps, replace_step_measure::ReplaceStepMeasure,
     };
     use semio_s_artifact_process_process3d_mut_stock::{change_stock_label::ChangeStockLabel, move_stock::MoveStock, replace_stock_solid::ReplaceStockSolid};
 
     let pose = Pose { position: [1.0, 2.0, 3.0], axis: [0.0, 1.0, 0.0], angle: 0.5 };
+    let text = |en: &str, de: &str| CatalogText::new(en, de);
+    let dimension = |id: &str, en: &str, de: &str, value: f64| CapabilityParameter { id: id.into(), label: text(en, de), value, unit: ParameterUnit::Length, min: 0.0, max: 10.0, step: 0.5 };
+    let rule = |id: &str, quantity: StockQuantity, comparison: Comparison, right: &str, margin: f64| CapabilityRule {
+        id: id.into(),
+        left: RuleOperand::Stock { quantity },
+        comparison,
+        right: RuleOperand::Parameter { id: right.into() },
+        factor: 1.0,
+        margin,
+        severity: RuleSeverity::Warning,
+        message: text("The stock does not fit the component.", "Das Werkstück passt nicht zum Bauteil."),
+    };
     let capability = Capability {
         id: "deep-capability".into(),
-        label: "Deep Capability".into(),
+        label: text("Deep Capability", "Tiefe Fähigkeit"),
+        description: text("A deeply nested capability.", "Eine tief verschachtelte Fähigkeit."),
         icon_id: "deep-tool".into(),
         recipe: MeasureRecipe::BoxAttach { width: "width".into(), depth: "depth".into(), height: "height".into() },
-        parameters: vec![
-            CapabilityParameter { id: "width".into(), label: "Width".into(), value: 4.0 },
-            CapabilityParameter { id: "depth".into(), label: "Depth".into(), value: 5.0 },
-            CapabilityParameter { id: "height".into(), label: "Height".into(), value: 6.0 },
-        ],
-        rules: vec![CapabilityRule::Min { quantity: StockQuantity::Width, parameter: "width".into(), margin: 0.25 }, CapabilityRule::Max { quantity: StockQuantity::Height, parameter: "height".into(), margin: 0.5 }],
+        parameters: vec![dimension("width", "Width", "Breite", 4.0), dimension("depth", "Depth", "Tiefe", 5.0), dimension("height", "Height", "Höhe", 6.0)],
+        rules: vec![rule("width-at-least", StockQuantity::Width, Comparison::AtLeast, "width", 0.25), rule("height-at-most", StockQuantity::Height, Comparison::AtMost, "height", 0.5)],
+        duration: CapabilityDuration { setup_seconds: 2.0, seconds_per_cubic_meter: 45.0 },
     };
-    let step = ProcessStep {
+    let step = ProcessStep { input: String::new(),
         id: "deep-step".into(),
         label: "Deep Step".into(),
         enabled: true,
         origin: Some(StepOrigin { machine_id: "machine".into(), capability_id: capability.id.clone() }),
         measure: ProcessMeasure::Cut { tool: WorkingSolid::ImportedMesh { mesh_url: "fixtures/deep-tool.glb".into() }, pose: pose.clone() },
     };
-    let machine = WorkshopMachine { id: "transient-machine".into(), label: "Transient Machine".into(), icon_id: "saw".into(), catalog_id: Some("deep-catalog".into()), capabilities: vec![capability.clone()] };
+    let machine = WorkshopMachine { id: "transient-machine".into(), label: text("Transient Machine", "Flüchtige Maschine"), description: text("A machine that exists briefly.", "Eine Maschine, die nur kurz existiert."), icon_id: "saw".into(), catalog_id: Some("deep-catalog".into()), capabilities: vec![capability.clone()] };
     let child = semio_s_artifact_process_process3d_model::snapshot::empty_process3d_snapshot().stock_solid;
     vec![
         Process3dMutation::CreateStep(CreateStep { index: 0, step }),
         Process3dMutation::DeleteStep(DeleteStep { id: "obsolete-step".into() }),
         Process3dMutation::RenameStep(RenameStep { id: "deep-step".into(), new_label: "Deep Step Renamed".into() }),
         Process3dMutation::ChangeStepEnabled(ChangeStepEnabled { id: "deep-step".into(), new_enabled: false }),
+        Process3dMutation::ChangeStepInput(ChangeStepInput { id: "deep-step".into(), new_input: "stock".into() }),
         Process3dMutation::ChangeStepOrigin(ChangeStepOrigin { id: "deep-step".into(), new_origin: Some(StepOrigin { machine_id: "machine".into(), capability_id: capability.id.clone() }) }),
         Process3dMutation::ReplaceStepMeasure(ReplaceStepMeasure {
             id: "deep-step".into(),
@@ -103,7 +114,7 @@ pub fn process3d_all_retained_mutation_fixtures_for_test() -> Vec<Process3dMutat
         Process3dMutation::ReorderSteps(ReorderSteps { id: "deep-step".into(), to_index: 0 }),
         Process3dMutation::CreateMachine(CreateMachine { index: 1, machine }),
         Process3dMutation::DeleteMachine(DeleteMachine { id: "transient-machine".into() }),
-        Process3dMutation::RenameMachine(RenameMachine { id: "machine".into(), new_label: "Renamed Machine".into() }),
+        Process3dMutation::RenameMachine(RenameMachine { id: "machine".into(), new_label: text("Renamed Machine", "Umbenannte Maschine") }),
         Process3dMutation::ChangeMachineIcon(ChangeMachineIcon { id: "machine".into(), new_icon_id: "drill".into() }),
         Process3dMutation::ReplaceMachineCapabilities(ReplaceMachineCapabilities { id: "machine".into(), new_capabilities: vec![capability] }),
         Process3dMutation::MoveStock(MoveStock { new_pose: pose }),

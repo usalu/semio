@@ -3295,8 +3295,8 @@
     }
    ],
    "blocks": true,
-   "reasonEn": "r violated (needs ≤ 0mm, have 0mm)",
-   "reasonDe": "r verletzt (benötigt ≤ 0mm, vorhanden 0mm)"
+   "reasonEn": "r violated",
+   "reasonDe": "r verletzt"
   },
   {
    "name": "unknown left parameter is a failed error",
@@ -3457,8 +3457,8 @@
     }
    ],
    "blocks": true,
-   "reasonEn": "r violated (needs ≤ 0, have 0)",
-   "reasonDe": "r verletzt (benötigt ≤ 0, vorhanden 0)"
+   "reasonEn": "r violated",
+   "reasonDe": "r verletzt"
   },
   {
    "name": "constant against parameter",
@@ -4776,7 +4776,8 @@
     "recipe": {
      "recipe": "discCut",
      "diameter": "d",
-     "kerf": "k"
+     "kerf": "k",
+     "orientation": { "kind": "edgeOn" }
     },
     "parameters": [
      {
@@ -4929,8 +4930,8 @@
      "secondsPerCubicMeter": 300.0
     }
    },
-   "volume": 5.000000000000001e-05,
-   "seconds": 12.015
+   "volume": 0.00003926990816987242,
+   "seconds": 12.011780972450962
   },
   {
    "recipe": "slotCut",

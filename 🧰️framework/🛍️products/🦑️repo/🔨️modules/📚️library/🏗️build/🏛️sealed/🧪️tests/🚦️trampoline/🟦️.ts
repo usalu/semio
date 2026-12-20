@@ -19,6 +19,7 @@ import memoryPolicy from"../../../🧠️memory/🧬️schema/🔣️.json";
 import hostPolicy from"../../../🏡️resident/🧬️schema/🔣️.json";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
 import loaderFixture from "../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🧪️tests/🔣️.json" with {type:"json"};
+import refreshAdmission from "./refresh-admission.json" with {type:"json"};
 
 const script=fileURLToPath(new URL("../🧫️fixtures/📜️trampoline.ts",import.meta.url)),roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -305,6 +306,23 @@ test("a command that runs other repo commands pins the door and every kernel of 
  }finally{process.exitCode=exit??0;db.close();}
 },120_000);
 
+test("a cold kernel starts only one promotion even when the door wants a background refresh",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,db=new Database(":memory:"),phases:string[]=[];
+ const policy={...testPolicyV1,promotion:{...testPolicyV1.promotion,rule:"explicit" as const,noticeMilliseconds:0,settleMilliseconds:0,agedMilliseconds:3_600_000,group:{...testPolicyV1.promotion.group,debounceMilliseconds:0}}};
+ const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url))),store=sealedEntryOfV1(root,door,policy),digest="a".repeat(64),loader="b".repeat(64);
+ writeSealedFileV1(store.pointer,JSON.stringify({version:1,entry:door,digest,loader,promotedAtMs:Date.now()-1000,bytes:1,files:1,previous:[]}));
+ const background=()=>{phases.push("background");return undefined;};
+ try{
+  const expected=db.query<{phase:string},[number,number]>("SELECT CASE WHEN ?1 THEN 'foreground' WHEN ?2 THEN 'background' END AS phase").all(Number(refreshAdmission.missingKernel),Number(refreshAdmission.backgroundRequested)).map(row=>row.phase);
+  expect(refreshAdmission.expected).toEqual(expected);
+  await startImplementationV1(root,refreshAdmission.args,{SEMIO_REPO_SEAL:"sealed",SEMIO_LANGUAGE:"en"},{policy,refresh:background,refreshIdle:()=>true,groupRefresh:background,
+   promotionCapacity:(environment,_write,signal,work)=>{phases.push("foreground");return work(environment,signal??new AbortController().signal);},
+   promote:async()=>({status:"promoted",pointer:{digest}}),
+  });
+  expect(phases).toEqual(expected);
+ }finally{db.close();process.exitCode=exit??0;}
+});
+
 test("a cold named fleet run launches once with only its pinned runtime and cannot widen the pin for automatic placement",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts");
  const {join}=await import("node:path"),root=await fresh(),exit=process.exitCode;
@@ -438,5 +456,21 @@ test("a readiness stage whose promotion is starved runs the previous group or en
   expect(process.exitCode).toBe(75);expect(calls.length,"the door only, no second promotion of the kernels").toBe(1);
   expect(text).toContain("readiness stage repo cache verify could not promote the tree");expect(text).toContain("cannot run: no sealed group covers its kernels");expect(text).toContain("kann nicht laufen: keine versiegelte Gruppe deckt seine Kerne ab");
   expect(text).not.toContain("No coherent authenticated partition group");
+ }finally{process.exitCode=exit??0;}
+});
+
+test("a command of a bootstrap stage whose promotion failed and whose store holds no group ends with exit 75 and a notice in both languages that names the unusable members (no internal error of exit 1)",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),fs=await import("node:fs"),root=await fresh(),exit=process.exitCode,calls:string[]=[],stage=policyData.promotion.stage,written:string[]=[],write=process.stderr.write.bind(process.stderr);
+ const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url))),store=sealedEntryOfV1(root,door);fs.mkdirSync(store.directory,{recursive:true});
+ fs.writeFileSync(store.pointer,JSON.stringify({version:1,entry:door,digest:"a".repeat(64),loader:"b".repeat(64),bytes:1,files:1,promotedAtMs:Date.now()-5*3_600_000,previous:[]}));
+ process.stderr.write=((text:string)=>{written.push(String(text));return true;}) as never;
+ try{
+  await startImplementationV1(root,["repo","cache","verify"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{calls.push(entry);throw Error("The tooling reservation is gone and cannot grow to the publication size.");},promotionCapacity:(environment,_say,signal,work)=>work(environment,signal??new AbortController().signal)});
+ }finally{process.stderr.write=write;}
+ const text=written.join("");
+ try{
+  expect(process.exitCode).toBe(75);expect(calls.length).toBeGreaterThan(1);
+  expect(text).toContain("cannot run: no sealed group covers its kernels");expect(text).toContain("kann nicht laufen: keine versiegelte Gruppe deckt seine Kerne ab");
+  expect(text).toContain("No sealed partition group of the door");expect(text).toContain("Keine versiegelte Partitionsgruppe der Tür");expect(text).not.toContain("No coherent authenticated partition group");
  }finally{process.exitCode=exit??0;}
 });

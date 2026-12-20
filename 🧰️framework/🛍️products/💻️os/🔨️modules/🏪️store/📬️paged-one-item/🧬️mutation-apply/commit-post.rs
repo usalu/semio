@@ -1,6 +1,6 @@
 //! 🧾 Drives one physical commit, its authenticated Post and the original frame handoff.
 use super::*;
-use semio_framework_value::{OriginalReceivingPrimary,native_decoding::NativeReceivingEffectState};use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
+use semio_framework_value::{OriginalReceivingPrimary,native_decoding::NativeReceivingEffectState};use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
 
 #[derive(Clone, Copy)]
 enum Step { Commit, Acknowledge, Transfer }

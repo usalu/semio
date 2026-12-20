@@ -37,13 +37,13 @@ fn width(solid: &WorkingSolid) -> f64 {
     }
 }
 
-fn pose_value(pose: &Pose, field: &str) -> f64 {
+fn pose_value(pose: &Pose, field: &str) -> Option<f64> {
     match field {
-        "posX" => pose.position[0],
-        "posY" => pose.position[1],
-        "posZ" => pose.position[2],
-        "angle" => pose.angle,
-        other => panic!("not a pose field: {other}"),
+        "posX" => Some(pose.position[0]),
+        "posY" => Some(pose.position[1]),
+        "posZ" => Some(pose.position[2]),
+        "angle" => Some(pose.angle),
+        _ => None,
     }
 }
 
@@ -154,13 +154,13 @@ async fn move_edge_cases_match_the_shared_fixture() {
         let mut app = app();
         let before = state(&app);
         let field = row["field"].as_str().expect("field");
-        let published = outcome_of(&mut app, row, field, pose_value(&before.1, field));
+        let published = outcome_of(&mut app, row, field, pose_value(&before.1, field).unwrap_or_default());
         let after = state(&app);
         match row["outcome"].as_str().expect("outcome") {
             "applied" => {
                 assert!(published, "{}: must publish", row["name"]);
                 let expected = row["number"].as_f64().or_else(|| row["text"].as_str().map(|text| text.trim().parse().expect("numeric text")));
-                assert_eq!(Some(pose_value(&after.1, field)), expected, "{}: the edited pose field", row["name"]);
+                assert_eq!(pose_value(&after.1, field), expected, "{}: the edited pose field", row["name"]);
                 assert_eq!((&after.0, &after.2), (&before.0, &before.2), "{}: a move leaves the solid and its child untouched", row["name"]);
             }
             _ => {

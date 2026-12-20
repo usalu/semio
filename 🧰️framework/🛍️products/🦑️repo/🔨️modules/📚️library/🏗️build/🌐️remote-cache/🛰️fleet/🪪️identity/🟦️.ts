@@ -1,4 +1,7 @@
+import {createFleetNonceWindowV1} from "./🪟️nonce-window/🟦️.ts";
+import {createFleetInlineSignatureCheckerV1,type FleetSignatureCheckerV1} from "./🧵️signature-pool/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {sharedKeepAliveFetchV1} from "../../🔌️keep-alive/🟦️.ts";
 import {createHash,createPrivateKey,createPublicKey,generateKeyPairSync,randomBytes,sign,verify,type KeyObject} from "node:crypto";
 import {readFileSync,statSync} from "node:fs";
 import {mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
@@ -227,7 +230,7 @@ const bytesOf=(value:unknown):Uint8Array|string|undefined=>typeof value==="strin
 
 /** 🪝️ A `fetch` that signs every request with the machine's role key: the role follows the method (reads with `cache-read`, writes with `cache-write`) unless `roleOf` says otherwise, the body hash is bound when the body is text or bytes, and a 401 that carries the server's clock is retried once with the corrected clock. No secret is sent; without an identity the request goes out unsigned and the server refuses it, which callers treat as "stay local". */
 export function fleetSignedFetchV1(options:FleetSignedFetchOptionsV1):typeof fetch{
- const base=options.fetch??fetch,roleOf=options.roleOf??((method:string)=>defaultRole(method));
+ const base=options.fetch??sharedKeepAliveFetchV1(),roleOf=options.roleOf??((method:string)=>defaultRole(method));
  const send=async(input:RequestInfo|URL,init:RequestInit|undefined,retry:boolean):Promise<Response>=>{
   const request=typeof input==="string"||input instanceof URL?undefined:input,url=request===undefined?String(input):request.url,method=(init?.method??request?.method??"GET").toUpperCase(),parsed=new URL(url);
   const payload=bytesOf(init?.body),signer=loadFleetSignerV1(options.root,roleOf(method,parsed.pathname));
@@ -368,9 +371,9 @@ export function createFleetRegistryV1(options:FleetRegistryOptionsV1):FleetRegis
 export type FleetVerdictV1=Readonly<{ok:true;origin:string;group:string;role:FleetRoleV1;content:string}>|Readonly<{ok:false;status:401|503;reason:string;serverTime:number}>;
 
 /** 🛂️ What `createFleetVerifierV1` needs. */
-export type FleetVerifierOptionsV1=Readonly<{registry:FleetRegistryV1;audience:FleetAudienceV1;adminOrigin?:string;skewMilliseconds?:number;maximumNonces?:number;now?:()=>number;startedAtMs?:number}>;
+export type FleetVerifierOptionsV1=Readonly<{registry:FleetRegistryV1;audience:FleetAudienceV1;adminOrigin?:string;skewMilliseconds?:number;maximumNonces?:number;now?:()=>number;startedAtMs?:number;signatures?:FleetSignatureCheckerV1}>;
 
-/** 🛂️ Checks signed requests: the audience matches, the clock is within the skew (60 s) and not before the server started, the origin is registered, not retired (a retired origin keeps only `cache-read`: content-addressed reads carry no authority, and a machine paused by the replica still has to fetch the fleet's units to repair itself) and holds a key for the role, the signature covers method, target and content hash, and the nonce has not been seen. `admin` is accepted only from the admin origin. Counts refusals by reason. */
+/** 🛂️ Checks signed requests (the signature itself by `signatures`: inline unless a pool of worker threads is given, see `🧵️signature-pool`): the audience matches, the clock is within the skew (60 s) and not before the server started, the origin is registered, not retired (a retired origin keeps only `cache-read`: content-addressed reads carry no authority, and a machine paused by the replica still has to fetch the fleet's units to repair itself) and holds a key for the role, the signature covers method, target and content hash, and the nonce has not been seen. `admin` is accepted only from the admin origin. Counts refusals by reason. */
 export interface FleetVerifierV1{
  verify(input:Readonly<{method:string;target:string;authorization:string|null|undefined;content:string|null|undefined}>):Promise<FleetVerdictV1>;
  denied():Readonly<Record<string,number>>;
@@ -378,9 +381,8 @@ export interface FleetVerifierV1{
 
 /** 🛂️ Creates a verifier over a registry. */
 export function createFleetVerifierV1(options:FleetVerifierOptionsV1):FleetVerifierV1{
- const clock=options.now??Date.now,skew=options.skewMilliseconds??SKEW,limit=options.maximumNonces??200000,started=options.startedAtMs??clock(),seen=new Map<string,number>(),counts:Record<string,number>={};
+ const clock=options.now??Date.now,skew=options.skewMilliseconds??SKEW,started=options.startedAtMs??clock(),signatures=options.signatures??createFleetInlineSignatureCheckerV1(),seen=createFleetNonceWindowV1({lifetimeMilliseconds:2*skew+1000,...options.maximumNonces===undefined?{}:{maximumNonces:options.maximumNonces}}),counts:Record<string,number>={};
  const refuse=(reason:string,status:401|503=401):FleetVerdictV1=>{counts[reason]=(counts[reason]??0)+1;return {ok:false,status,reason,serverTime:clock()};};
- const sweep=(now:number):void=>{for(const [key,expires] of seen)if(expires<now)seen.delete(key);};
  return Object.freeze<FleetVerifierV1>({
   denied:()=>({...counts}),
   async verify(input){
@@ -401,12 +403,10 @@ export function createFleetVerifierV1(options:FleetVerifierOptionsV1):FleetVerif
    if(key===undefined&&options.registry.status(origin).status==="pending"){await options.registry.learn(origin);key=options.registry.key(origin,role);}
    if(key===undefined)return refuse(options.registry.status(origin).status==="ok"?"no-role-key":options.registry.status(origin).status);
    if(role==="admin"&&origin!==options.adminOrigin)return refuse("admin-origin");
-   if(!valid(key,Buffer.from(stringToSign(audience,origin,role,timestamp,nonce,input.method,input.target,content)),signature))return refuse("bad-signature");
-   const identifier=`${origin}|${nonce}`;
-   if(seen.has(identifier))return refuse("replay");
-   if(seen.size>=limit){sweep(now);if(seen.size>=limit)return refuse("busy",503);}
-   seen.set(identifier,now+2*skew+1000);
-   if(seen.size%1024===0)sweep(now);
+   if(!await signatures.check(key,stringToSign(audience,origin,role,timestamp,nonce,input.method,input.target,content),signature))return refuse("bad-signature");
+   const placed=seen.admit(`${origin}|${nonce}`,now);
+   if(placed==="replay")return refuse("replay");
+   if(placed==="full")return refuse("busy",503);
    return {ok:true,origin,group:options.registry.groupOf(origin)??"",role,content};
   },
  });

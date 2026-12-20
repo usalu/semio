@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Authored text at the alphabetic baseline (x, y), before the SVG-order affine matrix [a, b, c, d, e, f]. CRLF is one line break; subsequent baselines advance by 1.2 times size.",
+  "type": "object",
+  "required": ["content", "family", "x", "y", "size", "transform"],
+  "additionalProperties": false,
+  "properties": {
+    "content": { "type": "string" },
+    "family": { "enum": ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"] },
+    "x": { "type": "number" },
+    "y": { "type": "number" },
+    "size": { "type": "number", "exclusiveMinimum": 0 },
+    "transform": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" } }
+  }
+}

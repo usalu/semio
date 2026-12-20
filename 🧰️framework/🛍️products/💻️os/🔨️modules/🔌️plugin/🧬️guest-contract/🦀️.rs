@@ -17,6 +17,8 @@ pub mod edge_source_context;
 pub mod edge_query_metadata;
 #[path = "original-query-wire.rs"]
 pub mod original_query_wire;
+#[path = "original-query-result.rs"]
+pub mod original_query_result;
 
 
 //#region 🧯️GuestFaults

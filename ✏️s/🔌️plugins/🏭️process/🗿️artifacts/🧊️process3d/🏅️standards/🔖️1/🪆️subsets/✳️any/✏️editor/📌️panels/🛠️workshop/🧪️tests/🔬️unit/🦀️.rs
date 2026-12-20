@@ -70,10 +70,12 @@ async fn remove_workshop_machine_action_removes_the_machine() {
 #[semio_framework_async_macros::async_test]
 async fn catalogue_reflects_workshop_after_machine_removal() {
     let mut app = context::app();
-    let before = context::render(&mut app, catalogue::PROCESS_3D_PLAY_BODY_CATALOGUE);
+    context::install_catalog_machine(&mut app, "wood", "circularSaw");
+    let open_wood = |app: &mut context::Process3dApp| context::render_open(app, catalogue::PROCESS_3D_PLAY_BODY_CATALOGUE, &["process3d-play-catalogue.wood"]);
+    let before = open_wood(&mut app);
     assert!(before.contains("Circular Saw"));
     context::dispatch(&mut app, Process3dCommand::RemoveWorkshopMachine(remove_workshop_machine::RemoveWorkshopMachine { id: "circularSaw".into() }));
-    let after = context::render(&mut app, catalogue::PROCESS_3D_PLAY_BODY_CATALOGUE);
+    let after = open_wood(&mut app);
     assert!(!after.contains("Circular Saw"), "removed machine must disappear from the catalogue tree");
 }
 
@@ -106,14 +108,19 @@ async fn the_real_extension_pack_renders_each_catalog_section_once() {
 #[semio_framework_async_macros::async_test]
 async fn workshop_machine_parameter_edit_sizes_the_capability_measure() {
     use semio_s_artifact_process_process3d_inferences::measure_for_capability;
-    use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::MeasureRecipe, snapshot::ProcessMeasure, snapshot::WorkingSolid};
+    use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CapabilityDuration, snapshot::CapabilityParameter, snapshot::CatalogText, snapshot::MeasureRecipe, snapshot::ParameterUnit, snapshot::ProcessMeasure, snapshot::WorkingSolid};
     let capability = Capability {
         id: "crosscut".into(),
-        label: "Crosscut".into(),
+        label: CatalogText::new("Crosscut", "Querschnitt"),
+        description: CatalogText::new("Crosscuts.", "Quert."),
         icon_id: "scissors".into(),
-        recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-        parameters: vec![semio_s_artifact_process_process3d_model::snapshot::CapabilityParameter { id: "bladeDiameter".into(), label: "Blade Diameter".into(), value: 0.4 }, semio_s_artifact_process_process3d_model::snapshot::CapabilityParameter { id: "kerf".into(), label: "Kerf".into(), value: 0.002 }],
+        recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into(), orientation: Default::default() },
+        parameters: vec![
+            CapabilityParameter { id: "bladeDiameter".into(), label: CatalogText::new("Blade Diameter", "Sägeblattdurchmesser"), value: 0.4, unit: ParameterUnit::Length, min: 0.05, max: 1.0, step: 0.01 },
+            CapabilityParameter { id: "kerf".into(), label: CatalogText::new("Kerf", "Schnittfuge"), value: 0.002, unit: ParameterUnit::Length, min: 0.001, max: 0.01, step: 0.001 },
+        ],
         rules: Vec::new(),
+        duration: CapabilityDuration { setup_seconds: 0.0, seconds_per_cubic_meter: 0.0 },
     };
     let measure = measure_for_capability(&capability, None);
     let ProcessMeasure::Cut { tool: WorkingSolid::Cylinder { radius, .. }, .. } = measure else {
@@ -149,7 +156,7 @@ fn oversized_workshop() -> semio_s_artifact_process_process3d_model::snapshot::P
     let mut fixture = semio_s_artifact_process_process3d_model::snapshot::empty_process3d_snapshot();
     fixture.workshop = Workshop {
         machines: (0..60)
-            .map(|index| WorkshopMachine { id: format!("machine-{index:03}"), label: format!("Machine {index}"), icon_id: "scissors".into(), catalog_id: None, capabilities: Vec::new() })
+            .map(|index| WorkshopMachine { id: format!("machine-{index:03}"), label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new(format!("Machine {index}"), format!("Maschine {index}")), description: Default::default(), icon_id: "scissors".into(), catalog_id: None, capabilities: Vec::new() })
             .collect(),
     };
     fixture
@@ -237,3 +244,21 @@ fn workshop_machine_rows_declare_their_granularity_and_carry_no_activate_binding
     }
 }
 //#endregion 🪟️WindowLaws
+
+/// 🌐️ Machine rows show the active language's label and description; the same fixture reads English and German.
+#[test]
+fn installed_machines_render_their_localized_label_and_description() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut fixture = oversized_workshop();
+    fixture.workshop.machines.truncate(2);
+    fixture.workshop.machines[1].description = semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("Second machine.", "Zweite Maschine.");
+    let render_in = |locale| {
+        let labels = semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels(&ViewModel::new(locale, semio_ui_locale::Terminology::Native));
+        let node = render(&fixture, "[]", labels, &TreeWindows::unhosted()).expect("workshop renders");
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("workshop projection")
+    };
+    let english = render_in(semio_ui_locale::Locale::En);
+    let german = render_in(semio_ui_locale::Locale::De);
+    assert!(english.contains("Machine 1") && english.contains("Second machine."), "{english}");
+    assert!(german.contains("Maschine 1") && german.contains("Zweite Maschine.") && !german.contains("Machine 1"), "{german}");
+}

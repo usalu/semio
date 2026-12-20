@@ -6,13 +6,16 @@ import {artifactsStorageSchema,withRepositoryArtifactGroupV1,withRepositoryArtif
 import {withRepositoryCacheStoreV1} from "@semio-tech/repo-lib/storage";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
 import type {ResourceLeaseControl} from "@semio-tech/process/leases";
-import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../✅️held/🟦️.ts";
+import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,requirePreparedComponentFactoryRostersV1,requirePreparedPrototypeComponentV1,type PreparedComponentCutV1} from "../../✅️held/🟦️.ts";
 import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type RetainedBrowserSourceV1} from "../../🔏️retained-browser/🟦️.ts";
 import {componentModelRequestV1} from "../../../../../📦️model/📋️contract/🟦️.ts";
 import {readRetainedComponentModelV1} from "../../../../../📦️model/👓️reading/🟦️.ts";
 import {verifyInspectedBrowserReceiptV1} from "../../../../../🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts";
 import {readArtifactBytesV1} from "../../../../../🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 import {componentStageTargetV1} from "../../../../../🖨️describe/🧩️component-stage/🟦️.ts";
+import {compiledComponentFromDescriptorV1} from "../../../../../📇️registry/🔎️discovery/🟦️.ts";
+import {decodeRegistryDescriptorV1} from "../../../../../📇️registry/🧬️schema/🟦️.ts";
+import {parseDeployedRegistryEntryV1,type DeployedRegistryEntryV1} from "../../../../../📇️registry/🔎️discovery/🧬️schema/🟦️.ts";
 import type {DescriptorEmitterPinV1} from "../../../../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import {componentModuleOwnerV1,MODULE_BRIDGE_FILE} from "../../../../../📇️registry/📦️deployment/🟦️.ts";
 import {builtPluginModulesRootIn} from "../../../../../../🧑‍💻dev/♻️activation/🟦️.ts";
@@ -41,7 +44,7 @@ type Group=Parameters<Parameters<typeof withRepositoryArtifactGroupTaskV1>[2]>[0
 type Store=Parameters<Parameters<typeof withRepositoryCacheStoreV1>[4]>[0];
 declare const completionGroupBrand:unique symbol;
 export type PreparedBrowserCompletionGroupV1=Readonly<{readonly [completionGroupBrand]:true}>;
-type Scope=Readonly<{invocation:ScriptInvocation;group:Group;store:Store;members:ReadonlyMap<string,string>;recheck:()=>Promise<void>}>;
+type Scope=Readonly<{invocation:ScriptInvocation;group:Group;store:Store;members:ReadonlyMap<string,string>;prototype?:DeployedRegistryEntryV1;recheck:()=>Promise<void>}>;
 type Item=Readonly<{row:Row;target:ReturnType<typeof componentStageTargetV1>;browser:string;bytePath:string;completionPath:string;initial:Awaited<ReturnType<typeof readArtifactBytesV1>>;completion:Completion;intent:Parameters<typeof readRetainedComponentModelV1>[0];model:ReturnType<typeof componentModelRequestV1>}>;
 type FactoryItem=Readonly<{row:Row;target:ReturnType<typeof componentStageTargetV1>;roster:ComponentFactoryRosterV1;browser:string;bytePath:string;completionPath:string;initial:Uint8Array;completion:BrowserComponentGroupV1;models:readonly Readonly<{intent:Parameters<typeof readRetainedComponentModelV1>[0];request:ReturnType<typeof componentModelRequestV1>}>[]}>;
 const scopes=new WeakMap<object,Scope>();
@@ -49,6 +52,16 @@ const scopes=new WeakMap<object,Scope>();
 /** 🔐️ Borrows one verified member only inside its original live completion group. */
 export async function withPreparedBrowserCompletionMemberV1<T>(value:PreparedBrowserCompletionGroupV1,invocation:ScriptInvocation,pluginId:string,body:(artifact:Group["artifacts"][number],store:Store)=>Promise<T>):Promise<T>{
  const scope=scopes.get(value);if(!scope||scope.invocation!==invocation||typeof body!=="function")throw Error("Live prepared completion group required");const path=scope.members.get(pluginId),artifact=scope.group.artifacts.find(row=>row.path===path);if(!artifact)throw Error("Prepared completion member required");await scope.recheck();const result=await body(artifact,scope.store);await scope.recheck();return result;
+}
+
+/** 📕️ Borrows the catalog row proved by the selected prototype's browser and model evidence. */
+export async function withPreparedPrototypeProjectionV1<T>(value:PreparedBrowserCompletionGroupV1,invocation:ScriptInvocation,body:(entry:DeployedRegistryEntryV1)=>Promise<T>):Promise<T>{
+ const scope=scopes.get(value);
+ if(!scope||scope.invocation!==invocation||!scope.prototype)throw Error("Live prepared prototype projection required");
+ await scope.recheck();
+ const result=await body(scope.prototype);
+ await scope.recheck();
+ return result;
 }
 
 
@@ -90,10 +103,15 @@ async function withBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInv
  if(!rows.length||new Set(selected).size!==rows.length||new Set(rows.map(row=>row.directoryName)).size!==rows.length||typeof body!=="function")throw Error("Distinct prepared component declarations required");
  return withRepositoryCacheStoreV1(workspace,"products",invocation,control,async(store,phase)=>{
   const products=sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}),policy=artifactsStorageSchema.definitions.Protocol.const,items:Item[]=[],factories:FactoryItem[]=[],rosters=source.kind==="prepared"?await requirePreparedComponentFactoryRostersV1(source.proof,invocation,phase,new Set(selected)):[];
-  for(const row of rows){
-   const plan=source.kind==="prepared"?requirePreparedComponentCutPlanV1(source.proof,invocation,phase,new Set([row.pluginId])):requireRetainedBrowserSourcePlanV1(source.proof,invocation,phase,new Set([row.pluginId])),target=componentStageTargetV1(cut.sourceRoot,join(cut.sourceRoot,row.cratePath,"Cargo.toml"));
+  const prototype=source.kind==="prepared"?requirePreparedPrototypeComponentV1(source.proof,invocation,phase):undefined;
+  for(const entry of rows){
+   const selectedPrototype=prototype?.pluginId===entry.pluginId?prototype:undefined;
+   const manifest=selectedPrototype?.manifest??join(entry.cratePath,"Cargo.toml");
+   const target=componentStageTargetV1(cut.sourceRoot,join(cut.sourceRoot,manifest),selectedPrototype);
+   const row=selectedPrototype?{...entry,cratePath:target.cratePath}:entry;
+   const plan=source.kind==="prepared"?requirePreparedComponentCutPlanV1(source.proof,invocation,phase,new Set([row.pluginId])):requireRetainedBrowserSourcePlanV1(source.proof,invocation,phase,new Set([row.pluginId]));
    const roster=rosters.find(value=>value.plugin===row.pluginId),browser=join(modules,row.directoryName),bytePath=join(modules,".r",row.directoryName),completionPath=join(modules,".c",row.directoryName);
-   if(target.pluginId!==row.pluginId||target.cratePath!==row.cratePath||plan.passes.length!==1||(plan.jobs?.length??0)!==0||Object.values(plan.stageAfter??{}).some(value=>value.length))throw Error("Exact prepared completion target required");
+   if(target.pluginId!==row.pluginId||target.cratePath!==row.cratePath||selectedPrototype&&target.directoryName!==row.directoryName||plan.passes.length!==1||(plan.jobs?.length??0)!==0||Object.values(plan.stageAfter??{}).some(value=>value.length))throw Error("Exact prepared completion target required");
    if(roster){
     if(source.kind==="prepared"&&source.expectedEmitter)throw Error("Expected emitter requires a singleton completion");
     if(roster.owner.name!==target.packageName||roster.owner.manifest!==row.cratePath+"/Cargo.toml"||target.directoryName!==row.directoryName||plan.passes[0]?.packages.length!==roster.shards.length||roster.shards.some(shard=>!plan.passes[0]!.packages.some(member=>member.name===shard.package&&resolve(member.manifest)===resolve(workspace,shard.manifest))))throw Error("Exact prepared factory plan required");
@@ -112,6 +130,7 @@ async function withBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInv
   const requests=items.flatMap(item=>[item.model,{version:1 as const,path:item.browser,owner:componentModuleOwnerV1(item.row.cratePath),maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles},{version:1 as const,path:item.bytePath,owner:"browser-receipt:"+item.row.cratePath,maximumBytes:limit,maximumFiles:1},{version:1 as const,path:item.completionPath,owner:"browser-completion:"+item.row.cratePath,maximumBytes:limit,maximumFiles:1}]);
   for(const item of factories)requests.push(...item.models.map(model=>model.request),{version:1,path:item.browser,owner:componentModuleOwnerV1(item.row.cratePath),maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles},{version:1,path:item.bytePath,owner:"browser-receipt:"+item.row.cratePath,maximumBytes:limit,maximumFiles:1},{version:1,path:item.completionPath,owner:"browser-completion:"+item.row.cratePath,maximumBytes:limit,maximumFiles:1});
   return withRepositoryArtifactGroupV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:phase,requests,retainFileDigests:true},group=>withRepositoryArtifactGroupTaskV1(group,invocation,async held=>{
+   let projection:DeployedRegistryEntryV1|undefined;
    for(const item of items){
     const artifact=(path:string)=>{const found=held.artifacts.find(row=>row.path===path);if(!found)throw Error("Complete prepared artifact group required");return found;},modelArtifact=artifact(item.model.path),browser=artifact(item.browser),byteReceipt=artifact(item.bytePath),completion=artifact(item.completionPath);
     if(JSON.stringify(completion.files)!==JSON.stringify(["completion.json"])||JSON.stringify(byteReceipt.files)!==JSON.stringify(["receipt.json"]))throw Error("Exact prepared receipt artifacts required");
@@ -124,6 +143,14 @@ async function withBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInv
     }
     const identity={owner:componentModuleOwnerV1(item.row.cratePath),plugin:item.row.pluginId,package:item.target.packageName,profile:"prototype" as const,sourceTreeDigest:model.receipt.sourceTreeDigest,provenanceSha256:model.receipt.provenanceSha256,sourceCutDigest:cut.sourceDigest};
     if(!verifyInspectedBrowserReceiptV1(browser.files,browser.fileDigests,browser.fileBytes,receipt,identity,held.control.signal))throw Error("Prepared browser receipt differs");
+    if(prototype?.pluginId===item.row.pluginId){
+     const descriptor=decodeRegistryDescriptorV1(await readArtifactBytesV1(model.descriptor,limit,held.control.signal),model.descriptor);
+     const manifest=descriptor.manifest as {apps?:readonly {id:string}[]}|undefined;
+     const expected=new Set(prototype.apps.flatMap(id=>[id,id.replace(/#editor$/u,"#viewer")]));
+     if(!manifest?.apps||manifest.apps.length!==expected.size||new Set(manifest.apps.map(app=>app.id)).size!==expected.size||manifest.apps.some(app=>!expected.has(app.id)))throw Error("Prepared prototype application roster differs");
+     const {manifestPath,crateRoot:_crateRoot,ownerRoot:_ownerRoot,...source}=item.target;
+     projection=Object.freeze(parseDeployedRegistryEntryV1(compiledComponentFromDescriptorV1(source,descriptor,[],manifestPath)));
+    }
    }
    for(const item of factories){
     const artifact=(path:string)=>{const found=held.artifacts.find(row=>row.path===path);if(!found)throw Error("Complete prepared artifact group required");return found;},browser=artifact(item.browser),byteReceipt=artifact(item.bytePath),completion=artifact(item.completionPath),read=(name:string)=>readArtifactBytesV1(join(browser.path,name),limit,held.control.signal);
@@ -142,7 +169,7 @@ async function withBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInv
     const identity={owner:componentModuleOwnerV1(item.row.cratePath),plugin:item.row.pluginId,package:item.target.packageName,profile:"prototype" as const,sourceTreeDigest:createHash("sha256").update(JSON.stringify(sourceDigests)).digest("hex"),provenanceSha256:browserComponentProvenanceV1(item.completion),sourceCutDigest:cut.sourceDigest},receipt:unknown=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
     if(!verifyInspectedBrowserReceiptV1(browser.files,browser.fileDigests,browser.fileBytes,receipt,identity,held.control.signal))throw Error("Prepared factory browser receipt differs");
    }
-   const recheck=async()=>{requireCut(held.control);await held.recheck();if(factories.length&&source.kind==="prepared"){const current=await requirePreparedComponentFactoryRostersV1(source.proof,invocation,held.control,new Set(factories.map(item=>item.row.pluginId)));if(JSON.stringify(current)!==JSON.stringify(factories.map(item=>item.roster)))throw Error("Prepared factory roster changed");}requireCut(held.control);};await recheck();const token=Object.freeze({}) as PreparedBrowserCompletionGroupV1;scopes.set(token,{invocation,group:held,store,members:new Map([...items,...factories].map(item=>[item.row.pluginId,item.browser])),recheck});try{const result=await body(token,recheck);await recheck();return result;}finally{scopes.delete(token);}
+   const recheck=async()=>{requireCut(held.control);await held.recheck();if(factories.length&&source.kind==="prepared"){const current=await requirePreparedComponentFactoryRostersV1(source.proof,invocation,held.control,new Set(factories.map(item=>item.row.pluginId)));if(JSON.stringify(current)!==JSON.stringify(factories.map(item=>item.roster)))throw Error("Prepared factory roster changed");}requireCut(held.control);};await recheck();const token=Object.freeze({}) as PreparedBrowserCompletionGroupV1;scopes.set(token,{invocation,group:held,store,members:new Map([...items,...factories].map(item=>[item.row.pluginId,item.browser])),...(projection?{prototype:projection}:{}),recheck});try{const result=await body(token,recheck);await recheck();return result;}finally{scopes.delete(token);}
   }));
  });
 }

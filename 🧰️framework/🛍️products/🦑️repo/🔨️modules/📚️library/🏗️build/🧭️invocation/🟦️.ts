@@ -5,7 +5,7 @@ import { canonicalBuildTargetV1 } from "../🎯️targets/🟦️.ts";
 import {buildOperationArgumentsV1} from "../⚙️operations/🔤️options/🟦️.ts";
 import {extractOffloadFlagV1} from "../🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import{extractGraphPolicyV1}from"../🕸️graph/🕰️generations/🔌️load/🟨️.mjs";
+import{extractGraphPolicyV1}from"../🕸️graph/🕰️generations/🚦️policy/🟨️.mjs";
 import dependencySchema from "../🧬️schema/📥️dependencies.json" with { type: "json" };
 import authoringSchema from "../🧬️schema/📥️authoring.json" with { type: "json" };
 import callerSchema from "../🧬️schema/📥️caller.json" with { type: "json" };

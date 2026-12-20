@@ -32,6 +32,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/process/testing/workers/v1.json": "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/process/watchdog/linux/schema.json": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🧬️schema/🔣️.json",
     "https://semio.dev/native/recomputable-retirement/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🧬️schema/🔣️.json",
+    "https://semio.dev/schemas/testing/isolated-image-teardown.json": "🧰️framework/🔨️modules/🏃️process/🧪️testing/📥️invocation/🧹️teardown/🧬️schema/🔣️.json",
     "https://semio.dev/schemas/testing/sandbox-image-sweep.json": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🧬️schema/🔣️.json",
     "https://semio.dev/schemas/testing/sandbox-owner.json": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/👤️owner/🧬️schema/🔣️.json",
     "https://semio.tech/framework/native-build/image-drain/v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚰️drain/🧬️schema/🔣️.json",
@@ -177,6 +178,7 @@
     "urn:semio:native-image-receiver": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧬️schema/🔣️.json",
     "urn:semio:owned-child-settlement": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🧬️schema/🔣️.json",
     "urn:semio:owned-command-consent-stall": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🔐️consent-stall/🧬️schema/🔣️.json",
+    "urn:semio:process:native-existing-image-open": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪫️unmounted/🧬️schema/🔣️.json",
     "urn:semio:process:native-image-cleanup-command": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧬️schema/🔣️.json",
     "urn:semio:script-process-watchdog": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🧬️schema/🔣️.json"
   }

@@ -1,5 +1,5 @@
 //! 🌱️ A pair is placed in its final allocation one vacant field at a time.
-use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use super::*;
 use std::mem::{MaybeUninit,size_of};
 use semio_framework_value::initialization::{absent_chunk_bytes,initialize_absent_field_at};

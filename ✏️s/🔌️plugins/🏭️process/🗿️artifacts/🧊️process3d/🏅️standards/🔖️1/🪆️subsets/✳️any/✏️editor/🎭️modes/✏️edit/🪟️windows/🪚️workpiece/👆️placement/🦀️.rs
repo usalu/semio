@@ -1,7 +1,7 @@
 //! 👆️ Wireframe of the next capability-sized placement.
 
 use semio_framework::DslValue;
-use semio_s_artifact_process_process3d_inferences::{capability_for_measure_kind, find_capability, measure_for_capability, stock_extent, validate_capability, validation_context_for_stock};
+use semio_s_artifact_process_process3d_inferences::{capability_for_measure_kind, find_capability, measure_for_capability, stock_extent, validation_context_for_stock, blocks, evaluate_capability, parameter_range_outcomes};
 use semio_s_artifact_process_process3d_model::snapshot::{Capability, MeasureKind, Process3dSnapshot, ProcessMeasure, WorkingSolid, WorkshopMachine};
 
 pub const PLACE_CAPABILITY_UTILITY: &str = "placeCapability";
@@ -25,7 +25,9 @@ pub fn is_placement_utility(utility: &str) -> bool {
 fn available_workshop_capability<'a>(snapshot: &'a Process3dSnapshot, machine_id: &str, capability_id: &str) -> Option<(&'a WorkshopMachine, &'a Capability)> {
     let (machine, capability) = find_capability(&snapshot.workshop, machine_id, capability_id)?;
     let stock = validation_context_for_stock(&snapshot.stock_payload)?;
-    validate_capability(capability, &stock).is_empty().then_some((machine, capability))
+    let mut outcomes = evaluate_capability(capability, &stock);
+    outcomes.extend(parameter_range_outcomes(capability));
+    (!blocks(&outcomes)).then_some((machine, capability))
 }
 
 /// 🧰️ Builds the same positioned measure for the preview and the committed step.
@@ -36,11 +38,12 @@ pub fn resolve_placement<T>(snapshot: &Process3dSnapshot, utility: &str, chosen:
         let dimensions = match &measure {
             ProcessMeasure::Cut { tool, .. } | ProcessMeasure::Attach { component: tool, .. } => stock_extent(tool)?,
             ProcessMeasure::Drill { radius, depth, .. } => [*radius, *radius, *depth],
+            _ => return None,
         };
         dimensions.into_iter().all(|dimension| dimension.is_finite() && dimension > 0.0)
             .then(|| use_measure(&machine.id, capability, measure))
     } else {
-        let (machine, capability) = capability_for_measure_kind(&snapshot.workshop, placement_kind(utility)?);
+        let (machine, capability) = capability_for_measure_kind(&snapshot.workshop, placement_kind(utility)?)?;
         Some(use_measure(&machine.id, &capability, measure_for_capability(&capability, Some(position))))
     }
 }
@@ -56,6 +59,7 @@ pub fn preview_json(snapshot: &Process3dSnapshot, utility: &str, chosen: Option<
         ProcessMeasure::Cut { tool, .. } => tool,
         ProcessMeasure::Attach { component, .. } => component,
         ProcessMeasure::Drill { radius, depth, .. } => WorkingSolid::Cylinder { radius, height: depth },
+        _ => return None,
     };
     let positive = |value: f64| value.is_finite() && value > 0.0;
     let mut items = Vec::new();

@@ -11,12 +11,15 @@ import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/�
 import{createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1,type FleetRegistryV1,type FleetRoleV1}from"../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
 import{collectImplementationV1,realImplementationPortsV1}from"../🚀️implementation/🟦️.ts";
+import{collectImplementationRefreshV1}from"../🔁️implementation-refresh/🟦️.ts";
 import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
 import{collectLeakedProcessesV1,type LeakedProcessPortsV1}from"../🧹️leaked-processes/🟦️.ts";
 import{collectBuildOutputsV1,realBuildOutputsPortsV1}from"../🏗️build-outputs/🟦️.ts";
 import{collectRepositoryPartitionsV1,realRepositoryPartitionsPortsV1}from"../🧱️repository-partitions/🟦️.ts";
 import{collectWorktreeCacheV1,realWorktreeCachePortsV1}from"../🌳️worktree-cache/🟦️.ts";
 import{collectStaleDaemonV1,type StaleDaemonPortsV1}from"../🔄️stale-daemon/🟦️.ts";
+import{outlivingLaunchersV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts";
+import{readTopologyV1}from"../../../../🤝️shared-worktree/🗺️topology/📖️reader/🟦️.ts";
 import{isolatedFleetCollectorV1}from"../🧒️isolated/🟦️.ts";
 import{cacheImageAttachedV1,cacheImageHeldV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../🖼️cache-images/🟦️.ts";
 import{HOST_WARDEN_TABLE_V1,parseWardenProcessTableV1,type HostWardenRowV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -162,9 +165,12 @@ export function realStaleDaemonPortsV1(context:Readonly<{root:string;environment
     return attest.pending===undefined||attest.pending===null?{known:true}:{known:true,pending:{ok:attest.pending.ok===true,reason:String(attest.pending.reason??"")}};
    }catch{return{known:false};}
   },
+  spare:()=>{
+   try{return outlivingLaunchersV1(context.root,readTopologyV1().sidecars?.children??[]);}catch{return[];}
+  },
   terminate:async(target,signal)=>{
    signal?.throwIfAborted();
-   await terminateOwnedProcessTreeGracefullyV1(target.pid,{rootStartMs:target.startMs,graceMilliseconds:S.graceMilliseconds,record:ownedKillRecorderV1("fleet collect stale-daemon",()=>"fleet collect: the replica daemon ran older code than its worktree and was restarted")});
+   await terminateOwnedProcessTreeGracefullyV1(target.pid,{rootStartMs:target.startMs,spare:target.spare,graceMilliseconds:S.graceMilliseconds,record:ownedKillRecorderV1("fleet collect stale-daemon",()=>"fleet collect: the replica daemon ran older code than its worktree and was restarted")});
    return!processHolderAliveV1({pid:target.pid,startMs:target.startMs});
   },
  });
@@ -242,7 +248,7 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
  const leakedImages:FleetCollectCollectorV1=({dryRun,signal,report})=>collectLeakedImagesV1(context.root,realLeakedImagePortsV1(),{dryRun,signal,report,remove:async path=>{await rm(path,{recursive:true,force:true});}});
  const leakedProcesses:FleetCollectCollectorV1=({dryRun,signal,report})=>collectLeakedProcessesV1(context.root,realLeakedProcessPortsV1(),{dryRun,signal,report});
  const cacheImages:FleetCollectCollectorV1=async({dryRun,signal,report})=>collectCacheImagesV1(context.root,await realCacheImagePortsV1(context),{dryRun,signal,report,environment:context.environment});
- const implementation:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
+ const implementationPorts=async()=>{
   const{readyRepoBinaryV1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts");
   const ports=realImplementationPortsV1(()=>readyRepoBinaryV1(context.home??homedir(),context.environment),context.root),machine=readFleetMachineV1(context.root),store=context.environment.SEMIO_FLEET_STORE_ROOT;
   const replica=()=>{
@@ -253,13 +259,19 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
    if(machine===undefined||store===undefined||store==="")return undefined;
    try{const record=JSON.parse(readFileSync(join(store,"v1","origins",machine.originId,"replica-errors.json"),"utf8")) as{errors?:{key?:string;message?:string}[]};return(record.errors??[]).map(row=>({key:String(row.key??""),message:String(row.message??"")}));}catch{return undefined;}
   };
-  return collectImplementationV1(context.root,{...ports,replica,errors},{dryRun,signal,report,environment:context.environment});
+  return{...ports,replica,errors};
+ };
+ const implementation:FleetCollectCollectorV1=async({dryRun,signal,report})=>collectImplementationV1(context.root,await implementationPorts(),{dryRun,signal,report,environment:context.environment});
+ const implementationRefresh:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
+  const[resident,{hostImplementationV1},ports]=await Promise.all([import("../../🏡️resident/🟨️.mjs"),import("../../🧭️invocation/🛰️plan/🟦️.ts"),implementationPorts()]);
+  const runtime=resident.hostEndpointsV1(hostImplementationV1(context.root,context.environment),context.environment,undefined,undefined,context.root);
+  return collectImplementationRefreshV1(context.root,{...ports,now:()=>Date.now(),generations:()=>resident.liveGenerationsV1({directory:runtime.directory,identity:runtime.identity}),retire:async(row,stop)=>(await resident.retireHostServiceV1({implementation:row.implementation,root:context.root,environment:context.environment,signal:stop,timeoutMilliseconds:P.implementationRefresh.retireTimeoutMilliseconds,only:row.pid}).catch(()=>({retired:false}))).retired},{dryRun,signal,report,environment:context.environment});
  };
  const buildOutputs:FleetCollectCollectorV1=({dryRun,signal,advance})=>collectBuildOutputsV1(context.root,realBuildOutputsPortsV1(context.root),{dryRun,signal,advance});
  const worktreeCache:FleetCollectCollectorV1=({dryRun,signal,report,advance})=>collectWorktreeCacheV1(context.root,realWorktreeCachePortsV1(()=>volume()?.freeBytes??null,context.environment),{dryRun,signal,report,advance,environment:context.environment});
 const repositoryPartitions:FleetCollectCollectorV1=({dryRun,signal,report,advance})=>collectRepositoryPartitionsV1(context.root,realRepositoryPartitionsPortsV1(()=>volume()?.freeBytes??null,context.environment),{dryRun,signal,report,advance});
  const staleDaemon:FleetCollectCollectorV1=({dryRun,signal,report})=>collectStaleDaemonV1(realStaleDaemonPortsV1(context),{dryRun,signal,report});
- return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"stale-daemon":staleDaemon,"repository-partitions":repositoryPartitions});
+ return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"implementation-refresh":implementationRefresh,"stale-daemon":staleDaemon,"repository-partitions":repositoryPartitions});
 }
 
 /** 🔒️ Reports a locked CAS with its observed holder and rejects unfinished preview scans. */

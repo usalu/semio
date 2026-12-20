@@ -473,7 +473,7 @@
       }
     },
     {
-      "id": "an-abort-quiesces-every-window",
+      "id": "an-abort-holds-the-run-until-its-cancellation-drains",
       "windows": [
         {
           "id": "left",
@@ -506,7 +506,7 @@
         }
       ],
       "expected": {
-        "hop": "settled"
+        "hop": "wait"
       }
     },
     {

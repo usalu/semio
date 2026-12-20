@@ -1,6 +1,6 @@
 //! 🛬️ A declared Window vocabulary erases its real Pack receiver without substituting a cold decoder.
 use super::*;
-use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeConstructionStepOutcome,OriginalReceivingPrimary};use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeConstructionStepOutcome,OriginalReceivingPrimary};use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use semio_os_store_codec_registry::native_snapshot::{OriginalArtifactPairReceiving,OriginalArtifactPairFailure,OriginalArtifactPackReceiving};
 #[path="🌱️staged/🦀️.rs"]mod staged;
 use staged::WindowPairAdmission;

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "description": "Language-neutral vectors of the fleet-first placement of one compile unit: workers with idle slots, local memory pressure or spare memory or a large build send a unit to the fleet, except a unit cheaper than the round trip plus shipping its inputs; the worker with the largest idle fraction takes it (ties: more idle slots, then origin). `expect` is `[place, reason, trigger, worker]`.",
+ "description": "Language-neutral vectors of the fleet-first placement of one compile unit: workers with idle slots, local memory pressure or spare memory or a large build send a unit to the fleet, except a unit cheaper than the round trip plus shipping its inputs; the worker with the largest idle fraction takes it (ties: more idle slots, then origin). Also: a unit `received` from another machine never leaves, a loaded machine (`loadPerCore`) sends the unit, and the `inFlight` units of this machine are taken off the idle slots. `expect` is `[place, reason, trigger, worker]`.",
  "cases": [
   {
    "name": "a calm machine with a small build keeps the unit",
@@ -175,7 +175,7 @@
     }
    ],
    "pressure": "normal",
-   "spareMegabytes": 4095,
+   "spareMegabytes": 8191,
    "expect": [
     "remote",
     "fleet-first",
@@ -220,7 +220,7 @@
     }
    ],
    "pressure": "normal",
-   "spareMegabytes": 4096,
+   "spareMegabytes": 8192,
    "expect": [
     "local",
     "calm",
@@ -229,8 +229,8 @@
    ]
   },
   {
-   "name": "a unit peak with its margin raises the floor: 4000 MB peak needs 6000 MB spare",
-   "peakMegabytes": 4000,
+   "name": "a unit peak with its margin raises the floor: 8000 MB peak needs 12000 MB spare",
+   "peakMegabytes": 8000,
    "overheadMilliseconds": 8000,
    "workers": [
     {
@@ -265,7 +265,7 @@
     }
    ],
    "pressure": "normal",
-   "spareMegabytes": 5999,
+   "spareMegabytes": 11999,
    "expect": [
     "remote",
     "fleet-first",
@@ -275,7 +275,7 @@
   },
   {
    "name": "a unit peak with its margin at the spare is calm",
-   "peakMegabytes": 4000,
+   "peakMegabytes": 8000,
    "overheadMilliseconds": 8000,
    "workers": [
     {
@@ -310,7 +310,7 @@
     }
    ],
    "pressure": "normal",
-   "spareMegabytes": 6000,
+   "spareMegabytes": 12000,
    "expect": [
     "local",
     "calm",
@@ -491,7 +491,7 @@
    ]
   },
   {
-   "name": "a cheap unit stays although the host is pressured",
+   "name": "a unit under the contended floor stays although the host is pressured",
    "peakMegabytes": 768,
    "overheadMilliseconds": 8000,
    "workers": [
@@ -527,7 +527,7 @@
     }
    ],
    "pressure": "warn",
-   "costMilliseconds": 7999,
+   "costMilliseconds": 999,
    "expect": [
     "local",
     "cheap",
@@ -536,7 +536,7 @@
    ]
   },
   {
-   "name": "a unit at the round trip cost goes",
+   "name": "a unit at the contended floor goes",
    "peakMegabytes": 768,
    "overheadMilliseconds": 8000,
    "workers": [
@@ -572,7 +572,7 @@
     }
    ],
    "pressure": "warn",
-   "costMilliseconds": 8000,
+   "costMilliseconds": 1000,
    "expect": [
     "remote",
     "fleet-first",
@@ -581,7 +581,7 @@
    ]
   },
   {
-   "name": "heavy inputs make a mid unit cheap: 100 MB ships in 5 s",
+   "name": "heavy inputs make a mid unit cheap in a large build: 100 MB ships in 5 s",
    "peakMegabytes": 768,
    "overheadMilliseconds": 8000,
    "workers": [
@@ -616,7 +616,6 @@
      "concurrency": 10
     }
    ],
-   "pressure": "warn",
    "costMilliseconds": 12999,
    "inputBytes": 100000000,
    "expect": [
@@ -624,10 +623,11 @@
     "cheap",
     null,
     null
-   ]
+   ],
+   "buildUnits": 64
   },
   {
-   "name": "heavy inputs of an expensive unit still go",
+   "name": "heavy inputs of an expensive unit of a large build still go",
    "peakMegabytes": 768,
    "overheadMilliseconds": 8000,
    "workers": [
@@ -662,15 +662,15 @@
      "concurrency": 10
     }
    ],
-   "pressure": "warn",
    "costMilliseconds": 13000,
    "inputBytes": 100000000,
    "expect": [
     "remote",
     "fleet-first",
-    "pressure",
+    "large",
     "g1-m01"
-   ]
+   ],
+   "buildUnits": 64
   },
   {
    "name": "an unmeasured unit goes so that it is measured",
@@ -845,6 +845,331 @@
     "fleet-first",
     "pressure",
     "g1-m02"
+   ]
+  },
+  {
+   "name": "a unit received from another machine never leaves again",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "received": true,
+   "pressure": "critical",
+   "expect": [
+    "local",
+    "received",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a loaded machine sends the unit: load per core at the authored bar",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "loadPerCore": 1,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "load",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "load just below the bar is calm",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "loadPerCore": 0.99,
+   "expect": [
+    "local",
+    "calm",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "pressure outranks load and spare",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "loadPerCore": 3,
+   "spareMegabytes": 0,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "load outranks a large build",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "loadPerCore": 2,
+   "buildUnits": 100,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "load",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "units already in flight use up the idle slots",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "inFlight": 20,
+   "expect": [
+    "local",
+    "no-headroom",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "one idle slot left after the in-flight units still goes",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "inFlight": 19,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "an unknown in-flight count is zero",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "a contended machine sends a mid unit that is cheaper than the round trip: it would wait for memory here",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "costMilliseconds": 7999,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "a contended machine ships heavy inputs of a mid unit too",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "pressure": "warn",
+   "costMilliseconds": 1000,
+   "inputBytes": 100000000,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "pressure",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "a loaded machine sends a unit of 3 s with 100 MB of inputs",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "loadPerCore": 1.5,
+   "costMilliseconds": 3000,
+   "inputBytes": 100000000,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "load",
+    "g1-m01"
+   ]
+  },
+  {
+   "name": "a calm large build keeps a unit that is cheaper than the round trip: it compiles in a free local slot",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "buildUnits": 64,
+   "costMilliseconds": 7999,
+   "expect": [
+    "local",
+    "cheap",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "a calm large build sends a unit that reaches the round trip",
+   "peakMegabytes": 768,
+   "overheadMilliseconds": 8000,
+   "workers": [
+    {
+     "origin": "g1-m01",
+     "idleSlots": 10,
+     "concurrency": 10
+    },
+    {
+     "origin": "g1-m02",
+     "idleSlots": 10,
+     "concurrency": 10
+    }
+   ],
+   "buildUnits": 64,
+   "costMilliseconds": 8000,
+   "expect": [
+    "remote",
+    "fleet-first",
+    "large",
+    "g1-m01"
    ]
   }
  ]

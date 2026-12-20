@@ -1,4 +1,4 @@
-import {snapshotDueV1,snapshotLanguagesV1,snapshotRunV1} from "../🟦️.ts";
+import {snapshotDueV1,snapshotLanguagesV1,snapshotRunV1,type SnapshotPreparationAdmissionV1} from "../🟦️.ts";
 import {type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import {SnapshotRefusalV1,snapshotPinV1,snapshotSourceLaneV1,snapshotSourceLimitsV1,snapshotSourcePlanV1,snapshotSourceRefusalV1,type SnapshotSourceKindV1,type SnapshotSourcePlanV1} from "../🎯️source/🟦️.ts";
 import {snapshotRemoteOnlyRefusalV1,snapshotRequireRemoteStoreV1,type SnapshotRemoteAccessV1} from "../🌐️remote-only/🟦️.ts";
@@ -8,6 +8,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import {reserveSnapshotTerminalV1,snapshotTerminalRequestOfV1} from "../🧾️terminal/🟦️.ts";
 import {snapshotArgumentPathsV1,snapshotCargoArgumentDirectoryV1} from "../⏩️advance/🟦️.ts";
 import {snapshotEditHealthScopeV1,snapshotScopeOfOperationV1} from "../🧊️frozen/📋️used/🟦️.ts";
+import {snapshotPreparationGrantOfV1,snapshotPreparationMegabytesV1} from "../🪶️preparation/🟦️.ts";
 import doorPolicy from "../../🚪️door/🔣️.json" with {type:"json"};
 import {normalizeBuildOptionsV1} from "../../⚙️operations/🔤️options/🟦️.ts";
 import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
@@ -16,9 +17,18 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🧾️ The request the front door hands to `snapshotRunV1`, with the sources the command is known to use named so the journal is never trusted for them: the command line goes to the child exactly as typed, the leading `repo` of the launcher included, because the child enters the same door and the router behind it dispatches on that first word (`repo`, `build`, `test`); dropping it made the child read `cargo` or `run` as a router command. */
 export function snapshotDoorRequestV1(root:string,typed:readonly string[],operation:readonly string[],environment:NodeJS.ProcessEnv,mode:NonNullable<ReturnType<typeof snapshotDueV1>>,entry:string,cwd:string,source?:SnapshotSourcePlanV1,pin?:string):Parameters<typeof snapshotRunV1>[0]{
- const cargo=operation[0]==="cargo"?snapshotCargoArgumentDirectoryV1(root,cwd,typed):undefined,scope=snapshotScopeOfOperationV1({root,cwd,operation,arguments:typed}),directories=[...cargo===undefined?[]:[cargo],...scope.directories];
+ return snapshotScopeRequestV1(snapshotDoorInvocationV1(root,typed,operation,environment,mode,entry,cwd,source,pin));
+}
+
+function snapshotDoorInvocationV1(root:string,typed:readonly string[],operation:readonly string[],environment:NodeJS.ProcessEnv,mode:NonNullable<ReturnType<typeof snapshotDueV1>>,entry:string,cwd:string,source?:SnapshotSourcePlanV1,pin?:string):Parameters<typeof snapshotRunV1>[0]{
  const lane=source?.kind==="snapshot"?snapshotSourceLaneV1(source.roots):undefined,automatic=environment[policy.environment.reuse],chosen=pin??(automatic!==undefined&&snapshotPinV1(automatic)?automatic:undefined);
- return {root,cwd,operation,mode,entry,arguments:typed,environment,...source?.kind==="snapshot"?{required:true}:{},extraPaths:[...new Set([...snapshotArgumentPathsV1(root,cwd,typed),...scope.files])],...directories.length?{extraDirectories:directories}:{},...lane===undefined?{}:{lane},...source?.kind==="snapshot"&&source.outputs.length?{publish:source.outputs}:{},...source?.kind==="snapshot"?{retain:{key:snapshotReuseKeyV1(source.task,source.roots),task:source.task,roots:source.roots,...chosen===undefined?{}:{pin:chosen},explicit:pin!==undefined}}:{}};
+ return {root,cwd,operation,mode,entry,arguments:typed,environment,...source?.kind==="snapshot"?{required:true}:{},...lane===undefined?{}:{lane},...source?.kind==="snapshot"&&source.outputs.length?{publish:source.outputs}:{},...source?.kind==="snapshot"?{retain:{key:snapshotReuseKeyV1(source.task,source.roots),task:source.task,roots:source.roots,...chosen===undefined?{}:{pin:chosen},explicit:pin!==undefined}}:{}};
+}
+
+function snapshotScopeRequestV1(request:Parameters<typeof snapshotRunV1>[0]):Parameters<typeof snapshotRunV1>[0]{
+ const {root,cwd,operation,arguments:typed}=request;
+ const cargo=operation[0]==="cargo"?snapshotCargoArgumentDirectoryV1(root,cwd,typed):undefined,scope=snapshotScopeOfOperationV1({root,cwd,operation,arguments:typed}),directories=[...cargo===undefined?[]:[cargo],...scope.directories];
+ return {...request,extraPaths:[...new Set([...snapshotArgumentPathsV1(root,cwd,typed),...scope.files])],...directories.length?{extraDirectories:directories}:{}};
 }
 
 /** 🚦️ The capacity and scheduler admission the door waits for before it captures; the real one is `withBuildCapacityV1`, and its body runs once the machine has admitted the command (again after a preemption). */
@@ -34,6 +44,7 @@ export function snapshotAdmitsFirstV1(operation:readonly string[],mode:string|un
 
 type SnapshotDoorPortsV1=Readonly<{
  admit?:SnapshotAdmitV1;
+ prepareCapacity?:SnapshotPreparationAdmissionV1;
  capture?:typeof snapshotRunV1;
  wait?:typeof import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts").waitForHealthyTreeV1;
  source?:SnapshotSourceKindV1;
@@ -70,6 +81,15 @@ async function snapshotRealAdmitV1(root:string,environment:NodeJS.ProcessEnv):Pr
  return (args,env,body,ports)=>profilePhaseV1("door.capacity",()=>withBuildCapacityV1<SnapshotAdmittedV1>(args,env,body,ports));
 }
 
+const snapshotPreparationAdmissionV1=(root:string,environment:NodeJS.ProcessEnv):SnapshotPreparationAdmissionV1=>async(body,signal)=>{
+ const {attachAgentSessionV1}=await import("../../🪪️agent-sessions/🟦️.ts"),{withCommandPreparationCapacityV1}=await import("../../🌡️host-capacity/🟦️.ts");
+ attachAgentSessionV1(root,environment);
+ const inherited=snapshotPreparationGrantOfV1(environment);
+ const result=await profilePhaseV1("door.snapshot-preparation.capacity",()=>withCommandPreparationCapacityV1({label:"snapshot preparation",megabytes:snapshotPreparationMegabytesV1,environment:inherited??environment,requireInherited:inherited!==undefined,retainReservation:true,signal,write:line=>{process.stderr.write(line+"\n");}},(active,held)=>body(held,active)));
+ if(result===undefined)throw refuseBuildV1("refused","snapshot.preparation-grant-required",{megabytes:snapshotPreparationMegabytesV1});
+ return result;
+};
+
 /** 🚪️ The hook of the front door: a command of the snapshot policy runs on a consistent source snapshot of the checkout (see `snapshotRunV1`); the exit code of the command, or nothing when it runs on in this process (a command outside the policy, a capture that failed, `digest` mode). */
 export async function snapshotDoorV1(root:string,typed:readonly string[],operation:readonly string[],environment:NodeJS.ProcessEnv,bindFinish?:(finish:(signal?:AbortSignal)=>Promise<void>)=>void,ports:SnapshotDoorPortsV1={}):Promise<number|undefined>{
  const due=snapshotDueV1(operation,environment),terminal=snapshotTerminalRequestOfV1(environment),inside=environment.SEMIO_SOURCE_SNAPSHOT!==undefined;
@@ -93,6 +113,8 @@ export async function snapshotDoorV1(root:string,typed:readonly string[],operati
    const {ensureTestFileCommandPrerequisitesV1}=await import("../../🔬️test-file/🧱️prerequisites/🟦️.ts"),code=await ensureTestFileCommandPrerequisitesV1(root,typed,environment,controller.signal,snapshotLanguagesV1(environment),line=>{process.stderr.write(line+"\n");});
    if(code!==undefined)return code;
   }
+  const admitFirst=snapshotAdmitsFirstV1(operation,mode);
+  const prepareCapacity=mode==="root"&&!admitFirst?ports.prepareCapacity??snapshotPreparationAdmissionV1(root,environment):undefined;
   let admissionStopped=false;
   const attempt=async(signal:AbortSignal,stop?:AbortSignal):Promise<SnapshotAdmittedV1>=>{
    if(mode==="root"){
@@ -100,10 +122,11 @@ export async function snapshotDoorV1(root:string,typed:readonly string[],operati
     const health=await wait({root,environment,operation:operation[0]??"",paths:operation.slice(1).filter(argument=>!argument.startsWith("-")),scope:()=>snapshotEditHealthScopeV1({root,cwd:process.cwd(),operation:snapshotAdmissionArgumentsV1(typed)}),languages:["en","de"],signal,say:line=>{process.stderr.write(`[edit-health] ${line}\n`);},note:line=>{process.stderr.write(`[edit-health] ${line}\n`);}}).catch(()=>undefined);
     if(health==="cancelled"||signal.aborted){admissionStopped=!controller.signal.aborted;return "cancelled";}
    }
-   return (ports.capture??snapshotRunV1)(snapshotDoorRequestV1(root,typed,operation,environment,mode,process.argv[1]??"",process.cwd(),source,ports.pin),{signal,...stop===undefined?{}:{stop}},snapshotSourceLimitsV1(policy as SnapshotPolicyV1,source?.kind==="snapshot"?source.roots:[]));
+   const request=snapshotDoorInvocationV1(root,typed,operation,environment,mode,process.argv[1]??"",process.cwd(),source,ports.pin);
+   return (ports.capture??snapshotRunV1)(prepareCapacity?request:snapshotScopeRequestV1(request),{signal,...stop===undefined?{}:{stop},...prepareCapacity===undefined?{}:{prepareCapacity,scopeRequest:snapshotScopeRequestV1}},snapshotSourceLimitsV1(policy as SnapshotPolicyV1,source?.kind==="snapshot"?source.roots:[]));
   };
-  if(snapshotAdmitsFirstV1(operation,mode))await snapshotWarmCaptureV1();
-  const outcome=snapshotAdmitsFirstV1(operation,mode)
+  if(mode==="root")await snapshotWarmCaptureV1();
+  const outcome=admitFirst
    ?await (ports.admit??await snapshotRealAdmitV1(root,environment))(snapshotAdmissionArgumentsV1(typed),environment,granted=>attempt(AbortSignal.any([controller.signal,...granted.signal?[granted.signal]:[]]),granted.handle?.preempted),{repositoryRoot:root})
    :await attempt(controller.signal);
   if(outcome==="cancelled"){

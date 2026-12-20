@@ -75,7 +75,7 @@ export async function runWorkerStatusScriptV1(args: readonly string[], signal: A
       json(command === "clear-plan" ? await planClearV1(target, context) : await clearV1(target, {...context, progress: (message: unknown) => notice(String((message as {en?: string})?.en ?? message))}));
       return 0;
     }
-    if (command === "serve") return await serveWorkerStatusV1({worktree, meshDirectory, signal, environment: environment as NodeJS.ProcessEnv, ...option(rest, "client") === undefined ? {} : {client: option(rest, "client")}});
+    if (command === "serve") return await serveWorkerStatusV1({socket: workerStatusSocketV1(environment), worktree, meshDirectory, signal, environment: environment as NodeJS.ProcessEnv, ...option(rest, "client") === undefined ? {} : {client: option(rest, "client")}});
     if (!["install", "start", "status", "drain", "stop", "rollback"].includes(command ?? "")) {notice(USAGE); return 2;}
     const ports = realPorts(environment);
     const platform = process.platform === "darwin" ? macos : process.platform === "linux" ? linux : undefined;

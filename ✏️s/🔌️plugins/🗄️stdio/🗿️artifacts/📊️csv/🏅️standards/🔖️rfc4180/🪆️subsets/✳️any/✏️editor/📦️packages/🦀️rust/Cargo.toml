@@ -46,6 +46,8 @@ semio-s-artifact-stdio-csv-snapshot = { path = "../../../🧬️schema/📸️sn
 semio-s-artifact-stdio-txt = { workspace = true }
 serde_json = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-native-owned = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 csv = "1.4.0"

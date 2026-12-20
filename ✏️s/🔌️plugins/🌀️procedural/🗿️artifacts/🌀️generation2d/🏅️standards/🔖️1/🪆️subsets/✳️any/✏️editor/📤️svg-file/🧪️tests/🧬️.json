@@ -3,10 +3,12 @@
   "type": "object",
   "required": [
     "command",
-    "outputPort",
+    "format",
     "formatKind",
     "mediaType",
     "filename",
+    "chord",
+    "publicationLanes",
     "labels",
     "$schema"
   ],
@@ -16,10 +18,10 @@
       "const": "./🧬️.json"
     },
     "command": {
-      "const": "exportMediaFile"
+      "const": "exportDocument"
     },
-    "outputPort": {
-      "const": "drawing:svg"
+    "format": {
+      "const": "svg"
     },
     "formatKind": {
       "const": "s.stdio.svg@1.1"
@@ -29,6 +31,12 @@
     },
     "filename": {
       "const": "drawing.svg"
+    },
+    "chord": {
+      "const": "mod+shift+e"
+    },
+    "publicationLanes": {
+      "const": ["HostOnly"]
     },
     "labels": {
       "type": "object",

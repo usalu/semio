@@ -57,6 +57,13 @@ pub mod standards {
 
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::*;
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::diff;
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
+
+                        }
+                        #[path = "."]
                         pub mod create_slot {
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::*;
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::diff;
@@ -321,3 +328,19 @@ mod hoisted_tests_2;
 #[cfg(test)]
 #[path = "🔨️modules/🏠️host/💡️inferences/🧪️tests/🔬️unit/🦀️.rs"]
 mod hoisted_tests_3;
+
+#[cfg(test)]
+#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🧪️tests/⚙️retunes/🦀️.rs"]
+mod solver_retunes_tests;
+
+#[cfg(test)]
+#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🧪️tests/⛔️rejects-zero-attempts/🦀️.rs"]
+mod solver_rejects_tests;
+
+#[cfg(test)]
+#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🧪️tests/💤️keeps-the-default-solver/🦀️.rs"]
+mod solver_noop_tests;
+
+#[cfg(test)]
+#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/✋️drag/🧪️tests/🔬️unit/🦀️.rs"]
+mod drag_tool_tests;

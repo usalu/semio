@@ -34,6 +34,8 @@ pub struct Process3dConfig {
     pub utility_request: String,
     #[state(config)]
     pub utility_request_revision: u32,
+    #[state(config)]
+    pub isolated_piece: Option<String>,
 }
 
 //#region 🔖️AppSchemaDescriptor

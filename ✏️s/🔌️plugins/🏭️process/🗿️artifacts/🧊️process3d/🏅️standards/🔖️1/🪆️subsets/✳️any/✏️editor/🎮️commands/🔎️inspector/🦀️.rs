@@ -48,13 +48,17 @@ fn stock_patch_operation(snapshot: &Process3dSnapshot, field: &str, value: &DslV
 /// 🔎️ Generic inspector edit dispatcher for a workshop machine's own label or a capability parameter
 /// value, addressed as `"{capabilityId}.{parameterId}"` so field names never collide across capabilities.
 fn apply_workshop_machine_patch(machine: &mut WorkshopMachine, field: &str, value: &DslValue) -> bool {
-    if field == "label" {
-        return match value.as_str() {
-            Some(label) => {
-                machine.label = label.into();
+    if let Some(locale) = field.strip_prefix("label.") {
+        return match (locale, value.as_str()) {
+            ("en", Some(text)) => {
+                machine.label.en = text.into();
                 true
             }
-            None => false,
+            ("de", Some(text)) => {
+                machine.label.de = text.into();
+                true
+            }
+            _ => false,
         };
     }
     let Some((capability_id, parameter_id)) = field.split_once('.') else { return false };
@@ -75,6 +79,7 @@ fn step_patch_operation(step: &ProcessStep, field: &str, value: &DslValue) -> Op
     let mut measure = step.measure.clone();
     let pose = match &mut measure {
         ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
+        _ => return None,
     };
     if !apply_pose_patch(pose, field, number) {
         let dimension = match &mut measure {
@@ -82,7 +87,7 @@ fn step_patch_operation(step: &ProcessStep, field: &str, value: &DslValue) -> Op
             ProcessMeasure::Attach { component, .. } => component.dimension_mut(field),
             ProcessMeasure::Drill { radius, .. } if field == "radius" => Some(radius),
             ProcessMeasure::Drill { depth, .. } if field == "depth" => Some(depth),
-            ProcessMeasure::Drill { .. } => None,
+            _ => None,
         }?;
         if number <= 0.0 {
             return None;
@@ -104,7 +109,7 @@ fn process3d_inspector_patch_operation(snapshot: &Process3dSnapshot, target: &st
         if !apply_workshop_machine_patch(&mut updated, field, value) || updated == *machine {
             return None;
         }
-        return Some(if field == "label" {
+        return Some(if field.starts_with("label.") {
             Process3dMutation::RenameMachine(RenameMachine { id: machine.id.clone(), new_label: updated.label })
         } else {
             Process3dMutation::ReplaceMachineCapabilities(ReplaceMachineCapabilities { id: machine.id.clone(), new_capabilities: updated.capabilities })

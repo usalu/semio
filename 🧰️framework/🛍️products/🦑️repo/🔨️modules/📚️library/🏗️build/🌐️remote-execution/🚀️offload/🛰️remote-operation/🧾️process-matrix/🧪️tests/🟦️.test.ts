@@ -11,16 +11,20 @@ import {beginProcessMatrixWorkerSourceV1} from "../📸️source/🟦️.ts";
 import {captureCheckoutSnapshotV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {mkdir,mkdtemp,rm,symlink,writeFile} from "node:fs/promises";
 import {join} from "node:path";
+import {tmpdir} from "node:os";
+import {mkdirSync} from "node:fs";
 import {createRemoteOperationsV1} from "../../👷️worker/🟦️.ts";
 import {createCheckoutTestsV1,workerRemoteCapabilitiesV1} from "../../../🔬️checkout-test/👷️worker/🟦️.ts";
 import {REMOTE_OPERATION_POLICY_V1,remoteOperationTableV1,resolveRemoteOperationV1} from "../../📐️policy/🟦️.ts";
+
+const generatedRoot=():string=>{const directory=join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"process-matrix-cuts");mkdirSync(directory,{recursive:true});return directory;};
 
 test("portable dependency links agree with the independent lexical oracle",()=>{
  using db=new Database(":memory:");for(const row of portableCases){const value=db.query("select ?1 not like '/%' and ?1 not like '%:%' and ?1<>'' and not ((?2='node_modules' and ?1 like '../%') or (?2<>'node_modules' and ?1 like '../../%')) as portable").get(row.target,row.path) as {portable:number};expect(Boolean(value.portable),row.target).toBe(row.portable);expect(isPortableProcessNodeLinkV1(row.path,row.target),row.target).toBe(row.portable);}
 });
 
 test("worker portability checks the real dependency link and exact streamed ledger",async()=>{
- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated"),area=await mkdtemp(join(generated,"portable-worker-")),root=join(area,"cut"),signal=new AbortController().signal;
+ const generated=generatedRoot(),area=await mkdtemp(join(generated,"portable-worker-")),root=join(area,"cut"),signal=new AbortController().signal;
  try{
   await mkdir(join(root,"src","vendor"),{recursive:true});await mkdir(join(area,"outside"));const link=join(root,"src","node_modules"),rows=join(root,".snapshot.rows"),line="l\tsrc/node_modules\tvendor\n",digest=createHash("sha256").update(line).digest("hex"),held={root,digest,portableDependencyBindings:true as const};
   await symlink("vendor",link,"dir");await writeFile(rows,line);await requirePortableProcessCutV1(held,signal);
@@ -32,7 +36,7 @@ test("worker portability checks the real dependency link and exact streamed ledg
 });
 
 test("worker refuses a captured unproved absolute dependency before its callback",async()=>{
- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated"),area=await mkdtemp(join(generated,"portable-cut-")),root=join(area,"workspace"),outside=join(area,"outside"),signal=new AbortController().signal;
+ const generated=generatedRoot(),area=await mkdtemp(join(generated,"portable-cut-")),root=join(area,"workspace"),outside=join(area,"outside"),signal=new AbortController().signal;
  try{
   await mkdir(join(root,"src"),{recursive:true});await mkdir(outside);await writeFile(join(root,"src","source"),"fixture");await symlink(outside,join(root,"src","node_modules"),"dir");
   const cut=await captureCheckoutSnapshotV1({workspace:root,entries:["src"],portableDependencyBindings:new Map(),settle:false,readOnly:false,retention:{minimumFreeBytes:0}}),request={version:1 as const,kind:"operation" as const,nonce:"1".repeat(32),operation:{id:fixture.operation,arguments:{}},target:{kind:"worker" as const,name:fixture.worker},cut:{"g1-m01":{segment:2,bytes:50}},language:"en" as const,budget:{seconds:600,memoryMegabytes:512},retainedSource:{version:1 as const,digest:cut.digest}};let called=false;
@@ -76,7 +80,7 @@ test("worker evidence signature binds the exact remote request and source",async
 });
 
 test("worker holds and rechecks the exact locally retained cut through its callback",async()=>{
- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");await mkdir(generated,{recursive:true});const root=await mkdtemp(join(generated,"worker-cut-"));
+ const generated=generatedRoot();await mkdir(generated,{recursive:true});const root=await mkdtemp(join(generated,"worker-cut-"));
  try{await writeFile(join(root,"source"),"original");const snapshot=await captureCheckoutSnapshotV1({workspace:root,entries:["source"],portableDependencyBindings:new Map(),settle:false,readOnly:false,retention:{minimumFreeBytes:0}}),request={version:1 as const,kind:"operation" as const,nonce:"1".repeat(32),operation:{id:fixture.operation,arguments:{}},target:{kind:"worker" as const,name:fixture.worker},cut:{"g1-m01":{segment:2,bytes:50}},language:"en" as const,budget:{seconds:600,memoryMegabytes:512},retainedSource:{version:1 as const,digest:snapshot.digest}},signal=new AbortController().signal;
   expect(await withProcessMatrixWorkerSourceV1(root,request,fixture.worker,signal,async held=>{expect(held.sourceRoot).toBe(snapshot.root);expect(held.invocation.sourceDigest).toBe(snapshot.digest);return "held";})).toBe("held");
   const table=new Map([[fixture.operation,{id:fixture.operation,prefix:["dev","process-matrix"],spec:{mode:"allowed" as const,execution:"command" as const,capability:"process-matrix",memoryMegabytes:512,seconds:600,arguments:[]}}]]),replica={origin:fixture.worker,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),cut:async()=>request.cut,digest:()=>"d"};
@@ -87,7 +91,7 @@ test("worker holds and rechecks the exact locally retained cut through its callb
   const refused=await worker.begin(request,signal);expect(refused.kind).toBe("refuse");expect((refused as {message:string}).message).toContain("worker signing identity unavailable");
   const events:string[]=[],signedWorker=createRemoteOperationsV1({root,replica,repo:"/unused/repo",environment:{SEMIO_BUILD_MODE:"prototype"},capabilities:["process-matrix"],available:async()=>8192,processReady:async()=>{},processSign:()=>({origin:fixture.worker,signature:"a".repeat(86)}),table,directory:join(root,"registry"),watch:()=>({stage:()=>events.push("stage"),beat:()=>{},end:(outcome:string)=>events.push(outcome)}) as never});
   const run=await signedWorker.begin(request,signal);expect(run.kind).toBe("run");if(run.kind!=="run")throw Error("Expected worker run");expect(run.argv).toEqual(["/unused/repo","./📜️script.ts","dev","process-matrix","--source-cut="+snapshot.digest]);expect(run.env.SEMIO_BUILD_MODE).toBe("release");
-  const evidence={version:1,nonce:"2".repeat(32),worker:"local",sourceDigest:snapshot.digest,runId:"3".repeat(32),profileId:"process",generation:"4".repeat(64),bundleSha256:"5".repeat(64),componentSha256:"6".repeat(64),cases:fixture.journeys.flatMap(journey=>fixture.locales.map(locale=>({journey,locale,reportSha256:"7".repeat(64)})))},terminal=JSON.stringify({version:1,kind:"retained-process-matrix",authentication:"none-local",output:"/tmp/process",evidence});
+  const evidence={version:1 as const,nonce:"2".repeat(32),worker:"local" as const,sourceDigest:snapshot.digest,runId:"3".repeat(32),profileId:"process",generation:"4".repeat(64),bundleSha256:"5".repeat(64),componentSha256:"6".repeat(64),cases:fixture.journeys.flatMap(journey=>fixture.locales.map(locale=>({journey,locale,reportSha256:"7".repeat(64)})))},terminal=JSON.stringify({version:1,kind:"retained-process-matrix",authentication:"none-local",output:"/tmp/process",evidence});
   run.onSpawn?.(12345);const settled=await run.finish({exitCode:0,stdout:new TextEncoder().encode(terminal),stderr:new Uint8Array()});run.dispose();await run.onEnd?.("ended");const answer=JSON.parse(new TextDecoder().decode(settled.stdout));expect(settled.exitCode).toBe(0);expect(answer.result.invocation.sourceDigest).toBe(snapshot.digest);expect(answer.result.signature).toBe("a".repeat(86));expect(events).toEqual(["stage","ok"]);
   const broken=await signedWorker.begin(request,signal);expect(broken.kind).toBe("run");if(broken.kind!=="run")throw Error("Expected worker run");await writeFile(join(snapshot.root,"source"),"changed");const rejected=await broken.finish({exitCode:0,stdout:new TextEncoder().encode(terminal),stderr:new Uint8Array()});broken.dispose();await broken.onEnd?.("ended");expect(rejected.exitCode).toBe(1);expect(JSON.parse(new TextDecoder().decode(rejected.stdout)).result).toBeUndefined();
   await expect(withProcessMatrixWorkerSourceV1(root,request,fixture.worker,signal,async held=>{await writeFile(join(held.sourceRoot,"source"),"changed");})).rejects.toThrow();
@@ -114,9 +118,9 @@ test("worker holds and rechecks the exact locally retained cut through its callb
 },30000);
 
 test("worker lifecycle keeps the actual cut held until terminal or disposal",async()=>{
- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");await mkdir(generated,{recursive:true});const root=await mkdtemp(join(generated,"worker-life-"));
+ const generated=generatedRoot();await mkdir(generated,{recursive:true});const root=await mkdtemp(join(generated,"worker-life-"));
  try{await writeFile(join(root,"source"),"original");const snapshot=await captureCheckoutSnapshotV1({workspace:root,entries:["source"],portableDependencyBindings:new Map(),settle:false,readOnly:false,retention:{minimumFreeBytes:0}}),request={version:1 as const,kind:"operation" as const,nonce:"1".repeat(32),operation:{id:fixture.operation,arguments:{}},target:{kind:"worker" as const,name:fixture.worker},cut:{"g1-m01":{segment:2,bytes:50}},language:"en" as const,budget:{seconds:600,memoryMegabytes:512},retainedSource:{version:1 as const,digest:snapshot.digest}},controller=new AbortController();
-  const evidence={version:1,nonce:"2".repeat(32),worker:"local",sourceDigest:snapshot.digest,runId:"3".repeat(32),profileId:"process",generation:"4".repeat(64),bundleSha256:"5".repeat(64),componentSha256:"6".repeat(64),cases:fixture.journeys.flatMap(journey=>fixture.locales.map(locale=>({journey,locale,reportSha256:"7".repeat(64)})))},terminal=JSON.stringify({version:1,kind:"retained-process-matrix",authentication:"none-local",output:"/tmp/process",evidence});
+  const evidence={version:1 as const,nonce:"2".repeat(32),worker:"local" as const,sourceDigest:snapshot.digest,runId:"3".repeat(32),profileId:"process",generation:"4".repeat(64),bundleSha256:"5".repeat(64),componentSha256:"6".repeat(64),cases:fixture.journeys.flatMap(journey=>fixture.locales.map(locale=>({journey,locale,reportSha256:"7".repeat(64)})))},terminal=JSON.stringify({version:1,kind:"retained-process-matrix",authentication:"none-local",output:"/tmp/process",evidence});
   const held=await beginProcessMatrixWorkerSourceV1(root,request,fixture.worker,controller.signal);expect(held.sourceRoot).toBe(snapshot.root);expect(held.argv).toEqual(["dev","process-matrix","--source-cut="+snapshot.digest]);expect(await held.finish(0,terminal)).toEqual(evidence);await expect(held.finish(0,terminal)).rejects.toThrow();held.dispose();
   const disposed=await beginProcessMatrixWorkerSourceV1(root,request,fixture.worker,controller.signal);disposed.dispose();await disposed.closed;await expect(disposed.finish(0,terminal)).rejects.toThrow();
   const changed=await beginProcessMatrixWorkerSourceV1(root,request,fixture.worker,controller.signal);await writeFile(join(changed.sourceRoot,"source"),"changed");await expect(changed.finish(0,terminal)).rejects.toThrow();await changed.closed;

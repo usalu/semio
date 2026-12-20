@@ -1,0 +1,127 @@
+{
+ "policy": {
+  "stepBytes": 4294967296,
+  "maximumBytes": 51539607552,
+  "alignBytes": 1048576
+ },
+ "cases": [
+  {
+   "id": "m16-incident",
+   "capacityBytes": 34358689792,
+   "freeBytes": 1464520704,
+   "requiredBytes": 2200642356,
+   "hostFreeBytes": 77544751104,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "grow",
+    "fromBytes": 34358689792,
+    "toBytes": 38653657088,
+    "addedBytes": 4294967296
+   }
+  },
+  {
+   "id": "free-holds-the-generation",
+   "capacityBytes": 34359738368,
+   "freeBytes": 2200642356,
+   "requiredBytes": 2200642356,
+   "hostFreeBytes": 82678120448,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "none",
+    "reason": "not-needed"
+   }
+  },
+  {
+   "id": "deficit-spans-two-steps",
+   "capacityBytes": 34359738368,
+   "freeBytes": 0,
+   "requiredBytes": 5368709120,
+   "hostFreeBytes": 214748364800,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "grow",
+    "fromBytes": 34359738368,
+    "toBytes": 42949672960,
+    "addedBytes": 8589934592
+   }
+  },
+  {
+   "id": "exactly-one-step",
+   "capacityBytes": 34359738368,
+   "freeBytes": 1073741824,
+   "requiredBytes": 5368709120,
+   "hostFreeBytes": 214748364800,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "grow",
+    "fromBytes": 34359738368,
+    "toBytes": 38654705664,
+    "addedBytes": 4294967296
+   }
+  },
+  {
+   "id": "host-keeps-its-floor-exactly",
+   "capacityBytes": 34359738368,
+   "freeBytes": 0,
+   "requiredBytes": 1073741824,
+   "hostFreeBytes": 30064771072,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "grow",
+    "fromBytes": 34359738368,
+    "toBytes": 38654705664,
+    "addedBytes": 4294967296
+   }
+  },
+  {
+   "id": "host-would-drop-below-the-floor",
+   "capacityBytes": 34359738368,
+   "freeBytes": 0,
+   "requiredBytes": 1073741824,
+   "hostFreeBytes": 28991029248,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "none",
+    "reason": "host-floor"
+   }
+  },
+  {
+   "id": "at-the-maximum",
+   "capacityBytes": 51539607552,
+   "freeBytes": 0,
+   "requiredBytes": 1073741824,
+   "hostFreeBytes": 214748364800,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "none",
+    "reason": "maximum"
+   }
+  },
+  {
+   "id": "maximum-clamps-but-still-covers",
+   "capacityBytes": 49392123904,
+   "freeBytes": 0,
+   "requiredBytes": 1073741824,
+   "hostFreeBytes": 214748364800,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "grow",
+    "fromBytes": 49392123904,
+    "toBytes": 51539607552,
+    "addedBytes": 2147483648
+   }
+  },
+  {
+   "id": "maximum-clamps-and-cannot-cover",
+   "capacityBytes": 49392123904,
+   "freeBytes": 0,
+   "requiredBytes": 3221225472,
+   "hostFreeBytes": 214748364800,
+   "hostFloorBytes": 25769803776,
+   "expected": {
+    "kind": "none",
+    "reason": "maximum"
+   }
+  }
+ ]
+}

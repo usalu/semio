@@ -1,5 +1,5 @@
 //! 🔭️ Derived history previews and report replays borrow the Store frontier without moving its cursor.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use super::replacement::{Replaced,ReplacementTurn,close_replacement,select_replacement};
 

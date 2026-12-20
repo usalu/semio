@@ -1,4 +1,5 @@
 import{expect,test}from"bun:test";
+import{Database}from"bun:sqlite";
 import{spawnSync}from"node:child_process";
 import{mkdtempSync,readFileSync,writeFileSync,rmSync}from"node:fs";
 import{join}from"node:path";
@@ -15,3 +16,28 @@ test("Products re-quote rechecks release under exclusive custody at every effect
 test("Products admission refuses a forged partition before reaching the release route",()=>{const ports={partitionOwners:new WeakMap(),requireIssuedResourceControlInvocationV1:()=>{},requireRepositoryWorkspaceRootV1:()=>{}};const api=loadProductFunctionsSyncV1(new URL("../../../../🟦️.ts",import.meta.url),["requoteReleasedRepositoryProductsChargeV1"],ports) as Record<string,Function>;expect(()=>api.requoteReleasedRepositoryProductsChargeV1("/w",{}, {capabilities:{}},{},{})).toThrow("Actual Products partition owner required");});
 
 test("independent Python model agrees on each release boundary",()=>{const program="import json,sys\ncases=json.loads(sys.argv[1])\nfor row in cases:\n n=row['failAt']; result={'checks':n if n else 3,'journal':104857600 if n in (1,2) else 209715200,'receipt':104857600 if n else 209715200}; print(json.dumps(result,sort_keys=True))";const run=spawnSync("repo",["tools","exec","--light","python","--","-c",program,JSON.stringify(fixture.cases)],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);expect(run.stdout.trim().split("\n").map(line=>JSON.parse(line))).toEqual(fixture.cases.map(row=>({checks:row.expectedChecks,journal:row.journal,receipt:row.receipt})));});
+
+test("a stale ordinary charge consumes the old image even when maintenance is busy",async()=>{
+ const api=loadProductFunctionsSyncV1(url,["healRepositoryCacheChargeV1"],{
+  checkResourceLeaseControl:()=>{},
+  repositoryCacheBudgetV1:()=>({partitions:{graph:{capacityBytes:524288000,filesystemBytes:419430400,maximumArtifactBytes:209715200}}}),
+  machinePathV1:(_root:string,name:string)=>name,
+  requireNativeStoragePathV1:(_root:string,name:string)=>name,
+ }) as Record<string,Function>;
+ const db=new Database(":memory:");
+ const oracle=db.query("SELECT CASE WHEN ?1 = 'graph' AND ?2 <> 209715200 THEN 1 ELSE 0 END AS consumed");
+ try{
+  for(const row of fixture.autoRequoteCases){
+   const root=mkdtempSync(join(tmpdir(),"ordinary-charge-"));
+   let attempts=0;
+   const image={root,withExclusiveMaintenance:async()=>{attempts++;return{acquired:false};}};
+   try{
+    if(row.receiptBytes!==null)writeFileSync(join(root,row.partition+".json"),JSON.stringify({version:1,allocation,owner:"repository:"+row.partition+"-store",bytes:row.receiptBytes}));
+    const expected=oracle.get(row.partition,row.receiptBytes) as {consumed:number};
+    expect(Boolean(expected.consumed)).toBe(row.consumed);
+    expect(await api.healRepositoryCacheChargeV1("/w",row.partition,image,{})).toEqual({consumed:row.consumed});
+    expect(attempts).toBe(Number(row.consumed));
+   }finally{rmSync(root,{recursive:true,force:true});}
+  }
+ }finally{db.close();}
+});

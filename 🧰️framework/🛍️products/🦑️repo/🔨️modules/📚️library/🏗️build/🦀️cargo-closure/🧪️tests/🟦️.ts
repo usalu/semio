@@ -1,6 +1,6 @@
 import {afterAll,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,lstatSync,readlinkSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {dirname,join,relative,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -9,7 +9,7 @@ import {canonicalWorkspaceArgumentsV1} from "../../../⚡️caching/🦀️cargo
 import {pathSensitiveV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🔍️embedding/🟦️.ts";
 import {keyEnvironmentV1,linkedUnitV1,normalizeRustcArgumentsV1,parseRustcUnitV1,sha256V1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import {localKeyV1,portableRootsV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {ClosedWorkspaceRefusalV1,closedWorkspaceV1,materializeClosedWorkspaceV1,prunedLockV1,workspaceDirectoryV1} from "../🟦️.ts";
+import {ClosedWorkspaceRefusalV1,closedWorkspaceV1,materializeClosedWorkspaceV1,mirrorDeclarationV1,mirrorIntactV1,prunedLockV1,workspaceDirectoryV1} from "../🟦️.ts";
 import {closeCargoInvocationV1,packageDirectoriesV1,rebaserV1,selectionOfV1,type ClosedInvocationV1} from "../🔌️invocation/🟦️.ts";
 import lockCases from "./🧫️fixtures/🔣️lock.json" with {type:"json"};
 import selectionCases from "./🧫️fixtures/🔣️selection.json" with {type:"json"};
@@ -271,4 +271,32 @@ real("a feature that only a member outside the closure enables leaves the lock w
  expect(readFileSync(join(featured.generated,"Cargo.lock"),"utf8")).toContain(edge);
  for(const answer of [plain,featured]){const result=run(answer.args,root,{CARGO_TARGET_DIR:join(root,"..","tf")});expect(result.status,result.stderr).toBe(0);}
  const whole=run(["check","--locked","--offline","--manifest-path",manifestOf(root,"crates/plain"),"-p","plain"],root,{CARGO_TARGET_DIR:join(root,"..","tw")});expect(whole.status,whole.stderr).toBe(0);
+});
+
+real("every link of a mirror aliases its checkout path and the mirror declares that checkout root, so a compiler that crosses the links can expand the checkout path",()=>{
+ const root=fixture(),directory=join(root,"..",`declared-${process.pid}`);scratch.push(directory);
+ const closure=manifestClosureV1(root,["crates/app"],{scope:"package",tests:"all"}),workspace=closedWorkspaceV1({root,workspace:root,closure}),made=materializeClosedWorkspaceV1(workspace,directory);
+ const declaration=JSON.parse(readFileSync(join(made.root,".semio-mirror.json"),"utf8"));
+ expect(declaration).toEqual({schema:"semio.cargo.closed-workspace-mirror/v1",root:workspace.root});
+ expect(readFileSync(join(made.root,".semio-mirror.json"),"utf8")).toBe(mirrorDeclarationV1(workspace));
+ expect(workspace.chain[0]).not.toContain(".semio-mirror.json");
+ const links:string[]=[],walk=(at:string)=>{for(const name of readdirSync(at)){const path=join(at,name),row=lstatSync(path);if(row.isSymbolicLink())links.push(path);else if(row.isDirectory())walk(path);}};walk(made.root);
+ expect(links.length).toBeGreaterThan(0);
+ for(const link of links)expect(readlinkSync(link)).toBe(join(declaration.root,relative(made.root,link)));
+ writeFileSync(join(made.root,".semio-mirror.json"),"{}\n");expect(mirrorIntactV1(workspace,made.root,[])).toBe(false);
+ const healed=materializeClosedWorkspaceV1(workspace,directory);expect(readFileSync(join(healed.root,".semio-mirror.json"),"utf8")).toBe(mirrorDeclarationV1(workspace));
+});
+
+real("a mirror whose directory a sweep removed but whose completion marker stayed is built again, and Cargo itself loads its manifest",()=>{
+ const root=fixture(),directory=join(root,"..",`swept-${process.pid}`);scratch.push(directory);
+ const closure=manifestClosureV1(root,["crates/app"],{scope:"package",tests:"all"}),workspace=closedWorkspaceV1({root,workspace:root,closure});
+ const first=materializeClosedWorkspaceV1(workspace,directory),marker=first.root+".complete";
+ expect(mirrorIntactV1(workspace,first.root,[])).toBe(true);expect(existsSync(marker)).toBe(true);
+ rmSync(first.root,{recursive:true,force:true});expect(existsSync(marker)).toBe(true);expect(mirrorIntactV1(workspace,first.root,[])).toBe(false);
+ const again=materializeClosedWorkspaceV1(workspace,directory);
+ expect(again.manifest).toBe(first.manifest);expect(existsSync(again.manifest)).toBe(true);expect(mirrorIntactV1(workspace,again.root,[])).toBe(true);
+ const old=new Date(Date.now()-7200000);utimesSync(again.root,old,old);utimesSync(marker,old,old);materializeClosedWorkspaceV1(workspace,directory);expect(Date.now()-statSync(again.root).mtimeMs).toBeLessThan(600000);expect(Date.now()-statSync(marker).mtimeMs).toBeLessThan(600000);
+ const loaded=metadata(join(again.root,"crates/app/Cargo.toml"),root);expect(loaded.status,loaded.stderr).toBe(0);
+ rmSync(join(again.root,"crates"),{force:true});expect(mirrorIntactV1(workspace,again.root,[])).toBe(false);
+ const healed=materializeClosedWorkspaceV1(workspace,directory),loadedAgain=metadata(join(healed.root,"crates/app/Cargo.toml"),root);expect(loadedAgain.status,loadedAgain.stderr).toBe(0);
 });

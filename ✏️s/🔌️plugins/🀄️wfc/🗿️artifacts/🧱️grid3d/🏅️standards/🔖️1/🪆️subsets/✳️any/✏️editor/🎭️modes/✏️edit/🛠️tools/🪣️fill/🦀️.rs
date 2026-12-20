@@ -723,7 +723,7 @@ impl Grid3dFillRunJob {
                     let model = self.model.take().ok_or("wfc-grid3d-fill-missing-model")?;
                     let topology = self.topology.take().ok_or("wfc-grid3d-fill-missing-topology")?;
                     let fixed = std::mem::take(&mut self.fixed);
-                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, wfc::job::WfcJobConfig::default(), None, fixed));
+                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
                     self.prep = PrepStage::Solve;
                 }
             }

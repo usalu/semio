@@ -21,6 +21,7 @@
           "components/*/t"
         ],
         "laneDirectory": "u/l",
+        "testScratchDirectory": "tmp",
         "excludedLaneChildren": [
           "b",
           "t",
@@ -328,6 +329,11 @@
           "laneIdleMilliseconds": 86400000,
           "emergencyFreeBytes": 4294967296,
           "collectAboveFreeBytes": 8589934592,
+          "laneMinimumFreeBytes": 8589934592,
+          "boundHeadroomBytes": 2147483648,
+          "boundTargetFreeBytes": 15032385536,
+          "boundMinimumVolumeBytes": 17179869184,
+          "boundMaximumShare": 0.45,
           "watchMinimumGapBytes": 1073741824,
           "watchClaim": "watch",
           "collectorClaim": "gc",

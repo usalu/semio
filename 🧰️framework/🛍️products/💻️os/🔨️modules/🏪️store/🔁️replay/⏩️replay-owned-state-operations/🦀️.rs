@@ -1,6 +1,6 @@
 //! ⏩️ Replay owned state operations: the owned replay steps, the retirement and the drive of the replay owned state. See [`super`].
 
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_os_spr::ColdMutation;
 use semio_framework_value::{AuthoringWallet, OriginalRetirementPoll, RetainedAllocationEffect, RetainedWorkPoll, ValueError, retained_clone::RetainedCloneStep};

@@ -1,0 +1,86 @@
+{
+ "input": {
+  "names": [
+   "aaaaaaaaaaaaaaaaaaaa",
+   "bbbbbbbbbbbbbbbbbbbb",
+   "cccccccccccccccccccc",
+   "dddddddddddddddddddd",
+   "eeeeeeeeeeeeeeeeeeee",
+   "ffffffffffffffffffff"
+  ],
+  "current": [
+   "aaaaaaaaaaaaaaaaaaaa"
+  ],
+  "consumers": [
+   {
+    "id": "11111111111111111111",
+    "keys": [
+     "aaaaaaaaaaaaaaaaaaaa",
+     "bbbbbbbbbbbbbbbbbbbb"
+    ]
+   },
+   {
+    "id": "22222222222222222222",
+    "keys": [
+     "bbbbbbbbbbbbbbbbbbbb"
+    ]
+   }
+  ],
+  "bound": [
+   "aaaaaaaaaaaaaaaaaaaa",
+   "bbbbbbbbbbbbbbbbbbbb",
+   "cccccccccccccccccccc"
+  ],
+  "live": [
+   "dddddddddddddddddddd"
+  ],
+  "readers": {
+   "eeeeeeeeeeeeeeeeeeee": [
+    "4242",
+    "77"
+   ],
+   "aaaaaaaaaaaaaaaaaaaa": [
+    "5"
+   ]
+  }
+ },
+ "expected": [
+  {
+   "name": "aaaaaaaaaaaaaaaaaaaa",
+   "reason": "current",
+   "holders": []
+  },
+  {
+   "name": "bbbbbbbbbbbbbbbbbbbb",
+   "reason": "consumer",
+   "holders": [
+    "11111111111111111111",
+    "22222222222222222222"
+   ]
+  },
+  {
+   "name": "cccccccccccccccccccc",
+   "reason": "provider",
+   "holders": []
+  },
+  {
+   "name": "dddddddddddddddddddd",
+   "reason": "binding",
+   "holders": []
+  },
+  {
+   "name": "eeeeeeeeeeeeeeeeeeee",
+   "reason": "reader",
+   "holders": [
+    "4242",
+    "77"
+   ]
+  },
+  {
+   "name": "ffffffffffffffffffff",
+   "reason": "unreferenced",
+   "holders": []
+  }
+ ],
+ "summary": "binding 1, consumer 1, current 1, provider 1, reader 1, unreferenced 1; aaaaaaaaaaaaaaaaaaaa=current bbbbbbbbbbbbbbbbbbbb=consumer[11111111111111111111,22222222222222222222] cccccccccccccccccccc=provider dddddddddddddddddddd=binding eeeeeeeeeeeeeeeeeeee=reader[4242,77]"
+}

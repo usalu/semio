@@ -1,0 +1,40 @@
+{
+  "args": [
+    "run",
+    "workspace:setup"
+  ],
+  "tool": "semio",
+  "targets": [
+    "workspace:setup"
+  ],
+  "owners": {
+    "workspace": {
+      "setup": [
+        "deps-tools",
+        "repo-mcp:install"
+      ],
+      "deps-tools": [
+        "setup-git"
+      ],
+      "setup-git": [],
+      "release": []
+    },
+    "repo-mcp": {
+      "install": [
+        "build"
+      ],
+      "build": [],
+      "test-install": []
+    },
+    "other": {
+      "build": []
+    }
+  },
+  "tasks": [
+    "repo-mcp:build",
+    "repo-mcp:install",
+    "workspace:deps-tools",
+    "workspace:setup",
+    "workspace:setup-git"
+  ]
+}

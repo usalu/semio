@@ -123,7 +123,7 @@ pub fn path_segments_from_node(node: &semio_framework_pack_json::Value) -> Vec<s
 
 fn canvas_text_fields(family: &str, content: &str, x: f64, baseline: f64, size: f64) -> Option<semio_framework_pack_json::Object> {
     use semio_framework_pack_json::{Object, Value};
-    if !semio_os_flow::DrawingFontFamily::ALL.iter().any(|entry| entry.as_str() == family) { return None; }
+    semio_os_flow::DrawingFontFamily::parse(family)?;
     let y = baseline - size;
     if !x.is_finite() || !y.is_finite() || !size.is_finite() || size <= 0.0 { return None; }
     let text: Object = [("content".into(), content.into()), ("fontFamily".into(), family.into()), ("size".into(), size.into())].into_iter().collect();
@@ -227,7 +227,7 @@ fn scene_layers_from_evaluated_drawing(handle: &str, drawing: &semio_framework_p
     let Some(projection) = drawing.get("projection").and_then(Value::as_str).filter(|projection| *projection != "unsupported") else {
         return scene_layers_from_drawing_handle(handle, prefix);
     };
-    let Some(rectangle) = semio_os_flow::decode_rectangle_projection(projection) else { return Vec::new(); };
+    let Ok(rectangle) = semio_os_flow::decode_rectangle_projection(projection) else { return Vec::new(); };
     let node: Object = [
         ("kind".into(), Value::from("rect")),
         ("x".into(), Value::from(rectangle.x)),
@@ -237,8 +237,8 @@ fn scene_layers_from_evaluated_drawing(handle: &str, drawing: &semio_framework_p
     ].into_iter().collect();
     let mut scene = Object::new();
     scene.insert("node", Value::Object(node));
-    scene.insert("transform", Value::from(rectangle.transform.into_iter().map(Value::from).collect::<Vec<_>>()));
-    scene.insert("opacity", Value::from(rectangle.opacity));
+    scene.insert("transform", Value::from([1.0, 0.0, 0.0, 1.0, 0.0, 0.0].into_iter().map(Value::from).collect::<Vec<_>>()));
+    scene.insert("opacity", Value::from(1.0));
     if let Some(stroke) = rectangle.stroke {
         let style: Object = [
             ("color".into(), Value::from(stroke.color.into_iter().map(Value::from).collect::<Vec<_>>())),

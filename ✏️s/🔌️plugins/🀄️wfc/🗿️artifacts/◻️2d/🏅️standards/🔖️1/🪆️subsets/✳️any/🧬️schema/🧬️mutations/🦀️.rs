@@ -39,6 +39,7 @@ pub enum Wfc2dMutation {
     ChangeTileLabel(crate::standards::v1::subsets::any::schema::mutations::change_tile_label::ChangeTileLabel),
     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
     ChangeEdgeRelation(crate::standards::v1::subsets::any::schema::mutations::change_edge_relation::ChangeEdgeRelation),
+    ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
 }
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
@@ -69,6 +70,7 @@ pub const KINDS: &[&str] = &[
     "change-tile-label",
     "change-rule",
     "change-edge-relation",
+    "change-solver",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations

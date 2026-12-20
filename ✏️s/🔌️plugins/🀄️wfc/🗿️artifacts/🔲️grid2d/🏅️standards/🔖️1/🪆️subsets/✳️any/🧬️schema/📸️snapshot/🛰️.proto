@@ -45,11 +45,22 @@ message WfcTileMedia2d {
   string child = 7;
 }
 
+enum WfcTileSymmetry2d {
+  WFC_TILE_SYMMETRY_2D_NONE = 0;
+  WFC_TILE_SYMMETRY_2D_X = 1;
+  WFC_TILE_SYMMETRY_2D_I = 2;
+  WFC_TILE_SYMMETRY_2D_DIAGONAL = 3;
+  WFC_TILE_SYMMETRY_2D_T = 4;
+  WFC_TILE_SYMMETRY_2D_L = 5;
+  WFC_TILE_SYMMETRY_2D_F = 6;
+}
+
 message WfcTile2d {
   string id = 1;
   string label = 2;
   double weight = 3;
   WfcTileMedia2d media = 4;
+  optional WfcTileSymmetry2d symmetry = 5;
 }
 
 message WfcAdjacencyRule2d {

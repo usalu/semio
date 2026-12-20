@@ -1305,6 +1305,28 @@
   ],
   "toolingCountCases": [
     {
+      "name": "implementation-closure-files",
+      "command": "build:implementation-source",
+      "resource": "source:implementation-closure:4352",
+      "mode": "shared",
+      "elapsedMs": 61000,
+      "environment": {
+        "LANG": "en"
+      },
+      "expected": "build:implementation-source · Reading the sources of the build implementation: 4352 files"
+    },
+    {
+      "name": "implementation-closure-files-german",
+      "command": "build:implementation-source",
+      "resource": "source:implementation-closure:16",
+      "mode": "shared",
+      "elapsedMs": 0,
+      "environment": {
+        "LANG": "de"
+      },
+      "expected": "build:implementation-source · Quellen der Build-Implementierung lesen: 16 Dateien"
+    },
+    {
       "name": "capture-first",
       "command": "build",
       "resource": "nx:source-index:128",

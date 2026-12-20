@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "nowMs": 5000000,
+ "cases": [
+  {"id": "one action, fresh row, process alive", "row": {"version": 1, "pid": 4242, "running": 1, "updatedMs": 4990000}, "alive": true},
+  {"id": "no action running", "row": {"version": 1, "pid": 4242, "running": 0, "updatedMs": 4990000}, "alive": true},
+  {"id": "row older than the stale limit", "row": {"version": 1, "pid": 4242, "running": 2, "updatedMs": 4900000}, "alive": true},
+  {"id": "agent process is gone", "row": {"version": 1, "pid": 4242, "running": 2, "updatedMs": 4999000}, "alive": false},
+  {"id": "row from the future is no evidence", "row": {"version": 1, "pid": 4242, "running": 1, "updatedMs": 5100000}, "alive": true},
+  {"id": "unknown version", "row": {"version": 2, "pid": 4242, "running": 1, "updatedMs": 4999000}, "alive": true},
+  {"id": "damaged row", "row": null, "alive": true}
+ ]
+}

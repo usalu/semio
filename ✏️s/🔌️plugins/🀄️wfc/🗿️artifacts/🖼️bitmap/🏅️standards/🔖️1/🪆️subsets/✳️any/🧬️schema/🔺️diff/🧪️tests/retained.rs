@@ -122,10 +122,10 @@ fn solver_exchange_is_funded_and_cancellable() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let row = corpus["solverCases"].as_array().unwrap().iter().find(|row| row["id"] == "geometric").unwrap();
     let solver = BitmapSolver {
-        heuristic: row["heuristic"].as_str().unwrap().into(),
+        heuristic: crate::schema::snapshot::BitmapHeuristic::parse(row["heuristic"].as_str().unwrap()).unwrap(),
         max_backtracks: None,
         restart: crate::schema::snapshot::BitmapRestart {
-            kind: row["kind"].as_str().unwrap().into(),
+            kind: crate::schema::snapshot::BitmapRestartKind::parse(row["kind"].as_str().unwrap()).unwrap(),
             base: Some(row["base"].as_str().unwrap().parse().unwrap()),
             factor: row["factor"].as_f64(),
         },
@@ -144,7 +144,7 @@ fn solver_exchange_is_funded_and_cancellable() {
     let mut owner = new_owner();
     let (admitted, capacity) = run_preflight(&mut owner, &diff, &original, &post, &base, None);
     assert_eq!(admitted, Some(true));
-    assert!(capacity > baseline);
+    assert_eq!(capacity, baseline, "copying typed solver settings adds no heap allocation");
     run_commit(&mut owner, &diff, &original, &mut post);
     assert_eq!(post.solver, solver);
     close_owner(&mut owner);

@@ -1,0 +1,16 @@
+{
+  "reasons": [
+    {"name": "blocked rows win", "rows": "a.ts:1:1 broken", "cause": "ignored", "status": "blocked", "reason": "a.ts:1:1 broken"},
+    {"name": "thrown cause without rows", "rows": "", "cause": "The tooling publication did not get 2048 MB", "status": "error", "reason": "The tooling publication did not get 2048 MB"},
+    {"name": "status when nothing else is known", "rows": "", "cause": null, "status": "busy", "reason": "busy"},
+    {"name": "blank rows and cause fall through", "rows": " \n\t ", "cause": "  ", "status": "unstable", "reason": "unstable"},
+    {"name": "whitespace is one line", "rows": "", "cause": "a\n  b\tc", "status": "error", "reason": "a b c"},
+    {"name": "nothing at all still names an error", "rows": "", "cause": null, "status": "", "reason": "error"}
+  ],
+  "causes": [
+    {"name": "plain error", "error": {"message": "boom"}, "contains": "boom"},
+    {"name": "empty message with code", "error": {"message": "", "code": "SEMIO_PUBLICATION_DEFERRED"}, "contains": "SEMIO_PUBLICATION_DEFERRED"},
+    {"name": "empty message without code", "error": {"message": "", "name": "RangeError"}, "contains": "RangeError"},
+    {"name": "not an error object", "error": null, "contains": "null"}
+  ]
+}

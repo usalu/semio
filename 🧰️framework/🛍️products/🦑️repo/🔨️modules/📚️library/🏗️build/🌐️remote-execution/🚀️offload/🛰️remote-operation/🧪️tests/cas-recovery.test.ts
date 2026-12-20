@@ -20,7 +20,7 @@ test("typed input shipping recovers only replayable transient CAS operations",as
   let failures=0,executions=0,clock=0,pauses=0;const controller=new AbortController();
   const fail=(operation:string)=>{if(row.operation!==operation||failures++>0&&row.fault!=="outage")return;if(row.fault==="full")throw new RemoteExecutionContentErrorV1(14,"full",undefined,507);throw new RemoteExecutionContentErrorV1(14,"socket closed");};
   const content:RemoteExecutionContentV1={has:async()=>false,missing:async(_i,digests)=>{fail("missing");return [...digests];},read:async()=>undefined,stream:async()=>undefined,write:async()=>{fail("write");},readActionResult:async()=>undefined,writeActionResult:async()=>{}};
-  const outcome=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",signal:controller.signal,ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),execute:async()=>{executions++;return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},now:()=>clock,sleep:async ms=>{pauses++;clock+=ms;if(row.fault==="cancel")controller.abort();}}});
+  const outcome=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",signal:controller.signal,ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),execute:async()=>{executions++;return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},now:()=>clock,sleep:async ms=>{pauses++;clock+=ms;if(row.fault==="cancel")controller.abort();}}});
   expect(executions,row.name).toBe(row.execute);expect(executions).toBe((oracle.get(row.fault,"transient") as {executions:number}).executions);expect(outcome.kind).toBe("fault");
   if(row.fault==="outage"){expect(clock).toBeLessThanOrEqual(30000);expect(pauses).toBeGreaterThan(1);}else expect(pauses).toBe(row.fault==="full"?0:1);
  }
@@ -39,7 +39,7 @@ test("explicit test-file uploads can wait for CAS relief within their existing b
   }) as typeof fetch});
   const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"test-file",arguments:{paths:["fixture.ts"],json:true},
    target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",signal:controller.signal,ports:{
-    replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
+    replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"",peers:async()=>["worker"]},
     openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),
     execute:async()=>{executions++;return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},
     now:()=>clock,sleep:async delay=>{clock+=delay;if(row.cancel)controller.abort();}
@@ -55,7 +55,7 @@ test("explicit test-file uploads can wait for CAS relief within their existing b
 test("typed action repair retains the recovering content wrapper",async()=>{
  let repairing=false,missingFailures=0,writeFailures=0,executions=0;
  const content:RemoteExecutionContentV1={has:async()=>false,missing:async(_i,digests)=>{if(repairing&&missingFailures++===0)throw new RemoteExecutionContentErrorV1(14,"missing");return [...digests];},read:async()=>undefined,stream:async()=>undefined,write:async()=>{if(repairing&&writeFailures++===0)throw new RemoteExecutionContentErrorV1(14,"write");},readActionResult:async()=>undefined,writeActionResult:async()=>{}};
- await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),execute:async call=>{executions++;repairing=true;expect(await call.repair!([],new AbortController().signal)).toBeDefined();return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},sleep:async()=>{}}});
+ await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),execute:async call=>{executions++;repairing=true;expect(await call.repair!([],new AbortController().signal)).toBeDefined();return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},sleep:async()=>{}}});
  expect(executions).toBe(1);expect(missingFailures).toBe(2);expect(writeFailures).toBeGreaterThan(1);
 });
 
@@ -78,7 +78,7 @@ test("a fleet upload refusal shows the physical CAS reserve and free space",asyn
  }) as typeof fetch});
  let executed=0;
  const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",ports:{
-  replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
+  replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"",peers:async()=>["worker"]},
   openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),
   execute:async()=>{executed++;return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};}
  }});
@@ -105,7 +105,7 @@ test("the fleet CLI keeps the verdict on stdout and prints the refused-log notic
    const output:string[]=[],progress:string[]=[];
    const code=await runFleetRunCliV1(".",["run","--on","worker","--platform=linux-x64",`--language=${language}`,"leases","status"],{SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),{
     scratch,registry:join(scratch,"registry"),progress:line=>progress.push(line),ports:{
-     replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
+     replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"",peers:async()=>["worker"]},
      openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),
      execute:async()=>({kind:"done",actionResult:{execution_metadata:{auxiliary_metadata:[checkoutTestLogRefusalEntryV1(status)]}},origin:"worker",cached:false}),
      read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify(answer))})
@@ -121,7 +121,7 @@ test("the fleet CLI keeps the verdict on stdout and prints the refused-log notic
 test("an HTTP content refusal retains its address in both fleet languages",async()=>{
  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,fetch:Object.assign(async()=>new Response(null,{status:refusal.status}),{preconnect:fetch.preconnect})});
  const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},id:"leases status",platform:"linux-x64",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"de",ports:{
-  replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
+  replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"",peers:async()=>["worker"]},
   openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),
   ship:async()=>{await content.has("",refusal.address.slice(4));throw Error("Expected content refusal");}
  }});

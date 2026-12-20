@@ -1,7 +1,7 @@
 //! 🛑️ Publishes a single stop intent tied to the exact owned launch receipt.
 
-use super::{now, Directory, CUSTODY, POLICY};
-use super::super::super::{journal::{parse_heartbeat, project, Phase, HEARTBEAT_MAXIMUM_BYTES}, stop::{Receipt, Snapshot}};
+use super::{custody_file, now, Directory, POLICY};
+use super::super::super::{journal::{parse_heartbeat, read_journal, Phase, Record, HEARTBEAT_MAXIMUM_BYTES}, stop::{Receipt, Snapshot}};
 use semio_framework_hash::sha256_hex;
 use semio_framework_process_identity::observe;
 use serde::{Deserialize, Serialize};
@@ -17,7 +17,7 @@ static SERIAL: AtomicU64 = AtomicU64::new(0);
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Intent { version: u8, receipt_sha256: String }
 
-fn maximum() -> u64 { CONTRACT["definitions"]["IntentPolicy"]["const"]["maximumBytes"].as_u64().unwrap() }
+pub(super) fn maximum() -> u64 { CONTRACT["definitions"]["IntentPolicy"]["const"]["maximumBytes"].as_u64().unwrap() }
 
 fn intent(digest: String) -> Intent {
     Intent { version: CONTRACT["definitions"]["IntentPolicy"]["const"]["version"].as_u64().unwrap() as u8, receipt_sha256: digest }
@@ -33,16 +33,24 @@ fn checkpoint(cancelled: &impl Fn() -> bool) -> io::Result<()> {
     if cancelled() { Err(io::ErrorKind::Interrupted.into()) } else { Ok(()) }
 }
 
-fn snapshot(directory: &Directory) -> io::Result<Snapshot> {
+pub(super) fn read_record(directory: &Directory) -> io::Result<Record> {
     let file = |key| POLICY[key].as_str().expect("serve policy file");
-    let maximum = POLICY["maximumJournalBytes"].as_u64().expect("serve journal limit");
-    let events = directory.read_bounded(file("journalFile"), maximum)?;
+    let recorded = read_journal(directory.open_read(file("journalFile"))?)?;
+    let terminal_was_recorded = matches!(recorded.phase(), Phase::Failed | Phase::Stopped);
     let heartbeat = || directory.read_bounded(file("heartbeatFile"), HEARTBEAT_MAXIMUM_BYTES)
         .ok().and_then(|bytes| parse_heartbeat(&bytes));
-    let record = project(&events, now()?, heartbeat, |pid| observe(pid).is_some()).ok_or(io::ErrorKind::NotFound)?;
+    let mut observed = recorded.observe(now()?, heartbeat, |pid| observe(pid).is_some()).ok_or(io::ErrorKind::NotFound)?;
+    if matches!(observed.phase(), Phase::Failed | Phase::Stopped) && !terminal_was_recorded {
+        return Err(refused());
+    }
+    observed.measure_log(directory.file_size(file("logFile")).unwrap_or_default());
+    Ok(observed)
+}
+
+pub(super) fn snapshot(record: &Record) -> Snapshot {
     let pid = |value: Option<i64>| value.and_then(|pid| u32::try_from(pid).ok());
-    Ok(Snapshot { name: record.name().to_owned(), started_at_ms: record.started_at_ms(), supervisor_pid: pid(record.supervisor_pid()),
-        child_pid: pid(record.child_pid()), terminal: matches!(record.phase(), Phase::Failed | Phase::Stopped) })
+    Snapshot { name: record.name().to_owned(), started_at_ms: record.started_at_ms(), supervisor_pid: pid(record.supervisor_pid()),
+        child_pid: pid(record.child_pid()), terminal: record.exited() && matches!(record.phase(), Phase::Failed | Phase::Stopped) }
 }
 
 fn load(directory: &Directory) -> io::Result<Option<Intent>> {
@@ -58,18 +66,28 @@ pub(super) fn requested(directory: &Directory, receipt_digest: &str) -> bool {
 }
 
 /// 📪️ Authorizes an idempotent stop intent while the physical generation and process births agree.
-pub(in super::super::super) fn request(path: &Path, cancelled: &impl Fn() -> bool) -> io::Result<()> {
+pub(in super::super::super) fn request(path: &Path, cancelled: &impl Fn() -> bool) -> io::Result<impl Fn() -> io::Result<Record>> {
     checkpoint(cancelled)?;
     let directory = Directory::open(path)?;
-    let before = snapshot(&directory)?;
+    let before = snapshot(&read_record(&directory)?);
+    publish(&directory, &before, cancelled)?;
+    Ok(move || {
+        let record = read_record(&directory)?;
+        let current = Snapshot { terminal: before.terminal, ..snapshot(&record) };
+        if current == before { Ok(record) } else { Err(refused()) }
+    })
+}
+
+fn publish(directory: &Directory, before: &Snapshot, cancelled: &impl Fn() -> bool) -> io::Result<()> {
     if before.terminal { return Ok(()); }
-    let bytes = directory.read_bounded(CUSTODY, maximum())?;
+    let bytes = directory.read_bounded(custody_file(), maximum())?;
     let receipt: Receipt = serde_json::from_slice(&bytes).map_err(|_| refused())?;
-    if !receipt.live_for(&before) { return Err(refused()); }
+    if !receipt.binds(before) { return Err(refused()); }
     let expected = intent(sha256_hex(&bytes));
-    if let Some(existing) = load(&directory)? {
+    if let Some(existing) = load(directory)? {
         return if existing == expected { Ok(()) } else { Err(refused()) };
     }
+    if !receipt.live_for(before) { return Err(refused()); }
     let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
     let stage = format!(".stop-{}-{serial}", std::process::id());
     let mut file = directory.file(&stage)?;
@@ -78,15 +96,15 @@ pub(in super::super::super) fn request(path: &Path, cancelled: &impl Fn() -> boo
         file.write_all(b"\n")?;
         file.sync_all()?;
         drop(file);
-        let current = snapshot(&directory)?;
+        let current = snapshot(&read_record(directory)?);
         if current.terminal { return Ok(()); }
-        if current != before || !receipt.live_for(&current) || directory.read_bounded(CUSTODY, maximum())? != bytes {
+        if &current != before || !receipt.live_for(&current) || directory.read_bounded(custody_file(), maximum())? != bytes {
             return Err(refused());
         }
         checkpoint(cancelled)?;
         match directory.publish(&stage, name(), false) {
             Ok(()) => directory.sync(),
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists && load(&directory)?.as_ref() == Some(&expected) => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists && load(directory)?.as_ref() == Some(&expected) => Ok(()),
             Err(error) => Err(error),
         }
     })();

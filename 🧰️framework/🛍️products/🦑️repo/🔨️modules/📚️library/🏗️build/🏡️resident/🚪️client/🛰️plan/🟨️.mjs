@@ -14,6 +14,7 @@ import {canonicalRootV1,readServiceKeyV1} from "../../📨️protocol/📍️end
 import {hostEndpointsV1,workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1,renderTextV1,validatorV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import waitSchema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {createCpuProgressV1,readTreeCpuMillisecondsV1,STALL_LOAD_POLICY_V1,stallLimitMillisecondsV1,startLoadPerCoreV1} from "./⚖️stall-load/🟨️.mjs";
 import {preparePrivateDirectoryV1} from "../../📨️protocol/📍️endpoint/🔐️directory/🟨️.mjs";
 import {ownedSliceReportSinkV1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
 import {LEASE_OWNER_ENVIRONMENT_V1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts";
@@ -200,7 +201,7 @@ function othersAttachedV1(path){
 }
 
 /** 🚀 Connects to the host service of `implementation`, starting it through `spawnService` when none answers. Resolves `{socket,runtime,started}`. `spawnService` may resolve a handle `{alive():boolean}` for the process it started: while that process lives the client keeps waiting (a cold start behind a loaded host is silent for minutes, up to `startCeilingMilliseconds`), when it died without a socket the start fails at once as `lost` with the reason from the exit log; without a handle, `startTimeoutMilliseconds` of log silence ends the wait. */
-export async function connectHostV1({implementation,identify,environment=process.env,platform=process.platform,spawnService,signal,onProgress=()=>{},languages=["en"],policy:given=HOST_POLICY_V1,ignorePids=[],fallback=true,equivalent,probe=probeServiceV1,live=liveServicesV1,root,confirm}){
+export async function connectHostV1({implementation,identify,environment=process.env,platform=process.platform,spawnService,signal,onProgress=()=>{},languages=["en"],policy:given=HOST_POLICY_V1,ignorePids=[],fallback=true,equivalent,probe=probeServiceV1,live=liveServicesV1,root,confirm,loadPerCore=startLoadPerCoreV1,treeCpu=readTreeCpuMillisecondsV1,stallLoad=STALL_LOAD_POLICY_V1}){
  const policy={...HOST_POLICY_V1,...given},runtime=hostEndpointsV1(implementation,environment,platform,undefined,root),say=(key,fields)=>{const rendered=renderTextV1(key,fields,languages);return rendered??{en:key};};
  const initial={implementation,runtime},attach=async(candidate,started)=>{
   signal?.throwIfAborted();const socket=await tryConnect(candidate.runtime.endpoint);
@@ -216,6 +217,7 @@ export async function connectHostV1({implementation,identify,environment=process
  const began=performance.now(),logSince=Date.now(),startedAt=logSince-1000;
  const initialSize=logSize(runtime.log),initialLogOffset=Math.max(0,initialSize),substantive=createStartProgressV1(runtime.log,initialLogOffset),candidates=[{...initial,logOffset:initialLogOffset}],asked={at:-Infinity};
  let owner,started=false,mine=false,scans=[-Infinity,-Infinity],announced=-2000,seen=initialSize,lastProgress=performance.now(),movedAt=performance.now(),progressAt=performance.now(),handle,checkedAt=-Infinity,living;
+ const cpuMoved=createCpuProgressV1({pid:()=>handle?.pid,read:pid=>treeCpu(pid,{platform}),policy:stallLoad});
  const lives=()=>{if(typeof handle?.alive!=="function")return undefined;if(performance.now()-checkedAt>=policy.startLivenessMilliseconds){checkedAt=performance.now();try{living=handle.alive();}catch{living=undefined;}}return living;};
  const start=async()=>{
   owner=await tryStartupOwnerV1(runtime.lock,signal);
@@ -259,10 +261,11 @@ export async function connectHostV1({implementation,identify,environment=process
    const alive=lives();
    if(alive===false&&adoptedExitV1(runtime.exits,startedAt)){handle={alive:()=>true};living=true;movedAt=performance.now();progressAt=movedAt;}
    else if(alive===false){const log=startOutputV1(runtime.log,initialLogOffset,logSince,true);throw new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+explainServiceLossV1(runtime.exits)+(log?" [log: "+log+"]":""));}
-   const stalled=alive===true&&performance.now()-Math.max(movedAt,progressAt)>policy.startStallMilliseconds;
+   if(alive===true&&cpuMoved())progressAt=performance.now();
+   const stallLimit=stallLimitMillisecondsV1(policy.startStallMilliseconds,loadPerCore(),stallLoad),stalled=alive===true&&performance.now()-Math.max(movedAt,progressAt)>stallLimit;
    if(stalled||(alive===true?performance.now()-movedAt>policy.startCeilingMilliseconds:performance.now()-lastProgress>policy.startTimeoutMilliseconds)){
     const keepFrom=Math.max(1,candidates.length-startupDiagnosticV1.maximumCandidates+1),observations=[candidates[0],...candidates.slice(keepFrom)].map(candidate=>Object.freeze({tag:candidate.runtime.tag,log:startOutputV1(candidate.runtime.log,candidate.logOffset,logSince)}));
-    const startup=Object.freeze({mode:stalled?"phase-stall":alive===true?"live-ceiling":"log-silence",elapsedMilliseconds:elapsed,limitMilliseconds:stalled?policy.startStallMilliseconds:alive===true?policy.startCeilingMilliseconds:policy.startTimeoutMilliseconds,phase:bootPhaseV1(runtime.log,initialLogOffset)?.phase??null,pid:Number.isSafeInteger(handle?.pid)&&handle.pid>0?handle.pid:null,seen:candidates.length,candidates:Object.freeze(observations)});
+    const startup=Object.freeze({mode:stalled?"phase-stall":alive===true?"live-ceiling":"log-silence",elapsedMilliseconds:elapsed,limitMilliseconds:stalled?stallLimit:alive===true?policy.startCeilingMilliseconds:policy.startTimeoutMilliseconds,phase:bootPhaseV1(runtime.log,initialLogOffset)?.phase??null,pid:Number.isSafeInteger(handle?.pid)&&handle.pid>0?handle.pid:null,seen:candidates.length,candidates:Object.freeze(observations)});
     throw new HostUnavailableErrorV1("timeout",undefined,startup);
    }
    if(!owner){const existing=await start();if(existing)return existing;}
@@ -419,7 +422,7 @@ export function planKeyActionV1(error,waited,restarted){
 export const hostPlanAllowsFallbackV1=(graphPolicy,environment)=>graphPolicy!=="fresh"&&!/^[0-9a-f]{64}$/u.test(environment.SEMIO_SEALED_DOOR_DIGEST??"");
 
 export async function requestPlanV1(options){
- const{root,implementation:initialImplementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,equivalent,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,replacedQuietMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,stallStarts=HOST_STALL_START_RESTARTS_V1,hostPolicy,settled,wardenCause=wardenCauseOfServiceV1,refreshSnapshot=signal=>snapshotRefreshV1(environment,signal),snapshotRefresh=SNAPSHOT_REFRESH_V1}=options;
+ const{root,implementation:initialImplementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,equivalent,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,replacedQuietMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,stallStarts=HOST_STALL_START_RESTARTS_V1,hostPolicy,loadPerCore,treeCpu,settled,wardenCause=wardenCauseOfServiceV1,refreshSnapshot=signal=>snapshotRefreshV1(environment,signal),snapshotRefresh=SNAPSHOT_REFRESH_V1}=options;
  let implementation=initialImplementation;
  const {root:canonical,snapshot}=await snapshotPlanRootsV1(environment,canonicalRootV1(root)),workspace=workspaceIdV1(canonical),languages=[language,...["en","de"].filter(other=>other!==language)],sliceReport=ownedSliceReportSinkV1(canonical,environment);
  let frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(batch?{batch}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true},...snapshot===undefined?{}:{snapshot}};
@@ -440,7 +443,7 @@ export async function requestPlanV1(options){
   for(let attempt=0;attempt<attempts;attempt++){
    signal?.throwIfAborted();
    let started;
-   try{started=await profilePhaseV1("graph.host.connect",()=>connectHostV1({implementation,...hostPolicy===undefined?{}:{policy:hostPolicy},...identify===undefined||!hostPlanAllowsFallbackV1(undefined,environment)?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,fallback:hostPlanAllowsFallbackV1(graphPolicy,environment),...equivalent===undefined?{}:{equivalent},...ignorePids?{ignorePids}:{}}));}
+   try{started=await profilePhaseV1("graph.host.connect",()=>connectHostV1({implementation,...hostPolicy===undefined?{}:{policy:hostPolicy},...loadPerCore===undefined?{}:{loadPerCore},...treeCpu===undefined?{}:{treeCpu},...identify===undefined||!hostPlanAllowsFallbackV1(undefined,environment)?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,fallback:hostPlanAllowsFallbackV1(graphPolicy,environment),...equivalent===undefined?{}:{equivalent},...ignorePids?{ignorePids}:{}}));}
    catch(error){
     if(error instanceof HostUnavailableErrorV1&&error.reason==="timeout"&&error.startup?.mode==="phase-stall"&&spawnService!==undefined&&stallRestarts<stallStarts.maximum){
      last=error;stallRestarts++;attempt--;

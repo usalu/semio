@@ -1,0 +1,68 @@
+{
+  "$schema": "./🧬️schema/🔣️.json",
+  "version": 1,
+  "tools": {
+    "claude-desktop": {
+      "version": "19.39161.4",
+      "hosts": {
+        "darwin-arm64": {"url": "https://downloads.claude.ai/releases/darwin/universal/19.39161.4/Claude-bdcc341237f0c18e7a65968e2f60a781969860d6.zip", "sha256": "8cc99938dbd1f247a3be4ba34b5f264b33d8656a12e4126a0ecfbd7fb454dee2", "bytes": 441426173, "install": {"kind": "app", "app": "Claude.app", "bundle": "com.anthropic.claudefordesktop"}},
+        "win32-x64": {"url": "https://downloads.claude.ai/releases/win32/x64/AnthropicClaude-19.28495.1-full.nupkg", "sha256": "c3302e84c16d81548e49f90f3221e27eb5bb38380ba0359cf0394c427c101a36", "bytes": 291878078, "install": {"kind": "squirrel", "package": "AnthropicClaude-19.28495.1-full.nupkg", "sha1": "7226913d456ef022b5b53e444301990a614af29e", "updater": "lib/net45/squirrel.exe"}}
+      }
+    },
+    "claude-cli": {
+      "version": "2.1.304",
+      "hosts": {
+        "darwin-arm64": {"url": "https://downloads.claude.ai/claude-code-releases/2.1.304/darwin-arm64/claude", "sha256": "b9ac5374839f14abf3f1f45610637c332b5daee5ce0d1634726cef87aab78e6a", "bytes": 271161296, "install": {"kind": "binary", "format": "binary", "name": "claude"}},
+        "linux-x64": {"url": "https://downloads.claude.ai/claude-code-releases/2.1.304/linux-x64/claude", "sha256": "ea0f135784631619a7a409d07322ecec964f9cc4fd377508ed1ba3f141f27912", "bytes": 288730480, "install": {"kind": "binary", "format": "binary", "name": "claude"}},
+        "win32-x64": {"url": "https://downloads.claude.ai/claude-code-releases/2.1.304/win32-x64/claude.exe", "sha256": "019e5174d5d954585edb1a946fe280e44a973050b4897034adf0e16306f85fdd", "bytes": 293227168, "install": {"kind": "binary", "format": "binary", "name": "claude"}}
+      }
+    },
+    "codex-app": {
+      "version": "26.1212.42035",
+      "hosts": {
+        "darwin-arm64": {"url": "https://persistent.oaistatic.com/codex-app-prod/ChatGPT-darwin-arm64-26.1212.42035.zip", "sha256": "aa2f69b873cb77fb5923325e4d74a68b2c59fac11f445a6e9a2705bb90670052", "bytes": 719001886, "install": {"kind": "app", "app": "ChatGPT.app", "bundle": "com.openai.codex"}},
+        "win32-x64": {"manual": {"en": "Install Codex from the Microsoft Store (product 9PLM9XGG6VKS); there is no versioned per-user installer to pin", "de": "Codex aus dem Microsoft Store installieren (Produkt 9PLM9XGG6VKS); es gibt keinen versionierten Benutzer-Installer zum Pinnen"}}
+      }
+    },
+    "codex-cli": {
+      "version": "0.135.0",
+      "hosts": {
+        "darwin-arm64": {"url": "https://github.com/openai/codex/releases/download/rust-v0.135.0/codex-aarch64-apple-darwin.tar.gz", "sha256": "bfee529ae8eb685214c8aab661d8d6b439b32365d2cbf9d50521cd6996d4b33c", "bytes": 80630599, "install": {"kind": "binary", "format": "tar.gz", "member": "codex-aarch64-apple-darwin", "name": "codex"}},
+        "linux-x64": {"url": "https://github.com/openai/codex/releases/download/rust-v0.135.0/codex-x86_64-unknown-linux-musl.tar.gz", "sha256": "a15e7dad657da4a0e120eede29556fee6d50e8c919759cc2ecba3c99099363e2", "bytes": 86258958, "install": {"kind": "binary", "format": "tar.gz", "member": "codex-x86_64-unknown-linux-musl", "name": "codex"}},
+        "win32-x64": {"url": "https://github.com/openai/codex/releases/download/rust-v0.135.0/codex-x86_64-pc-windows-msvc.exe.zip", "sha256": "d429edea1222c69ee269d572ef14ff1507bbaa4ff7b1f94bc6b6af386f4ce2f8", "bytes": 85547666, "install": {"kind": "binary", "format": "zip", "member": "codex-x86_64-pc-windows-msvc.exe", "name": "codex"}}
+      }
+    },
+    "antigravity-app": {
+      "version": "2.42.0",
+      "hosts": {
+        "darwin-arm64": {"url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.42.0-6194469217894400/darwin-arm/Antigravity.zip", "sha256": "2c3162c30067bccf52af6ccfbb71488fadf3edb3b118576128154c57b07a4a2f", "bytes": 238396360, "install": {"kind": "app", "app": "Antigravity.app", "bundle": "com.google.antigravity"}},
+        "win32-x64": {"url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.42.0-6194469217894400/windows-x64/Antigravity-x64.exe", "sha256": "6f166f858139d01d7bcc1bd42a495e0279dcca3837d1bee5853347f22798e587", "bytes": 194475608, "install": {"kind": "installer", "arguments": ["/S"]}},
+        "linux-x64": {"url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.42.0-6194469217894400/linux-x64/Antigravity.tar.gz", "sha256": "3d676365baf5620584ddd81e14f25b62d6886f8dd75305ec06d2827cbf8987b2", "bytes": 234426772, "install": {"kind": "package", "format": "tar.gz", "strip": 0, "home": "antigravity", "entry": "Antigravity-x64/antigravity-app", "name": "antigravity"}}
+      }
+    },
+    "antigravity-cli": {
+      "version": "1.6.1",
+      "hosts": {
+        "darwin-arm64": {"url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.1-5833254750781440/darwin-arm/cli_mac_arm64.tar.gz", "sha256": "9308bbf606a651a87bce3aa554c29aad4f4e3f7cec3af0c1b1099a7446dfccaf", "bytes": 106988835, "install": {"kind": "binary", "format": "tar.gz", "member": "antigravity", "name": "agy"}},
+        "linux-x64": {"url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.1-5833254750781440/linux-x64/cli_linux_x64.tar.gz", "sha256": "773d7e6bdcd48d5d522e09ffa100b56d3247a95d570f41ad72fe4ce4dd2f963b", "bytes": 130971707, "install": {"kind": "binary", "format": "tar.gz", "member": "antigravity", "name": "agy"}},
+        "win32-x64": {"url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.1-5833254750781440/windows-x64/cli_windows_x64.exe", "sha256": "d198efc2f2b164e5f8662646967354df2ff73f7d36180ff4d5d9833a2190060b", "bytes": 325098784, "install": {"kind": "binary", "format": "binary", "name": "agy"}}
+      }
+    },
+    "cursor-app": {
+      "version": "3.35.11",
+      "hosts": {
+        "darwin-arm64": {"url": "https://downloads.cursor.com/production/5f33098fd15d430a926ed47b4670d4ee2d1ee805/darwin/arm64/Cursor-darwin-arm64.zip", "sha256": "071b19620ab25dedfae4c15a7d2e140243a4024fbda2d7f9033715bb8c4e4b5e", "bytes": 250801644, "install": {"kind": "app", "app": "Grok Build.app", "bundle": "com.todesktop.230313mzl4w4u92"}},
+        "win32-x64": {"url": "https://downloads.cursor.com/production/5f33098fd15d430a926ed47b4670d4ee2d1ee805/win32/x64/user-setup/GrokBuildUserSetup-x64-3.35.11.exe", "sha256": "0ddcae271d2080a0f57a4764bdbbdfd2862078389bd015592ce48519e2861daf", "bytes": 179972144, "install": {"kind": "installer", "arguments": ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/MERGETASKS=!runcode"]}},
+        "linux-x64": {"url": "https://downloads.cursor.com/production/5f33098fd15d430a926ed47b4670d4ee2d1ee805/linux/x64/Cursor-3.35.11-x86_64.AppImage", "sha256": "cca9e7d81210bb2c77ceeedabbdb7c0d625e3dc9de33fb53e9ba9985a72007eb", "bytes": 264649208, "install": {"kind": "appimage", "file": "Cursor-3.35.11-x86_64.AppImage"}}
+      }
+    },
+    "cursor-cli": {
+      "version": "2026.10.22-27dcf5f",
+      "hosts": {
+        "darwin-arm64": {"url": "https://downloads.cursor.com/lab/2026.10.22-27dcf5f/darwin/arm64/agent-cli-package.tar.gz", "sha256": "2f5b0a3dd5fb951cecffac813867d8a08d810e59837d59fd5f12d69b922398d7", "bytes": 180412627, "install": {"kind": "package", "format": "tar.gz", "strip": 1, "home": "cursor-agent", "entry": "cursor-agent", "name": "cursor-agent"}},
+        "linux-x64": {"url": "https://downloads.cursor.com/lab/2026.10.22-27dcf5f/linux/x64/agent-cli-package.tar.gz", "sha256": "85296944e4600a83c4b764f578d1502bf9c416db200d33a593e8f3ecabfdc294", "bytes": 184859176, "install": {"kind": "package", "format": "tar.gz", "strip": 1, "home": "cursor-agent", "entry": "cursor-agent", "name": "cursor-agent"}},
+        "win32-x64": {"url": "https://downloads.cursor.com/lab/2026.10.22-27dcf5f/windows/x64/agent-cli-package.zip", "sha256": "864a8f6a22f8c5ebedef8e0ceba529eae9a59b3d7f6fccb75e43e0f5efc3c147", "bytes": 80207693, "install": {"kind": "package", "format": "zip", "strip": 1, "home": "cursor-agent", "entry": "cursor-agent.cmd", "name": "cursor-agent"}}
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@ import{requireTestToolV1}from"../../../../../../../../../../../🔨️modules/�
 import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
 import{enterLaneV1,lanePathsV1,readLaneV1,type LaneOwnerV1}from"../../../🟦️.ts";
 import{collectIdleLanesV1}from"../../../../🧹️gc/🧵️lanes/🟦️.ts";
-import{evictIdleLanesForSpaceV1,samePoolFilesystemV1,poolWritableBytesV1,planOrphanLanesV1,planSpaceEvictionV1,planWorkspaceCapV1,poolBoundsV1,reapOrphanLanesV1,trimPoolV1,type PoolLaneV1}from"../../🟦️.ts";
+import{evictIdleLanesForSpaceV1,shedIdleLanesForHeadroomV1,samePoolFilesystemV1,poolWritableBytesV1,planOrphanLanesV1,planSpaceEvictionV1,planWorkspaceCapV1,poolBoundsV1,reapOrphanLanesV1,trimPoolV1,type PoolLaneV1}from"../../🟦️.ts";
 import corpus from"./🔣️.json";
 
 const base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());mkdirSync(base,{recursive:true});
@@ -106,4 +106,30 @@ test("space recovery skips a lane whose filesystem is unproven",async()=>{
  idle(root,"pe000001",now-2000);idle(root,"pe000002",now-1000);
  const removed=await evictIdleLanesForSpaceV1(root,{gateBytes:8*GIB,hostFreeBytes:()=>1*GIB,eligible:id=>id==="pe000002"},now);
  expect(removed).toEqual(["pe000002"]);expect(existsSync(lanePathsV1(root,"pe000001").base)).toBe(true);
+});
+
+test("a compile short of headroom sheds idle lanes oldest first, each reported and measured, never a held lane, and stops once the missing bytes are free",async()=>{
+ const root=area(),now=Date.now(),free={bytes:1*GIB},shed:string[]=[];
+ idle(root,"pf000001",now-4000);idle(root,"pf000002",now-3000);idle(root,"pf000003",now-2000);
+ const held=enterLaneV1(root,"pf000000",owner,["pf000000"]);
+ const removed=await shedIdleLanesForHeadroomV1(root,{missingBytes:2*GIB,freeBytes:()=>free.bytes,onShed:id=>{shed.push(id);free.bytes+=GIB;}},now);
+ expect(removed).toEqual(["pf000001","pf000002"]);expect<readonly string[]>(shed).toEqual(removed);
+ expect(existsSync(lanePathsV1(root,"pf000003").base)).toBe(true);expect(existsSync(lanePathsV1(root,"pf000000").base)).toBe(true);
+ held.release();
+});
+
+test("a lane whose evidence only the pool can retire is shed by the pool and a satisfied headroom sheds nothing",async()=>{
+ const root=area(),now=Date.now();let bytes=1*GIB;
+ idle(root,"pg000001",now-3000);idle(root,"pg000002",now-2000);
+ const asked:number[]=[],removed=await shedIdleLanesForHeadroomV1(root,{missingBytes:1,freeBytes:()=>{asked.push(bytes);return bytes;},onShed:()=>{bytes+=2*GIB;}},now);
+ expect(removed).toEqual(["pg000001"]);expect(existsSync(lanePathsV1(root,"pg000002").base)).toBe(true);
+ expect(await shedIdleLanesForHeadroomV1(root,{missingBytes:0,freeBytes:()=>bytes},now)).toEqual([]);
+ expect(existsSync(lanePathsV1(root,"pg000002").base)).toBe(true);
+});
+
+test("a cancelled shedding stops between lanes",async()=>{
+ const root=area(),now=Date.now(),cancel=new AbortController();
+ idle(root,"ph000001",now-3000);idle(root,"ph000002",now-2000);
+ await expect(shedIdleLanesForHeadroomV1(root,{missingBytes:8*GIB,freeBytes:()=>1*GIB,onShed:()=>cancel.abort(new Error("stop")),signal:cancel.signal},now)).rejects.toThrow("stop");
+ expect(existsSync(lanePathsV1(root,"ph000002").base)).toBe(true);
 });

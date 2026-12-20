@@ -88,12 +88,18 @@ test("historical snapshot command verdicts cannot prove the current Details and 
   assert.ok(rows.every(Boolean));
   const historical = ids.map(id => ({ suite: "journey", step: `en: ${id} command dispatched`, pass: true }));
   assert.ok(assessCoverage(rows, historical).every(row => !row.pass));
-  const current = rows.flatMap(row => row.steps.map(pattern => {
+  const current = [...new Set(rows.flatMap(row => row.steps))].map(pattern => {
     const [suite, ...step] = pattern.slice(1, -1).split(": ");
     return { suite, step: step.join(": "), pass: true };
-  }));
-  assert.ok(assessCoverage(rows, current).every(row => row.pass));
-  for (const verdict of current) assert.equal(assessCoverage(rows, current.filter(item => item !== verdict)).find(row => row.id === rows.find(feature => feature.steps.includes(`^${verdict.suite}: ${verdict.step}$`)).id).pass, false);
+  });
+  assert.ok(assessCoverage(rows, current).every(row => row.status === "unproven"));
+  const withoutGaps = rows.map(({ gap, ...row }) => row);
+  assert.ok(assessCoverage(withoutGaps, current).every(row => row.pass));
+  for (const verdict of current) {
+    const pattern = "^" + verdict.suite + ": " + verdict.step + "$";
+    const result = assessCoverage(withoutGaps, current.filter(item => item !== verdict));
+    assert.ok(result.filter(row => rows.find(feature => feature.id === row.id).steps.includes(pattern)).every(row => !row.pass));
+  }
 });
 
 test("an applicability exclusion requires every mapped assertion to pass", () => {
@@ -156,6 +162,7 @@ test("official host requires loopback URL, staging proof, instance and a single 
   assert.equal(officialHost({}), undefined);
   const env = { PDF_OFFICIAL_URL: "http://127.0.0.1:4123/", PDF_ACCEPTANCE_STAGED_PROOF: "/proof.json", PDF_OFFICIAL_INSTANCE: "/instance", PDF_OFFICIAL_CUT_MODULE: "/cut/module", PDF_OFFICIAL_SOURCE_ROOT: "/source" };
   assert.deepEqual(officialHost(env), { url: env.PDF_OFFICIAL_URL, proof: env.PDF_ACCEPTANCE_STAGED_PROOF, instance: env.PDF_OFFICIAL_INSTANCE, jobs: 1, cut: { module: env.PDF_OFFICIAL_CUT_MODULE, sourceRoot: env.PDF_OFFICIAL_SOURCE_ROOT } });
+  assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_CUT_MODULE: "", PDF_OFFICIAL_SOURCE_ROOT: "" }));
   assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_CUT_MODULE: "" }));
   assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_SOURCE_ROOT: "" }));
   assert.throws(() => officialHost({ ...env, PDF_OFFICIAL_INSTANCE: "" }));

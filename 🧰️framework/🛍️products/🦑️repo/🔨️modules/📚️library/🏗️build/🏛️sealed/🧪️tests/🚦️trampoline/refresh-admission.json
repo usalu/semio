@@ -1,0 +1,6 @@
+{
+  "args": ["repo", "--language=en", "fleet", "run", "leases", "status", "--on=g1-m17"],
+  "backgroundRequested": true,
+  "missingKernel": true,
+  "expected": ["foreground"]
+}

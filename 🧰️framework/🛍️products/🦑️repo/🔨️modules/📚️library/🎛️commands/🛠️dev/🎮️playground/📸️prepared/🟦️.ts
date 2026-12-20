@@ -20,6 +20,9 @@ import {withPreparedNativeCargoBatchV1} from "../../../../⚡️caching/🚀️b
 import {bindRetainedPlaygroundPreparationSelectionV1,withOwnedPlaygroundPreparedCutV1,preflightOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundSourceOverlayV1,withOwnedPlaygroundOverlayChildV1,withRetainedPlaygroundPreparationOverlayV1,withRetainedSourceCutPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../📸️cut/🟦️.ts";
 import {buildComponentClosureV1,playgroundComponentClosureV1,scopedPlaygroundComponentClosureV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts";
 import {repositoryCargoNetworkV1} from "../../../../📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
+import {substitutePrototypePlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧩️prototype/🟦️.ts";
+import {prototypeSelectionForPlaygroundV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧩️prototype/📋️selection.ts";
+import {playgroundCatalog} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/📋️plan/🟦️.ts";
 import {componentSnapshotPlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
 import {withReusablePreparedBrowserCompletionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
 import {runtimeCatalogBuildInventoryV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
@@ -76,7 +79,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
  const wgpu=request.renderer==="wgpu"?await import("../🟦️.ts"):undefined;
  const rendererEngines=preparedRendererRequestV1(request)?await import("../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/📋️contract/🟦️.ts"):undefined;
  const selectionsFor=(sourceRoot:string,selected:ReadonlySet<string>)=>{
-  const plan=componentSnapshotPlanV1(workspace,sourceRoot,selected,original.buildMode);
+  const rows=playgroundCatalog().filter(row=>row.variant===request.variant&&selected.has(row.pluginId)),prototype=rows.length?prototypeSelectionForPlaygroundV1(sourceRoot,request,rows):undefined,base=componentSnapshotPlanV1(workspace,sourceRoot,selected,original.buildMode),plan=prototype&&selected.has(prototype.pluginId)?substitutePrototypePlanV1(base,prototype,join(workspace,prototype.manifest)):base;
   const selections: {manifest:string;packages:readonly string[]}[]=plan.passes.map(pass=>({manifest:relative(workspace,pass.manifest).split(sep).join("/"),packages:pass.packages.map(row=>row.name)}));
   if(emitterSelection)selections.push(emitterSelection);
   if(wgpu)selections.push(wgpu.preparedWgpuCargoSelectionV1());
@@ -132,7 +135,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
    if(reused)return true;
   }
   if(reuseOnly)return false;
-  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});requirePreparedFactoryBootOutcomeV1(grouped,outcome);if(!preparedBootCompleteV1(request.variant,outcome.failed.length)){if(request.variant==="sourcing")throw refuseDevV1("invalid","playground.complete-sourcing-boot-driver-required");throw Error(`Complete ${request.variant} held boot driver required`);}}
+  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});requirePreparedFactoryBootOutcomeV1(grouped,outcome);if(!preparedBootCompleteV1(request.variant,outcome.failed.length,request.sourceCutComponent)){if(request.variant==="sourcing")throw refuseDevV1("invalid","playground.complete-sourcing-boot-driver-required");throw Error(`Complete ${request.variant} held boot driver required`);}}
   await activateAndServe();
   return true;
  });

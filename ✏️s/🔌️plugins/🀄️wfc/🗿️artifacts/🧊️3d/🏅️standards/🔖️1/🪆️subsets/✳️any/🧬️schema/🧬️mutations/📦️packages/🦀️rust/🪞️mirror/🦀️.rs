@@ -168,6 +168,11 @@ pub mod standards {
                             pub mod tests_forbids_the_corridor_room_pair_beside;
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_solver::*;
+                            pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_solver::{diff, inverse};
+                        }
+                        #[path = "."]
                         pub mod change_edge {
                             pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_edge::*;
                             pub use semio_s_artifact_wfc_3d_set_slot_positions::standards::v1::subsets::any::schema::mutations::change_edge::diff;

@@ -1,17 +1,16 @@
 import{type ChildProcess,spawn}from"node:child_process";
-import{existsSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,rmSync,closeSync,statSync,writeFileSync}from"node:fs";
+import{existsSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,lstatSync,closeSync,statSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{fileURLToPath}from"node:url";
 import{handleTextV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{CATALOG_LANGUAGES_V1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
-import{terminateOwnedProcessTree}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import{resolveLanguageV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import{publicRepoCommandV1}from"../../📥️caller/🚪️command/🟦️.ts";
-import{SERVE_POLICY_V1,SERVE_TEXTS_V1,appendServeEventV1,readServeRecordV1,serveDirectoryV1,serveNameV1,serveProcessAliveV1,serveRootV1,serveSummaryTextV1,type ServeLanguageV1,type ServeRecordV1}from"../🟦️.ts";
+import{SERVE_POLICY_V1,SERVE_TEXTS_V1,appendServeEventV1,readServeRecordV1,readServeStopObservationV1,serveDirectoryV1,serveNameV1,serveProcessAliveV1,serveRootV1,serveSummaryTextV1,serveSupervisorResponsiveV1,type ServeLanguageV1,type ServeRecordV1}from"../🟦️.ts";
 import type{ServeLaunchV1}from"../🥾️supervisor/🟦️.ts";
 
 /** 🔌️ What `repo serve` touches besides the checkout: output, environment, clock, sleep, the detached supervisor start and the liveness test; tests replace them. */
-export type ServeCommandContextV1=Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;progress?:(line:string)=>void;cwd?:string;now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;spawnSupervisor?:(directory:string,environment:NodeJS.ProcessEnv)=>ChildProcess|undefined;alive?:(pid:number|null)=>boolean;terminate?:(pid:number)=>void;signal?:AbortSignal}>;
+export type ServeCommandContextV1=Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;progress?:(line:string)=>void;cwd?:string;now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;spawnSupervisor?:(directory:string,environment:NodeJS.ProcessEnv)=>ChildProcess|undefined;alive?:(pid:number|null)=>boolean;signal?:AbortSignal}>;
 
 type Parsed=Readonly<{values:Readonly<Record<string,string>>;switches:ReadonlySet<string>;positional:readonly string[];rest:readonly string[]}>;
 
@@ -49,6 +48,34 @@ export function spawnServeSupervisorV1(directory:string,environment:NodeJS.Proce
 
 const sleepOf=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 
+const sameArgv=(left:readonly string[],right:readonly string[]):boolean=>left.length===right.length&&left.every((word,index)=>word===right[index]);
+
+function cooperativeLaunchMatchesV1(directory:string,record:ServeRecordV1):boolean{
+ const policy=SERVE_POLICY_V1;
+ try{
+  if(!lstatSync(directory).isDirectory()||lstatSync(join(directory,policy.stopCustodyFile),{throwIfNoEntry:false})!==undefined)return false;
+  const launch=join(directory,policy.launchFile),metadata=lstatSync(launch);
+  if(!metadata.isFile()||metadata.size>policy.maximumJournalBytes)return false;
+  const row=JSON.parse(readFileSync(launch,"utf8")) as Partial<ServeLaunchV1>;
+  return row.name===record.name&&Array.isArray(row.argv)&&sameArgv(row.argv,record.argv);
+ }catch{return false;}
+}
+
+/** 🤝️ Asks the existing supervisor to stop only while its launch file agrees with the current journal. */
+function requestCooperativeStopV1(directory:string,record:ServeRecordV1,instant:number):boolean{
+ if(!cooperativeLaunchMatchesV1(directory,record))return false;
+ const marker=join(directory,SERVE_POLICY_V1.stopFile);
+ try{writeFileSync(marker,String(instant),{flag:"wx",mode:0o600});return true;}
+ catch(error){
+  if((error as NodeJS.ErrnoException).code!=="EEXIST")return false;
+  try{
+   const existing=lstatSync(marker);
+   return existing.isFile()&&existing.size<=16&&/^\d{1,16}$/u.test(readFileSync(marker,"utf8"));
+  }catch{return false;}
+ }
+}
+
+
 /** 🚪️ Dispatches `repo serve start|wait|status|list|logs|stop`: `start` puts a launch under the supervisor (and with `--wait-ready` blocks until ready or failed), `wait` is the one blocking call that answers ready (exit 0, address printed), failed (1) or timed out (3), `status` and `list` print the record, `logs` the tail of the log and `stop` ends the launch and its process tree.
  * @see ../🧪️tests/🟦️.ts */
 export async function runServeCommandV1(root:string,args:readonly string[],context:ServeCommandContextV1):Promise<number>{
@@ -56,7 +83,7 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
  const say=(key:string,values:Record<string,string|number>={})=>handleTextV1(SERVE_TEXTS_V1,key,language,values);
  const[command,...tail]=args;
  if(command===undefined||!policy.subcommands.includes(command))throw failure(language,"usage");
- const{values,switches,positional,rest}=parse(tail,language),json=switches.has("json"),now=context.now??Date.now,sleep=context.sleep??sleepOf,alive=context.alive??serveProcessAliveV1,terminate=context.terminate??terminateOwnedProcessTree;
+ const{values,switches,positional,rest}=parse(tail,language),json=switches.has("json"),now=context.now??Date.now,sleep=context.sleep??sleepOf,alive=context.alive??serveProcessAliveV1;
  const out=(value:unknown)=>context.write(JSON.stringify(value,null,2));
  const record=(name:string)=>readServeRecordV1(serveDirectoryV1(root,name),now(),alive);
  const terminal=(entry:ServeRecordV1)=>policy.terminalPhases.includes(entry.phase);
@@ -89,7 +116,7 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
   if(positional.length>0)throw failure(language,"usage");
   let names:string[]=[];
   try{names=readdirSync(serveRootV1(root)).sort();}catch{}
-  const rows=names.map(name=>record(name)).filter((entry):entry is ServeRecordV1=>entry!==undefined);
+  const rows=names.filter(name=>serveNameV1("",name)!==undefined).map(name=>record(name)).filter((entry):entry is ServeRecordV1=>entry!==undefined);
   if(json)out({version:1,serves:rows});else if(rows.length===0)context.write(say("list.empty"));else for(const entry of rows)show(entry);
   return exit.ready;
  }
@@ -103,9 +130,9 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
  }
 
  if(command==="logs"){
-  const name=named(),entry=record(name),file=entry?.logFile??join(serveDirectoryV1(root,name),policy.logFile);
+  const name=named(),entry=record(name),file=join(serveDirectoryV1(root,name),policy.logFile);
   if(entry===undefined)throw failure(language,"unknown",{name});
-  if(!existsSync(file)){context.write(say("log.missing",{name}));return exit.failed;}
+  if(!lstatSync(file,{throwIfNoEntry:false})?.isFile()){context.write(say("log.missing",{name}));return exit.failed;}
   const count=Math.floor(seconds(values,"tail",policy.defaultTail,language)),lines=readFileSync(file,"utf8").split("\n");
   if(lines[lines.length-1]==="")lines.pop();
   for(const line of lines.slice(-count))context.write(line);
@@ -123,25 +150,38 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
  }
 
  if(command==="stop"){
-  const name=named(),entry=record(name),limit=seconds(values,"timeout",policy.stopSeconds,language);
-  if(entry===undefined)throw failure(language,"unknown",{name});
-  if(terminal(entry)){if(json)out(entry);else context.write(say("stop.already",{name,phase:entry.phase}));return exit.ready;}
-  const directory=serveDirectoryV1(root,name);
-  writeFileSync(join(directory,policy.stopFile),String(now()));
+  const name=named(),directory=serveDirectoryV1(root,name),limit=seconds(values,"timeout",policy.stopSeconds,language);
+  const pending=(stop:"timeout"|"unproven",current?:ServeRecordV1)=>{
+   if(json)out({stop,record:current});else context.write(say(`stop.${stop}`,{name,seconds:limit}));
+   return exit[stop==="timeout"?"timeout":"failed"];
+  };
+  if(context.signal?.aborted)return exit.interrupted;
+  if(lstatSync(directory,{throwIfNoEntry:false})===undefined)throw failure(language,"unknown",{name});
+  const initial=readServeStopObservationV1(directory),entry=initial?.record;
+  if(initial===undefined||entry===undefined||entry.name!==name||!cooperativeLaunchMatchesV1(directory,entry))return pending("unproven",entry);
+  if(initial.exited){
+   if(json)out(entry);else context.write(say("stop.already",{name,phase:entry.phase}));
+   return exit.ready;
+  }
+  if(!serveSupervisorResponsiveV1(entry,now(),alive))return pending("unproven",entry);
+  if(entry.phase!=="failed"&&!entry.stopRequested&&!requestCooperativeStopV1(directory,entry,now()))return pending("unproven",entry);
   const deadline=now()+limit*1000;
   let current=entry;
-  while(now()<deadline){await sleep(policy.pollMilliseconds);current=record(name)??current;if(terminal(current))break;}
-  if(!terminal(current)){
-   const lost=readServeRecordV1(directory,now(),alive)??current;
-   if(lost.childPid!==null)terminate(lost.childPid);
-   if(lost.supervisorPid!==null)terminate(lost.supervisorPid);
-   appendServeEventV1(directory,{kind:"stop-requested",atMs:now()});
-   appendServeEventV1(directory,{kind:"exited",atMs:now(),code:null,signal:"SIGKILL"});
-   if(!json)context.write(say("stop.timeout",{name,seconds:limit}));
-   current=record(name)??current;
-  }else if(!json)context.write(say("stop.done",{name}));
-  if(json)out(current);
-  return exit.ready;
+  for(;;){
+   if(context.signal?.aborted)return exit.interrupted;
+   const observed=readServeStopObservationV1(directory),next=observed?.record;
+   if(observed===undefined||next===undefined||next.name!==name||next.startedAtMs!==entry.startedAtMs||next.supervisorPid!==entry.supervisorPid||
+    !sameArgv(next.argv,entry.argv)||(current.childPid!==null&&next.childPid!==current.childPid)||!cooperativeLaunchMatchesV1(directory,next))return pending("unproven",current);
+   current=next;
+   if(observed.exited){
+    if(json)out(current);else context.write(say("stop.done",{name}));
+    return exit.ready;
+   }
+   const instant=now();
+   if(!serveSupervisorResponsiveV1(current,instant,alive))return pending("unproven",current);
+   if(instant>=deadline)return pending("timeout",current);
+   await sleep(Math.min(policy.pollMilliseconds,deadline-instant));
+  }
  }
 
  const target=positional[0];
@@ -153,19 +193,20 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
  if(pattern!==undefined)try{new RegExp(pattern,"u");}catch{throw failure(language,"option.pattern",{value:pattern});}
  const[binary,words,own]=publicRepoCommandV1(root,["run",target,...values.tool===undefined?[]:["--tool="+values.tool],"--output=stream",...rest.length>0?["--",...rest]:[]],context.environment),argv=[binary,...words];
  const directory=serveDirectoryV1(root,name),existing=record(name);
+ if(lstatSync(join(directory,policy.stopCustodyFile),{throwIfNoEntry:false})!==undefined)throw failure(language,"start.unproven",{name});
  if(existing!==undefined&&!terminal(existing)){
   if(existing.argv.join("\u0000")!==argv.join("\u0000"))throw failure(language,"conflict",{name,command:existing.argv.join(" ")});
   context.progress?.(say("reused",{name,phase:existing.phase}));
   if(switches.has("wait-ready"))return wait(name,seconds(values,"timeout",policy.readySeconds,language));
   show(existing);return exit.ready;
  }
- rmSync(directory,{recursive:true,force:true});
- mkdirSync(directory,{recursive:true});
+ mkdirSync(serveRootV1(root),{recursive:true,mode:0o700});
+ try{mkdirSync(directory,{mode:0o700});}catch{throw failure(language,"start.unproven",{name});}
  const firstLogSeconds=seconds(values,"first-log-timeout",policy.firstLogSeconds,language),readySeconds=seconds(values,"timeout",policy.readySeconds,language);
  const launch:ServeLaunchV1={name,argv,cwd:root,firstLogMs:firstLogSeconds*1000,readyMs:Math.max(policy.readySeconds,firstLogSeconds)*1000,...pattern===undefined?{}:{readyPattern:pattern}};
- writeFileSync(join(directory,"launch.json"),JSON.stringify(launch));
+ writeFileSync(join(directory,policy.launchFile),JSON.stringify(launch));
  const child=(context.spawnSupervisor??spawnServeSupervisorV1)(directory,{...own,SEMIO_WORKSPACE_ROOT:root});
- const bootDeadline=now()+policy.heartbeatMilliseconds*10;
+ const bootDeadline=now()+policy.startAckMilliseconds;
  for(;;){
   const entry=record(name);
   if(entry!==undefined)break;
@@ -174,7 +215,7 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
    appendServeEventV1(directory,{kind:"failed",atMs:now(),reason:"supervisor-lost",line:""});
    break;
   }
-  await sleep(50);
+  await sleep(policy.startPollMilliseconds);
  }
  const started=record(name);
  if(started===undefined)throw failure(language,"unknown",{name});

@@ -1,0 +1,54 @@
+import {expect, test} from "bun:test";
+import {Database} from "bun:sqlite";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
+import observation from "../🧬️schema/🔣️.json";
+import cases from "./observation-deadline.json";
+
+test.each(cases)("$name", async row=>{
+ const source=ts.createSourceFile("replica.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);
+ const names=["CheckoutReplicaObservationErrorV1","fleetCheckoutReplicaV1"];
+ const owners=names.map(name=>{
+  const statement=source.statements.find(value=>(ts.isClassDeclaration(value)||ts.isFunctionDeclaration(value))&&value.name?.text===name);
+  if(!statement)throw Error("Observation owner missing");
+  return statement.getText(source).replace(/^export /u,"");
+ });
+ const code=ts.transpileModule(owners.join("\n")+";return fleetCheckoutReplicaV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const started:string[]=[],completed:string[]=[],millis=73,store="/fleet",executable="/reader";
+ const take=async<T>(name:string,value:T):Promise<T>=>{
+  started.push(name);
+  if(row.hang.includes(name))return new Promise(()=>{});
+  completed.push(name);return value;
+ };
+ const runBoundedOffloadPhaseV1=async<T>(work:(signal:AbortSignal)=>Promise<T>,options:{milliseconds:number})=>{
+  expect(options.milliseconds).toBe(millis);
+  const controller=new AbortController();
+  void work(controller.signal).catch(()=>{});
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  controller.abort();
+  return {kind:"timeout"};
+ };
+ const ports={
+  observation,runBoundedOffloadPhaseV1,
+  readFleetMachineV1:()=>({storeRoot:store,originId:"self"}),
+  storeGateV1:{settle:()=>take("store",undefined),skip:()=>undefined},
+  readAttestationV1:()=>take("attestation",{platform:"macos"}),
+  readNamedReadyWorkerV1:()=>take("reader",{origin:"peer"}),
+  fleetManifestDivergedOriginsV1:()=>take("divergence",new Set()),
+  CHECKOUT_TEST_POLICY_V1:{wait:{replicaMilliseconds:millis}},
+ };
+ const open=new Function(...Object.keys(ports),code)(...Object.values(ports));
+ const view=open("/checkout",()=>0,executable,()=>take("scheduler",undefined));
+ const failure=await view.peers(undefined,undefined,"peer").then(()=>undefined,(error:unknown)=>error) as {en?:string;de?:string}|undefined;
+ const db=new Database(":memory:");
+ try{
+  const result=db.query("select group_concat(value, ',') as pending from json_each(?1) where value not in (select value from json_each(?2))").get(JSON.stringify(row.started),JSON.stringify(completed)) as {pending:string};
+  expect(started).toEqual(row.started);
+  expect(result.pending.split(",")).toEqual(row.pending);
+  for(const language of ["en","de"] as const){
+   const text=observation.messages[language];
+   const sources=row.pending.map(name=>text.sources[name as keyof typeof text.sources].replace("{path}",()=>name==="reader"?executable:store)).join(", ");
+   expect(failure?.[language]).toBe(text.deadline.replace("{milliseconds}",String(millis)).replace("{sources}",()=>sources));
+  }
+ }finally{db.close();}
+});

@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Artifact Wfc 3d Wfc3d Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-artifact-wfc-3d-wfc3d` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: E0432 unresolved import `crate::mutations::change_solver` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:22). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml --jobs 4 -p semio-s-artifact-wfc-3d-config -p semio-s-artifact-wfc-3d-fill -p semio-s-artifact-wfc-3d-wfc3d -p semio-s-artifact-wfc-3d-transient -p semio-s-artifact-wfc-3d-inferences -p semio-s-artifact-wfc-3d-schema -p semio-s-artifact-wfc-3d-snapshot -p semio-s-artifact-wfc-3d-tests -p semio-s-artifact-wfc-3d-set-slot-positions -p semio-s-artifact-wfc-3d-mutations -p semio-s-artifact-wfc-3d-slot-connections -p semio-s-artifact-wfc-3d-mut-family -p semio-s-artifact-wfc-3d`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-19 08:16:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "`semio-s-artifact-wfc-3d-wfc3d` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml) no longer compiles its tests check at revision tree-20261219T0000: E0432 unresolved import `crate::mutations::change_solver` (✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:22). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml --jobs 4 -p semio-s-artifact-wfc-3d-config -p semio-s-artifact-wfc-3d-fill -p semio-s-artifact-wfc-3d-wfc3d -p semio-s-artifact-wfc-3d-transient -p semio-s-artifact-wfc-3d-inferences -p semio-s-artifact-wfc-3d-schema -p semio-s-artifact-wfc-3d-snapshot -p semio-s-artifact-wfc-3d-tests -p semio-s-artifact-wfc-3d-set-slot-positions -p semio-s-artifact-wfc-3d-mutations -p semio-s-artifact-wfc-3d-slot-connections -p semio-s-artifact-wfc-3d-mut-family -p semio-s-artifact-wfc-3d`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

@@ -3,6 +3,12 @@
   "$id": "https://semio.tech/framework/repo/shared-worktree/attest/v1",
   "title": "Shared worktree attestation: what one worker holds, the fleet verdict over all workers and the language-agnostic fixture",
   "definitions": {
+    "HeadAuthority": {
+      "description": "EN: whose head content settles a difference of heads: the authority (the coordinator) is right, not the plurality. A worker whose `manifestHeads` differs from the authority's at an equal fold and at equal cursors, or that holds stale puts back (`driftAudit.holding` above zero), is `diverged` in the field `manifestHeads`, so it neither counts as in sync nor takes remote work. DE: wessen Kopfinhalt einen Unterschied der Köpfe entscheidet: die Autorität (der Koordinator), nicht die Mehrheit. Ein Worker, dessen `manifestHeads` bei gleicher Faltung und gleichen Cursorn von dem der Autorität abweicht oder der veraltete Puts zurückhält (`driftAudit.holding` über null), ist im Feld `manifestHeads` `diverged`.",
+      "const": {
+        "origins": ["g1-server"]
+      }
+    },
     "GapReadPolicy": {
       "const": {
         "events": 50000,
@@ -533,6 +539,32 @@
         }
       }
     },
+    "Heads": {
+      "description": "EN: the record `origins/<origin>/heads.json`, written by the daemon next to its attestation and activity record (a file of its own: the attestation is closed): the bounded summary of the heads of its manifest at `cursors`, from which a reader locates a difference of heads to a bucket and, through the newest heads in `sample`, to a path (module `heads` of the tiers, `HeadsPolicy`): `rows` live shared paths, 256 `buckets` of 8 hex characters (xor of the terms of `path NUL hlc`), their `root`, the newest heads (newest hlc first, then path) and the `floor`, the oldest hlc of a full sample (empty while the sample lists every row). DE: der Datensatz `origins/<origin>/heads.json`, vom Daemon neben Attestierung und Aktivität geschrieben (eigene Datei: die Attestierung ist geschlossen): die begrenzte Zusammenfassung der Köpfe seines Manifests an `cursors`, aus der ein Leser einen Unterschied der Köpfe auf einen Eimer und über die neuesten Köpfe in `sample` auf einen Pfad eingrenzt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buckets", "cursors", "floor", "originId", "root", "rows", "sample", "version", "wallMs"],
+      "properties": {
+        "version": {"const": 1},
+        "originId": {"$ref": "#/definitions/OriginId"},
+        "wallMs": {"$ref": "#/definitions/Count"},
+        "cursors": {"$ref": "#/definitions/Cut"},
+        "rows": {"$ref": "#/definitions/Count"},
+        "root": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+        "buckets": {"type": "string", "pattern": "^[0-9a-f]{2048}$"},
+        "floor": {"type": "string", "pattern": "^$|^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},
+        "sample": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hlc", "path"],
+            "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 512}, "hlc": {"$ref": "#/definitions/Hlc"}}
+          }
+        }
+      }
+    },
     "Activity": {
       "description": "EN: the record `origins/<origin>/activity.json`, written by the thread of the duties of a daemon next to its attestation but NOT inside it (the attestation is a closed record that older daemons read as absent when it carries an unknown field): the loop `stage` the daemon is in (a lap of the loop or a named step inside it, such as `refresh` or `apply`) and `sinceMs` it entered it, `progressMs` when `done` last changed, `done` of `total` queued paths since the daemon started at `startedMs`, and the `turnMs` and per-stage milliseconds (`stages`) of the last loop turn; all times are of the machine itself, as is `wallMs` of the record, so a healer compares them with each other and never with its own clock. The record keeps coming while a loop turn runs, so a stage that stands still with no progress names the hang. DE: der Datensatz `origins/<origin>/activity.json`, vom Pflichten-Thread eines Daemons neben seiner Attestierung, aber NICHT in ihr geschrieben (die Attestierung ist ein geschlossener Datensatz, den ältere Daemons bei einem unbekannten Feld als fehlend lesen): die Schleifenstufe `stage` des Daemons (eine Runde der Schleife oder ein benannter Schritt darin, etwa `refresh` oder `apply`) und seit wann (`sinceMs`), `progressMs` der letzten Änderung von `done`, `done` von `total` eingereihten Pfaden seit dem Start um `startedMs` sowie `turnMs` und Millisekunden je Stufe (`stages`) des letzten Schleifendurchlaufs; alle Zeiten stammen vom Rechner selbst, ebenso `wallMs` des Datensatzes, ein Heiler vergleicht sie also untereinander und nie mit seiner eigenen Uhr. Der Datensatz kommt auch während eines Durchlaufs, eine stehende Stufe ohne Fortschritt benennt also den Hänger.",
       "type": "object",
@@ -756,6 +788,9 @@
             "finishedMs": {
               "$ref": "#/definitions/Count"
             },
+            "lastMs": {
+              "$ref": "#/definitions/Count"
+            },
             "cycles": {
               "$ref": "#/definitions/Count"
             },
@@ -785,9 +820,15 @@
             },
             "bytes": {
               "$ref": "#/definitions/Count"
+            },
+            "holding": {
+              "$ref": "#/definitions/Count"
+            },
+            "releasedTotal": {
+              "$ref": "#/definitions/Count"
             }
           },
-          "description": "EN: what the rolling drift audit of this replica found (`DriftAuditPolicy` of the tiers schema): in idle turns it compares a bounded slice of its register rows with the fleet head; `checked` rows looked at in the current or last cycle (`running` while it has not reached the end of the register; it started at `startedMs` and ended at `finishedMs`), `matched` equal to the head, `restored` differing files that were no pending edit (head applied, local bytes kept under `lost/`), `pending` rows of a local edit on its way, `recent` differing files written within the quiet time, `held` rows skipped because the replica cannot publish, `skipped` files too large to hash in a slice, `bytes` hashed; `cycles` full cycles done and `restoredTotal` restores of all cycles. A restored count above zero means the replica had silently diverged from the head with an empty queue. DE: was die rollende Abweichungsprüfung dieser Replik fand: `checked` geprüfte Zeilen des laufenden oder letzten Zyklus, `matched` gleich dem Kopf, `restored` abweichende Dateien ohne ausstehende Änderung (Kopf angewendet, lokale Bytes unter `lost/`), `pending` ausstehende lokale Änderungen, `recent` jüngst geschriebene Abweichungen, `held` übersprungen, weil die Replik nicht veröffentlichen kann, `skipped` zu große Dateien, `bytes` gehasht; `cycles` volle Zyklen, `restoredTotal` Rücksetzungen aller Zyklen. Ein Wert über null bei `restored` heißt: die Replik war bei leerer Warteschlange still vom Kopf abgewichen."
+          "description": "EN: what the rolling drift audit of this replica found (`DriftAuditPolicy` of the tiers schema): in idle turns it compares a bounded slice of its register rows with the fleet head; `checked` rows looked at in the current or last cycle (`running` while it has not reached the end of the register; it started at `startedMs` and ended at `finishedMs`), `matched` equal to the head, `restored` differing files that were no pending edit (head applied, local bytes kept under `lost/`), `pending` rows of a local edit on its way, `recent` differing files written within the quiet time, `held` rows skipped because the replica cannot publish, `skipped` files too large to hash in a slice, `bytes` hashed; `cycles` full cycles done and `restoredTotal` restores of all cycles; `holding` puts the stale-writer guard of this replica holds, a verdict of this replica alone (each one keeps the replica on an older head than the fleet until it is released) and `releasedTotal` held puts adopted as the head (after `holdReleaseSeconds` or by a receive-only restart). A restored count above zero means the replica had silently diverged from the head with an empty queue. DE: was die rollende Abweichungsprüfung dieser Replik fand: `checked` geprüfte Zeilen des laufenden oder letzten Zyklus, `matched` gleich dem Kopf, `restored` abweichende Dateien ohne ausstehende Änderung (Kopf angewendet, lokale Bytes unter `lost/`), `pending` ausstehende lokale Änderungen, `recent` jüngst geschriebene Abweichungen, `held` übersprungen, weil die Replik nicht veröffentlichen kann, `skipped` zu große Dateien, `bytes` gehasht; `cycles` volle Zyklen, `restoredTotal` Rücksetzungen aller Zyklen; `holding` von der Sperre gegen veraltete Schreiber gehaltene Puts (jeder hält die Replik auf einem älteren Stand als die Flotte, bis er freigegeben wird), `releasedTotal` als Stand übernommene gehaltene Puts. Ein Wert über null bei `restored` heißt: die Replik war bei leerer Warteschlange still vom Kopf abgewichen."
         },
         "unappliable": {
           "type": "object",
@@ -1187,6 +1228,7 @@
         "code",
         "manifest",
         "manifestDigest",
+        "manifestHeads",
         "head.commit",
         "indexTree",
         "view.digest",

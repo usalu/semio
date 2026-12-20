@@ -13,10 +13,10 @@ test("diagnostics preserve the worker and identify failed poll",()=>{
  assert.throws(()=>instrumentGuestWorker("unexpected"));
 });
 
-test("exact retained worker accepts both diagnostic insertions",async()=>{
+test("the BIM guest worker accepts both diagnostic insertions",async()=>{
  const {readFile}=await import("node:fs/promises");
- const {transformSync}=await import("node:module");
- const source=await readFile("/Users/ueli/.lv/o/3f08/c/2c410b0e7e21/🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🌐️guest/👷️worker/🟦️.ts","utf8");
+ const worker=new URL("../../../../../../../🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🌐️guest/👷️worker/🟦️.ts",import.meta.url);
+ const source=await readFile(worker,"utf8");
  const output=instrumentGuestWorker(source);
  assert.notEqual(output,source);
  assert.match(output,/bim-guest-poll-failure/);

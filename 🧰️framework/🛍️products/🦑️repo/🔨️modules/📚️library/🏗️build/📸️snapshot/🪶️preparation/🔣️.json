@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "operations": ["test-file", "typecheck"],
+  "environment": {
+    "grant": "SEMIO_ROOT_SNAPSHOT_PREPARATION_GRANT",
+    "plan": "SEMIO_ROOT_SNAPSHOT_PREPARATION_PLAN"
+  }
+}

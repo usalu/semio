@@ -1,0 +1,41 @@
+[
+  {
+    "name": "a fresh host retains negative admission headroom and drops history",
+    "now": 10500,
+    "maximumAge": 1000,
+    "source": {
+      "host": { "atMs": 10000, "cores": 10, "load": 1.5, "pressure": "normal", "totalMegabytes": 16384, "availableMegabytes": 5800 },
+      "evaluation": { "floorMegabytes": 3276, "headroomMegabytes": -832, "decisions": [{ "reason": "memory" }] },
+      "grants": [{ "id": "a" }, { "id": "b" }],
+      "waiters": [{ "id": "c" }],
+      "estimates": { "samples": [1, 2, 3] }
+    },
+    "disk": { "atMs": 10200, "enabled": true, "level": "soft", "volume": { "freeBytes": 26657148928 }, "last": { "outcome": "futile" } },
+    "warden": { "atMs": 10400, "level": "calm", "mode": "enforce", "events": [{ "kind": "unit" }] },
+    "expected": {
+      "version": 1, "sampleAtMs": 10000, "sampleAgeMs": 500, "sampleFresh": true, "counters": null,
+      "cores": 10, "load": 1.5, "pressure": "normal", "totalMegabytes": 16384, "availableMegabytes": 5800,
+      "floorMegabytes": 3276, "headroomMegabytes": -832, "runningGrants": 2, "waitingRequests": 1,
+      "disk": { "atMs": 10200, "enabled": true, "level": "soft", "freeBytes": 26657148928 },
+      "warden": { "atMs": 10400, "level": "calm", "mode": "enforce" }
+    }
+  },
+  {
+    "name": "a stale partial host reports unavailable publications explicitly",
+    "now": 12000,
+    "maximumAge": 1000,
+    "source": {
+      "host": { "atMs": 10000, "cores": 8, "load": null, "pressure": "critical", "counters": "partial", "totalMegabytes": 8192, "availableMegabytes": 500 },
+      "evaluation": { "floorMegabytes": 2000, "headroomMegabytes": -1500 },
+      "grants": [],
+      "waiters": []
+    },
+    "disk": null,
+    "warden": null,
+    "expected": {
+      "version": 1, "sampleAtMs": 10000, "sampleAgeMs": 2000, "sampleFresh": false, "counters": "partial",
+      "cores": 8, "load": null, "pressure": "critical", "totalMegabytes": 8192, "availableMegabytes": 500,
+      "floorMegabytes": 2000, "headroomMegabytes": -1500, "runningGrants": 0, "waitingRequests": 0, "disk": null, "warden": null
+    }
+  }
+]

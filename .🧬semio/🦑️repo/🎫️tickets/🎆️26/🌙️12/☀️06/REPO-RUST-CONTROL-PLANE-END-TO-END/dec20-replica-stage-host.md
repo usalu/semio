@@ -1,0 +1,9 @@
+# December 20 Replica Stage Host
+
+The failed install recorded in [December 20 Install Terminal](dec20-install-terminal.md) compiled a source state in which the daemon imported `semio_framework_replica_engine::stage::Hosted`. The replicated working tree already uses `semio_framework_replica_engine_refresh::stage::Hosted` at both production consumers, the daemon’s `🌿️git-glue/🦀️.rs` and the CLI’s `🔍️replica-verify-verbs/🔍️verify/🦀️.rs`. Both packages declare a direct path dependency on the refresh crate. The workspace manifest lists the refresh package, and Cargo.lock contains its package entry.
+
+The refresh crate’s root publishes the `stage` module, and `🔄️engine-refresh/🌿️stage/🦀️.rs` exposes `Hosted` as an implementation of the Git stage `Host` trait. The daemon constructs it for both stage publication and application. The existing engine regression exercises the same public host and confirms that journal rows created by `emit` and restored by `settle` remain unverified. Cargo mounts the regression inside the `scenarios` integration target.
+
+Read-only checks confirmed all 11 refresh crate files are present in the working tree and enumerated by the native path-envelope discovery policy, `git ls-files --cached --others --exclude-standard` with the refresh directory as its pathspec. The compiler and installer have yet to run for this observed source state. The 02:35:32 UTC capacity query showed −832 MB of spare managed headroom above the 3,276 MB reserve and a 2,424 MB Cargo request already queued. No duplicate compiler grant was requested.
+
+The focused regression is `repo test-rust semio-framework-replica-engine::scenarios::tests::the_stage_rows_of_emit_and_settle_are_unverified`. A package check of `semio-framework-replica-daemon` exercises the production import. This audit added only this report.

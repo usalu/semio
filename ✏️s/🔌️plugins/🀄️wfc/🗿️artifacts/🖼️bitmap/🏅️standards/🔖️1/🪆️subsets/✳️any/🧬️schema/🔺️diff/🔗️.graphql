@@ -1,5 +1,55 @@
 # 🔺️ bitmap diff — scalars are optional absolutes; every list is a positional list delta: removed ids at their base index, inserted rows at their after index, moved ids, id-keyed modifications.
 
+type BitmapSize {
+  width: Int!
+  height: Int!
+}
+
+type BitmapPixelRegion {
+  x: Int!
+  y: Int!
+  width: Int!
+  height: Int!
+  pixels: String!
+}
+
+type BitmapPixelCell {
+  x: Int!
+  y: Int!
+  value: Int!
+}
+
+type BitmapRegionWrite {
+  region: BitmapPixelRegion!
+}
+
+type BitmapCellsWrite {
+  cells: [BitmapPixelCell!]!
+}
+
+union BitmapInputWrite = BitmapRegionWrite | BitmapCellsWrite
+
+type BitmapInputPatch {
+  size: BitmapSize
+  writes: [BitmapInputWrite!]!
+}
+
+type BitmapPaletteInsertion {
+  index: Int!
+  color: BitmapColor!
+}
+
+type BitmapPaletteRecolor {
+  index: Int!
+  color: BitmapColor!
+}
+
+type BitmapPaletteDelta {
+  removed: [Int!]!
+  inserted: [BitmapPaletteInsertion!]!
+  recolored: [BitmapPaletteRecolor!]!
+}
+
 type BitmapPinnedPatch {
   color: Int
 }

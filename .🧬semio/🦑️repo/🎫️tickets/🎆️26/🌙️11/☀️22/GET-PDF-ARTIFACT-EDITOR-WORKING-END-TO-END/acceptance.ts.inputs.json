@@ -13,8 +13,8 @@
     },
     {
       "name": "acceptance-coverage.test.mjs",
-      "bytes": 15628,
-      "sha256": "6e4fda0cc13f6b721cb295365ed3b895851b407341aec28ae77897a175c28a0e"
+      "bytes": 15993,
+      "sha256": "8a489eda503df3f56267630738ac4ccf884d4c920082150a06e2f395404c9323"
     },
     {
       "name": "acceptance-cut-cases.json",
@@ -38,8 +38,8 @@
     },
     {
       "name": "acceptance-features.json",
-      "bytes": 120636,
-      "sha256": "7db3bfb3f742f5f748a563ba7ab2eb59aa72cffc048c60aec49ada622930996d"
+      "bytes": 121657,
+      "sha256": "e33e7a618c1aca2f3906e9909a0183caaa86e473ff4619cb5bcd1646ba3b37a7"
     },
     {
       "name": "acceptance-host-cases.json",
@@ -53,8 +53,8 @@
     },
     {
       "name": "acceptance-host.mjs",
-      "bytes": 2892,
-      "sha256": "2636495dec2136795aa4aee2ab4cf50ae0ef437d4f8bcc78fbd457c7895acf6f"
+      "bytes": 2894,
+      "sha256": "4fff55a5b0ab570f6b0d341690f193a7f66cf547c9185a7c9d69dd1f26188078"
     },
     {
       "name": "acceptance-layout-cases.json",
@@ -388,8 +388,8 @@
     },
     {
       "name": "pdf-pane-journey.ts",
-      "bytes": 35952,
-      "sha256": "1d48786c682a46e5a5a052375518fbcd628998890b69df9fbca608109db8d834"
+      "bytes": 35585,
+      "sha256": "d3190a5c0d33a8cc625f6ef7c462f93dce9bf440a37b68079a8a9a7ba8b40c45"
     },
     {
       "name": "pdf-private-root.mjs",
@@ -503,8 +503,8 @@
     },
     {
       "name": "sweep-views-history.ts",
-      "bytes": 103043,
-      "sha256": "e0e84a12b497417bb76b9bd8d9e412dbd93c8cf260b49e284be0b48642dd1bdb"
+      "bytes": 90239,
+      "sha256": "6a5f6f436500f2a71af96cbca35781ab42d8fbdd80bc2bb02b71ec2c6743c28a"
     },
     {
       "name": "test-xref-oracle.py",

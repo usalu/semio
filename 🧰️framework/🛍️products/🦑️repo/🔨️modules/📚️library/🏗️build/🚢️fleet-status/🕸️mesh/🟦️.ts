@@ -11,10 +11,10 @@ export type MeshCommandLanguageV1="en"|"de";
 export type MeshReachRowV1=Readonly<{originId:string;cause:string;fix:string}>;
 /** 🏁️ What one launch of the mesh script ended with. */
 export type MeshRunResultV1=Readonly<{status:number;stdout:string;stderr:string;error?:string}>;
-/** 🔌️ Runs one program to its end, killed after `timeoutMilliseconds` or when `signal` aborts; tests replace it. */
-export type MeshRunV1=(file:string,args:readonly string[],signal:AbortSignal,timeoutMilliseconds:number)=>Promise<MeshRunResultV1>;
+/** 🔌️ Runs one program to its end, killed after `timeoutMilliseconds` or when `signal` aborts, with `input` (when given) as its whole stdin; tests replace it. */
+export type MeshRunV1=(file:string,args:readonly string[],signal:AbortSignal,timeoutMilliseconds:number,input?:string)=>Promise<MeshRunResultV1>;
 /** 🧭️ The parsed arguments of `repo fleet mesh`. */
-export type MeshArgumentsV1=Readonly<{action:"reach"|"probe";json:boolean}|{action:"call";json:boolean;origin:string;verb:string;args:readonly string[]}>;
+export type MeshArgumentsV1=Readonly<{action:"reach"|"probe";json:boolean}|{action:"call";json:boolean;origin:string;verb:string;args:readonly string[];input?:string}>;
 /** 🩺️ The verdict on one peer of `probe`. */
 export type MeshProbeRowV1=Readonly<{originId:string;cause:string;fix:string;verdict:"ok"|"failed"|"skipped"|"cancelled";verb?:string;status?:number;ms?:number}>;
 
@@ -29,23 +29,40 @@ export function meshTextV1(language:MeshCommandLanguageV1,key:string,values:Read
 /** 🔤️ Whether a cause or fix has a text of its own; an unknown word is shown as it is. */
 export const meshWordTextV1=(language:MeshCommandLanguageV1,kind:"cause"|"fix",word:string):string=>messages[`${kind}.${word}`]===undefined?word:meshTextV1(language,`${kind}.${word}`);
 
-/** 🧷️ Reads `reach|probe [--json]` and `call <origin> <verb> [args...] [--json]` (the global `--language` is consumed here; words after `--` are verb arguments whatever they look like); every other option, a missing word or an origin that is no origin id is refused with the key of its text. */
+/** 🧷️ Reads `reach|probe [--json]` and `call <origin> <verb> [args...] [--input=<json>|--input=-] [--json]` (`--input` is the request object of the verbs that read one JSON object from stdin, `-` takes it from the stdin of this command; the global `--language` is consumed here; words after `--` are verb arguments whatever they look like); every other option, a missing word or an origin that is no origin id is refused with the key of its text. */
 export function meshArgumentsV1(args:readonly string[]):MeshArgumentsV1{
- const words:string[]=[];let json=false,after=false;
+ const words:string[]=[];let json=false,after=false,input:string|undefined;
  for(let at=0;at<args.length;at++){
   const word=args[at]!;
   if(after)words.push(word);
   else if(word==="--")after=true;
   else if(word==="--json"){if(json)throw Error("refuse.syntax");json=true;}
+  else if(word==="--input"||word.startsWith("--input=")){
+   const value=word==="--input"?args[++at]:word.slice(8);
+   if(input!==undefined||value===undefined)throw Error("refuse.syntax");
+   input=value;
+  }
   else if(word==="--language")at++;
   else if(word.startsWith("--language="))continue;
   else if(word.startsWith("-"))throw Error("refuse.syntax");
   else words.push(word);
  }
  const [action,origin,verb,...rest]=words;
- if(action==="reach"||action==="probe"){if(words.length!==1)throw Error("refuse.syntax");return {action,json};}
+ if(action==="reach"||action==="probe"){if(words.length!==1||input!==undefined)throw Error("refuse.syntax");return {action,json};}
  if(action!=="call"||origin===undefined||verb===undefined)throw Error("refuse.syntax");
- return {action,json,origin,verb,args:rest};
+ return {action,json,origin,verb,args:rest,...input===undefined?{}:{input}};
+}
+
+/** 📥️ The refusal key and values of a request body the gate verb cannot take (`undefined` when `input` is absent or one JSON object within `Policy.lost.maximumInputBytes` for a verb whose policy row says `input: json`); nothing is spawned before this holds.
+ * @see ../🧬️schema/🔣️.json */
+export function meshInputRefusalV1(verb:string,input:string|undefined):Readonly<{key:string;values:Readonly<Record<string,string|number>>}>|undefined{
+ const rule=Object.hasOwn(meshPolicyV1.verbs,verb)?(meshPolicyV1.verbs as Record<string,{input?:string}>)[verb]:undefined,list=Object.entries(meshPolicyV1.verbs as Record<string,{enabled:boolean;input?:string}>).filter(([,row])=>row.enabled&&row.input==="json").map(([name])=>name).join(", ");
+ if(input===undefined)return undefined;
+ if(rule?.input!=="json")return {key:"refuse.inputVerb",values:{verb,list}};
+ const limit=meshPolicyV1.lost.maximumInputBytes;
+ if(Buffer.byteLength(input)>limit)return {key:"refuse.inputSize",values:{limit}};
+ let value:unknown;try{value=JSON.parse(input);}catch{}
+ return typeof value==="object"&&value!==null&&!Array.isArray(value)?undefined:{key:"refuse.input",values:{verb}};
 }
 
 /** 🚪️ The refusal key and values of a call the gate would refuse (`undefined` when the origin and the verb with its arguments are in the closed verb set of the mesh schema); nothing is spawned before this holds. */
@@ -69,12 +86,13 @@ export function meshInstalledV1(environment:NodeJS.ProcessEnv=process.env,platfo
 }
 
 /** ▶️ The default runner: spawns the program with piped output, kills it at the time bound or when `signal` aborts. */
-export const meshRunV1:MeshRunV1=(file,args,signal,timeoutMilliseconds)=>new Promise(resolve=>{
+export const meshRunV1:MeshRunV1=(file,args,signal,timeoutMilliseconds,input)=>new Promise(resolve=>{
  let stdout="",stderr="",done=false;
  const finish=(result:MeshRunResultV1)=>{if(done)return;done=true;clearTimeout(timer);signal.removeEventListener("abort",stop);resolve(result);};
- const child=spawn(file,[...args],{stdio:["ignore","pipe","pipe"],windowsHide:true}),stop=()=>{child.kill("SIGTERM");},timer=setTimeout(stop,timeoutMilliseconds);
- child.stdout.on("data",chunk=>{stdout+=String(chunk);});child.stderr.on("data",chunk=>{stderr+=String(chunk);});
+ const child=spawn(file,[...args],{stdio:[input===undefined?"ignore":"pipe","pipe","pipe"],windowsHide:true}),stop=()=>{child.kill("SIGTERM");},timer=setTimeout(stop,timeoutMilliseconds);
+ child.stdout!.on("data",chunk=>{stdout+=String(chunk);});child.stderr!.on("data",chunk=>{stderr+=String(chunk);});
  child.on("error",error=>finish({status:127,stdout,stderr,error:error.message}));
+ if(input!==undefined){child.stdin!.on("error",()=>{});child.stdin!.end(input);}
  child.on("close",code=>finish({status:code??1,stdout,stderr}));
  if(signal.aborted)stop();else signal.addEventListener("abort",stop,{once:true});
 });

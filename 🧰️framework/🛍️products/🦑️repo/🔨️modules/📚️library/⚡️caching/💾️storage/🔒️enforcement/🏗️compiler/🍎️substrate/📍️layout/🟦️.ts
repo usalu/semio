@@ -1,8 +1,10 @@
+import {createHash} from "node:crypto";
 import {isAbsolute,join,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {NATIVE_STORAGE_SIBLING_V1,nativeStorageSiblingMountOfV1,nativeStorageSiblingParentDirectoryV1,requireNativeStorageSiblingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🟦️.ts";
+import {NATIVE_STORAGE_SIBLING_V1,nativeStorageSiblingDirectoryV1,nativeStorageSiblingMountOfV1,nativeStorageSiblingParentDirectoryV1,requireNativeStorageSiblingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🟦️.ts";
 import {nativeImageUsableBytesV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📏️capacity/🟦️.ts";
 import schema from "./🧬️schema.json" with {type:"json"};
+import substrate from "../🧬️schema/🔣️.json" with {type:"json"};
 
 type LayoutV1=Readonly<{version:1;parentRoot:string;childDirectory:string;compilerDirectory:string}>;
 /** 📍️ Requires the compiler partition beneath the exact funded sibling mount the Native creator owns. */
@@ -46,3 +48,15 @@ export function darwinCompilerLaneGeometryV1(
 export function darwinCompilerParentFundsLaneV1(parentFilesystemBytes:number,chargeBytes:number,parentArtifactBytes:number):boolean{
  return nativeImageUsableBytesV1(parentFilesystemBytes)>=chargeBytes+parentArtifactBytes;
 }
+
+/** 🔑️ The key of the funded compiler child of one parent image directory: the first `childKeyCharacters` hex characters of the SHA-256 of the substrate domain, a NUL and the parent directory. Pure and language-agnostic; the Rust twin of the cache status derives the same key.
+ * @see ../🧬️schema/🔣️.json
+ * @see ../../../../../../🧾️ledger/🧪️tests/🧫️fixtures/funded-lane.json */
+export function darwinFundedCompilerChildKeyV1(parentDirectory:string):string{
+ const {childKeyDomain,childKeyCharacters}=substrate.definitions.Protocol.const;
+ return createHash("sha256").update(childKeyDomain+"\0").update(parentDirectory).digest("hex").slice(0,childKeyCharacters);
+}
+
+/** 🏠️ The host-level sibling directory `<parent>-<key>` of the funded compiler child of one parent image directory (its mounted root is `<directory>/m`, the compiler store of the lane).
+ * @see ./⚓️active.ts */
+export function darwinFundedCompilerChildDirectoryV1(parentDirectory:string):string{return nativeStorageSiblingDirectoryV1(parentDirectory,darwinFundedCompilerChildKeyV1(parentDirectory));}

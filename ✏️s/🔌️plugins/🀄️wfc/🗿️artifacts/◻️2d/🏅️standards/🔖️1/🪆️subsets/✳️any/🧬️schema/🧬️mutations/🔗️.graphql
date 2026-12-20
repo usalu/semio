@@ -29,7 +29,7 @@ type Wfc2dResizeSlot {
 
 """🧬️ `ConnectSlots` payload."""
 type Wfc2dConnectSlots {
-  edge: Wfc2dEdge!
+  edge: Wfc2dSlotEdge!
 }
 
 """🧬️ `DisconnectSlots` payload."""
@@ -67,7 +67,7 @@ type Wfc2dChangeTileWeight {
 """🧬️ `ChangeTileMedia` payload."""
 type Wfc2dChangeTileMedia {
   tileId: String!
-  media: Wfc2dMedia!
+  media: Wfc2dTileMedia!
 }
 
 """🧬️ `CreateRule` payload."""
@@ -120,6 +120,11 @@ type Wfc2dChangeEdgeRelation {
   relation: String!
 }
 
+"""⚙️ Persisted solver settings mutation."""
+type Wfc2dChangeSolver {
+  solver: Wfc2dSolver!
+}
+
 """🧬️ The mutation union — exactly one member is set."""
 type Wfc2dMutation {
   changeSeed: Wfc2dChangeSeed
@@ -142,4 +147,5 @@ type Wfc2dMutation {
   changeTileLabel: Wfc2dChangeTileLabel
   changeRule: Wfc2dChangeRule
   changeEdgeRelation: Wfc2dChangeEdgeRelation
+  changeSolver: Wfc2dChangeSolver
 }

@@ -145,6 +145,7 @@ impl ArtifactEditor for BitmapEditor {
         contract: ToolExecutionContract::bounded_first_step(BITMAP_RETAINED_RAW_BYTES, BITMAP_RETAINED_WORK_ITEMS, pin_solution::BITMAP_PIN_WORK_UNITS_PER_TURN as u64, BITMAP_MUTATION_OUTPUT_MAXIMUM_BYTES, 7_500),
         tools: [
             "change-seed",
+            "change-solver",
             "resize-input",
             "set-input-pixels",
             "add-palette-color",
@@ -313,6 +314,7 @@ impl BitmapEditor {
     pub fn command_mutation(command: &BitmapEditorCommand) -> Option<BitmapMutation> {
         Some(match command {
             BitmapEditorCommand::ChangeSeed { seed } => change_seed(*seed),
+            BitmapEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(command_solver(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts)?),
             BitmapEditorCommand::ResizeInput { width, height } => resize_input(*width, *height),
             BitmapEditorCommand::SetInputPixels { x, y, width, height, pixels } => set_input_pixels(*x, *y, *width, *height, pixels.clone()),
             BitmapEditorCommand::AddPaletteColor { index, r, g, b, a } => add_palette_color(*index, BitmapColor { r: *r, g: *g, b: *b, a: *a }),

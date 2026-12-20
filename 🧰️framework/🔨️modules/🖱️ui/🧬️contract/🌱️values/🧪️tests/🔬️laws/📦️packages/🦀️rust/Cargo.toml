@@ -23,6 +23,8 @@ path = "../../🦀️.rs"
 
 [dependencies]
 
+semio-ui-contract-values-compare = { path = "../../../../⚖️compare/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-ui-contract-values = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-test-fixtures = { path = "../../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

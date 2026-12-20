@@ -120,6 +120,46 @@
     {
       "name": "file-parent-erasure",
       "accepted": false
+    },
+    {
+      "name": "mirror-view",
+      "accepted": true
+    },
+    {
+      "name": "mirror-view-workspace-directory",
+      "accepted": true
+    },
+    {
+      "name": "mirror-absolute-source-physical-cwd",
+      "accepted": true
+    },
+    {
+      "name": "mirror-declaration-planted-in-checkout",
+      "accepted": false
+    },
+    {
+      "name": "mirror-undeclared",
+      "accepted": false
+    },
+    {
+      "name": "mirror-link-escape",
+      "accepted": false
+    },
+    {
+      "name": "mirror-link-displaced",
+      "accepted": false
+    },
+    {
+      "name": "mirror-foreign-root",
+      "accepted": false
+    },
+    {
+      "name": "mirror-marker-symlink",
+      "accepted": false
+    },
+    {
+      "name": "mirror-marker-malformed",
+      "accepted": false
     }
   ]
 }

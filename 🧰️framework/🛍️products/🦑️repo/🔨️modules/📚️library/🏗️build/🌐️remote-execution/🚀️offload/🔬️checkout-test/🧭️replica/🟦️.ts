@@ -4,20 +4,22 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {resolve} from "node:path";
-import {readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
+import {fleetManifestDivergedOriginsV1,readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
+import {readNativeReplicaCutV1,readReplicaCutV1} from "../../../../../../🤝️shared-worktree/🔁️replica/✂️live-cut/🟦️.ts";
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {collectReadyWorkersV1,hasStoredWorkersV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
 import observation from "./🧬️schema/🔣️.json" with {type:"json"};
 import {checkoutPeerEligibilityV1,checkoutPeerWhyV1,peerPollsFromMachinesV1,type PeerExpectationV1,type PeerPollV1,type PeerWhyRowV1} from "./🪪️eligibility/🟦️.ts";
-import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
-import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
+import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestBehindDetailV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
 import {readySilencePolicyV1} from "../../../🛰️sidecar/🚦️ready/💔️silence/🟦️.ts";
 import {readyCapabilityAdmittedV1} from "../../../🛰️sidecar/🚦️ready/🩹️degraded/🟦️.ts";
 
 /** 🧭️ What this machine knows about its own place in the fleet: who it is, which replica cut it has applied (`undefined` while it has published none), whether it is Ready, the digest of a checkout file (`undefined` when it has none) and the other machines of its platform that are Ready now (`peers`, in the order to try them; absent where the fleet is not asked, then the scheduler picks). The one seam of the checkout test offload that touches the replica and the readiness records, so tests replace it. */
 type ReplicaReadinessV1=Readonly<{ready:boolean;detail:string}>;
+type ObservationSourceV1=keyof typeof observation.messages.en.sources;
+type ObservationReadV1=<T>(source:ObservationSourceV1,work:()=>Promise<T>)=>Promise<T>;
 
-export type CheckoutTestReplicaV1=Readonly<{origin:string;cut(signal?:AbortSignal):Promise<CheckoutTestCutV1|undefined>;ready(signal?:AbortSignal):Promise<ReplicaReadinessV1>;namedSetup?(identity:Readonly<{origin:string;capability:string;platform?:CheckoutExecutionPlatformV1}>,signal:AbortSignal):Promise<ReplicaReadinessV1>;digest(file:string):string|undefined;peers?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string,capability?:string):Promise<readonly string[]>;refused?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string,capability?:string):Promise<Readonly<{en:string;de:string}>>}>;
+export type CheckoutTestReplicaV1=Readonly<{origin:string;cut(signal?:AbortSignal):Promise<CheckoutTestCutV1|undefined>;ready(signal?:AbortSignal):Promise<ReplicaReadinessV1>;roster?(signal?:AbortSignal):Promise<readonly string[]>;namedSetup?(identity:Readonly<{origin:string;capability:string;platform?:CheckoutExecutionPlatformV1}>,signal:AbortSignal):Promise<ReplicaReadinessV1>;digest(file:string):string|undefined;peers?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string,capability?:string):Promise<readonly string[]>;refused?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string,capability?:string):Promise<Readonly<{en:string;de:string}>>}>;
 
 /** 📡️ Reads the live polls of the workers at the scheduler (by origin) and what this machine itself runs: the sealed code digest and the platform key of its own poll. `undefined` when the scheduler does not answer; a worker is then eligible by a fresh readiness record only. */
 export type CheckoutPollReadV1=(signal:AbortSignal,origin:string)=>Promise<Readonly<{own:PeerExpectationV1;polls:ReadonlyMap<string,PeerPollV1>}>|undefined>;
@@ -60,19 +62,34 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
  const machine=readFleetMachineV1(root);
  if(machine===undefined||machine.storeRoot===undefined)return undefined;
  const store=machine.storeRoot,origin=machine.originId;
- const observe=async<T>(run:(signal:AbortSignal)=>Promise<T>,caller?:AbortSignal):Promise<T>=>{
-  const cancelled=caller??new AbortController().signal;
+ const workerSource=reader===undefined?"records":"reader";
+ const observe=async<T>(run:(signal:AbortSignal,read:ObservationReadV1)=>Promise<T>,caller?:AbortSignal):Promise<T>=>{
+  const cancelled=caller??new AbortController().signal,milliseconds=CHECKOUT_TEST_POLICY_V1.wait.replicaMilliseconds;
+  const pending=new Set<ObservationSourceV1>();
+  let last:ObservationSourceV1="store",unfinished:ObservationSourceV1[]=[];
+  const read:ObservationReadV1=async(source,work)=>{
+   pending.add(source);last=source;
+   try{return await work();}finally{pending.delete(source);}
+  };
   const phase=await runBoundedOffloadPhaseV1(async signal=>{
    signal.throwIfAborted();
-   await storeGateV1.settle(store);
-   signal.throwIfAborted();
-   const skipped=storeGateV1.skip(store);
-   if(skipped!==undefined)throw Error(`${skipped.en} / ${skipped.de}`);
-   return run(signal);
-  },{cancelled,milliseconds:CHECKOUT_TEST_POLICY_V1.wait.replicaMilliseconds});
+   signal.addEventListener("abort",()=>{unfinished=[...pending];},{once:true});
+   await read("store",async()=>{
+    await storeGateV1.settle(store);
+    signal.throwIfAborted();
+    const skipped=storeGateV1.skip(store);
+    if(skipped!==undefined)throw Error(`${skipped.en} / ${skipped.de}`);
+   });
+   return run(signal,read);
+  },{cancelled,milliseconds});
   cancelled.throwIfAborted();
-  if(phase.kind!=="done")throw refuseBuildV1("failed","remote-execution.fleet-observation-timed-out");
-  return phase.value;
+  if(phase.kind==="done")return phase.value;
+  const say=(language:"en"|"de")=>{
+   const text=observation.messages[language];
+   const sources=(unfinished.length?unfinished:[last]).map(source=>text.sources[source].replace("{path}",()=>source==="reader"?(reader??store):store)).join(", ");
+   return text.deadline.replace("{milliseconds}",String(milliseconds)).replace("{sources}",()=>sources);
+  };
+  throw new CheckoutReplicaObservationErrorV1(say("en"),say("de"));
  };
  const readWorkers=async(signal:AbortSignal,selected?:string)=>{
   const part=selected===undefined?"part.fleet":"part.worker",source=reader===undefined?"source.store":"source.reader";
@@ -104,28 +121,47 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
    }
   }
  };
-const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal|undefined,selected:string|undefined,capability?:string)=>observe(async signal=>{
-  const own=platform===undefined?(await readAttestationV1(store,origin,signal))?.platform:undefined;
-  signal.throwIfAborted();
-  const listed=await workers(signal,selected),live=pollRead===undefined?undefined:await pollRead(signal,origin).catch(()=>undefined);
+let divergedMemo:Readonly<{at:number;origins:ReadonlySet<string>}>|undefined;
+/** 🧭️ The origins the fleet report judges `diverged` in their head content (`manifestHeads`: another head than the authority at equal cursors, or stale puts held back): they claim `sync` but must not take remote work. Read at most every 20 s; an unreadable report names nobody. */
+const headDiverged=async(signal:AbortSignal):Promise<ReadonlySet<string>>=>{
+  if(divergedMemo!==undefined&&now()-divergedMemo.at<20_000)return divergedMemo.origins;
+  const origins=await fleetManifestDivergedOriginsV1(store,now(),signal).catch(error=>{
+    signal.throwIfAborted();
+    return new Set<string>();
+  });
+  divergedMemo={at:now(),origins};
+  return origins;
+};
+const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal|undefined,selected:string|undefined,capability?:string)=>observe(async (signal,read)=>{
+  const controller=new AbortController(),active=AbortSignal.any([signal,controller.signal]);
+  const [own,listed,live,diverged]=await Promise.all([
+   platform===undefined?read("attestation",async()=>(await readAttestationV1(store,origin,active))?.platform):undefined,
+   read(workerSource,()=>workers(active,selected)),
+   pollRead===undefined?undefined:read("scheduler",()=>pollRead(active,origin).catch(()=>undefined)),
+   read("divergence",()=>headDiverged(active)),
+  ]).finally(()=>controller.abort());
   signal.throwIfAborted();
   const eligible:ReadyWorkerRowV1[]=[],refused:ReadyWorkerRowV1[]=[];
-  for(const row of listed.filter(item=>item.origin!==origin&&(platform===undefined?(own===undefined||item.platform===null||item.platform===own):checkoutReadyPlatformV1(platform,item.platform))))(checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null},...live?.polls.get(row.origin)===undefined?{}:{poll:live.polls.get(row.origin)!}},live?.own??{code:null,platform:null}).eligible&&(capability===undefined||readyCapabilityAdmittedV1(row.degraded?.capabilitiesWithheld,capability))?eligible:refused).push(row);
+  for(const row of listed.filter(item=>item.origin!==origin&&(platform===undefined?(own===undefined||item.platform===null||item.platform===own):checkoutReadyPlatformV1(platform,item.platform))))(checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null},...live?.polls.get(row.origin)===undefined?{}:{poll:live.polls.get(row.origin)!}},live?.own??{code:null,platform:null}).eligible&&!diverged.has(row.origin)&&(capability===undefined||readyCapabilityAdmittedV1(row.degraded?.capabilitiesWithheld,capability))?eligible:refused).push(diverged.has(row.origin)?{...row,fault:"replica-diverged"} as ReadyWorkerRowV1:row);
   return{eligible,refused};
  },caller);
  return Object.freeze({
   origin,
-  cut:(caller?:AbortSignal)=>observe(async signal=>(await readAttestationV1(store,origin,signal))?.cursors,caller),
+  async cut(caller?:AbortSignal){
+   const signal=caller??new AbortController().signal;
+   signal.throwIfAborted();
+   return reader===undefined?readReplicaCutV1(root,now()):readNativeReplicaCutV1(reader,root,now(),signal);
+  },
   async ready(caller?:AbortSignal){
    try{
-    const rows=await observe(signal=>workers(signal,origin),caller),row=rows.find(item=>item.origin===origin);
+    const rows=await observe((signal,read)=>read(workerSource,()=>workers(signal,origin)),caller),row=rows.find(item=>item.origin===origin);
     return row===undefined?{ready:false,detail:"no readiness record"}:{ready:row.liveness==="ready",detail:row.liveness};
    }catch(error){caller?.throwIfAborted();return{ready:false,detail:String(error instanceof Error?error.message:error)};}
   },
    async namedSetup(identity,caller){
     try{
-     return await observe(async signal=>{
-      const row=(await workers(signal,identity.origin)).find(item=>item.origin===identity.origin);
+     return await observe(async (signal,read)=>{
+      const row=(await read(workerSource,()=>workers(signal,identity.origin))).find(item=>item.origin===identity.origin);
       const updated=row?.recordUpdatedMs,observed=now();
       if(row===undefined||updated===undefined||updated>observed||observed-updated>=readySilencePolicyV1.offlineMilliseconds)return{ready:false,detail:"setup record is missing or stale / Einrichtungsstand fehlt oder ist veraltet"};
       if(row.recorded!=="ready"||row.refusal?.code==="status-invalid"||!checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null}},{code:null,platform:null}).eligible)return{ready:false,detail:row.refusal?.code??row.liveness};
@@ -136,6 +172,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
     }catch(error){caller.throwIfAborted();return{ready:false,detail:String(error instanceof Error?error.message:error)};}
    },
    digest:file=>checkoutTestFileDigestV1(root,file),
+  async roster(caller?:AbortSignal){return(await observe((signal,read)=>read(workerSource,()=>workers(signal)),caller)).map(row=>row.origin).filter(name=>name!==origin);},
   async peers(platform?:CheckoutExecutionPlatformV1,caller?:AbortSignal,selected?:string,capability?:string){
    const rows=(await inspect(platform,caller,selected,capability)).eligible.map(row=>row.origin);
    for(let at=rows.length-1;at>0;at--){const other=Math.floor(Math.random()*(at+1));[rows[at],rows[other]]=[rows[other]!,rows[at]!];}
@@ -151,7 +188,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
 /** ⏳️ Waits until this replica holds the revision of a request: its cut covers the requester's cut and its copy of the file has the requester's digest (with `bases`, every listed file has its digest, `undefined` meaning absent, instead of the one file). Polls every `pollMilliseconds` for at most `waitMilliseconds` (an outstanding observation ends with the wait); a zero wait observes exactly once, bounded by one poll interval; a replica that stays behind is not served, never guessed. The answer names what is missing in English and German-neutral terms (origins, file). */
 export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTestReplicaV1;need:CheckoutTestCutV1;file:string;fileSha256:string;bases?:readonly Readonly<{file:string;sha256:string|undefined}>[];waitMilliseconds?:number;pollMilliseconds?:number;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>):Promise<Readonly<{held:true}>|Readonly<{held:false;reason:"behind"|"file";detail:string}>>{
  const wait=input.waitMilliseconds??CHECKOUT_TEST_POLICY_V1.wait.replicaMilliseconds,poll=input.pollMilliseconds??CHECKOUT_TEST_POLICY_V1.wait.pollMilliseconds,now=input.now??Date.now,sleep=input.sleep??((milliseconds:number,signal?:AbortSignal)=>delay(milliseconds,undefined,{signal})),until=now()+wait;
- let last:Readonly<{held:false;reason:"behind"|"file";detail:string}>={held:false,reason:"behind",detail:"no cut published"};
+ let last:Readonly<{held:false;reason:"behind"|"file";detail:string}>={held:false,reason:"behind",detail:checkoutTestBehindDetailV1(input.need,undefined)};
  const cancelled=input.signal??new AbortController().signal;
  const phase=await runBoundedOffloadPhaseV1(async signal=>{
   for(;;){
@@ -163,7 +200,7 @@ export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTe
     const differing=input.bases!==undefined?input.bases.filter(row=>input.replica.digest(row.file)!==row.sha256).map(row=>row.file):input.replica.digest(input.file)===input.fileSha256?[]:[input.file];
     if(differing.length===0)return{held:true} as const;
     last={held:false,reason:"file",detail:differing.slice(0,6).join(", ")};
-   }else last={held:false,reason:"behind",detail:covers===undefined?"no cut published":covers.behind.slice(0,6).join(", ")};
+   }else last={held:false,reason:"behind",detail:checkoutTestBehindDetailV1(input.need,have,covers?.behind)};
    if(wait===0||now()+poll>until)return last;
    await sleep(poll,signal);
   }

@@ -68,6 +68,7 @@ semio-framework-repo-cargo-ledger = { path = "../../../📚️library/🏃️pro
 semio-framework-repo-cargo-jobserver = { path = "../../../📚️library/🏃️process/🦀️cargo/🛤️native/🎰️jobserver/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-lanes = { path = "../../../📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-out-of-space = { path = "../../../📚️library/🏃️process/🦀️cargo/🛤️native/🈵️out-of-space/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-image-shards = { path = "../../../📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-gc-once = { path = "../../../📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/📦️packages/🦀️rust" }
 semio-framework-repo-cas-reclaim = { path = "../../../📚️library/🏗️build/🗄️cas/🪦️reclaim/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-unit-hashes = { path = "../../../📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust" }

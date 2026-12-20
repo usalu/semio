@@ -210,7 +210,11 @@ fn mutation_authority_normalize(source: &Path, compiler_cwd: &Path) -> Result<Pa
     if !compiler_cwd.is_absolute() { return Err("compiler cwd is not absolute".to_string()); }
     mutation_authority_raw_lexical(compiler_cwd)?;
     let input = if source.is_absolute() { source.to_path_buf() } else { compiler_cwd.join(source) };
-    mutation_authority_raw_no_follow(&input)?;
+    let mut mirror: Option<SourceMirror> = None;
+    let crossed = mutation_authority_raw_walk(&input, &mut |link| {
+        if mirror.is_none() { mirror = Some(SourceMirror::declared(link)?.ok_or_else(|| MUTATION_RAW_SYMLINK_REFUSAL.to_string())?); }
+        mirror.as_ref().ok_or_else(|| MUTATION_RAW_SYMLINK_REFUSAL.to_string())?.admit(link)
+    })?;
     let mut normalized = PathBuf::new();
     for component in input.components() {
         if let Component::Normal(segment) = component {
@@ -225,7 +229,10 @@ fn mutation_authority_normalize(source: &Path, compiler_cwd: &Path) -> Result<Pa
         }
     }
     if !normalized.is_absolute() { return Err("source is not absolute after compiler cwd resolution".to_string()); }
-    Ok(normalized)
+    let Some(mirror) = mirror.filter(|_| crossed) else { return Ok(normalized) };
+    let checkout = mirror.checkout(&normalized)?;
+    mutation_authority_raw_no_follow(&checkout)?;
+    Ok(checkout)
 }
 
 /// 🧭️ Structured refusal text of a failed metadata read: the io error names the path component (see `compiler_resources::lstat_v1`) and the kind is appended, for example `/a/b: Operation not permitted (os error 1) [PermissionDenied]`.
@@ -234,10 +241,18 @@ fn mutation_authority_normalize(source: &Path, compiler_cwd: &Path) -> Result<Pa
 /// 🪧 Refusal for one path component whose metadata or bytes could not be read: the component, its `ErrorKind`, and the io error, for example `/a/absent (NotFound): /a/absent: No such file or directory (os error 2) [NotFound]`.
 fn mutation_authority_io_at(path: &Path, error: &std::io::Error) -> String { format!("{} ({:?}): {error} [{:?}]", path.display(), error.kind(), error.kind()) }
 
+const MUTATION_RAW_SYMLINK_REFUSAL: &str = "raw source symlink component rejected before normalization";
+
 pub(super) fn mutation_authority_raw_no_follow(path: &Path) -> Result<(), String> {
+    mutation_authority_raw_walk(path, &mut |_| Err(MUTATION_RAW_SYMLINK_REFUSAL.to_string())).map(|_| ())
+}
+
+/// 🚶️ Walks the raw components of an absolute source path with lstat. A symlink component is handed to `admit`, which refuses it or vouches for it (see [`SourceMirror::admit`]); the result tells whether any link was admitted, and the checks that need the final node (directory, regular file) are left to the caller on the path the links resolve to.
+fn mutation_authority_raw_walk(path: &Path, admit: &mut dyn FnMut(&Path) -> Result<(), String>) -> Result<bool, String> {
     if !path.is_absolute() { return Err("raw source path is not absolute".to_string()); }
     mutation_authority_raw_lexical(path)?;
     let mut current = PathBuf::new();
+    let mut crossed = false;
     let components: Vec<Component<'_>> = path.components().collect();
     for (index, component) in components.iter().enumerate() {
         match component {
@@ -247,14 +262,14 @@ pub(super) fn mutation_authority_raw_no_follow(path: &Path) -> Result<(), String
             Component::Normal(segment) => {
                 current.push(segment);
                 let metadata = crate::compiler_resources::lstat_v1(&current).map_err(|error| mutation_authority_io_at(&current, &error))?;
-                if metadata.file_type().is_symlink() { return Err("raw source symlink component rejected before normalization".to_string()); }
+                if metadata.file_type().is_symlink() { admit(&current)?; crossed = true; continue; }
                 if components[index + 1..].iter().any(|next| matches!(next, Component::Normal(_) | Component::ParentDir)) && !metadata.file_type().is_dir() { return Err("raw source intermediate component is not a directory".to_string()); }
                 if !components[index + 1..].iter().any(|next| matches!(next, Component::Normal(_) | Component::ParentDir)) && !metadata.file_type().is_file() { return Err("raw source terminal component is not a regular file".to_string()); }
             },
             Component::ParentDir => { if !current.pop() { return Err("source escapes filesystem root".to_string()); } },
         }
     }
-    Ok(())
+    Ok(crossed)
 }
 
 fn mutation_authority_raw_lexical(path: &Path) -> Result<(), String> {

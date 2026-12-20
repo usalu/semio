@@ -151,7 +151,7 @@
           "additionalProperties": false,
           "properties": {
             "managed": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$"}},
-            "system": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$"}},
+            "system": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,40}$"}},
             "conditions": {"type": "array", "maxItems": 16, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,40}$"}}
           }
         },
@@ -286,7 +286,7 @@
       "refusal.disabled": "this worker runs no checkout tests",
       "refusal.shape": "request not allowed: {detail}",
       "refusal.not-ready": "this machine is not Ready ({detail})",
-      "refusal.behind": "the replica of this machine does not hold the revision of the requester: {detail}",
+      "refusal.behind": "the replica of this machine does not hold the revision of the requester; per origin: cut of the requester > cut held by this replica now, as segment:bytes, - for none, ? when this replica publishes no live cut at all (its daemon runs an older generation or is not up): {detail}",
       "refusal.base": "the replica of this machine differs from the base of the changeset at: {detail}",
       "refusal.overlay": "this machine cannot build the overlay of the changeset: {detail}",
       "refusal.implementation": "the sealed implementation of this machine is not the one of its replica and could not be promoted ({detail})",
@@ -320,7 +320,7 @@
       "refusal.disabled": "dieser Worker führt keine Checkout-Tests aus",
       "refusal.shape": "Anfrage nicht erlaubt: {detail}",
       "refusal.not-ready": "dieser Rechner ist nicht Ready ({detail})",
-      "refusal.behind": "das Replikat dieses Rechners enthält die Revision des Anfragenden nicht: {detail}",
+      "refusal.behind": "das Replikat dieses Rechners enthält die Revision des Anfragenden nicht; je Herkunft: Schnitt des Anfragenden > Schnitt, den dieses Replikat jetzt hält, als Segment:Byte, - für keinen, ? wenn dieses Replikat gar keinen lebenden Schnitt veröffentlicht (sein Daemon läuft in einer älteren Generation oder nicht): {detail}",
       "refusal.base": "das Replikat dieses Rechners weicht von der Basis des Änderungssatzes ab bei: {detail}",
       "refusal.overlay": "dieser Rechner kann das Overlay des Änderungssatzes nicht bauen: {detail}",
       "refusal.implementation": "die versiegelte Implementierung dieses Rechners entspricht nicht der seines Replikats und konnte nicht befördert werden ({detail})",

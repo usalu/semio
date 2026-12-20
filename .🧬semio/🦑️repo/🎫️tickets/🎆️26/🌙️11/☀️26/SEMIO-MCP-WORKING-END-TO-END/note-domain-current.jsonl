@@ -1,0 +1,8 @@
+{"name":"artifact_create","arguments":{"artifactId":"domain-note-${run}","kind":"note.document"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"domain-note-${run}"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/domain-note-${run}/history"},"expect":"ok"}
+{"name":"action_prepare","as":"first","arguments":{"capabilityId":"note.s.note.note@1/*#editor.cmd.setGridVisible","target":{"artifactRef":"domain-note-${run}","pluginId":"note","appId":"s.note.note@1/*#editor"},"input":{}},"expect":"ok"}
+{"name":"action_invoke","as":"result","arguments":{"preparedActionHandle":"${first.preparedHandle}","expectedRevision":"${first.expectedRevision}"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/domain-note-${run}/history"},"expect":"ok"}
+{"name":"history_undo","arguments":{"undoToken":"${result.undoToken}"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/domain-note-${run}/history"},"expect":"ok"}

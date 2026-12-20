@@ -1,4 +1,5 @@
-import {withJavascriptDependencyStorageV1,prepareJavascriptDependencies} from "../💾️storage/🟦️.ts";
+import {prepareJavascriptDependencies} from "../💾️storage/🟦️.ts";
+import {withGrowableJavascriptDependencyStorageV1} from "../🪴️image-growth/🟦️.ts";
 import {Script,checkScriptInvocation,createIssuedResourceControlV1,findWorkspaceRoot} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {getWorkspaceRoot} from "../../../../🗂️workspaces/🟦️.ts";
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
@@ -14,7 +15,7 @@ export class SyncScript extends Script {
     const selection=args[0]==="--all"||!args.length?{kind:"all" as const}:owners.length>1?{kind:"scopes" as const,owners:[...new Set(owners)]}:{kind:"scope" as const,owner:owners[0]!};
     (await import("../../../../🏗️build/🚀️bootstrap/🟦️.ts")).publishBuildBootstrapSourcesV1(findWorkspaceRoot(getWorkspaceRoot()));
     const phaseControl=createIssuedResourceControlV1(this.invocation,"bun:dependency-storage",0);
-    await withJavascriptDependencyStorageV1(findWorkspaceRoot(getWorkspaceRoot()),this.invocation,phaseControl,(store,control)=>prepareJavascriptDependencies(this.mode,findWorkspaceRoot(getWorkspaceRoot()),store,control,selection));
+    await withGrowableJavascriptDependencyStorageV1(findWorkspaceRoot(getWorkspaceRoot()),this.invocation,phaseControl,(store,control)=>prepareJavascriptDependencies(this.mode,findWorkspaceRoot(getWorkspaceRoot()),store,control,selection));
   }
 }
 

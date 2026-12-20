@@ -79,7 +79,7 @@ test("the real shape of the evidence: 15 workers of one toolchain, the asker, a 
  expect(standing).toMatchObject({workers:15,compatible:14,headroom:5,fit:4,pin:"g1-m02"});
  const text=placementStandingTextV1(standing);
  expect(text).toContain("g1-m02: all 2 action slots are taken / alle 2 Aktionsplätze sind belegt");expect(text).toContain("g1-m15: is the worker of the machine that asks");
- expect(text).toContain("300 MB are free, the action needs 6144 MB / 300 MB sind frei, die Aktion braucht 6144 MB");expect(text).toContain("g1-m11, g1-m12, g1-m13, g1-m14: has room / hat Platz");
+ expect(text).toContain("300 MB are free in its capacity ledger above the machine floor, the action needs 6144 MB / 300 MB sind in seinem Kapazitätsbuch über der Maschinenreserve frei, die Aktion braucht 6144 MB");expect(text).toContain("g1-m11, g1-m12, g1-m13, g1-m14: has room / hat Platz");
  for(const origin of origins)expect(text,origin).toContain(origin);
 });
 

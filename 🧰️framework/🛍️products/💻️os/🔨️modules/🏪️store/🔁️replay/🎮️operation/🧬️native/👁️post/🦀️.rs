@@ -3,7 +3,7 @@ type Failure=semio_framework_value::OriginalRetirementFailure;
 use semio_framework_value::{RetirementDemand,ValueError,retirement::RetireOwned,retained_clone::{OriginalEffectAction,OriginalEffectAuthority,OriginalEffectCallbackMode,OriginalEffectInvocationIdentity,OriginalEffectProducer,OriginalEffectReply,OriginalEffectReplyComplete,OriginalSourceTurnIdentity,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep}};
 use semio_framework_value_snapshot_projection::snapshot_projection::post::{OriginalPostRead,PagedOneItemPost,PagedOneItemPostMode,PagedOneItemPostRead};
 use std::{marker::PhantomData,mem::ManuallyDrop};
-use semio_framework_value::native_decoding::{NativeDecodeControl,NativeReceivingEffect,NativeReceivingEffectOutcome,NativeReceivingEffectState};use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
+use semio_framework_value::native_decoding::{NativeDecodeControl,NativeReceivingEffect,NativeReceivingEffectOutcome,NativeReceivingEffectState};use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
 /// 🎯️ Selects the exact owner action behind one granted post turn.
 #[derive(Clone,Copy,PartialEq,Eq,Debug)]
 pub enum PostOp{Capture,Prepare(PagedOneItemPostMode),Drive(PagedOneItemPostMode),Return}

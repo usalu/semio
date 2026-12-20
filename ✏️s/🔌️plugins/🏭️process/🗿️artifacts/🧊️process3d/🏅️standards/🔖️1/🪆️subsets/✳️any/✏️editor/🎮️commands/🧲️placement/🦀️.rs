@@ -27,14 +27,19 @@ pub mod place_capability {
     pub struct PlaceCapability {
         pub machine_id: String,
         pub capability_id: String,
+        pub piece_id: Option<String>,
     }
 
     pub fn handle(payload: &PlaceCapability, doc: &ArtifactView<'_, Process3dSnapshot>, _cfg: &ConfigView<'_, Process3dConfig>, ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
+        if payload.piece_id.as_deref().is_some_and(|id| !semio_s_artifact_process_process3d_kit::piece_actions::is_available_piece(doc.snapshot, id)) {
+            return Ok(Emit::default());
+        }
         let utility = placement::PLACE_CAPABILITY_UTILITY;
-        let effects = set_active_utility_effect(ctx.view_state().ok(), utility)
+        let effects: Vec<_> = set_active_utility_effect(ctx.view_state().ok(), utility)
             .filter(|_| placement::can_arm_placement(doc.snapshot, &payload.machine_id, &payload.capability_id))
             .into_iter().collect();
-        Ok(Emit { effects, ..Default::default() })
+        let interaction_writes = payload.piece_id.as_deref().filter(|_| !effects.is_empty()).map(|id| semio_plugin::InteractionWrite::replace(semio_s_artifact_process_process3d_kit::PROCESS3D_INTERACTION_DOMAIN, semio_s_artifact_process_process3d_kit::PROCESS3D_GRANULARITY_OBJECT, [id.to_owned()])).into_iter().collect();
+        Ok(Emit { effects, interaction_writes, ..Default::default() })
     }
 }
 

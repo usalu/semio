@@ -28,23 +28,24 @@ async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {
 }
 
 //#region 🔖️AddStepDispatch
-/// 🌉️ A measure-routed `AddStep` dispatches a real `CreateStep` mutation against `step_payloads`.
+/// 🌉️ An addressed `AddStep` dispatches a real `CreateStep` mutation against `step_payloads`.
 #[semio_framework_async_macros::async_test]
 async fn add_step_dispatches_its_mutation() {
     let mut app = context::app();
-    let (_, receipt) = context::settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("drill".into()), machine_id: None, capability_id: None, position: None }));
+    let (_, receipt) = context::settled_dispatch(&mut app, context::add_fitting_step(None));
     assert!(context::published_a_document_mutation(&receipt), "AddStep must dispatch its CreateStep mutation");
 }
 
 /// 🪚️ The catalogue-routed (machine/capability-addressed) `AddStep` checks the capability rules against the
-/// stock: the default circular saw cuts at most 65 mm deep, the default timber beam is 240 mm high, so
+/// stock: the installed circular saw cuts at most 65 mm deep and the timber beam is taller, so
 /// `add_step::handle` refuses with `process3d.capability.stock-limit` and the document keeps its steps.
 #[semio_framework_async_macros::async_test]
 async fn add_step_via_catalogue_refuses_a_stock_beyond_the_capability_rules() {
     use semio_plugin::artifact_app_laws::{dispatch_original_fixture_command, fixture_identity, meta, settle_registered_typed_operation};
     let mut app = context::app();
+    context::install_catalog_machine(&mut app, "wood", "circularSaw");
     let before = app.snapshot().expect("document").step_payloads.len();
-    let command = Process3dCommand::AddStep(add_step::AddStep { measure: None, machine_id: Some("circularSaw".into()), capability_id: Some("crosscut".into()), position: None });
+    let command = Process3dCommand::AddStep(add_step::AddStep { machine_id: "circularSaw".into(), capability_id: "crosscut".into(), position: Some([0.0, 0.0, 0.15]) });
     let meta = meta("local");
     let outcome = match ::semio_framework_async::poll::resolve_ready(dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut fixture_identity(), app.1.cx())) {
         Err(fault) => format!("{fault:?}"),
@@ -55,14 +56,42 @@ async fn add_step_via_catalogue_refuses_a_stock_beyond_the_capability_rules() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn measure_arg_routes_to_generic_machine_and_dispatches() {
+async fn installed_capability_dispatches() {
     let mut app = context::app();
-    let (_, receipt) = context::settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None }));
-    assert!(context::published_a_document_mutation(&receipt), "a generic-machine measure arg must reach the document lane");
+    let (_, receipt) = context::settled_dispatch(&mut app, context::add_fitting_step(None));
+    assert!(context::published_a_document_mutation(&receipt), "an installed capability must reach the document lane");
 }
+/// 🧭️ Machine-addressed requests never fall back to a generic operation.
+#[semio_framework_async_macros::async_test]
+async fn add_step_rejects_incomplete_and_mismatched_machine_addresses() {
+    use semio_plugin::artifact_app_laws::{dispatch_original_fixture_command, fixture_identity, meta, settle_registered_typed_operation};
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../machine-address.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mut app = context::app();
+        let before = app.snapshot().expect("document").step_payloads.len();
+        let command = Process3dCommand::AddStep(add_step::AddStep {
+            machine_id: case["machineId"].as_str().unwrap_or_default().into(),
+            capability_id: case["capabilityId"].as_str().unwrap_or_default().into(),
+            position: None,
+        });
+        let meta = meta("local");
+        let outcome = match ::semio_framework_async::poll::resolve_ready(dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut fixture_identity(), app.1.cx())) {
+            Err(fault) => format!("{fault:?}"),
+            Ok(result) => format!("{result:?} {:?}", ::semio_framework_async::poll::resolve_ready(settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut fixture_identity(), app.1.cx())).err()),
+        };
+        assert!(outcome.contains("process3d.capability.missing"), "address {case}: {outcome}");
+        assert_eq!(app.snapshot().expect("document").step_payloads.len(), before, "address {case}");
+    }
+}
+
 //#endregion 🔖️AddStepDispatch
 
 //#region 🔖️SelectionInspector
+fn add_drill_step(app: &mut context::Process3dApp) {
+    let (_, receipt) = context::settled_dispatch(app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "drill".into(), capability_id: "drill".into(), position: Some([0.0, 0.0, 0.15]) }));
+    assert!(context::published_a_document_mutation(&receipt), "the installed geometry drill must add a step");
+}
+
 fn select(app: &mut context::Process3dApp, id: &str) {
     select_at(app, id, "object");
 }
@@ -119,7 +148,7 @@ async fn selected_stock_id_renders_its_dimensions() {
 #[semio_framework_async_macros::async_test]
 async fn selected_step_id_renders_its_label_and_measure_kind() {
     let mut app = context::app_with_registry();
-    context::dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("drill".into()), machine_id: None, capability_id: None, position: None }));
+    add_drill_step(&mut app);
     let step = app.snapshot().expect("snapshot").step_payloads.last().expect("added step").clone();
     select(&mut app, &step.id);
     let rendered = context::render(&mut app, PROCESS_3D_PLAY_BODY_INSPECTION);
@@ -134,11 +163,11 @@ async fn selected_step_id_renders_its_label_and_measure_kind() {
 #[semio_framework_async_macros::async_test]
 async fn selected_machine_id_renders_its_capabilities() {
     let mut app = context::app_with_registry();
-    select(&mut app, "machine:saw");
+    select(&mut app, "machine:cncRouter");
     let rendered = context::render(&mut app, PROCESS_3D_PLAY_BODY_INSPECTION);
     assert!(rendered.contains("process3d-play-inspector.machine"), "expected the machine section: {rendered}");
-    assert!(rendered.contains("Generic Saw"), "expected the machine's label: {rendered}");
-    assert!(rendered.contains("process3d-play-inspector.capability.cut"), "expected the saw's cut capability section: {rendered}");
+    assert!(rendered.contains("CNC Router"), "expected the machine's label: {rendered}");
+    assert!(rendered.contains("process3d-play-inspector.capability.pocket"), "expected the router's pocket capability section: {rendered}");
     assert!(!rendered.contains("Kerf: 0.05"), "a closed capability section materialises no parameter rows: {rendered}");
 }
 
@@ -149,32 +178,12 @@ async fn selected_machine_id_renders_its_capabilities() {
 #[semio_framework_async_macros::async_test]
 async fn a_capability_section_stamps_its_total_closed_and_materialises_it_open() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CapabilityParameter, snapshot::MeasureRecipe, snapshot::Workshop, snapshot::WorkshopMachine};
     use semio_plugin::{TreeWindowRequest, TreeWindows, ViewModel};
-    let mut fixture = semio_s_artifact_process_process3d_model::snapshot::empty_process3d_snapshot();
-    fixture.workshop = Workshop {
-        machines: vec![WorkshopMachine {
-            id: "saw".into(),
-            label: "Generic Saw".into(),
-            icon_id: "scissors".into(),
-            catalog_id: None,
-            capabilities: vec![Capability {
-                id: "cut".into(),
-                label: "Cut".into(),
-                icon_id: "scissors".into(),
-                recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-                parameters: vec![
-                    CapabilityParameter { id: "bladeDiameter".into(), label: "Blade Diameter".into(), value: 0.4 },
-                    CapabilityParameter { id: "kerf".into(), label: "Kerf".into(), value: 0.05 },
-                ],
-                rules: Vec::new(),
-            }],
-        }],
-    };
+    let fixture = saw_fixture(0.05);
     let labels = semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let section = "process3d-play-inspector.capability.cut";
     let project = |windows: &TreeWindows<'_>| {
-        let node = render(&fixture, &["machine:saw".to_string()], labels, windows).expect("inspector renders");
+        let node = render(&fixture, &["machine:saw".to_string()], None, labels, windows).expect("inspector renders");
         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection")
     };
 
@@ -184,7 +193,7 @@ async fn a_capability_section_stamps_its_total_closed_and_materialises_it_open()
     assert!(!closed.contains("Kerf: 0.05"), "a closed capability section materialises no parameter rows: {closed}");
     let projection: serde_json::Value = serde_json::from_str(&closed).expect("inspector projection json");
     let total = find_window_total(&projection, section).unwrap_or_else(|| panic!("{section} stamps no window: {closed}"));
-    assert_eq!(total, 2, "a closed capability section still states its two parameters: {closed}");
+    assert_eq!(total, 6, "a closed capability section still states its two parameters plus the verdict, tool and duration rows and its one rule row: {closed}");
 
     let view = ViewModel {
         tree_windows: vec![TreeWindowRequest { body_key: PROCESS_3D_PLAY_BODY_INSPECTION.into(), node_key: section.into(), open: Some(true), offset: 0, rows: 32 }],
@@ -232,13 +241,17 @@ fn commit_pane_field(app: &mut context::Process3dApp, input: &serde_json::Value,
 #[semio_framework_async_macros::async_test]
 async fn selected_step_inspector_dispatches_its_number_binding() {
     let mut app = context::app_with_registry();
-    context::dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("drill".into()), machine_id: None, capability_id: None, position: None }));
+    add_drill_step(&mut app);
     let snapshot = app.snapshot().expect("current process");
     let index = snapshot.step_payloads.len() - 1;
     let id = snapshot.step_payloads[index].id.clone();
     select(&mut app, &id);
     let inspector = |app: &mut context::Process3dApp| serde_json::from_str::<serde_json::Value>(&context::render(app, PROCESS_3D_PLAY_BODY_INSPECTION)).unwrap();
     let projection = inspector(&mut app);
+    let label = "process3d-play-inspector.step.label.input";
+    commit_pane_field(&mut app, pane_node(&projection, label), &id, "label", serde_json::json!("Renamed cut"));
+    let projection = inspector(&mut app);
+    assert_eq!(pane_node(&projection, label)["component"]["value"], "Renamed cut");
     let key = "process3d-play-inspector.step.radius.input";
     let input = pane_node(&projection, key);
     assert_eq!(input["component"]["kind"], "number");
@@ -250,10 +263,6 @@ async fn selected_step_inspector_dispatches_its_number_binding() {
     assert_eq!(move_earlier["scope"], "s.process.process3d@1/*#editor");
     assert_eq!(move_earlier["activation"], "moveStep");
     assert_eq!(move_earlier["args"]["index"].as_f64(), Some((index - 1) as f64));
-    let args: DslValue = semio_framework_pack_json::from_json_str(&move_earlier["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let receipt = context::settled_action(&mut app, move_earlier["activation"].as_str().unwrap(), Some(&args)).1;
-    assert!(context::published_a_document_mutation(&receipt));
-    assert_eq!(app.snapshot().expect("reordered process").step_payloads[index - 1].id, id);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -275,8 +284,9 @@ async fn stock_and_workshop_inspector_dispatch_their_own_fields() {
     assert_eq!(pane_node(&updated, position)["component"]["value"], "0.5");
     assert_eq!(pane_node(&updated, label)["component"]["value"], "123");
 
-    let machine_id = "machine:saw";
-    let section = "process3d-play-inspector.capability.cut";
+    context::install_catalog_machine(&mut app, "wood", "circularSaw");
+    let machine_id = "machine:circularSaw";
+    let section = "process3d-play-inspector.capability.crosscut";
     select(&mut app, machine_id);
     let view = semio_plugin::ViewModel {
         tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: PROCESS_3D_PLAY_BODY_INSPECTION.into(), node_key: section.into(), open: Some(true), offset: 0, rows: 32 }],
@@ -285,10 +295,138 @@ async fn stock_and_workshop_inspector_dispatch_their_own_fields() {
     let workshop = |app: &mut context::Process3dApp| serde_json::from_str::<serde_json::Value>(&context::render_with_view(app, PROCESS_3D_PLAY_BODY_INSPECTION, &view)).unwrap();
     let projection = workshop(&mut app);
     let label = "process3d-play-inspector.machine.label.input";
-    let parameter = "process3d-play-inspector.capability.cut.kerf.input";
+    let parameter = "process3d-play-inspector.capability.crosscut.kerf.input";
     commit_pane_field(&mut app, pane_node(&projection, label), machine_id, "label", serde_json::json!("Workshop saw"));
-    commit_pane_field(&mut app, pane_node(&projection, parameter), machine_id, "cut.kerf", serde_json::json!(0.04));
+    commit_pane_field(&mut app, pane_node(&projection, parameter), machine_id, "crosscut.kerf", serde_json::json!(0.004));
     let updated = workshop(&mut app);
     assert_eq!(pane_node(&updated, label)["component"]["value"], "Workshop saw");
-    assert_eq!(pane_node(&updated, parameter)["component"]["value"], "0.04");
+    assert_eq!(pane_node(&updated, parameter)["component"]["value"], "0.004");
 }
+
+//#region 🔖️RichInspection
+use semio_s_artifact_process_process3d_model::snapshot::{CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, Comparison, MeasureRecipe, ParameterUnit, RuleOperand, RuleSeverity, StepOrigin, StockQuantity, Workshop};
+use semio_plugin::{TreeWindowRequest, ViewModel};
+
+/// 🪚️ A saw whose cut capability has bounded length parameters, a hard stock-height rule and a soft placement-free hint.
+fn saw_fixture(kerf: f64) -> Process3dSnapshot {
+    let length = |id: &str, en: &str, de: &str, value: f64, min: f64, max: f64, step: f64| CapabilityParameter { id: id.into(), label: CatalogText::new(en, de), value, unit: ParameterUnit::Length, min, max, step };
+    let mut fixture = semio_s_artifact_process_process3d_model::snapshot::empty_process3d_snapshot();
+    fixture.workshop = Workshop {
+        machines: vec![WorkshopMachine {
+            id: "saw".into(),
+            label: CatalogText::new("Generic Saw", "Generische Säge"),
+            description: CatalogText::new("A saw.", "Eine Säge."),
+            icon_id: "scissors".into(),
+            catalog_id: None,
+            capabilities: vec![Capability {
+                id: "cut".into(),
+                label: CatalogText::new("Cut", "Schneiden"),
+                description: CatalogText::new("Cuts.", "Schneidet."),
+                icon_id: "scissors".into(),
+                recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into(), orientation: Default::default() },
+                parameters: vec![length("bladeDiameter", "Blade Diameter", "Sägeblattdurchmesser", 0.4, 0.05, 1.0, 0.01), length("kerf", "Kerf", "Schnittfuge", kerf, 0.001, 0.1, 0.001)],
+                rules: vec![CapabilityRule {
+                    id: "reach".into(),
+                    left: RuleOperand::Parameter { id: "bladeDiameter".into() },
+                    comparison: Comparison::AtLeast,
+                    right: RuleOperand::Stock { quantity: StockQuantity::Height },
+                    factor: 1.0,
+                    margin: 0.0,
+                    severity: RuleSeverity::Error,
+                    message: CatalogText::new("Blade reaches the stock", "Blatt erreicht das Rohteil"),
+                }],
+                duration: CapabilityDuration { setup_seconds: 30.0, seconds_per_cubic_meter: 100.0 },
+            }],
+        }],
+    };
+    fixture
+}
+
+fn project_with(fixture: &Process3dSnapshot, selected: &str, locale: semio_ui_locale::Locale, open: bool) -> serde_json::Value {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let view = ViewModel {
+        tree_windows: vec![TreeWindowRequest { body_key: PROCESS_3D_PLAY_BODY_INSPECTION.into(), node_key: "process3d-play-inspector.capability.cut".into(), open: Some(open), offset: 0, rows: 64 }],
+        ..ViewModel::new(locale, semio_ui_locale::Terminology::Native)
+    };
+    let labels = semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels(&view);
+    let node = render(fixture, &[selected.to_string()], None, labels, &TreeWindows::for_body(&view, PROCESS_3D_PLAY_BODY_INSPECTION)).expect("inspector renders");
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection");
+    serde_json::from_str(&json).expect("inspector projection json")
+}
+
+/// 📏️ Parameter fields carry unit, range and step from the capability parameter, show the unit in the label and a range hint.
+#[test]
+fn capability_parameters_render_as_bounded_unit_aware_numbers() {
+    let projection = project_with(&saw_fixture(0.005), "machine:saw", semio_ui_locale::Locale::En, true);
+    let kerf = pane_node(&projection, "process3d-play-inspector.capability.cut.kerf.input");
+    assert_eq!(kerf["component"]["min"], 0.001);
+    assert_eq!(kerf["component"]["max"], 0.1);
+    assert_eq!(kerf["component"]["step"], 0.001);
+    assert_eq!(kerf["component"]["displayFactor"], 1000.0);
+    let row = pane_node(&projection, "process3d-play-inspector.capability.cut.kerf");
+    assert!(row["component"]["label"].to_string().contains("Kerf (mm)"), "{row}");
+    assert!(row["component"]["description"].to_string().contains("1mm … 100mm (Step size 1mm)"), "{row}");
+}
+
+/// 🌐️ The same section in German: catalog texts, labels and units are localized.
+#[test]
+fn capability_parameters_and_verdict_render_in_german() {
+    let text = project_with(&saw_fixture(0.005), "machine:saw", semio_ui_locale::Locale::De, true).to_string();
+    for expected in ["Generische Säge", "Schneiden", "Schnittfuge (mm)", "Sägeblattdurchmesser (mm)", "Bereich: 1mm … 100mm (Schrittweite 1mm)", "Dauer: ≈ ", "Werkzeug"] {
+        assert!(text.contains(expected), "missing {expected}: {text}");
+    }
+    assert!(!text.contains("Kerf"), "{text}");
+}
+
+/// 🚨️ Live range diagnostics: an out-of-range parameter shows an error line stating the bound against the actual value; an in-range one shows none.
+#[test]
+fn out_of_range_parameters_show_a_live_range_diagnostic() {
+    let fine = project_with(&saw_fixture(0.005), "machine:saw", semio_ui_locale::Locale::En, true).to_string();
+    assert!(!fine.contains("out of range"), "{fine}");
+    let broken = project_with(&saw_fixture(0.5), "machine:saw", semio_ui_locale::Locale::En, true).to_string();
+    assert!(broken.contains("✕ Error: Kerf is out of range (needs ≤ 100mm, have 500mm)"), "{broken}");
+    let german = project_with(&saw_fixture(0.5), "machine:saw", semio_ui_locale::Locale::De, true).to_string();
+    assert!(german.contains("Schnittfuge liegt außerhalb des Bereichs (benötigt ≤ 100mm, vorhanden 500mm)"), "{german}");
+}
+
+/// 🚨️ The shared range diagnostic fixture (`../range-diagnostic.json`, validated by `../range-diagnostic-oracle.cjs` and readable by the browser scenario): every case shows the declared English and German diagnostic, or none, and the diagnostic is live, so correcting the value removes it.
+#[test]
+fn range_diagnostics_match_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../range-diagnostic.json")).expect("range diagnostic fixture");
+    assert_eq!(fixture["parameter"]["id"], "kerf");
+    assert_eq!(fixture["parameter"]["min"].as_f64(), Some(0.001));
+    assert_eq!(fixture["parameter"]["max"].as_f64(), Some(0.1));
+    for case in fixture["cases"].as_array().expect("cases") {
+        let value = case["value"].as_f64().expect("value");
+        for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+            let shown = project_with(&saw_fixture(value), "machine:saw", locale, true).to_string();
+            let marker = if key == "en" { "out of range" } else { "außerhalb des Bereichs" };
+            match case["diagnostic"].as_object() {
+                None => assert!(!shown.contains(marker), "{} ({key}): no diagnostic expected: {shown}", case["name"]),
+                Some(diagnostic) => {
+                    let line = fixture["texts"][key].as_str().expect("template").replace("{label}", fixture["parameter"]["label"][key].as_str().expect("label")).replace("{operator}", diagnostic["operator"].as_str().expect("operator")).replace("{bound}", diagnostic["bound"].as_str().expect("bound")).replace("{value}", diagnostic["value"].as_str().expect("value"));
+                    assert!(shown.contains(&line), "{} ({key}): missing {line}: {shown}", case["name"]);
+                }
+            }
+        }
+    }
+}
+
+/// 🎞️ A selected step shows its origin capability by localized label, the rule verdict at the step's own placement and the duration of its own measure.
+#[test]
+fn a_selected_step_shows_its_origin_outcomes_and_duration() {
+    let mut fixture = saw_fixture(0.005);
+    fixture.stock_payload.solid = WorkingSolid::Box { width: 0.5, depth: 0.5, height: 0.6 };
+    let measure = ProcessMeasure::Cut { tool: WorkingSolid::Cylinder { radius: 0.2, height: 0.005 }, pose: Pose::default() };
+    fixture.step_payloads = vec![ProcessStep { id: "step-1".into(), label: "Cut".into(), input: "stock".into(), enabled: true, origin: Some(StepOrigin { machine_id: "saw".into(), capability_id: "cut".into() }), measure }];
+    let english = project_with(&fixture, "step-1", semio_ui_locale::Locale::En, false).to_string();
+    for expected in ["Generic Saw", "✕ Error: Blade reaches the stock (needs ≥ 600mm, have 400mm)", "Tool", "Ø 400 × 5 mm", "Duration", "≈ 30 s"] {
+        assert!(english.contains(expected), "missing {expected}: {english}");
+    }
+    let german = project_with(&fixture, "step-1", semio_ui_locale::Locale::De, false).to_string();
+    assert!(german.contains("✕ Fehler: Blatt erreicht das Rohteil (benötigt ≥ 600mm, vorhanden 400mm)") && german.contains("Dauer") && german.contains("Generische Säge"), "{german}");
+    fixture.stock_payload.solid = WorkingSolid::Box { width: 0.5, depth: 0.5, height: 0.2 };
+    let fine = project_with(&fixture, "step-1", semio_ui_locale::Locale::En, false).to_string();
+    assert!(fine.contains("OK") && !fine.contains("✕ Error"), "{fine}");
+}
+//#endregion 🔖️RichInspection

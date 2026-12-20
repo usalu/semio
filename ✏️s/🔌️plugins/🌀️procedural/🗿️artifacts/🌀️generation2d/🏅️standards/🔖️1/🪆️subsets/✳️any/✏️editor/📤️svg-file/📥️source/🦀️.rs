@@ -1,8 +1,9 @@
-//! 📥️ Borrows the committed document evaluation from its mounted owner.
+//! 📥️ Retains the exact committed 2D evaluation channels for incremental export.
 
 use semio_os_flow::{FlowEvalSession, neural::EvalChannels};
 use semio_plugin::__job::{close_original_effect_step, InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
-use semio_plugin::{ArtifactMediaExportJobRequest, EditorApp};
+use semio_plugin::retained_command::ArtifactCommandInputs;
+use semio_plugin::{ArtifactInstanceOperationOwnerHandle, EditorApp};
 use semio_framework_value::{
     RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind,
     retained_clone::RetainedCloneClose, retirement::arc_custody::original::SharedOriginalStorage,
@@ -11,7 +12,7 @@ use semio_framework_value::{
 use super::super::{Generation2dInstanceOperationOwner, Generation2dPlayApp};
 use semio_s_artifact_procedural_2d_svg_publication::selector;
 
-type ExportRequest = ArtifactMediaExportJobRequest<EditorApp<Generation2dPlayApp>>;
+type Inputs<'a> = ArtifactCommandInputs<'a, EditorApp<Generation2dPlayApp>>;
 
 type EvaluationChannels = SharedOriginalStorage<EvalChannels>;
 
@@ -29,8 +30,8 @@ pub(super) struct SvgEvaluationLease {
 
 impl SvgEvaluationLease {
     /// 📌️ Captures one immutable alias to the completed evaluation channels.
-    fn acquire(&mut self, request: &ExportRequest, cx: &mut StepContext<'_>) -> Result<EvaluationTurn<()>, OriginalTurnFailure> {
-        with_document_evaluation(request, cx, |session, cx| {
+    fn acquire(&mut self, input: &Inputs<'_>, owner: &ArtifactInstanceOperationOwnerHandle, cx: &mut StepContext<'_>) -> Result<EvaluationTurn<()>, OriginalTurnFailure> {
+        with_document_evaluation(input, owner, cx, |session, cx| {
             let demand = session.eval_channels_lease_demand()?;
             if !cx.retained_work_can_enter(demand) || cx.fuel_remaining() < session.eval_channels_lease_work_demand()? {
                 return Ok(());
@@ -49,25 +50,24 @@ impl SvgEvaluationLease {
 
     /// 🔎️ Selects only drawing handles delivered into output widgets in the committed snapshot.
     pub(super) fn select(
-        &mut self, selector: &mut selector::FlowOutputSelector, request: &ExportRequest, cx: &mut StepContext<'_>,
+        &mut self, selector: &mut selector::FlowOutputSelector, input: &Inputs<'_>, owner: &ArtifactInstanceOperationOwnerHandle, cx: &mut StepContext<'_>,
     ) -> Result<EvaluationTurn<selector::OutputSelection>, OriginalTurnFailure> {
         if self.channels.is_none() {
-            return Ok(match self.acquire(request, cx)? {
+            return Ok(match self.acquire(input, owner, cx)? {
                 EvaluationTurn::Failed => EvaluationTurn::Failed,
                 _ => EvaluationTurn::Pending,
             });
         }
-        let snapshot = &request.snapshot_read.get().host_snapshot;
-        self.with_channels(request, cx, |channels, cx| selector.step(snapshot, channels, cx))
+        self.with_channels(input, owner, cx, |channels, cx| selector.step(&input.snapshot.host_snapshot, channels, cx))
     }
 
     /// 📖️ Projects the exact captured channels while the live baseline still owns them.
     pub(super) fn with_channels<T>(
-        &self, request: &ExportRequest, cx: &mut StepContext<'_>,
+        &self, input: &Inputs<'_>, owner: &ArtifactInstanceOperationOwnerHandle, cx: &mut StepContext<'_>,
         capture: impl FnOnce(&EvalChannels, &mut StepContext<'_>) -> Result<T, OriginalTurnFailure>,
     ) -> Result<EvaluationTurn<T>, OriginalTurnFailure> {
         let channels = self.channels.as_ref().ok_or_else(|| ValueError::invariant("SVG projection requires its retained evaluation channels"))?;
-        with_document_evaluation(request, cx, |session, cx| {
+        with_document_evaluation(input, owner, cx, |session, cx| {
             if !session.owns_eval_channels(channels) { return Err(ValueError::invariant("SVG projection lost its captured evaluation baseline").into()); }
             capture(channels.get(), cx)
         })
@@ -102,35 +102,30 @@ impl SvgEvaluationLease {
     }
 }
 
-/// 🔐️ Runs one source turn while the mounted evaluation and its revision proof share one lock.
+/// 🔐️ Revalidates the committed original snapshot and the session proof under one owner lock.
 pub(super) fn with_document_evaluation<T>(
-    request: &ExportRequest,
+    input: &Inputs<'_>,
+    owner: &ArtifactInstanceOperationOwnerHandle,
     cx: &mut StepContext<'_>,
     capture: impl FnOnce(&mut FlowEvalSession, &mut StepContext<'_>) -> Result<T, OriginalTurnFailure>,
 ) -> Result<EvaluationTurn<T>, OriginalTurnFailure> {
     cx.original_source_parent()?;
-    if cx.is_cancelled() || cx.should_yield()
-        || !cx.retained_work_can_enter(RetirementDemand { depth: 1, ..Default::default() })
-    {
+    if cx.is_cancelled() || cx.should_yield() || !cx.retained_work_can_enter(RetirementDemand { depth: 1, ..Default::default() }) {
         return Ok(EvaluationTurn::Pending);
     }
-    if request.source_identity != (cx.operation(), cx.generation()) || !request.pins_original_snapshot() {
-        return Err(ValueError::invariant("SVG source authority changed").into());
-    }
+    let operation = input.operation;
+    let current = input.snapshot_read.source.is_some_and(|source| source.matches(cx))
+        && input.snapshot_read.original.and_then(|read| read.try_borrow().ok()).is_some_and(|read| read.as_ref().is_some_and(|read| std::ptr::eq(read.get(), input.snapshot) && read.commit_authority_matches(operation.generation, operation.canonical_base_revision)))
+        && input.context.is_some_and(|context| context.canonical_base_revision == operation.canonical_base_revision);
+    if !current { return Err(ValueError::invariant("SVG original snapshot authority changed").into()); }
     cx.consume_work(1);
-    let revision = request.canonical_base_revision;
-    let generation = request.operation.generation.0;
-    match request.instance_operation_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+    Ok(owner.with_original_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
         if owner.closing {
             return Err(ValueError::literal(ValueRefusalKind::Canceled, "SVG source is closing").into());
         }
-        if owner.export_proof.failed(generation, revision) { return Ok(EvaluationTurn::Failed); }
-        if !owner.export_proof.authorizes(generation, revision) { return Ok(EvaluationTurn::Pending); }
+        if owner.export_proof.failed(operation.generation, operation.canonical_base_revision) { return Ok(EvaluationTurn::Failed); }
+        if !owner.export_proof.authorizes(operation.generation, operation.canonical_base_revision) { return Ok(EvaluationTurn::Pending); }
         let session = owner.eval_session.as_mut().ok_or_else(|| ValueError::invariant("SVG source lost its document evaluation"))?;
         capture(session, cx).map(EvaluationTurn::Ready)
-    }) {
-        Ok(result) => result,
-        Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(EvaluationTurn::Pending),
-        Err(fault) => Err(fault.into()),
-    }
+    })?.unwrap_or(EvaluationTurn::Pending))
 }

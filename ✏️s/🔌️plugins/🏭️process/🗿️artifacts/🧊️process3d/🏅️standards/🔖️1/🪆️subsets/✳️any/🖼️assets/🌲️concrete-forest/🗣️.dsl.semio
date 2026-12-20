@@ -1,52 +1,18 @@
 semio process.process3d.dsl v1
-stock-id=hexagonal-cut-concrete-forest-left stock-label="Hexagonal Cut Concrete Forest Left" workshop=machines=[ { id=saw label="Generic Saw" icon-id=scissors capabilities=[ { id=cut label=Cut icon-id=scissors parameters=[ { id=kerf label=Kerf value=0.05m } { id=length label=Length value=0.5m } { id=depth label=Depth value=0.5m } ]
-rules {
-}
-blade-cut kerf=kerf length=length depth=depth } ] } { id=drill label="Generic Drill" icon-id=circle-dot capabilities=[ { id=drill label=Drill icon-id=circle-dot parameters=[ { id=radius label=Radius value=0.05m } { id=depth label=Depth value=0.3m } ]
-rules {
-}
-bore-drill radius=radius depth=depth } ] } { id=attacher label="Generic Attacher" icon-id=plus capabilities=[ { id=attach label=Attach icon-id=plus parameters=[ { id=radius label=Radius value=0.03m } { id=length label=Length value=0.2m } ]
-rules {
-}
-cylinder-attach radius=radius length=length } ] } { id=diamondSaw label="Diamond Saw" icon-id=scissors capabilities=[ { id=crosscut label=Crosscut icon-id=scissors parameters=[ { id=bladeDiameter label="Blade Diameter" value=0.35m } { id=kerf label=Kerf value=0.004m } { id=maxCutDepth label="Max Cut Depth" value=0.125m } ]
-rules {
-  max quantity=height parameter=maxCutDepth margin=0m
-}
-disc-cut diameter=bladeDiameter kerf=kerf } ] } { id=wallSaw label="Wall Saw" icon-id=scissors capabilities=[ { id=wallCut label="Wall Cut" icon-id=scissors parameters=[ { id=bladeDiameter label="Blade Diameter" value=0.8m } { id=kerf label=Kerf value=0.0045m } { id=maxCutDepth label="Max Cut Depth" value=0.32m } ]
-rules {
-  max quantity=height parameter=maxCutDepth margin=0m
-}
-disc-cut diameter=bladeDiameter kerf=kerf } ] } { id=wireSaw label="Wire Saw" icon-id=scissors capabilities=[ { id=wireCut label="Wire Cut" icon-id=scissors parameters=[ { id=kerf label=Kerf value=0.011m } { id=wireSpan label="Wire Span" value=3m } { id=maxSection label="Max Section" value=2.5m } ]
-rules {
-  max quantity=max-dimension parameter=maxSection margin=0m
-}
-blade-cut kerf=kerf length=wireSpan depth=maxSection } ] } { id=coreDrill label="Core Drill" icon-id=circle-dot capabilities=[ { id=core label=Core icon-id=circle-dot parameters=[ { id=bitRadius label="Bit Radius" value=0.051m } { id=coreLength label="Core Length" value=0.45m } ]
-rules {
-  max quantity=height parameter=coreLength margin=0m
-}
-bore-drill radius=bitRadius depth=coreLength } ] } { id=rotaryHammer label="Rotary Hammer" icon-id=hammer capabilities=[ { id=anchorHole label="Anchor Hole" icon-id=hammer parameters=[ { id=bitRadius label="Bit Radius" value=0.006m } { id=maxDrillDepth label="Max Drill Depth" value=0.16m } { id=minStockThickness label="Min Stock Thickness" value=0.01m } ]
-rules {
-  min quantity=height parameter=minStockThickness margin=0m
-}
-bore-drill radius=bitRadius depth=maxDrillDepth } ] } { id=anchorSetter label="Anchor Setter" icon-id=plus capabilities=[ { id=anchor label=Anchor icon-id=plus parameters=[ { id=anchorRadius label="Anchor Radius" value=0.008m } { id=anchorLength label="Anchor Length" value=0.11m } { id=minEmbedment label="Min Embedment" value=0.07m } ]
-rules {
-  min quantity=height parameter=minEmbedment margin=0m
-}
-cylinder-attach radius=anchorRadius length=anchorLength } ] } { id=surfaceGrinder label="Surface Grinder" icon-id=layers capabilities=[ { id=grind label=Grind icon-id=layers parameters=[ { id=padDiameter label="Pad Diameter" value=0.25m } { id=grindDepth label="Grind Depth" value=0.005m } { id=minGrindDimension label="Min Grind Dimension" value=0.02m } ]
-rules {
-  min quantity=min-dimension parameter=minGrindDimension margin=0m
-}
-disc-cut diameter=padDiameter kerf=grindDepth } ] } ] stock-pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad stock-payload=id=hexagonal-cut-concrete-forest-left label="Hexagonal Cut Concrete Forest Left" pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad
-reference reference-id=hexagonal-cut-concrete-forest-left stock-solid=child_id=stock-brep-64359fd53f3a56a0 target=artifact-id=stock-brep-64359fd53f3a56a0 artifact-kind=s.stdio.semio standard=v1 subset=brep steps=child_id=steps-flow-ccac5de6b139740e target=artifact-id=steps-flow-ccac5de6b139740e artifact-kind=s.stdio.semio standard=v1 subset=flow step-payloads=[ { id=wall-saw-cut label="Wall Saw Slab Cut" enabled=true origin=machine-id=wallSaw capability-id=wallCut
+stock-id=hexagonal-cut-concrete-forest-left stock-label="Hexagonal Cut Concrete Forest Left" workshop=machines=[ { id=saw icon-id=scissors label=en="Generic Saw" de="Allgemeine Säge" description=en="A saw that cuts a straight kerf through the stock." de="Eine Säge, die eine gerade Schnittfuge durch das Werkstück schneidet." capabilities=[ { id=cut icon-id=scissors label=en=Cut de=Schnitt description=en="Cuts a straight kerf of the given length and depth." de="Schneidet eine gerade Schnittfuge der angegebenen Länge und Tiefe." parameters=[ { id=kerf value=0.05 unit=length min=0.001 max=0.5 step=0.001 label=en=Kerf de=Schnittfuge } { id=length value=0.5 unit=length min=0.01 max=5 step=0.001 label=en=Length de="Länge" } { id=depth value=0.5 unit=length min=0.01 max=5 step=0.001 label=en=Depth de=Tiefe } ] rules=[ ] duration=setup-seconds=2 seconds-per-cubic-meter=120
+blade-cut kerf=kerf length=length depth=depth } ] } { id=drill icon-id=circle-dot label=en="Generic Drill" de="Allgemeine Bohrmaschine" description=en="A drill that bores a round hole into the stock." de="Eine Bohrmaschine, die ein rundes Loch in das Werkstück bohrt." capabilities=[ { id=drill icon-id=circle-dot label=en=Drill de=Bohren description=en="Bores a round hole of the given radius and depth." de="Bohrt ein rundes Loch mit dem angegebenen Radius und der angegebenen Tiefe." parameters=[ { id=radius value=0.05 unit=length min=0.002 max=0.5 step=0.001 label=en=Radius de=Radius } { id=depth value=0.3 unit=length min=0.01 max=5 step=0.001 label=en=Depth de=Tiefe } ] rules=[ ] duration=setup-seconds=3 seconds-per-cubic-meter=300
+bore-drill radius=radius depth=depth } ] } { id=attacher icon-id=plus label=en="Generic Attacher" de="Allgemeiner Anbauer" description=en="An attacher that adds a cylindrical component to the stock." de="Ein Anbauer, der dem Werkstück ein zylindrisches Bauteil hinzufügt." capabilities=[ { id=attach icon-id=plus label=en=Attach de="Anfügen" description=en="Attaches a cylinder of the given radius and length." de="Fügt einen Zylinder mit dem angegebenen Radius und der angegebenen Länge an." parameters=[ { id=radius value=0.03 unit=length min=0.002 max=0.5 step=0.001 label=en=Radius de=Radius } { id=length value=0.2 unit=length min=0.01 max=5 step=0.001 label=en=Length de="Länge" } ] rules=[ ] duration=setup-seconds=5 seconds-per-cubic-meter=200
+cylinder-attach radius=radius length=length } ] } ] stock-pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad stock-payload=id=hexagonal-cut-concrete-forest-left label="Hexagonal Cut Concrete Forest Left" pose=position=@-5,-2,0 axis=^0,0,1 angle=0rad
+reference reference-id=hexagonal-cut-concrete-forest-left stock-solid=child_id=stock-brep-64359fd53f3a56a0 target=artifact-id=stock-brep-64359fd53f3a56a0 artifact-kind=s.stdio.semio standard=v1 subset=brep steps=child_id=steps-flow-1c6baaf998aa4059 target=artifact-id=steps-flow-1c6baaf998aa4059 artifact-kind=s.stdio.semio standard=v1 subset=flow step-payloads=[ { id=wall-saw-cut label="Wall Saw Slab Cut" input=hexagonal-cut-concrete-forest-left enabled=true origin=machine-id=saw capability-id=cut
 cut pose=position=@0.40000000000000036,0.3384999999999998,2.84 axis=^0,0,1 angle=0rad
-box width=0.0045m depth=6m height=0.32m } { id=beam-relief-cut label="Diamond Saw Beam Relief" enabled=true origin=machine-id=diamondSaw capability-id=crosscut
+box width=0.0045m depth=6m height=0.32m } { id=beam-relief-cut label="Diamond Saw Beam Relief" input="wall-saw-cut#0" enabled=true origin=machine-id=saw capability-id=cut
 cut pose=position=@0.40000000000000036,0.3380000000000001,2.3475 axis=^0,0,1 angle=0rad
-box width=0.004m depth=0.5m height=0.125m } { id=column-wire-cut label="Wire Saw Column Cut" enabled=true origin=machine-id=wireSaw capability-id=wireCut
+box width=0.004m depth=0.5m height=0.125m } { id=column-wire-cut label="Wire Saw Column Cut" input="beam-relief-cut#0" enabled=true origin=machine-id=saw capability-id=cut
 cut pose=position=@3.0999999999999996,0.3380000000000001,1.2 axis=^0,0,1 angle=0rad
-box width=1m depth=1m height=0.011m } { id=core-sample label="Core Sample" enabled=true origin=machine-id=coreDrill capability-id=core
-drill radius=0.051m depth=0.4m pose=position=@1,1.6,3 axis=^0,0,1 angle=0rad } { id=anchor-hole label="Anchor Hole" enabled=true origin=machine-id=rotaryHammer capability-id=anchorHole
-drill radius=0.01m depth=0.16m pose=position=@-0.5,-0.8,2.93 axis=^0,0,1 angle=0rad } { id=anchor-set label="Set Anchor" enabled=true origin=machine-id=anchorSetter capability-id=anchor
+box width=1m depth=1m height=0.011m } { id=core-sample label="Core Sample" input="column-wire-cut#0" enabled=true origin=machine-id=drill capability-id=drill
+drill radius=0.051m depth=0.4m pose=position=@1,1.6,3 axis=^0,0,1 angle=0rad } { id=anchor-hole label="Anchor Hole" input="core-sample#0" enabled=true origin=machine-id=drill capability-id=drill
+drill radius=0.01m depth=0.16m pose=position=@-0.5,-0.8,2.93 axis=^0,0,1 angle=0rad } { id=anchor-set label="Set Anchor" input="anchor-hole#0" enabled=true origin=machine-id=attacher capability-id=attach
 attach pose=position=@-0.5,-0.8,2.935 axis=^0,0,1 angle=0rad
-cylinder radius=0.008m height=0.19m } { id=surface-grind label="Grind Surface Patch" enabled=true origin=machine-id=surfaceGrinder capability-id=grind
+cylinder radius=0.008m height=0.19m } { id=surface-grind label="Grind Surface Patch" input="anchor-set#0" enabled=true origin=machine-id=saw capability-id=cut
 cut pose=position=@-1.5,1.5,3 axis=^0,0,1 angle=0rad
 cylinder radius=0.125m height=0.01m } ] tool-solids=[ { child_id=tool-wall-saw-cut-brep-9de4f3dfece31560 target=artifact-id=tool-wall-saw-cut-brep-9de4f3dfece31560 artifact-kind=s.stdio.semio standard=v1 subset=brep } { child_id=tool-beam-relief-cut-brep-e796c816cde0bd49 target=artifact-id=tool-beam-relief-cut-brep-e796c816cde0bd49 artifact-kind=s.stdio.semio standard=v1 subset=brep } { child_id=tool-column-wire-cut-brep-b4c9fc79590d7904 target=artifact-id=tool-column-wire-cut-brep-b4c9fc79590d7904 artifact-kind=s.stdio.semio standard=v1 subset=brep } { child_id=tool-anchor-set-brep-abeb980bd9710d9c target=artifact-id=tool-anchor-set-brep-abeb980bd9710d9c artifact-kind=s.stdio.semio standard=v1 subset=brep } { child_id=tool-surface-grind-brep-b9f78615af61b765 target=artifact-id=tool-surface-grind-brep-b9f78615af61b765 artifact-kind=s.stdio.semio standard=v1 subset=brep } ]

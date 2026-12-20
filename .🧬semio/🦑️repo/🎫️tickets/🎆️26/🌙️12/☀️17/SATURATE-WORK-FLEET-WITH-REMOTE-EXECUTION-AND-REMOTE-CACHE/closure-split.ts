@@ -1,0 +1,14 @@
+import{readFileSync,existsSync}from"node:fs";import{dirname,resolve,join}from"node:path";
+const {sidecarImportsV1}=await import(process.env.CLOSURE_MODULE!);
+const self=process.env.SIDECAR_MODULE!;
+const walk=(entries:string[],stat:string[])=>{const seen=new Set<string>(),stack=[...entries];while(stack.length){const p=stack.pop()!;if(seen.has(p)||p.includes("/🛰️sidecar/🚦️ready/")||p.includes("/🛰️sidecar/🤝️ready-drain/"))continue;let src="";try{src=readFileSync(p,"utf8");}catch{continue;}seen.add(p);if(!/\.(ts|tsx|mts|js|mjs)$/.test(p))continue;for(const r of sidecarImportsV1(src)){if(r.dynamic&&stat.includes(p))continue;const n=resolve(dirname(p),r.specifier);if(existsSync(n)&&!seen.has(n))stack.push(n);}}return seen;};
+const role=process.argv[2]!,mod={scheduler:"🗓️scheduler",cache:"🗄️cache",agent:"👷️agent"}[role]!;
+const roleFile=join(dirname(self),mod,"🟦️.ts");
+const rsrc=readFileSync(roleFile,"utf8");
+const directs=sidecarImportsV1(rsrc).map((r:any)=>resolve(dirname(roleFile),r.specifier));
+const sets=directs.map((d:string)=>walk([d],[self]));
+const all=walk([roleFile],[self]);
+console.log(role,"closure",all.size);
+const rows:[string,number,number][]=[];
+directs.forEach((d:string,i:number)=>{let uniq=0;sets[i]!.forEach((f:string)=>{let others=false;sets.forEach((o:Set<string>,j:number)=>{if(j!==i&&o.has(f))others=true;});if(!others)uniq++;});rows.push([d.split("/🏗️build/")[1]??d,sets[i]!.size,uniq]);});
+console.log(rows.sort((a,b)=>b[1]-a[1]).map(([k,n,u])=>`${n}\t${u}\t${k}`).join("\n"));

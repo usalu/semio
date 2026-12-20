@@ -31,6 +31,7 @@ pub fn fixture_cases() -> Vec<(&'static str, &'static str, Wfc3dSnapshot, Wfc3dM
     let stair = Tile { id: "stair".into(), label: Some("Stair".into()), weight: 1.0, media: crate::unit_wedge_media(Some(Color { r: 150, g: 150, b: 150, a: 255 })) };
     vec![
         ("🎲️change-seed", "🎲️reseeds", fixture_base(), change_seed(99)),
+        ("⚙️change-solver", "⚙️retunes", fixture_base(), change_solver(crate::schema::snapshot::Wfc3dSolver::from_parts("mrv", Some(1000), "luby", Some(8), None, 3).unwrap())),
         (
             "🧩️create-slot",
             "🧩️inserts",
@@ -86,7 +87,7 @@ fn dispatch_registers_semantic_descriptors_with_approved_verbs() {
     for kind in Wfc3dMutation::kinds() {
         assert!(protocol::is_approved_verb(kind.verb), "verb '{}' must be in APPROVED_VERBS", kind.verb);
     }
-    assert_eq!(Wfc3dMutation::kinds().len(), 20);
+    assert_eq!(Wfc3dMutation::kinds().len(), 21);
 }
 
 #[test]
@@ -96,7 +97,7 @@ fn the_kinds_constant_matches_the_dispatch_roster_in_declaration_order() {
 }
 
 /// ↩️ THE point-invertibility law: apply, then apply every step of `inverse()` (listed in undo order, so reversed), and the document is
-/// byte-identical to what it was — for every one of the twenty kinds, including the two that
+/// byte-identical to what it was — for every one of the twenty-one kinds, including the two that
 /// cascade.
 #[test]
 fn every_mutation_inverse_restores_its_own_base_exactly() {
@@ -209,3 +210,15 @@ fn regenerate_committed_fixture_quintets() {
     }
 }
 //#endregion 🏭️EvidenceGenerator
+
+#[test]
+fn solver_operation_round_trips_text_and_binary() {
+    use protocol::{OpBinary, OpText};
+    for solver in [crate::schema::snapshot::Wfc3dSolver::default(), crate::schema::snapshot::Wfc3dSolver::from_parts("mrv", Some(1000), "luby", Some(8), None, 3).unwrap()] {
+        let operation = change_solver(solver);
+        let text = operation.print_op();
+        assert_eq!(Wfc3dMutation::parse_op(&text).unwrap(), operation);
+        assert_eq!(Wfc3dMutation::decode_op(&operation.encode_op().unwrap()).unwrap(), operation);
+    }
+    assert!(Wfc3dMutation::parse_op("change-solver heuristic=\"mrv\" restart-kind=\"fixed\" max-attempts=1").is_err());
+}

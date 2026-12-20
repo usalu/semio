@@ -46,3 +46,11 @@ serde_json = { workspace = true }
 [[test]]
 name = "active-example"
 path = "../../../🔬️example/🦀️.rs"
+
+[[test]]
+name = "features_tests"
+path = "../../features.rs"
+
+[[test]]
+name = "panels_tests"
+path = "../../panels.rs"

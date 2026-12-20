@@ -2,7 +2,6 @@ import {readFile,readdir} from "node:fs/promises";
 import {join} from "node:path";
 import {compileJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import readySchema from "../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
-import treeSchema from "../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧬️schema/🔣️.json" with {type:"json"};
 
 type ReadinessMessageV1=Readonly<{en:string;de:string}>;
 type ReadinessReceiptV1=Readonly<{origin:string;state:string;ready:boolean;digest:string;stage:string|null;stageIndex:number;stageCount:number;attempts:number;exit:number|null;peakMegabytes:number|null;refusal:ReadinessMessageV1|null;reason:ReadinessMessageV1|null;tail:readonly string[];updatedMs:number}>;
@@ -10,8 +9,13 @@ type ReadinessReceiptV1=Readonly<{origin:string;state:string;ready:boolean;diges
 /** 🚦️ Readiness evidence from a worker's latest valid receipt. Current readiness expires with the Ready sidecar's foreground freshness window. */
 export type ReadinessRowV1=Readonly<{originId:string;kind:"worker"|"server";freshness:"fresh"|"stale"|"future"|"missing";currentReady:boolean|null;lastReport:ReadinessReceiptV1|null;ageSeconds:number|null}>;
 
-const policy=readySchema.definitions.Policy.const;
-const freshnessMilliseconds=treeSchema.definitions.Policy.const.foregroundFreshMilliseconds;
+/** 📌️ What the readiness report takes from the Ready sidecar schemas (`Policy` of the ready schema and of its process tree), bound into the code snapshot at promotion time and never read from them while the module loads (a replica that is behind may hold this code next to an old schema file); `../🧪️tests/🔒️bound-policies.test.ts` proves every value equals its schema.
+ * @see ../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json `Policy`
+ * @see ../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧬️schema/🔣️.json `Policy` */
+export const READINESS_POLICY_V1=Object.freeze({statusName:"ready.json",foregroundFreshMilliseconds:600_000});
+
+const policy=READINESS_POLICY_V1;
+const freshnessMilliseconds=READINESS_POLICY_V1.foregroundFreshMilliseconds;
 
 /** 📋️ Reads the origins in name order and reports only current evidence from valid, origin-bound receipts. The group server has no readiness sidecar. */
 export async function readinessReportV1(storeRoot:string,now?:number):Promise<readonly ReadinessRowV1[]>{

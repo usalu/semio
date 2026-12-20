@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "name": "Load profile: samples in, summary out (language-agnostic)",
+  "cases": [
+    {
+      "name": "no requests, an empty profile",
+      "samples": [],
+      "expected": {
+        "count": 0,
+        "classes": {},
+        "statuses": {},
+        "refused": 0,
+        "peakActive": 0,
+        "peakQueued": 0,
+        "waitP95": 0
+      }
+    },
+    {
+      "name": "one fast read",
+      "samples": [
+        {
+          "klass": "read",
+          "milliseconds": 3,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 1,
+          "queued": 0
+        }
+      ],
+      "expected": {
+        "count": 1,
+        "classes": {
+          "read": {
+            "count": 1,
+            "percentiles": {
+              "p50": 3,
+              "p95": 3,
+              "p99": 3
+            },
+            "maximum": 3
+          }
+        },
+        "statuses": {
+          "200": 1
+        },
+        "refused": 0,
+        "peakActive": 1,
+        "peakQueued": 0,
+        "waitP95": 0
+      }
+    },
+    {
+      "name": "ten reads: the percentile is the upper edge of the bucket of the nearest rank",
+      "samples": [
+        {
+          "klass": "read",
+          "milliseconds": 1,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 2,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 3,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 4,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 6,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 12,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 30,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 60,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 120,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 700,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 2,
+          "queued": 0
+        }
+      ],
+      "expected": {
+        "count": 10,
+        "classes": {
+          "read": {
+            "count": 10,
+            "percentiles": {
+              "p50": 10,
+              "p95": 700,
+              "p99": 700
+            },
+            "maximum": 700
+          }
+        },
+        "statuses": {
+          "200": 10
+        },
+        "refused": 0,
+        "peakActive": 2,
+        "peakQueued": 0,
+        "waitP95": 0
+      }
+    },
+    {
+      "name": "classes, statuses, refusals and peaks",
+      "samples": [
+        {
+          "klass": "health",
+          "milliseconds": 1,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 5,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 40,
+          "waitedMilliseconds": 0,
+          "status": 404,
+          "active": 9,
+          "queued": 0
+        },
+        {
+          "klass": "write",
+          "milliseconds": 900,
+          "waitedMilliseconds": 300,
+          "status": 507,
+          "active": 12,
+          "queued": 3
+        },
+        {
+          "klass": "write",
+          "milliseconds": 2500,
+          "waitedMilliseconds": 2000,
+          "status": 503,
+          "active": 14,
+          "queued": 40
+        },
+        {
+          "klass": "read",
+          "milliseconds": 15000,
+          "waitedMilliseconds": 9000,
+          "status": 200,
+          "active": 20,
+          "queued": 300
+        }
+      ],
+      "expected": {
+        "count": 5,
+        "classes": {
+          "health": {
+            "count": 1,
+            "percentiles": {
+              "p50": 1,
+              "p95": 1,
+              "p99": 1
+            },
+            "maximum": 1
+          },
+          "read": {
+            "count": 2,
+            "percentiles": {
+              "p50": 50,
+              "p95": 15000,
+              "p99": 15000
+            },
+            "maximum": 15000
+          },
+          "write": {
+            "count": 2,
+            "percentiles": {
+              "p50": 1000,
+              "p95": 2500,
+              "p99": 2500
+            },
+            "maximum": 2500
+          }
+        },
+        "statuses": {
+          "200": 2,
+          "404": 1,
+          "507": 1,
+          "503": 1
+        },
+        "refused": 2,
+        "peakActive": 20,
+        "peakQueued": 300,
+        "waitP95": 9000
+      }
+    },
+    {
+      "name": "a value past the last edge reports the largest value of the class",
+      "samples": [
+        {
+          "klass": "read",
+          "milliseconds": 40000,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 1,
+          "queued": 0
+        },
+        {
+          "klass": "read",
+          "milliseconds": 45000,
+          "waitedMilliseconds": 0,
+          "status": 200,
+          "active": 1,
+          "queued": 0
+        }
+      ],
+      "expected": {
+        "count": 2,
+        "classes": {
+          "read": {
+            "count": 2,
+            "percentiles": {
+              "p50": 45000,
+              "p95": 45000,
+              "p99": 45000
+            },
+            "maximum": 45000
+          }
+        },
+        "statuses": {
+          "200": 2
+        },
+        "refused": 0,
+        "peakActive": 1,
+        "peakQueued": 0,
+        "waitP95": 0
+      }
+    }
+  ]
+}

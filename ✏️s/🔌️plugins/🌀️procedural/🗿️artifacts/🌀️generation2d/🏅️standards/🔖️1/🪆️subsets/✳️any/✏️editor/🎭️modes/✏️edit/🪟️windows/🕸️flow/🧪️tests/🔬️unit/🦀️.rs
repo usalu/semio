@@ -23,7 +23,7 @@ async fn main_graph_scene_exports_flow_backed_node_graph_fields() {
     let mut app = app().await;
     let json = render_body(&mut app, GENERATION2D_PLAY_BODY_MAIN).await;
     close(app);
-    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene::<NodeGraphScene>(&json).expect("node-graph scene decodes off the rendered surface");
+    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<NodeGraphScene>(&json).expect("node-graph scene decodes off the rendered surface");
     assert!(
         scene.host_snapshot_json.as_deref().is_some_and(|host_snapshot| host_snapshot.contains("flow.host_snapshot")),
         "flow-backed scene must carry a host snapshot"
@@ -54,7 +54,7 @@ fn render_paints_the_selection_it_is_handed() {
     let tree = semio_plugin::built_to_component_tree(node);
     let encoded = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("tree json");
     session.retire_cold();
-    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene::<NodeGraphScene>(&encoded).expect("scene");
+    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<NodeGraphScene>(&encoded).expect("scene");
     assert_eq!(scene.selection, selection);
 }
 

@@ -1,0 +1,90 @@
+[
+  {
+    "worker": "g1-m17",
+    "frames": [
+      {
+        "text": "9 of 12\n",
+        "done": 9,
+        "total": 12,
+        "display": true
+      },
+      {
+        "text": "[repo] still working\n",
+        "done": 9,
+        "total": 12,
+        "display": false
+      },
+      {
+        "text": "9 of 12\n",
+        "done": 9,
+        "total": 12,
+        "display": false
+      },
+      {
+        "text": "worker is alive\n",
+        "done": 9,
+        "total": 12,
+        "display": false
+      },
+      {
+        "text": "still alive\n",
+        "done": 9,
+        "total": 12,
+        "display": false
+      },
+      {
+        "text": "more output\n",
+        "done": 9,
+        "total": 12,
+        "display": false
+      },
+      {
+        "text": "0 of 12\n",
+        "done": 0,
+        "total": 12,
+        "display": true
+      },
+      {
+        "text": "0 of 12\n",
+        "done": 0,
+        "total": 12,
+        "display": false
+      },
+      {
+        "text": "9 of 12\n",
+        "done": 9,
+        "total": 12,
+        "display": true
+      }
+    ]
+  },
+  {
+    "worker": "g1-m19",
+    "frames": [
+      {
+        "text": "9 of 12\n",
+        "done": 9,
+        "total": 12,
+        "display": true
+      },
+      {
+        "text": "9 of 12\n",
+        "done": 9,
+        "total": 12,
+        "display": false
+      },
+      {
+        "text": "10 of 12\n",
+        "done": 10,
+        "total": 12,
+        "display": true
+      },
+      {
+        "text": "still working\n",
+        "done": 10,
+        "total": 12,
+        "display": false
+      }
+    ]
+  }
+]

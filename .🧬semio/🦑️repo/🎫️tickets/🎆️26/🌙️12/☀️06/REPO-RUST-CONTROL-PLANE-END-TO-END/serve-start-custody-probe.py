@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory(prefix="stop-proof-",dir=t/"🗑️generated") 
     std::thread::sleep(Duration::from_millis(20));
    }
    let marker=directory.join("stop");
-   let cancelled=native_supervisor::request_stop(directory,&||true).unwrap_err();
+   let cancelled=native_supervisor::request_stop(directory,&||true).err().unwrap();
    assert_eq!(cancelled.kind(),std::io::ErrorKind::Interrupted);
    assert!(!marker.exists());
    let alias=directory.parent().unwrap().join(".fixture-journal-alias");
@@ -137,12 +137,12 @@ with tempfile.TemporaryDirectory(prefix="stop-proof-",dir=t/"🗑️generated") 
    let mut forged:serde_json::Value=serde_json::from_slice(&original).unwrap();
    forged["child"]["startMs"]=serde_json::json!(forged["child"]["startMs"].as_u64().unwrap()+1);
    std::fs::write(&receipt_path,serde_json::to_vec(&forged).unwrap()).unwrap();
-   let wrong_birth=native_supervisor::request_stop(directory,&||false).unwrap_err();
+   let wrong_birth=native_supervisor::request_stop(directory,&||false).err().unwrap();
    assert_eq!(wrong_birth.kind(),std::io::ErrorKind::PermissionDenied);
    assert!(!marker.exists()&&child.try_wait().unwrap().is_none(),"changed birth affected a live child");
    std::fs::write(receipt_path,original).unwrap();
    let checks=AtomicUsize::new(0);
-   let late_cancel=native_supervisor::request_stop(directory,&||checks.fetch_add(1,Ordering::Relaxed)>0).unwrap_err();
+   let late_cancel=native_supervisor::request_stop(directory,&||checks.fetch_add(1,Ordering::Relaxed)>0).err().unwrap();
    assert_eq!(late_cancel.kind(),std::io::ErrorKind::Interrupted);
    assert_eq!(checks.load(Ordering::Relaxed),2);
    assert!(!marker.exists());
@@ -173,22 +173,21 @@ with tempfile.TemporaryDirectory(prefix="stop-proof-",dir=t/"🗑️generated") 
     std::process::exit(result.unwrap_or(2));
    }
    match arguments.first().and_then(|value|value.to_str()) {
-    Some("--fixture-service") => {
-     println!("fixture-ready-{}",arguments[1].to_str().unwrap());
-     let stop_case=arguments.get(2).is_some_and(|argument| argument=="linger");
+    Some("--repo") if arguments.get(3).is_some_and(|argument| argument=="fixture:serve") => {
+     println!("fixture-ready-{}",arguments[6].to_str().unwrap());
+     let stop_case=arguments.get(7).is_some_and(|argument| argument=="linger");
      std::thread::sleep(Duration::from_millis(if stop_case { 8000 } else { 350 }));
     },
     Some(role @ ("--fixture-launch" | "--fixture-stop")) => {
      let cwd=std::env::current_dir().unwrap();
      let exe=std::env::current_exe().unwrap();
      let directory=PathBuf::from(&arguments[1]);
-     let mut request=vec![
-      "--serve-supervisor-child-v1".into(),"hidden-fixture".into(),directory.as_os_str().into(),cwd.into_os_string(),
-      "2000".into(),"4000".into(),r#""fixture-ready-quoted value""#.into(),"--".into(),
-      exe.into_os_string(),"--fixture-service".into(),"quoted value".into(),
-     ];
-     if role=="--fixture-stop" { request.push("linger".into()); }
-     let mut child=native_supervisor::launch_current(&request,Duration::from_secs(8),&||false).unwrap();
+     let mut words=vec!["--repo".into(),cwd.as_os_str().into(),"run".into(),"fixture:serve".into(),
+      "--output=stream".into(),"--".into(),"quoted value".into()];
+     if role=="--fixture-stop" { words.push("linger".into()); }
+     let launch=native_supervisor::Launch{name:"hidden-fixture",directory:&directory,working:&cwd,program:&exe,
+      words:&words,first_log:Duration::from_secs(2),ready:Duration::from_secs(4),pattern:Some("fixture-ready-quoted value")};
+     let mut child=native_supervisor::launch_current(launch,Duration::from_secs(8),&||false).unwrap();
      if role=="--fixture-stop" { verify_stop(&directory,&mut child); }
      let status=child.wait().unwrap();
      if role=="--fixture-stop" && status.success() {
@@ -207,16 +206,17 @@ with tempfile.TemporaryDirectory(prefix="stop-proof-",dir=t/"🗑️generated") 
   subprocess.run([*rustc,"--crate-name","serve_worker_proof","--edition=2021","-L",f"dependency={d}",*flags,"-o",str(worker),"-"],input=worker_code,text=True,check=True)
   generation=d/"hidden-fixture"
   expected=json.loads(fixture.read_text())["worker"]
+  expected_argv=[str(Path.cwd()) if word=="<root>" else word for word in expected["argv"]]
   invalid=subprocess.run([worker,"--serve-supervisor-child-v1","hidden-fixture",str(generation)],stdin=subprocess.DEVNULL,capture_output=True,timeout=10)
   assert invalid.returncode==expected["argcRefusal"] and not generation.exists()
-  ungranted=subprocess.run([worker,"--serve-supervisor-child-v1","hidden-fixture",str(generation),str(Path.cwd()),"2000","4000","null","--",worker,*expected["argv"]],stdin=subprocess.DEVNULL,capture_output=True,timeout=10)
+  ungranted=subprocess.run([worker,"--serve-supervisor-child-v1","hidden-fixture",str(generation),str(Path.cwd()),"2000","4000","null","--",worker,*expected_argv],stdin=subprocess.DEVNULL,capture_output=True,timeout=10)
   assert ungranted.returncode==expected["ungrantedRefusal"] and not generation.exists()
   subprocess.run([worker,"--fixture-launch",generation],check=True,timeout=15)
   events=[json.loads(line) for line in (generation/"events.jsonl").read_text().splitlines()]
   custody=json.loads((generation/"custody.json").read_text())
   assert [event["kind"] for event in events]==expected["eventKinds"],events
   assert custody["supervisor"]["pid"]==events[0]["supervisorPid"] and custody["child"]["pid"]==events[1]["childPid"],custody
-  assert events[0]["argv"]==[str(worker),*expected["argv"]],events[0]
+  assert events[0]["argv"]==[str(worker),*expected_argv],events[0]
   assert (generation/"output.log").read_bytes()==expected["output"].encode()
   stop_parent=d/"stopped"
   stop_parent.mkdir(mode=0o700)

@@ -1,0 +1,12 @@
+# Native Serve Directory Custody
+
+The Rust supervisor can provision a machine-local generation root using owner-private permissions, admit an existing private root, and preserve a proven terminal generation under a reserved name before reuse of the public name. Directory retirement holds the source while the caller verifies it and refuses an occupied destination. Retired entries stay outside public lists. Native lists observe cancellation during enumeration and only retain projected public records for sorting.
+
+On macOS and Linux, creation and retirement use a shared nonblocking lock on the held private parent. Retirement checks the source identity immediately before publication and checks the published inode against the held source. The directory is synchronized after the rename. The lock coordinates cooperating commands under the same account. On Windows, the private-directory owner pins the ancestors and retires the held source directory by its DELETE-authorized handle. Workspace publication uses the same native handle-rename primitive. The source handle admits reads of the existing journal during verification and prevents competing pathname removal.
+
+The language-neutral retirement fixture covers provisioning, reuse, shared-root refusal, refusal on failed verification, no replacement of an occupied destination, and retention of terminal bytes. The public listing has a SQLite oracle for visibility over the neutral fixture. The three Bun suites ran 33 tests and 400 assertions, including real fixture-child start and stop. A small Rust harness included the production directory module directly and passed all physical custody cases on macOS, plus refusal of a competing mutation while retirement held the lock. The same production module typechecked against x86_64-pc-windows-gnu and x86_64-unknown-linux-gnu. Native Windows and Linux execution and the signed executable path still require host proof.
+
+The repository-wide focused Rust test request is `20261220T023253176Z-14162-ll3adv`. The sealing stage found a missing remote sidecar runtime closure module and exhausted its replication retry. The command subsequently printed the selected CLI library tests. Its terminal result is separate from the independent harness evidence.
+
+[Microsoft file handle sharing documentation](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew)
+[Microsoft handle rename documentation](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle)

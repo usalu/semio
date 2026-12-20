@@ -67,6 +67,7 @@ fn a_zone_groups_exactly_its_spaces_through_one_assignment_and_an_empty_zone_has
     assert_eq!(members(&document, night), ["sp-2"]);
     assert!(members(&document, empty).is_empty());
     let proxy = instance_of(&document, "IFCPROXY", "Empty zone").entity("IFCPROXY").unwrap();
+    assert_eq!(proxy[0].as_str(), Some(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::product_global_id("z-empty").as_str()));
     assert_eq!(proxy[7].as_enum(), Some("GROUP"));
     assert_eq!(properties(&document, empty, "Semio_Authoring")["Category"], "Tenant");
     assert_eq!(count(&document, "IFCRELASSIGNSTOGROUP"), 2, "an empty zone writes no relation");

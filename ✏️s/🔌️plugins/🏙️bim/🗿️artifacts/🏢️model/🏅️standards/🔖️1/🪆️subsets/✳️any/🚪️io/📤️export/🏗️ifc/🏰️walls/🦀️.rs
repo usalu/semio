@@ -253,7 +253,11 @@ fn opening(x: &mut Export<'_>, id: &str, row: &Opening, hosts: &BTreeMap<String,
     let body = x.ifc.shape(x.ifc.body, "Body", "SweptSolid", &[solid]);
     let shape = x.ifc.definition(&[body]);
     let tail = x.by(vec![], vec![en("OPENING")]);
-    let void = x.product("IFCOPENINGELEMENT", id, &row.name, placement, Some(shape), tail);
+    let void = if matches!(&row.kind, OpeningKind::Void { .. }) {
+        x.product("IFCOPENINGELEMENT", id, &row.name, placement, Some(shape), tail)
+    } else {
+        x.generated_product("IFCOPENINGELEMENT", id, &row.name, placement, Some(shape), tail)
+    };
     let wall = x.links.elements[&row.host];
     x.ifc.rooted("IFCRELVOIDSELEMENT", id, "", "", vec![rf(wall), rf(void)]);
     let reveal: Vec<(&str, V)> = row.reveal_depth.map(|depth| ("RevealDepth", number(depth))).into_iter().chain(row.reveal_material.as_deref().map(|material| ("RevealMaterial", label(material)))).collect();

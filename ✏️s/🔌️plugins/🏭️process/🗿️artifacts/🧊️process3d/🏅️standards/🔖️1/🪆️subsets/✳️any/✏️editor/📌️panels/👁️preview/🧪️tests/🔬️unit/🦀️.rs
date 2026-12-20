@@ -1,5 +1,5 @@
 use super::*;
-use semio_s_artifact_process_process3d_inferences::{PlacementContext, ValidationContext};
+use semio_s_artifact_process_process3d_inferences::{point_in_pose, PlacementContext, ValidationContext};
 use semio_s_artifact_process_process3d_model::snapshot::{Pose, Stock, CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, MeasureRecipe, PlacementQuantity, StockQuantity};
 
 fn length(id: &str, value: f64, min: f64, max: f64, step: f64) -> CapabilityParameter {
@@ -142,12 +142,12 @@ fn committed_parameter_values_clamp_to_the_range_and_snap_to_the_step() {
 #[test]
 fn placement_is_measured_in_stock_local_coordinates_through_the_stock_pose() {
     let pose = Pose { position: [1.0, 2.0, 0.0], axis: [0.0, 0.0, 1.0], angle: std::f64::consts::FRAC_PI_2 };
-    let local = stock_local(&pose, [1.0, 2.5, 0.3]);
+    let local = point_in_pose([1.0, 2.5, 0.3], &pose);
     assert!((local[0] - 0.5).abs() < 1e-12 && local[1].abs() < 1e-12 && (local[2] - 0.3).abs() < 1e-12, "{local:?}");
-    assert_eq!(stock_local(&Pose { position: [1.0, 0.0, 0.0], ..Pose::default() }, [1.5, 0.25, 0.1]), [0.5, 0.25, 0.1]);
-    let stock = Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 0.5, depth: 0.5, height: 0.2 }, pose: Pose::default() };
-    let centre = placed_context(&stock, stock_context(0.2), [0.0, 0.0, 0.1]);
-    let edge = placed_context(&stock, stock_context(0.2), [0.24, 0.0, 0.1]);
+    assert_eq!(point_in_pose([1.5, 0.25, 0.1], &Pose { position: [1.0, 0.0, 0.0], ..Pose::default() }), [0.5, 0.25, 0.1]);
+    let stock = Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 0.5, depth: 0.5, height: 0.2 }, pose: Pose::default() };
+    let centre = stock_context(0.2).with_world_placement(&stock.pose, [0.0, 0.0, 0.1]);
+    let edge = stock_context(0.2).with_world_placement(&stock.pose, [0.24, 0.0, 0.1]);
     assert!((centre.placement.unwrap().edge_distance - 0.25).abs() < 1e-12);
     assert!((edge.placement.unwrap().edge_distance - 0.01).abs() < 1e-12);
 }

@@ -158,6 +158,8 @@
         "registerLagVerdicts",
         "driftAudits",
         "driftAuditDues",
+        "driftAuditStarves",
+        "staleHoldReleases",
         "newPathPuts",
         "paths",
         "percentiles",
@@ -176,6 +178,7 @@
         "rebaselineVerdicts",
         "rejudgeVerdicts",
         "releaseVerdicts",
+        "heldBatches",
         "retiredPuts",
         "retirementWatch",
         "ringVerdicts",
@@ -257,6 +260,12 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/ReleaseCase"
+          }
+        },
+        "heldBatches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/HeldBatchCase"
           }
         },
         "ringVerdicts": {
@@ -350,6 +359,18 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/DriftAuditDueCase"
+          }
+        },
+        "driftAuditStarves": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DriftAuditStarveCase"
+          }
+        },
+        "staleHoldReleases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/StaleHoldReleaseCase"
           }
         },
         "liftResyncVerdicts": {
@@ -464,6 +485,12 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/UnprovenRevertCase"
+          }
+        },
+        "unpublishedEdits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UnpublishedEditCase"
           }
         },
         "setGateRecords": {
@@ -679,6 +706,79 @@
             "release",
             "hold"
           ]
+        }
+      }
+    },
+    "HeldBatchCase": {
+      "description": "EN: the verdict on one batch of events of an origin the publish gate holds when no replica judges it (the compaction snapshot, a fold of the whole store): the events are judged in journal order and each put is judged against the head of its path as the batch left it, that is the content of the put the batch released last on that path, else the head `heads` names before the batch (null: the path is new). A put that is no plain put (a delete, a link, a Git object, a path below the shared cache) and a put that stays held (`ReleaseCase`, no ring, no chain) never moves the head. Judging every put against the head before the batch holds the second of two consecutive edits of one file and leaves the snapshot, and every replica seeded from it, on the older bytes (g1-m14 17 Dec 2026: `gateway-tools` `Cargo.toml` `ae24cd6d` then `0791e272`, the snapshots of 18 and 19 Dec 2026 kept `ae24cd6d`, twelve workers wrote it to disk without a journal event). `released` has one boolean per event. DE: das Urteil über einen Stapel Ereignisse eines Ursprungs, den das Veröffentlichungs-Gate hält, wenn keine Replik ihn beurteilt (der Verdichtungs-Snapshot, eine Faltung des ganzen Speichers): die Ereignisse werden in Journalreihenfolge beurteilt und jeder Put gegen den Stand seines Pfads, wie der Stapel ihn hinterließ, also den Inhalt des zuletzt freigegebenen Puts des Stapels auf diesem Pfad, sonst den Stand, den `heads` vor dem Stapel nennt (null: der Pfad ist neu). Ein Ereignis, das kein einfacher Put ist, und ein gehaltener Put verschieben den Stand nie. Gegen den Stand vor dem Stapel zu urteilen hielte den zweiten von zwei aufeinanderfolgenden Änderungen einer Datei und ließe den Snapshot und jede daraus gesäte Replik auf den älteren Bytes. `released` hat einen Wahrheitswert je Ereignis.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "events",
+        "heads",
+        "name",
+        "released"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "heads": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "base",
+              "operation",
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "operation": {
+                "enum": [
+                  "put",
+                  "delete",
+                  "link"
+                ]
+              },
+              "sha256": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "base": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "released": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
         }
       }
     },
@@ -1130,13 +1230,16 @@
       }
     },
     "DriftAuditPolicy": {
-      "description": "EN: the rolling drift audit of an idle replica: a replica whose apply queue is empty can still hold a file whose bytes are not the fleet head (g1-m15 on 17 Dec 2026 held `lanes.rs` as 107961 B while the head was 109206 B, queue 0, so nothing reconciled it and its release build failed for hours). In an idle turn (queue empty, not receive-only, no walk running) the replica looks at a bounded slice of its register rows behind a cursor that survives a restart: at most `sliceFiles` rows, `sliceBytes` bytes hashed and `sliceMilliseconds` of time per turn; a row whose file still carries the stamp of its last verification is not hashed. A full cycle over the register starts at most every `cycleSeconds`. A file that differs from the head and is no pending local edit (`DriftAuditCase`) is queued for the apply of the head, its bytes kept under `lost/`. `quietSeconds` is how long a file must have been left alone before its difference counts as drift. DE: die rollende Abweichungsprüfung einer untätigen Replik: auch bei leerer Anwendungswarteschlange kann eine Datei andere Bytes als der Netzkopf halten. In einem untätigen Zug (Warteschlange leer, nicht nur empfangend, kein Durchlauf) prüft die Replik hinter einem Neustart-festen Cursor höchstens `sliceFiles` Zeilen, `sliceBytes` gehashte Bytes und `sliceMilliseconds` Zeit je Zug; ein voller Zyklus beginnt höchstens alle `cycleSeconds`. Eine vom Kopf abweichende Datei, die keine ausstehende lokale Änderung ist, wird zur Anwendung des Kopfes eingereiht, ihre Bytes bleiben unter `lost/`; `quietSeconds` ist die Ruhezeit, ab der eine Abweichung als Drift zählt.",
+      "description": "EN: the rolling drift audit of an idle replica: a replica whose apply queue is empty can still hold a file whose bytes are not the fleet head (g1-m15 on 17 Dec 2026 held `lanes.rs` as 107961 B while the head was 109206 B, queue 0, so nothing reconciled it and its release build failed for hours). In an idle turn (queue empty, not receive-only, no walk running) the replica looks at a bounded slice of its register rows behind a cursor that survives a restart: at most `sliceFiles` rows, `sliceBytes` bytes hashed and `sliceMilliseconds` of time per turn; a row whose file still carries the stamp of its last verification is not hashed. A full cycle over the register starts at most every `cycleSeconds`. A file that differs from the head and is no pending local edit (`DriftAuditCase`) is queued for the apply of the head, its bytes kept under `lost/`. `quietSeconds` is how long a file must have been left alone before its difference counts as drift. A put the stale-writer guard holds is a verdict of this replica alone (the ring of recent contents is local), so a replica that held what the rest of the fleet applied keeps its older head for ever while its register, its drift audit and a receive-only restart all agree with that head (g1-m08 on 19 Dec 2026: 25 held heads, `admission` without the export the fleet head has, 988 `lost/` entries and a resync that changed nothing); `holdReleaseSeconds` is how long a held put waits for a human or agent before the idle replica adopts it as the head (`StaleHoldReleaseCase`); a receive-only restart adopts it at once, after proving its manifest heads against the journals for at most `proofSeconds` (a proof that is not done by then is dropped and the compare goes on, so a restart never waits for ever on a slow or loaded machine; g1-m21 on 19 Dec 2026). A replica whose turns are never idle (a hot tree: the walk, the apply and the publish keep every turn busy) would never look at a row: twelve of nineteen workers showed `checked: 23` for up to twenty hours on 19 Dec 2026. So a slice runs also in a busy turn once `starveSeconds` passed since the last one (`DriftAuditStarveCase`); the rows the busy turn is working on are the pending ones the audit leaves alone, the queue is no condition. `lastMs` of the attestation is the wall clock of the last slice that looked at a row. DE: die rollende Abweichungsprüfung einer untätigen Replik: auch bei leerer Anwendungswarteschlange kann eine Datei andere Bytes als der Netzkopf halten. In einem untätigen Zug (Warteschlange leer, nicht nur empfangend, kein Durchlauf) prüft die Replik hinter einem Neustart-festen Cursor höchstens `sliceFiles` Zeilen, `sliceBytes` gehashte Bytes und `sliceMilliseconds` Zeit je Zug; ein voller Zyklus beginnt höchstens alle `cycleSeconds`. Eine vom Kopf abweichende Datei, die keine ausstehende lokale Änderung ist, wird zur Anwendung des Kopfes eingereiht, ihre Bytes bleiben unter `lost/`; `quietSeconds` ist die Ruhezeit, ab der eine Abweichung als Drift zählt. Ein von der Sperre gegen veraltete Schreiber gehaltener Put ist ein Urteil dieser Replik allein (der Ring der jüngsten Inhalte ist lokal): eine Replik, die hielt, was der Rest der Flotte anwendete, behält ihren älteren Stand für immer, während Register, Abweichungsprüfung und ein Neuabgleich im Empfangsmodus alle zu diesem Stand passen (g1-m08 am 19.12.2026: 25 gehaltene Stände, `admission` ohne den Export des Netzstands, 988 Einträge unter `lost/`, ein Abgleich ohne Wirkung); `holdReleaseSeconds` ist die Wartezeit eines gehaltenen Puts auf Mensch oder Agent, bevor die untätige Replik ihn als Stand übernimmt (`StaleHoldReleaseCase`); ein Neuabgleich im Empfangsmodus übernimmt ihn sofort, nachdem er seine Manifest-Stände höchstens `proofSeconds` lang gegen die Journale geprüft hat (eine bis dahin nicht fertige Prüfung wird verworfen und der Abgleich geht weiter). Eine Replik, deren Züge nie untätig sind (ein heißer Baum: Durchlauf, Anwenden und Veröffentlichen halten jeden Zug besetzt), sähe nie eine Zeile an: zwölf von neunzehn Workern zeigten am 19.12.2026 bis zu zwanzig Stunden `checked: 23`. Darum läuft eine Scheibe auch in einem besetzten Zug, sobald seit der letzten `starveSeconds` vergangen sind (`DriftAuditStarveCase`); die Zeilen, an denen der besetzte Zug arbeitet, sind die ausstehenden, die die Prüfung in Ruhe lässt, die Warteschlange ist keine Bedingung. `lastMs` der Attestierung ist die Uhrzeit der letzten Scheibe, die eine Zeile ansah.",
       "const": {
         "sliceFiles": 512,
         "sliceBytes": 67108864,
         "sliceMilliseconds": 250,
         "cycleSeconds": 3600,
-        "quietSeconds": 900
+        "quietSeconds": 900,
+        "holdReleaseSeconds": 21600,
+        "proofSeconds": 900,
+        "starveSeconds": 60
       }
     },
     "DriftAuditCase": {
@@ -1226,6 +1329,82 @@
           "enum": [
             "run",
             "wait"
+          ]
+        }
+      }
+    },
+    "DriftAuditStarveCase": {
+      "description": "EN: whether a busy turn of the daemon still looks at a drift audit slice (`DriftAuditPolicy.starveSeconds`): `lastMs` when a slice last ran in this process (null for none yet), `nowMs` the wall clock. `run` when none ran yet or `starveSeconds` passed since the last, else `wait`. DE: ob ein besetzter Zug des Daemons trotzdem eine Scheibe der Abweichungsprüfung ansieht: `run`, wenn noch keine lief oder seit der letzten `starveSeconds` vergangen sind, sonst `wait`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lastMs",
+        "name",
+        "nowMs",
+        "starveSeconds",
+        "verdict"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "lastMs": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        },
+        "nowMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "starveSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "verdict": {
+          "enum": [
+            "run",
+            "wait"
+          ]
+        }
+      }
+    },
+    "StaleHoldReleaseCase": {
+      "description": "EN: whether a replica adopts a put its stale-writer guard holds as the head of its path (`DriftAuditPolicy.holdReleaseSeconds`): `ageSeconds` the time since the hlc of the held put, `rebaselining` whether the replica runs receive-only to take the fleet head, `releaseSeconds` the declared wait. `release` when rebaselining or when the put is at least `releaseSeconds` old; else `keep`. DE: ob eine Replik einen von der Sperre gegen veraltete Schreiber gehaltenen Put als Stand seines Pfads übernimmt: `release` im Empfangsmodus des Neuabgleichs oder wenn der Put mindestens `releaseSeconds` alt ist; sonst `keep`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ageSeconds",
+        "name",
+        "rebaselining",
+        "releaseSeconds",
+        "verdict"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ageSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rebaselining": {
+          "type": "boolean"
+        },
+        "releaseSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verdict": {
+          "enum": [
+            "release",
+            "keep"
           ]
         }
       }
@@ -1450,7 +1629,7 @@
       }
     },
     "StaleContentCase": {
-      "description": "EN: the verdict of the quarantine on one live put: `earlier` are the contents the path held before its predecessor, `predecessor` the content the put replaced, `headSha256` the content of the path in the Git HEAD of the worktree (null when it has none). `earlier` is ordered oldest first and `base` is the content the put was written on. stale: the put leaves content that differs from the predecessor, that is an older version of the path (in `earlier` or the Git HEAD, which is the oldest) first seen before the predecessor, and was written on top of the predecessor or of another older version in `earlier` (`base`), a republish of old content over the live head; keep: anything else, so a put of unique, newer or own-based content is never stale. DE: Das Urteil der Quarantäne über einen aktuellen Put: `earlier` sind die Inhalte, die der Pfad vor seinem Vorgänger hielt, `predecessor` der ersetzte Inhalt, `headSha256` der Inhalt des Pfads im Git-HEAD des Arbeitsbaums (null ohne). `earlier` ist nach Alter geordnet (ältestes zuerst), `base` der Inhalt, auf dem der Put geschrieben wurde. stale: der Put hinterlässt Inhalt, der vom Vorgänger abweicht, eine ältere Fassung des Pfads ist (in `earlier` oder der Git-HEAD, der als ältester gilt), die vor dem Vorgänger zuerst auftrat, und auf dem Vorgänger oder einer anderen älteren Fassung in `earlier` geschrieben wurde (`base`), eine erneute Veröffentlichung alten Inhalts über den aktuellen Stand; keep: alles andere, ein Put mit einmaligem, neuerem oder eigenem Basisinhalt ist nie stale.",
+      "description": "EN: the verdict of the quarantine on one live put: `earlier` are the contents the path held before its predecessor, `predecessor` the content the put replaced, `headSha256` the content of the path in the Git HEAD of the worktree (null when it has none). `earlier` is ordered oldest first and `base` is the content the put was written on. stale: the put leaves content that differs from the predecessor, that is an older version of the path (in `earlier` or the Git HEAD, which is the oldest) first seen before the predecessor, and was written on top of the predecessor, of another older version in `earlier` (`base`) or on no base at all (a blind put: a writer without a register row cannot know what it replaces, a deliberate revert always names the head as its base), a republish of old content over the live head; keep: anything else, so a put of unique, newer or own-based content is never stale. DE: Das Urteil der Quarantäne über einen aktuellen Put: `earlier` sind die Inhalte, die der Pfad vor seinem Vorgänger hielt, `predecessor` der ersetzte Inhalt, `headSha256` der Inhalt des Pfads im Git-HEAD des Arbeitsbaums (null ohne). `earlier` ist nach Alter geordnet (ältestes zuerst), `base` der Inhalt, auf dem der Put geschrieben wurde. stale: der Put hinterlässt Inhalt, der vom Vorgänger abweicht, eine ältere Fassung des Pfads ist (in `earlier` oder der Git-HEAD, der als ältester gilt), die vor dem Vorgänger zuerst auftrat, und auf dem Vorgänger, einer anderen älteren Fassung in `earlier` (`base`) oder ganz ohne Basis geschrieben wurde (ein blinder Put: ein Schreiber ohne Registerzeile weiß nicht, was er ersetzt, ein gewollter Rücksprung nennt immer den Kopf als Basis), eine erneute Veröffentlichung alten Inhalts über den aktuellen Stand; keep: alles andere, ein Put mit einmaligem, neuerem oder eigenem Basisinhalt ist nie stale.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -3116,6 +3295,34 @@
             "merge-or-hold"
           ]
         }
+      },
+      "additionalProperties": false
+    },
+    "UnpublishedEditPolicy": {
+      "description": "EN: the self-check of the publish path (g1-m14 and g1-server 2026-12-18, `nx@23.2.0.patch`: the fix sat on a machine for 36 hours while the fleet kept the malformed version). The replica compares the file of every path it was asked to publish and did not (a hold, a retry, a queued apply) with the winner of its manifest; a file that differs from the winner and was written after it stays `watch` for `boundMilliseconds` and then becomes `report`: one line of `logPath` that the blocker reporter turns into a fleet blocker with a fix suggestion. A line of one path and digest is repeated at most every `repeatMilliseconds`. DE: Die Selbstprüfung des Veröffentlichungswegs. Die Replikation vergleicht die Datei jedes Pfads, den sie veröffentlichen sollte und nicht veröffentlichte, mit dem Gewinner ihres Manifests; eine abweichende, nach dem Gewinner geschriebene Datei bleibt `boundMilliseconds` lang `watch` und wird dann `report`: eine Zeile von `logPath`, aus der der Blocker-Melder einen Flotten-Blocker mit Lösungsvorschlag macht.",
+      "const": {
+        "version": 1,
+        "boundMilliseconds": 300000,
+        "repeatMilliseconds": 3600000,
+        "maximumWatched": 4096,
+        "maximumLogBytes": 4194304,
+        "logPath": ".cache/f/unpublished-edits.jsonl"
+      }
+    },
+    "UnpublishedEditCase": {
+      "description": "⏳️ The verdict on one local file that was not published (`unpublishedEditVerdictV1`): `none` when the file holds the winner or is not newer than it, `watch` while it waited less than the bound, `report` once it waited the bound or longer. Eine lokale Änderung, die über die Schranke hinaus unveröffentlicht bleibt, wird gemeldet.",
+      "type": "object",
+      "required": ["name", "local", "winner", "winnerMs", "localMtimeMs", "firstSeenMs", "nowMs", "boundMs", "verdict"],
+      "properties": {
+        "name": {"type": "string"},
+        "local": {"type": "string"},
+        "winner": {"type": ["string", "null"]},
+        "winnerMs": {"type": ["integer", "null"]},
+        "localMtimeMs": {"type": "integer"},
+        "firstSeenMs": {"type": ["integer", "null"]},
+        "nowMs": {"type": "integer"},
+        "boundMs": {"type": "integer"},
+        "verdict": {"enum": ["none", "watch", "report"]}
       },
       "additionalProperties": false
     },

@@ -33,4 +33,5 @@ semio-framework-repo-test-runner = { path = "../../../../../../🏃️test-runne
 semio-framework-io-ordered-json = { path = "../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
 semio-framework-repo-fleet-status = { path = "../../../📦️packages/🦀️rust" }
 machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
 serde_json = { workspace = true }

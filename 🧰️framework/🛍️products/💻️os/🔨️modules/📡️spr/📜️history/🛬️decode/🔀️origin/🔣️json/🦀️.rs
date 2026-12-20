@@ -1,5 +1,5 @@
 //! 🔣️ Original History origin JSON retains its native grammar while borrowing the same source under complete caller policy.
-use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use super::{RetainedHistoryOriginProjection,permits,metadata};
 use semio_framework_pack_json::{JsonGrammarCursor,JsonSourceCursor,JsonReadLimits,JsonMemberPolicy,JsonError,JsonReadSource};
 use semio_framework_value::{RetainedAllocationEffect, retained_clone::NativeAllocationIdentity, DslValue, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};

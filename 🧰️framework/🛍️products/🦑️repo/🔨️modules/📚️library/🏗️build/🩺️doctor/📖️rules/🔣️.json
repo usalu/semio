@@ -213,6 +213,31 @@
       }
     }
   },
+  "storage.published-backing-unverified": {
+    "area": "storage",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partition"
+    ],
+    "title": {
+      "en": "Published partition {partition} has an unverified image backing",
+      "de": "Der Datenträger der veröffentlichten Partition {partition} konnte nicht überprüft werden"
+    },
+    "detail": {
+      "en": "The published image backing could not be matched to the physical identity in its receipt.",
+      "de": "Der veröffentlichte Datenträger konnte der physischen Identität in seinem Beleg nicht zugeordnet werden."
+    },
+    "fix": {
+      "kind": "wait",
+      "note": {
+        "en": "Replacement requires verified custody of the existing partition.",
+        "de": "Ein Ersatz erfordert die überprüfte Kontrolle über die bestehende Partition."
+      }
+    }
+  },
   "storage.publication-pending": {
     "area": "storage",
     "owner": "storage",

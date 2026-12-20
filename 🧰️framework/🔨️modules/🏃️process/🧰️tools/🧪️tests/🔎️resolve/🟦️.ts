@@ -6,6 +6,7 @@ import ts from "typescript";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import runtimeNames from "./runtime-filenames.json" with {type:"json"};
+import exactArguments from "./exact-arguments.json" with {type:"json"};
 import cppTools from "./cpp-tools.json" with {type:"json"};
 import packageRootCases from "./package-roots.json" with {type:"json"};
 import wasmTools from "./wasm-tools.json" with {type:"json"};
@@ -17,6 +18,11 @@ import { TOOL_REGISTRY_V1, toolCommandNameV1 } from "../../📖️registry/🟦�
 import { runToolV1, findToolV1, readToolDigestsV1, readToolSourceV1, resolveToolV1, toolDigestForHostV1, toolEnvironmentNameMatchesV1, toolEnvironmentV1, toolPointerV1, type ToolHostV1 } from "../../🟦️.ts";
 
 const files = (table: Record<string, string>) => ({ read: (path: string) => table[path] });
+test("capacity rules honor exact argument boundaries against SQLite",()=>{
+ const source=ts.createSourceFile("run.ts",readFileSync(new URL("../../🏃️run/🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),nodes:ts.VariableDeclaration[]=[];const visit=(node:ts.Node)=>{if(ts.isVariableDeclaration(node))nodes.push(node);ts.forEachChild(node,visit);};visit(source);
+ const expression=nodes.find(node=>node.name.getText(source)==="declaredCapacity")!.initializer!.getText(source),db=new Database(":memory:");
+ try{for(const row of exactArguments){const rule={command:"rustc",argumentsPrefix:["--print","sysroot"],exactArguments:row.exact,operation:"query"},actual=runInNewContext(expression,{owner:{capacity:{rules:[rule]}},commandName:"rustc",commandArgs:row.args});const oracle=db.query("select json_extract(?1,'$[0]')='--print' and json_extract(?1,'$[1]')='sysroot' and (?2=0 or json_array_length(?1)=2) as matched").get(JSON.stringify(row.args),Number(row.exact)) as {matched:number};expect(Boolean(oracle.matched)).toBe(row.matched);expect(actual.operation==="query").toBe(row.matched);}}finally{db.close();}
+});
 const host = (overrides: Partial<Omit<ToolHostV1, "pins">> & { present?: string[]; pins?: Record<string, string> } = {}): ToolHostV1 => {
   const { present: names, pins: table, ...rest } = overrides, present = new Set(names ?? []);
   return { platform: "darwin", architecture: "arm64", environment: { PATH: "/bin:/usr/bin" }, root: "/repo", home: "/home/u", execPath: "/runtime/node", runtimeCommand: "node", isExecutable: path => present.has(path), exists: path => present.has(path), list: () => [], pins: files(table ?? {}), ...rest };

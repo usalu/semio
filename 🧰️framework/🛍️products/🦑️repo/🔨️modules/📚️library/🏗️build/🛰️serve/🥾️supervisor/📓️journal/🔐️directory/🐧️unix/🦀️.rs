@@ -12,6 +12,7 @@ use std::path::{Component, Path, PathBuf};
 
 unsafe extern "C" {
     fn geteuid() -> u32;
+    fn flock(file: i32, operation: i32) -> i32;
     fn mkdirat(parent: i32, name: *const c_char, mode: u32) -> i32;
     fn openat(parent: i32, name: *const c_char, flags: i32, ...) -> i32;
     fn unlinkat(parent: i32, name: *const c_char, flags: i32) -> i32;
@@ -101,6 +102,51 @@ fn create(parent: &File, name: &str) -> io::Result<File> {
     Ok(file)
 }
 
+fn provision(path: &Path) -> io::Result<File> {
+    match walk(path) {
+        Ok(file) => return Ok(file),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => (),
+        Err(error) => return Err(error),
+    }
+    let parent = provision(path.parent().ok_or_else(refused)?)?;
+    let metadata = parent.metadata()?;
+    if metadata.uid() != unsafe { geteuid() } || metadata.mode() & 0o022 != 0 || !empty_acl(&parent)? {
+        return Err(refused());
+    }
+    match create(&parent, path.file_name().and_then(OsStr::to_str).ok_or_else(refused)?) {
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => walk(path),
+        result => result,
+    }
+}
+
+pub(super) fn ensure_private_root(path: &Path) -> io::Result<()> {
+    admit(&provision(path)?)
+}
+
+fn mutation_lock(parent: &File) -> io::Result<File> {
+    let lock = open_relative(parent, OsStr::new("."), physical::physical_flags(true, false))?;
+    const LOCK_EXCLUSIVE: i32 = 2;
+    const LOCK_NONBLOCKING: i32 = 4;
+    status(unsafe { flock(lock.as_raw_fd(), LOCK_EXCLUSIVE | LOCK_NONBLOCKING) })?;
+    Ok(lock)
+}
+
+pub(super) fn retire_generation(path: &Path, destination: &str, verify: impl FnOnce(&Directory) -> io::Result<()>) -> io::Result<()> {
+    let name = path.file_name().and_then(OsStr::to_str).ok_or_else(refused)?;
+    leaf(name)?;
+    leaf(destination)?;
+    let parent = Directory::open(path.parent().ok_or_else(refused)?)?;
+    let _lock = mutation_lock(&parent.file)?;
+    let held = Directory::open(path)?;
+    verify(&held)?;
+    held.verify()?;
+    parent.publish(name, destination, false)?;
+    let retired = open_relative(&parent.file, OsStr::new(destination), physical::physical_flags(true, false))?.metadata()?;
+    let identity = held.file.metadata()?;
+    if (retired.dev(), retired.ino()) != (identity.dev(), identity.ino()) { return Err(refused()); }
+    parent.sync()
+}
+
 pub(in super::super) struct Directory { path: PathBuf, file: File }
 
 impl Directory {
@@ -119,6 +165,7 @@ impl Directory {
     }
 
     pub(in super::super) fn create(&self, name: &str) -> io::Result<Self> {
+        let _lock = mutation_lock(&self.file)?;
         self.verify()?;
         let path = self.path.join(name);
         check_path(&path)?;
@@ -133,7 +180,7 @@ impl Directory {
         open_relative(&self.file, OsStr::new(name), 1 | CREATE_EXCLUSIVE | physical::physical_flags(false, false))
     }
 
-    pub(super) fn open_read(&self, name: &str) -> io::Result<File> {
+    pub(in super::super) fn open_read(&self, name: &str) -> io::Result<File> {
         leaf(name)?;
         check_path(&self.path.join(name))?;
         self.verify()?;

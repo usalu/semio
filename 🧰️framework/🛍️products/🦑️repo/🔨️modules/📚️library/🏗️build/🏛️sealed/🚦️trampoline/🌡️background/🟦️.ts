@@ -27,6 +27,6 @@ export async function withBackgroundPromotionCapacityV1<T>(environment:NodeJS.Pr
 /** 📖️ Optional capture is only initiated by a read-only status request. */
 export function backgroundRefreshCommandV1(argv:readonly string[]):boolean{
  const separator=argv.indexOf("--"),repo=separator<0?argv:argv.slice(0,separator),words=repo.filter(word=>!word.startsWith("--")),args=words[0]==="repo"?words.slice(1):words;
- return args.length===2&&["capacity","leases","fleet","scheduler","limits"].includes(args[0]!)&&args[1]==="status";
+ return args.length===2&&["capacity","leases","scheduler","limits"].includes(args[0]!)&&args[1]==="status";
 }
 

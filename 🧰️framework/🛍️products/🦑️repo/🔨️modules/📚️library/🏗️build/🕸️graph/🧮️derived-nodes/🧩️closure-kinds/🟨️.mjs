@@ -3,7 +3,7 @@ import{isAbsolute,join,relative as relativePath,resolve,sep}from"node:path";
 import{capacityOfGrantV1,createDerivedGraphV1}from"../🟨️.mjs";
 import{rebaseRowV1,rebaseTextV1}from"../../../👁️observation/🏚️relocation/🟨️.mjs";
 import{KIND_RULES_V1}from"../🧩️kinds/🟨️.mjs";
-import{WALK_FARM_V1,bindWalkFarmCapacityV1,createWalkFarmV1,partIdOfV1,reserveWalkFarmV1,walkFarmOffV1,walkFarmSizeV1}from"./🏭️walk-farm/🟨️.mjs";
+import{partIdOfV1}from"./🏭️walk-farm/🪪️part-id/🟨️.mjs";
 import{createWorkspaceGraphV1}from"../🏭️workspace/🟨️.mjs";
 import{canonicalJsonV1}from"../../🕰️generations/🧮️fact-codec/🟨️.mjs";
 import{rowKeyV1}from"../../🕰️generations/🧮️fact-rows/🟨️.mjs";
@@ -62,7 +62,12 @@ const idleWorld=Object.freeze({read:async()=>undefined,files:async()=>[]});
 
 let grantOfProcess;
 /** 🎟️ Binds the capacity grant the scheduler admitted to this process: the workspace graphs size their concurrency and memory from it. */
-export function useCapacityGrantV1(grant){grantOfProcess=grant;bindProcessGateV1(grant);bindWalkFarmCapacityV1(()=>capacityOfGrantV1(currentGrantV1)());}
+export function useCapacityGrantV1(grant){grantOfProcess=grant;bindProcessGateV1(grant);bindFarmCapacity();}
+const bindFarmCapacity=()=>walkFarm?.bindCapacity(()=>capacityOfGrantV1(currentGrantV1)());
+let walkFarm;
+/** 🏭️ Installs the walk farm port the settlers start their children from. Injected, so a process that settles closures without children (the memo derivation of a command invocation) never reaches the farm and the graph inference its children run; without it every settler walks in this process.
+ * @see ./🏭️walk-farm/🔌️port/🟨️.mjs the port of the farm, installed by the processes that infer the graph */
+export function useWalkFarmV1(port){walkFarm=port;bindFarmCapacity();}
 const currentGrantV1=()=>grantOfProcess?.();
 
 const WORKSPACE_SETTLERS_V1=16;
@@ -88,19 +93,19 @@ export function createClosureSettlerV1({store,workspace,limits=CLOSURE_SETTLE_V1
  const indexDirectory=partIds===false?undefined:partIds?.directory??(workspace?.cacheRoot===undefined?undefined:join(workspace.cacheRoot,"part-ids")),index=indexDirectory===undefined?undefined:createLayerIndexV1({directory:indexDirectory,limits:{...INFERENCE_LIMITS_V1,layerIndexMinimumRows:1}});
  const indexRows=(id,rows)=>{try{index?.indexSync(id,rows);}catch{}};
  const releaseFiles=()=>{try{index?.release();}catch{}};
- const farmRoot=farmOptions?.root??root,farmEnabled=farmRoot!==undefined&&farmOptions!==false&&!walkFarmOffV1();
+ const farmRoot=farmOptions?.root??root,farmEnabled=()=>walkFarm!==undefined&&farmRoot!==undefined&&farmOptions!==false&&!walkFarm.off();
  let farm,farmAsked=0,farmFailures=0;
  const farmOf=()=>{
-  if(farm!==undefined||!farmEnabled||farmFailures>=WALK_FARM_V1.failuresToStop)return farm;
-  if(++farmAsked<(farmOptions?.afterDerivations??WALK_FARM_V1.afterDerivations))return undefined;
-  const lease=farmOptions?.size===undefined?reserveWalkFarmV1(walkFarmSizeV1(capacityOfGrantV1(currentGrantV1)()),{yield:()=>farmClosed()}):undefined,size=farmOptions?.size??lease.workers;
-  if(size<2){lease?.release();farmFailures=WALK_FARM_V1.failuresToStop;return undefined;}
-  farm=createWalkFarmV1({root:farmRoot,size,launch:adoptedCapturedBuildLaunchV1()??null,...lease?{lease}:{},...farmOptions?.module?{module:farmOptions.module}:{},...farmOptions?.spawn?{spawn:farmOptions.spawn}:{}});farm.warm();return farm;
+  if(farm!==undefined||!farmEnabled()||farmFailures>=walkFarm.policy.failuresToStop)return farm;
+  if(++farmAsked<(farmOptions?.afterDerivations??walkFarm.policy.afterDerivations))return undefined;
+  const lease=farmOptions?.size===undefined?walkFarm.reserve(walkFarm.size(capacityOfGrantV1(currentGrantV1)()),{yield:()=>farmClosed()}):undefined,size=farmOptions?.size??lease.workers;
+  if(size<2){lease?.release();farmFailures=walkFarm.policy.failuresToStop;return undefined;}
+  farm=walkFarm.create({root:farmRoot,size,launch:adoptedCapturedBuildLaunchV1()??null,...lease?{lease}:{},...farmOptions?.module?{module:farmOptions.module}:{},...farmOptions?.spawn?{spawn:farmOptions.spawn}:{}});farm.warm();return farm;
  };
  const walked=async(row,abort)=>{
   const open=farmOf();if(open===undefined||!open.ready())return undefined;
   try{const answer=await open.derive(rebaseRowV1(row),abort),ids=new Set();for(const part of answer.parts){if(part.rows===undefined){if(!parts.known(part.id))throw refuseBuildV1("invalid","graph.a-walk-child-named-a-part-the");parts.use(part.id);ids.add(part.id);}else if(parts.put(part.rows)===part.id)ids.add(part.id);else throw refuseBuildV1("failed","graph.a-walk-child-named-a-part-by");}return{fact:answer.fact,partIds:[...ids].sort()};}
-  catch(error){abort?.throwIfAborted();if(++farmFailures>=WALK_FARM_V1.failuresToStop){farm?.close();farm=undefined;}return undefined;}
+  catch(error){abort?.throwIfAborted();if(++farmFailures>=walkFarm.policy.failuresToStop){farm?.close();farm=undefined;}return undefined;}
  };
  const farmClosed=()=>{farm?.close();farm=undefined;farmAsked=0;farmFailures=0;};
  const relative=path=>{if(root===undefined||typeof path!=="string"||!isAbsolute(path))return path;path=rebaseTextV1(path);const inner=relativePath(root,path);return inner===""?"":inner.startsWith("..")||isAbsolute(inner)?VOLATILE:inner.split(sep).join("/");};

@@ -38,7 +38,7 @@ async fn declared_actions_bridge_to_commands() {
 /// release. Generation2d keeps no canvas drag gesture, so both handlers stay no-ops either way.
 #[test]
 fn canvas_pointer_wire_reads_only_a_samples_batch_and_defaults_cancelled() {
-    let bridge = |action: &str, args: semio_framework_value::DslValue| <Generation2dPlayApp as ArtifactEditor>::command_from_action(action, Some((args).clone()), None).expect("declared pointer action bridges");
+    let bridge = |action: &str, args: semio_framework_value::DslValue| <Generation2dPlayApp as ArtifactEditor>::command_from_action(action, &mut Some((args).clone()), &mut None).expect("declared pointer action bridges");
     let f = semio_framework_value::DslValue::float;
     let bare_point = semio_framework_value::DslValue::object([("x".into(), f(5.0)), ("y".into(), f(6.0))]);
     assert_eq!(bridge("canvasPointerMove", bare_point.clone()), Generation2dCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { samples: Vec::new() }), "a bare (x, y) pair is not a sample batch");
@@ -67,7 +67,7 @@ fn canvas_pointer_wire_reads_only_a_samples_batch_and_defaults_cancelled() {
 /// faults. The generic bridge law only exercises the absent half.
 #[test]
 fn node_graph_viewport_decodes_an_absent_viewport_as_identity_and_refuses_a_malformed_one() {
-    let decode = |args: semio_framework_value::DslValue| <Generation2dPlayApp as ArtifactEditor>::command_from_action("nodeGraphViewport", Some((args).clone()), None);
+    let decode = |args: semio_framework_value::DslValue| <Generation2dPlayApp as ArtifactEditor>::command_from_action("nodeGraphViewport", &mut Some((args).clone()), &mut None);
     let identity = semio_os_kernel::Viewport2d::default();
     assert_eq!(decode(semio_framework_value::DslValue::Object(Vec::new())).expect("an argless invocation bridges"), Generation2dCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: identity }));
     let authored = semio_os_kernel::Viewport2d { x: 12.0, y: -8.0, zoom: 2.0 };
@@ -106,7 +106,7 @@ async fn add_widget_materializes_declared_kind_default_into_an_operation() {
 async fn add_widget_undo_redo_round_trip() {
     let mut app = app().await;
     let before = snapshot_read(&app).host_snapshot.widgets.len();
-    assert_undo_redo_round_trip(&mut app.0, Generation2dCommand::AddWidget(add_widget::AddWidget { kind: "inputNote".into(), neuron_kind: None, format: None, action: None, x: None, y: None }), |app| snapshot_read(app).host_snapshot.widgets.len(), before, before + 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_undo_redo_round_trip(&mut app.0, Generation2dCommand::AddWidget(add_widget::AddWidget { kind: "inputNote".into(), neuron_kind: None, format: None, action: None, x: None, y: None }), |app| context::snapshot_read_of(app).host_snapshot.widgets.len(), before, before + 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     close(app);
 }
 
@@ -123,7 +123,7 @@ async fn two_instances_converge_disjoint_widget_moves() {
         Generation2dCommand::MoveMediaNode(move_media_node::MoveMediaNode { node_id: w0.clone(), x: 111.0, y: 5.0 }),
         Generation2dCommand::MoveMediaNode(move_media_node::MoveMediaNode { node_id: w1.clone(), x: 222.0, y: 6.0 }),
         move |app| {
-            let projection = snapshot_read(app);
+            let projection = context::snapshot_read_of(app);
             (projection.host_snapshot.layout.get(&w0).map(|entry| entry.x), projection.host_snapshot.layout.get(&w1).map(|entry| entry.x))
         },semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()
     )

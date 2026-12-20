@@ -1152,11 +1152,23 @@ export function meshTreeSizeV1(root,deadlineMs=Date.now()+20_000,skip=[]){
  return {bytes,files,partial};
 }
 
-/** 🗂️ The categories of disk use that the semio account of this machine owns (`DiskCategory` of the schema), cheapest to rebuild first (the build images, tier 5, and the ledger trees of the worktree cache, tier 6, last): `run-logs` (tier 1), `entry-code` (old adopted code seals, tier 2), `rebuildable-caches` (files older than `cacheDays` in the rebuildable subdirectories of the launcher cache, tier 3), `build-views` (stale `~/.lv/o/*.checkout`, tier 4) and the census-only `replica-state`, `launcher-caches`, `entry` and `os-swap` (the swap files of macOS, which grow with the memory of a daemon that holds a large manifest) that nothing removes here. The worktree itself, the journal and unpublished changes are in no category. */
+/** 🖼️ The backing images (`fixed.dmg`) that the cache opener places outside `<worktree>/.cache/b`, one level below the short roots of the account: the rust partition `~/.sr/<hash>`, the build image partitions `~/.l/<hash>/x/<name>` and the compiler volumes `<launcher cache>/state/<hash>/rust-substrate/compiler-volume/<name>`. They are plain files whose allocated bytes grow with the high-water mark of their volume and never shrink, so they are the largest disk use no category named before; `meshRetireImagesV1` retires them under the rules of every build image (never a repository owned name, never one written lately, never one that a process holds open, never forced).
+ * @see ../../../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🧬️placement.json */
+export function meshPlacedImagesV1(home,cache,policy=meshPolicyV1.disk){
+ const found=[],names=policy.imageBackingNames.filter(name=>name.endsWith(".dmg")),children=path=>{try{return readdirSync(path,{withFileTypes:true}).filter(item=>item.isDirectory()).map(item=>join(path,item.name));}catch{return [];}};
+ const add=directory=>{for(const name of names){const image=join(directory,name);try{if(lstatSync(image).isFile())found.push(image);}catch{}}};
+ for(const directory of children(join(home,".sr")))add(directory);
+ for(const short of children(join(home,".l")))for(const directory of children(join(short,"x")))add(directory);
+ for(const state of children(join(cache,"state")))for(const directory of children(join(state,"rust-substrate","compiler-volume")))add(directory);
+ return found.sort();
+}
+
+/** 🗂️ The categories of disk use that the semio account of this machine owns (`DiskCategory` of the schema), cheapest to rebuild first (the build images and the placed images of `meshPlacedImagesV1`, tier 5, and the ledger trees of the worktree cache, tier 6, last): `run-logs` (tier 1), `entry-code` (old adopted code seals, tier 2), `rebuildable-caches` (files older than `cacheDays` in the rebuildable subdirectories of the launcher cache, tier 3), `build-views` (stale `~/.lv/o/*.checkout`, tier 4) and the census-only `replica-state`, `launcher-caches`, `entry` and `os-swap` (the swap files of macOS, which grow with the memory of a daemon that holds a large manifest) that nothing removes here. The worktree itself, the journal and unpublished changes are in no category. */
 export function meshDiskPlanV1(platform=meshPlatformV1(),environment=process.env,outputPorts=undefined,discoverMs=meshPolicyV1.disk.buildOutputs?.discoverMilliseconds??0){
  const home=environment.HOME??environment.USERPROFILE??homedir(),entry=meshEntryDirectoryV1(environment,platform),worktree=readJson(join(entry,"entry.json"))?.worktree,cache=platform==="windows"?join(environment.LOCALAPPDATA??join(home,"AppData","Local"),"semio","cache"):platform==="macos"?join(home,"Library","Caches","semio"):join(environment.XDG_CACHE_HOME??join(home,".cache"),"semio");
  const state=typeof worktree==="string"?join(worktree,".cache","f"):null,data=platform==="windows"?join(environment.LOCALAPPDATA??join(home,"AppData","Local"),"semio","data"):join(environment.XDG_DATA_HOME??join(home,".local","share"),"semio");
  const images=[];if(typeof worktree==="string")try{for(const item of readdirSync(join(worktree,".cache","b"),{withFileTypes:true}))if(item.isDirectory()){const image=join(worktree,".cache","b",item.name,"fixed.dmg");if(existsSync(image))images.push(image);}}catch{}
+ const placed=platform==="macos"?meshPlacedImagesV1(home,cache):[];
  const output=typeof worktree==="string"&&meshPolicyV1.disk.buildOutputs!==undefined?{...buildOutputsPortsV1(worktree,{platform:platform==="windows"?"win32":platform==="macos"?"darwin":"linux"}),...platform==="macos"?meshOutputImagePortsV1(environment):{},...outputPorts}:undefined,outputs=output===undefined?{rows:[],partial:false,unverified:false}:buildOutputsListV1(worktree,meshPolicyV1.disk.buildOutputs,output,{deadline:Date.now()+discoverMs});
  return [
   {name:"overlay-volume",tier:0,mode:"retired",roots:[],worktree,home},
@@ -1170,6 +1182,7 @@ export function meshDiskPlanV1(platform=meshPlatformV1(),environment=process.env
   {name:"os-swap",tier:null,mode:"census",roots:platform==="macos"?["/private/var/vm"]:[]},
   {name:"retained-births",tier:5,mode:"births",roots:typeof worktree==="string"?[join(worktree,".cache","b")]:[]},
   {name:"build-images",tier:5,mode:"images",roots:images},
+  {name:"placed-images",tier:5,mode:"images",roots:placed},
   {name:"worktree-cache",tier:6,mode:"ledger",roots:typeof worktree==="string"?[join(worktree,".cache")]:[],skip:[...images,...state===null?[]:[state]],worktree},
   {name:"build-outputs",tier:7,mode:"build-outputs",roots:outputs.rows.map(row=>row.path),outputs:outputs.rows,excluded:outputs.excluded,unverified:outputs.unverified,partial:outputs.partial,ports:output,worktree},
   {name:"local-snapshots",tier:8,mode:"reclaim",roots:[],worktree,home},
@@ -1226,6 +1239,7 @@ const meshImagePortsV1=(policy=meshPolicyV1.disk,environment=process.env)=>({
  free:()=>meshFreeBytesV1(environment),
  mounted:mount=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.mountsMilliseconds});return ran.status===0&&ran.stdout.split("\n").some(line=>line.includes(` on ${mount} (`));},
  nested:mount=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.mountsMilliseconds});return ran.status!==0?[]:ran.stdout.split("\n").map(line=>/ on (.+?) \(/u.exec(line)?.[1]).filter(path=>typeof path==="string"&&path.startsWith(`${mount}/`)).sort((left,right)=>right.length-left.length);},
+ mountsOf:image=>{const rows=listDiskImagesV1();if(rows===undefined)return [];const real=realPathV1(image).normalize("NFC");return rows.filter(row=>row.image.normalize("NFC")===real).flatMap(row=>row.mounts);},
  open:mount=>{const ran=spawnSync("/usr/sbin/lsof",["-n","-P","-Fp","--",mount],{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return ran.status===0?ran.stdout.split("\n").filter(line=>/^p\d+$/u.test(line)).map(line=>Number(line.slice(1))):ran.error===undefined?[]:[0];},
  detach:(mount,image)=>{const run=(program,args)=>{const ran=spawnSync(program,args,{encoding:"utf8",timeout:policy.imageDetachMilliseconds});return{status:ran.status,stdout:String(ran.stdout??""),message:String(ran.stderr||ran.error?.message||"").trim().split("\n")[0]??""};},expected=image??listDiskImagesV1({run})?.find(row=>row.mounts.includes(mount))?.image;return expected!==undefined&&detachDiskImageV1({image:expected,mount,force:"never"},{run}).detached;}
 });
@@ -1275,13 +1289,13 @@ export function meshRetireImagesV1(directory,category,floorBytes,nowMs,deadline,
   const size=gib(row.bytes),age=nowMs-row.time;
   if(cancelled()){say(row,"cancelled","mesh.image-cancelled",{name:row.name});break;}
   if(spent()){say(row,"timed-out","mesh.image-timed-out",{name:row.name});break;}
-  if(policy.repositoryOwnedImages.includes(row.name)){say(row,"held","mesh.image-repo-managed",{name:row.name,size});continue;}
+  if(policy.repositoryOwnedImages.includes(category.name==="placed-images"?row.name.split("-")[0]:row.name)){say(row,"held","mesh.image-repo-managed",{name:row.name,size});continue;}
   if(age<policy.imageQuietMilliseconds){say(row,"quiet","mesh.image-quiet",{name:row.name,size,age:Math.floor(age/60_000)});continue;}
   const base=dirname(row.image),mount=join(base,"m");
-  const holder=meshReleaseImageV1(mount,row.image,ports);
+  const holder=[mount,...ports.mountsOf?.(row.image)??[]].filter((path,index,all)=>all.indexOf(path)===index).map(path=>meshReleaseImageV1(path,row.image,ports)).find(why=>why!==null)??null;
   if(holder!==null){say(row,"held","mesh.image-held",{name:row.name,size,holder});continue;}
   appendLine(log,{atMs:Date.now(),name:row.name,state:"removing",bytes:row.bytes,...meshNoticeV1("mesh.image-removing",{name:row.name,size,age:Math.floor(age/3_600_000),free:gib(free()===Infinity?0:free()),floor:gib(trigger)})});
-  try{rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});try{rmdirSync(mount);}catch{}if(!existsSync(row.image)&&!existsSync(mount)&&readdirSync(base).every(name=>policy.imageRemnantNames.includes(name)))rmSync(base,{recursive:true,force:true});}catch(error){say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
+  try{const idle=()=>{try{return readdirSync(mount).length===0&&!ports.mounted(mount);}catch{return true;}};rmSync(row.image,{force:true});rmSync(join(base,"image.json"),{force:true});if(category.name==="placed-images"&&idle())rmSync(base,{recursive:true,force:true});else{try{rmdirSync(mount);}catch{}if(!existsSync(row.image)&&!existsSync(mount)&&readdirSync(base).every(name=>policy.imageRemnantNames.includes(name)))rmSync(base,{recursive:true,force:true});}}catch(error){say(row,"failed","mesh.image-failed",{name:row.name,size,error:String(error?.code??error?.message??error)});continue;}
   if(existsSync(row.image)){say(row,"failed","mesh.image-failed",{name:row.name,size,error:"the image file is still there"});continue;}
   say(row,"removed","mesh.image-removed",{name:row.name,size},row.bytes);
  }
@@ -1413,7 +1427,7 @@ const meshCensusV1=(directory,environment,usedBytes,walk=true)=>{
   const policy=meshPolicyV1.disk.census,report=censusRunV1(directory,policy,censusPortsV1(policy,environment),usedBytes,walk),gib=bytes=>bytes===null?"?":`${(bytes/2**30).toFixed(1)} GiB`;
   if(report===undefined)return undefined;
   const mount=policy.snapshots.mount,names=report.snapshots?.dates??[],snapshots=report.snapshots===undefined?undefined:{...report.snapshots,notice:report.snapshots.state==="ok"?names.length===0?meshNoticeV1("mesh.census-snapshots-none",{mount}):meshNoticeV1("mesh.census-snapshots",{count:String(names.length),mount,oldest:names[0],newest:names.at(-1)}):meshNoticeV1("mesh.census-snapshots-unavailable",{mount})};
-  const notice=meshNoticeV1(report.complete?"mesh.census-complete":"mesh.census-partial",{used:gib(report.usedBytes),accounted:gib(report.accountedBytes),unaccounted:gib(report.unaccountedBytes),count:String(report.count),pending:String(report.pending)});
+  const notice=meshNoticeV1(report.complete?"mesh.census-complete":"mesh.census-partial",{used:gib(report.usedBytes),accounted:gib(report.accountedBytes),unaccounted:gib(report.unaccountedBytes),sibling:gib(report.volume?.siblingBytes??null),unwalked:gib(report.volume?.unwalkedBytes??null),images:gib(report.imageBytes),finished:String(report.progress.finished),open:String(report.progress.open),count:String(report.count),pending:String(report.pending)});
   if(walk)appendLine(join(directory,"collect.jsonl"),{atMs:Date.now(),name:"census",state:report.complete?"complete":"partial",bytes:report.accountedBytes,en:notice.en,de:notice.de});
   return {...report,...snapshots===undefined?{}:{snapshots},notice};
  }catch{return undefined;}
@@ -1485,7 +1499,7 @@ export function meshHealDependencyLinkV1(worktree,policy=meshPolicyV1.disk){
 export function meshCollectV1(directory,platform=meshPlatformV1(),environment=process.env,floorBytes=meshPolicyV1.disk.floorBytes,nowMs=Date.now(),imagePorts={}){
  const outputPorts=imagePorts.outputs;
  const policy=meshPolicyV1.disk,steps=[],started=Date.now(),stop=started+policy.collectMilliseconds,deadline=()=>Math.min(stop,Date.now()+policy.removeMilliseconds),base={...meshImagePortsV1(policy,environment),...imagePorts,outputs:undefined};
- const census=meshCensusV1(directory,environment,meshVolumeV1(environment).usedBytes);
+
  const ports={...base,cancelled:base.cancelled??(()=>{try{return statSync(join(directory,"collect.cancel")).mtimeMs>=started;}catch{return false;}})},before=ports.free(),{trigger,target}=meshReclaimV1(floorBytes,policy),log=join(directory,"collect.jsonl");
  const reached=()=>{const free=ports.free();return free!==null&&free>=floorBytes;},satisfied=()=>{const free=ports.free();return free!==null&&free>=target;};
  let stopped=false;
@@ -1576,6 +1590,7 @@ export function meshCollectV1(directory,platform=meshPlatformV1(),environment=pr
   if(stopped)break;
  }
  heal();
+ const census=stopped?undefined:meshCensusV1(directory,environment,meshVolumeV1(environment).usedBytes);
  const after=ports.free(),done=reached(),remaining=meshDiskCensusV1(platform,environment,Math.min(policy.censusMilliseconds,policy.remainingCensusMilliseconds),outputPorts).slice(0,6);
  const claimed=steps.reduce((sum,row)=>sum+row.bytes,0)+emergencyRows.reduce((sum,row)=>sum+(row.freedBytes??0),0);
  const freed=before!==null&&after!==null?(claimed===0?0:Math.max(0,after-before)):claimed;
@@ -1691,7 +1706,8 @@ async function main(argv){
   const [peer,verb,...args]=rest.filter(arg=>!arg.startsWith("--store")),entry=meshReadStoreV1(storeRoot).roster.find(row=>row.originId===peer);
   if(entry===undefined){process.stdout.write(`${JSON.stringify({ok:false,notice:meshNoticeV1("mesh.peer-unreachable",{peer,error:"not in the roster / nicht im Verzeichnis"})})}\n`);return 2;}
   let stdin;if(verb==="adopt"){try{stdin=meshAdoptStdinV1(storeRoot,args[0]);}catch(error){process.stdout.write(`${JSON.stringify({ok:false,notice:meshNoticeV1("mesh.peer-unreachable",{peer,error:error.message})})}\n`);return 2;}}
-  const outcome=await meshCallV1({peer:entry,verb,args,directory,stdin,...stdin===undefined?{}:{timeoutSeconds:900}});process.stdout.write(`${JSON.stringify(outcome.answer??{ok:false,status:outcome.status,error:outcome.error})}\n`);return outcome.status;
+  if(stdin===undefined&&meshPolicyV1.verbs[verb]?.input==="json"){try{const body=JSON.stringify(process.stdin.isTTY?{}:await lostReadJsonV1(process.stdin,meshPolicyV1.lost.maximumInputBytes));stdin=pipe=>{pipe.end(body);};}catch(error){process.stdout.write(`${JSON.stringify({ok:false,notice:meshNoticeV1("mesh.peer-unreachable",{peer,error:error.message})})}\n`);return 2;}}
+  const outcome=await meshCallV1({peer:entry,verb,args,directory,stdin,...verb==="adopt"?{timeoutSeconds:900}:{}});process.stdout.write(`${JSON.stringify(outcome.answer??{ok:false,status:outcome.status,error:outcome.error})}\n`);return outcome.status;
  }
  if(command==="revoke"){const [kind,value]=rest;const notice=meshRevokeV1(storeRoot,{kind,value,byOrigin:origin?.originId??"unknown",atMs:Date.now(),reason:option(rest,"reason")??""});say(notice);return 0;}
  if(command==="provision"){const result=meshProvisionV1({storeRoot,originId:option(rest,"origin")??origin?.originId,worktree:option(rest,"worktree")??origin?.worktree});for(const notice of result.notices)say(notice);say(meshNoticeV1("mesh.provisioned",{origin:option(rest,"origin")??origin?.originId,port:String(meshPolicyV1.port),accepted:String(result.accepted),known:String(result.known)}));return 0;}

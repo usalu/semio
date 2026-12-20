@@ -14,12 +14,7 @@
           "type": "null"
         },
         {
-          "type": "array",
-          "minItems": 3,
-          "maxItems": 3,
-          "items": {
-            "type": "number"
-          }
+          "$ref": "#/$defs/Point3"
         }
       ]
     },
@@ -34,6 +29,36 @@
         "string",
         "null"
       ]
+    },
+    "anchor": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/Point3"
+        }
+      ]
+    },
+    "curvePoint": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/Point3"
+        }
+      ]
+    },
+    "fixtures": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/PlacementFixtures"
+        }
+      ]
     }
   },
   "additionalProperties": false,
@@ -44,5 +69,420 @@
     "capabilityId": [
       "machineId"
     ]
+  },
+  "$defs": {
+    "Point2": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "Point3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "Span2": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "$ref": "#/$defs/Point2"
+      }
+    },
+    "Span3": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "$ref": "#/$defs/Point3"
+      }
+    },
+    "VacuumHold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "centers",
+        "cupRadius",
+        "pressureDelta",
+        "friction",
+        "lateralLoad",
+        "upwardLoad",
+        "safetyFactor"
+      ],
+      "properties": {
+        "centers": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/Point2"
+          }
+        },
+        "cupRadius": {
+          "type": "number"
+        },
+        "pressureDelta": {
+          "type": "number"
+        },
+        "friction": {
+          "type": "number"
+        },
+        "lateralLoad": {
+          "type": "number"
+        },
+        "upwardLoad": {
+          "type": "number"
+        },
+        "safetyFactor": {
+          "type": "number"
+        }
+      }
+    },
+    "PlacementFixtures": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "counterboreFixture": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/Span3"
+              }
+            }
+          ]
+        },
+        "counterboreMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "counterboreSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mortiserFixture": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "$ref": "#/$defs/Span3"
+              }
+            }
+          ]
+        },
+        "mortiserMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mortiserSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nailFixture": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/Span3"
+              }
+            }
+          ]
+        },
+        "nailBoard": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nailBacking": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nailSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "screwGunFixture": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/Span3"
+              }
+            }
+          ]
+        },
+        "screwGunMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "screwGunSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "diamondPowerFixture": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/Span3"
+              }
+            }
+          ]
+        },
+        "sprayMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "spraySignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "floorSawSupports": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/Span2"
+              }
+            }
+          ]
+        },
+        "cncFixture": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/replace-step-measure/schema.json#/properties/newMeasure"
+                },
+                {
+                  "properties": {
+                    "measure": {
+                      "const": "cncRouterSlotRoute"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "cncMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cncSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "floorSawMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "floorSawSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grinderMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grinderSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "diamondPowerMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "diamondPowerSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wallSawFixture": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/replace-step-measure/schema.json#/properties/newMeasure"
+                },
+                {
+                  "properties": {
+                    "measure": {
+                      "const": "wallSawPanel"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "wallSawMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wallSawSignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "palletizerMeasure": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/replace-step-measure/schema.json#/properties/newMeasure"
+                },
+                {
+                  "properties": {
+                    "measure": {
+                      "const": "palletizeLayer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "palletizerSource": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "palletizerRevision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orbitalHold": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/VacuumHold"
+            }
+          ]
+        },
+        "orbitalMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotaryFixture": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/Span3"
+              }
+            }
+          ]
+        },
+        "rotaryMember": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotarySignature": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
   }
 }

@@ -1,6 +1,6 @@
 //! ⚖️ Exact retained typed equality without whole-value clones or blocking arena access.
 
-use crate::*;
+use semio_ui_contract_values::*;
 
 //#region 🧭️TypedComparison
 pub const COMPARE_DEPTH: usize = 16;
@@ -79,19 +79,19 @@ pub fn field<T: TypedCompare>(left: &T, right: &T, index: &mut usize, path: &mut
 #[macro_export]
 macro_rules! ui_compare_fields {
     ($type:ty {}) => {
-        impl $crate::compare_protocol::TypedCompare for $type {
+        impl $crate::TypedCompare for $type {
             const DEPTH: usize = 1;
-            fn compare_one(&self, _: &Self, path: &mut [usize], _: &mut $crate::compare_protocol::ValueComparison, _: usize) -> Result<$crate::compare_protocol::UiComponentCompareProgress, &'static str> { $crate::compare_protocol::split(path)?; Ok($crate::compare_protocol::result(true)) }
+            fn compare_one(&self, _: &Self, path: &mut [usize], _: &mut $crate::ValueComparison, _: usize) -> Result<$crate::UiComponentCompareProgress, &'static str> { $crate::split(path)?; Ok($crate::result(true)) }
         }
     };
     ($type:ty { $($index:literal => $field:tt : $field_type:ty),* $(,)? }) => {
-        impl $crate::compare_protocol::TypedCompare for $type {
-            const DEPTH: usize = 1 + $crate::compare_protocol::maximum(&[$(<$field_type as $crate::compare_protocol::TypedCompare>::DEPTH),*]);
-            fn compare_one(&self, right: &Self, path: &mut [usize], values: &mut $crate::compare_protocol::ValueComparison, bytes: usize) -> Result<$crate::compare_protocol::UiComponentCompareProgress, &'static str> {
+        impl $crate::TypedCompare for $type {
+            const DEPTH: usize = 1 + $crate::maximum(&[$(<$field_type as $crate::TypedCompare>::DEPTH),*]);
+            fn compare_one(&self, right: &Self, path: &mut [usize], values: &mut $crate::ValueComparison, bytes: usize) -> Result<$crate::UiComponentCompareProgress, &'static str> {
                 let Self { $($field: _),* } = self;
-                let (index, path) = $crate::compare_protocol::split(path)?;
+                let (index, path) = $crate::split(path)?;
                 let count = 0 $(+ { let _ = stringify!($field); 1 })*;
-                match *index { $($index => $crate::compare_protocol::field(&self.$field, &right.$field, index, path, values, count, bytes),)* _ => Ok($crate::compare_protocol::result(true)) }
+                match *index { $($index => $crate::field(&self.$field, &right.$field, index, path, values, count, bytes),)* _ => Ok($crate::result(true)) }
             }
         }
     };
@@ -99,8 +99,8 @@ macro_rules! ui_compare_fields {
 
 #[macro_export]
 macro_rules! ui_compare_scalar {
-    ($($type:ty),* $(,)?) => {$(impl $crate::compare_protocol::TypedCompare for $type {
-        fn compare_one(&self, right: &Self, _: &mut [usize], _: &mut $crate::compare_protocol::ValueComparison, _: usize) -> Result<$crate::compare_protocol::UiComponentCompareProgress, &'static str> { Ok($crate::compare_protocol::result(self == right)) }
+    ($($type:ty),* $(,)?) => {$(impl $crate::TypedCompare for $type {
+        fn compare_one(&self, right: &Self, _: &mut [usize], _: &mut $crate::ValueComparison, _: usize) -> Result<$crate::UiComponentCompareProgress, &'static str> { Ok($crate::result(self == right)) }
     })*};
 }
 crate::ui_compare_scalar!(bool,u16,u32,u64,f64,UiNodeId,UiRevision);

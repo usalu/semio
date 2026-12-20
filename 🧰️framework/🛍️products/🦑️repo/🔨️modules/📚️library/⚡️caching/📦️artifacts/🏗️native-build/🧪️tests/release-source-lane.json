@@ -3,6 +3,7 @@
   "cases": [
     {"name": "release cut on the artifact producer", "authorities": ["release"], "producer": "artifact", "invocation": true, "required": true, "expected": "release"},
     {"name": "ordinary cut on the descriptor emitter", "authorities": ["ordinary"], "producer": "descriptor-emitter", "invocation": true, "required": true, "expected": "ordinary"},
+    {"name": "ordinary cut on the artifact producer", "authorities": ["ordinary"], "producer": "artifact", "invocation": true, "required": true, "expected": "ordinary"},
     {"name": "playground cut on the artifact producer", "authorities": ["playground"], "producer": "artifact", "invocation": true, "required": true, "expected": "playground"},
     {"name": "invocation without any cut", "authorities": [], "producer": "artifact", "invocation": true, "required": true, "expected": "caching.compiler.original-source-cut-required"},
     {"name": "no invocation and no cut", "authorities": [], "producer": "artifact", "invocation": false, "required": true, "expected": "none"},

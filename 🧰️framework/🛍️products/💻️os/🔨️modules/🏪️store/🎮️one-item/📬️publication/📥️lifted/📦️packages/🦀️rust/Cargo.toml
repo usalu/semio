@@ -34,3 +34,4 @@ semio-framework-value-factory = { path = "../../../../../../../../../🔨️modu
 semio-framework-value-native-owned = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-os-pack = { path = "../../../../../../🎒️pack/📦️packages/🦀️rust" }
 protocol = { path = "../../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }

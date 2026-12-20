@@ -12,6 +12,7 @@ use crate::LayoutPlayApp;
 
 pub(super) fn committed_image_mutations(
     request: &ArtifactReservedToolJobRequest<EditorApp<LayoutPlayApp>>,
+    target: [u64; 8],
     hash: [u8; 32],
     media_type: &str,
     width: u32,
@@ -35,8 +36,14 @@ pub(super) fn committed_image_mutations(
         retained: request.retained,
         authoring_seed: request.authoring_seed.clone(),
     };
-    let page_id = crate::canvas::window_page_id(request.window_config.as_ref().map(|authority| &authority.snapshot));
+    let page_id = picker_page_id(request.snapshot.as_ref(), target)?;
     place_committed_image(request.snapshot.as_ref(), page_id, &operation, hash, media_type, width, height)
+}
+
+fn picker_page_id(snapshot: &LayoutSnapshot, target: [u64; 8]) -> Result<&str, &'static str> {
+    if target[1..].iter().any(|word| *word != 0) { return Err("layout picker target changed") }
+    let index = target[0].checked_sub(1).and_then(|value| usize::try_from(value).ok()).ok_or("layout picker page target is invalid")?;
+    snapshot.pages.get(index).map(|page| page.id.as_str()).ok_or("layout picker page target is absent")
 }
 
 fn place_committed_image(
@@ -106,6 +113,19 @@ fn image_frame_bounds(page: &Page, width: u32, height: u32) -> Option<LayoutBoun
 mod tests {
     use super::*;
     use semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document;
+
+    #[test]
+    fn picker_target_addresses_the_original_page() {
+        let mut snapshot = default_document();
+        let mut second = snapshot.pages[0].clone();
+        second.id = "page-picked".into();
+        snapshot.pages.push(second);
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️committed-image.json")).unwrap();
+        for row in fixture["pickerTargets"].as_array().unwrap() {
+            let target: [u64; 8] = std::array::from_fn(|index| row["target"][index].as_u64().unwrap());
+            assert_eq!(picker_page_id(&snapshot, target).ok(), row["page"].as_str());
+        }
+    }
 
     #[test]
     fn places_the_committed_hash_with_original_pixels_and_fitted_frame() {

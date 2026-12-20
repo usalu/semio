@@ -1,6 +1,6 @@
 [
-  {"catalogId":"wood","machineIds":["circularSaw","tableSaw","bandSaw","chainSaw","drillPress","cncRouter","dowelJig","screwGun"],"capabilityCounts":[1,1,1,1,1,2,1,1]},
-  {"catalogId":"metal","machineIds":["chopSaw","angleGrinder","pillarDrill","magDrill","plasmaCutter","migWelder","studWelder"],"capabilityCounts":[1,1,1,1,1,2,1]},
-  {"catalogId":"concrete","machineIds":["diamondSaw","wallSaw","wireSaw","coreDrill","rotaryHammer","anchorSetter","surfaceGrinder"],"capabilityCounts":[1,1,1,1,1,1,1]},
-  {"catalogId":"robotic","machineIds":["sixAxisMill","gantryCnc","waterjet","laserCutter","assembler"],"capabilityCounts":[2,2,1,1,1]}
+  {"catalogId":"wood","machineIds":["circularSaw","miterSaw","tableSaw","bandSaw","chainSaw","drillPress","cncRouter","dowelJig","screwGun","pocketHoleJig","biscuitJoiner","mortiser","nailGun"],"capabilityCounts":[2,1,2,1,1,2,4,1,1,1,1,1,1]},
+  {"catalogId":"metal","machineIds":["bandSaw","coldSaw","angleGrinder","pillarDrill","tappingMachine","magDrill","plasmaCutter","fiberLaser","oxyFuelTorch","migWelder","tigWelder","studWelder","millingMachine","rivetGun"],"capabilityCounts":[1,1,2,2,1,1,1,1,1,3,2,1,4,1]},
+  {"catalogId":"concrete","machineIds":["diamondSaw","wallSaw","floorSaw","wireSaw","diamondChainSaw","coreDrill","rotaryHammer","anchorSetter","powderActuatedTool","surfaceGrinder","demolitionHammer","wallChaser"],"capabilityCounts":[1,1,2,1,1,1,2,2,1,1,1,1]},
+  {"catalogId":"robotic","machineIds":["sixAxisMill","gantryCnc","waterjet","laserCutter","assembler","screwdrivingRobot","weldingRobot","dispensingRobot","drillingRobot","printingRobot"],"capabilityCounts":[4,3,2,2,2,1,2,2,2,2]}
 ]

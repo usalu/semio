@@ -5,6 +5,11 @@
   "log": "èvidence\n",
   "journal": [
     {
+      "kind": "failure-line",
+      "atMs": 900,
+      "line": "first observed failure"
+    },
+    {
       "kind": "started",
       "atMs": 1000,
       "name": "fixture",
@@ -34,8 +39,20 @@
     "startedAtMs": 1000,
     "readyAtMs": 3200,
     "heartbeatAtMs": 5000,
-    "firstFailure": null,
+    "firstFailure": "first observed failure",
     "supervisorPid": 42,
     "logBytes": 10
+  },
+  "terminalProof": {
+    "failed": {
+      "kind": "failed",
+      "atMs": 5600,
+      "reason": "log-unwritable"
+    },
+    "reaped": {
+      "kind": "exited",
+      "atMs": 5650,
+      "code": 17
+    }
   }
 }

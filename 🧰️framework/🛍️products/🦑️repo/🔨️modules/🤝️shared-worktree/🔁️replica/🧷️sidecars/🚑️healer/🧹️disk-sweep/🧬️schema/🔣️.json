@@ -1,0 +1,105 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio://shared-worktree/replica/sidecars/healer/disk-sweep",
+ "title": "Worker Disk Sweep",
+ "description": "EN: The coordinator side sweep of the disk content of the workers (2026-12-19: `gateway-tools/Cargo.toml` held another content on 8 workers than the journal head, which the coordinator and the fleet report both agree on; every fold, cursor, manifest digest and `sync` of those workers was right, only the bytes on their disks were older, and the rolling drift audit of a receive-only or lagging replica never reached the path). The journal attests heads, not disks, and the attestation cannot cover 380 000 files; so the coordinator asks the read-only gate verb `read` of every live worker for the build inputs it is sure about (the manifests: `names`), rolling through them in bounded rounds, and answers a file that holds other bytes than the coordinator's with the existing authority republish (`reassert-authority`: its own content as a put on the stale content, which every receiver applies because its hlc is newer). It answers only while the coordinator's file is exactly the content of the newest journal event of the path (nothing pending, nothing local), the worker did not touch the file for `quietMilliseconds` (its own edit is never overwritten) and the path was not answered `maximumAttempts` times inside `windowMilliseconds`. DE: Die Koordinatorseite der Plattenprüfung der Arbeiter: fragt die Manifeste über das lesende Torverb `read` ab und beantwortet abweichende Bytes mit der Neuveröffentlichung der Autorität.",
+ "definitions": {
+  "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "Policy": {
+   "description": "EN: Who sweeps (`origins`), how often (`intervalMilliseconds`), which files (`names`: the base names; a path below `excludedPrefixes` or with a part of `excludedParts` is never swept), how many paths a round reads (`roundPaths`, rolling behind a cursor) from how many workers at once (`concurrency`, the order of the workers rotates every round so that a round cut by `deadlineMilliseconds` never starves the same workers), how many paths a call of `read` names (`readBatch`) and how long it may take (`readTimeoutSeconds`), how long the list of paths is kept (`listTtlMilliseconds`) and how long it may take to build (`listTimeoutMilliseconds`), the bound of a round (`deadlineMilliseconds`), how long a worker file must have been untouched (`quietMilliseconds`), how often one path is answered (`maximumAttempts` inside `windowMilliseconds`, `cooldownMilliseconds` apart), how many requests one round writes (`maximumRepublishes`) and how many may wait in the drop directory (`maximumRepublishPending`), how many paths one round resolves in the journal (`maximumHistoryPaths`) and where the state lives. DE: Richtlinie der Plattenprüfung.",
+   "const": {
+    "version": 1,
+    "action": "sweep-worker-disk",
+    "origins": ["g1-server"],
+    "intervalMilliseconds": 300000,
+    "names": ["Cargo.toml", "Cargo.lock", "package.json", "📋️project.json"],
+    "excludedPrefixes": [".git/", ".cache/"],
+    "excludedParts": ["node_modules", "target"],
+    "maximumFileBytes": 1048576,
+    "readBatch": 200,
+    "readTimeoutSeconds": 60,
+    "roundPaths": 1000,
+    "concurrency": 6,
+    "listTtlMilliseconds": 1800000,
+    "listTimeoutMilliseconds": 240000,
+    "deadlineMilliseconds": 300000,
+    "quietMilliseconds": 900000,
+    "windowMilliseconds": 86400000,
+    "cooldownMilliseconds": 3600000,
+    "maximumAttempts": 3,
+    "maximumRepublishes": 200,
+    "maximumRepublishPending": 1000,
+    "maximumHistoryPaths": 200,
+    "stateFile": ".cache/f/disk-sweep.json"
+   }
+  },
+  "Verdict": {"enum": ["republish", "equal", "excluded", "ignored", "no-coordinator", "absent", "unregistered", "recent", "exhausted", "cooling"]},
+  "Case": {
+   "description": "EN: One input of the verdict on one file of one worker: the `path`, the coordinator's file now (`coordinator`: sha256, null for none or `other` for no regular file or one over the size bound), the content of the newest journal event of the path when it is a put (`head`, null otherwise), the worker's file (`worker`: sha256, null for none), how long ago the worker last wrote it (`ageMilliseconds`, null when unknown), how often the path was answered inside the window (`attempts`) and how long ago the last answer was (`sinceMilliseconds`, null for never), and whether git ignores the path. The verdict is `republish` when the worker holds other bytes than the coordinator's file, which is the content of the newest journal event, the worker's file is older than `quietMilliseconds` and the answer budget of the path allows one; else the first reason that forbids it (`equal` is the healthy case). DE: Eine Eingabe des Urteils über eine Datei eines Arbeiters.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["path", "coordinator", "head", "worker", "ageMilliseconds", "attempts", "sinceMilliseconds", "ignored", "expected"],
+   "properties": {
+    "path": {"type": "string"},
+    "coordinator": {"anyOf": [{"$ref": "#/definitions/Sha256"}, {"const": "other"}, {"type": "null"}]},
+    "head": {"anyOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}]},
+    "worker": {"anyOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}]},
+    "ageMilliseconds": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+    "attempts": {"type": "integer", "minimum": 0},
+    "sinceMilliseconds": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+    "ignored": {"type": "boolean"},
+    "expected": {"$ref": "#/definitions/Verdict"}
+   }
+  },
+  "WindowCase": {
+   "description": "EN: One input of the rolling window of a round: the sorted `paths`, the cursor (the last path read, null at the start), the number of paths a round reads (`count`), the expected `window` and the expected cursor behind it (`next`, null once the end is reached so that the next round starts again). DE: Das rollende Fenster einer Runde.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["paths", "cursor", "count", "window", "next"],
+   "properties": {
+    "paths": {"type": "array", "items": {"type": "string"}},
+    "cursor": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+    "count": {"type": "integer", "minimum": 1},
+    "window": {"type": "array", "items": {"type": "string"}},
+    "next": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+   }
+  },
+  "SelectCase": {
+   "description": "EN: One input of the selection of the paths to sweep from a list of repository paths: `names` are the base names and the expected `selected` keep the order, drop duplicates and every excluded path. DE: Die Auswahl der zu prüfenden Pfade.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["listed", "selected"],
+   "properties": {"listed": {"type": "array", "items": {"type": "string"}}, "selected": {"type": "array", "items": {"type": "string"}}}
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "cases", "windowCases", "selectCases"],
+   "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "items": {"$ref": "#/definitions/Case"}},
+    "windowCases": {"type": "array", "items": {"$ref": "#/definitions/WindowCase"}},
+    "selectCases": {"type": "array", "items": {"$ref": "#/definitions/SelectCase"}}
+   }
+  },
+  "State": {
+   "description": "EN: The state of the sweep (`.cache/f/disk-sweep.json`, local only): the cursor behind the paths read last, the answers per path and worker with their times, and the time of the round. DE: Der Zustand der Plattenprüfung.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "cursor", "attempts"],
+   "properties": {"version": {"const": 1}, "turn": {"type": "integer", "minimum": 0}, "cursor": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "attempts": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer"}}}, "atMs": {"type": "integer"}}
+  },
+  "Messages": {
+   "const": {
+    "disk-sweep.republish": {
+     "en": "{peer}: holds other bytes of {name} ({bytes} bytes at the coordinator) than the journal head; asked the authority to republish it over the stale content.",
+     "de": "{peer}: hält andere Bytes von {name} ({bytes} Bytes beim Koordinator) als der Journalkopf; die Autorität gebeten, es über den veralteten Inhalt neu zu veröffentlichen."
+    },
+    "disk-sweep.round": {
+     "en": "disk sweep: {paths} path(s) of {workers} worker(s) read, {differing} differing, {requested} request(s) written, {deferred} deferred, {failed} worker(s) not answering.",
+     "de": "Plattenprüfung: {paths} Pfad(e) von {workers} Arbeiter(n) gelesen, {differing} abweichend, {requested} Anfrage(n) geschrieben, {deferred} zurückgestellt, {failed} Arbeiter ohne Antwort."
+    }
+   }
+  }
+ }
+}

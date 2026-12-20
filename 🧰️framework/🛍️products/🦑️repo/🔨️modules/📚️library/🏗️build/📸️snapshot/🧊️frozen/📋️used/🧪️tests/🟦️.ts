@@ -1,6 +1,7 @@
 /** 🧪️ Contract: a `cargo` command's used sources are known before it runs, from the manifests alone: the local crate closure of the named packages with every manifest it read, the lock files above them and the cargo configuration, so the verdict and the publication guard cover the selected closure instead of the whole checkout (independent oracle `./🐍️.py`, a Python TOML reader that walks the path dependencies).
  * @see ../🟦️.ts `snapshotUsedOfOperationV1` */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
@@ -10,6 +11,7 @@ import {VERDICT_REUSE_FILE_SYSTEM_V1,VERDICT_REUSE_POLICY_V1,importClosureOfFile
 import {landBareResolverV1} from "../../../../🚉️land/🧭️resolver/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
+import editHealthBudget from "./edit-health-budget.json" with {type:"json"};
 import {snapshotCargoSelectionV1,snapshotEditHealthScopeV1,snapshotUsedOfOperationV1} from "../🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),oracle=JSON.parse(Bun.spawnSync([requireTestToolV1("python"),"-I",join(here,"🐍️.py"),join(here,"🔣️.json")]).stdout.toString()) as Record<string,string[]>;
@@ -61,6 +63,27 @@ test("a named-tests edit-health scope stays exact for a resolved closure and wid
    expect(widened?.lanes.typescript?.files,name).toContain("pkg/a/lib.ts");
   }
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+for(const row of editHealthBudget)test(`edit-health source discovery has one budget: ${row.name}`,()=>{
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"semio-test-budget-"))),db=new Database(":memory:");
+ const maximum=VERDICT_REUSE_POLICY_V1.maximumClosureFiles,total=maximum+row.above;
+ try{
+  const expected=db.query<{proof:string},[number,number]>("SELECT CASE WHEN ?1 > ?2 THEN 'named-tests-widened' ELSE 'named-tests' END AS proof").get(total,maximum)!.proof;
+  expect(row.expected).toBe(expected);
+  const roots:string[]=[];
+  for(let index=0;index<row.roots;index++){
+   const folder=`pkg/${index}/🧪️tests`,length=Math.floor(total/row.roots)+(index<total%row.roots?1:0);
+   mkdirSync(join(root,folder),{recursive:true});
+   roots.push(`${folder}/0.ts`);
+   for(let file=0;file<length;file++)writeFileSync(join(root,folder,`${file}.ts`),file+1<length?`import "./${file+1}.ts";\n`:"export {};");
+  }
+  const scope=snapshotEditHealthScopeV1({root,cwd:root,operation:["test-file",...roots]});
+  expect(scope?.proof).toBe(expected);
+  expect(scope?.lanes.rust).toEqual({files:[],directories:[],above:false});
+  if(total>maximum)expect(scope?.lanes.typescript).toBeUndefined();
+  else expect(scope?.lanes.typescript?.files).toHaveLength(total);
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });
 
 test("a typecheck is proven to read nothing of the Rust lane, so a broken crate of a peer never makes it wait, and never hides a TypeScript lane",()=>{

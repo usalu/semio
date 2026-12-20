@@ -10,3 +10,9 @@
 - Producer: `requireHeldSourceCutV1` (compiler `🟦️.ts`), reached from `awaitCompilerProductLaneV1` called by `withRepositoryCargoArtifactPlanOnceV1` (`nx build:prototype` of `norm-din4108-rs`).
 - Condition: the lane wait ran with `required=true` for every invocation-bound build, but a build of the live workspace itself (no snapshot, `source === root`) has no cut to hold; the wait is skipped when a compiler store is retained, so the fault depended on timing.
 - Fix: `sourceCutRequiredV1(workspace, sourceRoot)`: a cut is required only for a managed snapshot beside the workspace; native-build passes `sourceRoot`. The refusal is now declared and bilingual (`compiler.original-source-cut-required`) and explains the cases.
+
+## Follow-up: broken generation survived `dependencies` (m10, m13, m17)
+- Supervisor handling already existed: a `tools` provider fault removes the `dependencies` stage record so it reruns (`readyProviderRerunV1`). The rerun did nothing because the producer's sync gate `verifyJavascriptDependencySyncCurrentV1` answered `current` from receipts alone, before the producer's member-provider check was reached.
+- Fix at the gate (option b's rerun now has an effect, no read-path mutation): the gate also refuses a generation with a member lacking its provider link (`stale` reason `providers:<scope>`), so the producer proceeds, discards and re-produces it. The shared helpers moved to `💾️storage/📥️read-context/🟦️.ts` (no import cycle with the gate) and are re-exported from the storage module.
+- Vectors: `🧾️incremental/🧪️tests/🔗️retained` gained two `providers` rows (SQL oracle extended); `member-providers.test.ts` also checks the on-disk variant.
+- Pre-existing unrelated failure in the retained test: its last assertion reads the producer source text that a peer refactored.

@@ -78,6 +78,14 @@ type ChangeRule {
   allowed: Boolean!
 }
 
+type ChangeSolver {
+  heuristic: WfcHeuristic2d!
+  maxBacktracks: Int
+  restart: WfcRestart2d!
+  maxAttempts: Int!
+}
+type ChangeTileSymmetry { id: String! symmetry: WfcTileSymmetry2d! }
+
 union Grid2dMutation =
     ChangeSeed
   | ResizeGrid
@@ -95,3 +103,5 @@ union Grid2dMutation =
   | UnmaskCell
   | ChangeTileLabel
   | ChangeRule
+  | ChangeSolver
+  | ChangeTileSymmetry

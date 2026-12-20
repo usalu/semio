@@ -25,9 +25,9 @@ for(const row of rows)test(row.id,async()=>{
   requireNativeStoragePathV1:(base:string,path:string)=>assert.deepEqual([base,path],[leaseRoot,leaseDirectory]),
   mkdirSync:(path:string)=>events.push(path===dirname(directory)?"parent-created":"lease-directory"),
   lstatSync,hostSpaceBirthFailureV1:()=>false,retireAbandonedBirthV1:()=>{},
-  openExistingNativePlatformImageV1:async(request:unknown,mode:unknown)=>{
-   events.push("existing");assert.deepEqual(request,options);assert.equal(mode,"mounted");
-   if(!row.active)throw Error("Existing mounted image required");
+  openRemountedExistingNativePlatformImageV1:async(request:unknown)=>{
+   events.push("existing");assert.deepEqual(request,options);
+   if(!row.active)events.push("remounted");
    return image;
   },
   openNativePlatformStorageV1:async(request:unknown)=>{events.push("create");assert.deepEqual(request,options);return image;},
@@ -42,4 +42,5 @@ for(const row of rows)test(row.id,async()=>{
  assert.equal(events.includes("lease-close"),row.leaseClose);
  assert.equal(events.includes("parent-created"),row.parentCreated);
  assert.equal(events.includes("restore"),row.accepted);
+ assert.equal(events.includes("remounted"),row.route==="existing"&&!row.active);
 });

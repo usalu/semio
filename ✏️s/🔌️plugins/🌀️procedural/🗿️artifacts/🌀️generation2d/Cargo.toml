@@ -11,6 +11,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/📦️packages/🦀️rust",
@@ -213,6 +214,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️c
 
 [workspace.dependencies.semio-s-artifact-procedural-2d-editor-commands]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-procedural-2d-svg-publication]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-procedural-2d-store-preparation]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust"

@@ -1,5 +1,5 @@
 //! 📦️ Original decoder terminal handoff and paid owner return.
-use semio_framework_value_native_decoding::NativeDecodeFrame;
+use semio_framework_value_native_decoding_continuation::NativeDecodeFrame;
 use semio_framework_value_native_decoding::*;
 use std::mem::size_of;
 /// 🔐️ Holds the actual returned decoder owners until their original physical receipt settles.

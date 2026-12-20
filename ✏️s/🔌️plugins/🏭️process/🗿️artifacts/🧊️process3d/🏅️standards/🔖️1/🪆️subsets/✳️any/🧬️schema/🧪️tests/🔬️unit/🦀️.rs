@@ -4,7 +4,7 @@ use semio_s_artifact_process_process3d_mutations::{insert_step_mutations, remove
 use semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::plate_document;
 use semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document;
 use semio_s_artifact_process_process3d_model::*;
-use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CapabilityParameter, snapshot::CapabilityRule, snapshot::MachineCatalog, snapshot::MeasureRecipe, snapshot::Pose, snapshot::ProcessStep, snapshot::Stock, snapshot::StockQuantity, snapshot::Workshop, snapshot::WorkshopMachine};
+use semio_s_artifact_process_process3d_model::{snapshot::MachineCatalog, snapshot::ProcessStep, snapshot::Workshop, snapshot::WorkshopMachine};
 use framework_schema::ArtifactSchema;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
@@ -84,17 +84,32 @@ async fn plate_document_parses_and_round_trips() {
 }
 //#endregion 🔖️ExampleFixtures
 
-//#region 🔖️MetalCatalog
-mod metal_catalog_tests {
+//#region 🔖️GenericCatalog
+mod generic_catalog_tests {
     use super::*;
+    use semio_s_artifact_process_process3d_model::snapshot::{CatalogText, ParameterUnit, RuleOperand};
+
+    #[semio_framework_async_macros::async_test]
+    async fn the_default_workshop_installs_no_machines() {
+        assert!(Workshop::default().machines.is_empty());
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn the_generic_catalog_carries_saw_drill_and_attacher() {
+        let machines = GenericCatalog.machines();
+        let ids: Vec<&str> = machines.iter().map(|machine| machine.id.as_str()).collect();
+        assert_eq!(ids, ["saw", "drill", "attacher"]);
+        let capabilities: Vec<&str> = machines.iter().flat_map(|machine| machine.capabilities.iter().map(|capability| capability.id.as_str())).collect();
+        assert_eq!(capabilities, ["cut", "drill", "attach"]);
+    }
 
     #[semio_framework_async_macros::async_test]
     async fn every_machine_and_capability_id_is_unique() {
-        let machines = MetalCatalog.machines();
+        let machines = GenericCatalog.machines();
         let mut machine_ids: Vec<&str> = machines.iter().map(|machine| machine.id.as_str()).collect();
         machine_ids.sort_unstable();
         machine_ids.dedup();
-        assert_eq!(machine_ids.len(), machines.len(), "duplicate machine id in metal catalog");
+        assert_eq!(machine_ids.len(), machines.len(), "duplicate machine id in the generic catalog");
         for machine in &machines {
             let mut capability_ids: Vec<&str> = machine.capabilities.iter().map(|capability| capability.id.as_str()).collect();
             capability_ids.sort_unstable();
@@ -104,26 +119,40 @@ mod metal_catalog_tests {
     }
 
     #[semio_framework_async_macros::async_test]
-    async fn every_recipe_and_rule_parameter_resolves() {
-        for machine in MetalCatalog.machines() {
+    async fn every_recipe_and_rule_parameter_resolves_with_a_matching_unit() {
+        for machine in GenericCatalog.machines() {
             for capability in &machine.capabilities {
-                let ids: Vec<&str> = capability.parameters.iter().map(|parameter| parameter.id.as_str()).collect();
-                let recipe_params: Vec<&str> = match &capability.recipe {
-                    MeasureRecipe::DiscCut { diameter, kerf } => vec![diameter.as_str(), kerf.as_str()],
-                    MeasureRecipe::BladeCut { kerf, length, depth } => vec![kerf.as_str(), length.as_str(), depth.as_str()],
-                    MeasureRecipe::PocketCut { diameter, depth } => vec![diameter.as_str(), depth.as_str()],
-                    MeasureRecipe::BoreDrill { radius, depth } => vec![radius.as_str(), depth.as_str()],
-                    MeasureRecipe::CylinderAttach { radius, length } => vec![radius.as_str(), length.as_str()],
-                    MeasureRecipe::BoxAttach { width, depth, height } => vec![width.as_str(), depth.as_str(), height.as_str()],
-                };
-                for name in recipe_params {
-                    assert!(ids.contains(&name), "{}.{}: recipe references unknown parameter '{name}'", machine.id, capability.id);
+                for (name, unit) in capability.recipe.parameter_requirements() {
+                    let parameter = capability.parameters.iter().find(|parameter| parameter.id == name).unwrap_or_else(|| panic!("{}.{}: recipe references unknown parameter '{name}'", machine.id, capability.id));
+                    assert_eq!(parameter.unit, unit, "{}.{}: parameter '{name}' has the wrong unit", machine.id, capability.id);
+                }
+                for parameter in &capability.parameters {
+                    assert!(parameter.min <= parameter.value && parameter.value <= parameter.max && parameter.step > 0.0, "{}.{}: parameter '{}' leaves its range", machine.id, capability.id, parameter.id);
+                    assert_eq!(parameter.unit, ParameterUnit::Length);
                 }
                 for rule in &capability.rules {
-                    let name = match rule {
-                        CapabilityRule::Min { parameter, .. } | CapabilityRule::Max { parameter, .. } => parameter.as_str(),
-                    };
-                    assert!(ids.contains(&name), "{}.{}: rule references unknown parameter '{name}'", machine.id, capability.id);
+                    for operand in [&rule.left, &rule.right] {
+                        if let RuleOperand::Parameter { id } = operand {
+                            assert!(capability.parameters.iter().any(|parameter| &parameter.id == id), "{}.{}: rule '{}' references unknown parameter '{id}'", machine.id, capability.id, rule.id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn every_catalog_text_resolves_in_english_and_german() {
+        use semio_ui_locale::Locale;
+        let texts = |text: &CatalogText| [text.resolve(Locale::En).to_owned(), text.resolve(Locale::De).to_owned()];
+        for machine in GenericCatalog.machines() {
+            for text in [&machine.label, &machine.description] {
+                assert!(texts(text).iter().all(|text| !text.is_empty()));
+            }
+            for capability in &machine.capabilities {
+                for text in [&capability.label, &capability.description].into_iter().chain(capability.parameters.iter().map(|parameter| &parameter.label)) {
+                    let [en, de] = texts(text);
+                    assert!(!en.is_empty() && !de.is_empty());
                 }
             }
         }
@@ -131,218 +160,32 @@ mod metal_catalog_tests {
 
     #[semio_framework_async_macros::async_test]
     async fn machines_round_trip_json() {
-        let machines = MetalCatalog.machines();
+        let machines = GenericCatalog.machines();
         let json = semio_framework_pack_json::to_json_string(&machines);
         let parsed: Vec<WorkshopMachine> = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("deserialize");
         assert_eq!(parsed, machines);
     }
 
     #[semio_framework_async_macros::async_test]
-    async fn catalog_has_metal_identity() {
-        let catalog = MetalCatalog;
-        assert_eq!(catalog.catalog_id(), "metal");
-        assert_eq!(catalog.label(), "Metal");
+    async fn catalog_has_generic_identity() {
+        let catalog = GenericCatalog;
+        assert_eq!(catalog.catalog_id(), "geometry");
+        assert_eq!(catalog.label(), &CatalogText::new("Geometry", "Geometrie"));
+        assert_eq!(catalog.icon_id(), "shapes");
     }
 }
-//#endregion 🔖️MetalCatalog
-
-//#region 🔖️WoodCatalog
-mod wood_catalog_tests {
-    use super::*;
-
-    #[semio_framework_async_macros::async_test]
-    async fn every_machine_and_capability_id_is_unique() {
-        let machines = WoodCatalog.machines();
-        let mut machine_ids: Vec<&str> = machines.iter().map(|machine| machine.id.as_str()).collect();
-        machine_ids.sort_unstable();
-        machine_ids.dedup();
-        assert_eq!(machine_ids.len(), machines.len(), "duplicate machine id in wood catalog");
-        for machine in &machines {
-            let mut capability_ids: Vec<&str> = machine.capabilities.iter().map(|capability| capability.id.as_str()).collect();
-            capability_ids.sort_unstable();
-            capability_ids.dedup();
-            assert_eq!(capability_ids.len(), machine.capabilities.len(), "duplicate capability id on machine {}", machine.id);
-        }
-    }
-
-    /// ✅️ Every recipe field and rule parameter must resolve within its own capability's parameters.
-    #[semio_framework_async_macros::async_test]
-    async fn every_recipe_and_rule_parameter_resolves() {
-        for machine in WoodCatalog.machines() {
-            for capability in &machine.capabilities {
-                let ids: Vec<&str> = capability.parameters.iter().map(|parameter| parameter.id.as_str()).collect();
-                let recipe_params: Vec<&str> = match &capability.recipe {
-                    MeasureRecipe::DiscCut { diameter, kerf } => vec![diameter.as_str(), kerf.as_str()],
-                    MeasureRecipe::BladeCut { kerf, length, depth } => vec![kerf.as_str(), length.as_str(), depth.as_str()],
-                    MeasureRecipe::PocketCut { diameter, depth } => vec![diameter.as_str(), depth.as_str()],
-                    MeasureRecipe::BoreDrill { radius, depth } => vec![radius.as_str(), depth.as_str()],
-                    MeasureRecipe::CylinderAttach { radius, length } => vec![radius.as_str(), length.as_str()],
-                    MeasureRecipe::BoxAttach { width, depth, height } => vec![width.as_str(), depth.as_str(), height.as_str()],
-                };
-                for name in recipe_params {
-                    assert!(ids.contains(&name), "{}.{}: recipe references unknown parameter '{name}'", machine.id, capability.id);
-                }
-                for rule in &capability.rules {
-                    let name = match rule {
-                        CapabilityRule::Min { parameter, .. } | CapabilityRule::Max { parameter, .. } => parameter.as_str(),
-                    };
-                    assert!(ids.contains(&name), "{}.{}: rule references unknown parameter '{name}'", machine.id, capability.id);
-                }
-            }
-        }
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn machines_round_trip_json() {
-        let machines = WoodCatalog.machines();
-        let json = semio_framework_pack_json::to_json_string(&machines);
-        let parsed: Vec<WorkshopMachine> = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("deserialize");
-        assert_eq!(parsed, machines);
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn catalog_has_wood_identity() {
-        let catalog = WoodCatalog;
-        assert_eq!(catalog.catalog_id(), "wood");
-        assert_eq!(catalog.label(), "Wood");
-    }
-}
-//#endregion 🔖️WoodCatalog
-
-//#region 🔖️RoboticCatalog
-mod robotic_catalog_tests {
-    use super::*;
-
-    #[semio_framework_async_macros::async_test]
-    async fn every_machine_and_capability_id_is_unique() {
-        let machines = RoboticCatalog.machines();
-        let mut machine_ids: Vec<&str> = machines.iter().map(|machine| machine.id.as_str()).collect();
-        machine_ids.sort_unstable();
-        machine_ids.dedup();
-        assert_eq!(machine_ids.len(), machines.len(), "duplicate machine id in robotic catalog");
-        for machine in &machines {
-            let mut capability_ids: Vec<&str> = machine.capabilities.iter().map(|capability| capability.id.as_str()).collect();
-            capability_ids.sort_unstable();
-            capability_ids.dedup();
-            assert_eq!(capability_ids.len(), machine.capabilities.len(), "duplicate capability id on machine {}", machine.id);
-        }
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn every_recipe_and_rule_parameter_resolves() {
-        for machine in RoboticCatalog.machines() {
-            for capability in &machine.capabilities {
-                let ids: Vec<&str> = capability.parameters.iter().map(|parameter| parameter.id.as_str()).collect();
-                let recipe_params: Vec<&str> = match &capability.recipe {
-                    MeasureRecipe::DiscCut { diameter, kerf } => vec![diameter.as_str(), kerf.as_str()],
-                    MeasureRecipe::BladeCut { kerf, length, depth } => vec![kerf.as_str(), length.as_str(), depth.as_str()],
-                    MeasureRecipe::PocketCut { diameter, depth } => vec![diameter.as_str(), depth.as_str()],
-                    MeasureRecipe::BoreDrill { radius, depth } => vec![radius.as_str(), depth.as_str()],
-                    MeasureRecipe::CylinderAttach { radius, length } => vec![radius.as_str(), length.as_str()],
-                    MeasureRecipe::BoxAttach { width, depth, height } => vec![width.as_str(), depth.as_str(), height.as_str()],
-                };
-                for name in recipe_params {
-                    assert!(ids.contains(&name), "{}.{}: recipe references unknown parameter '{name}'", machine.id, capability.id);
-                }
-                for rule in &capability.rules {
-                    let name = match rule {
-                        CapabilityRule::Min { parameter, .. } | CapabilityRule::Max { parameter, .. } => parameter.as_str(),
-                    };
-                    assert!(ids.contains(&name), "{}.{}: rule references unknown parameter '{name}'", machine.id, capability.id);
-                }
-            }
-        }
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn machines_round_trip_json() {
-        let machines = RoboticCatalog.machines();
-        let json = semio_framework_pack_json::to_json_string(&machines);
-        let parsed: Vec<WorkshopMachine> = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("deserialize");
-        assert_eq!(parsed, machines);
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn catalog_has_robotic_identity() {
-        let catalog = RoboticCatalog;
-        assert_eq!(catalog.catalog_id(), "robotic");
-        assert_eq!(catalog.label(), "Robotic");
-    }
-}
-//#endregion 🔖️RoboticCatalog
-
-//#region 🔖️ConcreteCatalog
-mod concrete_catalog_tests {
-    use super::*;
-
-    #[semio_framework_async_macros::async_test]
-    async fn every_machine_and_capability_id_is_unique() {
-        let machines = ConcreteCatalog.machines();
-        let mut machine_ids: Vec<&str> = machines.iter().map(|machine| machine.id.as_str()).collect();
-        machine_ids.sort_unstable();
-        machine_ids.dedup();
-        assert_eq!(machine_ids.len(), machines.len(), "duplicate machine id in concrete catalog");
-        for machine in &machines {
-            let mut capability_ids: Vec<&str> = machine.capabilities.iter().map(|capability| capability.id.as_str()).collect();
-            capability_ids.sort_unstable();
-            capability_ids.dedup();
-            assert_eq!(capability_ids.len(), machine.capabilities.len(), "duplicate capability id on machine {}", machine.id);
-        }
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn every_recipe_and_rule_parameter_resolves() {
-        for machine in ConcreteCatalog.machines() {
-            for capability in &machine.capabilities {
-                let ids: Vec<&str> = capability.parameters.iter().map(|parameter| parameter.id.as_str()).collect();
-                let recipe_params: Vec<&str> = match &capability.recipe {
-                    MeasureRecipe::DiscCut { diameter, kerf } => vec![diameter.as_str(), kerf.as_str()],
-                    MeasureRecipe::BladeCut { kerf, length, depth } => vec![kerf.as_str(), length.as_str(), depth.as_str()],
-                    MeasureRecipe::PocketCut { diameter, depth } => vec![diameter.as_str(), depth.as_str()],
-                    MeasureRecipe::BoreDrill { radius, depth } => vec![radius.as_str(), depth.as_str()],
-                    MeasureRecipe::CylinderAttach { radius, length } => vec![radius.as_str(), length.as_str()],
-                    MeasureRecipe::BoxAttach { width, depth, height } => vec![width.as_str(), depth.as_str(), height.as_str()],
-                };
-                for name in recipe_params {
-                    assert!(ids.contains(&name), "{}.{}: recipe references unknown parameter '{name}'", machine.id, capability.id);
-                }
-                for rule in &capability.rules {
-                    let name = match rule {
-                        CapabilityRule::Min { parameter, .. } | CapabilityRule::Max { parameter, .. } => parameter.as_str(),
-                    };
-                    assert!(ids.contains(&name), "{}.{}: rule references unknown parameter '{name}'", machine.id, capability.id);
-                }
-            }
-        }
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn machines_round_trip_json() {
-        let machines = ConcreteCatalog.machines();
-        let json = semio_framework_pack_json::to_json_string(&machines);
-        let parsed: Vec<WorkshopMachine> = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("deserialize");
-        assert_eq!(parsed, machines);
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn catalog_has_concrete_identity() {
-        let catalog = ConcreteCatalog;
-        assert_eq!(catalog.catalog_id(), "concrete");
-        assert_eq!(catalog.label(), "Concrete");
-    }
-}
-//#endregion 🔖️ConcreteCatalog
+//#endregion 🔖️GenericCatalog
 //#region 🔖️DocumentHelpers
 fn timeline_fixture() -> semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot {
     use semio_s_artifact_process_process3d_model::{snapshot::Pose, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::ProcessWorkingScene, snapshot::Stock, snapshot::WorkingSolid, snapshot::Workshop};
-    let step = |id: &str| ProcessStep { id: id.into(), label: id.into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.01, depth: 0.05, pose: Pose::default() } };
-    let scene = ProcessWorkingScene { stock: Stock { id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 0.5, height: 0.25 }, pose: Pose::default() }, steps: vec![step("a"), step("b"), step("c"), step("d")] };
+    let step = |id: &str| ProcessStep { input: String::new(), id: id.into(), label: id.into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.01, depth: 0.05, pose: Pose::default() } };
+    let scene = ProcessWorkingScene { stock: Stock { material: None, id: "stock".into(), label: "Stock".into(), solid: WorkingSolid::Box { width: 1.0, depth: 0.5, height: 0.25 }, pose: Pose::default() }, steps: vec![step("a"), step("b"), step("c"), step("d")] };
     semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&scene, Workshop::default())
 }
 
 fn new_step() -> ProcessStep {
     use semio_s_artifact_process_process3d_model::{snapshot::Pose, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::WorkingSolid};
-    ProcessStep { id: "e".into(), label: "e".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.01, depth: 0.2, height: 0.2 }, pose: Pose::default() } }
+    ProcessStep { input: String::new(), id: "e".into(), label: "e".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.01, depth: 0.2, height: 0.2 }, pose: Pose::default() } }
 }
 
 /// 👁️ The viewer's cursor is a COUNT of resolved steps (`replay_process` slices `step_payloads[..limit]`), so a

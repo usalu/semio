@@ -121,7 +121,7 @@ pub struct GraphRule {
 
 //#region 🔖️Solver
 /// 🎯️ Which unresolved slot the solver collapses next.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "kebab-case")]
 pub enum Wfc3dHeuristic {
@@ -132,7 +132,7 @@ pub enum Wfc3dHeuristic {
 }
 
 /// 🎰️ How a failed attempt's backtrack budget is scheduled.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "kebab-case")]
 pub enum Wfc3dRestartKind {

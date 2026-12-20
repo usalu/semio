@@ -1,4 +1,4 @@
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use crate::{standards::iana::subsets::any::schema::snapshot::TsvSnapshot, standards::iana::subsets::any::schema::snapshot::LineEnding};
 use semio_os_kernel::{sqlite_snapshot::SnapshotEncoding, sqlite_snapshot::ValueError};
 use semio_framework_test_fixtures::fixture_text;

@@ -12,6 +12,8 @@ extern crate semio_framework_schema as schema;
 pub use semio_s_artifact_layout_layout_editor_commands_2::config;
 pub use semio_s_artifact_layout_layout_editor_commands_2::{LAYOUT_PLAY_APP_ID, layout_action, ui_label, ui_value_text, ui_value_map, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_GRANULARITY_ELEMENT, LayoutInteractionSnapshot, layout_select_action_args, layout_hover_action_args, layout_select_effect, layout_hover_effect, layout_clear_selection_effect, NATIVE_PLACEMENTS, native_artifact_kind, NATIVE_OPEN, native_open};
 //#region 🪢️TaxonomyMounts
+#[path = "../📂️image-picker/🧬️command.rs"]
+pub mod pick_image;
 #[path = "🖼️add-frame/🦀️.rs"]
 pub mod add_frame;
 #[path = "➕️add-page/🦀️.rs"]

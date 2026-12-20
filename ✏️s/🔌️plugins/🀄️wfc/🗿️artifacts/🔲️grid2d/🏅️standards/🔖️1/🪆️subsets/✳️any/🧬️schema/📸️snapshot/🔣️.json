@@ -12,7 +12,8 @@
     "cellWidth",
     "cellHeight",
     "periodicX",
-    "periodicY"
+    "periodicY",
+    "solver"
   ],
   "definitions": {
     "WfcColor": {
@@ -324,6 +325,18 @@
         },
         "media": {
           "$ref": "#/definitions/WfcTileMedia2d"
+        },
+        "symmetry": {
+          "type": "string",
+          "enum": [
+            "none",
+            "x",
+            "i",
+            "diagonal",
+            "t",
+            "l",
+            "f"
+          ]
         }
       }
     },
@@ -472,6 +485,228 @@
         "$ref": "#/definitions/WfcCell2d"
       },
       "x-semio-state": "artifact"
+    },
+    "solver": {
+      "title": "ChangeSolver",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heuristic",
+        "restart",
+        "maxAttempts"
+      ],
+      "properties": {
+        "heuristic": {
+          "type": "string",
+          "enum": [
+            "weighted-entropy",
+            "mrv",
+            "scanline"
+          ],
+          "description": "Which unresolved cell the solver collapses next.",
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Heuristic",
+              "de": "Heuristik"
+            },
+            "description": {
+              "en": "Which unresolved cell the solver collapses next.",
+              "de": "Welche offene Zelle der Löser als Nächstes festlegt."
+            },
+            "group": "solver",
+            "order": 20
+          }
+        },
+        "maxBacktracks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Backtrack budget per solve; absent means unlimited.",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Max Backtracks",
+              "de": "Maximale Rückschritte"
+            },
+            "description": {
+              "en": "Backtrack budget of the solve; empty means unlimited.",
+              "de": "Rückschritt-Budget der Lösung; leer bedeutet unbegrenzt."
+            },
+            "group": "solver",
+            "order": 30,
+            "step": 1,
+            "precision": 0
+          }
+        },
+        "restart": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "never",
+                "fixed",
+                "geometric",
+                "luby"
+              ],
+              "x-semio-ui": {
+                "widget": "select",
+                "role": "value",
+                "label": {
+                  "en": "Restart",
+                  "de": "Neustart"
+                },
+                "description": {
+                  "en": "Restart schedule once an attempt spends its backtrack budget.",
+                  "de": "Neustart-Plan, sobald ein Versuch sein Rückschritt-Budget aufbraucht."
+                },
+                "group": "solver",
+                "order": 40
+              }
+            },
+            "base": {
+              "type": "integer",
+              "minimum": 1,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Restart Base",
+                  "de": "Neustart-Basis"
+                },
+                "description": {
+                  "en": "Backtrack budget of the first restart attempt (at least 1).",
+                  "de": "Rückschritt-Budget des ersten Neustart-Versuchs (mindestens 1)."
+                },
+                "group": "solver",
+                "order": 50,
+                "step": 1,
+                "precision": 0
+              }
+            },
+            "factor": {
+              "type": "number",
+              "exclusiveMinimum": 1,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Restart Factor",
+                  "de": "Neustart-Faktor"
+                },
+                "description": {
+                  "en": "Growth factor of the geometric schedule (greater than 1).",
+                  "de": "Wachstumsfaktor des geometrischen Plans (größer als 1)."
+                },
+                "group": "solver",
+                "order": 60,
+                "step": 0.5,
+                "precision": 2
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "never"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "base"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "factor"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "fixed",
+                      "luby"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "base"
+                ],
+                "not": {
+                  "required": [
+                    "factor"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "geometric"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "base",
+                  "factor"
+                ]
+              }
+            }
+          ]
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Max Attempts",
+              "de": "Maximale Versuche"
+            },
+            "description": {
+              "en": "How many attempts the solve may make (at least 1).",
+              "de": "Wie viele Versuche die Lösung machen darf (mindestens 1)."
+            },
+            "group": "solver",
+            "order": 70,
+            "step": 1,
+            "precision": 0
+          }
+        }
+      }
     }
   }
 }

@@ -3,7 +3,7 @@ import {appendFileSync,copyFileSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writ
 import {tmpdir} from "node:os";
 import {dirname,join,relative,sep} from "node:path";
 import {createSidecarClosureWatchV1,sidecarClosureIgnoredV1,sidecarImportsV1} from "../../🧮️closure/🟦️.ts";
-import {remoteExecutionSidecarEntriesV1,remoteExecutionSidecarWatchV1} from "../../🟦️.ts";
+import {remoteExecutionSidecarEntriesV1,remoteExecutionSidecarWatchV1,sidecarCodeLoadsV1} from "../../🟦️.ts";
 
 const scratch:string[]=[];
 const directory=():string=>{const path=mkdtempSync(join(tmpdir(),"sidecar-closure-"));scratch.push(path);return path;};
@@ -60,27 +60,33 @@ test("the real roles have different closures: the agent runs no scheduler code a
 test("a real sidecar restarts for a change in the code it runs and for nothing else: a touch and an edit of another role's module leave it alone, an edit of its own closure restarts the role inside the same supervised process, with one log line",async()=>{
  const live=remoteExecutionSidecarEntriesV1("agent"),files=[...remoteExecutionSidecarWatchV1("agent").closure().files.keys()];
  const other=join(dirname(live.entries[1]!),"..","🗓️scheduler","🟦️.ts");
- const protocol=[...createSidecarClosureWatchV1([join(dirname(live.entries[0]!),"..","..","..","..","🤝️shared-worktree","🔁️replica","🧷️sidecars","🟦️.ts")],[],"/").closure().files.keys()],all=[...files,other,...protocol];
+ const protocol=[...createSidecarClosureWatchV1([join(dirname(live.entries[0]!),"..","..","..","..","🤝️shared-worktree","🔁️replica","🧷️sidecars","🟦️.ts")],[],"/").closure().files.keys()];
+ const verification=[...createSidecarClosureWatchV1(live.entries,[],"/").closure().files.keys()],all=[...new Set([...files,other,...protocol,...verification])];
  let ancestor=dirname(all[0]!);for(const path of all)while(!path.startsWith(ancestor+sep))ancestor=dirname(ancestor);
  const root=directory(),copy=(path:string)=>join(root,relative(ancestor,path));
  for(const path of all){mkdirSync(dirname(copy(path)),{recursive:true});copyFileSync(path,copy(path));}
  const worktree=directory(),entry=copy(live.entries[0]!);
- const child=Bun.spawn([process.execPath,entry,"agent"],{stdout:"ignore",stderr:"pipe",cwd:worktree,env:{...hermetic(),SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_SIDECAR_WATCH_MILLISECONDS:"250",SEMIO_SIDECAR_QUIET_MILLISECONDS:"500",SEMIO_SIDECAR_MINIMUM_INTERVAL_MILLISECONDS:"1",SEMIO_GRAPH_SERVER:"off",SEMIO_REMOTE_CACHE_ENDPOINT:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:""}});
+ expect(await sidecarCodeLoadsV1(entry,{cwd:worktree}),"the copied dispatcher passes the restart verification").toBeUndefined();
+ const child=Bun.spawn([process.execPath,entry,"agent"],{stdout:"ignore",stderr:"pipe",cwd:worktree,env:{...hermetic(),SEMIO_FLEET_ROOT:worktree,SEMIO_WORKSPACE_ROOT:worktree,SEMIO_SIDECAR_WATCH_MILLISECONDS:"250",SEMIO_SIDECAR_QUIET_MILLISECONDS:"500",SEMIO_SIDECAR_MINIMUM_INTERVAL_MILLISECONDS:"1",SEMIO_GRAPH_SERVER:"off",SEMIO_READY:"off",SEMIO_OWNER_POOL:"off",SEMIO_SPOOL:"off",SEMIO_REMOTE_CACHE_ENDPOINT:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:""}});
  let stderr="";void (async()=>{for await(const chunk of child.stderr as unknown as AsyncIterable<Uint8Array>)stderr+=new TextDecoder().decode(chunk);})();
  const alive=async(milliseconds:number)=>(await Promise.race([child.exited,Bun.sleep(milliseconds).then(()=>"alive" as const)]))==="alive";
- expect(await alive(2500),"started and waiting for the fleet facts").toBe(true);
- const later=new Date(Date.now()+5000);utimesSync(copy(files[1]!),later,later);
- expect(await alive(1500),"a touch").toBe(true);
- appendFileSync(copy(other),"\n// another role\n");
- expect(await alive(1500),"the scheduler module, which the agent does not run").toBe(true);
- const starts=()=>stderr.match(/waiting for the fleet facts/gu)?.length??0,before=starts();
- appendFileSync(copy(live.entries[1]!),"\n// the agent itself\n");
- const deadline=Date.now()+15000;while(Date.now()<deadline&&!(stderr.includes("agent code changed, restarting")&&starts()>before))await Bun.sleep(100);
- expect(stderr,"the agent's own module changed").toContain("agent code changed, restarting");
- expect(starts(),"the launcher started the agent again by itself, with the new code").toBeGreaterThan(before);
- expect(await alive(1500),"the process the daemon supervises stayed up through the restart").toBe(true);
- expect(stderr.match(/code changed/gu)?.length,"one restart for one change").toBe(1);
+ try {
+  const started=await alive(2500);
+  expect(started,stderr||"started and waiting for the fleet facts").toBe(true);
+  const later=new Date(Date.now()+5000);utimesSync(copy(files[1]!),later,later);
+  expect(await alive(1500),"a touch").toBe(true);
+  appendFileSync(copy(other),"\n// another role\n");
+  expect(await alive(1500),"the scheduler module, which the agent does not run").toBe(true);
+  const starts=()=>stderr.match(/waiting for the fleet facts/gu)?.length??0,before=starts();
+  appendFileSync(copy(live.entries[1]!),"\n// the agent itself\n");
+  const deadline=Date.now()+15000;while(Date.now()<deadline&&!(stderr.includes("agent code changed, restarting")&&starts()>before))await Bun.sleep(100);
+  expect(stderr,"the agent's own module changed").toContain("agent code changed, restarting");
+  expect(starts(),"the launcher started the agent again by itself, with the new code").toBeGreaterThan(before);
+  expect(await alive(1500),"the process the daemon supervises stayed up through the restart").toBe(true);
+  expect(stderr.match(/code changed/gu)?.length,"one restart for one change").toBe(1);
+ } finally {
  child.kill("SIGTERM");expect(await child.exited,"stops in order when asked").toBe(0);
+ }
 },60000);
 
 test("a text catalogue below a texts folder is words only: editing it every few seconds never changes the closure of a role, editing the schema or code beside it does",()=>{

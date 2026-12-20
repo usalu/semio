@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "sourceText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[^\\t\\n\\r ]",
+      "not": { "pattern": "[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\ufffe\\uffff\\ud800-\\udfff]" }
+    }
+  }
+}

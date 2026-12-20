@@ -1,5 +1,5 @@
-import {mkdtemp,lstat,realpath} from "node:fs/promises";
-import {isAbsolute,join,relative,sep} from "node:path";
+import {mkdir,mkdtemp,lstat,realpath} from "node:fs/promises";
+import {dirname,isAbsolute,join,relative,sep} from "node:path";
 import {pathToFileURL} from "node:url";
 import {randomBytes} from "node:crypto";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
@@ -58,13 +58,25 @@ async function runProcessCasesV1(session:RetainedDevHubSessionV1,control:Resourc
  return cases;
 }
 
+/** 📁️ Opens the issued matrix artifact area on both new and existing checkouts. */
+export async function openProcessMatrixArtifactsV1(workspace:string,directory:string):Promise<string>{
+ const section=relative(workspace,directory);
+ if(!section||section===".."||section.startsWith(".."+sep)||isAbsolute(section))throw Error("Process artifacts must be inside the issued workspace");
+ const physical=join(await realpath(workspace),section);
+ if(await realpath(dirname(directory))!==dirname(physical))throw Error("Physical Process artifact parent required");
+ try{await mkdir(directory);}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;}
+ const info=await lstat(directory);
+ if(!info.isDirectory()||info.isSymbolicLink()||await realpath(directory)!==physical)throw Error("Physical Process artifact directory required");
+ return physical;
+}
+
 /** 🤝️ Runs all eight verified Process journeys inside one genuine retained local Hub session. */
 export async function runRetainedProcessAcceptanceV1(owner:DevLocalHubScript,invocation:ScriptInvocation,input:Readonly<{hub:string;serve?:string;sourceDigest:string;artifactDirectory:string}>,custody:RetainedHubChildCustodyV1){
- if(!(owner instanceof DevLocalHubScript)||owner.withRetainedSession!==DevLocalHubScript.prototype.withRetainedSession)throw Error("Actual retained Hub owner required");
+ const retainedSession=DevLocalHubScript.prototype.withRetainedSession;
+ if(!(owner instanceof DevLocalHubScript)||typeof retainedSession!=="function"||owner.withRetainedSession!==retainedSession)throw Error("Actual retained Hub owner required");
  const hub=loopback(input.hub);if(input.serve!==undefined)loopback(input.serve);if(!/^[a-f0-9]{64}$/u.test(input.sourceDigest)||!isAbsolute(input.artifactDirectory))throw Error("Exact source and absolute artifact directory required");
  const held=requireRetainedHubChildCustodyV1(custody,invocation);if(held.digest!==input.sourceDigest)throw Error("Exact retained Process child source required");
- const info=await lstat(input.artifactDirectory);if(!info.isDirectory()||info.isSymbolicLink())throw Error("Physical Process artifact directory required");
- const root=await realpath(input.artifactDirectory),source=await realpath(held.sourceRoot),relativeOutput=relative(source,root);if(relativeOutput===""||relativeOutput!==".."&&!relativeOutput.startsWith(".."+sep)&&!isAbsolute(relativeOutput))throw Error("Process artifacts must be outside retained source");if(join(root,"process-matrix-XXXXXX","cross-undo-de","report.json").length>256)throw Error("Process artifact path exceeds limit");
+ const root=await openProcessMatrixArtifactsV1(held.workspace,input.artifactDirectory),source=await realpath(held.sourceRoot),relativeOutput=relative(source,root);if(relativeOutput===""||relativeOutput!==".."&&!relativeOutput.startsWith(".."+sep)&&!isAbsolute(relativeOutput))throw Error("Process artifacts must be outside retained source");if(join(root,"process-matrix-XXXXXX","cross-undo-de","report.json").length>256)throw Error("Process artifact path exceeds limit");
  await verifyRetainedProcessRuntimeOverlayV1(invocation,custody);const browser=await import(pathToFileURL(await requireRetainedProcessRuntimeEntryV1(invocation,custody,"browser")).href);requireRetainedBrowserOwnerV1(browser);
  const output=await mkdtemp(join(root,"process-matrix-"));
  const result=await owner.withRetainedSession([hub,"--packages",contract.packages,"--source-cut="+input.sourceDigest],async(session,control)=>{

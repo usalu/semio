@@ -1,11 +1,11 @@
 import {raiseRemoteCacheFileLimitCommandV1} from "../../🌐️remote-cache/📏️fd-budget/🟦️.ts";
 import {mkdtempSync,rmSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
-import {join} from "node:path";
+import {join,resolve} from "node:path";
 import {createSidecarClosureWatchV1,createSidecarRestartDebounceV1,type SidecarClosureMemoryV1,type SidecarRestartPolicyV1,type SidecarRestartRateV1} from "./🧮️closure/🟦️.ts";
+import {sidecarRuntimeFilesV1,sidecarRuntimeKeepV1,sidecarRuntimeKeptV1} from "./🧮️closure/🌳️runtime/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {applyServicePriorityV1,servicePriorityTextV1} from "./🪜️priority/🟦️.ts";
-import {startSidecarIdleCompactionV1} from "../../🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts";
 import type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
 import {sidecarHandsOverV1,sidecarRetiresAfterHandoverV1} from "./🧰️shared/🟦️.ts";
 import {startSidecarDeadlineV1} from "./🪓️deadline/🟦️.ts";
@@ -155,7 +155,37 @@ export async function runRemoteExecutionSidecarV1(role:RemoteExecutionSidecarRol
 /** 🧭️ The files that make up the code of one role: this module (static imports only) and the role's own module with everything it imports. */
 export function remoteExecutionSidecarEntriesV1(role:RemoteExecutionSidecarRoleV1):Readonly<{entries:readonly string[];staticOnly:readonly string[]}>{
  const self=join(import.meta.dir,"🟦️.ts");
- return {entries:[self,join(import.meta.dir,ROLE_MODULES[role],"🟦️.ts")],staticOnly:[self]};
+ return {entries:[self,join(import.meta.dir,ROLE_MODULES[role],"🟦️.ts"),...sidecarRoleLoadsV1(role)],staticOnly:[self]};
+}
+
+/** 🏗️ The build library, the folder that `runtime.loads` of the schema names its modules below. */
+const BUILD_LIBRARY=join(import.meta.dir,"..","..");
+
+/** 🧩️ The modules that the dispatcher loads for some roles only, by a dynamic import guarded by the role (`runtime.loads` of the schema: module fragment below the build library and the roles that load it), as absolute paths for one role. A role that is not named neither loads nor watches such a module. */
+export function sidecarRoleLoadsV1(role:string):readonly string[]{
+ const loads=sidecarRestartPolicyV1.runtime.loads as Readonly<Record<string,readonly string[]>>;
+ return Object.entries(loads).filter(([,roles])=>roles.includes(role)).map(([fragment])=>join(BUILD_LIBRARY,...fragment.split("/").filter(part=>part!=="")));
+}
+
+/** 🌳️ Whether the restart closure of a role is narrowed to the files its entry loads at run time. */
+export const sidecarRuntimeNarrowedV1=(role:string):boolean=>(sidecarRestartPolicyV1.runtime.roles as readonly string[]).includes(role);
+
+/** 🌳️ The watch of a role over the files that its entry really loads at run time (`runtime` of the schema): the bundler of the runtime reaches them from the dispatcher and the role module, leaving out the module of every other role and every module a role does not load, and drops what contributes nothing; the set is kept in the machine state while none of its files changed. A role that is not narrowed, a build that fails (a half-written edit) or one that is too slow watches the whole static closure instead and says so once. */
+export async function remoteExecutionSidecarRuntimeWatchV1(role:RemoteExecutionSidecarRoleV1,options:Readonly<{memory?:SidecarClosureMemoryV1;root?:string;say?(line:string):void;keepFile?:string}>={}):Promise<ReturnType<typeof createSidecarClosureWatchV1>>{
+ const whole=remoteExecutionSidecarWatchV1(role,options.memory);
+ if(!sidecarRuntimeNarrowedV1(role))return whole;
+ const {entries}=remoteExecutionSidecarEntriesV1(role),self=entries[0]!,roleModule=entries[1]!,allowed=new Set([roleModule,...sidecarRoleLoadsV1(role)].map(path=>resolve(path))),inert=sidecarInertFragmentsV1(role);
+ const kept=options.keepFile===undefined?undefined:sidecarRuntimeKeptV1(options.keepFile,entries);
+ let files=kept;
+ if(files===undefined){
+  const found=await sidecarRuntimeFilesV1({entries:[self,roleModule],timeoutMilliseconds:sidecarRestartPolicyV1.runtime.timeoutMilliseconds,external:(importer,path,dynamic)=>importer===self&&dynamic&&!allowed.has(resolve(path))});
+  if("problem" in found){options.say?.(sidecarRestartTextV1("runtimeUnavailable",{role,problem:found.problem}));return whole;}
+  files=new Set([...found.files,...entries]);
+  if(options.keepFile!==undefined)sidecarRuntimeKeepV1(options.keepFile,files);
+ }
+ const own=sidecarRestartScopeV1(role).own,narrowed=createSidecarClosureWatchV1(entries,[self],join(import.meta.dir,"..","..",".."),options.memory,{runtime:files,own:path=>sidecarOwnPathV1(own,path),...inert.length===0?{}:{exclude:path=>sidecarInertPathV1(inert,path)}});
+ options.say?.(sidecarRestartTextV1("runtimeNarrowed",{role,files:narrowed.closure().files.size,scanned:whole.closure().files.size}));
+ return narrowed;
 }
 
 /** 🧬️ A watch that says when the code this role runs changed (closure digest over file contents), not when some file of the two modules was touched. */
@@ -346,13 +376,17 @@ export function startSidecarBeatV1(role:string,root:string):Readonly<{stop():voi
  return role==="ready"?startReadyBeatV1({file:readyBeatFileV1(machinePathV1(root,...readySilencePolicyV1.directory))}):role==="agent"?startReadyBeatV1({file:agentBeatFileV1(machinePathV1(root,...readySilencePolicyV1.directory))}):Object.freeze({stop(){}});
 }
 
+/** 🧹️ The key of the idle compaction loop in `runtime.loads` of the schema: only the roles named there load it. */
+const IDLE_COMPACTION_LOAD="/🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts";
+const loadsIdleCompactionV1=(role:string):boolean=>((sidecarRestartPolicyV1.runtime.loads as Readonly<Record<string,readonly string[]>>)[IDLE_COMPACTION_LOAD]??[]).includes(role);
+
 if(import.meta.main){
  const role=process.argv[2];
  if(role!=="agent"&&role!=="scheduler"&&role!=="cache"&&role!=="graph"&&role!=="pool"&&role!=="ready"&&role!=="spool"&&role!=="health"){sayBuildV1("remote-execution.usage-sidecar-agent-scheduler-cache-graph-pool");process.exit(2);}
  if(process.env.SEMIO_SIDECAR_CHILD!=="1")await runRemoteExecutionSidecarLauncherV1(role,import.meta.path,process.env);
  const root=process.env.SEMIO_FLEET_ROOT??process.cwd();
  startSidecarBeatV1(role,root);
- const controller=new AbortController(),launcher=process.ppid,watch=remoteExecutionSidecarWatchV1(role),work:SidecarWorkV1={busy:false,restartPending:false};
+ const controller=new AbortController(),launcher=process.ppid,watch=await remoteExecutionSidecarRuntimeWatchV1(role,{root,keepFile:machinePathV1(root,".cache","f","sidecars",`${role}.${sidecarRestartPolicyV1.runtime.record}.json`),say:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}}),work:SidecarWorkV1={busy:false,restartPending:false};
  let changed=false;
  let handoverAsked=false;const drain=new AbortController(),handover=():void=>{if(sidecarHandsOverV1(role,process.send!==undefined,process.env)){try{process.send?.({type:"successor"});handoverAsked=true;return;}catch{}}controller.abort();},override=(name:string,fallback:number):number=>Number(process.env[name])||fallback,restart=sidecarRestartPolicyForV1(role);
   if(role==="agent"&&process.send!==undefined)process.on("message",message=>{if((message as {type?:string}|null)?.type==="retire")drain.abort();});
@@ -366,7 +400,7 @@ if(import.meta.main){
  const recorder=createSidecarCodeRecorderV1({root,role}),publish=():void=>{try{recorder.record(watch.baseline,watch.closure().digest);}catch{}};
  publish();setInterval(publish,override("SEMIO_SIDECAR_WATCH_MILLISECONDS",restart.watchMilliseconds)).unref();
  process.stderr.write(`${new Date().toISOString()} ${servicePriorityTextV1(applyServicePriorityV1(role))}\n`);
- startSidecarIdleCompactionV1({role,root,environment:process.env,signal:controller.signal,write:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}});
+ if(loadsIdleCompactionV1(role))(await import("../../🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts")).startSidecarIdleCompactionV1({role,root,environment:process.env,signal:controller.signal,write:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}});
  try{
   await runRemoteExecutionSidecarV1(role,{root,environment:process.env,signal:controller.signal,drain:drain.signal,work,handedOver:()=>handoverAsked,write:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}});
   process.exit(changed||work.reload===true?75:0);

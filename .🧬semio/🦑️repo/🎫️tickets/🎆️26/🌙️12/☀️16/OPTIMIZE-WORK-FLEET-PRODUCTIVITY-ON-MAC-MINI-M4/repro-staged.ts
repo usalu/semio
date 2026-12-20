@@ -1,0 +1,16 @@
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {selectPackageManagerV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📚️catalog/🟦️.ts";
+import {checkStagedJavascriptLockV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts";
+import adopt from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🪞️adopt/🧬️schema/🔣️.json" with {type:"json"};
+const inert=new Set(JSON.stringify(adopt)&&(adopt as any).$defs?Object.values((adopt as any).$defs).flatMap((d:any)=>d?.const?.adopt?.inertManifestFields??[]):[]);
+const root=process.cwd(),rm=JSON.parse(readFileSync(join(root,"package.json"),"utf8")),members:string[]=rm.workspaces;
+const strip=(d:any)=>Object.fromEntries(Object.entries(d).filter(([k])=>!inert.has(k)&&k!=="workspaces"));
+const enc=new TextEncoder(),mapping=new Map(members.map((m,i)=>[m,"w/"+i]));
+const sorted=(v:any):any=>Array.isArray(v)?v.map(sorted):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1).map(([k,x])=>[k,sorted(x)])):v;
+const dir="/stage";const files:{path:string;bytes:Uint8Array}[]=[];
+files.push({path:join(dir,"package.json"),bytes:enc.encode(JSON.stringify(sorted({...strip(rm),workspaces:[...mapping.values()]})))});
+members.forEach((m,i)=>files.push({path:join(dir,"w",String(i),"package.json"),bytes:enc.encode(JSON.stringify(sorted(strip(JSON.parse(readFileSync(join(root,m,"package.json"),"utf8"))))))}));
+const mgr=selectPackageManagerV1("javascript");
+files.push({path:join(dir,"bun.lock"),bytes:enc.encode(mgr.projectLock(readFileSync(join(root,"bun.lock"),"utf8"),{reverse:false,mapping,patches:[]}))});
+console.log("inert",inert.size,JSON.stringify(checkStagedJavascriptLockV1({scope:".",members,directory:dir,files}),null,1));

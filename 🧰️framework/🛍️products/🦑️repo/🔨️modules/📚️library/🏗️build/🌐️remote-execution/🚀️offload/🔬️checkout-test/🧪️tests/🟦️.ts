@@ -183,7 +183,7 @@ test("a single pass with a 1 ms poll still completes when the worker is slow, an
  const oracle=await ask(fast);
  expect(oracle).toEqual({held:true});
  expect(await ask(slow(10))).toEqual(oracle);
- expect(await ask(slow(5))).toEqual({held:false,reason:"behind",detail:"g1-m01"});
+ expect(await ask(slow(5))).toEqual({held:false,reason:"behind",detail:"g1-m01 1:10 > 1:5"});
 });
 
 test("a replica is awaited until it holds the cut and the file of the requester, and is never guessed",async()=>{
@@ -194,7 +194,7 @@ test("a replica is awaited until it holds the cut and the file of the requester,
  expect(polls).toBe(4);
  clock=0;
  const stuck=await awaitCheckoutRevisionV1({replica:replica({origin:"g1-m06",cut:async()=>cut(1,5)}),need:cut(1,10),file:"f.ts",fileSha256:sha("file"),waitMilliseconds:3000,pollMilliseconds:1000,now,sleep});
- expect(stuck).toEqual({held:false,reason:"behind",detail:"g1-m01"});
+ expect(stuck).toEqual({held:false,reason:"behind",detail:"g1-m01 1:10 > 1:5"});
  expect(clock).toBeLessThanOrEqual(3000);
  clock=0;
  const other=await awaitCheckoutRevisionV1({replica:replica({origin:"g1-m06",digest:()=>sha("other")}),need:cut(1,10),file:"f.ts",fileSha256:sha("file"),waitMilliseconds:2000,pollMilliseconds:1000,now,sleep});

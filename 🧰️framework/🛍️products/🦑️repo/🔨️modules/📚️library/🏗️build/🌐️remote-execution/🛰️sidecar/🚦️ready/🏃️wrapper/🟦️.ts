@@ -3,6 +3,7 @@ import{readFileSync,renameSync,writeFileSync}from"node:fs";
 import{homedir}from"node:os";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{readyWrapperDiskDeferredV1}from"../disk-warden.ts";
+import{installWrapperCrashExitV1}from"./💥️crash/🟦️.ts";
 import{armWrapperDeadlineV1,wrapperDeadlineOfV1}from"./⏱️deadline/🟦️.ts";
 
 /** 🏃️ The process a stage runs under: it starts the real command with the output it was given, forwards termination, and writes `{exit, signal, spawnFailed, endedMs}` (schema `Exit`: the signal that ended the command, `null` for a plain exit) to the exit file (tmp + rename) when the command ends, so a stage that outlives the process that started it, a restart of the `ready` child or of the agent, is found finished by whoever looks next. With `--deadline=<epoch ms>` it ends its command at that moment (SIGTERM, then SIGKILL after the grace) on its own, whether or not a sidecar is alive. With `--launch-record=<file>` it starts nothing before the supervisor admitted it in that record, and then not while a hard host disk watermark defers optional background work (`readyWrapperDiskDeferredV1`); a termination or the deadline that arrives before the command started writes the receipt of an ended run without ever starting it. Usage: `<bun> wrapper [--launch-record=<file>] [--deadline=<epoch ms>] <exit file> <command> [arguments...]`.
@@ -18,6 +19,7 @@ const end=(exit:number|null,spawnFailed:boolean,signal:string|null=null):void=>{
  renameSync(`${exitFile}.tmp`,exitFile);
  process.exit(0);
 };
+installWrapperCrashExitV1({exit:policy.wrapperCrashExit,on:(event,handler)=>process.on(event,handler),print:text=>console.error(text),end:exit=>end(exit,false),fallback:exit=>process.exit(exit)});
 const send=(name:"SIGTERM"|"SIGKILL"|"SIGINT"|"SIGHUP"):void=>{if(child===undefined)end(null,false,name);try{child!.kill(name);}catch{}};
 const disarm=endsAt===undefined?undefined:armWrapperDeadlineV1({deadlineMs:endsAt,graceMs:policy.graceMilliseconds,now:Date.now,setTimer:(run,milliseconds)=>setTimeout(run,milliseconds),clearTimer:timer=>clearTimeout(timer as ReturnType<typeof setTimeout>),terminate:()=>{sent.push({signal:"SIGTERM",reason:"deadline",atMs:Date.now()});send("SIGTERM");},kill:()=>{if(sent.length<4)sent.push({signal:"SIGKILL",reason:"deadline",atMs:Date.now()});send("SIGKILL");}});
 for(const name of["SIGTERM","SIGINT","SIGHUP"] as const)process.on(name,()=>{if(received.length<8)received.push({signal:name,atMs:Date.now()});send(name);});

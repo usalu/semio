@@ -29,4 +29,6 @@ message Process3dConfig {
   string utility_request = 15;
   // @state config
   uint32 utility_request_revision = 16;
+  // @state config
+  optional string isolated_piece = 17;
 }

@@ -189,24 +189,24 @@ fn a_silent_gate_detail_is_computed_only_under_runtime_diagnostics() {
     let budget = StepBudget::new(u64::MAX / 2, 61_000_000, TEST_RETAINED_POLICY);
     let cx = StepContext::new(allocate_operation_id(), Generation(1), budget, root_cancel_token(), now, &mut sequence, &mut progress);
     set_runtime_diagnostics(false);
-    StepContext::clear_silent_gate();
+    StepLedger::clear_silent_gate();
     cx.note_silent_gate_detail("test:off", || panic!("the detail is costly and must not run with diagnostics off"));
-    assert!(StepContext::silent_gate_text().starts_with("gate=test:off"));
-    assert_eq!(StepContext::silent_gate_detail_text(), "");
+    assert!(StepLedger::silent_gate_text().starts_with("gate=test:off"));
+    assert_eq!(StepLedger::silent_gate_detail_text(), "");
     set_runtime_diagnostics(true);
-    StepContext::clear_silent_gate();
+    StepLedger::clear_silent_gate();
     cx.note_silent_gate_detail("test:on", || "copy=9/4!".to_string());
     cx.note_silent_gate_detail("test:later", || "ignored".to_string());
-    assert!(StepContext::silent_gate_text().starts_with("gate=test:on"));
-    assert_eq!(StepContext::silent_gate_detail_text(), "copy=9/4!");
-    StepContext::note_silent_gate_unscoped("test:ignored", TEST_RETAINED_POLICY, || "ignored".to_string());
-    assert_eq!(StepContext::silent_gate_detail_text(), "copy=9/4!");
-    StepContext::clear_silent_gate();
-    assert_eq!(StepContext::silent_gate_detail_text(), "");
-    StepContext::note_silent_gate_unscoped("test:bare", TEST_RETAINED_POLICY, || "demand 9 grant 4".to_string());
-    assert!(StepContext::silent_gate_text().starts_with("gate=test:bare"));
-    assert_eq!(StepContext::silent_gate_detail_text(), "demand 9 grant 4");
-    StepContext::clear_silent_gate();
+    assert!(StepLedger::silent_gate_text().starts_with("gate=test:on"));
+    assert_eq!(StepLedger::silent_gate_detail_text(), "copy=9/4!");
+    StepLedger::note_silent_gate_unscoped("test:ignored", TEST_RETAINED_POLICY, || "ignored".to_string());
+    assert_eq!(StepLedger::silent_gate_detail_text(), "copy=9/4!");
+    StepLedger::clear_silent_gate();
+    assert_eq!(StepLedger::silent_gate_detail_text(), "");
+    StepLedger::note_silent_gate_unscoped("test:bare", TEST_RETAINED_POLICY, || "demand 9 grant 4".to_string());
+    assert!(StepLedger::silent_gate_text().starts_with("gate=test:bare"));
+    assert_eq!(StepLedger::silent_gate_detail_text(), "demand 9 grant 4");
+    StepLedger::clear_silent_gate();
     set_runtime_diagnostics(false);
 }
 
@@ -239,16 +239,16 @@ fn every_silent_gate_joins_a_bounded_ring_with_its_owner_chain() {
     cx.note_silent_gate("route-cache-busy", None);
     cx.note_silent_gate("lease-source-pending", None);
     cx.note_silent_gate("lease-source-pending", None);
-    assert_eq!(StepContext::silent_gate_ring(), vec!["route-cache-busy", "lease-source-pending"]);
-    StepContext::note_silent_gate_owners(format_args!("holder=a queue=[b,c]"));
-    let text = StepContext::silent_gate_text();
+    assert_eq!(StepLedger::silent_gate_ring(), vec!["route-cache-busy", "lease-source-pending"]);
+    StepLedger::note_silent_gate_owners(format_args!("holder=a queue=[b,c]"));
+    let text = StepLedger::silent_gate_text();
     assert!(text.starts_with("gate=route-cache-busy"), "{text}");
     assert!(text.contains("ring=[route-cache-busy>lease-source-pending]") && text.contains("owners=[holder=a queue=[b,c]]"), "{text}");
     for gate in ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8", "g9"] { cx.note_silent_gate(gate, None); }
-    let ring = StepContext::silent_gate_ring();
+    let ring = StepLedger::silent_gate_ring();
     assert_eq!((ring.len(), ring[0], ring[SILENT_GATE_RING_CAPACITY - 1]), (SILENT_GATE_RING_CAPACITY, "g2", "g9"));
-    StepContext::note_silent_gate_owners(format_args!("{}", "x".repeat(SILENT_GATE_OWNER_CHAIN_CHARACTERS * 2)));
-    assert!(StepContext::silent_gate_text().ends_with(&format!("owners=[{}]", "x".repeat(SILENT_GATE_OWNER_CHAIN_CHARACTERS))));
+    StepLedger::note_silent_gate_owners(format_args!("{}", "x".repeat(SILENT_GATE_OWNER_CHAIN_CHARACTERS * 2)));
+    assert!(StepLedger::silent_gate_text().ends_with(&format!("owners=[{}]", "x".repeat(SILENT_GATE_OWNER_CHAIN_CHARACTERS))));
 }
 
 /// 🧼️ A panicking law leaves no gate, ring, owner chain or registered state behind for the clean law that follows on the same thread.
@@ -261,16 +261,16 @@ fn a_panicking_law_leaves_nothing_for_the_next_law_on_its_thread() {
         let (mut sequence, mut progress) = (0, RetainedCloneProgress::default());
         let cx = law_context(&mut sequence, &mut progress);
         cx.note_silent_gate("leak:panic", None);
-        StepContext::note_silent_gate_owners(format_args!("holder=leaked"));
+        StepLedger::note_silent_gate_owners(format_args!("holder=leaked"));
         ARMED.with(|armed| armed.set(3));
         panic!("a law fails while holding gate state");
     });
     assert!(panicked.is_err());
-    assert_eq!(StepContext::silent_gate_text(), "gate=none");
-    assert!(StepContext::silent_gate_ring().is_empty());
+    assert_eq!(StepLedger::silent_gate_text(), "gate=none");
+    assert!(StepLedger::silent_gate_ring().is_empty());
     assert_eq!(ARMED.with(std::cell::Cell::get), 0);
     let clean = LawHygiene::admit();
-    assert_eq!(StepContext::silent_gate_text(), "gate=none");
+    assert_eq!(StepLedger::silent_gate_text(), "gate=none");
     drop(clean);
 }
 

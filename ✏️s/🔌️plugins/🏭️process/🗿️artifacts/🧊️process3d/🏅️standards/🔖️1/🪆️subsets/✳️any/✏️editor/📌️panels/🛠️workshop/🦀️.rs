@@ -57,9 +57,10 @@ fn machine_row(machine: &WorkshopMachine, labels: &Process3dLabels) -> UiAssembl
     let target = row_target(PROCESS_3D_PLAY_CONTROLLER_ID, Some(args), None)?;
     let mut row_actions = semio_plugin::UiFixedList::default();
     row_actions.try_push(row_action("trash", labels.remove_machine.as_str(), "removeWorkshopMachine", RowActionPlacement::Menu)?).map_err(|_| workshop_error("row-actions"))?;
-    let mut item = tree_item(format!("machine:{}", machine.id), semio_s_artifact_process_process3d_kit::ui_label(&machine.label)?)?;
+    let mut item = tree_item(format!("machine:{}", machine.id), semio_s_artifact_process_process3d_kit::ui_label(machine.label.resolve(labels.locale()))?)?;
     if let semio_plugin::Component::TreeItem(props) = &mut item.component {
         props.icon = Some(ui_text(&machine.icon_id)?);
+        props.description = semio_plugin::UiText::try_from_str(&crate::preview::fit(machine.description.resolve(labels.locale())));
         props.granularity = Some(ui_text(PROCESS3D_GRANULARITY_OBJECT)?);
         props.row_actions = row_actions;
         props.target = Some(target);
@@ -84,26 +85,31 @@ pub fn render(snapshot: &Process3dSnapshot, contributions_json: &str, labels: &P
         .interaction_domain(PROCESS_3D_PLAY_CONTROLLER_ID, PROCESS3D_INTERACTION_DOMAIN)?;
     let capabilities: Vec<_> = snapshot.workshop.machines.iter().flat_map(|machine| machine.capabilities.iter().map(move |capability| (machine, capability))).collect();
     builder = builder.window_section(windows, "process3d-play-workshop.capabilities", Some(semio_s_artifact_process_process3d_kit::ui_label(labels.capability_field.as_str())?), true, &capabilities, |(machine, capability)| {
-        let label = format!("{} — {}", machine.label, capability.label);
+        let label = format!("{} — {}", machine.label.resolve(labels.locale()), capability.label.resolve(labels.locale()));
         let mut item = tree_item(semio_s_artifact_process_process3d_kit::process3d_capability_row_id(&machine.id, &capability.id), semio_s_artifact_process_process3d_kit::ui_label(&label)?)?;
         if let semio_plugin::Component::TreeItem(props) = &mut item.component {
             props.icon = Some(ui_text(&capability.icon_id)?);
+            props.description = semio_plugin::UiText::try_from_str(&crate::preview::fit(capability.description.resolve(labels.locale())));
             props.granularity = Some(ui_text(PROCESS3D_GRANULARITY_OBJECT)?);
         }
         Ok(item)
     })?;
     let installed_ids: std::collections::BTreeSet<&str> = snapshot.workshop.machines.iter().map(|machine| machine.id.as_str()).collect();
-    for catalog in installed_catalogs(contributions_json) {
+    for catalog in installed_catalogs(contributions_json).iter() {
         let catalog_id = catalog.catalog_id();
         let installable: Vec<_> = catalog.machines().into_iter().filter(|machine| !installed_ids.contains(machine.id.as_str())).collect();
         if installable.is_empty() {
             continue;
         }
         let section_id = format!("process3d-play-workshop.catalog.{catalog_id}");
-        builder = builder.window_section(windows, &section_id, Some(semio_s_artifact_process_process3d_kit::ui_label(catalog.label())?), false, &installable, |machine| {
+        builder = builder.window_section(windows, &section_id, Some(semio_s_artifact_process_process3d_kit::ui_label(catalog.label().resolve(labels.locale()))?), false, &installable, |machine| {
             let id = format!("process3d-workshop.catalog.{catalog_id}.{}", machine.id);
             let args = semio_s_artifact_process_process3d_kit::ui_value_map([("catalogId", semio_s_artifact_process_process3d_kit::ui_value_text(catalog_id)?), ("machineId", semio_s_artifact_process_process3d_kit::ui_value_text(&machine.id)?)])?;
-            iconed_tree_item_with_action(id, &machine.label, &machine.icon_id, process3d_action("addWorkshopMachine", Some(args)))
+            let mut item = iconed_tree_item_with_action(id, machine.label.resolve(labels.locale()), &machine.icon_id, process3d_action("addWorkshopMachine", Some(args)))?;
+            if let semio_plugin::Component::TreeItem(props) = &mut item.component {
+                props.description = semio_plugin::UiText::try_from_str(&crate::preview::fit(machine.description.resolve(labels.locale())));
+            }
+            Ok(item)
         })?;
     }
     builder.build()

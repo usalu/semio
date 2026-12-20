@@ -1,0 +1,44 @@
+[
+ {
+  "name": "the run footer and notices are dropped",
+  "text": "[capacity] admitted\nerror: linker failed\nnote: see log\nRun 2026-x ended with exit code 1: output and log in /a",
+  "characters": 1500,
+  "tail": "error: linker failed\nnote: see log"
+ },
+ {
+  "name": "the tail is bounded to the last characters",
+  "text": "0123456789",
+  "characters": 4,
+  "tail": "6789"
+ },
+ {
+  "name": "only noise leaves nothing",
+  "text": "[implementation] Sealed\nRun x ended with exit code 2",
+  "characters": 50,
+  "tail": ""
+ },
+ {
+  "name": "a rustc diagnostic with its location survives its command line",
+  "text": "[capacity] admitted\nwarning: unused import\n --> src/a.rs:1:1\n\nerror[E0432]: unresolved import `crate::missing`\n --> src/lib.rs:3:5\n  |\n3 | use crate::missing::Thing;\n  |     ^^^^^^^^^^^^^^^^^^^^^ could not find `missing` in the crate root\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0432`.\nerror: could not compile `semio-os-history-schema` (lib) due to 1 previous error\n\nCaused by:\n  process didn't exit successfully: `/r/rustc --crate-name semio_os_history_schema --edition=2024 -L dependency=/t/deps --extern a=/t/liba.rlib` (exit status: 1)\nRun x ended with exit code 101: log",
+  "characters": 4000,
+  "tail": "error[E0432]: unresolved import `crate::missing`\n --> src/lib.rs:3:5\n  |\n3 | use crate::missing::Thing;\n  |     ^^^^^^^^^^^^^^^^^^^^^ could not find `missing` in the crate root\n\nerror: aborting due to 1 previous error\n\nerror: could not compile `semio-os-history-schema` (lib) due to 1 previous error"
+ },
+ {
+  "name": "the diagnostics are bounded to their first characters",
+  "text": "error[E0432]: unresolved import `crate::missing`\n --> src/lib.rs:3:5\n  |\n3 | use crate::missing::Thing;\n  |     ^^^^^^^^^^^^^^^^^^^^^ could not find `missing` in the crate root\n\nerror: second\n --> src/b.rs:1:1\n\nerror: third\n --> src/c.rs:1:1",
+  "characters": 60,
+  "tail": "error[E0432]: unresolved import `crate::missing`\n --> src/li"
+ },
+ {
+  "name": "only the summary and the command line leave the summary",
+  "text": "Caused by:\n  process didn't exit successfully: `/r/rustc --crate-name semio_os_history_schema --edition=2024 -L dependency=/t/deps --extern a=/t/liba.rlib` (exit status: 1)\nerror: could not compile `x` (lib) due to 1 previous error",
+  "characters": 500,
+  "tail": "error: could not compile `x` (lib) due to 1 previous error"
+ },
+ {
+  "name": "without diagnostics the command lines are dropped and the last characters stay",
+  "text": "warning: x\n  process didn't exit successfully: `/r/rustc --crate-name semio_os_history_schema --edition=2024 -L dependency=/t/deps --extern a=/t/liba.rlib` (exit status: 1)\nlinker out of memory\nkilled",
+  "characters": 500,
+  "tail": "warning: x\nlinker out of memory\nkilled"
+ }
+]

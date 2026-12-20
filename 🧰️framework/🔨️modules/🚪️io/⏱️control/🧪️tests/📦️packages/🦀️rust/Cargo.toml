@@ -31,3 +31,4 @@ semio-framework-value-testing-admission = { path = "../../../../../🌱️value/
 
 [dependencies]
 semio-framework-value-native-decoding = { path = "../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding-loan = { path = "../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }

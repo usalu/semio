@@ -126,6 +126,13 @@ export function checkoutTestCoversV1(need:CheckoutTestCutV1,have:CheckoutTestCut
  return Object.freeze({covered:behind.length===0,behind:Object.freeze(behind)});
 }
 
+/** 🧮️ Names both cuts of a refused revision check, one row per origin in which the replica is behind (at most six): `origin requester-segment:bytes > replica-segment:bytes`, `-` for an origin the replica has no cursor for, `?` for every origin when the replica publishes no live cut at all (its daemon runs an older generation or is not up). The texts `refusal.behind` and `fault.behind` explain the notation in both languages.
+ * @see ../🧬️schema/🔣️.json */
+export function checkoutTestBehindDetailV1(need:CheckoutTestCutV1,have:CheckoutTestCutV1|undefined,behind:readonly string[]=Object.keys(need).sort()):string{
+ const cursor=(row:Readonly<{segment:number;bytes:number}>|undefined):string=>row===undefined?have===undefined?"?":"-":`${row.segment}:${row.bytes}`;
+ return behind.slice(0,6).map(origin=>`${origin} ${cursor(need[origin])} > ${cursor(have?.[origin])}`).join(", ");
+}
+
 /** 🌊️ One piece of the live output of a remote test file, written by the worker as an action cache entry under `checkoutTestChunkKeyV1` and read by the requester while the file runs: the nonce of the request, the position (`index`, and `offset` the bytes of output before this piece), the origin that ran the file, the bytes as base64 and whether it is the last piece.
  * @see ../🧬️schema/🔣️.json */
 export type CheckoutTestChunkV1=Readonly<{version:1;nonce:string;index:number;offset:number;origin:string;data:string;last:boolean}>;

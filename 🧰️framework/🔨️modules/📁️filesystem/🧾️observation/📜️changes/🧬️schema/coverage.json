@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/filesystem/observation/changes/coverage.json",
+  "definitions": {
+    "ProjectionPolicy": { "const": { "maximumRecordBytes": 16777216 } },
+    "Cursor": {
+      "type": "object", "additionalProperties": false, "required": ["epoch", "seq"],
+      "properties": { "epoch": { "type": "string", "pattern": "^[a-f0-9]{16}$" }, "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 } }
+    },
+    "ProjectionRecord": {
+      "type": "object", "additionalProperties": false, "required": ["version", "identity", "cursor", "digest", "payload"],
+      "properties": { "version": { "const": 1 }, "identity": { "type": "string", "minLength": 1, "maxLength": 4096 }, "cursor": { "$ref": "#/definitions/Cursor" }, "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "payload": { "type": "string" } }
+    },
+    "Exclusions": {
+      "type": "object", "additionalProperties": false, "required": ["rooted", "names"],
+      "properties": { "rooted": { "type": "array", "items": { "type": "string" } }, "names": { "type": "array", "items": { "type": "string" } } }
+    },
+    "CoverageCase": {
+      "type": "object", "additionalProperties": false, "required": ["name", "watch", "scopes", "opaque", "insensitive", "refused"],
+      "properties": { "name": { "type": "string", "minLength": 1 }, "watch": { "$ref": "#/definitions/Exclusions" }, "scopes": { "type": "array", "items": { "type": "string" } }, "opaque": { "$ref": "#/definitions/Exclusions" }, "insensitive": { "type": "boolean" }, "refused": { "type": ["string", "null"] } }
+    },
+    "FenceCursor": {
+      "type": "object", "additionalProperties": false, "required": ["epoch", "seq"],
+      "properties": { "epoch": { "type": "string" }, "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 } }
+    },
+    "FenceCase": {
+      "type": "object", "additionalProperties": false, "required": ["name", "identityBefore", "identityAfter", "before", "after", "touched", "sealed"],
+      "properties": { "name": { "type": "string", "minLength": 1 }, "identityBefore": { "type": "string" }, "identityAfter": { "type": "string" }, "before": { "$ref": "#/definitions/FenceCursor" }, "after": { "$ref": "#/definitions/FenceCursor" }, "touched": { "type": "boolean" }, "sealed": { "type": "boolean" } }
+    }
+  }
+}

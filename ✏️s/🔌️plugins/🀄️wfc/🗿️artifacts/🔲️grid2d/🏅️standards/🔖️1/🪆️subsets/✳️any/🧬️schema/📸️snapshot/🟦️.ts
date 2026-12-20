@@ -50,11 +50,14 @@ export type WfcTileMedia2d =
   | { kind: "vector"; paths: WfcVectorPath[] }
   | { kind: "image"; child: ArtifactChildHandle };
 
+export type WfcTileSymmetry2d = "none" | "x" | "i" | "diagonal" | "t" | "l" | "f";
+
 export interface WfcTile2d {
   id: string;
   label?: string;
   weight: Binary64;
   media: WfcTileMedia2d;
+  symmetry?: WfcTileSymmetry2d;
 }
 
 export type WfcDirection2d = "LEFT" | "RIGHT" | "TOP" | "BOTTOM";

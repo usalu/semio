@@ -1,9 +1,8 @@
-import {createHash,randomBytes} from "node:crypto";
+import {randomBytes} from "node:crypto";
 import {lstatSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {acquireQueuedResourceLease,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
-import {nativeStorageSiblingDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🟦️.ts";
 import {nativeStorageFundedChildChargeV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🟦️.ts";
 import {nativeStorageMappingResourceV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔒️mapping/🟦️.ts";
 import {nativeImageRootV1,nativePlatformExistingImageCustodyPublishedV1,withNativePlatformRecoveredMountedChildOfReadV1,type NativeImageStorageV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
@@ -15,7 +14,7 @@ import {repositoryLeaseDirectoryV1} from "../../../📦️budget/📥️opening/
 import {repositoryStrictStorageV1} from "../../../🟦️.ts";
 import {DARWIN_RUST_COMPILER_SUBSTRATE_V1 as protocol} from "../🟦️.ts";
 import {isRepoErrorV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {darwinCompilerLaneGeometryV1,darwinCompilerParentFundsLaneV1} from "./🟦️.ts";
+import {darwinCompilerLaneGeometryV1,darwinCompilerParentFundsLaneV1,darwinFundedCompilerChildDirectoryV1,darwinFundedCompilerChildKeyV1} from "./🟦️.ts";
 import {recordCompilerImageCustodyV1} from "./🏷️custody.ts";
 import {refuseCachingV1} from "../../../../../📖️texts/🟦️.ts";
 import {DARWIN_RUST_SUBSTRATE_RECEIPT_V1 as receipt} from "../🌱️birth/🧾️receipt/🟦️.ts";
@@ -30,8 +29,7 @@ export function repositoryFundedDarwinCompilerPlacementV1(workspace:string):Plac
  const lane=darwinCompilerLaneGeometryV1(strict,{minimumBirthBytes:LANE_PLACEMENT_POLICY_V1.minimumBirthBytes,containerOverheadBytes:LANE_PLACEMENT_POLICY_V1.fit.containerOverheadBytes},unit);
  if(!lane)throw refuseCachingV1("invalid","storage.darwin-compiler-lane-does-not-fit-pinned-image",{capacity:Math.floor(held.filesystemBytes/1048576),need:Math.ceil((strict.maximumWorkspaceBytes+LANE_PLACEMENT_POLICY_V1.minimumBirthBytes+LANE_PLACEMENT_POLICY_V1.fit.containerOverheadBytes+unit)/1048576)});
  const {filesystemBytes,maximumPhysicalBytes}=lane;
- const childKey=createHash("sha256").update("darwin-compiler-substrate\0").update(held.directory).digest("hex").slice(0,protocol.childKeyCharacters);
- const directory=nativeStorageSiblingDirectoryV1(held.directory,childKey);
+ const childKey=darwinFundedCompilerChildKeyV1(held.directory),directory=darwinFundedCompilerChildDirectoryV1(held.directory);
  const charge=nativeStorageFundedChildChargeV1({version:1,maximumPhysicalBytes,metadataBytes:receipt.metadataBytes});
  if(!darwinCompilerParentFundsLaneV1(held.filesystemBytes,charge,held.maximumArtifactBytes))throw refuseCachingV1("invalid","storage.darwin-compiler-lane-does-not-fit-pinned-image",{capacity:Math.floor(held.filesystemBytes/1048576),need:Math.ceil((charge+held.maximumArtifactBytes)/1048576)});
  return Object.freeze({parent:Object.freeze({directory:held.directory,leaseDirectory,filesystemBytes:held.filesystemBytes,maximumPhysicalBytes:held.capacityBytes}),
@@ -75,10 +73,16 @@ export function withAdoptedDarwinCompilerChildV1<T>(placement:PlacementV1,invoca
    })));
 }
 
-/** 📒️ Whether the lane was born and committed: both image directories keep their image receipt and backing and the child keeps its birth receipt, whatever became of the idle lease rows of its custody. Pure observation of files; adoption still verifies the mounts and ledgers. */
-export function repositoryCommittedDarwinCompilerLaneV1(placement:PlacementV1,exists:(path:string)=>boolean=path=>lstatSync(path,{throwIfNoEntry:false})!==undefined):boolean{
+/** 📒️ Recognizes the on-disk files of a completed birth. Adoption still verifies the mounts and journals. */
+export function repositoryCommittedDarwinCompilerLaneV1(placement:PlacementV1,exists?:(path:string)=>boolean):boolean{
  const {parent,child}=placement;
- return [join(parent.directory,"image.json"),join(parent.directory,"fixed.dmg"),join(child.directory,"image.json"),join(child.directory,"fixed.dmg"),join(child.directory,receipt.receipt)].every(exists);
+ const files=[join(parent.directory,"image.json"),join(parent.directory,"fixed.dmg"),join(child.directory,"image.json"),join(child.directory,"fixed.dmg"),join(child.directory,receipt.receipt)];
+ if(exists)return files.every(exists);
+ if(![parent.directory,child.directory].every(directory=>lstatSync(directory,{throwIfNoEntry:false})?.isDirectory()===true))return false;
+ return files.every(path=>{
+  const file=lstatSync(path,{throwIfNoEntry:false});
+  return file?.isFile()===true&&file.nlink===1;
+ });
 }
 
 /** 🪧️ Publishes again the lease rows of the custody of one image directory (its image guard and its mapping, each tried shared and released at once), unless both exist already. Creates nothing but the rows; returns whether any was missing. */

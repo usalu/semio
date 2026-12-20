@@ -1,5 +1,5 @@
 //! 🧪️ Original caller allocation receipts, denied frontiers and cancellation cover the production AOT source wrapper.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_replication_mutation::MutationSourceProvenance;
 use semio_framework_value::{DslValue,OriginalRetirementFailure};

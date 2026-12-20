@@ -5,6 +5,20 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use crate::standards::v1::subsets::any::schema::snapshot::*;
 
 #[test]
+fn persisted_solver_validates_and_maps_to_the_job() {
+    use semio_s_plugin_wfc_engine::job::{ObserveHeuristic, RestartSchedule};
+    let solver = Grid3dSolver { heuristic: Grid3dHeuristic::Mrv, max_backtracks: Some(12), restart: Grid3dRestart { kind: Grid3dRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 };
+    assert_eq!(solver.refusal(), None);
+    let config = solver.job_config();
+    assert!(matches!(config.heuristic, ObserveHeuristic::Mrv));
+    assert!(matches!(config.restart, RestartSchedule::Geometric { base: 4, factor } if factor == 1.5));
+    assert_eq!(config.max_backtracks, Some(12));
+    assert_eq!(config.max_attempts, 3);
+    assert!(Grid3dSolver { max_attempts: 0, ..solver.clone() }.refusal().is_some());
+    assert!(Grid3dSolver { restart: Grid3dRestart { factor: None, ..solver.restart.clone() }, ..solver }.refusal().is_some());
+}
+
+#[test]
 fn the_default_document_is_a_legal_single_cell_grid() {
     let snapshot = Grid3dSnapshot::default();
     assert_eq!(snapshot.schema, WFC_GRID3D_DOCUMENT_SCHEMA);

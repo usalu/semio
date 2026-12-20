@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "description": "Cases of the birth of a lane image on the host volume; every expected value is recomputed by `../🐍️lane-birth.py` from the authored shard protocol, budget policy and lane placement policy.",
+ "cases": [
+  {
+   "name": "a roomy host births the lane at its sized capacity",
+   "input": {
+    "volumeBytes": 994284929024,
+    "hostFreeBytes": 105226698752,
+    "occupied": false,
+    "homeMounted": true
+   },
+   "expected": {
+    "kind": "born",
+    "capacityBytes": 17179869184
+   }
+  },
+  {
+   "name": "a lane known to have needed 14 GiB is born at twice that",
+   "input": {
+    "volumeBytes": 994284929024,
+    "hostFreeBytes": 105226698752,
+    "measuredBytes": 15032385536,
+    "occupied": false,
+    "homeMounted": true
+   },
+   "expected": {
+    "kind": "born",
+    "capacityBytes": 30064771072
+   }
+  },
+  {
+   "name": "a host below the floor and the wanted capacity refuses the birth",
+   "input": {
+    "volumeBytes": 994284929024,
+    "hostFreeBytes": 75161927680,
+    "occupied": false,
+    "homeMounted": true
+   },
+   "expected": {
+    "kind": "refused",
+    "reason": "host-free"
+   }
+  },
+  {
+   "name": "a small host keeps its smaller floor and still births",
+   "input": {
+    "volumeBytes": 250181844992,
+    "hostFreeBytes": 64424509440,
+    "occupied": false,
+    "homeMounted": true
+   },
+   "expected": {
+    "kind": "born",
+    "capacityBytes": 17179869184
+   }
+  },
+  {
+   "name": "a lane that has files stays in the home image",
+   "input": {
+    "volumeBytes": 994284929024,
+    "hostFreeBytes": 105226698752,
+    "occupied": true,
+    "homeMounted": true
+   },
+   "expected": {
+    "kind": "home"
+   }
+  },
+  {
+   "name": "an unmounted home image gives no place to mount the lane image",
+   "input": {
+    "volumeBytes": 994284929024,
+    "hostFreeBytes": 105226698752,
+    "occupied": false,
+    "homeMounted": false
+   },
+   "expected": {
+    "kind": "home"
+   }
+  }
+ ]
+}

@@ -15,7 +15,11 @@ export function processStepTransitionV1(stage: Stage, before: readonly Step[], a
 }
 
 const windowSelector = '[data-tree-window-key="process3d-play-document.steps"]';
-async function read(ui: Ui, signal: AbortSignal): Promise<Step[]> {
+const kindText = { en: /\bKind:\s*(Cut|Drill|Attach)\b(?!\s*\()/u, de: /\bArt:\s*(Schnitt|Bohrung|Anbau)\b(?!\s*\()/u };
+const kinds = new Map([["Cut", "Cut"], ["Drill", "Drill"], ["Attach", "Attach"], ["Schnitt", "Cut"], ["Bohrung", "Drill"], ["Anbau", "Attach"]]);
+
+/** 🔎️ Reads each selected step's typed identity from the localized inspection panel. */
+export async function readProcessSteps(ui: Ui, signal: AbortSignal, locale: Context["locale"]): Promise<Step[]> {
  signal.throwIfAborted();
  await ui.click('[id="framework.panel.artifact"]');
  const windows=await ui.observe(windowSelector,["data-tree-window-total","data-tree-window-offset","data-tree-window-length"],false);
@@ -23,14 +27,16 @@ async function read(ui: Ui, signal: AbortSignal): Promise<Step[]> {
  const raw=["data-tree-window-total","data-tree-window-offset","data-tree-window-length"].map(key=>windows[0]!.attributes[key]);
  if(raw.some(value=>value===null||value===undefined||!/^\d+$/u.test(value)))throw Error("Process timeline has no valid window bounds");
  const [total,offset,length]=raw.map(Number) as [number,number,number];
- if(!Number.isSafeInteger(total)||total<0||total>2||offset!==0||length!==total)throw Error("Process timeline is not completely materialized");
+ if(!Number.isSafeInteger(total)||total<0||total>3||offset!==0||length!==total)throw Error("Process timeline is not completely materialized");
  const steps:Step[]=[];
  for(let index=0;index<total;index++){
+  signal.throwIfAborted();
   await ui.click(`${windowSelector} [data-tree-window-row="${index}"]`);
   await ui.click('[id="framework.panel.inspection"]');
   const inspector=await ui.observe('[data-tree-window-key="process3d-play-inspector.step"]',[],true);
   const text=inspector.filter(row=>row.visible).map(row=>row.text).join(" ").replace(/\s+/gu," ");
-  const id=/\bID:\s*(step-[a-z0-9-]+)/iu.exec(text)?.[1],kind=/\bKind:\s*(Cut|Drill|Attach)\b/u.exec(text)?.[1];
+  const id=/\bID:\s*(step-[a-z0-9-]+)(?=\s|$)/u.exec(text)?.[1];
+  const kind=kinds.get(kindText[locale].exec(text)?.[1]??"");
   if(!id||!kind)throw Error("Process inspector did not expose a typed step id and kind");
   steps.push({index,id,kind});
   if(index+1<total)await ui.click('[id="framework.panel.artifact"]');
@@ -42,13 +48,12 @@ async function read(ui: Ui, signal: AbortSignal): Promise<Step[]> {
 export function createEditWitness(){
  let previous:Step[]=[],first="",second="";const order:Stage[]=["initial","after-a","after-b","after-a-undo","after-b-undo","after-b-redo","reload"];let cursor=0;
  return {id:"Process Add Step state converges",async observe(stage:Stage,context:Context){
-  if(context.locale!=="en")throw Error("Process step witness currently requires English labels");
   if(order[cursor]!==stage)throw Error("Process witness checkpoint order mismatch");
   const deadline=Date.now()+30_000;let last="";
   while(Date.now()<deadline){
    context.signal.throwIfAborted();
    try{
-    const [a,b]=await Promise.all([read(context.a,context.signal),read(context.b,context.signal)]);
+    const [a,b]=await Promise.all([readProcessSteps(context.a,context.signal,context.locale),readProcessSteps(context.b,context.signal,context.locale)]);
     if(!processStepTransitionV1(stage,previous,a,b))throw Error("Process step transition mismatch");
     if(stage==="after-a")first=a[0]!.id;
     if(stage==="after-b")second=a.find(step=>step.id!==first)!.id;
@@ -79,13 +84,12 @@ export function processReconnectTransitionV1(stage: ReconnectStage, before: read
 export function createReconnectWitness(){
  let previous:Step[]=[],cursor=0;const order:ReconnectStage[]=["initial","offline","caught-up","after-reconnect"];
  return {id:"Process Add Step reconnects",async observe(stage:ReconnectStage,context:Context){
-  if(context.locale!=="en")throw Error("Process step witness currently requires English labels");
   if(order[cursor]!==stage)throw Error("Process reconnect checkpoint order mismatch");
   const deadline=Date.now()+30_000;let last="";
   while(Date.now()<deadline){
    context.signal.throwIfAborted();
    try{
-    const [a,b]=await Promise.all([read(context.a,context.signal),read(context.b,context.signal)]);
+    const [a,b]=await Promise.all([readProcessSteps(context.a,context.signal,context.locale),readProcessSteps(context.b,context.signal,context.locale)]);
     if(!processReconnectTransitionV1(stage,previous,a,b))throw Error("Process reconnect transition mismatch");
     previous=(stage==="offline"?b:a).map(step=>({...step}));cursor++;return {a,b};
    }catch(error){last=String(error);}

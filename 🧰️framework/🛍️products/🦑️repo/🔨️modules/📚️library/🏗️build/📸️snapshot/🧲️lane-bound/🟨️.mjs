@@ -9,6 +9,9 @@ function laneOf(environment){
  let lane;try{const value=JSON.parse(readFileSync(file,"utf8"));if(value?.mode==="root"&&text(value.liveRoot)&&text(value.snapshotRoot)&&(environment[workspace]===undefined||environment[workspace]===value.snapshotRoot))lane=Object.freeze({live:value.liveRoot,snapshot:value.snapshotRoot});}catch{}
  receipts.set(file,lane);return lane;
 }
+/** 📍️ Identifies the immutable root named by this command's source receipt. */
+export function isSnapshotLaneRootV1(path,environment=process.env){return text(path)&&laneOf(environment)?.snapshot===path;}
+
 /** 🧲️ Binds a path of the live tree to the immutable lane a snapshot root run executes: the implementation stamps and projection sources of such a run name the lane's own files, so a landing in the live tree never retires it. Any other path and every live run answer the path unchanged.
  * @see ../🧪️tests/🟦️.ts */
 export function laneBoundPathV1(path,environment=process.env){

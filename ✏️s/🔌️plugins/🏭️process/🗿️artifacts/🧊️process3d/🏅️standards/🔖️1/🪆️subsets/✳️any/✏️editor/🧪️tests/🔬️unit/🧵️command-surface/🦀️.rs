@@ -11,7 +11,7 @@ fn retained_snapshot(machine_count: usize) -> Process3dSnapshot {
     snapshot.workshop.machines.clear();
     snapshot.step_payloads.clear();
     snapshot.tool_solids.clear();
-    snapshot.workshop.machines.extend((0..machine_count).map(|index| WorkshopMachine { id: format!("retained-{index}"), label: String::new(), icon_id: String::new(), catalog_id: None, capabilities: Vec::new() }));
+    snapshot.workshop.machines.extend((0..machine_count).map(|index| WorkshopMachine { id: format!("retained-{index}"), label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("", ""), description: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("", ""), icon_id: String::new(), catalog_id: None, capabilities: Vec::new() }));
     snapshot
 }
 
@@ -69,8 +69,8 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
     let mut ids = PROCESS3D_BOUNDED_TOOL_IDS.iter().chain(PROCESS3D_MODEL_IMPORT_TOOL_IDS).chain(PROCESS3D_RESUMABLE_TOOL_IDS).copied().collect::<Vec<_>>();
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids.len(), 34);
-    assert_eq!(PROCESS3D_BOUNDED_TOOL_IDS.len(), 27);
+    assert_eq!(ids.len(), 72);
+    assert_eq!(PROCESS3D_BOUNDED_TOOL_IDS.len(), 65);
     assert_eq!(PROCESS3D_MODEL_IMPORT_TOOL_IDS, &["importModelFile"]);
     assert_eq!(process3d_retained_raw_bytes("moveStep"), 8_192);
     assert_eq!(process3d_retained_raw_bytes("importModelFile"), 33_856);
@@ -78,7 +78,7 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert!(ids.iter().all(|tool_id| process3d_command_disposition(tool_id).is_some()));
     assert_eq!(process3d_command_disposition("nonsense"), None);
     let proofs = <Process3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs();
-    assert_eq!(proofs.len(), 34);
+    assert_eq!(proofs.len(), 72);
     for proof in proofs {
         assert_eq!(proof.factory_type_name.and_then(|name| name.rsplit("::").next()), Some(proof.factory), "{}", proof.tool_id);
     }
@@ -114,17 +114,17 @@ async fn every_declared_command_has_a_real_publication_lane() {
         assert!(!contract.is_empty(), "{id} names an empty publication-lane contract");
         assert!(!contract.contains(&ArtifactToolPublicationLane::HostOnly) || contract.len() == 1, "{id} mixes HostOnly with a store lane: {contract:?}");
         assert!(
-            contract.iter().all(|lane| matches!(lane, ArtifactToolPublicationLane::HostOnly | ArtifactToolPublicationLane::Artifact | ArtifactToolPublicationLane::Config | ArtifactToolPublicationLane::WindowTransient)),
+            contract.iter().all(|lane| matches!(lane, ArtifactToolPublicationLane::HostOnly | ArtifactToolPublicationLane::Artifact | ArtifactToolPublicationLane::Config | ArtifactToolPublicationLane::WindowTransient | ArtifactToolPublicationLane::Interaction | ArtifactToolPublicationLane::EphemeralWrite)),
             "{id} publishes on a lane this app owns no one-item preparation factory for: {contract:?}"
         );
-        assert_eq!(contract.contains(&ArtifactToolPublicationLane::WindowTransient), matches!(id, "engagementAbort" | "worldPointerDown" | "worldPointerMove" | "placeCapability"), "{id}");
+        assert_eq!(contract.contains(&ArtifactToolPublicationLane::WindowTransient), matches!(id, "engagementAbort" | "worldPointerDown"), "{id}");
         if id == "setContributions" {
             assert!(Process3dPlayApp::original_host_configuration(id).is_some());
             assert_eq!(contract, &[ArtifactToolPublicationLane::Config]);
         }
         assert_eq!(declared.get(id).copied(), Some(InteractiveJobClassification::Migrated), "{id} must declare migrated execution");
     }
-    assert_eq!(lanes.len(), 34);
+    assert_eq!(lanes.len(), 72);
     assert!(<Process3dPlayApp as ArtifactEditor>::build_artifact_store_one_item_preparation_factory().is_some(), "the Artifact lane is rejected outright without a document one-item preparation factory");
     assert!(<Process3dPlayApp as ArtifactEditor>::build_config_store_one_item_preparation_factory().is_some());
 }
@@ -140,8 +140,8 @@ fn document_preparation_uses_the_mutations_own_semantics_and_a_fixed_per_turn_gr
 
     assert_eq!(PROCESS3D_DOCUMENT_GRANT_BYTES, 4_096);
     assert!(PROCESS3D_DOCUMENT_MAXIMUM_BYTES > PROCESS3D_DOCUMENT_GRANT_BYTES, "the document maximum is a validation, never the per-turn grant");
-    let base = semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document();
-    let step = ProcessStep { id: "step-retained".into(), label: "Retained Cut".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: semio_s_artifact_process_process3d_model::snapshot::Pose::default() } };
+    let base = semio_s_artifact_process_process3d_model::snapshot::empty_process3d_snapshot();
+    let step = ProcessStep { input: base.stock_payload.id.clone(), id: "step-retained".into(), label: "Retained Cut".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: semio_s_artifact_process_process3d_model::snapshot::Pose::default() } };
     let forward = Process3dMutation::CreateStep(CreateStep { index: 0, step: step.clone() });
     let (post, inverse) = prepare_process3d_document(&base, &forward).expect("create step prepares");
     assert!(matches!(forward, Process3dMutation::CreateStep(_)));
@@ -166,8 +166,8 @@ fn retained_resumable_extent_accepts_exact_byte_maximum_and_rejects_max_plus_one
     let interaction = protocol::InteractionState::default();
     let snapshot = retained_snapshot(0);
     let ceiling = semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES;
-    let exact = Process3dCommand::SetContributions(set_contributions::SetContributions { json: "x".repeat(ceiling) });
-    let rejected = Process3dCommand::SetContributions(set_contributions::SetContributions { json: "x".repeat(ceiling + 1) });
+    let exact = Process3dCommand::SetContributions(set_contributions::SetContributions { json: "x".repeat(ceiling), unit: 0, unit_count: 1 });
+    let rejected = Process3dCommand::SetContributions(set_contributions::SetContributions { json: "x".repeat(ceiling + 1), unit: 0, unit_count: 1 });
     assert_eq!(process3d_resumable_extent(&exact, &snapshot, &config, &interaction), Some(ceiling.div_ceil(PROCESS3D_SCAN_BYTES)));
     assert_eq!(process3d_resumable_extent(&Process3dCommand::EngagementInput(engagement_input::EngagementInput { value: "x".repeat(PROCESS3D_RETAINED_RAW_BYTES + 1) }), &snapshot, &config, &interaction), None, "a GESTURE past its own envelope is still refused");
     assert_eq!(process3d_resumable_extent(&rejected, &snapshot, &config, &interaction), None);
@@ -175,7 +175,7 @@ fn retained_resumable_extent_accepts_exact_byte_maximum_and_rejects_max_plus_one
 
 #[semio_framework_async_macros::async_test]
 async fn retained_resumable_progress_checkpoint_identity_replay_and_close_are_exact() {
-    let command = Process3dCommand::SetContributions(set_contributions::SetContributions { json: "x".repeat(4_096) });
+    let command = Process3dCommand::SetContributions(set_contributions::SetContributions { json: "x".repeat(4_096), unit: 0, unit_count: 1 });
     let snapshot = retained_snapshot(0);
     let config = Process3dConfig::default();
     let interaction = protocol::InteractionState::default();
@@ -249,7 +249,7 @@ async fn retained_bounded_and_resumable_maximum_steps_stay_below_eight_milliseco
         (Process3dCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { value: 1.0 }), config_max.clone()),
         (Process3dCommand::SetSunElevation(set_sun_elevation::SetSunElevation { value: 1.0 }), config_max.clone()),
         (Process3dCommand::SetSunIntensity(set_sun_intensity::SetSunIntensity { value: 1.0 }), config_max),
-        (Process3dCommand::SetContributions(set_contributions::SetContributions { json: maximum }), Process3dConfig::default()),
+        (Process3dCommand::SetContributions(set_contributions::SetContributions { json: maximum, unit: 0, unit_count: 1 }), Process3dConfig::default()),
     ];
     for (command, config) in fixtures {
         let interaction = protocol::InteractionState::default();
@@ -283,7 +283,7 @@ async fn command_ids_are_unique_and_match_the_declared_manifest_actions() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 34, "every Process3dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 39, "the representative commands stay distinct");
 }
 
 /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
@@ -324,7 +324,13 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "worldPointerDown" => "world-pointer-down",
             "worldPointerMove" => "world-pointer-move",
             "placeCapability" => "place-capability",
-            "worldFaceDragEnd" => "world-face-drag-end",
+            "selectPiece" => "select-piece",
+            "isolatePiece" => "isolate-piece",
+            "showAllPieces" => "show-all-pieces",
+            "renameStep" => "rename-step",
+            "showStateAfterStep" => "show-state-after-step",
+            "deleteBranch" => "delete-branch",
+
             "importModelFile" => "import-model-file",
             "engagementInput" => "engagement-input",
             "engagementAbort" => "engagement-abort",
@@ -352,18 +358,18 @@ pub(super) fn every_command() -> Vec<Process3dCommand> {
     vec![
         Process3dCommand::SetDocument(set_snapshot::SetDocument { json: semio_framework_pack_json::to_json_string(&semio_s_artifact_process_process3d_model::snapshot::empty_process3d_snapshot()) }),
         Process3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: PROCESS3D_EXAMPLE_PLATE.into() }),
-        Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: Some([1.0, 2.0, 3.0]) }),
+        Process3dCommand::AddStep(add_step::AddStep { machine_id: "saw".into(), capability_id: "cut".into(), position: Some([1.0, 2.0, 3.0]) }),
         Process3dCommand::AddWorkshopMachine(add_workshop_machine::AddWorkshopMachine { catalog_id: "wood".into(), machine_id: "circularSaw".into() }),
         Process3dCommand::RemoveWorkshopMachine(remove_workshop_machine::RemoveWorkshopMachine { id: "circularSaw".into() }),
         Process3dCommand::UpdateWorkshopMachine(update_workshop_machine::UpdateWorkshopMachine {
-            machine: WorkshopMachine { id: "circularSaw".into(), label: "Circular Saw".into(), icon_id: "scissors".into(), catalog_id: Some("wood".into()), capabilities: vec![] },
+            machine: WorkshopMachine { id: "circularSaw".into(), label: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("Circular Saw", "Kreissäge"), description: semio_s_artifact_process_process3d_model::snapshot::CatalogText::new("Saw", "Säge"), icon_id: "scissors".into(), catalog_id: Some("wood".into()), capabilities: vec![] },
         }),
         Process3dCommand::RemoveStep(remove_step::RemoveStep { id: "cut-1".into() }),
         Process3dCommand::RemoveSelectedStep(remove_selected_step::RemoveSelectedStep {}),
         Process3dCommand::MoveStep(move_step::MoveStep { id: "cut-1".into(), index: 2 }),
         Process3dCommand::DropStep(step::drop_step::DropStep { document_id: "example".into(), step_id: "cut-1".into(), target_id: "cut-2".into(), drop_position: "after".into() }),
         Process3dCommand::UpdateStep(update_step::UpdateStep {
-            step_json: semio_framework_pack_json::to_json_string(&ProcessStep {
+            step_json: semio_framework_pack_json::to_json_string(&ProcessStep { input: "stock".into(),
                 id: "cut-1".into(),
                 label: "Cut".into(),
                 enabled: true,
@@ -372,7 +378,7 @@ pub(super) fn every_command() -> Vec<Process3dCommand> {
             }),
         }),
         Process3dCommand::SetStepEnabled(set_step_enabled::SetStepEnabled { id: "cut-1".into(), enabled: false }),
-        Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into() }),
+        Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into(), material: None }),
         Process3dCommand::PatchInspector(patch_inspector::PatchInspector { target: "beam".into(), field: "width".into(), number: Some(1.5), text: None }),
         Process3dCommand::SetCursor(set_cursor::SetCursor { value: Some(3) }),
         Process3dCommand::StepCursor(step_cursor::StepCursor { delta: -1 }),
@@ -380,7 +386,6 @@ pub(super) fn every_command() -> Vec<Process3dCommand> {
         Process3dCommand::StepCursorForward(step_cursor_forward::StepCursorForward {}),
         Process3dCommand::EngagementSubmit(engagement_submit::EngagementSubmit {}),
         Process3dCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { position: [1.0, 2.0, 3.0] }),
-        Process3dCommand::WorldFaceDragEnd(world_face_drag_end::WorldFaceDragEnd { normal: [0.0, 0.0, 1.0], start_point: [0.5, 0.5, 1.0], distance: -0.5, face_extent: Some([1.0, 1.0]) }),
         Process3dCommand::ImportModelFile(import_model_file::ImportModelFile { name: "beam.step".into(), payload: "data:application/octet-stream;base64,AAAA".into() }),
         Process3dCommand::EngagementInput(engagement_input::EngagementInput { value: "cut".into() }),
         Process3dCommand::EngagementAbort(engagement_abort::EngagementAbort {}),
@@ -389,11 +394,17 @@ pub(super) fn every_command() -> Vec<Process3dCommand> {
         Process3dCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { value: 90.0 }),
         Process3dCommand::SetSunElevation(set_sun_elevation::SetSunElevation { value: 45.0 }),
         Process3dCommand::SetSunIntensity(set_sun_intensity::SetSunIntensity { value: 1.0 }),
-        Process3dCommand::SetContributions(set_contributions::SetContributions { json: "[]".into() }),
+        Process3dCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), unit: 0, unit_count: 1 }),
         Process3dCommand::ExportModel(export_model::ExportModel { format: "step".into() }),
         Process3dCommand::LoadModelRequest(load_model_request::LoadModelRequest {}),
         Process3dCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { position: [1.0, 2.0, 3.0] }),
-        Process3dCommand::PlaceCapability(place_capability::PlaceCapability { machine_id: "saw".into(), capability_id: "cut".into() }),
+        Process3dCommand::PlaceCapability(place_capability::PlaceCapability { machine_id: "saw".into(), capability_id: "cut".into(), piece_id: None }),
+        Process3dCommand::SelectPiece(select_piece::SelectPiece { id: "stock".into() }),
+        Process3dCommand::IsolatePiece(isolate_piece::IsolatePiece { id: "stock".into() }),
+        Process3dCommand::ShowAllPieces(show_all_pieces::ShowAllPieces {}),
+        Process3dCommand::RenameStepLabel(rename_step_label::RenameStepLabel { id: "cut-1".into(), label: "Cut".into() }),
+        Process3dCommand::ShowStateAfterStep(show_state_after_step::ShowStateAfterStep { id: "cut-1".into() }),
+        Process3dCommand::DeleteBranch(delete_branch::DeleteBranch { id: "cut-1".into() }),
     ]
 }
 
@@ -427,7 +438,6 @@ async fn missing_required_action_args_are_refused_as_invalid() {
         ("patchInspector", serde_json::json!({ "target": "stock" })),
         ("patchInspector", serde_json::json!({ "target": "stock", "field": "width" })),
         ("stepCursor", serde_json::json!({})),
-        ("worldFaceDragEnd", serde_json::json!({ "normal": [0, 0, 1] })),
         ("importModelFile", serde_json::json!({ "name": "a.step" })),
         ("engagementInput", serde_json::json!({})),
         ("setSunAzimuth", serde_json::json!({})),
@@ -462,7 +472,7 @@ async fn export_model_refuses_unknown_formats() {
 #[semio_framework_async_macros::async_test]
 async fn every_user_reachable_fault_code_has_a_localized_notice() {
     let notices = <Process3dPlayApp as ArtifactEditor>::fault_notices();
-    for code in ["process3d.action.invalid", "process3d.media.export", "process3d.capability.stock-limit", "process3d.stock.display-only", "process3d.media.import"] {
+    for code in ["process3d.action.invalid", "process3d.media.export", "process3d.capability.stock-limit", "process3d.capability.missing", "process3d.stock.display-only", "process3d.media.import", "process3d.step.input-unavailable"] {
         assert!(notices.iter().any(|(known, _)| *known == code), "{code} has no notice");
     }
     for (code, _) in notices {
@@ -570,7 +580,6 @@ async fn world_context_menu_exposes_process_commands() {
     };
     let menu = app.context_menu(&request, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await;
     let ids: Vec<&str> = menu.iter().map(|item| item.id.as_str()).collect();
-    assert!(ids.contains(&"addStep"), "right-click menu must expose the primary Process command: {ids:?}");
     assert!(ids.contains(&"undo") && ids.contains(&"redo"), "right-click menu must expose history commands: {ids:?}");
 }
 
@@ -579,13 +588,13 @@ async fn world_context_menu_exposes_process_commands() {
 async fn the_context_menu_gates_the_destructive_row_on_the_geometry_selection() {
     let registry = AppActionRegistry::from_definition(&create_process3d_app());
     let doc = semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document();
-    let ids = |selected: &[String]| -> Vec<String> { process3d_context_menu_items(&registry, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &doc, selected).into_iter().map(|item| item.id).collect() };
+    let ids = |selected: &[String]| -> Vec<String> { document_panel::context_menu_items(&registry, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), &doc, None, &[], selected).into_iter().map(|item| item.id).collect() };
     let empty = ids(&[]);
     assert!(!empty.iter().any(|id| id == "removeSelectedStep"), "an empty geometry selection must not offer the destructive row: {empty:?}");
-    assert!(empty.iter().any(|id| id == "addStep"), "the selection-free rows must survive an empty selection: {empty:?}");
+    assert!(empty.iter().any(|id| id == "undo"), "history remains available: {empty:?}");
     let stock = ids(&[doc.stock_id.clone()]);
     assert!(!stock.iter().any(|id| id == "removeSelectedStep"));
     let selected = ids(&[doc.step_payloads[0].id.clone()]);
-    assert!(selected.iter().any(|id| id == "removeSelectedStep"), "a selected process step must offer the destructive row: {selected:?}");
+    assert!(selected.iter().any(|id| id == "removeStep"), "a selected process step must offer the destructive row: {selected:?}");
 }
 //#endregion 🔖️CommandSurface

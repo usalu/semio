@@ -1,0 +1,34 @@
+{
+ "loads": [
+  {"role": "scheduler", "narrowed": true, "loads": []},
+  {"role": "cache", "narrowed": true, "loads": ["🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts"]},
+  {"role": "agent", "narrowed": false, "loads": ["🧹️cache-gc/🛌️idle/⏲️loop/🟦️.ts"]},
+  {"role": "ready", "narrowed": false, "loads": []},
+  {"role": "graph", "narrowed": false, "loads": []},
+  {"role": "pool", "narrowed": false, "loads": []},
+  {"role": "spool", "narrowed": false, "loads": []},
+  {"role": "health", "narrowed": false, "loads": []}
+ ],
+ "worlds": [
+  {
+   "name": "an imported module that nothing uses and that does nothing when loaded never counts, a used one and a side effect one do",
+   "files": {
+    "main.ts": "import {used} from \"./used.ts\";\nimport {dead} from \"./dead.ts\";\nimport \"./effect.ts\";\nexport const run=used();\nexport const never=(value:typeof dead):number=>0;\nexport const later=async()=>(await import(\"./role-other.ts\")).other;\n",
+    "used.ts": "import {leaf} from \"./leaf.ts\";\nexport const used=():number=>leaf+1;\n",
+    "leaf.ts": "export const leaf=1;\n",
+    "dead.ts": "import {far} from \"./far.ts\";\nexport const dead=far;\nexport const alsoDead=():number=>far;\n",
+    "far.ts": "export const far=2;\n",
+    "effect.ts": "(globalThis as {effect?:number}).effect=3;\nexport {};\n",
+    "role-other.ts": "export const other=4;\n"
+   },
+   "runs": ["main.ts", "used.ts", "leaf.ts", "effect.ts"],
+   "idle": ["dead.ts", "far.ts", "role-other.ts"],
+   "edits": [
+    {"file": "dead.ts", "text": "export const dead=1;\nexport const alsoDead=():number=>7;\n", "restarts": false},
+    {"file": "far.ts", "text": "export const far=3;\n", "restarts": false},
+    {"file": "leaf.ts", "text": "export const leaf=9;\n", "restarts": true},
+    {"file": "effect.ts", "text": "(globalThis as {effect?:number}).effect=5;\nexport {};\n", "restarts": true}
+   ]
+  }
+ ]
+}

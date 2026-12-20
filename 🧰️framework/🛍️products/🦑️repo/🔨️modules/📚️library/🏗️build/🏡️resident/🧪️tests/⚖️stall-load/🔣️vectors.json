@@ -1,0 +1,21 @@
+{
+ "limits": [
+  {"name": "idle host keeps the base", "baseMilliseconds": 120000, "loadPerCore": 0.4, "limitMilliseconds": 120000},
+  {"name": "one load per core keeps the base", "baseMilliseconds": 120000, "loadPerCore": 1, "limitMilliseconds": 120000},
+  {"name": "load 3.5 per core scales", "baseMilliseconds": 120000, "loadPerCore": 3.5, "limitMilliseconds": 420000},
+  {"name": "load 8 per core scales", "baseMilliseconds": 120000, "loadPerCore": 8, "limitMilliseconds": 900000},
+  {"name": "load 14 per core is bounded", "baseMilliseconds": 120000, "loadPerCore": 14, "limitMilliseconds": 900000},
+  {"name": "unknown load keeps the base", "baseMilliseconds": 120000, "loadPerCore": null, "limitMilliseconds": 120000},
+  {"name": "a base above the bound is never cut", "baseMilliseconds": 1200000, "loadPerCore": 14, "limitMilliseconds": 1200000},
+  {"name": "fraction rounds up", "baseMilliseconds": 150, "loadPerCore": 1.0001, "limitMilliseconds": 151}
+ ],
+ "tables": [
+  {"name": "macOS tree of a launcher chain", "platform": "darwin", "root": 695, "milliseconds": 7040,
+   "text": "    1     0   0:01.00\n  695     1   0:01.66\n 2492   695   0:00.57\n 2729  2492   0:02.58\n 4435  2729   0:02.08\n 4436  2729   0:00.15\n 9999     1  35:50.69\n"},
+  {"name": "linux days and hours", "platform": "linux", "root": 10, "milliseconds": 97266000,
+   "text": "   10     1 1-01:01:01\n   11    10   00:00:05\n   12    11 02:00:00\n   13     1 00:00:09\n"},
+  {"name": "root absent", "platform": "darwin", "root": 77, "milliseconds": null, "text": "    1     0   0:01.00\n"},
+  {"name": "unreadable rows are skipped", "platform": "darwin", "root": 5, "milliseconds": 2000, "text": "garbage\n    5     1   0:02.00\n    6     5   x:y\n"},
+  {"name": "windows has no table", "platform": "win32", "root": 5, "milliseconds": null, "text": "    5     1   0:02.00\n"}
+ ]
+}

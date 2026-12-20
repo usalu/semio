@@ -1,57 +1,6 @@
-//! 🧿️ Commands and instance operation owner: the aggregated command enum, the command result bridge and the instance operation owner with its scratch session. See [`super`].
+//! 🧿️ Commands and instance operation owner: the command result bridge and the instance operation owner with its scratch session. See [`super`].
 
 use super::*;
-
-//#region 🔖️Commands
-semio_plugin::app_commands! {
-    /// 🎯️ `Generation3dPlayApp::Command` — the SOLE dispatch surface for generation3d's own behavior,
-    /// covering EVERY declared action. Row order is the binary variant ordinal: appending is safe,
-    /// reordering is a wire-format break.
-    pub enum Generation3dCommand for Generation3dSnapshot, Generation3dMutation, Generation3dConfig, Generation3dConfigMutation, ctx = FlowEvalSession {
-        "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
-        "nodeGraphEdit" as "graph-edit" => node_graph_edit::NodeGraphEdit,
-        "deleteSelection" as "delete-selection" => delete_selection::DeleteSelection,
-        "removeWidget" as "remove-widget" => remove_widget::RemoveWidget,
-        "addWidget" as "add-widget" => add_widget::AddWidget,
-        "patchFlowWidgets" as "patch-flow-widgets" => patch_flow_widgets::PatchFlowWidgets,
-        "reorganize" as "reorganize" => reorganize::Reorganize,
-        "translateSelection" as "translate-selection" => translate_selection::TranslateSelection,
-        "rotateSelection" as "rotate-selection" => rotate_selection::RotateSelection,
-        "scaleSelection" as "scale-selection" => scale_selection::ScaleSelection,
-        "addGeneration" as "add-generation" => add_generation::AddGeneration,
-        "removeGeneration" as "remove-generation" => remove_generation::RemoveGeneration,
-        "renameGeneration" as "rename-generation" => rename_generation::RenameGeneration,
-        "updateGenerationValues" as "update-generation-values" => update_generation_values::UpdateGenerationValues,
-        "nodeGraphViewport" as "viewport" => node_graph_viewport::NodeGraphViewport,
-        "setLodMode" as "lod-mode" => set_lod_mode::SetLodMode,
-        "setShowMode" as "show-mode" => set_show_mode::SetShowMode,
-        "toggleSun" as "toggle-sun" => toggle_sun::ToggleSun,
-        "setSunAzimuth" as "sun-azimuth" => set_sun_azimuth::SetSunAzimuth,
-        "setSunElevation" as "sun-elevation" => set_sun_elevation::SetSunElevation,
-        "setSunIntensity" as "sun-intensity" => set_sun_intensity::SetSunIntensity,
-        "setCamera" as "camera" => set_camera::SetCamera,
-        "selectGeneration" as "select-generation" => select_generation::SelectGeneration,
-        "flowEvalTick" as "flow-eval-tick" => flow_eval_tick::FlowEvalTick,
-        "flowEvalResolve" as "flow-eval-resolve" => flow_eval_resolve::FlowEvalResolve,
-        "flowTessellateResolve" as "flow-tessellate-resolve" => flow_tessellate_resolve::FlowTessellateResolve,
-        "flowEvalRelease" as "flow-eval-release" => flow_eval_release::FlowEvalRelease,
-        "flowTessellateCancelResolve" as "flow-tessellate-cancel-resolve" => flow_tessellate_cancel_resolve::FlowTessellateCancelResolve,
-        "setContributions" as "set-contributions" => set_contributions::SetContributions,
-        "importDocumentRequest" as "import-document-request" => import_document_request::ImportDocumentRequest,
-        "importDocument" as "import-document" => import_document::ImportDocument,
-        "exportDocument" as "export-document" => export_document::ExportDocument,
-        "cycleShowMode" as "cycle-show-mode" => cycle_show_mode::CycleShowMode,
-        "cycleLodMode" as "cycle-lod-mode" => cycle_lod_mode::CycleLodMode,
-        "selectNextNode" as "select-next-node" => select_next_node::SelectNextNode,
-        "selectPreviousNode" as "select-previous-node" => select_previous_node::SelectPreviousNode,
-        "selectUpstreamNode" as "select-upstream-node" => select_upstream_node::SelectUpstreamNode,
-        "selectDownstreamNode" as "select-downstream-node" => select_downstream_node::SelectDownstreamNode,
-        "activateSelection" as "activate-selection" => activate_selection::ActivateSelection,
-        "editMeshSelection" as "edit-mesh-selection" => edit_mesh_selection::EditMeshSelection,
-        "knifeMeshSelection" as "knife-mesh-selection" => knife_mesh_selection::KnifeMeshSelection,
-        "setWidgetInput" as "set-widget-input" => set_widget_input::SetWidgetInput}
-}
-//#endregion 🔖️Commands
 
 pub fn generation_command_result_for(command: &Generation3dCommand, projection: &Generation3dSnapshot, config: &Generation3dConfig) -> Option<Generation3dGenerationCommandResult> {
     match command {
@@ -91,13 +40,15 @@ pub struct Generation3dInstanceOperationOwner {
     pub(super) gumball: semio_s_artifact_procedural_3d_transforms::GumballGestures,
     /// 📐️ The instance's geometry engine: the typed inference cache, the retained base and the stepped run of the `s.procedural.generation3d.inference` geometry service.
     pub(super) geometry: semio_s_artifact_procedural_3d_geometry_service::GeometryHost,
+    /// 🔐️ The export proof: which committed revision's preview evaluation settled cleanly, so an export reads the session only once it authorizes that exact revision.
+    pub(super) export_proof: semio_s_artifact_procedural_retained_source::export_input::ExportEvaluationProof,
     pub(super) closing: bool,
 }
 
 impl Generation3dInstanceOperationOwner {
     pub fn new() -> Self {
         let(registry,generation)=semio_os_flow::registry::bootstrap_flow_operator_registry_source();
-        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(FlowEvalSession::new()), preview_hover: Default::default(), run_link: semio_s_artifact_procedural_3d_preview_eval::PreviewEvalRunLink::default(), gumball: semio_s_artifact_procedural_3d_transforms::GumballGestures::default(), geometry: Default::default(), closing: false }
+        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(FlowEvalSession::new()), preview_hover: Default::default(), run_link: semio_s_artifact_procedural_3d_preview_eval::PreviewEvalRunLink::default(), gumball: semio_s_artifact_procedural_3d_transforms::GumballGestures::default(), geometry: Default::default(), export_proof: Default::default(), closing: false }
     }
 
     /// 📐️ The geometry host a run of the contextual `s.procedural.generation3d.inference` geometry service executes against.
@@ -157,6 +108,14 @@ impl semio_s_artifact_procedural_3d_preview_eval::PreviewEvalRunOwner for Genera
         let Self { eval_session, run_link, closing, .. } = self;
         eval_session.as_mut().filter(|_| !*closing).map(|session| (session, run_link))
     }
+
+    fn preview_eval_proof_bytes() -> usize { std::mem::size_of::<semio_s_artifact_procedural_retained_source::export_input::ExportEvaluationProof>() + std::mem::size_of::<bool>() }
+
+    fn preview_eval_started(&mut self) { self.export_proof.invalidate(); }
+
+    fn preview_eval_awaiting(&self, revision: [u8; 32], run: (u64, u32)) -> bool { self.export_proof.awaiting(revision, run) }
+
+    fn preview_eval_settled(&mut self, revision: [u8; 32], run: (u64, u32), successful: bool) { self.export_proof.complete_run(revision, run, 0, !successful); }
 }
 
 impl semio_plugin::ArtifactInstanceOperationOwner for Generation3dInstanceOperationOwner {

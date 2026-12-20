@@ -533,8 +533,7 @@ pub(crate) fn xlsx_array_groups_in_part(snapshot: &XlsxSnapshot, part_path: &str
 }
 
 fn xlsx_partial_array_fault(locale: Option<Locale>) -> Fault {
-    let message = if locale == Some(Locale::De) { edit_rules::ARRAY_RANGE_REQUIRED_DE } else { edit_rules::ARRAY_RANGE_REQUIRED_EN };
-    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(edit_rules::ARRAY_RANGE_REQUIRED), message)
+    xlsx_array_fault(locale, (edit_rules::ARRAY_RANGE_REQUIRED, edit_rules::ARRAY_RANGE_REQUIRED_EN, edit_rules::ARRAY_RANGE_REQUIRED_DE))
 }
 
 pub(crate) fn xlsx_array_range(group: &ArrayFormulaGroup) -> String {
@@ -543,20 +542,13 @@ pub(crate) fn xlsx_array_range(group: &ArrayFormulaGroup) -> String {
     if group.is_single() { first } else { format!("{first}:{}{}", column_letter(group.last_col), group.last_row) }
 }
 
-fn xlsx_array_create_fault(locale: Option<Locale>, code: &'static str, en: &'static str, de: &'static str) -> Fault {
-    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), if locale == Some(Locale::De) { de } else { en })
-}
-
-fn xlsx_array_create_range_fault(locale: Option<Locale>) -> Fault {
-    xlsx_array_create_fault(locale, "stdio.xlsx.array-create-range", "Enter a valid array range such as B2:B4.", "Geben Sie einen gültigen Matrixbereich wie B2:B4 ein.")
-}
-
-fn xlsx_array_create_formula_fault(locale: Option<Locale>) -> Fault {
-    xlsx_array_create_fault(locale, "stdio.xlsx.array-create-formula", "Enter a formula beginning with =.", "Geben Sie eine Formel ein, die mit = beginnt.")
-}
-
-fn xlsx_array_create_unavailable_fault(locale: Option<Locale>) -> Fault {
-    xlsx_array_create_fault(locale, "stdio.xlsx.array-create-unavailable", "Choose a range of vacant, unmerged cells outside any existing array.", "Wählen Sie freie, nicht verbundene Zellen außerhalb vorhandener Matrixbereiche.")
+fn xlsx_array_fault(locale: Option<Locale>, (code, en, de): (&'static str, &'static str, &'static str)) -> Fault {
+    let message = match locale {
+        Some(Locale::En) => en,
+        Some(Locale::De) => de,
+        None => code,
+    };
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message)
 }
 
 /// 🧮️ Validates array authoring fields before worksheet resolution.
@@ -564,8 +556,8 @@ pub fn xlsx_array_create_fields<'a>(range: &str, value: &'a str, locale: Option<
     use array_input::{ArrayFieldStatus, ArrayFieldValidation};
     match ArrayFieldValidation::new(range, value).advance(range, value, usize::MAX).1 {
         ArrayFieldStatus::Ready(bounds) => Ok((bounds, &value[1..])),
-        ArrayFieldStatus::InvalidRange => Err(xlsx_array_create_range_fault(locale)),
-        ArrayFieldStatus::InvalidFormula => Err(xlsx_array_create_formula_fault(locale)),
+        ArrayFieldStatus::InvalidRange => Err(xlsx_array_fault(locale, edit_rules::ARRAY_CREATE_RANGE)),
+        ArrayFieldStatus::InvalidFormula => Err(xlsx_array_fault(locale, edit_rules::ARRAY_CREATE_FORMULA)),
         _ => unreachable!("complete validation of unchanged input"),
     }
 }
@@ -575,7 +567,7 @@ pub fn xlsx_array_create_finish(snapshot: &XlsxSnapshot, worksheet: cell_address
     let (first_row, first_col, last_row, last_col) = bounds;
     let creation = CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, formula: formula.into() };
     let next = xlsx_apply_array_creation(snapshot, &creation)
-        .map_err(|_| xlsx_array_create_unavailable_fault(locale))?;
+        .map_err(|_| xlsx_array_fault(locale, edit_rules::ARRAY_CREATE_UNAVAILABLE))?;
     Ok(Emit { artifact_mutations: xlsx_append_recalculated_caches(snapshot, next, vec![XlsxMutation::CreateArrayFormula(creation)]), ..Default::default() })
 }
 
@@ -587,7 +579,7 @@ pub fn xlsx_set_cell_command_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorC
         XlsxEditorCommand::CreateArrayFormula { sheet_name, range, value } => {
             let (bounds, formula) = xlsx_array_create_fields(range, value, locale)?;
             let worksheet = cell_address::xlsx_worksheet_address(snapshot, sheet_name)
-                .map_err(|_| xlsx_array_create_fault(locale, "stdio.xlsx.array-create-sheet", "Enter the name of an existing worksheet.", "Geben Sie den Namen eines vorhandenen Arbeitsblatts ein."))?;
+                .map_err(|_| xlsx_array_fault(locale, edit_rules::ARRAY_CREATE_SHEET))?;
             xlsx_array_create_finish(snapshot, worksheet, bounds, formula, locale)
         }
         XlsxEditorCommand::AddWorksheet { .. } | XlsxEditorCommand::RenameWorksheet { .. } | XlsxEditorCommand::MoveWorksheet { .. } | XlsxEditorCommand::RemoveWorksheet { .. } =>

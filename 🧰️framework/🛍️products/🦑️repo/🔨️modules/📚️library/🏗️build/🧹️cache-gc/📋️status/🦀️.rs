@@ -8,12 +8,16 @@ use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, io::{self, Read}, pat
 pub use machine::{alignment as machine_alignment, host_cap as machine_host_cap, host_floor as machine_host_floor, SOURCE as MACHINE_POLICY};
 #[path = "🔎️deep/🦀️.rs"]
 mod deep;
+#[path = "🚚️funded/🦀️.rs"]
+mod funded;
 #[path = "🎚️machine/🦀️.rs"]
 mod machine;
 #[path = "💽️observe/🦀️.rs"]
 mod observe;
 #[path = "📖️render/🦀️.rs"]
 mod render;
+#[path = "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🦀️.rs"]
+mod short_base;
 
 /// 📜️ The declaration used to recognize and account for directory partitions.
 pub const DIRECTORY_PARTITION_SCHEMA:&str=observe::DIRECTORY_SOURCE;
@@ -75,6 +79,8 @@ struct BudgetPolicy { partitions: BTreeMap<String, PartitionBudget> }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PartitionBudget { directory: String, capacity_bytes: u64, maximum_logical_bytes: u64 }
+#[derive(Deserialize)]
+struct Funded { platforms: Vec<String>, parent: String }
 
 #[derive(Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -85,11 +91,11 @@ struct Area {
     root: String,
     kind: Kind,
     directory: Option<String>,
+    funded: Option<Funded>,
     pattern: Option<String>,
     partition: Option<String>,
     budget: Option<Budget>,
     managed: Option<Owner>,
-    recreate: Option<String>,
     collect: Option<Collection>,
 }
 #[derive(Deserialize)]
@@ -248,9 +254,13 @@ fn size_budget(area: &Area) -> Option<u64> {
     Some(limit.saturating_sub(siblings))
 }
 
-fn area_directory(workspace: &Path, roots: &BTreeMap<&str, PathBuf>, area: &Area) -> Option<PathBuf> {
+fn image_directory(workspace: &Path, home: &Path, area: &Area) -> Option<PathBuf> {
+    funded::running_image_directory(workspace,home,area,&PARTITIONS)
+}
+
+fn area_directory(workspace: &Path, home: &Path, roots: &BTreeMap<&str, PathBuf>, area: &Area) -> Option<PathBuf> {
     if area.kind == Kind::Nested {
-        let base = workspace.join(&PARTITIONS[area.partition.as_ref()?].directory).join(observe::mount_name());
+        let base = image_directory(workspace,home,area)?.join(observe::mount_name());
         return Some(area.directory.as_ref().map_or_else(|| base.clone(), |path| base.join(path)));
     }
     Some(roots[area.root.as_str()].join(area.directory.as_ref()?))
@@ -347,7 +357,7 @@ fn build_report(workspace: &Path, home: &Path, req: &Request, cancelled: &(dyn F
     let mut walk = if req.deep {
         if !cfg!(unix) || selected("retired") || selected("undeclared"){return Err(ProbeError::Unavailable);}
         let protected=LEDGER.areas.iter().filter(|area|selected(&area.id)).any(|area|{
-            matches!(area.kind,Kind::Partition|Kind::Nested) || area_directory(workspace,&roots,area).is_some_and(|path|deep::overlaps_image(workspace,&path))
+            matches!(area.kind,Kind::Partition|Kind::Nested) || area_directory(workspace,home,&roots,area).is_some_and(|path|deep::overlaps_image(workspace,&path))
         });
         if protected {return Err(ProbeError::Unavailable);}
         Some(deep::Walk::new(workspace,cancelled,progress,generated))
@@ -360,19 +370,19 @@ fn build_report(workspace: &Path, home: &Path, req: &Request, cancelled: &(dyn F
     let patterns = patterns()?;
     let partition_areas: Vec<_> = LEDGER.areas.iter().filter(|area| area.kind == Kind::Partition && selected(&area.id)).collect();
     let nested: Vec<_> = LEDGER.areas.iter().filter(|area| area.kind == Kind::Nested && selected(&area.id)).collect();
-    let needed: BTreeSet<_> = partition_areas.iter().chain(&nested).filter_map(|row| row.partition.as_deref()).collect();
-    let observations = observe::partitions(workspace,needed,&PARTITIONS,generated,cancelled)?;
+    let needed: BTreeSet<PathBuf> = partition_areas.iter().chain(&nested).map(|row| image_directory(workspace,home,row).ok_or(ProbeError::Unavailable)).collect::<Result<_,_>>()?;
+    let observations = observe::partitions(needed,generated,cancelled)?;
     let mut partitions = Vec::new();
     let mut areas = Vec::new();
     let mut used = BTreeMap::new();
     for area in LEDGER.areas.iter().filter(|area| selected(&area.id) && (area.kind == Kind::Partition || area.kind == Kind::Control && area.managed.is_some())) {
         check(cancelled)?;
-        let directory = area_directory(workspace,&roots,area).ok_or(ProbeError::Unavailable)?;
+        let directory = area_directory(workspace,home,&roots,area).ok_or(ProbeError::Unavailable)?;
         let owner = area.managed.as_ref().ok_or(ProbeError::Unavailable)?.owner.clone();
         let budget_bytes = size_budget(area);
         if area.kind == Kind::Partition {
             let partition = area.partition.as_ref().ok_or(ProbeError::Unavailable)?;
-            let state = &observations[partition.as_str()];
+            let state = &observations[&image_directory(workspace,home,area).ok_or(ProbeError::Unavailable)?];
             partitions.push(PartitionRow { id: area.id.clone(), kind: "partition", directory, state: state.name, measure: state.measure, budget_bytes, capacity_bytes: state.capacity_bytes, owner, envelope_bytes: state.envelope_bytes, declared_bytes: Some(PARTITIONS[partition].capacity_bytes), recreate: false, host_allocated_bytes: state.host_allocated_bytes, reclaimable_bytes: state.reclaimable_bytes });
         } else {
             let (present,measure,_) = sizes(&area.id,&[directory.clone()])?;
@@ -385,11 +395,12 @@ fn build_report(workspace: &Path, home: &Path, req: &Request, cancelled: &(dyn F
     nested.sort_by_key(|area|remainder(area));
     for area in &nested {
         check(cancelled)?;
-        let state = &observations[area.partition.as_deref().ok_or(ProbeError::Unavailable)?];
-        let directory = area_directory(workspace,&roots,area).ok_or(ProbeError::Unavailable)?;
+        let image = image_directory(workspace,home,area).ok_or(ProbeError::Unavailable)?;
+        let state = &observations[&image];
+        let directory = area_directory(workspace,home,&roots,area).ok_or(ProbeError::Unavailable)?;
         let (present,measurable,measure) = if matches!(state.name,"detached"|"absent") { (false,false,Measured::UNKNOWN) }
         else if remainder(area) {
-            let measured = nested.iter().filter(|other|other.partition==area.partition && other.id!=area.id).map(|other|used.get(other.id.as_str()).copied()).collect::<Option<Vec<Measured>>>();
+            let measured = nested.iter().filter(|other|other.id!=area.id && image_directory(workspace,home,other).as_deref()==Some(image.as_path())).map(|other|used.get(other.id.as_str()).copied()).collect::<Option<Vec<Measured>>>();
             let total = state.measure.used_bytes;
             let measure = match (total,measured) {
                 (Some(total),Some(items)) if items.iter().all(|row| row.used_bytes.is_some()) => {
@@ -409,7 +420,7 @@ fn build_report(workspace: &Path, home: &Path, req: &Request, cancelled: &(dyn F
     }
     for area in LEDGER.areas.iter().filter(|area|selected(&area.id) && (area.kind == Kind::Tree || area.kind == Kind::Control && area.collect.is_some())) {
         check(cancelled)?;
-        let directory = area_directory(workspace,&roots,area);
+        let directory = area_directory(workspace,home,&roots,area);
         let paths = match &directory { Some(path) => vec![path.clone()], None => matching(&roots[area.root.as_str()],area.pattern.as_ref(),&patterns,cancelled)? };
         let (present,measure,entries) = sizes(&area.id,&paths)?;
         if present { count(root_rows.iter_mut().find(|row|row.id==area.root).unwrap(),measure); }

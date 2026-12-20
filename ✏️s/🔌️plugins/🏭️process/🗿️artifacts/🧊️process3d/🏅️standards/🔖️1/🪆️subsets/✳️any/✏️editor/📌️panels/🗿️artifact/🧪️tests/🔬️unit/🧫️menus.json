@@ -1,10 +1,10 @@
 {
   "leafPresent": ["isolatePiece", "selectPiece"],
   "leafAbsent": ["cutPiece", "drillPiece", "attachPiece"],
-  "stepPresent": ["renameStep", "setStepEnabled", "showStateAfterStep", "removeStep", "deleteBranch"],
-  "stepAbsent": ["insertStepBefore"],
+  "stepPresent": ["setStepEnabled", "showStateAfterStep", "removeStep", "deleteBranch"],
+  "stepAbsent": ["insertStepBefore", "renameStep"],
   "installedCapabilities": [
-    ["saw", "cut"],
-    ["router", "cut"]
+    ["saw", "cut", "stock"],
+    ["router", "cut", "stock"]
   ]
 }

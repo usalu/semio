@@ -34,6 +34,8 @@ semio-framework-value-persistent = { path = "../../../../🌱️value/📋️lis
 semio-framework-value-native-owned = { path = "../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value-factory = { path = "../../../../🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 base64 = "0.22.1"
 serde = { workspace = true }

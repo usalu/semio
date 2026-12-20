@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 6,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "targets",
+      "values",
+      "expect"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "targets": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "output-preview",
+            "output-export",
+            "neuron"
+          ]
+        }
+      },
+      "values": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "expect": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  }
+}

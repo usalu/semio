@@ -5,13 +5,21 @@ use semio_framework::kernel::{ClipboardError, PastePlacement};
 use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_to_snapshot, Pose, ProcessWorkingScene};
 use step::clipboard;
 
+fn operation(seed: &str) -> semio_plugin::AppOperationContext {
+    semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "clipboard".into(), operation_id: 1, generation: 1, canonical_base_revision: [0; 32], retained: Default::default(), authoring_seed: seed.into() }
+}
+
 fn step_row(id: &str, label: &str, depth: f64) -> ProcessStep {
-    ProcessStep { id: id.into(), label: label.into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.02, depth, pose: Pose::default() } }
+    step_row_on(id, label, depth, "stock")
+}
+
+fn step_row_on(id: &str, label: &str, depth: f64, input: &str) -> ProcessStep {
+    ProcessStep { id: id.into(), label: label.into(), input: input.into(), enabled: true, origin: None, measure: ProcessMeasure::Drill { radius: 0.02, depth, pose: Pose::default() } }
 }
 
 fn base() -> Process3dSnapshot {
     let scene = ProcessWorkingScene {
-        steps: vec![step_row("a", "A", 0.1), step_row("b", "B", 0.2), step_row("c", "C", 0.3)],
+        steps: vec![step_row("a", "A", 0.1), step_row_on("b", "B", 0.2, "a#0"), step_row_on("c", "C", 0.3, "b#0")],
         ..Default::default()
     };
     process_working_scene_to_snapshot(&scene, Default::default())
@@ -71,7 +79,7 @@ fn viewer_copy_pastes_into_the_editor() {
     let emit = semio_plugin::app::viewer_copy_emit::<Process3dViewer>(&semio_plugin::ArtifactView::new(&source, &history), &semio_plugin::ConfigView { snapshot: &cfg, window: None }, &state).expect("viewer copy");
     let [semio_plugin::kernel::Effect::ClipboardWrite { fragment }] = emit.effects.as_slice() else { panic!("one clipboard write") };
     assert_eq!(Some(fragment.media_type), <Process3dPlayApp as ArtifactEditor>::clipboard_media_type());
-    let paste = clipboard::paste_emit(&source, &config(None), fragment, &PastePlacement::default()).expect("editor paste");
+    let paste = clipboard::paste_emit(&source, &config(None), fragment, &PastePlacement::default(), &operation("first")).expect("editor paste");
     let (after, _) = apply_batch(&source, &paste.artifact_mutations);
     assert_eq!(labels(&after), ["A", "B", "C", "A", "B", "C"]);
     for (copy, original) in after.step_payloads[3..].iter().zip(&source.step_payloads) {
@@ -81,6 +89,28 @@ fn viewer_copy_pastes_into_the_editor() {
     }
 }
 
+/// 🪚️ Keeps a stopped groove on its certified timber when pasting a fragment.
+#[test]
+fn pasting_a_stopped_groove_requires_new_stock_picks() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../🧬️schema/💡️inferences/🧪️tests/🧫️cases/plunge-groove.json"
+    )).unwrap();
+    let setting = |id| contract["tool"][id].as_f64().unwrap();
+    let picks = &contract["tests"][0];
+    let mut groove = step_row("groove", "Stopped Groove", 0.009);
+    groove.measure = ProcessMeasure::PlungeGroove {
+        radius: setting("radius"), kerf: setting("kerf"), depth: setting("depth"),
+        min_web: setting("minWeb"), travel: setting("travel"),
+        start: serde_json::from_value(picks["start"].clone()).unwrap(),
+        end: serde_json::from_value(picks["end"].clone()).unwrap(),
+    };
+    let scene = ProcessWorkingScene { steps: vec![groove], ..Default::default() };
+    let source = process_working_scene_to_snapshot(&scene, Default::default());
+    let fragment = clipboard::copy_fragment(&source, &ids(&["groove"])).unwrap();
+    let result = clipboard::paste_emit(&base(), &config(None), &fragment, &PastePlacement::default(), &operation("first"));
+    assert!(matches!(result, Err(ClipboardError::ParseFailed(message)) if message.contains("selected timber")));
+}
+
 /// 📋️ LAW: copying nothing, or only non-step selections, copies nothing.
 #[test]
 fn copying_no_step_is_an_empty_selection() {
@@ -88,40 +118,46 @@ fn copying_no_step_is_an_empty_selection() {
     assert!(matches!(clipboard::copy_fragment(&base(), &ids(&["stock", "machine:saw"])), Err(ClipboardError::EmptySelection)));
 }
 
-/// 📋️ LAW: copy+paste adds n steps after the cursor (the end when unset) with identical parameters but an offset pose under fresh unique ids, and moves a set cursor past them.
+/// 📋️ LAW: copy+paste appends the selected steps and every step consuming them at the end with identical parameters but an offset pose under fresh unique ids, chained onto the document tail (a pasted step consuming another pasted step is rebound to that copy), and moves a set cursor past them.
 #[test]
 fn copy_then_paste_adds_the_selected_steps_with_identical_parameters() {
     let snapshot = base();
     let fragment = clipboard::copy_fragment(&snapshot, &ids(&["c", "a"])).expect("copy");
-    let at_end = clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default()).expect("paste");
+    let at_end = clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default(), &operation("first")).expect("paste");
     let (after, _) = apply_batch(&snapshot, &at_end.artifact_mutations);
-    assert_eq!(labels(&after), ["A", "B", "C", "A", "C"]);
-    for (copy, original) in after.step_payloads[3..].iter().zip([&snapshot.step_payloads[0], &snapshot.step_payloads[2]]) {
+    assert_eq!(labels(&after), ["A", "B", "C", "A", "B", "C"]);
+    for (copy, original) in after.step_payloads[3..].iter().zip(&snapshot.step_payloads) {
         assert_eq!((&copy.label, copy.enabled, &copy.origin), (&original.label, original.enabled, &original.origin));
         assert_eq!(moved_back(&copy.measure), original.measure, "only the pose offset differs");
         assert_ne!(copy.measure, original.measure, "a pasted step never coincides with its source");
     }
     let unique: std::collections::HashSet<_> = after.step_payloads.iter().map(|step| step.id.clone()).collect();
-    assert_eq!(unique.len(), 5, "pasted ids are fresh and distinct");
+    assert_eq!(unique.len(), 6, "pasted ids are fresh and distinct");
     assert!(at_end.config_mutations.is_empty(), "an unset cursor stays unset");
-    let at_cursor = clipboard::paste_emit(&snapshot, &config(Some(1)), &fragment, &PastePlacement::default()).expect("paste at cursor");
+    let at_cursor = clipboard::paste_emit(&snapshot, &config(Some(1)), &fragment, &PastePlacement::default(), &operation("first")).expect("paste at cursor");
     let (after, _) = apply_batch(&snapshot, &at_cursor.artifact_mutations);
-    assert_eq!(labels(&after), ["A", "A", "C", "B", "C"]);
-    assert_eq!(at_cursor.config_mutations, vec![Process3dConfigMutation::SetCursor(Process3dConfigSetCursor { value: Some(3) })]);
+    assert_eq!(labels(&after), ["A", "B", "C", "A", "B", "C"]);
+    assert_eq!(after.step_payloads[3].input, "c#0", "the first pasted step consumes the document tail");
+    assert_eq!(after.step_payloads[4].input, format!("{}#0", after.step_payloads[3].id), "a pasted consumer is rebound to the copy of its producer");
+    assert_eq!(after.step_payloads[5].input, format!("{}#0", after.step_payloads[4].id), "the closure copies the producer between the two selected steps");
+    assert_eq!(at_cursor.config_mutations, vec![Process3dConfigMutation::SetCursor(Process3dConfigSetCursor { value: Some(6) })]);
+    let whole = clipboard::copy_fragment(&snapshot, &ids(&["a", "b"])).expect("copy a chain");
+    let (chained, _) = apply_batch(&snapshot, &clipboard::paste_emit(&snapshot, &config(None), &whole, &PastePlacement::default(), &operation("first")).expect("paste a chain").artifact_mutations);
+    assert_eq!(chained.step_payloads[4].input, format!("{}#0", chained.step_payloads[3].id), "an input inside the fragment is remapped to the fresh step");
 }
 
-/// ✂️ LAW: cut+paste moves the steps: they return with identical parameters (the vacated slot is free) at the cursor and the step count is unchanged.
+/// ✂️ LAW: cut+paste moves the steps: they return with identical parameters (the vacated slot is free) at the cursor and the step count is unchanged; cutting a producer cuts its consumers with it.
 #[test]
 fn cut_then_paste_moves_the_selected_steps() {
     let snapshot = base();
-    let fragment = clipboard::copy_fragment(&snapshot, &ids(&["a"])).expect("copy");
-    let cut = clipboard::cut_emit(&snapshot, &config(None), &ids(&["a"]));
+    let fragment = clipboard::copy_fragment(&snapshot, &ids(&["c"])).expect("copy");
+    let cut = clipboard::cut_emit(&snapshot, &config(None), &ids(&["c"]));
     let (cut_document, _) = apply_batch(&snapshot, &cut.artifact_mutations);
-    assert_eq!(labels(&cut_document), ["B", "C"]);
-    let paste = clipboard::paste_emit(&cut_document, &config(Some(2)), &fragment, &PastePlacement::default()).expect("paste");
+    assert_eq!(labels(&cut_document), ["A", "B"]);
+    let paste = clipboard::paste_emit(&cut_document, &config(Some(2)), &fragment, &PastePlacement::default(), &operation("first")).expect("paste");
     let (moved, _) = apply_batch(&cut_document, &paste.artifact_mutations);
-    assert_eq!(labels(&moved), ["B", "C", "A"]);
-    assert_eq!(moved.step_payloads[2].measure, snapshot.step_payloads[0].measure, "the vacated slot takes the step back unshifted");
+    assert_eq!(labels(&moved), ["A", "B", "C"]);
+    assert_eq!(moved.step_payloads[2].measure, snapshot.step_payloads[2].measure, "the vacated slot takes the step back unshifted");
 }
 
 /// ↩️ LAW: cut and paste are each one batch whose inverse restores the document exactly, and cutting nothing emits nothing.
@@ -129,11 +165,11 @@ fn cut_then_paste_moves_the_selected_steps() {
 fn cut_and_paste_are_single_undoable_batches() {
     let snapshot = base();
     let fragment = clipboard::copy_fragment(&snapshot, &ids(&["a", "b"])).expect("copy");
-    let paste = clipboard::paste_emit(&snapshot, &config(Some(1)), &fragment, &PastePlacement::default()).expect("paste");
+    let paste = clipboard::paste_emit(&snapshot, &config(Some(1)), &fragment, &PastePlacement::default(), &operation("first")).expect("paste");
     let (pasted, undo) = apply_batch(&snapshot, &paste.artifact_mutations);
     assert_ne!(pasted, snapshot);
     assert_eq!(undo_all(&pasted, &undo), snapshot);
-    let cut = clipboard::cut_emit(&snapshot, &config(Some(3)), &ids(&["a", "c", "stock"]));
+    let cut = clipboard::cut_emit(&snapshot, &config(Some(3)), &ids(&["b", "c", "stock"]));
     assert_eq!(cut.artifact_mutations.len(), 2);
     assert_eq!(cut.config_mutations, vec![Process3dConfigMutation::SetCursor(Process3dConfigSetCursor { value: Some(1) })]);
     let (cut_document, undo) = apply_batch(&snapshot, &cut.artifact_mutations);
@@ -148,9 +184,9 @@ fn foreign_or_malformed_fragments_are_refused() {
     let snapshot = base();
     let mut fragment = clipboard::copy_fragment(&snapshot, &ids(&["a"])).expect("copy");
     fragment.dsl_text = "{".into();
-    assert!(matches!(clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default()), Err(ClipboardError::ParseFailed(_))));
+    assert!(matches!(clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default(), &operation("first")), Err(ClipboardError::ParseFailed(_))));
     fragment.schema = "puzzle.2d.clipboard.v1".into();
-    assert!(matches!(clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default()), Err(ClipboardError::IncompatibleMediaType(_))));
+    assert!(matches!(clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default(), &operation("first")), Err(ClipboardError::IncompatibleMediaType(_))));
 }
 
 /// 📋️ LAW: the reserved `paste` action of the mounted app inserts the fragment's steps through the document store.
@@ -160,7 +196,7 @@ async fn the_paste_action_publishes_the_pasted_steps() {
     let mut app = context::app_with_registry();
     let before = app.snapshot().expect("snapshot").step_payloads.len();
     let source = app.snapshot().expect("snapshot");
-    let fragment = clipboard::copy_fragment(&source, &ids(&[source.step_payloads[0].id.as_str()])).expect("copy");
+    let fragment = clipboard::copy_fragment(&source, &ids(&[source.step_payloads.last().expect("a step").id.as_str()])).expect("copy");
     let args = DslValue::Object(vec![("fragment".into(), fragment.to_value())]);
     let (result, receipt) = context::settled_action(&mut app, "paste", Some(&args));
     let after = app.snapshot().expect("snapshot").step_payloads.len();
@@ -173,13 +209,13 @@ fn paste_honours_the_placement_position_and_never_coincides() {
     let snapshot = base();
     let fragment = clipboard::copy_fragment(&snapshot, &ids(&["b"])).expect("copy");
     let placement = PastePlacement { position: Some([1.0, 2.0, 3.0]), ..Default::default() };
-    let placed = clipboard::paste_emit(&snapshot, &config(None), &fragment, &placement).expect("paste");
+    let placed = clipboard::paste_emit(&snapshot, &config(None), &fragment, &placement, &operation("first")).expect("paste");
     let (after, _) = apply_batch(&snapshot, &placed.artifact_mutations);
     let ProcessMeasure::Drill { pose, .. } = &after.step_payloads[3].measure else { panic!("drill fixture") };
     assert_eq!(pose.position, [1.0, 2.0, 3.0]);
-    let first = clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default()).expect("paste");
+    let first = clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default(), &operation("first")).expect("paste");
     let (once, _) = apply_batch(&snapshot, &first.artifact_mutations);
-    let second = clipboard::paste_emit(&once, &config(None), &fragment, &PastePlacement::default()).expect("paste again");
+    let second = clipboard::paste_emit(&once, &config(None), &fragment, &PastePlacement::default(), &operation("second")).expect("paste again");
     let (twice, _) = apply_batch(&once, &second.artifact_mutations);
     assert_ne!(twice.step_payloads[4].measure, twice.step_payloads[3].measure);
     assert_ne!(twice.step_payloads[4].measure, twice.step_payloads[1].measure);

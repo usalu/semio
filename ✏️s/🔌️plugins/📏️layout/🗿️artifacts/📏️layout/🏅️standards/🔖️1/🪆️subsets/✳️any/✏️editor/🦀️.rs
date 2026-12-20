@@ -133,6 +133,9 @@ use ui_values_and_context_menus::{layout_context_menu_items, layout_internal_act
 mod retained_command_factories;
 use retained_command_factories::{LAYOUT_RETAINED_RAW_BYTES, LAYOUT_RETAINED_TOOL_IDS, LAYOUT_RETAINED_WORK_ITEMS, layout_bounded_first_step_tool_proofs, LayoutRetainedCommandJobFactory, LayoutWindowWork};
 
+#[path = "📂️image-picker/🦀️.rs"]
+mod image_picker;
+
 #[path = "🎞️reserved-import-job/🦀️.rs"]
 mod reserved_import_job;
 use reserved_import_job::{LAYOUT_IMPORT_TOOL_ID, LayoutImportJob};
@@ -173,6 +176,8 @@ mod stream_translate { pub type StreamTranslateSelection = super::gumball::Trans
 mod stream_rotate { pub type StreamRotateSelection = super::gumball::RotateSelection; pub(super) use super::local_transform_without_window as handle; }
 mod stream_scale { pub type StreamScaleSelection = super::gumball::ScaleSelection; pub(super) use super::local_transform_without_window as handle; }
 mod abort_transform { pub type AbortTransform = super::gumball::TranslateSelection; pub(super) use super::local_transform_without_window as handle; }
+
+use semio_s_artifact_layout_layout_editor_commands::pick_image;
 
 //#region 🔖️Commands
 semio_plugin::app_commands! {
@@ -215,6 +220,7 @@ semio_plugin::app_commands! {
         "setWindowOption" as "set-window-option" => set_window_option::SetWindowOption,
         "setTransformHandle" as "set-transform-handle" => set_transform_handle::SetTransformHandle,
         "clearPageDrawing" as "clear-page-drawing" => clear_page_drawing::ClearPageDrawing,
+        "pickImage" as "pick-image" => pick_image::PickImage,
     }
 }
 
@@ -222,6 +228,7 @@ semio_plugin::app_commands! {
 // payload module is imported here under its own flat name.
 use semio_s_artifact_layout_layout_editor_commands::add_frame;
 use semio_s_artifact_layout_layout_editor_commands::add_page;
+use semio_s_artifact_layout_layout_editor_commands::canvas;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_leave;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_over;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drop;

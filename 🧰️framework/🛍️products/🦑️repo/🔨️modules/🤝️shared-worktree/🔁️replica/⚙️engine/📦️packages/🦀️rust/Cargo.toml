@@ -48,12 +48,20 @@ semio-framework-replica-git = { path = "../../../../🌿️git/📦️packages/�
 semio-framework-replica-apply = { path = "../../../🛬️materialise/📦️packages/🦀️rust" }
 semio-framework-replica-packgate = { path = "../../../🧷️packgate/📦️packages/🦀️rust" }
 semio-framework-replica-rules = { path = "../../../🔏️rules/📦️packages/🦀️rust" }
+semio-framework-replica-engine-authority = { path = "../../../🏛️authority/📦️packages/🦀️rust" }
 semio-framework-replica-engine-base = { path = "../../../🧱️engine-base/📦️packages/🦀️rust" }
+semio-framework-replica-engine-retire = { path = "../../../🪦️engine-retire/📦️packages/🦀️rust" }
+semio-framework-replica-engine-history = { path = "../../../📜️engine-history/📦️packages/🦀️rust" }
+semio-framework-replica-engine-modules = { path = "../../../🧵️engine-modules/📦️packages/🦀️rust" }
 semio-framework-replica-engine-persist = { path = "../../../💽️engine-persist/📦️packages/🦀️rust" }
+semio-framework-replica-engine-ring = { path = "../../../🗃️engine-ring/📦️packages/🦀️rust" }
 semio-framework-replica-engine-sets = { path = "../../../🧳️engine-sets/📦️packages/🦀️rust" }
 semio-framework-replica-engine-follow = { path = "../../../🛬️engine-follow/📦️packages/🦀️rust" }
+semio-framework-replica-engine-compare = { path = "../../../🔬️engine-compare/📦️packages/🦀️rust" }
+semio-framework-replica-engine-drift = { path = "../../../🔭️engine-drift/📦️packages/🦀️rust" }
 semio-framework-replica-engine-gate = { path = "../../../🚪️engine-gate/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-replica-engine = { path = ".", features = ["testkit"] }
+semio-framework-replica-engine-refresh = { path = "../../../🔄️engine-refresh/📦️packages/🦀️rust" }
 semio-framework-schema-validator.workspace = true

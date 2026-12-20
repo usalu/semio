@@ -1,0 +1,7 @@
+{
+  "teardowns": [
+    { "name": "clean", "survivors": [], "failures": [], "finding": null },
+    { "name": "survivor", "root": "/r", "survivors": ["/r/a/fixed.dmg"], "failures": [], "finding": "Isolated test teardown left 1 attached disk image(s) below /r: /r/a/fixed.dmg / Der Abbau des isolierten Tests liess 1 eingehängte Disk-Image(s) unter /r zurück: /r/a/fixed.dmg" },
+    { "name": "failure", "root": "/r", "survivors": [], "failures": ["/r/a/fixed.dmg (busy)"], "finding": "Isolated test teardown could not detach: /r/a/fixed.dmg (busy) / Der Abbau des isolierten Tests konnte nicht aushängen: /r/a/fixed.dmg (busy)" }
+  ]
+}

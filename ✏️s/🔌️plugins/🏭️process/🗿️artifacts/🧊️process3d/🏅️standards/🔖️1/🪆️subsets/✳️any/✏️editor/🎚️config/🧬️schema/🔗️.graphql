@@ -13,4 +13,5 @@ type Process3dConfig {
   utilityRequestWindowId: String! @state(class: CONFIG)
   utilityRequest: String! @state(class: CONFIG)
   utilityRequestRevision: Int! @state(class: CONFIG)
+  isolatedPiece: String @state(class: CONFIG)
 }

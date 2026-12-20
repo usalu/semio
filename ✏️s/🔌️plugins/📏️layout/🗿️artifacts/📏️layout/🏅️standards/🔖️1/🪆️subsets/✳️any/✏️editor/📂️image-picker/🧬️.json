@@ -15,7 +15,8 @@
     "requestId",
     "accept",
     "multiple",
-    "work"
+    "work",
+    "pageIndex"
   ],
   "properties": {
     "document": {
@@ -63,6 +64,10 @@
     "work": {
       "type": "integer",
       "minimum": 1030
+    },
+    "pageIndex": {
+      "type": "integer",
+      "minimum": 0
     }
   }
 }

@@ -80,11 +80,11 @@ function readRepositoryDependencyRetirementPlanV1(value:unknown):Plan{
  const violations=validateJsonSchemaSubset(retirementWireSchema.$defs.AcquiredPlan as never,value,retirementWireSchema as never);if(violations.length)fail("malformed",String(violations[0]).slice(0,200));return(value as{value:Plan}).value;
 }
 
-/** 🌳️ Orders known obsolete references without treating graph metadata as deletion authority. */
-function selectRepositoryDependencyRetirementCandidateV1(plan:Plan):Candidate|null{
+/** 🌳️ Orders known obsolete references without treating graph metadata as deletion authority: an inactive generation that still references a present but unready generation is retired first, so the unready one is never retired under it and the reference never blocks the store. */
+export function selectRepositoryDependencyRetirementCandidateV1(plan:Plan):Candidate|null{
  const prefixes=new Set(plan.candidates.map(row=>row.prefix)),ready=plan.candidates.filter(row=>row.status==="active"||row.status==="protected"||row.status==="inactive"),known=new Map(ready.map(row=>[row.generation!,row])),current=new Set(plan.current.scopes.map(row=>row.generation));
  if(prefixes.size!==plan.candidates.length||known.size!==ready.length||plan.generations.names.length!==prefixes.size||new Set(plan.generations.names).size!==prefixes.size||plan.generations.names.some(name=>!prefixes.has(name))||!current.size||current.size!==plan.current.scopes.length||[...current].some(generation=>!known.has(generation)))throw refuseCachingV1("invalid","storage.complete-unique-current-dependency-graph-required");
- const incoming=new Set<string>();
+ const incoming=new Set<string>(),held=new Set<string>();
  for(const row of plan.candidates){
   if(row.status!=="active"&&row.status!=="protected"&&row.status!=="inactive"){
    if(row.ownerReferences.length)throw refuseCachingV1("invalid","storage.never-ready-roles-cannot-issue-artifact-references");
@@ -101,7 +101,8 @@ function selectRepositoryDependencyRetirementCandidateV1(plan:Plan):Candidate|nu
   }
   if(row.generation===null||row.generation.slice(0,20)!==row.prefix||row.receiptFingerprint===null||(row.status==="active")!==current.has(row.generation)||row.status!=="active"&&(row.status==="protected")!==(plan.pins===null||plan.pins.includes(row.prefix)))throw refuseCachingV1("invalid","storage.exact-qualified-dependency-graph-status-required");
   for(const reference of row.ownerReferences){
-   if(row.status==="active"&&!current.has(reference.generation)||!known.has(reference.generation)&&(row.status!=="inactive"||prefixes.has(reference.generation.slice(0,20))))throw refuseCachingV1("invalid","storage.unknown-or-obsolete-live-dependency-reference-retained");
+   if(row.status==="active"&&!current.has(reference.generation)||!known.has(reference.generation)&&row.status!=="inactive")throw refuseCachingV1("invalid","storage.unknown-or-obsolete-live-dependency-reference-retained");
+   if(!known.has(reference.generation)&&prefixes.has(reference.generation.slice(0,20)))held.add(reference.generation.slice(0,20));
    incoming.add(reference.generation);
   }
  }
@@ -109,7 +110,7 @@ function selectRepositoryDependencyRetirementCandidateV1(plan:Plan):Candidate|nu
  const protectedGenerations=new Set(ready.filter(row=>row.status==="protected").map(row=>row.generation!)),pending=[...protectedGenerations];
  while(pending.length){const owner=known.get(pending.pop()!);for(const reference of owner?.ownerReferences??[])if(known.has(reference.generation)&&!protectedGenerations.has(reference.generation)){protectedGenerations.add(reference.generation);pending.push(reference.generation);}}
  const obsolete=plan.candidates.filter(row=>row.status!=="active"&&row.status!=="protected");if(!obsolete.length)return null;
- const eligible=obsolete.filter(row=>!plan.pins!.includes(row.prefix)&&(row.status!=="inactive"||!incoming.has(row.generation!))).sort((left,right)=>left.prefix<right.prefix?-1:left.prefix>right.prefix?1:0);
+ const eligible=obsolete.filter(row=>!plan.pins!.includes(row.prefix)&&!held.has(row.prefix)&&(row.status!=="inactive"||!incoming.has(row.generation!))).sort((left,right)=>left.prefix<right.prefix?-1:left.prefix>right.prefix?1:0);
  if(!eligible.length){if(obsolete.every(row=>plan.pins!.includes(row.prefix)||row.status==="inactive"&&protectedGenerations.has(row.generation!)))return null;throw refuseCachingV1("failed","storage.retained-obsolete-dependency-reference-cycle-requires-a");}return eligible[0]!;
 }
 

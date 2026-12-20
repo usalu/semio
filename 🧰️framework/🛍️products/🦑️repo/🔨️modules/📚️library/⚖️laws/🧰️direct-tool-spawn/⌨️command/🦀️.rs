@@ -1,7 +1,5 @@
 //! 🧾️ Renders the public combined read-only verification from the two observed reports.
 
-#[path = "../../🚷️raw-process-spawn/🦀️.rs"]
-pub mod raw_law;
 pub mod checkout;
 mod read_only;
 pub use read_only::{consult, Request};

@@ -5,8 +5,8 @@ This file imports nothing from this repository. It re-implements, from
 `../../🧬️schema/📸️snapshot/🔣️.json`, `../../🧬️schema/🧬️mutations/🔣️.json` and each
 `../../🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`:
 
-  * the document shape (schema/seed/slots/edges/tiles/rules),
-  * all twenty typed mutations, each with its own guard order
+  * the document shape (schema/seed/solver/slots/edges/tiles/rules),
+  * all typed mutations, each with its own guard order
     (target-missing → invariant → no-op → apply),
   * both cascades — `delete-slot` drops every edge incident to the slot, and `delete-tile` drops
     every rule naming the tile AND releases every pin on it,
@@ -54,7 +54,8 @@ def rows(removed=None, added=None, patched=None):
     return {"removed": removed or [], "added": added or [], "patched": patched or []}
 
 
-EMPTY_DIFF = {"schema": None, "seed": None, "slots": rows(), "edges": rows(), "tiles": rows(), "rules": rows()}
+DEFAULT_SOLVER = {"heuristic": "weighted-entropy", "restart": {"kind": "never"}, "maxAttempts": 1}
+EMPTY_DIFF = {"schema": None, "seed": None, "solver": None, "slots": rows(), "edges": rows(), "tiles": rows(), "rules": rows()}
 
 
 def patch(collection, identifier, **fields):
@@ -97,6 +98,24 @@ def diff_change_seed(document, payload):
         return empty_diff(), [("warning", "mutation.no-op")]
     delta = empty_diff()
     delta["seed"] = payload["seed"]
+    return delta, []
+
+def diff_change_solver(document, payload):
+    """⚙️ Validate a persisted solver change and emit its absolute settings."""
+    solver = payload["solver"]
+    restart = solver["restart"]
+    kind, base, factor = restart["kind"], restart.get("base"), restart.get("factor")
+    valid_restart = (
+        (kind == "never" and base is None and factor is None)
+        or (kind in ("fixed", "luby") and base is not None and base >= 1 and factor is None)
+        or (kind == "geometric" and base is not None and base >= 1 and factor is not None and math.isfinite(factor) and factor > 1)
+    )
+    if solver["maxAttempts"] < 1 or not valid_restart:
+        return empty_diff(), [("fatal", "mutation.invariant")]
+    if document.get("solver", DEFAULT_SOLVER) == solver:
+        return empty_diff(), [("warning", "mutation.no-op")]
+    delta = empty_diff()
+    delta["solver"] = solver
     return delta, []
 
 
@@ -388,6 +407,7 @@ DIFF_BUILDERS = {
     "ChangeTileLabel": diff_change_tile_label,
     "ChangeRule": diff_change_rule,
     "ChangeEdge": diff_change_edge,
+    "ChangeSolver": diff_change_solver,
 }
 
 
@@ -453,6 +473,10 @@ def apply_diff(document, delta):
         result["schema"] = delta["schema"]
     if delta.get("seed") is not None:
         result["seed"] = delta["seed"]
+    if delta["solver"] == DEFAULT_SOLVER:
+        result.pop("solver", None)
+    elif delta["solver"] is not None:
+        result["solver"] = delta["solver"]
     for field in COLLECTIONS:
         result[field] = apply_collection(result[field], delta[field], field)
     return result
@@ -466,6 +490,8 @@ def inverse(document, variant, payload):
     own BASE position, so a removed row comes back exactly where it was."""
     if variant == "ChangeSeed":
         return [{"ChangeSeed": {"seed": document["seed"]}}]
+    if variant == "ChangeSolver":
+        return [{"ChangeSolver": {"solver": document.get("solver", DEFAULT_SOLVER)}}]
     if variant == "CreateSlot":
         return [{"DeleteSlot": {"id": payload["slot"]["id"]}}]
     if variant == "DeleteSlot":

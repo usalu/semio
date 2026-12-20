@@ -1,0 +1,5 @@
+[
+  { "reads": 192, "bytesPerRead": 65536, "millisecondsPerRead": 1, "checkpoints": 3, "progress": [64] },
+  { "reads": 192, "bytesPerRead": 65536, "millisecondsPerRead": 20, "checkpoints": 3, "progress": [64, 128, 192] },
+  { "reads": 210, "bytesPerRead": 60000, "millisecondsPerRead": 1, "checkpoints": 3, "progress": [70] }
+]

@@ -1,5 +1,6 @@
 //! 🧪️ Complete receiving outcomes stay resident until a separately funded same-Source transfer.
 use semio_framework_value_native_decoding::*;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_framework_value_control_contract::*;
 use std::{mem::{size_of,ManuallyDrop},sync::{Arc,atomic::{AtomicUsize,Ordering}}};
 #[path="../../🧪️tests/source-bank.rs"]mod source_bank;

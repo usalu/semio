@@ -33,7 +33,21 @@
       }
     },
     "newLabel": {
-      "type": "string"
+      "title": "CatalogText",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "de",
+        "en"
+      ],
+      "properties": {
+        "en": {
+          "type": "string"
+        },
+        "de": {
+          "type": "string"
+        }
+      }
     }
   }
 }

@@ -20,6 +20,8 @@ import defaultState from "./default-state.json";
 import defaultStateSchema from "./default-state.schema.json";
 import xrefFixture from "./xref.json";
 import xrefSchema from "./xref.schema.json";
+import xrefRecords from "./xref-records.json";
+import xrefRecordsSchema from "./xref-records.schema.json";
 
 
 import {drawingArtifactFixture,drawingLayersFixture} from "../../../../../../../../../🧪️tests/🧫️fixtures/🟦️.ts";
@@ -73,3 +75,56 @@ test("PDF cancellation and byte/work refusal retain candidates until explicit cl
 });
 
 test("shared PDF cancellation phases keep unpublished pages until explicit retirement",async()=>{const source=documents.find(item=>item.name==="rectangle")!,style=styles.find(item=>item.name===cancellation.styles)!;for(const phase of cancellation.phases){const document={...drawingArtifactFixture(source.document),layers:drawingLayersFixture(style.layers)},w=bank(),owner=prepare(document,source.limits,w),job=new PdfWriteJob(owner.borrow(),limits);let reached=false;for(let turn=0;turn<100000;turn++){const progress=w.run(job,work=>job.advance(cancellation.grant,work),cancellation.grant).result;if(progress.phase===phase){reached=true;break;}if(progress.done)break;}expect(reached).toBe(true);job.cancel();expect(()=>job.result()).toThrow();expect(close(job,w).output).toBeNull();closeOwner(new ScenePlanCloseJob(owner),w);conserved(w);}});
+
+test("paged PDF xref rows preserve the complete free chain across work grants", async () => {
+    expect(new Ajv({ strict: true }).compile(xrefRecordsSchema)(xrefRecords)).toBe(true);
+    const plan: ScenePlanRead = {
+        assets: [{ id: "red", image: { width: 1, height: 1, pixels: Uint8Array.of(255, 0, 0, 255) } }],
+        nodes: Array.from({ length: xrefRecords.vectorCount }, (_, index): ScenePlanNode => ({
+            id: String(index),
+            sourcePath: [index],
+            lockedAncestors: 0,
+            groups: [],
+            transform: [1, 0, 0, 1, index % 2, 0],
+            opacity: xrefRecords.opacity,
+            blendMode: "normal",
+            visible: true,
+            content: { kind: "image", asset: "red", width: 1, height: 1 },
+        })),
+    };
+    let expected: ReturnType<typeof finish> | undefined;
+    for (const grant of xrefRecords.grants) {
+        const wallet = bank();
+        const job = new PdfWriteJob(plan, { ...limits, maxOutputBytes: 1 << 20 });
+        const bytes = finish(job, grant, wallet);
+        const text = bytes.toString("latin1");
+        const pointer = /startxref\n(\d+)\n%%EOF/.exec(text);
+        if (!pointer) throw Error("PDF xref pointer is missing");
+        const xref = text.slice(Number(pointer[1]));
+        const header = /^xref\n0 (\d+)\n/.exec(xref);
+        if (!header) throw Error("PDF xref header is missing");
+        const count = Number(header[1]);
+        const entries = xref.slice(header[0].length, header[0].length + count * 20);
+        expect(entries.length).toBeGreaterThan(xrefRecords.pageCapacity * 2);
+        expect(entries.slice(10, 20)).toBe(" 65535 f \n");
+        const free: [id: number, next: number][] = [];
+        for (let id = 1; id < count; id++) {
+            const row = entries.slice(id * 20, (id + 1) * 20);
+            const offset = Number(row.slice(0, 10));
+            expect(row).toMatch(/^\d{10} 00000 [nf] \n$/);
+            if (row[17] === "f") free.push([id, offset]);
+            else expect(text.slice(offset).startsWith(`${id} 0 obj\n`)).toBe(true);
+        }
+        expect(free.length).toBeGreaterThan(0);
+        expect(Number(entries.slice(0, 10))).toBe(free[0]![0]);
+        for (const [index, [, next]] of free.entries()) {
+            expect(next).toBe(free[index + 1]?.[0] ?? 0);
+        }
+        if (expected) expect(bytes).toEqual(expected);
+        else expected = bytes;
+        close(job, wallet);
+        conserved(wallet);
+    }
+    if (!expected) throw Error("PDF xref fixture has no work grants");
+    expect([...(await renderNode(expected))]).toEqual(xrefRecords.pixels);
+}, 30_000);

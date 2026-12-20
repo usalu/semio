@@ -1,0 +1,52 @@
+{
+  "title": "Unattended RustDesk Remote Access on SteamOS",
+  "emoji": "🖥️",
+  "status": "closed",
+  "description": "Rustdesk still needs approval for screen selection. This steam machine will be accessed remotely. If it needs onsite approval, this defeats the purpose. Make sure that even when steam os updates, etc. Get this machine ready for remote access. Treat the task end to end.",
+  "summary": "RustDesk (Flatpak 1.5.5) on this SteamOS Steam Machine now works unattended. RustDesk is pre-authorized in KDE's portal permission store (kde-authorized/remote-desktop/com.rustdesk.RustDesk=yes), so the RemoteDesktop portal grants the screen stream and keyboard+pointer with no dialog. Verified with a probe that replays RustDesk's exact portal handshake, plus a control run without the grant that blocked on the dialog. RustDesk now runs as an enabled systemd user service: it starts at login, restarts on exit (kill -9 tested) and sets the grant again at every start. The screen locker, dimming, display-off and suspend on AC are pinned off in the user config. Every change lives in /home, so SteamOS updates cannot undo it. Confirmed unchanged: persistent desktop autologin, permanent-password-only approval, system Wi-Fi autoconnect, the self-hosted server ports and the fleet-mesh recovery channel. Remaining: a root-only cleanup of the stale /etc/systemd/system/rustdesk.service, which still points at /usr/bin/rustdesk that an update removed; a single real connection from a client; keep a display or HDMI dummy plug attached. Details are in 🧾️unattended-rustdesk-report.md.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 00:10:43",
+      "author": "ueli",
+      "system": "linux",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Rustdesk still needs approval for screen selection. This steam machine will be accessed remotely. If it needs onsite approval, this defeats the purpose. Make sure that even when steam os updates, etc. Get this machine ready for remote access. Treat the task end to end.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-20 00:17:29",
+      "author": "ueli",
+      "system": "linux",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "RustDesk (Flatpak 1.5.5) on this SteamOS Steam Machine now works unattended. RustDesk is pre-authorized in KDE's portal permission store (kde-authorized/remote-desktop/com.rustdesk.RustDesk=yes), so the RemoteDesktop portal grants the screen stream and keyboard+pointer with no dialog. Verified with a probe that replays RustDesk's exact portal handshake, plus a control run without the grant that blocked on the dialog. RustDesk now runs as an enabled systemd user service: it starts at login, restarts on exit (kill -9 tested) and sets the grant again at every start. The screen locker, dimming, display-off and suspend on AC are pinned off in the user config. Every change lives in /home, so SteamOS updates cannot undo it. Confirmed unchanged: persistent desktop autologin, permanent-password-only approval, system Wi-Fi autoconnect, the self-hosted server ports and the fleet-mesh recovery channel. Remaining: a root-only cleanup of the stale /etc/systemd/system/rustdesk.service, which still points at /usr/bin/rustdesk that an update removed; a single real connection from a client; keep a display or HDMI dummy plug attached. Details are in 🧾️unattended-rustdesk-report.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNATTENDED-RUST-DESK-REMOTE-ACCESS-ON-STEAM-OS/portal-probe.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNATTENDED-RUST-DESK-REMOTE-ACCESS-ON-STEAM-OS/🧾️unattended-rustdesk-report.md"
+        },
+        {
+          "path": "/home/deck/.config/systemd/user/rustdesk.service"
+        },
+        {
+          "path": "/home/deck/.config/systemd/user/graphical-session.target.wants/rustdesk.service"
+        },
+        {
+          "path": "/home/deck/.config/kscreenlockerrc"
+        },
+        {
+          "path": "/home/deck/.config/powerdevilrc"
+        },
+        {
+          "path": "/home/deck/.local/share/flatpak/db/kde-authorized"
+        }
+      ]
+    }
+  ]
+}

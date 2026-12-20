@@ -27,7 +27,7 @@ where
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "create", entity: "machine", kind: "create-machine", record: "CreatedMachine" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Create machine \"{}\"", self.machine.label), &format!("Maschine \"{}\" erstellen", self.machine.label))
+        semio_ui_locale::LocalizedLabel::native(&format!("Create machine \"{}\"", self.machine.label.en), &format!("Maschine \"{}\" erstellen", self.machine.label.de))
     }
 
     fn target(&self) -> Vec<String> {

@@ -35,13 +35,29 @@ export function gcNeedBytesV1(volumeBytes:number,freeBytes:number,rules:Pick<typ
 }
 
 /** ⚖️ Pure rule: free space at or above the target (the low-water mark) needs only the periodic maintenance (at most once per maintenance interval); between the target and the floor (the high-water mark) the watching background collector is launched at most once per collector interval, so it is already alive when a running compile crosses the floor; below the floor the same collector is launched, and below what one compile must find free the command collects itself before it starts. */
-export function gcPressureV1(input:Readonly<{volumeBytes:number;freeBytes:number;emergencyBytes:number;nowMs:number;lastLaunchMs:number|null}>,rules:Pick<typeof policy,"highWaterShare"|"lowWaterShare"|"collectAboveFreeBytes"|"watchMinimumGapBytes"|"collectorIntervalMilliseconds"|"maintenanceIntervalMilliseconds">=policy):GcPressureV1{
+export function gcPressureV1(input:Readonly<{volumeBytes:number;freeBytes:number;emergencyBytes:number;nowMs:number;lastLaunchMs:number|null}>,rules:Pick<typeof policy,"highWaterShare"|"lowWaterShare"|"collectAboveFreeBytes"|"watchMinimumGapBytes"|"collectorIntervalMilliseconds"|"maintenanceIntervalMilliseconds"|"laneMinimumFreeBytes"|"boundHeadroomBytes"|"boundTargetFreeBytes"|"boundMinimumVolumeBytes"|"boundMaximumShare">=policy):GcPressureV1{
  const age=input.lastLaunchMs===null?Infinity:input.nowMs-input.lastLaunchMs;
  const used=input.volumeBytes-input.freeBytes;
+ const bound=gcBoundV1(input.volumeBytes,rules);
+ if(bound!==undefined&&input.freeBytes<bound.startBytes&&input.freeBytes>=input.emergencyBytes)return age<rules.collectorIntervalMilliseconds?"throttled":"launch";
  if(used<=Math.floor(input.volumeBytes*rules.lowWaterShare))return age>=rules.maintenanceIntervalMilliseconds?"maintain":"enough";
  if(input.freeBytes>=gcCollectBelowFreeBytesV1(input.volumeBytes,rules))return age<rules.collectorIntervalMilliseconds?"throttled":"watch";
  if(input.freeBytes<input.emergencyBytes)return "collect-now";
  return age<rules.collectorIntervalMilliseconds?"throttled":"launch";
+}
+
+/** 📏️ The unit cache bound of a volume: collection starts below `startBytes` free (the lane minimum a `repo cargo` lane needs plus the headroom) and frees up to `targetBytes` free (the high watermark), both cut to `boundMaximumShare` of the volume; `undefined` for a volume below `boundMinimumVolumeBytes`, which cannot host a lane at all. Pure; the Python oracle of the tests agrees.
+ * @see ./📏️bound/🧪️tests/🐍️.py */
+export function gcBoundV1(volumeBytes:number,rules:Pick<typeof policy,"laneMinimumFreeBytes"|"boundHeadroomBytes"|"boundTargetFreeBytes"|"boundMinimumVolumeBytes"|"boundMaximumShare">=policy):Readonly<{startBytes:number;targetBytes:number}>|undefined{
+ if(volumeBytes<rules.boundMinimumVolumeBytes)return undefined;
+ const cap=Math.floor(volumeBytes*rules.boundMaximumShare),start=Math.min(rules.laneMinimumFreeBytes+rules.boundHeadroomBytes,cap);
+ return Object.freeze({startBytes:start,targetBytes:Math.max(start,Math.min(rules.boundTargetFreeBytes,cap))});
+}
+
+/** 🌊️ The bytes the bound frees: nothing at or above `startBytes` free, else what lifts the volume to `targetBytes` free, so the free space never rests between the lane minimum and the point where the watching collector starts. */
+export function gcBoundNeedBytesV1(volumeBytes:number,freeBytes:number,rules:Parameters<typeof gcBoundV1>[1]=policy):number{
+ const bound=gcBoundV1(volumeBytes,rules);
+ return bound===undefined||freeBytes>=bound.startBytes?0:bound.targetBytes-freeBytes;
 }
 
 /** 🌍️ The bytes a collection must free because the host volume under the cache is below its free-space floor (`repositoryHostFloorBytesV1`): what lifts it back to the floor, nothing at or above it. Pure; `Infinity` free bytes (unmeasured) need nothing. */
@@ -67,7 +83,7 @@ export function planGcV1(input:GcInputV1,override:Partial<typeof policy>={}):GcP
  const lanes=[...input.lanes].sort(oldestFirst(row=>row.id)),idle=lanes.filter(row=>!row.live&&!row.held),pressure=laneReliefOrderV1(lanes,true),whole=laneReliefOrderV1(lanes,(input.hostNeedBytes??0)>0);
  for(const lane of idle)if(!lane.retained&&input.nowMs-lane.lastUsedMs>rules.laneIdleMilliseconds)removeLanes.add(lane.id);
  const laneBytes=(lane:GcLaneV1)=>removeLanes.has(lane.id)?0:lane.bytes-(removeIncremental.has(lane.id)?lane.incrementalBytes:0);
- let need=Math.max(gcNeedBytesV1(input.volumeBytes,input.freeBytes,rules),input.demandBytes??0);const hostNeed=input.hostNeedBytes??0;
+ let need=Math.max(gcNeedBytesV1(input.volumeBytes,input.freeBytes,rules),gcBoundNeedBytesV1(input.volumeBytes,input.freeBytes,rules),input.demandBytes??0);const hostNeed=input.hostNeedBytes??0;
  const freed=()=>input.lanes.reduce((sum,lane)=>sum+lane.bytes-laneBytes(lane),0);
  if(need>0){
   for(const lane of pressure){if(freed()>=need)break;if(!removeLanes.has(lane.id)&&!removeIncremental.has(lane.id)&&lane.incrementalBytes>0)removeIncremental.add(lane.id);}

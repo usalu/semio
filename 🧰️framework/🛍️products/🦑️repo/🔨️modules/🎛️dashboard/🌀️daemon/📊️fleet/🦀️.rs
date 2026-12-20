@@ -5,6 +5,7 @@ use super::clients::Client;
 use super::ipc::{self, ServerMsg};
 use super::transport::Waker;
 use dashboard_fleet::{origins_directory, read_snapshot, read_snapshot_with_control, observation, Policy, Reader, Request, Snapshot, StoreState};
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -95,19 +96,36 @@ fn pick(environment: &[(String, String)], name: &str) -> Option<String> {
 
 fn client_source(client: &Client) -> Source { Source::from_environment(client.environment.as_deref().unwrap_or(&[])) }
 
-fn deliver(client: &mut Client, snapshot: &Arc<Snapshot>, now: Instant, policy: &Policy) {
-    let Some(watch) = client.fleet.as_mut() else { return; };
-    watch.next = now + Duration::from_millis(watch.request.range.refresh_ms());
-    notify(client, snapshot, now, policy);
+struct Publication {
+    snapshot: Arc<Snapshot>,
+    frame: OnceCell<Option<Arc<Vec<u8>>>>,
 }
 
-fn notify(client: &mut Client, snapshot: &Arc<Snapshot>, now: Instant, policy: &Policy) {
+impl Publication {
+    fn new(snapshot: Snapshot) -> Self {
+        Self { snapshot: Arc::new(snapshot), frame: OnceCell::new() }
+    }
+
+    fn frame(&self) -> Option<Arc<Vec<u8>>> {
+        self.frame.get_or_init(|| ipc::control_frame(&ServerMsg::Fleet {
+            snapshot: Box::new(Snapshot::clone(&self.snapshot)),
+        }).ok().map(Arc::new)).clone()
+    }
+}
+
+fn deliver(client: &mut Client, publication: &Publication, now: Instant, policy: &Policy) {
     let Some(watch) = client.fleet.as_mut() else { return; };
-    let changed = watch.sent.as_ref().is_none_or(|(at, last)| !last.same_content(snapshot)
+    watch.next = now + Duration::from_millis(watch.request.range.refresh_ms());
+    notify(client, publication, now, policy);
+}
+
+fn notify(client: &mut Client, publication: &Publication, now: Instant, policy: &Policy) {
+    let Some(watch) = client.fleet.as_mut() else { return; };
+    let changed = watch.sent.as_ref().is_none_or(|(at, last)| !last.same_content(&publication.snapshot)
         || now.saturating_duration_since(*at) >= Duration::from_millis(policy.heartbeat_ms));
     if changed {
-        watch.sent = Some((now, Arc::clone(snapshot)));
-        client.tell(&ServerMsg::Fleet { snapshot: Box::new(Snapshot::clone(snapshot)) });
+        watch.sent = Some((now, Arc::clone(&publication.snapshot)));
+        if let Some(frame) = publication.frame() { client.push_shared(frame); }
     }
 }
 
@@ -138,11 +156,11 @@ impl Feed {
                     work.saved = saved;
                     if work.saved.is_none() { work.preview = None; }
                     let Some(saved) = &work.saved else { continue; };
-                    let snapshot = Arc::new(observation::replay(saved.clone(), StoreState::SavedRefreshing));
+                    let publication = Publication::new(observation::replay(saved.clone(), StoreState::SavedRefreshing));
                     for client in clients.values_mut() {
                         if client_source(client) == source && client.fleet.as_ref().is_some_and(|watch|
                             watch.request == work.request && watch.sent.is_none()) {
-                            deliver(client, &snapshot, now, policy);
+                            deliver(client, &publication, now, policy);
                         }
                     }
                 }
@@ -150,10 +168,10 @@ impl Feed {
                     let Some(work) = self.pending.get_mut(&source) else { continue; };
                     if work.cancelled.load(Ordering::Acquire) || !observation::recent(&snapshot, ipc::now_ms()) { continue; }
                     work.preview = Some(snapshot.clone());
-                    let snapshot = Arc::new(if work.overdue(now, policy) { Snapshot { store: StoreState::Partial, ..snapshot } } else { snapshot });
+                    let publication = Publication::new(if work.overdue(now, policy) { Snapshot { store: StoreState::Partial, ..snapshot } } else { snapshot });
                     for client in clients.values_mut() {
                         if client_source(client) == source && client.fleet.as_ref().is_some_and(|watch| watch.request == work.request) {
-                            deliver(client, &snapshot, now, policy);
+                            deliver(client, &publication, now, policy);
                         }
                     }
                 }
@@ -161,7 +179,7 @@ impl Feed {
                     let Some(work) = self.pending.remove(&source) else { continue; };
                     if work.cancelled.load(Ordering::Acquire) { continue; }
                     self.readers.insert(source.clone(), reader);
-                    let snapshot = Arc::new(if snapshot.store == StoreState::Unavailable {
+                    let publication = Publication::new(if snapshot.store == StoreState::Unavailable {
                         unavailable(&work, &work.request)
                     } else if snapshot.store == StoreState::Partial {
                         saved_unavailable(&work, &work.request, ipc::now_ms()).unwrap_or(snapshot)
@@ -170,7 +188,7 @@ impl Feed {
                         if client_source(client) == source && client.fleet.as_ref().is_some_and(|watch|
                             watch.request == work.request && (*id == work.id || watch.next <= now
                                 || watch.sent.as_ref().is_some_and(|(_, last)| last.store != StoreState::Available))) {
-                            deliver(client, &snapshot, now, policy);
+                            deliver(client, &publication, now, policy);
                         }
                     }
                 }
@@ -197,24 +215,24 @@ impl Feed {
             if let Some(work) = self.pending.get(&source) {
                 if work.cancelled.load(Ordering::Acquire) {
                     if work.overdue(now, policy) {
-                        notify(client, &Arc::new(read_snapshot(None, &request, ipc::now_ms())), now, policy);
+                        notify(client, &Publication::new(read_snapshot(None, &request, ipc::now_ms())), now, policy);
                     }
                     continue;
                 }
                 if work.overdue(now, policy) {
-                    deliver(client, &Arc::new(unavailable(work, &request)), now, policy);
+                    deliver(client, &Publication::new(unavailable(work, &request)), now, policy);
                 } else if let Some(saved) = work.saved.as_ref().filter(|snapshot| snapshot.answers(&request)
                     && observation::recent(snapshot, ipc::now_ms())
                     && client.fleet.as_ref().is_some_and(|watch| watch.sent.is_none())) {
-                    let snapshot = Arc::new(observation::replay(saved.clone(), StoreState::SavedRefreshing));
-                    deliver(client, &snapshot, now, policy);
+                    let publication = Publication::new(observation::replay(saved.clone(), StoreState::SavedRefreshing));
+                    deliver(client, &publication, now, policy);
                 }
                 continue;
             }
 
             if self.pending.len() >= policy.concurrent_store_reads {
                 if self.pending.values().all(|work| work.overdue(now, policy)) {
-                    deliver(client, &Arc::new(read_snapshot(None, &request, ipc::now_ms())), now, policy);
+                    deliver(client, &Publication::new(read_snapshot(None, &request, ipc::now_ms())), now, policy);
                 }
                 continue;
             }
@@ -260,7 +278,7 @@ impl Feed {
             if spawned.is_ok() {
                 self.pending.insert(source, Pending { id, request, started: now, saved: None, preview: None, cancelled });
             } else {
-                deliver(client, &Arc::new(read_snapshot(None, &request, ipc::now_ms())), now, policy);
+                deliver(client, &Publication::new(read_snapshot(None, &request, ipc::now_ms())), now, policy);
             }
         }
     }
@@ -300,10 +318,23 @@ mod tests {
         let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
         feed.pump(&mut clients, &root, &poller.waker());
         let observed: Vec<_> = clients.iter().filter(|(_, client)| client.fleet.as_ref().unwrap().sent.is_some()).map(|(id, _)| id).collect();
-        assert_eq!(serde_json::to_value(observed).unwrap(), sharing["receives"]);
+        assert_eq!(serde_json::to_value(&observed).unwrap(), sharing["receives"]);
         let first = &clients[&1].fleet.as_ref().unwrap().sent.as_ref().unwrap().1;
         let second = &clients[&2].fleet.as_ref().unwrap().sent.as_ref().unwrap().1;
         assert!(Arc::ptr_eq(first, second));
+        let frame = clients[&observed[0]].last_shared_control_frame().unwrap();
+        let expected = ipc::control_frame(&ServerMsg::Fleet { snapshot: Box::new(Snapshot::clone(first)) }).unwrap();
+        assert_eq!(frame.as_slice(), expected.as_slice());
+        for id in &observed {
+            assert!(Arc::ptr_eq(frame, clients[id].last_shared_control_frame().unwrap()), "client {id}");
+        }
+        let redundant = Publication::new(Snapshot::clone(first));
+        for id in observed {
+            let client = clients.get_mut(&id).unwrap();
+            let delivered_at = client.fleet.as_ref().unwrap().sent.as_ref().unwrap().0;
+            notify(client, &redundant, delivered_at, Policy::get());
+        }
+        assert!(redundant.frame.get().is_none());
     }
 
 

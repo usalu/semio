@@ -70,7 +70,7 @@ fn history_verb(app: &mut Process3dApp, action: &str, args: Option<DslValue>) {
 }
 
 fn add_cut_step(app: &mut Process3dApp) {
-    let command = Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None });
+    let command = Process3dCommand::AddStep(add_step::AddStep { machine_id: "saw".into(), capability_id: "cut".into(), position: None });
     ::semio_framework_async::poll::resolve_ready(dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).expect("dispatch");
     settle(app);
 }

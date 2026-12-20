@@ -83,18 +83,27 @@ export function repositoryCacheControlDirectoryV1(workspace:string):string{
  return requireMaterializedPathV1(machinePathV1(requireMaterializedPathV1(resolve(workspace)),".cache/b/c"));
 }
 
+/** 🧮️ The one envelope of a partition: the capacity its receipt pins or the host fits, with the declaration, the limits and the total-budget delta that follow from it. A host-fitted candidate that the budget schema refuses is ignored as a whole and the declared capacity stays, so the budget and the strict storage, which both read this function (the budget hands its one sample of it to the strict storage), cannot disagree.
+ * @see ./📐️elastic/🟦️.ts */
+function repositoryPartitionEnvelopeV1(root:string,id:keyof typeof policy.partitions):{readonly capacityBytes:number;readonly delta:number;readonly candidate?:unknown}{
+ const declared=policy.partitions[id] as {directory:string;capacityBytes:number;maximumLogicalBytes:number;hostSharePercent?:number;maximumArtifactBytes?:number},base=repositoryPartitionBaseDirectoryV1(root,id),capacity=pinnedCapacityV1(base,declared.capacityBytes,declared.hostSharePercent,partitionNeedBytesV1(policy as never,id),partitionMinimumV1(policy as never,id,volumeForSizingV1(base)));
+ if(capacity===declared.capacityBytes)return{capacityBytes:capacity,delta:0};
+ const delta=capacity-declared.capacityBytes,logical=Math.min(declared.maximumLogicalBytes+delta,capacity-1048576),artifact=declared.maximumArtifactBytes,candidate={...declared,capacityBytes:capacity,maximumLogicalBytes:logical,...artifact===undefined?{}:{maximumArtifactBytes:Math.min(artifact,capacity-1048576)}};
+ try{readRepositoryCacheBudgetV1({...policy,maximumBytes:policy.maximumBytes+delta,partitions:{...policy.partitions,[id]:candidate}});return{capacityBytes:capacity,delta,candidate};}catch{return{capacityBytes:declared.capacityBytes,delta:0};}
+}
+/** 📌️ The capacity a partition has in the budget and in every envelope derived from it (the strict storage of the rust partition): the one function that decides it. */
+export function repositoryPartitionCapacityV1(workspace:string,id:RepositoryCachePartitionIdV1):number{
+ return repositoryPartitionEnvelopeV1(requireMaterializedPathV1(resolve(workspace)),id).capacityBytes;
+}
 /** 🧭️ Resolves one finite repository budget without substituting an ordinary filesystem for admission; every partition keeps the capacity its receipt pinned (a changed policy target applies only to the next partition born by the explicit reset); a receipt whose capacity the budget schema refuses on its own (too small, corrupt or foreign) is ignored for that partition instead of failing the budget of every command. */
 export function repositoryCacheBudgetV1(workspace:string):RepositoryCacheBudgetV1&{readonly controlDirectory:string}{
- const root=requireMaterializedPathV1(resolve(workspace));let maximumBytes=policy.maximumBytes;const partitions:Record<string,unknown>={...policy.partitions};
- for(const[id,declared]of Object.entries(policy.partitions) as [keyof typeof policy.partitions,{directory:string;capacityBytes:number;maximumLogicalBytes:number}][]){
+ const root=requireMaterializedPathV1(resolve(workspace));let maximumBytes=policy.maximumBytes;const partitions:Record<string,unknown>={...policy.partitions};let rustCapacityBytes=policy.partitions.rust.capacityBytes;
+ for(const id of Object.keys(policy.partitions) as (keyof typeof policy.partitions)[]){
   if(id==="darwinCompilerParent"&&process.platform!=="darwin")continue;
-  const base=repositoryPartitionBaseDirectoryV1(root,id),capacity=pinnedCapacityV1(base,declared.capacityBytes,(declared as {hostSharePercent?:number}).hostSharePercent,partitionNeedBytesV1(policy as never,id),partitionMinimumV1(policy as never,id,volumeForSizingV1(base)));
-  if(capacity!==declared.capacityBytes){
-   const logical=Math.min(declared.maximumLogicalBytes+capacity-declared.capacityBytes,capacity-1048576),artifact=(declared as {maximumArtifactBytes?:number}).maximumArtifactBytes,candidate={...declared,capacityBytes:capacity,maximumLogicalBytes:logical,...artifact===undefined?{}:{maximumArtifactBytes:Math.min(artifact,capacity-1048576)}};
-   try{readRepositoryCacheBudgetV1({...policy,maximumBytes:policy.maximumBytes+capacity-declared.capacityBytes,partitions:{...policy.partitions,[id]:candidate}});maximumBytes+=capacity-declared.capacityBytes;partitions[id]=candidate;}catch{}
-  }
+  const envelope=repositoryPartitionEnvelopeV1(root,id);if(id==="rust")rustCapacityBytes=envelope.capacityBytes;
+  if(envelope.candidate!==undefined){maximumBytes+=envelope.delta;partitions[id]=envelope.candidate;}
  }
- const budget=readRepositoryCacheBudgetV1({...policy,maximumBytes,partitions}),resolved=Object.fromEntries(Object.entries(budget.partitions).map(([id,partition])=>[id,Object.freeze({...partition,directory:requireMaterializedPathV1(repositoryPartitionBaseDirectoryV1(root,id as RepositoryCachePartitionIdV1))})])) as RepositoryCachePartitionsV1,rust=repositoryStrictStorageV1(root);
+ const budget=readRepositoryCacheBudgetV1({...policy,maximumBytes,partitions}),resolved=Object.fromEntries(Object.entries(budget.partitions).map(([id,partition])=>[id,Object.freeze({...partition,directory:requireMaterializedPathV1(repositoryPartitionBaseDirectoryV1(root,id as RepositoryCachePartitionIdV1))})])) as RepositoryCachePartitionsV1,rust=repositoryStrictStorageV1(root,rustCapacityBytes);
  if(resolved.rust.directory!==rust.directory||resolved.rust.capacityBytes!==rust.capacityBytes||resolved.rust.filesystemBytes!==rust.filesystemBytes)throw Error("Rust cache envelope disagrees with repository total budget");
  return Object.freeze({...budget,partitions:Object.freeze(resolved),controlDirectory:repositoryCacheControlDirectoryV1(root)});
 }

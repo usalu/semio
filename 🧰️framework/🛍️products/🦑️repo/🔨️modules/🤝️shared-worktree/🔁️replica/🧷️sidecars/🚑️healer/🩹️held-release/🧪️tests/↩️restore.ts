@@ -6,7 +6,7 @@ import {createHash} from "node:crypto";
 import {heldReleasePolicyV1,heldReleaseSchemaV1} from "../🟨️.mjs";
 import {authorityDirectoryV1,takeAuthorityRequestsV1} from "../../../../🏛️authority/🟨️.mjs";
 import {healRebaselineOffendersV1,healAuditFileV1} from "../../🟨️.mjs";
-import {heldRestoreHistoryV1,heldRestoreJournalV1,heldRestoreProofV1,heldRestoreRoundV1,heldRestoreVerdictV1} from "../↩️restore/🟨️.mjs";
+import {heldRestoreBlindVerdictV1,heldRestoreHistoryV1,heldRestoreJournalV1,heldRestoreProofV1,heldRestoreRoundV1,heldRestoreVerdictV1} from "../↩️restore/🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
 const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")),scratch:string[]=[];
@@ -32,6 +32,11 @@ test("the restore cases of the fixture are valid against the schema and the verd
  expect(compileJsonSchemaSubset({$ref:"#/definitions/Fixture"},heldReleaseSchemaV1).validate(fixture)).toEqual([]);
  for(const row of fixture.restoreCases){const {expected,...input}=row;expect(heldRestoreVerdictV1(input),JSON.stringify(row)).toBe(expected);}
  expect(new Set(fixture.restoreCases.map((row:any)=>row.expected))).toEqual(new Set(heldReleaseSchemaV1.definitions.RestoreVerdict.enum));
+});
+
+test("the blind cases of the fixture are valid against the schema and the blind verdict gives every expectation",()=>{
+ for(const row of fixture.blindCases){const {expected,...input}=row;expect(heldRestoreBlindVerdictV1(input),JSON.stringify(row)).toBe(expected);}
+ expect(new Set(fixture.blindCases.map((row:any)=>row.expected))).toEqual(new Set(heldReleaseSchemaV1.definitions.BlindVerdict.enum));
 });
 
 test("the proof reads the newest event, the newer put of another origin and the older put from the journal",()=>{
@@ -201,4 +206,42 @@ test("a held put that stays refused is answered with a republish too, through th
  t.file("src/k.ts","kept");const old=t.put("g1-m17","src/k.ts","held k",{base:sha("kept")});t.put("g1-m08","src/k.ts","kept");
  const superseded=await heldRestoreRoundV1(t.input({refused:[{origin:"g1-m17",path:"src/k.ts",hlc:old,sha256:sha("held k"),newer:sha("kept")}]}));
  expect(superseded.requested).toBe(0);expect(superseded.reasons).toEqual({restored:1});
+});
+
+const blindRegression=(t:ReturnType<typeof setup>,path:string,stale:string,authoritative:string,by="g1-m04",head="g1-server")=>{t.put("g1-m08",path,stale);t.put(head,path,authoritative,{base:sha(stale)});t.blob(authoritative);t.file(path,authoritative);return t.put(by,path,stale,{base:null});};
+
+test("a blind put of old content over the coordinator content that peers applied is answered with one authority republish request (g1-m04 2026-12-19)",async()=>{
+ const t=setup(),hlc=blindRegression(t,"src/blind.ts","stale blind","authoritative blind");
+ const fresh=heldRestoreJournalV1(t.storeRoot,undefined,Date.now());
+ expect(fresh.events.filter((event:any)=>event.blind===true).map((event:any)=>[event.origin,event.path,event.newer])).toEqual([["g1-m04","src/blind.ts",null]]);
+ const before=statSync(join(t.worktree,"src/blind.ts"));
+ const round=await heldRestoreRoundV1(t.input());
+ expect(round.requested).toBe(1);expect(round.released).toBe(0);
+ expect(readFileSync(join(t.worktree,"src/blind.ts"),"utf8")).toBe("authoritative blind");expect(statSync(join(t.worktree,"src/blind.ts")).ino).toBe(before.ino);
+ expect(takeAuthorityRequestsV1(t.worktree,Date.now()).map(({atMs,...row})=>row)).toEqual([{version:1,path:"src/blind.ts",sha256:sha("authoritative blind"),base:sha("stale blind"),hlc,origin:"g1-m04"}]);
+});
+
+test("a blind put that is no regression writes no request: a first put, new content, an applied put, a newer event, an ignored path, a local edit and a lock file",async()=>{
+ const t=setup();
+ t.file("src/first.ts","first");t.put("g1-m04","src/first.ts","first",{base:null});
+ t.file("src/new.ts","coordinator");t.put("g1-server","src/new.ts","coordinator",{base:null});t.put("g1-m04","src/new.ts","brand new work",{base:null});
+ t.file("src/applied.ts","same");t.put("g1-m04","src/applied.ts","same",{base:null});
+ blindRegression(t,"src/later.ts","stale l","auth l");t.put("g1-m02","src/later.ts","even newer",{base:sha("auth l")});
+ blindRegression(t,"ignored/x.ts","stale i","auth i");
+ blindRegression(t,"src/edit.ts","stale e","auth e");t.file("src/edit.ts","local unpublished edit");
+ blindRegression(t,"Cargo.lock","stale c","auth c");
+ const round=await heldRestoreRoundV1(t.input());
+ expect(round.requested).toBe(0);expect(round.reasons).toEqual({superseded:1,"no-newer":1,"not-older":1});
+ expect(existsSync(authorityDirectoryV1(t.worktree))).toBe(false);
+});
+
+test("the blind checks of a round are bounded and the overflow is carried to the next round",async()=>{
+ const t=setup(),policy={...heldReleasePolicyV1,maximumBlindChecks:2};
+ for(let index=0;index<5;index++)blindRegression(t,`src/b${index}.ts`,`s${index}`,`a${index}`);
+ const first=await heldRestoreRoundV1(t.input({policy}));
+ expect(first.requested).toBeLessThanOrEqual(2);
+ let total=first.requested;
+ for(let round=0;round<4;round++)total+=(await heldRestoreRoundV1(t.input({policy}))).requested;
+ expect(total).toBe(5);
+ expect(takeAuthorityRequestsV1(t.worktree,Date.now()+10_000,10).map(row=>row.path).sort()).toEqual([0,1,2,3,4].map(index=>`src/b${index}.ts`));
 });

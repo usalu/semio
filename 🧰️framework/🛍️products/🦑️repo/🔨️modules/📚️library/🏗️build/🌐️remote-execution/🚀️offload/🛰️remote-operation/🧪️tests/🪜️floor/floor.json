@@ -1,0 +1,6 @@
+{
+ "digest": ["a", "b"],
+ "floor": {"digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "promotedAtMs": 1000},
+ "other": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+ "times": [0, 999, 1000, 1001, 5000]
+}

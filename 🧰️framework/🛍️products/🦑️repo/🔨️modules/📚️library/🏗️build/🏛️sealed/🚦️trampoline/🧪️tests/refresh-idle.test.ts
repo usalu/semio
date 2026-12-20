@@ -16,13 +16,13 @@ test("optional refresh only starts for idle guarded status work",()=>{
  try{
   const query=db.query("SELECT ?1='clear' AND ?2=0 AND NOT EXISTS(SELECT 1 FROM json_each(?3) WHERE json_extract(value,'$.operation') <> 'interactive-service' OR json_extract(value,'$.reservedMegabytes') > 320 OR json_extract(value,'$.observedMegabytes') IS NULL OR json_extract(value,'$.observedMegabytes') > json_extract(value,'$.reservedMegabytes')) AS allowed");
   for(const row of cases.activity){expect(Boolean((query.get(row.warden,row.waiters,JSON.stringify(row.grants)) as {allowed:number}).allowed),row.name).toBe(row.eligible);expect(backgroundRefreshEligibleV1(row as never),row.name).toBe(row.eligible);}
-  const command=db.query("SELECT json_array_length(?1)=2 AND json_extract(?1,'$[0]') IN ('capacity','leases','fleet','scheduler','limits') AND json_extract(?1,'$[1]')='status' AS allowed");
+  const command=db.query("SELECT json_array_length(?1)=2 AND json_extract(?1,'$[0]') IN ('capacity','leases','scheduler','limits') AND json_extract(?1,'$[1]')='status' AS allowed");
   for(const row of cases.commands){
    const args=row.argv.filter(word=>!word.startsWith("--")),tokens=args[0]==="repo"?args.slice(1):args;
    expect(Boolean((command.get(JSON.stringify(tokens)) as {allowed:number}).allowed),row.argv.join(" ")).toBe(row.eligible);
    expect(backgroundRefreshCommandV1(row.argv),row.argv.join(" ")).toBe(row.eligible);
   }
-  const diagnostic=db.query("SELECT ?1='sealed' AND ?2='tools' AND ?3='exec' AND ?4 AS stored");
+  const diagnostic=db.query("SELECT ?1='sealed' AND ((?2='tools' AND ?3='exec' AND ?4) OR (?2='fleet' AND ?3 IN ('status','why-not-ready'))) AS stored");
   for(const row of cases.diagnostics){
    expect(Boolean((diagnostic.get(row.mode,row.verb,row.operation,Number(row.light)) as {stored:number}).stored)).toBe(row.stored);
    expect(diagnosticStoredOnlyV1(row.argv,row.mode as never),row.argv.join(" ")).toBe(row.stored);
@@ -64,9 +64,13 @@ test("the trampoline checks the command and host before starting a detached refr
  }
 });
 
-test("light tools stay stored-only when cold or aged, including after a worker restart",async()=>{
- const argv=["repo","tools","exec","--light","python3","--","-I"];
- for(const age of [undefined,3_600_000]){
+test("diagnostics stay stored-only when cold or aged, including after a worker restart",async()=>{
+ const commands=[
+  ["repo","tools","exec","--light","python3","--","-I"],
+  ["repo","fleet","status","--section=hosts","--state=free"],
+  ["repo","fleet","why-not-ready","g1-m21"],
+ ];
+ for(const argv of commands)for(const age of [undefined,3_600_000]){
   const root=makeFixtureWorkspaceV1(),prior=process.exitCode??0;
   const policy={...testPolicyV1,promotion:{...testPolicyV1.promotion,rule:"explicit" as const,agedMilliseconds:1,settleMilliseconds:0}};
   const store=sealedEntryOfV1(root,fixtureEntryV1,policy);
@@ -77,7 +81,7 @@ test("light tools stay stored-only when cold or aged, including after a worker r
     entry:fixtureEntryV1,policy,refreshIdle:()=>true,refresh:()=>{refreshes++;return undefined;},
     promotionCapacity:async()=>{reservations++;return 75;},
    });
-   expect([reservations,refreshes,process.exitCode]).toEqual([0,0,75]);
+   expect([reservations,refreshes,process.exitCode],argv.join(" ")).toEqual([0,0,75]);
   }finally{process.exitCode=prior;rmSync(root,{recursive:true,force:true});}
  }
 });

@@ -63,6 +63,10 @@ semio-framework-value-testing-effect-bank = { path = "../../../../../🌱️valu
 semio-framework-value-testing-allocator = { path = "../../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-framework-value-clone-source-testing = { path = "../../../../../🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-continuation = { path = "../../../../../🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+
+semio-framework-value-native-decoding-loan = { path = "../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [[test]]
 name = "original-diff-receiving"
 path = "../../🔺️diff/🫴️receiving/🧪️tests/🦀️.rs"

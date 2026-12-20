@@ -1,4 +1,5 @@
 import controls from "./🔣️.json" with {type:"json"};
+import {REMOTE_OPERATION_POLICY_V1} from "../../📐️policy/🟦️.ts";
 
 type ControlNameV1="target"|"platform"|"capability"|"headroom"|"memory"|"seconds"|"language";
 type ControlV1=Readonly<{control:ControlNameV1;value:string|undefined}>;
@@ -9,7 +10,7 @@ export const automaticRemoteTargetV1=controls.automaticTarget;
 
 /** 🪂️ Allows a local attempt unless the caller explicitly disabled fleet fallback. */
 export function remoteRunLocalFallbackEnabledV1(environment:Readonly<Record<string,string|undefined>>):boolean{
- return environment.SEMIO_FLEET_RUN_FALLBACK!=="off";
+ return environment[REMOTE_OPERATION_POLICY_V1.fallback.variable]!==REMOTE_OPERATION_POLICY_V1.fallback.off;
 }
 
 function splitControls(args:readonly string[]):Readonly<{options:readonly ControlV1[];operands:readonly string[];literal:readonly string[]}>{

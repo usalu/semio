@@ -44,6 +44,40 @@ fn walk(value: &Part21Value, visit: &mut impl FnMut(u64)) {
 }
 
 #[test]
+fn bcf_selections_resolve_to_authored_products_in_both_ifc_dialects() {
+    use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{export_bcf, read_document};
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IssuePriority, IssueStatus};
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Issue;
+    let mut model = house();
+    let selected = ["w-south", "s-1", "o-door-1", "o-void-1"];
+    model.issues.cold_insert("identity-test".into(), Issue {
+        title: "Identity".into(), description: String::new(), status: IssueStatus::Open, priority: IssuePriority::Normal,
+        assignee: String::new(), author: "Test".into(), created: "2026-01-01".into(), labels: vec![],
+        elements: selected.iter().map(|id| (*id).into()).collect(), clash: None, viewpoint: None,
+    });
+    let bcf = read_document(&export_bcf(&model).expect("BCF export")).expect("BCF parse");
+    let selection = &bcf.topics[0].viewpoints[0].selection;
+    assert_eq!(selection.len(), selected.len());
+    for (index, (bytes, _)) in [export_ifc2x3(&model).expect("IFC2X3 export"), semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::export_ifc4(&model).expect("IFC4 export")].into_iter().enumerate() {
+        let document = if index == 0 { codec::decode_document(&bytes) } else { codec::decode_ifc4(&bytes) }.expect("IFC parse");
+        for (guid, allowed) in selection.iter().zip([&["IFCWALL", "IFCWALLSTANDARDCASE"][..], &["IFCSTAIR"][..], &["IFCDOOR"][..], &["IFCOPENINGELEMENT"][..]]) {
+            let matches: Vec<_> = document.instances.iter().filter_map(|instance| instance.primary()).filter(|(_, args)| args.first().and_then(Part21Value::as_str) == Some(guid.as_str())).collect();
+            assert_eq!(matches.len(), 1, "{guid}");
+            assert!(allowed.contains(&matches[0].0), "{guid}: {}", matches[0].0);
+        }
+        let filled_door = document.instances.iter().find(|instance| {
+            instance.entity("IFCDOOR").and_then(|args| args.first()).and_then(Part21Value::as_str) == Some(selection[2].as_str())
+        }).expect("BCF selects the door");
+        let opening_ref = rows(&document, "IFCRELFILLSELEMENT").into_iter().find_map(|(_, args)| {
+            (args[5].as_ref_id() == Some(filled_door.id)).then(|| args[4].as_ref_id()).flatten()
+        }).expect("the selected door fills an opening");
+        let opening = document.instance(opening_ref).and_then(|instance| instance.entity("IFCOPENINGELEMENT")).expect("the opening is a separate IFC root");
+        assert_ne!(opening[0].as_str(), Some(selection[2].as_str()));
+        assert!(rows(&document, "IFCRELVOIDSELEMENT").into_iter().any(|(_, args)| args[5].as_ref_id() == Some(opening_ref)));
+    }
+}
+
+#[test]
 fn the_house_exports_without_skipping_anything() {
     let (bytes, notes) = export_ifc2x3(&house()).expect("the house exports");
     assert!(notes.is_empty(), "nothing is skipped: {notes:?}");

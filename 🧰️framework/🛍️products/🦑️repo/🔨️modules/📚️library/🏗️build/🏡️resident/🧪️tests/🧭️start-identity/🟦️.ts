@@ -98,14 +98,14 @@ test("a service that lives but reports no new phase or line for the stall limit 
  try{
   const idle=hostEndpointsV1(stuck,environment,startPlatform),beat=(path:string,seconds:number)=>appendFileSync(path,"[repo] still working after "+seconds+" s; last phase started: source.served\n[repository:command] still running after "+seconds+" s\n[script] {\"owner\":\"repository:build\",\"command\":\"repo\",\"stage\":\"running\"}\n");
   let seconds=0,timer:ReturnType<typeof setInterval>|undefined;
-  const failure:any=await connectHostV1({implementation:stuck,environment,platform:startPlatform,languages:["en","de"],spawnService:({runtime}:any)=>{appendFileSync(runtime.log,"access-proof version=3 root=/r\n");timer=setInterval(()=>beat(runtime.log,seconds+=5),30);return{pid:4242,alive:()=>true};},policy}).then(()=>undefined,error=>error);
+  const failure:any=await connectHostV1({implementation:stuck,environment,platform:startPlatform,languages:["en","de"],spawnService:({runtime}:any)=>{appendFileSync(runtime.log,"access-proof version=3 root=/r\n");timer=setInterval(()=>beat(runtime.log,seconds+=5),30);return{pid:4242,alive:()=>true};},policy,loadPerCore:()=>0,treeCpu:async()=>null}).then(()=>undefined,error=>error);
   clearInterval(timer);
   expect(failure).toBeInstanceOf(HostUnavailableErrorV1);expect(failure.reason).toBe("timeout");expect(failure.startup.mode).toBe("phase-stall");expect(failure.startup.phase).toBe("source.served");
   const rendered:any=refusalOfPlanV1(failure,"en",{HostUnavailableErrorV1,PlanRefusedErrorV1}),german:any=refusalOfPlanV1(failure,"de",{HostUnavailableErrorV1,PlanRefusedErrorV1});
   expect(rendered.values.reason).toContain("no progress in phase source.served");expect(german.values.reason).toContain("keinen Fortschritt in der Phase source.served");
   expect(idle.tag).toBe(failure.startup.candidates[0].tag);
   let step=0,ticker:ReturnType<typeof setInterval>|undefined;
-  const alive:any=await connectHostV1({implementation:busy,environment,platform:startPlatform,languages:["en"],spawnService:({runtime}:any)=>{ticker=setInterval(()=>appendFileSync(runtime.log,"[script] {\"stage\":\"running\",\"activity\":{\"resource\":\"build:graph-phase:"+step+++"\"}}\n"),60);return{alive:()=>true};},policy}).then(()=>undefined,error=>error);
+  const alive:any=await connectHostV1({implementation:busy,environment,platform:startPlatform,languages:["en"],spawnService:({runtime}:any)=>{ticker=setInterval(()=>appendFileSync(runtime.log,"[script] {\"stage\":\"running\",\"activity\":{\"resource\":\"build:graph-phase:"+step+++"\"}}\n"),60);return{alive:()=>true};},policy,loadPerCore:()=>0,treeCpu:async()=>null}).then(()=>undefined,error=>error);
   clearInterval(ticker);
   expect(alive.startup.mode).toBe("live-ceiling");
  }finally{rmSync(base,{recursive:true,force:true});}

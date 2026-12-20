@@ -7,12 +7,13 @@ use semio_s_artifact_process_process3d_harness as context;
 use context::{action, dispatch};
 use semio_framework::DslValue;
 use semio_plugin::artifact_app_laws::{admit_document_archive_load, fixture_renew_turn, meta, new_app_with_registry_and_members, OriginalFixtureCaller, OriginalFixtureScope};
-use semio_plugin::{PluginApp, VcsArtifactApp, ViewerApp};
+use semio_plugin::{ArtifactEditor, ArtifactViewer, PluginApp, VcsArtifactApp, ViewerApp};
 use semio_s_artifact_process_process3d_commands::step::add_step;
 use semio_s_artifact_process_process3d_editor::Process3dCommand;
 use semio_s_artifact_process_process3d_viewer::{create_process3d_viewer, Process3dViewer};
 
-type ViewerRaw = VcsArtifactApp<ViewerApp<Process3dViewer>, semio_s_artifact_stdio_semio::SemioMembers>;
+type ViewerMembers = <Process3dViewer as ArtifactViewer>::Members;
+type ViewerRaw = VcsArtifactApp<ViewerApp<Process3dViewer>, ViewerMembers>;
 
 struct ViewerFixture(ViewerRaw, OriginalFixtureScope);
 
@@ -30,7 +31,7 @@ fn viewer_manifest() -> semio_plugin::App {
 
 fn fresh_viewer() -> ViewerFixture {
     let scope = OriginalFixtureScope::admit();
-    let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<ViewerApp<Process3dViewer>, semio_s_artifact_stdio_semio::SemioMembers>(viewer_manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()));
+    let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<ViewerApp<Process3dViewer>, ViewerMembers>(viewer_manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()));
     ::semio_framework_async::poll::resolve_ready(PluginApp::bind_instance_id(&mut app, meta("local").instance_id));
     ViewerFixture(app, scope)
 }
@@ -52,7 +53,7 @@ fn settle_archive<PA: PluginApp>(app: &mut PA, scope: &mut OriginalFixtureScope,
 }
 
 fn add_cut(app: &mut context::Process3dApp) {
-    dispatch(app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None }));
+    dispatch(app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "saw".into(), capability_id: "cut".into(), position: None }));
 }
 
 fn history_document(app: &mut context::Process3dApp) {
@@ -164,7 +165,7 @@ fn importing_history_while_the_predecessor_closes_does_not_stall() {
 
     let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
     let new_raw = |id| {
-        let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<semio_plugin::EditorApp<Process3dPlayApp>, semio_s_artifact_stdio_semio::SemioMembers>(context::process3d_app_manifest_for_tests, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), policy, &mut semio_plugin::artifact_app_laws::fixture_identity()));
+        let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_and_members::<semio_plugin::EditorApp<Process3dPlayApp>, <Process3dPlayApp as ArtifactEditor>::Members>(context::process3d_app_manifest_for_tests, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), policy, &mut semio_plugin::artifact_app_laws::fixture_identity()));
         ::semio_framework_async::poll::resolve_ready(PluginApp::bind_instance_id(&mut app, id));
         app
     };

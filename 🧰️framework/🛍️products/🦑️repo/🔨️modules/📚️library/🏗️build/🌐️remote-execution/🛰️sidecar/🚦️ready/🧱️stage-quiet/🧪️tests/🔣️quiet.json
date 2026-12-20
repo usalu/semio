@@ -1,0 +1,14 @@
+{
+  "steps": [
+    { "digest": "a", "done": null, "at": 0, "changed": null, "since": null, "wait": 0 },
+    { "digest": "a", "done": null, "at": 1000, "changed": null, "since": null, "wait": 0 },
+    { "digest": "b", "done": "a", "at": 2000, "changed": 2000, "since": 2000, "wait": 5000 },
+    { "digest": "b", "done": "a", "at": 21000, "changed": 2000, "since": 2000, "wait": 1000 },
+    { "digest": "c", "done": "a", "at": 21500, "changed": 21500, "since": 2000, "wait": 5000 },
+    { "digest": "c", "done": "c", "at": 22000, "changed": null, "since": null, "wait": 0 },
+    { "digest": "d", "done": "c", "at": 23000, "changed": 23000, "since": 23000, "wait": 5000 },
+    { "digest": "e", "done": "c", "at": 43000, "changed": 43000, "since": 23000, "wait": 5000 },
+    { "digest": "f", "done": "e", "at": 45000, "changed": 45000, "since": 45000, "wait": 5000 }
+  ],
+  "cap": { "changed": 298000, "since": 0, "before": 299999, "at": 300000 }
+}

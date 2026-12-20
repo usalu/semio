@@ -4,9 +4,10 @@
 import {createHash} from "node:crypto";
 import {copyFile,mkdir,readFile,writeFile} from "node:fs/promises";
 import {basename,dirname,join} from "node:path";
-import lostSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-export const LOST_LAYOUT_POLICY_V1=lostSchema.definitions.Policy.const;
+/** 📌️ The layout policy, bound into the code snapshot at promotion time and never read from the schema while the module loads (a replica that is behind may hold this code next to an old schema file); the test of this module proves it equals `Policy`.
+ * @see ./🧬️schema/🔣️.json `Policy` */
+export const LOST_LAYOUT_POLICY_V1=Object.freeze({version:1,directory:".cache/f/lost",digestCharacters:12,maximumNameCharacters:80,manifestName:".lost.json",reservedPrefix:"_",zeroMilliseconds:"0000000000000"});
 const lostPolicy=LOST_LAYOUT_POLICY_V1;
 
 /** 🗃️ Where the replica keeps the bytes it set aside for `path` and the loss caused by `hlc`: the folder `<ms>-<digest>` below `lost/` and the file name cut to its last `maximumNameCharacters` characters, so the depth of the source never reaches the location; the original path is in the manifest of the folder.

@@ -1,6 +1,8 @@
 syntax = "proto3";
 package semio.s.wfc.bitmap.diff;
 
+import "📸️snapshot/🛰️.proto";
+
 // 🔺️ bitmap diff — scalars are optional absolutes; every list is a positional list delta (`protocol::list_delta`): removed ids at their base index, inserted rows at their after index, moved ids, id-keyed modifications.
 
 message BitmapSize {
@@ -40,12 +42,12 @@ message BitmapInputPatch {
 
 message BitmapPaletteInsertion {
   uint32 index = 1;
-  BitmapColor color = 2;
+  semio.s.wfc.bitmap.snapshot.BitmapColor color = 2;
 }
 
 message BitmapPaletteRecolor {
   uint32 index = 1;
-  BitmapColor color = 2;
+  semio.s.wfc.bitmap.snapshot.BitmapColor color = 2;
 }
 
 message BitmapPaletteDelta {
@@ -65,7 +67,7 @@ message BitmapPinnedRemoval {
 
 message BitmapPinnedInsertion {
   uint32 index = 1;
-  BitmapPinnedPixel row = 2;
+  semio.s.wfc.bitmap.snapshot.BitmapPinnedPixel row = 2;
 }
 
 message BitmapPinnedRelocation {
@@ -91,8 +93,8 @@ message BitmapDiff {
   optional uint64 seed = 2;
   optional BitmapInputPatch input = 3;
   optional BitmapPaletteDelta palette = 4;
-  optional BitmapOutputSpec output = 5;
-  optional BitmapOverlappingModel model = 6;
+  optional semio.s.wfc.bitmap.snapshot.BitmapOutputSpec output = 5;
+  optional semio.s.wfc.bitmap.snapshot.BitmapOverlappingModel model = 6;
   BitmapPinnedDelta pinned = 7;
-  optional BitmapSolver solver = 8;
+  optional semio.s.wfc.bitmap.snapshot.BitmapSolver solver = 8;
 }

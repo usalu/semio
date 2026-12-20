@@ -71,15 +71,20 @@ impl LeaseWriteTransaction {
     }
 }
 
-/// 🌱️ Creates the named resource image when it does not exist yet, then releases it.
+/// 🌱️ Creates the named resource image when it does not exist yet or was left empty by an interrupted creator, then releases it.
 pub(crate) fn ensure(directory:&Path, resource:&str, cancelled:&dyn Fn()->bool) -> Result<(),LeaseTransactionError> {
     match database_path(directory,resource)?.symlink_metadata() {
-        Ok(_) => Ok(()),
-        Err(error) if error.kind()==std::io::ErrorKind::NotFound => match LeaseWriteTransaction::create(directory,resource,cancelled) {
-            Ok(_) | Err(Busy) => Ok(()),
-            Err(error) => Err(error),
-        },
+        Ok(facts) if facts.len()>0 || !facts.is_file() => Ok(()),
+        Ok(_) => initialize(directory,resource,cancelled),
+        Err(error) if error.kind()==std::io::ErrorKind::NotFound => initialize(directory,resource,cancelled),
         Err(_) => Err(Unavailable),
+    }
+}
+
+fn initialize(directory:&Path, resource:&str, cancelled:&dyn Fn()->bool) -> Result<(),LeaseTransactionError> {
+    match LeaseWriteTransaction::create(directory,resource,cancelled) {
+        Ok(_) | Err(Busy) => Ok(()),
+        Err(error) => Err(error),
     }
 }
 

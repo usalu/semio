@@ -43,7 +43,7 @@ fn step_tool_solids(steps: &[ProcessStep]) -> impl Iterator<Item = Option<&Worki
     steps.iter().map(|step| match &step.measure {
         ProcessMeasure::Cut { tool, .. } => Some(tool),
         ProcessMeasure::Attach { component, .. } => Some(component),
-        ProcessMeasure::Drill { .. } => None,
+        _ => None,
     })
 }
 
@@ -74,14 +74,16 @@ pub fn flow_node_from_process_step(step: &ProcessStep, index: usize, tool_child_
         params.push(FlowParam { key: "originMachineId".into(), value: origin.machine_id.clone() });
         params.push(FlowParam { key: "originCapabilityId".into(), value: origin.capability_id.clone() });
     }
-    let pose = step.measure.pose();
-    params.push(FlowParam { key: "posePositionX".into(), value: pose.position[0].to_string() });
-    params.push(FlowParam { key: "posePositionY".into(), value: pose.position[1].to_string() });
-    params.push(FlowParam { key: "posePositionZ".into(), value: pose.position[2].to_string() });
-    params.push(FlowParam { key: "poseAxisX".into(), value: pose.axis[0].to_string() });
-    params.push(FlowParam { key: "poseAxisY".into(), value: pose.axis[1].to_string() });
-    params.push(FlowParam { key: "poseAxisZ".into(), value: pose.axis[2].to_string() });
-    params.push(FlowParam { key: "poseAngle".into(), value: pose.angle.to_string() });
+    params.push(FlowParam { key: "input".into(), value: step.input.clone() });
+    if let Some(pose) = step.measure.pose() {
+        params.push(FlowParam { key: "posePositionX".into(), value: pose.position[0].to_string() });
+        params.push(FlowParam { key: "posePositionY".into(), value: pose.position[1].to_string() });
+        params.push(FlowParam { key: "posePositionZ".into(), value: pose.position[2].to_string() });
+        params.push(FlowParam { key: "poseAxisX".into(), value: pose.axis[0].to_string() });
+        params.push(FlowParam { key: "poseAxisY".into(), value: pose.axis[1].to_string() });
+        params.push(FlowParam { key: "poseAxisZ".into(), value: pose.axis[2].to_string() });
+        params.push(FlowParam { key: "poseAngle".into(), value: pose.angle.to_string() });
+    }
     match &step.measure {
         ProcessMeasure::Drill { radius, depth, .. } => {
             params.push(FlowParam { key: "radius".into(), value: radius.to_string() });
@@ -92,6 +94,7 @@ pub fn flow_node_from_process_step(step: &ProcessStep, index: usize, tool_child_
                 params.push(FlowParam { key: "toolChildId".into(), value: child_id.to_string() });
             }
         }
+        other => params.push(FlowParam { key: "measure".into(), value: semio_framework_pack_json::to_json_string(other) }),
     }
     FlowNode { id: step.id.clone(), kind: step.measure.kind_slug().into(), label: step.label.clone(), params, position: SemioPoint2 { x: index as f64 * 200.0, y: 0.0 } }
 }
@@ -113,9 +116,10 @@ pub fn process_step_from_flow_node(node: &FlowNode) -> ProcessStep {
     let measure = match node.kind.as_str() {
         "drill" => ProcessMeasure::Drill { radius: f("radius"), depth: f("depth"), pose },
         "attach" => ProcessMeasure::Attach { component: WorkingSolid::default(), pose },
-        _ => ProcessMeasure::Cut { tool: WorkingSolid::default(), pose },
+        "cut" => ProcessMeasure::Cut { tool: WorkingSolid::default(), pose },
+        _ => param("measure").and_then(|json| semio_framework_pack_json::from_json_str::<ProcessMeasure>(json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).unwrap_or(ProcessMeasure::Cut { tool: WorkingSolid::default(), pose }),
     };
-    ProcessStep { id: node.id.clone(), label: node.label.clone(), enabled, origin, measure }
+    ProcessStep { id: node.id.clone(), label: node.label.clone(), input: param("input").unwrap_or_default().into(), enabled, origin, measure }
 }
 
 /// 🪪️ Mint a deterministic, content-addressed `s.stdio.semio.flow` CHILD HANDLE from `content`.
@@ -127,15 +131,26 @@ pub fn flow_child_handle(content: &SemioFlowSnapshot) -> store::os_store::artifa
 }
 
 /// 🌉️ WRITE direction, real: the full flow graph for a step timeline — one node per step (see
-/// `flow_node_from_process_step`) plus a linear sequence edge between consecutive steps (this
-/// plugin's timeline has no branching, so a simple chain is an honest, lossless topology — not an
-/// approximation of a richer graph the old `Vec<ProcessStep>` never had either).
+/// `flow_node_from_process_step`) plus edges from producer outputs to `in`, `lower` or `backing`.
+/// `piece` edges consume a revision; `read` edges retain it for other operations.
 pub fn flow_snapshot_for_steps(steps: &[ProcessStep], tool_child_ids: &std::collections::BTreeMap<String, String>) -> SemioFlowSnapshot {
     let nodes: Vec<FlowNode> = steps.iter().enumerate().map(|(i, step)| flow_node_from_process_step(step, i, tool_child_ids.get(&step.id).map(|s| s.as_str()))).collect();
-    let edges: Vec<FlowEdge> = steps
-        .windows(2)
-        .map(|pair| FlowEdge { id: format!("e-{}-{}", pair[0].id, pair[1].id), from: PortRef { node: pair[0].id.clone(), port: "out".into() }, to: PortRef { node: pair[1].id.clone(), port: "in".into() }, kind: "sequence".into() })
-        .collect();
+    let mut edges = Vec::new();
+    for step in steps {
+        if let Some((producer, index)) = super::document_records::piece_producer(&step.input) {
+            edges.push(FlowEdge { id: format!("e-{}-{}", step.input, step.id), from: PortRef { node: producer.to_string(), port: format!("out#{index}") }, to: PortRef { node: step.id.clone(), port: "in".into() }, kind: "piece".into() });
+        }
+        let secondary = match &step.measure {
+            ProcessMeasure::SpotWeld { lower_input, .. } | ProcessMeasure::BlindRivet { lower_input, .. } => Some((lower_input, "lower", "read")),
+            ProcessMeasure::NailGunContact { backing_input, .. } => Some((backing_input, "backing", if step.enabled { "piece" } else { "read" })),
+            _ => None,
+        };
+        if let Some((input, port, kind)) = secondary {
+            if let Some((producer, index)) = super::document_records::piece_producer(input) {
+                edges.push(FlowEdge { id: format!("e-{input}-{}-{port}", step.id), from: PortRef { node: producer.to_string(), port: format!("out#{index}") }, to: PortRef { node: step.id.clone(), port: port.into() }, kind: kind.into() });
+            }
+        }
+    }
     SemioFlowSnapshot { schema: STDIO_SEMIOFLOW_DOCUMENT_SCHEMA.into(), nodes, edges }
 }
 
@@ -178,7 +193,7 @@ pub fn process_working_scene_to_snapshot(scene: &ProcessWorkingScene, workshop: 
         let solid = match &step.measure {
             ProcessMeasure::Cut { tool, .. } => Some(tool),
             ProcessMeasure::Attach { component, .. } => Some(component),
-            ProcessMeasure::Drill { .. } => None,
+            _ => None,
         };
         if let Some(solid) = solid {
             let handle = working_solid_child_handle(&format!("tool-{}", step.id), solid);
@@ -220,6 +235,11 @@ pub fn process_working_scene_from_snapshot(snapshot: &Process3dSnapshot) -> Proc
 //#endregion 🔖️Document
 
 //#region 🔖️Document
+/// ➕️ The input piece a step appended at the end of the document consumes: output `#0` of the last step in document order, or the stock when there are no steps.
+pub fn process3d_append_input(snapshot: &Process3dSnapshot) -> String {
+    snapshot.step_payloads.last().map_or_else(|| snapshot.stock_id.clone(), |step| super::document_records::piece_id(&step.id, 0))
+}
+
 /// 🗄️ Empty process3d snapshot (default workshop + stock, no steps) — real composed children minted
 /// from the default `ProcessWorkingScene` via `process_working_scene_to_snapshot`, never bare/unset
 /// handles.

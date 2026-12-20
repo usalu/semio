@@ -1,7 +1,7 @@
 //! 📝️ Original Text response custody for one mounted Generation 2D editor.
 
 #[path = "🔎️scan/🦀️.rs"]
-pub(crate) mod scan;
+pub mod scan;
 
 use semio_framework_job::{close_original_effect_step, InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
 use semio_framework_value::{DslValue, PagedList, PagedListReservationFailure, PagedListReservationOutcome, RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::RetainedCloneClose};
@@ -13,10 +13,10 @@ pub(crate) use semio_s_artifact_procedural_2d_preview_eval::text_read::custody::
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "flow-draw-text-resolve")]
 pub struct FlowDrawTextResolve {
-    pub(crate) output: DslValue,
-    pub(crate) request: DslValue,
+    pub output: DslValue,
+    pub request: DslValue,
     #[value(default)]
-    pub(crate) fault: Option<DslValue>,
+    pub fault: Option<DslValue>,
 }
 
 /// 🧷️ Original actor output is folded only through the retained command route.

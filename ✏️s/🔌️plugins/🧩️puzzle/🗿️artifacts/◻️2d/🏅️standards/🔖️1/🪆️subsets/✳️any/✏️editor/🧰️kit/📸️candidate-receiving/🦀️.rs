@@ -1,6 +1,6 @@
 //! 📸️ Resident original receiving of one CreateNode candidate.
 
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use crate::standards::v1::subsets::any::schema::mutations::CreateNode;
 use crate::standards::v1::subsets::any::schema::preparation::create_node_preparation::candidate::{Puzzle2dCreateNodeCandidate,Puzzle2dCreateNodeCandidateCursor};
 use crate::Puzzle2dSnapshot;
@@ -75,7 +75,7 @@ impl CandidateReceiving{
     pub(crate) fn has_pending_recovery(&self)->bool{self.frame.has_pending_recovery()}
     pub(crate) fn has_pending_birth(&self)->bool{self.birth.is_some()}
     pub(crate) fn pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.frame.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement)}
-    pub(crate) fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{control.finish_retirement_receiving(&mut self.frame)}
+    pub(crate) fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{control.finish_retirement_receiving(&mut self.frame)}
 
     /// 📏️ Quotes the paid handoff of the candidate into an empty caller-owned slot.
     pub(crate) fn output_transfer_demand(&self)->Result<(RetirementDemand,u64),ValueError>{

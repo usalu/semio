@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fleet worker status local interface",
-  "description": "One JSON request line per connection on the owner-only local socket; every answer is one JSON line (watch answers with one line per change until the client closes).",
+  "description": "One JSON request line per connection on the owner-only local socket; every answer is one JSON line (watch answers with one line per change until the client closes). `accounts` answers the live record of `🧬️accounts.json` with its catalog; `account-reveal` answers the email of one tool live for the local client only (audited without it, never logged or stored).",
   "$defs": {
     "request": {
       "type": "object",
       "additionalProperties": false,
       "required": ["op"],
       "properties": {
-        "op": { "enum": ["identity", "status", "watch", "transcript", "topology", "drain", "machines", "storage", "clear-plan", "clear"] },
+        "op": { "enum": ["identity", "status", "watch", "transcript", "topology", "drain", "machines", "storage", "clear-plan", "clear", "accounts", "account-reveal"] },
         "id": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
         "purpose": { "enum": ["view", "export"] },
         "target": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
@@ -18,7 +18,8 @@
       },
       "allOf": [
         { "if": { "properties": { "op": { "const": "transcript" } } }, "then": { "required": ["id", "purpose"] } },
-        { "if": { "properties": { "op": { "enum": ["clear-plan", "clear"] } } }, "then": { "required": ["target"] } }
+        { "if": { "properties": { "op": { "enum": ["clear-plan", "clear"] } } }, "then": { "required": ["target"] } },
+        { "if": { "properties": { "op": { "const": "account-reveal" } } }, "then": { "required": ["target"], "properties": { "target": { "enum": ["claude-desktop", "claude-cli", "codex-app", "codex-cli", "antigravity-app", "antigravity-cli", "cursor-app", "cursor-cli"], "description": "The ids of 🧬️accounts.json#/$defs/id." } } } }
       ]
     },
     "filter": {
@@ -45,9 +46,17 @@
         { "type": "object", "additionalProperties": false, "required": ["ok", "op", "error"], "properties": { "ok": { "const": false }, "op": { "type": ["string", "null"] }, "error": { "$ref": "#/$defs/notice" } } }
       ]
     },
+    "admission": {
+      "description": "EN: The environment the service definitions of macOS and Linux add so that the resident service starts at once. The service is started by launchd or systemd through `repo`, and `repo` admits every script against the host memory like any other command: 2026-12-19 the new service of g1-m16 ran as a 3 MB process with 0.05 s of CPU for 258 s inside the admission queue of the readiness stage that installed it (launchd state=running, socket ECONNREFUSED, empty log), and 2026-12-20 the old service of g1-m20 held 3340 MB so that the stage behind it never got its 2048 MB. The service needs no admission: it reads journals, ends itself above residentBudgetMegabytes and is a relaunchable service of the memory warden, so SEMIO_HOST_CAPACITY=off (the documented bypass of the host capacity gate) is part of its definition. DE: Die Umgebung, die die Dienstdefinitionen von macOS und Linux ergänzen, damit der residente Dienst sofort startet. Launchd oder systemd starten den Dienst über `repo`, und `repo` lässt jedes Skript wie jeden Befehl gegen den Hostspeicher zu: am 19.12.2026 lief der neue Dienst von g1-m16 258 s lang als 3-MB-Prozess mit 0,05 s CPU in der Zulassungswarteschlange der Bereitschaftsstufe, die ihn installierte (launchd state=running, Socket ECONNREFUSED, leeres Protokoll), und am 20.12.2026 belegte der alte Dienst von g1-m20 3340 MB, sodass die Stufe dahinter ihre 2048 MB nie erhielt. Der Dienst braucht keine Zulassung: er liest Journale, beendet sich oberhalb von residentBudgetMegabytes und ist ein neustartbarer Dienst des Speicherwächters, daher gehört SEMIO_HOST_CAPACITY=off (die dokumentierte Umgehung des Host-Kapazitätstors) zu seiner Definition.",
+      "const": { "environment": { "SEMIO_HOST_CAPACITY": "off" } }
+    },
     "lifecycle": {
       "description": "How long an install, start or rollback waits for a freshly started service to answer, and how often it asks; a service that stays silent is started again up to attempts times in all, after backoffMilliseconds doubling each time, each retry waiting retryAnswerMilliseconds, so a slow first start of a loaded machine is no failure.",
       "const": { "answerMilliseconds": 180000, "pollMilliseconds": 500, "attempts": 3, "backoffMilliseconds": 10000, "retryAnswerMilliseconds": 60000 }
+    },
+    "bounds": {
+      "description": "EN: What a service keeps and how long, so its memory stays bounded whatever its clients do (2026-12-19: the process of g1-m16 and g1-m20 grew to about 9.5 GB in 33 h because a watch answer was queued on the socket of a client that stopped reading, once per refresh, without limit). A watch connection whose unsent backlog exceeds watchBacklogBytes receives no further snapshot and is closed when it stays above it for watchStalledMilliseconds; a change of the journals causes at most one snapshot per watchMinimumIntervalMilliseconds and connection. The service looks at its own resident size every residentCheckMilliseconds and, above residentBudgetMegabytes, drains and ends with recycleExitCode so that its supervisor (launchd KeepAlive, systemd Restart=always, the scheduled task restart) starts a fresh process and the client app with it; the host memory warden ends it as a backstop at its own, larger threshold while the host is held (see the relaunchable services of the host capacity). DE: Was ein Dienst behält und wie lange, damit sein Speicher unabhängig von seinen Clients begrenzt bleibt (19.12.2026: der Prozess von g1-m16 und g1-m20 wuchs in 33 h auf rund 9,5 GB, weil je Aktualisierung eine Watch-Antwort auf den Socket eines Clients gelegt wurde, der nicht mehr las, ohne Grenze). Eine Watch-Verbindung, deren ungesendeter Rückstau watchBacklogBytes übersteigt, erhält keinen weiteren Schnappschuss und wird geschlossen, wenn sie watchStalledMilliseconds darüber bleibt; eine Änderung der Journale löst je Verbindung höchstens einen Schnappschuss je watchMinimumIntervalMilliseconds aus. Der Dienst prüft alle residentCheckMilliseconds seine eigene residente Größe und leert sich oberhalb von residentBudgetMegabytes und endet mit recycleExitCode, damit sein Aufseher (launchd KeepAlive, systemd Restart=always, Neustart der geplanten Aufgabe) einen frischen Prozess und mit ihm die Client-App startet; der Speicherwächter des Hosts beendet ihn als Rückfall an seiner eigenen, größeren Schwelle, solange der Host gehalten wird (siehe die neustartbaren Dienste der Host-Kapazität).",
+      "const": { "watchBacklogBytes": 2097152, "watchStalledMilliseconds": 30000, "watchMinimumIntervalMilliseconds": 500, "residentBudgetMegabytes": 768, "residentCheckMilliseconds": 30000, "recycleExitCode": 75 }
     },
     "identity": {
       "type": "object",

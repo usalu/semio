@@ -42,6 +42,7 @@
     },
     "steps": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/process/process3d/artifact.json#/$defs/ArtifactChildHandle",
+      "description": "Flow producer edges use out#N to in for consuming inputs, lower for weld and rivet reads, and backing for nail backing. Edge kind is piece for consumption and read for non-consuming references.",
       "x-semio-state": "artifact"
     },
     "stepPayloads": {

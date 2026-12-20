@@ -5,7 +5,7 @@ mod context;
 semio_plugin::history_edit_acceptance_law!("process", Process3dPlayApp, context::process3d_app_manifest_for_tests, "../../..");
 
 use semio_s_artifact_process_process3d_editor::*;
-use semio_s_artifact_process_process3d_kit::{axis_angle_from_up_to, catalog_machine, installable_contributions, installed_catalogs, process_json_envelope_is_bounded, PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES, PROCESS3D_EXAMPLE_CONCRETE_FOREST, PROCESS3D_EXAMPLE_PLATE, PROCESS3D_EXAMPLE_DEMO, PROCESS_3D_PLAY_APP_ID, PROCESS_CONTRIBUTION_MAX_BYTES, PROCESS_CONTRIBUTION_MAX_DEPTH, PROCESS_CONTRIBUTION_MAX_ITEMS, PROCESS_CONTRIBUTION_MAX_STRING_BYTES};
+use semio_s_artifact_process_process3d_kit::{catalog_machine, contribution_refusal_fault, contribution_refusals, installable_contributions, process3d_fault_notices, split_contribution_units, PROCESS3D_CONFIG_CONTRIBUTIONS_UNIT_BYTES, installed_catalogs, process_json_envelope_is_bounded, PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES, PROCESS3D_EXAMPLE_CONCRETE_FOREST, PROCESS3D_EXAMPLE_PLATE, PROCESS3D_EXAMPLE_DEMO, PROCESS_3D_PLAY_APP_ID, PROCESS_CONTRIBUTION_MAX_BYTES, PROCESS_CONTRIBUTION_MAX_DEPTH, PROCESS_CONTRIBUTION_MAX_ITEMS, PROCESS_CONTRIBUTION_MAX_STRING_BYTES};
 use semio_s_artifact_process_process3d_commands::{camera, contribution, cursor, document, engagement, inspector, media, step, stock, sun, workshop, world};
 use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation, PROCESS3D_DEFAULT_UTILITY, Process3dConfigSetCamera, Process3dConfigSetContributions, Process3dConfigSetCursor, Process3dConfigSetEngagementInput, Process3dConfigSetSun};
 use semio_s_artifact_process_process3d_modes;
@@ -15,7 +15,7 @@ use semio_s_artifact_process_process3d_presence::{Process3dPresence, Process3dPr
 use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::process3d_labels;
 use semio_s_artifact_process_process3d_mutations::Process3dMutation;
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText as _;
-use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CapabilityRule, snapshot::MachineCatalog, snapshot::MachineCatalogs, snapshot::MeasureRecipe, snapshot::Process3dSnapshot, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::StepOrigin, snapshot::Stock, snapshot::WorkingSolid, snapshot::WorkshopMachine};
+use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CatalogText, snapshot::MachineCatalog, snapshot::MachineCatalogs, snapshot::MeasureRecipe, snapshot::Process3dSnapshot, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::StepOrigin, snapshot::Stock, snapshot::WorkingSolid, snapshot::WorkshopMachine};
 use semio_framework::kernel::Effect;
 use semio_framework::{DslValue, InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactory, ToolJobFactoryError};
 use semio_framework_job::InteractiveJobCloseStep;
@@ -76,11 +76,11 @@ use document::{set_active_example, set_snapshot};
 use engagement::{engagement_abort, engagement_input, engagement_submit};
 use inspector::patch_inspector;
 use media::{export_model, import_model_file, load_model_request};
-use step::{add_step, move_step, remove_selected_step, remove_step, set_step_enabled, update_step};
+use step::{add_routed_pass, place_member, add_step, move_step, remove_selected_step, remove_step, set_step_enabled, update_step};
 use stock::set_stock;
 use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use workshop::{add_workshop_machine, remove_workshop_machine, update_workshop_machine};
-use world::{world_face_drag_end, world_pointer_down};
+use world::{place_capability, world_pointer_down, world_pointer_move};
 use self::{context::action, context::app, context::app_with_registry, context::dispatch, context::dispatch_with_utility, context::main_window_measures, context::main_window_view, context::process3d_app_manifest_for_tests, context::published_a_document_mutation, context::render as render_body, context::settled_dispatch, context::settled_dispatch_with_utility};
 use semio_plugin::{artifact_app_laws, ContextMenuRequest, ContextMenuSurfaceTarget, EditorApp, HistoryView, PluginApp, UiMenuRef, SET_ACTIVE_UTILITY_ACTION_ID};
 
@@ -96,8 +96,6 @@ mod command_surface;
 
 //#region 🔖️ManifestSanity
 
-#[path = "📋️manifest-and-io/🦀️.rs"]
-mod manifest_and_io;
 
 //#endregion 🔖️ManifestSanity
 

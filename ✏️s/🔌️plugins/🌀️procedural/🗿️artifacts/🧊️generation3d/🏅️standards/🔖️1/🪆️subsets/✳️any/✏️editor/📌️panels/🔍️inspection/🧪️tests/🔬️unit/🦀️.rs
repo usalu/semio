@@ -131,7 +131,8 @@ fn inspector_language_neutral_ports_project_editable_and_connected_controls() {
     }
     semio_os_flow::install_flow_extension(FlowExtensionSpec { id: "inspector-input-law".into(), name: "Inspector Input Law".into(), version: "1".into(), install }).unwrap();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
-    let mut host = FlowHost::default().with_operator_registry(semio_os_flow::flow_operator_registry());
+    let (registry, generation) = semio_os_flow::registry::bootstrap_flow_operator_registry_source();
+    let mut host = FlowHost::default().with_operator_registry(registry, generation);
     let source = host.add_widget(r#"{"kind":"inputSlider","id":"height-source","label":"Height"}"#, 0.0, 0.0).unwrap();
     let shape = host.add_widget(r#"{"kind":"neuron","id":"shape","neuronKind":"inspector-input-law.typed"}"#, 200.0, 0.0).unwrap();
     host.connect_ports(&source, "number", &shape, "height").unwrap();

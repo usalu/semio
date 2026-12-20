@@ -7,7 +7,10 @@
       {
         "id": "saw",
         "patch": {
-          "label": "Panel Saw",
+          "label": {
+            "en": "Panel Saw",
+            "de": "Plattensäge"
+          },
           "iconId": null,
           "capabilities": null
         }

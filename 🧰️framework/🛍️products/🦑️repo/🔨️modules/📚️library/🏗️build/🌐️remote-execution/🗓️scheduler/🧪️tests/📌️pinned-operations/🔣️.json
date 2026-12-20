@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "leaseSeconds": 10,
+ "busyLeaseFactor": 4,
+ "operationLingerSeconds": 2,
+ "scenarios": [
+  {"id": "pinned-operation-waits-for-its-returning-worker", "kind": "pinned", "pinned": true, "returns": true},
+  {"id": "pinned-operation-never-moves-to-another-machine", "kind": "pinned", "pinned": true, "returns": false},
+  {"id": "unpinned-operation-fails-back-when-no-other-machine-can-take-it", "kind": "pinned", "pinned": false, "returns": true},
+  {"id": "idle-worker-silent-for-two-leases-is-lost", "kind": "lease", "running": false, "silentSeconds": 25},
+  {"id": "busy-worker-silent-for-two-leases-keeps-its-action", "kind": "lease", "running": true, "silentSeconds": 25},
+  {"id": "busy-worker-silent-beyond-the-busy-lease-is-lost", "kind": "lease", "running": true, "silentSeconds": 45},
+  {"id": "unit-without-subscriber-is-cancelled-at-once", "kind": "linger", "operation": false, "afterMilliseconds": 400},
+  {"id": "remote-operation-outlives-its-requester-for-the-operation-linger", "kind": "linger", "operation": true, "afterMilliseconds": 400},
+  {"id": "remote-operation-is-cancelled-after-the-operation-linger", "kind": "linger", "operation": true, "afterMilliseconds": 2600}
+ ]
+}

@@ -35,10 +35,10 @@ test("the real capture route prepares only the selected renderer and scopes its 
   sameCallerCheckoutV1: () => true, holdRunSourceV1: async (path: string) => ({ root: path, digest: "digest" }),
   buildModeEnvironment: () => ({}), runSourceComponentPlanV1,
   componentPassPlanV1: () => { throw Error("empty component plan must not be built"); },
-  prepareComponentOwnersV1: () => { throw Error("no component owner may be prepared"); },
-  repositoryCargoPreparationStorageV1: () => "storage",
-  prepareCargoWorkspaceInvocation: async (...args: unknown[]) => { events.push(["cargo", ...args]); },
-  scriptInvocationEnvironment: () => ({}), snapshotStepOwnerV1: () => ({}), relative, sep,
+  prepareComponentOwnersV1: async (_root: string, plan: unknown, _invocation: unknown, _environment: unknown, _control: unknown, cargo: readonly unknown[]) => {
+   expect(plan).toBeUndefined(); events.push(["cargo", cargo]);
+  },
+  snapshotStepOwnerV1: () => ({}), relative, sep,
   componentSnapshotLockSettlementV1: (...args: unknown[]) => { events.push(["settlement", ...args]); return "settler"; },
   captureRepositoryComponentSnapshotV1: async (...args: unknown[]) => { events.push(["capture", ...args]); return "/snapshot"; },
  };
@@ -46,7 +46,7 @@ test("the real capture route prepares only the selected renderer and scopes its 
  const result = await capture(root, { invocation, control, pluginIds: new Set(), cargo: [selected], log: () => {} });
  expect(result.root).toBe("/snapshot");
  expect(events.map(row => row[0])).toEqual(["cargo", "settlement", "capture"]);
- expect(events[0]![3]).toEqual(["build", "--manifest-path", selected.manifest, ...selected.arguments]);
+ expect(events[0]![1]).toEqual([selected]);
  expect(events[1]![4]).toBeUndefined();
  expect(events[1]![5]).toEqual([relative(root, selected.manifest).split(sep).join("/")]);
 });

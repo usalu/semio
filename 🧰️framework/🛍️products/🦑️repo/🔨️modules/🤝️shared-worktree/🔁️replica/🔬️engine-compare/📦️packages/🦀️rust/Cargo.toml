@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-engine-compare"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The state and checkpoint of the content compare of a receive-only restart of a replica engine"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-engine-compare"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-boundary = { path = "../../../../🚧️boundary/📦️packages/🦀️rust" }
+semio-framework-replica-engine-base = { path = "../../../🧱️engine-base/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

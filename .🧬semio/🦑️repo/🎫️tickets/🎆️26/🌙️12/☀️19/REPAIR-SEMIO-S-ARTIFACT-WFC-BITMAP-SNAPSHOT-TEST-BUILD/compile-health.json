@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-bitmap-snapshot",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T0000",
+ "origin": "g1-m13",
+ "atMs": 1797666945766,
+ "digest": "ac420c4ffd04f705",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_wfc_bitmap_snapshot",
+  "message": "unresolved import `crate::schema::snapshot::BitmapSolver`",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/🪞️mirror/./././././../../../../🔺️diff/🦀️.rs",
+  "line": 5
+ }
+}

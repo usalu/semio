@@ -11,6 +11,7 @@ import serviceSchema from "./🧬️service.json";
 import statusSchema from "./🧬️status.json";
 import topologySchema from "./🧬️topology.json";
 import transcriptSchema from "./🧬️transcript.json";
+import accountsSchema from "./🧬️accounts.json";
 
 const ajv = () => new Ajv2020({allErrors: true});
 const validateStatus = ajv().compile(statusSchema);
@@ -99,7 +100,7 @@ test("gate commands become schema-valid status rows with owner-only byte-exact t
 
 test("requests are validated by the shared rules and by the schema alike", () => {
   const cases: unknown[] = [{op: "status"}, {op: "watch", limit: 10, filter: {state: "failed", text: "x"}}, {op: "transcript", id: "a".repeat(32), purpose: "export"},
-    {op: "transcript", id: "a".repeat(32)}, {op: "shell"}, {op: "status", limit: -1}, {op: "status", filter: {owner: "x"}}, {op: "status", extra: 1}, {op: "machines"}, {op: "storage"}, {op: "clear-plan", target: "dependency-generations"}, {op: "clear", target: "build-outputs"}, {op: "clear"}, {op: "clear", target: "Bad Target"}, {op: "status", target: "x"}, {op: "clear", target: "plugin-outputs", scope: "🌊️flow"}, {op: "clear", target: "plugin-outputs", scope: "../etc"}, {op: "clear", target: "plugin-outputs", scope: ""}, [], null];
+    {op: "transcript", id: "a".repeat(32)}, {op: "shell"}, {op: "status", limit: -1}, {op: "status", filter: {owner: "x"}}, {op: "status", extra: 1}, {op: "machines"}, {op: "storage"}, {op: "clear-plan", target: "dependency-generations"}, {op: "clear", target: "build-outputs"}, {op: "clear"}, {op: "clear", target: "Bad Target"}, {op: "status", target: "x"}, {op: "clear", target: "plugin-outputs", scope: "🌊️flow"}, {op: "clear", target: "plugin-outputs", scope: "../etc"}, {op: "clear", target: "plugin-outputs", scope: ""}, {op: "accounts"}, {op: "account-reveal", target: "codex-cli"}, {op: "account-reveal"}, {op: "account-reveal", target: "shell"}, [], null];
   for (const request of cases) expect(workerStatusRequestErrorV1(request) === undefined).toBe(validateRequest(request) as boolean);
 });
 
@@ -130,6 +131,17 @@ test("the service answers identity, status, transcript and topology, audits read
     const [topology] = await workerStatusRequestV1(space.socket, {op: "topology"});
     expect(ajv().compile(topologySchema)(topology.value)).toBe(true);
     expect(topology.value).toMatchObject({storeAvailable: false, workers: []});
+    const address = /[^\s@"]+@[^\s@"]+/u;
+    const [accounts] = await workerStatusRequestV1(space.socket, {op: "accounts"}, {timeoutMs: 60000});
+    expect(validateResponse(accounts) && ajv().compile(accountsSchema)(accounts.value.accounts)).toBe(true);
+    expect(accounts.value.accounts.origin).toBe("g1-test");
+    expect(accounts.value.catalog.map((row: {id: string}) => row.id)).toEqual(accountsSchema.$defs.id.enum);
+    expect(address.test(JSON.stringify(accounts))).toBe(false);
+    const [reveal] = await workerStatusRequestV1(space.socket, {op: "account-reveal", target: "codex-cli"}, {timeoutMs: 60000});
+    expect(reveal.ok === true && Object.keys(reveal.value).join() === "id,email" && reveal.value.id === "codex-cli").toBe(true);
+    const audit = readFileSync(join(space.root, "service", "access.jsonl"), "utf8");
+    expect(JSON.parse(audit.trimEnd().split("\n").pop()!)).toMatchObject({op: "account-reveal", target: "codex-cli"});
+    expect(address.test(audit)).toBe(false);
     const watching = new AbortController();
     const seen: any[] = [];
     const watched = workerStatusRequestV1(space.socket, {op: "watch"}, {signal: watching.signal, stop: line => {seen.push(line); return false;}}).catch(error => error.code);

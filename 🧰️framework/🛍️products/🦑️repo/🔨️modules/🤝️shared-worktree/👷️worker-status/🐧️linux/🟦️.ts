@@ -1,7 +1,7 @@
 import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {meshUserBusEnvironmentV1} from "../../🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
-import {settleWorkerStatusV1, workerStatusFreshV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
+import {settleWorkerStatusV1, workerStatusAdmissionV1, workerStatusFreshV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
 import type {WorkerStatusIdentityV1, WorkerStatusPortsV1, WorkerStatusResultV1} from "../🍎️macos/🟦️.ts";
 import {FLEET_WORKER_HOME_PLACEHOLDER_V1, FLEET_WORKER_USER_PLACEHOLDER_V1, workerPartsV1, worktreePathV1, type FleetTopologyV1} from "../../🗺️topology/🟦️.ts";
 export type {WorkerStatusIdentityV1, WorkerStatusPortsV1, WorkerStatusResultV1} from "../🍎️macos/🟦️.ts";
@@ -9,7 +9,7 @@ export type {WorkerStatusIdentityV1, WorkerStatusPortsV1, WorkerStatusResultV1} 
 /** 📄 Renders the Linux user unit for the account and selected language. */
 export function renderWorkerStatusAgentV1(topology: FleetTopologyV1, groupId: string, input: Readonly<{home: string; user: string; worktree: string; language: "en" | "de"}>): string {
   const escape = (value: string) => value.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("%", "%%").replaceAll("\n", "\\n").replaceAll("\r", "\\r");
-  return workerPartsV1(topology, groupId, "linux")["status-definition"]!.replaceAll(worktreePathV1(topology, "linux"), () => escape(input.worktree.replace(/\/+$/u, ""))).replaceAll(FLEET_WORKER_HOME_PLACEHOLDER_V1, () => escape(input.home.replace(/\/+$/u, ""))).replaceAll(FLEET_WORKER_USER_PLACEHOLDER_V1, () => escape(input.user)).replaceAll("__SEMIO_LANGUAGE__", input.language);
+  return workerPartsV1(topology, groupId, "linux")["status-definition"]!.replaceAll(worktreePathV1(topology, "linux"), () => escape(input.worktree.replace(/\/+$/u, ""))).replaceAll(FLEET_WORKER_HOME_PLACEHOLDER_V1, () => escape(input.home.replace(/\/+$/u, ""))).replaceAll(FLEET_WORKER_USER_PLACEHOLDER_V1, () => escape(input.user)).replaceAll("__SEMIO_LANGUAGE__", input.language).replace(/^(Environment="SEMIO_LANGUAGE=.*)$/mu, line => [line, ...Object.entries(workerStatusAdmissionV1.environment).map(([name, value]) => `Environment="${escape(name)}=${escape(value)}"`)].join("\n"));
 }
 
 const label = workerStatusServiceV1.linux;
@@ -83,7 +83,7 @@ export async function workerStatusStateV1(ports: WorkerStatusPortsV1): Promise<W
   const env = await bus(ports); if (!env) return unavailable(ports);
   const identity = await ports.identity(); return result(ports, env, identity ? "running" : "stopped", identity, identity ? notice("The service is running", "Der Dienst läuft") : notice("The service does not answer", "Der Dienst antwortet nicht"));
 }
-/** 🚰 Drains the service without restarting it. */
+/** 🚰 Lets the running service finish its requests and stop; `Restart=always` starts a fresh instance after `RestartSec`, only `stop` keeps it stopped. */
 export async function drainWorkerStatusV1(ports: WorkerStatusPortsV1): Promise<WorkerStatusResultV1> {
   const env = await bus(ports); if (!env) return unavailable(ports);
   const asked = await ports.drain(), identity = asked ? await settleWorkerStatusV1(ports, {gone: true}) : await ports.identity();

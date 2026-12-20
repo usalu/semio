@@ -88,11 +88,15 @@ function editHealthTestScopeV1(request:Readonly<{root:string;cwd:string;operatio
   files.push(absolute);
  }
  if(files.length===0)return undefined;
- const ports={...VERDICT_REUSE_FILE_SYSTEM_V1,resolveBare:landBareResolverV1([request.root])},policy={...VERDICT_REUSE_POLICY_V1,maximumClosureFiles:Number.MAX_SAFE_INTEGER};
- const used=new Set<string>(),directories=new Set<string>();let exact=true;
+ const ports={...VERDICT_REUSE_FILE_SYSTEM_V1,resolveBare:landBareResolverV1([request.root])},policy=VERDICT_REUSE_POLICY_V1;
+ const widened:EditHealthScopeV1={version:1,proof:"named-tests-widened",lanes:{rust:noCargoReachV1}};
+ const used=new Set<string>(),directories=new Set<string>();let exact=true,remaining=policy.maximumClosureFiles;
  for(const file of files){
-  const closure=importClosureOfFileV1(file,request.root,ports,policy);
-  if(closure.unresolved.length>0||closure.truncated)exact=false;
+  if(remaining===0)return widened;
+  const closure=importClosureOfFileV1(file,request.root,ports,{...policy,maximumClosureFiles:remaining});
+  if(closure.truncated)return widened;
+  remaining-=closure.files.length+1;
+  if(closure.unresolved.length>0)exact=false;
   for(const path of [file,...closure.files]){
    const local=inside(request.root,path);
    if(local===undefined)return undefined;
@@ -186,7 +190,7 @@ function editHealthCargoScopeV1(request:Readonly<{root:string;cwd:string;operati
  return {version:1,proof:"cargo-packages",lanes:{typescript:{files:[],directories,above:false},rust:{files:[],directories}}};
 }
 
-/** 🎯️ The proof an exact command gives the edit health wait: for `test-file` of existing regular test files with only inert flags, the complete import closure and member directories of the typescript lane (undefined when an import is unresolved, dynamic or truncated); for `cargo check|test|build|clippy` of named packages (`-p`, or the package of the manifest) the local crate closure of `Cargo.toml` files for both lanes (undefined for workspace wide selection, unknown flags, patched manifests or a package that is not found). `typecheck` reads TypeScript only, so it is proven to read nothing of the Rust lane (the TypeScript lane always waits); a named-test scope states the same for its Rust lane. Everything else is `undefined`: the wait then covers every broken lane.
+/** 🎯️ The proof an exact command gives the edit health wait: for `test-file` of existing regular test files with only inert flags, the bounded import closure and member directories of the TypeScript lane (the whole lane remains in scope if the import budget runs out); for `cargo check|test|build|clippy` of named packages (`-p`, or the package of the manifest) the local crate closure of `Cargo.toml` files for both lanes (undefined for workspace wide selection, unknown flags, patched manifests or a package that is not found). `typecheck` reads TypeScript only, so it is proven to read nothing of the Rust lane (the TypeScript lane always waits); a named-test scope states the same for its Rust lane. Everything else is `undefined`: the wait then covers every broken lane.
  * @see ../../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🧬️schema/🔣️.json */
 export function snapshotEditHealthScopeV1(request:Readonly<{root:string;cwd:string;operation:readonly string[]}>):EditHealthScopeV1|undefined{
  try{

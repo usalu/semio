@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261212T1200",
- "origin": "g1-server",
- "atMs": 1797102674686,
- "digest": "2213c5ea4eeac5ad",
+ "revision": "tree-20261219T0000",
+ "origin": "g1-m10",
+ "atMs": 1797655686627,
+ "digest": "6910c40f01f4b485",
  "firstError": {
-  "code": "E0599",
+  "code": "E0063",
   "target": "lib:semio_os_mcp_dispatch",
-  "message": "no method named `as_ref` found for enum `serde_json::Value` in the current scope",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🪝️action-dispatch/📦️packages/🦀️rust/../../../🔀️dispatch/🧪️tests/🔬️quick/🦀️.rs",
-  "line": 158
+  "message": "missing field `activation_events` in initializer of `PluginRegistryEntry`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🪝️action-dispatch/../🔀️dispatch/🧪️tests/🔬️quick/🦀️.rs",
+  "line": 1066
  }
 }

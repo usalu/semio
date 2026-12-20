@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {lostCopyV1,lostEventPathV1,lostLocationV1} from "../🟦️.ts";
+import {LOST_LAYOUT_POLICY_V1,lostCopyV1,lostEventPathV1,lostLocationV1} from "../🟦️.ts";
 
 const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url));
 const python=process.env.SEMIO_PYTHON??"python3";
@@ -33,4 +33,8 @@ test("the copy path joins the root, the folder and the name, and two paths of on
  expect(a).not.toBe(b);
  expect(a.startsWith("/r/lost/1796961849176-")).toBe(true);
  expect(a.endsWith("/a.ts")).toBe(true);
+});
+
+test("the policy bound into the code equals the schema, so the module never reads the schema while it loads",()=>{
+ expect<unknown>(LOST_LAYOUT_POLICY_V1).toEqual(schema.definitions.Policy.const);
 });

@@ -1537,6 +1537,7 @@
       "properties": {
         "version": {"const": 1},
         "atMs": {"type": "integer", "minimum": 1},
+        "startedAtMs": {"type": "integer", "minimum": 1, "description": "Start of the concurrent host and process-table observation; atMs is its completion bound, not an exact sample time."},
         "code": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
         "level": {"enum": ["calm", "guard", "danger"]},
         "trigger": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Trigger"}]},

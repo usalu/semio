@@ -11,7 +11,7 @@ import {join} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
 import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
-import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import {dedupeTreeV1} from "../👯️dedupe/🟦️.ts";
@@ -247,22 +247,30 @@ export function cacheCargoRouteV1(id:string,claimed:Set<string>):"reclaim"|"leav
 }
 const CARGO_IMAGE_AREAS_V1:readonly string[]=Object.freeze(["unit-cache","cargo-store"]);
 
-/** 🌱️ Collects (or, in a dry run, only reports) what the mounted rust image can give back, least recently used first, with the same single-flight reclaim the automatic gate of the Cargo admission runs (`collectRustImageV1`, under the claim it shares); lock-aware (compiler locks, build leases, running builds). It frees what the image needs to reach its free-space target and what its machine quota exceeds (`machine`), whichever is more, the pressure rule measured on the honest available space of the image. */
+/** 🏠️ The image the Cargo reclaim of one platform works on: the one the declared `unit-cache` area lives in (`cacheAreaImageDirectoryV1`, the funded compiler lane on macOS), else the rust partition at its authored directory.
+ * @see ../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json */
+export function cacheCargoImageV1(root:string,rustDirectory:string,ledger:CacheLedgerV1=cacheLedgerV1(),platform:string=process.platform,environment:Readonly<Record<string,string|undefined>>=process.env):Readonly<{directory:string;funded:boolean}>{
+ const declared=cacheAreaImageDirectoryV1(root,ledger.areas.find(row=>row.id==="unit-cache")!,budgetPolicy.partitions,platform,environment),funded=cacheFundedImageDirectoriesV1(root,ledger,budgetPolicy.partitions,platform,environment).includes(declared);
+ return Object.freeze({directory:funded?declared:rustDirectory,funded});
+}
+
+/** 🌱️ Collects (or, in a dry run, only reports) what the compiler image can give back, least recently used first, with the same single-flight reclaim the automatic gate of the Cargo admission runs (`collectRustImageV1`, under the claim it shares); lock-aware (compiler locks, build leases, running builds). The image is the one the declared `unit-cache` area lives in on this platform (`cacheAreaImageDirectoryV1`): the funded compiler lane on macOS, the rust partition elsewhere, so idle lanes that hold receipt custody go through the pool's own removal (`removeIdleLaneV1`, see `collectIdleLanesV1`). It frees what the image needs to reach its free-space target and what its machine quota exceeds (`machine`), whichever is more, the pressure rule measured on the honest available space of the image. */
 async function cargoIncrementalReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,phase:ResourceLeaseControl,machine:MachinePlanV1|null,reclaimBytes:number):Promise<string>{
- const rust=repositoryCacheBudgetV1(root).partitions.rust;
- const receipt=join(rust.directory,"image.json"),absent=cacheTextV1(language,"gc.imageAbsent",{id:"cargo-store"});
- if(!lstatSync(receipt,{throwIfNoEntry:false}))return absent;
+ const absent=cacheTextV1(language,"gc.imageAbsent",{id:"cargo-store"}),rust=repositoryCacheBudgetV1(root).partitions.rust,{directory,funded}=cacheCargoImageV1(root,rust.directory);
+ const capacityBytes=funded?(await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts")).repositoryQuotedDarwinCompilerPlacementV1(root)?.child.maximumPhysicalBytes:rust.capacityBytes;
+ const receipt=join(directory,"image.json");
+ if(capacityBytes===undefined||!lstatSync(receipt,{throwIfNoEntry:false}))return absent;
  const [{withExistingRepositoryLeaseNamespaceV1},{captureMountedNativeImagePublicationV1}]=await Promise.all([
   import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),
   import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/📸️observation/🟦️.ts")
  ]);
- return await withExistingRepositoryLeaseNamespaceV1(root,phase,leaseDirectory=>withNativeDirectorySharedReadV1({leaseDirectory,imageDirectory:rust.directory,signal:phase.signal,control:phase,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},async()=>{
+ return await withExistingRepositoryLeaseNamespaceV1(root,phase,leaseDirectory=>withNativeDirectorySharedReadV1({leaseDirectory,imageDirectory:directory,signal:phase.signal,control:phase,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},async()=>{
   checkResourceLeaseControl(phase);
   if(!lstatSync(receipt,{throwIfNoEntry:false}))return absent;
-  requireNativeImagePublicationSettledV1(rust.directory);
-  const witness=await captureMountedNativeImagePublicationV1({directory:rust.directory,maximumPhysicalBytes:rust.capacityBytes},()=>checkResourceLeaseControl(phase),phase);
+  requireNativeImagePublicationSettledV1(directory);
+  const witness=await captureMountedNativeImagePublicationV1({directory,maximumPhysicalBytes:capacityBytes},()=>checkResourceLeaseControl(phase),phase);
   if(witness.initialState!=="mounted")return absent;
-  return collectMountedCargoImageV1(nativeImageRootV1(rust.directory),rust.capacityBytes,dryRun,language,ports,machine,reclaimBytes);
+  return collectMountedCargoImageV1(nativeImageRootV1(directory),capacityBytes,dryRun,language,ports,machine,reclaimBytes);
  }))??absent;
 }
 
@@ -319,7 +327,7 @@ async function nxToolingReclaim(root:string,dryRun:boolean,language:CacheLanguag
 /** 🏗️ Binds the command to the running build CLI: its invocation for progress and cancellation, and the lease directory of the leases partition for the area leases. */
 export async function runCacheLedgerV1(root:string,args:readonly string[],invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,phaseControl:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl):Promise<void>{
  const routing=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),leases=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),opening=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),partitions=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts"),headroom=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧹️headroom/🟦️.ts"),directory=opening.repositoryLeaseDirectoryV1(root);
- const claimed=new Set<string>(),images=createCacheImagesV1({workspace:root,partitions:budgetPolicy.partitions,leaseDirectory:directory,signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
+ const claimed=new Set<string>(),images=createCacheImagesV1({workspace:root,partitions:budgetPolicy.partitions,funded:cacheFundedImageDirectoriesV1(root,cacheLedgerV1()),leaseDirectory:directory,signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
  const{repositoryCacheChargeDriftsV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts");
  const ports:CacheRunnerPortsV1=cacheRunnerPortsV1({
   signal:invocation.control.signal,

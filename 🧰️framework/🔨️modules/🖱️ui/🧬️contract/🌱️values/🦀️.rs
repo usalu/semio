@@ -23,7 +23,7 @@ use collection_arena::{with_ui_value_arena, UiCollectionKind};
 pub use collection_arena::{
     close_ui_value_page_one, resident_static_backing_bytes, ui_value_headroom, UiValueHeadroom,
     UI_VALUE_AGGREGATE_BYTES,
-    UiArenaOpening,UiArenaBacking,
+    UiArenaOpening,UiArenaBacking,UiPageSlot,
     UiArenaLifetime,
     UiArenaRegistry,UiArenaRegistration,UiArenaBorrow,ui_value_arena_registry,UiCollectionHandle,UiPageValue,UiValueArena,
 };
@@ -92,12 +92,6 @@ impl Serialize for UiValue {
 //#endregion 🔖️Value
 
 pub mod retirement_protocol{pub use crate::retirement::typed::{done,split,field_step,maximum_depth,assert_copy,UI_TYPED_RETIREMENT_DEPTH};}
-#[path="📋️copy/🦀️.rs"]
-pub mod copy_protocol;
-#[path="⚖️compare/🦀️.rs"]
-pub mod compare_protocol;
-pub use copy_protocol::UiComponentCopyProgress;
-pub use compare_protocol::UiComponentCompareProgress;
 
 #[cfg(any(test,feature="testkit"))]
 #[path="🧪️observer/🦀️.rs"]
@@ -113,8 +107,6 @@ pub mod testkit {
     pub use super::test_arena::{UiArenaFixture, ui_arena_serial};
 }
 
-#[path="🌱️original/🦀️.rs"]mod original;
-pub use original::{OriginalUiValueConversion,OriginalUiArgumentsMerge,OriginalUiArguments};
 
 #[path="🔤️text-chunks/🦀️.rs"]
 mod text_chunks;

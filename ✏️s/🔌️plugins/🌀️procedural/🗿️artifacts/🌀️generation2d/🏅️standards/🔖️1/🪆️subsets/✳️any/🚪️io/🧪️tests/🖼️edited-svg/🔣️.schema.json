@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutation", "canvasHistory", "svg"],
+  "$defs": {
+    "pair": {
+      "type": "array",
+      "minItems": 2,
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "items": false
+    }
+  },
+  "properties": {
+    "mutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ChangeSliderValue"],
+      "properties": {
+        "ChangeSliderValue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "value"],
+          "properties": { "id": { "const": "slider" }, "value": { "type": "number" } }
+        }
+      }
+    },
+    "canvasHistory": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/pair" }
+    },
+    "svg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vertices", "closed"],
+      "properties": {
+        "vertices": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/$defs/pair" } },
+        "closed": { "const": true }
+      }
+    }
+  }
+}

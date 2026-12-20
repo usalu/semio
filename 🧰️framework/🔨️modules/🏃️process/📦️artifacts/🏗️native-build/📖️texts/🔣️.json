@@ -2417,6 +2417,18 @@
     "storage.superseded-native-creator-claim-unproven": {
       "en": "The directory {directory} differs from the creator claim of allocation {allocation}, but no live receipt proves another birth owns it",
       "de": "Das Verzeichnis {directory} weicht vom Ersteller-Claim der Zuteilung {allocation} ab, aber kein aktueller Beleg weist eine andere Geburt als Eigentümerin aus"
+    },
+    "storage.existing-native-image-inactive": {
+      "en": "The Native image in {directory} exists and is verified but is not mounted (observed state: inactive), and this operation only observes mounted images; the ordinary opener of the partition remounts it.",
+      "de": "Das Native-Abbild in {directory} existiert und ist geprüft, ist aber nicht eingehängt (beobachteter Zustand: inaktiv), und diese Operation beobachtet nur eingehängte Abbilder; der gewöhnliche Öffner der Partition hängt es wieder ein."
+    },
+    "storage.existing-native-image-remounting": {
+      "en": "The Native image in {directory} is verified but not mounted; remounting it under the maintenance custody before observing it.",
+      "de": "Das Native-Abbild in {directory} ist geprüft, aber nicht eingehängt; es wird unter der Wartungsobhut wieder eingehängt, bevor es beobachtet wird."
+    },
+    "storage.existing-native-image-absent": {
+      "en": "No published Native image exists in {directory} (observed state: absent), and this operation only observes existing mounted images; set the partition up first.",
+      "de": "In {directory} existiert kein veröffentlichtes Native-Abbild (beobachteter Zustand: fehlt), und diese Operation beobachtet nur vorhandene eingehängte Abbilder; richte die Partition zuerst ein."
     }
   }
 }

@@ -41,6 +41,10 @@ export function readyPublicationV1(input:ReadyDegradedInputV1):ReadyPublicationV
  return Object.freeze({ready:rest.length===0,degraded:verdict.record,next:verdict.retryDue?input.stages.find(stage=>!stage.current)!.name:rest[0]??null});
 }
 
+/** 🧱️ The stages a failing stage blocks: the stage itself and the stages that wait for it. A pure function.
+ * @see ../🧬️schema/🔣️.json */
+export const readyDegradedBlockedV1=(stage:string):readonly string[]=>rows[stage]===undefined?[]:[stage,...rows[stage]!.skips];
+
 /** 🚦️ Whether a request for `capability` may be given to a worker that published `withheld`. A pure function.
  * @see ./🧪️vectors.json the shared vectors */
 export const readyCapabilityAdmittedV1=(withheld:readonly string[]|null|undefined,capability:string):boolean=>order.includes(capability)&&(withheld==null||!withheld.includes(capability));

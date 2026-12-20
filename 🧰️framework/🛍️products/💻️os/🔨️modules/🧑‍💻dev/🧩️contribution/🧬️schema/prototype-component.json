@@ -20,6 +20,7 @@
     },
     "componentPackageId": {
       "type": "string",
+      "description": "The pluginId prefixed with semio:.",
       "minLength": 1,
       "maxLength": 240
     },
@@ -40,6 +41,7 @@
     },
     "outputName": {
       "type": "string",
+      "description": "The alternate Cargo package name with hyphens replaced by underscores and the .wasm suffix.",
       "minLength": 1,
       "maxLength": 240
     },
@@ -59,6 +61,7 @@
     },
     "apps": {
       "type": "array",
+      "description": "The exact application for each variant at the same index.",
       "minItems": 1,
       "maxItems": 16,
       "uniqueItems": true,

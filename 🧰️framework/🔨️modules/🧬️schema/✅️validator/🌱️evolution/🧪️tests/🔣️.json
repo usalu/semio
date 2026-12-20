@@ -1,0 +1,12 @@
+{
+ "cases": [
+  {"name": "complete value is unchanged", "schema": {"type": "object", "additionalProperties": false, "required": ["a"], "properties": {"a": {"type": "integer"}}}, "value": {"a": 1}},
+  {"name": "missing property with default is filled", "schema": {"type": "object", "additionalProperties": false, "required": ["a", "b"], "properties": {"a": {"type": "integer"}, "b": {"type": "integer", "default": 7}}}, "value": {"a": 1}},
+  {"name": "missing required root property without default is waived", "schema": {"type": "object", "additionalProperties": false, "required": ["a", "floor"], "properties": {"a": {"type": "integer"}, "floor": {"type": "object"}}}, "value": {"a": 1}},
+  {"name": "unknown property of a closed object is dropped", "schema": {"type": "object", "additionalProperties": false, "required": ["a"], "properties": {"a": {"type": "integer"}}}, "value": {"a": 1, "newer": {"x": 1}}},
+  {"name": "unknown property of an open object is kept", "schema": {"type": "object", "required": ["a"], "properties": {"a": {"type": "integer"}}}, "value": {"a": 1, "extra": 2}},
+  {"name": "nested through a reference and an array", "schema": {"type": "object", "required": ["rows"], "properties": {"rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}}, "$defs": {"row": {"type": "object", "additionalProperties": false, "required": ["id"], "properties": {"id": {"type": "string"}, "weight": {"type": "integer", "default": 1}}}}}, "value": {"rows": [{"id": "x", "gone": true}, {"id": "y", "weight": 3}]}},
+  {"name": "missing nested required without default stays for the validator", "schema": {"type": "object", "required": ["o"], "properties": {"o": {"type": "object", "required": ["k"], "properties": {"k": {"type": "integer"}}}}}, "value": {"o": {}}},
+  {"name": "a scalar or a null passes through", "schema": {"type": "object", "properties": {"a": {"type": "object", "properties": {"b": {"default": 1}}}}}, "value": {"a": null}}
+ ]
+}

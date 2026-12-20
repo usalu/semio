@@ -3,7 +3,7 @@
   "emoji": "🚜",
   "status": "closed",
   "description": "Optimize the work fleet system end to end and remove all blockers so the fleet is as productive as possible, tuned for the current topology (mainly Mac mini M4 with 16 GB RAM and 256 GB storage): disk, memory, swap, warden, install and stage failures, offload refusals.",
-  "summary": "Second round of fleet blocker removal; details per row in summary.md.\n\n**Readiness pipeline**\n- `worker-status` now runs after `dependencies`.\n- The readiness supervisor reloads itself onto current code at a stage boundary.\n- The worker-status ordering tests and the fixture digests assert by stage name.\n\n**Dependencies**\n- Dangling store links heal in format-stamps.\n- The bootstrap removes `node_modules` links into vanished store generations before any `repo` command. This broke the promotion deadlock on m10, m13 and m20.\n- The bootstrap skips the online rustup install when the pinned toolchain is complete offline. This removed the DNS failures.\n\n**Replica**\n- The catch-up gate counts only checkout events (`queue.checkout`); git objects no longer hold stages.\n- Receive-only and far-behind replicas drain with a 20 s apply slice and skipped publish, and packs come before loose objects.\n- The activity progress counter is correct during the drain.\n- A rolling drift audit restores diverged files of idle replicas.\n- The `StaleWriter` rule holds new content written on a superseded base.\n\n**Memory**\n- The warden ends a leaking `VTDecoderXPCService` of its own user.\n\n**Operations**\n- Republished the correct `🛤️lanes/🦀️.rs` over a regressed head.\n- Rebaselined m03 and m15; restarted replicas on m01, m17, m06, m03, m13 and m14; put m06 on probation.\n- Refreshed `Cargo.lock` path-only and ran a coordinator lock keeper.\n- Backgrounded the app's git on g1-server.\n\n**Findings**\n- About 860 regressed heads, listed and not rewritten (`stale-base-publish.md`).\n- The Claude app's git polling on the coordinator.\n- One broken import freezes promotions fleet-wide.\n- Store holders that stop renewing still block for up to 6 h.\n\n**Operator items**\n- m04 disk and `pacman` root.\n- m09 enrolment.\n- m05 and m19 retirements.\n- nfsd threads.\n- m12 disk: a 31 GiB `.lv.asif` image held by live processes.",
+  "summary": "Fourth round of fleet blocker removal (19 Dec, from 06:50); each row with its verification is in summary.md. The fleet recovered from two fleet-wide outages and climbed back to 7 ready (m02, m03, m07, m11, m13, m14, m15).\n\n**Fleet-wide outages**\n- A peer's unfinished edit made `floor`, `images` and `admission.hostEmergencyBytes` required in the disk-watermark schema. The policy has none of them, so every readiness and agent role threw at import. They are now optional and their definitions are kept. Watermark suite: 29/3, and the 3 failures belong to that peer's unfinished feature.\n- `boot.mjs` changed without a version bump, and workers refused it every cycle with `refused-same-version`. `bootVersionV1` is now 56; entry tests 38/0.\n\n**Replica**\n- The proof now finds \"behind\" paths: live in the manifest, but the journal has a newer head. A receive-only restart takes the journal head even when no hold was recorded, which fixes m08's old admission file.\n- Engine 180/0; throughput 983 events/s in release.\n- Native record 0db1c81b5fd5 was published and auto-promoted.\n- m08 and m21 were rebaselined; m08 now runs the new build and has re-synced. m14 was rebaselined after a stale tool-registry schema.\n\n**Readiness**\n- The supervisor deleted rows of stages that had passed, either on a generation mismatch or on a tools re-run. Workers then dropped to `ready:false` with \"First run\" after the boot restart.\n- Rows are now kept and marked `invalidated`; the stage refreshes in the background and the worker stays ready. Amnesia 5/0 plus refresh 24/0, ready suites 159/0.\n\n**Promotion**\n- Every failed sealed promotion now names its cause: the blocked rows, else the thrown error, else the status. Before, it said \"-\".\n- New texts `noneWaiting`, `blockedEmpty` and `kernelFailed`. Failure-reason test 5/0, sealed suites 71/0.\n\n**Memory (16 GB)**\n- The worker-status `serve` process grew to 9.4–9.7 GB on m16 and m20: each watch queued about 1 MB snapshots without limit for a client that stopped reading.\n- Fix: a backlog cap that closes the connection, 500 ms coalescing, a 768 MB self-recycle (exit 75, then a launchd or systemd restart), and a warden backstop at 1024 MB. Tests 19/0.\n\n**Disk (256 GB)**\n- On m12, about 105 GB was unaccounted: roughly 28 GB of APFS sibling volumes, census trees that never finished, and three sparse-image placements that belonged to no collect category.\n- The census is now bounded and either completes or ends `bounded`, with a container split. Collect gains `placed-images` (tier 5). Tests 15/0.\n\n**Dependencies**\n- The `@semio-tech/print` provider was missing on m10, m13 and m17. The tools-stage funding producer trusted its marker, so the earlier fixes for the dependencies stage never reached it.\n- Bootstrap now discards ready generations that lack a member provider link, and qualification requires all of them. member-providers 5/0.\n\n**Hygiene**\n- Two `bun test` processes ran 32 h and 13 h past their `timeout`, because bun ignored SIGTERM. I killed them and now use `timeout -s KILL`.\n\n**Open**\n- m16 and m20 until the old 9 GB serve processes are recycled.\n- m12 until its gate adopts the new collect.\n- m06 needs a rebaseline once it runs the new native build.\n- The mesh `ensure` fixture is out of date: it has fields the schema lacks.\n- Texts test: the key `reset.current-intent-changed` is unused.\n- Operator items: m01, m04, m05, m09 and m19.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2842"
   },
@@ -418,6 +418,348 @@
         },
         {
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/leaking-system-services.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-19 02:48:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "prompt": "Continue: unblock fleet readiness on 16 GB Mac mini M4 workers end to end (workspace stage, native daemon upgrades, remote lending, resident memory, disk collect, compiler lane)."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 02:49:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "eb2e735fa3c956f3220ba039e40a101f004c046b",
+      "summary": "Third round of fleet blocker removal; every row with its verification is in summary.md. Workers ready for the first time: m03, m13, m17 (degraded: tools awaiting rollout of the provider fix).\n\n**Readiness**\n- Convergence: a worker whose stages all passed within 7 d becomes ready and refreshes in the background; forward progress before re-runs.\n- Workspace stage: stale SIGTERM grace no longer kills preemption re-runs; upgrades with a minimum shrink to what fits; missing `semio-framework-schema-projection` crate created (failed every worker since Dec 17); adopted/foreign stages, signer-wait and space-sweep failures now always leave `-failed`, reason line and `lastFailure`; held source cut required only for managed snapshots.\n- Native stage: `cargoPlanInWorkerV1` implemented; dead compiler-lane births retired (`retireDeadCompilerBirthV1`), orphaned funded children detached; compiler lane bounded by its funding parent; lane birth allowed for run/run-many/test/cargo and done before the compiler store opens.\n- Dependencies/tools: unresolved packages recorded in captures, receipt format v2; resumed generations missing a member provider are re-produced.\n- worker-status: picks a program that runs; provisioning always builds the launcher; Swift status app autorelease leak (≈500 MB/h) fixed.\n\n**Replica and rollout**\n- Daemon drained forever on unappliable rows (rebaseline never lifted): fixed; git phase rate-limited.\n- Native daemon upgrades deadlocked (nothing promoted, unbounded rebaseline hold): automatic dwell promotion and a 30 min hold bound.\n- Forced rebaselines/restarts on m06, m16, m17, m18, m21.\n\n**16 GB capacity**\n- Lent requests see an idle light lane; borrower's own small requests paid from its reservation; Rust lane scaled like TS; `unadmitted-run` idle charge uses the service keep floor; 157/161 host-capacity TS files and all Rust tests pass.\n\n**Errors and disk**\n- Refusals classified by catalog key (`isRepoErrorOfV1`); fleet-cache breaker no longer re-arms itself.\n- Collect reclaims unheld mounted images, setup leftovers and tool caches; on g1-server removed a 55 GB leftover image, 66 torn native dirs and 7 orphaned scratch images (+36 GB).\n- `ComputedEntrySites` corrected after a peer refactor that broke snapshot promotion fleet-wide.\n\n**Open**\n- 4 host-capacity tests await their owners' implementations; `🔠️target-case` fixture vs unadopted mounted-image path (REPO-RUST-CONTROL-PLANE owner); m02 disk until its gate adopts the new collect; m01, m04, m05, m09, m19 operator items.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🦀️fingerprint"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧶️nx/🚦️single-flight"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🎯️role-scope"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🔠️target-case/🟦️.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📖️texts/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🎒️fleet-archive/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🧪️tests"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧬️schema/📽️projection/📦️packages/🦀️rust"
+        },
+        {
+          "path": "🧰️framework/Cargo.toml"
+        },
+        {
+          "path": "🧰️framework/Cargo.lock"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/wedge/lock-keeper.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/green-contract-diff.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/green-release-pipeline.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/dependency-stage-faults.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/readiness-convergence.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/workspace-stage-memory.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/native-stage-silent-exit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/replica-slow-turns.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/host-commitment-leftover.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/compiler-lane-geometry.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/worker-status-swap.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/native-daemon-upgrade-deadlock.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/english-message-matching-audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/remote-lending-16gb.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/workspace-growth-16gb.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/resident-memory-16gb.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/workspace-failure-causes.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/tools-runtime-provider.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/disk-collect-256gb.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/compiler-lane-case-sensitive.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-19 11:30:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Checkpoint: record the fleet fixes since the 06:50 checkpoint (watermark schema outage, boot 56, replica behind-path proof rollout, promotion reasons, worker-status leak, census/placed images, readiness amnesia, print provider) and keep optimizing the fleet.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 11:31:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "Fourth round of fleet blocker removal (19 Dec, from 06:50); each row with its verification is in summary.md. The fleet recovered from two fleet-wide outages and climbed back to 7 ready (m02, m03, m07, m11, m13, m14, m15).\n\n**Fleet-wide outages**\n- A peer's unfinished edit made `floor`, `images` and `admission.hostEmergencyBytes` required in the disk-watermark schema. The policy has none of them, so every readiness and agent role threw at import. They are now optional and their definitions are kept. Watermark suite: 29/3, and the 3 failures belong to that peer's unfinished feature.\n- `boot.mjs` changed without a version bump, and workers refused it every cycle with `refused-same-version`. `bootVersionV1` is now 56; entry tests 38/0.\n\n**Replica**\n- The proof now finds \"behind\" paths: live in the manifest, but the journal has a newer head. A receive-only restart takes the journal head even when no hold was recorded, which fixes m08's old admission file.\n- Engine 180/0; throughput 983 events/s in release.\n- Native record 0db1c81b5fd5 was published and auto-promoted.\n- m08 and m21 were rebaselined; m08 now runs the new build and has re-synced. m14 was rebaselined after a stale tool-registry schema.\n\n**Readiness**\n- The supervisor deleted rows of stages that had passed, either on a generation mismatch or on a tools re-run. Workers then dropped to `ready:false` with \"First run\" after the boot restart.\n- Rows are now kept and marked `invalidated`; the stage refreshes in the background and the worker stays ready. Amnesia 5/0 plus refresh 24/0, ready suites 159/0.\n\n**Promotion**\n- Every failed sealed promotion now names its cause: the blocked rows, else the thrown error, else the status. Before, it said \"-\".\n- New texts `noneWaiting`, `blockedEmpty` and `kernelFailed`. Failure-reason test 5/0, sealed suites 71/0.\n\n**Memory (16 GB)**\n- The worker-status `serve` process grew to 9.4–9.7 GB on m16 and m20: each watch queued about 1 MB snapshots without limit for a client that stopped reading.\n- Fix: a backlog cap that closes the connection, 500 ms coalescing, a 768 MB self-recycle (exit 75, then a launchd or systemd restart), and a warden backstop at 1024 MB. Tests 19/0.\n\n**Disk (256 GB)**\n- On m12, about 105 GB was unaccounted: roughly 28 GB of APFS sibling volumes, census trees that never finished, and three sparse-image placements that belonged to no collect category.\n- The census is now bounded and either completes or ends `bounded`, with a container split. Collect gains `placed-images` (tier 5). Tests 15/0.\n\n**Dependencies**\n- The `@semio-tech/print` provider was missing on m10, m13 and m17. The tools-stage funding producer trusted its marker, so the earlier fixes for the dependencies stage never reached it.\n- Bootstrap now discards ready generations that lack a member provider link, and qualification requires all of them. member-providers 5/0.\n\n**Hygiene**\n- Two `bun test` processes ran 32 h and 13 h past their `timeout`, because bun ignored SIGTERM. I killed them and now use `timeout -s KILL`.\n\n**Open**\n- m16 and m20 until the old 9 GB serve processes are recycled.\n- m12 until its gate adopts the new collect.\n- m06 needs a rebaseline once it runs the new native build.\n- The mesh `ensure` fixture is out of date: it has fields the schema lacks.\n- Texts test: the key `reset.current-intent-changed` is unused.\n- Operator items: m01, m04, m05, m09 and m19.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧬️service.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/📜️script.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️bounds.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️bounds.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️bounds.py"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧹️relaunchable-services"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🧾️failure-reason"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🔭️census"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🖼️placed-images.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧪️tests/🔗️member-providers/member-providers.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📖️texts/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/source-cut-manifest.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/replica-lost-files.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/sealed-promotion-silent-failure.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/worker-status-serve-leak.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/serve-leak-measure.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/serve-leak-harness.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/m12-unaccounted-disk.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/readiness-first-run-amnesia.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/print-provider-persisting.md"
         }
       ]
     }

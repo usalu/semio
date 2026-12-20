@@ -32,3 +32,27 @@ test("upload TypeScript codec round trips neutral messages", async () => {
  for(const row of fixture.server){const m=codec.decodeUploadServer(JSON.stringify(row.frame));expect(m,row.name).toEqual(row.frame);expect(codec.decodeUploadServer(codec.encodeUploadServer(m!)!)).toEqual(m);}
  expect(codec.decodeUploadClient('{"OriginalUploadPage":{"request_id":1,"offset":0,"bytes":[]}}')).toBeUndefined();
 });
+
+test("read TypeScript codec round trips neutral messages", async () => {
+ const codec=await import("./📖️read");
+ for(const row of fixture.client){const m=codec.decodeOriginalClient(JSON.stringify(row.frame));expect(m,row.name).toEqual(row.frame);expect(codec.decodeOriginalClient(codec.encodeOriginalClient(m!)!)).toEqual(m);}
+ for(const row of fixture.server){const m=codec.decodeOriginalServer(JSON.stringify(row.frame));expect(m,row.name).toEqual(row.frame);expect(codec.decodeOriginalServer(codec.encodeOriginalServer(m!)!)).toEqual(m);}
+ expect(codec.decodeOriginalClient('{"OriginalRead":{"request_id":1,"offset":0,"length":0}}')).toBeUndefined();
+ expect(codec.decodeOriginalServer('{"OriginalProgress":{"request_id":1,"verified_bytes":2,"total_bytes":1}}')).toBeUndefined();
+});
+
+test("original wire refuses duplicate object names before schema validation", async () => {
+ const read=await import("./📖️read");
+ const upload=await import("./📥️upload");
+ const ajv=new Ajv2020({strict:true}); ajv.addSchema(schema,"original");
+ const cases=[
+  ["client",read.decodeOriginalClient,String.raw`{"OriginalCancel":{"request_id":1,"request\u005fid":2}}`],
+  ["server",read.decodeOriginalServer,'{"OriginalClosed":{"request_id":1},"OriginalClosed":{"request_id":2}}'],
+  ["client",upload.decodeUploadClient,'{"OriginalUploadCommit":{"request_id":1,"request_id":2}}'],
+  ["server",upload.decodeUploadServer,'{"OriginalUploadClosed":{"request_id":1,"request_id":2}}'],
+ ] as const;
+ for(const [kind,decode,text] of cases){
+  expect(ajv.compile({$ref:`original#/$defs/${kind}`})(JSON.parse(text))).toBe(true);
+  expect(decode(text)).toBeUndefined();
+ }
+});

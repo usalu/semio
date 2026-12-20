@@ -50,9 +50,7 @@ fn intrinsic_pixels_have_physical_byte_fixtures() {
 
 #[test]
 fn solver_tokens_round_trip_and_reject_unknown_values() {
-    let mut snapshot = scene();
-    snapshot.solver.heuristic = "weighted-entropy".into();
-    snapshot.solver.restart.kind = "never".into();
+    let snapshot = scene();
     let text = print_dsl(&snapshot);
     assert!(text.contains("weighted-entropy"));
     assert_eq!(parse_dsl(&text).unwrap(), snapshot);

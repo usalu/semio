@@ -1,0 +1,60 @@
+[
+  {
+    "name": "agrees",
+    "headDiffers": false,
+    "sameCursors": true,
+    "holding": 0,
+    "sync": true,
+    "fresh": true,
+    "expected": []
+  },
+  {
+    "name": "equal cursors and different heads",
+    "headDiffers": true,
+    "sameCursors": true,
+    "holding": 0,
+    "sync": true,
+    "fresh": true,
+    "expected": [
+      "g1-peer"
+    ]
+  },
+  {
+    "name": "different cursors",
+    "headDiffers": true,
+    "sameCursors": false,
+    "holding": 0,
+    "sync": true,
+    "fresh": true,
+    "expected": []
+  },
+  {
+    "name": "holds stale puts",
+    "headDiffers": false,
+    "sameCursors": true,
+    "holding": 3,
+    "sync": true,
+    "fresh": true,
+    "expected": [
+      "g1-peer"
+    ]
+  },
+  {
+    "name": "sync off",
+    "headDiffers": true,
+    "sameCursors": true,
+    "holding": 3,
+    "sync": false,
+    "fresh": true,
+    "expected": []
+  },
+  {
+    "name": "stale",
+    "headDiffers": true,
+    "sameCursors": true,
+    "holding": 3,
+    "sync": true,
+    "fresh": false,
+    "expected": []
+  }
+]

@@ -17,7 +17,7 @@ replace-step-measure = "replace-step-measure" "id" "=" IDENT "new-measure" "=" m
 reorder-steps = "reorder-steps" "id" "=" IDENT "to-index" "=" INT
 create-machine = "create-machine" "index" "=" INT "machine" "=" machine-block
 delete-machine = "delete-machine" "id" "=" IDENT
-rename-machine = "rename-machine" "id" "=" IDENT "new-label" "=" STRING
+rename-machine = "rename-machine" "id" "=" IDENT "new-label" "=" catalog-text-block
 change-machine-icon = "change-machine-icon" "id" "=" IDENT "new-icon-id" "=" IDENT
 replace-machine-capabilities = "replace-machine-capabilities" "id" "=" IDENT "new-capabilities" "=" capabilities-list
 move-stock = "move-stock" "new-pose" "=" pose-block
@@ -27,6 +27,7 @@ resize-stock = "resize-stock" "field" "=" (STRING | IDENT) "size" "=" QUANTITY
 
 step-block = "{" FIELD* "}"
 machine-block = "{" FIELD* "}"
+catalog-text-block = "{" FIELD* "}"
 origin-block = "{" FIELD* "}"
 measure-block = "{" FIELD* "}"
 pose-block = "{" FIELD* "}"

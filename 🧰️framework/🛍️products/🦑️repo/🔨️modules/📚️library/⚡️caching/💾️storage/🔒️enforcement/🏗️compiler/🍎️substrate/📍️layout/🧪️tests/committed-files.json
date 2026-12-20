@@ -1,0 +1,8 @@
+[
+ {"name":"all regular files","fault":"none","usable":true},
+ {"name":"missing receipt","fault":"missing","usable":false},
+ {"name":"directory in place of receipt","fault":"directory","usable":false},
+ {"name":"linked image receipt","fault":"hardlink","usable":false},
+ {"name":"symlinked birth receipt","fault":"file-symlink","usable":false},
+ {"name":"symlinked image directory","fault":"directory-symlink","usable":false}
+]

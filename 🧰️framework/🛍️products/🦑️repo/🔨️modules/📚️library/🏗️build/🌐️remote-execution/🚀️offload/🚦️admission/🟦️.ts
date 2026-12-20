@@ -109,7 +109,7 @@ async function fleetSchedulerGetV1<T>(environment:Readonly<Record<string,string|
   const scheduler=await resolveRemoteExecutionSchedulerV1({environment,...root===undefined?{}:{root}},published);
   if(scheduler===undefined)return undefined;
   if(ports.fleet?.observeOnly&&root===undefined&&ports.fleet.fetch===undefined)return undefined;
-  const call=ports.fleet?.fetch??(root===undefined?fetch:fleet.remoteCacheFetchV1({...environment,SEMIO_WORKSPACE_ROOT:root},{root,audience:"execution",roleOf:()=>"submit",...ports.fleet?.observeOnly?{observeOnly:true}:{}})),own=root===undefined?"":remoteExecutionOriginV1(root,environment);
+  const call=ports.fleet?.fetch??(root===undefined?fetch:fleet.remoteCacheFetchV1({...environment,SEMIO_WORKSPACE_ROOT:root},{root,audience:"execution",roleOf:()=>"submit",shortLived:true,...ports.fleet?.observeOnly?{observeOnly:true}:{}})),own=root===undefined?"":remoteExecutionOriginV1(root,environment);
   return await withDeadline(ports.fleet?.timeoutMilliseconds??offloadStatusMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),ports.signal,async bounded=>{const response=await call(scheduler.url.replace(/\/+$/u,"")+route(own),{signal:bounded});
   if(!response.ok){await response.body?.cancel();return undefined;}
   return await decode(response);});
@@ -138,8 +138,8 @@ export async function fleetQueueV1(environment:Readonly<Record<string,string|und
 /** ⏳️ The scheduler's measured queue wait: the 90th percentile in milliseconds over `samples` recent waits. */
 export type FleetQueueWaitV1=Readonly<{p90Milliseconds:number;samples:number}>;
 
-/** 👷️ A registered worker as a requester needs it to judge capability: who it is, what it advertises, whether it is draining and how many action slots it has and uses. */
-export type FleetWorkerV1=Readonly<{origin:string;properties:readonly Readonly<{name:string;value:string}>[];concurrency:number;running:number;draining:boolean}>;
+/** 👷️ A registered worker as a requester needs it to judge capability: who it is, what it advertises, whether it is draining, whether it refuses new actions for lack of memory (`headroom` false; absent when it has room or does not say) and how many action slots it has and uses. */
+export type FleetWorkerV1=Readonly<{origin:string;properties:readonly Readonly<{name:string;value:string}>[];concurrency:number;running:number;draining:boolean;headroom?:boolean}>;
 
 /** 📋️ The live scheduler reply before the named admission filters its registrations. */
 export async function fleetSchedulerRosterV1(environment:Readonly<Record<string,string|undefined>>,ports:OffloadAdmissionPortsV1={},origin?:(origin:string)=>void):Promise<Readonly<{state:"observed";body:unknown}|{state:"invalid"|"unavailable"}>>{
@@ -169,7 +169,7 @@ export async function fleetWorkersV1(environment:Readonly<Record<string,string|u
  const workers=body.workers.flatMap((row):FleetWorkerV1[]=>{
   if(row===null||typeof row!=="object")return [];
   const properties=Array.isArray(row.properties)?(row.properties as readonly Record<string,unknown>[]).flatMap(item=>item!==null&&typeof item.name==="string"&&typeof item.value==="string"?[{name:item.name,value:item.value}]:[]):[];
-  return typeof row.origin==="string"&&Number.isFinite(row.concurrency)&&Number.isFinite(row.running)?[{origin:row.origin,properties,concurrency:Number(row.concurrency),running:Number(row.running),draining:row.draining===true}]:[];
+  return typeof row.origin==="string"&&Number.isFinite(row.concurrency)&&Number.isFinite(row.running)?[{origin:row.origin,properties,concurrency:Number(row.concurrency),running:Number(row.running),draining:row.draining===true,...row.headroom===false?{headroom:false}:{}}]:[];
  });
  writeOffloadMemoV1(root,"workers",{atMs:now,own,workers,...queueWait===undefined?{}:{queueWait}});
  return{own,workers,...queueWait===undefined?{}:{queueWait}};
@@ -202,14 +202,16 @@ export async function fleetLinkedSlotsV1(environment:Readonly<Record<string,stri
  return Math.min(idle,eligibleFleetWorkersV1(fleet,[{name:OFFLOAD_POLICY_V1.property.linker,value:linker!}]).slots);
 }
 
-/** 🌊️ Returns the fleet fanout ceiling when offloading can relieve this machine: a scheduler is published, at least one other machine has headroom (`fleetHeadroomV1`), and either the door refused the whole build (`doorRefused`, the one verdict the build then hands to every compiler call through `SEMIO_OFFLOAD_PRESSURE`) or a local unit would queue. `undefined` keeps the caller waiting as before: no scheduler, nobody with headroom, or a calm machine. Under `pin` every unit goes to the named machine, so the ceiling is granted without pressure. */
+/** 🌊️ Returns the fleet fanout ceiling when offloading can relieve this machine: a scheduler is published, at least one other machine has headroom (`fleetHeadroomV1`), and either the fleet-first rule is on (the default: units go to idle slots on every machine, the ceiling is capped by those free slots, never for a machine that only received its work) or the door refused the whole build (`doorRefused`, the one verdict the build then hands to every compiler call through `SEMIO_OFFLOAD_PRESSURE`) or a local unit would queue. `undefined` keeps the caller waiting as before: no scheduler, nobody with headroom, or (with the rule off) a calm machine. Under `pin` every unit goes to the named machine, so the ceiling is granted without pressure. */
 export async function offloadFanOutJobsV1(environment:Readonly<Record<string,string|undefined>>,ports:OffloadAdmissionPortsV1={}):Promise<number|undefined>{
  if(["never","finals"].includes(offloadModeV1(environment)))return undefined;
  const fleet=await import("../../../🌐️remote-cache/🛰️fleet/🟦️.ts"),{resolveRemoteExecutionEndpointV1}=await import("../../🧭️endpoint/🟦️.ts"),root=environment.SEMIO_WORKSPACE_ROOT??fleet.fleetCacheRootV1(environment)??workspaceRootFromV1(process.cwd());
  const published=resolveRemoteExecutionEndpointV1({environment,...root===undefined?{}:{root}})?.endpoint;
  if(!published)return undefined;
  if(offloadModeV1(environment)==="pin")return Math.min(limits.fanOutJobs,availableParallelism());
- if(ports.doorRefused!==true&&(await localUnitAdmissionV1(ports)).verdict!=="wait")return undefined;
+ const first=OFFLOAD_POLICY_V1.fleetFirst,spread=environment[first.environment]!==first.off&&environment[first.receivedEnvironment]!==first.received;
+ if(!spread&&ports.doorRefused!==true&&(await localUnitAdmissionV1(ports)).verdict!=="wait")return undefined;
+ if(spread){const slots=await fleetIdleSlotsV1(environment,ports);return slots!==null&&slots>=first.minimumIdleSlots?Math.min(limits.fanOutJobs,availableParallelism(),slots):undefined;}
  return await fleetHeadroomV1(environment,ports)>0?Math.min(limits.fanOutJobs,availableParallelism()):undefined;
 }
 
@@ -339,9 +341,9 @@ export function finalPreviewMegabytesV1(finals:boolean,eligible:boolean,wait:boo
  const megabytes=Math.ceil(bytes/1048576);return megabytes<=OFFLOAD_POLICY_V1.peak.maximumMegabytes?megabytes:undefined;
 }
 
-export type OffloadGateInputV1=Readonly<{mode:"distribute"|"pin"|"never";door:boolean;fleetRequired?:boolean;priorityFinal?:()=>Promise<boolean>;expensive:()=>boolean;workerFits:(waitMilliseconds:number)=>Promise<boolean>;fleetIdle?:()=>Promise<boolean>;localSlot:(waitMilliseconds:number)=>Promise<boolean>;worth:()=>OffloadWorthV1;worthWhenIdle?:()=>OffloadWorthV1;saturated?:()=>boolean;beyondHost?:()=>boolean;slotQueueMilliseconds:()=>number;host:()=>Promise<"admit"|"wait"|"held">;broker:()=>Promise<"admit"|"wait"|"unknown">}>;
-/** 🧭️ Why a unit is offered to the fleet or stays: the first signal that decides (`final`: an expensive unit and a worker has room for it, whatever this machine's slots are; `final-wait`: an expensive unit but no worker had room in time, it compiles here; `final-beyond-host`: an expensive unit that no worker had room for in time and that is known to need more than this machine can carry (`beyondHost`), it queues on the fleet for a bigger machine instead of compiling here; `fleet-idle`: this machine is saturated (load per core or slot queue) and an idle machine of the fleet takes the unit, offered without queueing; `local-slot`: a compile slot here was free, local first; `unmeasured`: its cost is unknown and a slot came free soon; `headroom`: every slot here is busy, the unit goes where another machine has room). */
-export type OffloadGateReasonV1="never"|"pin"|"fleet-required"|"final"|"final-wait"|"final-beyond-host"|"local-slot"|"fleet-idle"|"saturated"|"cheap"|"unmeasured"|"door"|"slot-queue"|"host-wait"|"broker-wait"|"headroom";
+export type OffloadGateInputV1=Readonly<{mode:"distribute"|"pin"|"never";door:boolean;fleetRequired?:boolean;priorityFinal?:()=>Promise<boolean>;expensive:()=>boolean;workerFits:(waitMilliseconds:number)=>Promise<boolean>;fleetFirst?:()=>Promise<Readonly<{place:"remote"|"local"}>|undefined>;fleetIdle?:()=>Promise<boolean>;localSlot:(waitMilliseconds:number)=>Promise<boolean>;worth:()=>OffloadWorthV1;worthWhenIdle?:()=>OffloadWorthV1;saturated?:()=>boolean;beyondHost?:()=>boolean;slotQueueMilliseconds:()=>number;host:()=>Promise<"admit"|"wait"|"held">;broker:()=>Promise<"admit"|"wait"|"unknown">}>;
+/** 🧭️ Why a unit is offered to the fleet or stays: the first signal that decides (`final`: an expensive unit and a worker has room for it, whatever this machine's slots are; `final-wait`: an expensive unit but no worker had room in time, it compiles here; `final-beyond-host`: an expensive unit that no worker had room for in time and that is known to need more than this machine can carry (`beyondHost`), it queues on the fleet for a bigger machine instead of compiling here; `fleet-first`: the fleet has idle slots beyond the units already in flight there and this machine is contended (memory, load per core) or the build is large, see `fleetFirstPlacementV1`, offered without queueing, decided before any local slot is looked at, on every machine; `fleet-idle`: this machine is saturated (load per core or slot queue) and an idle machine of the fleet takes the unit, offered without queueing; `local-slot`: a compile slot here was free, local first; `unmeasured`: its cost is unknown and a slot came free soon; `headroom`: every slot here is busy, the unit goes where another machine has room). */
+export type OffloadGateReasonV1="never"|"pin"|"fleet-required"|"final"|"final-wait"|"final-beyond-host"|"local-slot"|"fleet-first"|"fleet-idle"|"saturated"|"cheap"|"unmeasured"|"door"|"slot-queue"|"host-wait"|"broker-wait"|"headroom";
 /** 🚪️ Whether a unit is offered to the fleet, and whether it queues there. Local first, except for expensive units: an expensive unit (a linked component final: 10 to 60 minutes, up to 6.5 GB) goes to a worker that has the room for it even while a slot here is free (it frees this machine for the next unit and runs with the worker's own cores), queued there for a short while if another unit took the room first, and compiles here when no worker has room within `finals.waitMilliseconds`; a cheaper unit that is worth a round trip (its recorded cost, scaled by the load per core, reaches the measured overhead; `worthWhenIdle` lowers that bar to `limits.fleetIdleOverheadPercent` of it, so cheap units that need a round trip no longer keep an idle fleet waiting) goes to an idle worker of the fleet even while a compile slot here is free (`fleet-idle`: local slots never starve an idle fleet), an unmeasured unit goes to an idle worker as well (its cost is learned from the worker's run, so a cold build needs no local compile to teach it), a cheap unit finds a free compile slot here and compiles at once, but never waits for one while a worker of the fleet is idle (`fleet-idle`: no free slot and an idle worker take it to the fleet); a unit that is cheap or unmeasured and finds a free compile slot while no worker is idle compiles here at once; `saturated`: this machine's load per core reached `limits.saturationLoadPerCore` and an idle machine of the fleet takes the unit whatever its cost (unmeasured and cheap units too: compiling here would only wait for the CPU); every `local-slot` answer names the state of the fleet it did not use (`fleet`: `idle` or `busy`) so the refusals can be counted by it. `pin` offers every unit and queues it on the named machine. `distribute` offers a unit that would wait here and is worth a round trip: where this machine is saturated (the door refused the build, a slot queue, the host or the build's memory budget would make the unit wait) the unit queues on the fleet because waiting here would be no better; where the wait is short, the fleet takes it only if another machine has headroom now, else it compiles here. Unknown signals count as calm. */
 export async function offloadGateV1(input:OffloadGateInputV1):Promise<Readonly<{offload:boolean;queue:boolean;reason:OffloadGateReasonV1;fleet?:"idle"|"busy"}>>{
  if(input.mode==="never")return{offload:false,queue:false,reason:"never"};
@@ -352,6 +354,7 @@ export async function offloadGateV1(input:OffloadGateInputV1):Promise<Readonly<{
   if(await input.workerFits(OFFLOAD_POLICY_V1.finals.waitMilliseconds))return{offload:true,queue:true,reason:"final"};
   return input.beyondHost?.()===true?{offload:true,queue:true,reason:"final-beyond-host"}:{offload:false,queue:false,reason:"final-wait"};
  }
+if((await input.fleetFirst?.())?.place==="remote")return{offload:true,queue:false,reason:"fleet-first"};
  let idle:boolean|undefined;
  const fleet=async():Promise<{fleet:"idle"|"busy"}|Record<string,never>>=>{if(input.fleetIdle===undefined)return{};idle??=await input.fleetIdle();return{fleet:idle?"idle":"busy"};};
  if(input.fleetIdle!==undefined){

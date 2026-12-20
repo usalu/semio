@@ -91,6 +91,7 @@
               "disk-guard",
               "image-full",
               "store-full",
+              "host-room",
               "stage-failed"
             ]
           },

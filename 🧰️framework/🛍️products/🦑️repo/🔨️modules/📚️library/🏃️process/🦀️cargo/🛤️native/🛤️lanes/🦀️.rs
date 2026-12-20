@@ -1039,7 +1039,7 @@ pub struct Acquire<'a> {
 
 /// 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes share a build directory and Cargo's unit locks never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; a lane held by a live process for the same owner and crate set is waited for as long as it lives. Before a new lane is placed the pool makes room (`make_room`): it removes its least valuable idle lanes, and it refuses with a bilingual message (an `Err`) when even a fully trimmed pool cannot hold the lane; afterwards the idle lanes are trimmed to the bounds. At the live maximum the acquisition waits by polling and holds nothing; it returns `None` when `cancelled` says stop.
 pub fn acquire_pooled_lane(root: &Path, request: &Acquire<'_>, cancelled: &dyn Fn() -> bool, report: &mut dyn FnMut(Report<'_>)) -> std::io::Result<Option<PooledLane>> {
-    acquire_pooled_lane_prepared(root, request, &mut |_| {}, cancelled, report)
+    acquire_pooled_lane_prepared(root, request, &mut |_| Ok(()), cancelled, report)
 }
 
 /// 🚫️ Why the nearest existing directory of `path` cannot be written (a probe file created exclusively and removed), `None` when it can: a pool that cannot be written is reported to the caller instead of waited for, because no claim will ever succeed in it.
@@ -1053,9 +1053,9 @@ pub fn unwritable(path: &Path) -> Option<String> {
     }
 }
 
-/// 🌱️ Takes a lane like `acquire_pooled_lane` and calls `prepare` with the id of the claimed lane before the lane is entered, the moment the image of the lane may be mounted again or grown (nothing of the lane is open yet, no marker beats inside its image). The twin of `ensureLaneImageV1` in the acquisition of the pool.
+/// 🌱️ Takes a lane like `acquire_pooled_lane` and calls `prepare` with the id of the claimed lane before the lane is entered, the moment the image of the lane may be born, mounted again or grown (nothing of the lane is open yet, no marker beats inside its image); an error of `prepare` (`StorageFull` while the host has no room for the image) releases the claim and is returned, so the caller waits for room instead of entering the home image. The twin of `ensureLaneImageV1` in the acquisition of the pool.
 /// @see ../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
-pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare: &mut dyn FnMut(&str), cancelled: &dyn Fn() -> bool, report: &mut dyn FnMut(Report<'_>)) -> std::io::Result<Option<PooledLane>> {
+pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare: &mut dyn FnMut(&str) -> std::io::Result<()>, cancelled: &dyn Fn() -> bool, report: &mut dyn FnMut(Report<'_>)) -> std::io::Result<Option<PooledLane>> {
     let locks = root.join(layout("locks"));
     let bounds = pool_bounds(request.quota_bytes);
     let key = crate_key(request.crates);
@@ -1109,7 +1109,7 @@ pub fn acquire_pooled_lane_prepared(root: &Path, request: &Acquire<'_>, prepare:
                 let id = match other { Choice::Warm(id) | Choice::Kin(id) | Choice::Lru(id) => id.clone(), _ => format!("{}{}", protocol("newPrefix").as_str().expect("prefix"), &nonce()[..5]) };
                 match try_claim(&locks, &format!("lane-{id}"), None) {
                     None => None,
-                    Some(claim) => match { prepare(&id); enter_lane(root, &id, request.owner.as_ref(), Some(request.crates), request.flavour.as_deref(), request.workspace) } {
+                    Some(claim) => match prepare(&id).and_then(|()| enter_lane(root, &id, request.owner.as_ref(), Some(request.crates), request.flavour.as_deref(), request.workspace)) {
                         Err(error) => { claim.release(); catalog.release(); return Err(error); }
                         Ok(entered) => Some((id, claim, entered, other.kind())),
                     },

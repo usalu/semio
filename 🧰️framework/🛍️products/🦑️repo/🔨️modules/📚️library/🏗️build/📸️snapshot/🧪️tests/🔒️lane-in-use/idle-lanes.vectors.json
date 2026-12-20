@@ -1,0 +1,16 @@
+{
+ "$comment": "Steady-state retention of g1-server: five lanes of 21 GB each (main, compile-health, repo-2, repo-5, repo-6) stood on the host for hours. minutes = time since last use; leased = a command holds the lane lease; standing = a running process has its working directory in the lane (no lease, the compile-health incident). With recentLanes 3 and idleMinutes 60 only a lane beyond the 3 most recently used, quiet for 60 minutes, without lease and without a standing process goes; main is incremental coordination and never a lane.",
+ "idleMinutes": 60,
+ "recentLanes": 3,
+ "lanes": [
+  {"name": "main", "minutes": 400, "leased": false, "standing": false},
+  {"name": "compile-health", "minutes": 75, "leased": false, "standing": true},
+  {"name": "repo-6", "minutes": 20, "leased": false, "standing": false},
+  {"name": "repo-2", "minutes": 200, "leased": false, "standing": false},
+  {"name": "repo-5", "minutes": 300, "leased": false, "standing": false},
+  {"name": "repo-7", "minutes": 90, "leased": true, "standing": false},
+  {"name": "repo-8", "minutes": 61, "leased": false, "standing": false},
+  {"name": "repo-9", "minutes": 5, "leased": false, "standing": false}
+ ],
+ "expected": ["repo-2", "repo-5"]
+}

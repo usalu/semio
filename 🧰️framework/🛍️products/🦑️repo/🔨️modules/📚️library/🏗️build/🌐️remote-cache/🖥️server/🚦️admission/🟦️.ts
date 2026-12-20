@@ -18,10 +18,10 @@ export type RemoteCacheAdmissionV1=Readonly<{admitted:true;waitedMilliseconds:nu
 /** 📊️ What the admission holds now. */
 export type RemoteCacheAdmissionStateV1=Readonly<{active:number;queued:number;bulk:number;background:number;peers:number;largestPeer:number}>;
 
-/** 🔢️ The derived limits of one ceiling: slots per peer, slots for bulk, slots for background while foreground is present and places in the queue.
+/** 🔢️ The derived limits of one ceiling: slots per peer, the number of running requests from which the peer share is enforced, slots for bulk, slots for background while foreground is present and places in the queue.
  * @see ./🧪️tests/🐍️.py */
-export function remoteCacheAdmissionLimitsV1(ceiling:number,rules:RemoteCacheAdmissionPolicyV1=policy):Readonly<{peer:number;bulk:number;background:number;queue:number}>{
- return Object.freeze({peer:Math.min(ceiling,Math.max(rules.peerFloor,Math.ceil(ceiling*rules.peerPercentOfCeiling/100))),bulk:Math.max(1,Math.floor(ceiling*rules.bulkPercentOfCeiling/100)),background:Math.max(1,Math.floor(ceiling*rules.backgroundPercentOfCeiling/100)),queue:Math.max(1,Math.ceil(ceiling*rules.queuePercentOfCeiling/100))});
+export function remoteCacheAdmissionLimitsV1(ceiling:number,rules:RemoteCacheAdmissionPolicyV1=policy):Readonly<{peer:number;peerContention:number;bulk:number;background:number;queue:number}>{
+ return Object.freeze({peer:Math.min(ceiling,Math.max(rules.peerFloor,Math.ceil(ceiling*rules.peerPercentOfCeiling/100))),peerContention:Math.ceil(ceiling*rules.peerContentionPercentOfCeiling/100),bulk:Math.max(1,Math.floor(ceiling*rules.bulkPercentOfCeiling/100)),background:Math.max(1,Math.floor(ceiling*rules.backgroundPercentOfCeiling/100)),queue:Math.max(1,Math.ceil(ceiling*rules.queuePercentOfCeiling/100))});
 }
 
 /** 🗣️ One sentence of the admission texts in both languages. */
@@ -40,7 +40,7 @@ export function createRemoteCacheAdmissionV1(input:Readonly<{ceiling:number;poli
  const isBackground=(request:RemoteCacheAdmissionRequestV1):boolean=>request.priority==="background";
  const foregroundPresent=():boolean=>active>background||queue.some(waiting=>!isBackground(waiting.request));
  const peerOf=(request:RemoteCacheAdmissionRequestV1):string=>request.peer??"";
- const reasonOf=(request:RemoteCacheAdmissionRequestV1):RemoteCacheAdmissionReasonV1|undefined=>active>=ceiling?"ceiling":(peers.get(peerOf(request))??0)>=limits.peer?"peer":request.bulk&&bulk>=limits.bulk?"bulk":isBackground(request)&&background>=limits.background&&foregroundPresent()?"background":undefined;
+ const reasonOf=(request:RemoteCacheAdmissionRequestV1):RemoteCacheAdmissionReasonV1|undefined=>active>=ceiling?"ceiling":(peers.get(peerOf(request))??0)>=limits.peer&&active>=limits.peerContention?"peer":request.bulk&&bulk>=limits.bulk?"bulk":isBackground(request)&&background>=limits.background&&foregroundPresent()?"background":undefined;
  const grant=(request:RemoteCacheAdmissionRequestV1,at:number,above:boolean):RemoteCacheAdmissionV1=>{
   const peer=peerOf(request);active++;peers.set(peer,(peers.get(peer)??0)+1);if(request.bulk)bulk++;if(isBackground(request))background++;if(above)statusHeld=true;
   let released=false;

@@ -72,7 +72,40 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🪝️ Mounts the Original picker through the checked import route and retains its exact operation.
     pub async fn advance_original_reserved_picker(&mut self,input:&mut Option<Box<semio_plugin_decl_media::original_media::RawMediaInput>>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if finished.is_some(){return Ok(true)}
-        if self.original_reserved_prepares()&&!self.as_render().advance_reserved_picker(input,meta,cx)?{return Ok(false)}
+        if self.original_reserved_prepares() {
+            let mut render = self.as_render();
+            if !render.prepare_reserved_media_cache(cx).await? { return Ok(false); }
+            let revision = render.stores.store.content_revision();
+            let request = if let Some(owner) = render.pending.reserved_preparation.as_mut() {
+                owner.validate(revision, cx)?;
+                owner.request.as_mut().filter(|request| request.original_host.is_none())
+            } else {
+                None
+            };
+            if let Some(request) = request {
+                use semio_plugin_decl_app::tool_contract::ArtifactReservedToolInput;
+                let Some(ArtifactReservedToolInput::OriginalPicker { input }) = request.input.as_ref() else {
+                    return Err(ValueError::invariant("picker preparation lost its original input").into());
+                };
+                let loan = input.loan();
+                if request.app_instance_id != meta.instance_id || loan.instance_id != meta.instance_id
+                    || loan.document_id != request.parent_document_id || loan.base_revision != &revision
+                    || request.canonical_base_revision != revision {
+                    return Err(ValueError::invariant("picker host scope differs from its original destination").into());
+                }
+                let copy_bytes = std::mem::size_of_val(&request.original_host);
+                let demand = semio_framework_value::RetirementDemand { copy_bytes, depth: 1, ..Default::default() };
+                if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) {
+                    return Ok(false);
+                }
+                cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })?;
+                cx.consume_fuel(1);
+                let host = semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(meta.instance_id);
+                request.original_host = Some(host.retained_original_host());
+                return Ok(false);
+            }
+            if !render.advance_reserved_picker(input,meta,cx)? { return Ok(false); }
+        }
         self.advance_original_reserved_mount("import-media",meta,finished,cx).await
     }
     /// 🌐 Mounts the sealed natural file source through the reserved natural import route and retains its exact operation.

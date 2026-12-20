@@ -139,7 +139,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 #[allow(unused_imports)]
 use semio_framework_2d_compute::EngineHandles;
-use crate::editor::flow::{FLOW_DIRECT_STORE_TOOL_IDS, FlowDirectStoreJobFactory, FLOW_CHILD_GROUP_TOOL_IDS, FlowChildGroupJobFactory, FLOW_HOST_ONLY_TOOL_IDS, FlowHostEffectJobFactory, FLOW_GRAPH_OPERATION_TOOL_IDS, FLOW_GRAPH_OPERATION_CAPACITY, FlowGraphOperationJobFactory, flow_graph_operation_contract, FLOW_CONTRIBUTIONS_TOOL_IDS, FlowContributionsJobFactory};
+use crate::editor::flow::{FLOW_DIRECT_STORE_TOOL_IDS, FlowDirectStoreJobFactory, FLOW_CHILD_GROUP_TOOL_IDS, FlowChildGroupJobFactory, FLOW_HOST_ONLY_TOOL_IDS, FlowHostEffectJobFactory, FLOW_EVALUATION_TOOL_IDS, FlowEvaluationJobFactory, FLOW_GRAPH_OPERATION_TOOL_IDS, FLOW_GRAPH_OPERATION_CAPACITY, FlowGraphOperationJobFactory, flow_graph_operation_contract, FLOW_CONTRIBUTIONS_TOOL_IDS, FlowContributionsJobFactory};
 use crate::editor::flow::*;
 use crate::editor::flow::unit_tests::context::flow_app_closing;
 use semio_plugin::ArtifactOwnedToolJobFactory;
@@ -195,16 +195,17 @@ fn declared_classifications() -> BTreeMap<String, String> {
     out
 }
 
-/// ⚖️ LAW: the five app-owned factories partition every declared `FlowCommand` tool id exactly —
+/// ⚖️ LAW: the six app-owned factories partition every declared `FlowCommand` tool id exactly —
 /// no id owned twice, none left to the batch `handle` fallback — and each declares an exact,
 /// nonempty publication-lane contract for every id it owns. Mirrors generation3d's
 /// `retained_route_dispositions_are_exact_and_exhaustive`.
 #[test]
 fn retained_route_dispositions_are_exact_and_exhaustive() {
-    let routes: [(&str, &[&str], &[semio_plugin::ArtifactToolPublicationContract]); 5] = [
+    let routes: [(&str, &[&str], &[semio_plugin::ArtifactToolPublicationContract]); 6] = [
         ("FlowDirectStoreJobFactory", FLOW_DIRECT_STORE_TOOL_IDS, FlowDirectStoreJobFactory::PUBLICATION_CONTRACTS),
         ("FlowChildGroupJobFactory", FLOW_CHILD_GROUP_TOOL_IDS, FlowChildGroupJobFactory::PUBLICATION_CONTRACTS),
         ("FlowHostEffectJobFactory", FLOW_HOST_ONLY_TOOL_IDS, FlowHostEffectJobFactory::PUBLICATION_CONTRACTS),
+        ("FlowEvaluationJobFactory", FLOW_EVALUATION_TOOL_IDS, FlowEvaluationJobFactory::PUBLICATION_CONTRACTS),
         ("FlowGraphOperationJobFactory", FLOW_GRAPH_OPERATION_TOOL_IDS, FlowGraphOperationJobFactory::PUBLICATION_CONTRACTS),
         ("FlowContributionsJobFactory", FLOW_CONTRIBUTIONS_TOOL_IDS, FlowContributionsJobFactory::PUBLICATION_CONTRACTS),
     ];
@@ -251,7 +252,7 @@ fn bounded_first_step_proofs_are_a_bijection_onto_the_migrated_ids() {
     assert_eq!(ids.len(), proofs.len(), "a tool may carry at most one proof row");
     let expected = migrated_ids();
     assert_eq!(ids.iter().map(|id| (*id).to_string()).collect::<BTreeSet<_>>(), expected, "proof rows and migrated declarations must be one set");
-    assert_eq!(proofs.len(), FLOW_DIRECT_STORE_TOOL_IDS.len() + FLOW_HOST_ONLY_TOOL_IDS.len() + FLOW_CHILD_GROUP_TOOL_IDS.len() + FLOW_GRAPH_OPERATION_TOOL_IDS.len() + FLOW_CONTRIBUTIONS_TOOL_IDS.len());
+    assert_eq!(proofs.len(), FLOW_DIRECT_STORE_TOOL_IDS.len() + FLOW_HOST_ONLY_TOOL_IDS.len() + FLOW_EVALUATION_TOOL_IDS.len() + FLOW_CHILD_GROUP_TOOL_IDS.len() + FLOW_GRAPH_OPERATION_TOOL_IDS.len() + FLOW_CONTRIBUTIONS_TOOL_IDS.len());
 }
 
 /// ⚖️ LAW: the graph-operation route declares ONE capacity — the same `ArtifactRetainedWorkCapacity`

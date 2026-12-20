@@ -1,11 +1,11 @@
 //! 💽️ Observes mounted and directory-backed cache partitions without acquiring leases.
 
-use super::{check, read_text, Measured, PartitionBudget, ProbeError};
+use super::{check, read_text, Measured, ProbeError};
 use semio_framework_filesystem_workspace::Workspace;
-use semio_framework_repo_preflight::physical::platform;
+use semio_framework_repo_preflight::physical::{platform, volume};
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::{json, Value};
-use std::{collections::{BTreeMap,BTreeSet}, fs, path::Path, sync::LazyLock, thread};
+use std::{collections::{BTreeMap,BTreeSet}, fs, path::{Path,PathBuf}, sync::LazyLock, thread};
 
 pub(super) const DIRECTORY_SOURCE:&str=include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧬️schema/🔣️.json");
 static DIRECTORY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(DIRECTORY_SOURCE).expect("authored directory storage schema"));
@@ -38,13 +38,15 @@ fn backing(directory: &Path) -> &'static Value {
     }).expect("native storage backend for supported host")
 }
 
-pub(super) fn partitions<'a>(workspace: &Path, needed: BTreeSet<&'a str>, budgets: &BTreeMap<String,PartitionBudget>, now: u64, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<BTreeMap<&'a str,Partition>,ProbeError> {
+fn has_capability(row: &Value, name: &str) -> bool { row["capabilities"].as_array().is_some_and(|items|items.iter().any(|item|item==name)) }
+
+pub(super) fn partitions(images: BTreeSet<PathBuf>, now: u64, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<BTreeMap<PathBuf,Partition>,ProbeError> {
     thread::scope(|scope| {
-        let reads: Vec<_> = needed.into_iter().map(|name| {
-            let directory = workspace.join(&budgets[name].directory);
-            (name,scope.spawn(move || observe(&directory,now,cancelled)))
+        let reads: Vec<_> = images.into_iter().map(|directory| {
+            let image = directory.clone();
+            (directory,scope.spawn(move || observe(&image,now,cancelled)))
         }).collect();
-        reads.into_iter().map(|(name,read)| Ok((name,read.join().map_err(|_|ProbeError::Unavailable)??))).collect()
+        reads.into_iter().map(|(directory,read)| Ok((directory,read.join().map_err(|_|ProbeError::Unavailable)??))).collect()
     })
 }
 
@@ -56,10 +58,18 @@ fn volume_receipt(directory: &Path) -> Option<u64> {
 fn observe(directory: &Path, now: u64, cancelled: &dyn Fn() -> bool) -> Result<Partition,ProbeError> {
     check(cancelled)?;
     let empty = |name| Partition { name, measure:Measured::UNKNOWN, capacity_bytes:None,envelope_bytes:volume_receipt(directory),host_allocated_bytes:None,reclaimable_bytes:None };
-    if directory.symlink_metadata().is_err() { return Ok(empty("absent")); }
+    let Ok(parent) = directory.symlink_metadata() else { return Ok(empty("absent")); };
     let mount = directory.join(mount_name());
     let inside = mount.symlink_metadata().ok();
-    let image = directory.join(backing(directory)["backingFilename"].as_str().unwrap());
+    let backend = backing(directory);
+    let image = directory.join(backend["backingFilename"].as_str().unwrap());
+    if has_capability(backend,"mounted-volume") && mounted(&parent,inside.as_ref()) {
+        let physical = volume(&mount).map_err(|_| ProbeError::Unavailable)?;
+        let bytes = mounted_use(&mount,physical.total_bytes,physical.free_bytes,cancelled);
+        check(cancelled)?;
+        let blocks = shard_blocks(directory,cancelled).or_else(||fixed_blocks(directory).zip(bytes).map(|(allocated,used)|(allocated,allocated.saturating_sub(used))));
+        return Ok(Partition { name:"mounted", measure:Measured{used_bytes:bytes,partial:bytes.is_none(),source:if bytes.is_some(){"statfs"}else{"unknown"},recorded_at_ms:None},capacity_bytes:Some(physical.total_bytes),envelope_bytes:volume_receipt(directory),host_allocated_bytes:blocks.map(|row|row.0),reclaimable_bytes:blocks.map(|row|row.1) });
+    }
     let anchor = directory.join(protocol()["anchor"].as_str().unwrap());
     if anchor.symlink_metadata().is_ok() {
         if let Some((capacity,used)) = directory_use(directory,&anchor,now,cancelled)? {
@@ -169,6 +179,22 @@ pub(super) fn live_directory_space(directory:&Path,until:std::time::Instant,canc
         capacity_bytes:capacity,free_bytes:capacity-allocated})
 }
 
+#[cfg(unix)]
+fn mounted(parent: &fs::Metadata, child: Option<&fs::Metadata>) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    child.is_some_and(|child|child.is_dir() && child.dev()!=parent.dev())
+}
+#[cfg(not(unix))]
+fn mounted(_: &fs::Metadata, _: Option<&fs::Metadata>) -> bool { false }
+
+#[cfg(unix)]
+fn blocks(path: &Path) -> Option<u64> {
+    use std::os::unix::fs::MetadataExt;
+    path.metadata().ok()?.blocks().checked_mul(512)
+}
+#[cfg(not(unix))]
+fn blocks(_: &Path) -> Option<u64> { None }
+
 #[cfg(all(test,unix))]
 #[path = "🧪️tests/quota.rs"]
 mod quota_tests;
@@ -178,7 +204,7 @@ mod quota_tests;
 fn directory_partition_anchor_requires_the_original_single_canonical_file_and_mode() {
     use std::{io::Write,os::unix::fs::MetadataExt};
     let input:Value=serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/directory-anchor.json")).unwrap();
-    let parent=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let parent=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     for case in input["cases"].as_array().unwrap() {
         let id=case["id"].as_str().unwrap();
         let root=super::tests::Scratch(parent.canonicalize().unwrap().join(format!("cache-anchor-{}-{id}-{}",std::process::id(),super::now_ms())));
@@ -207,3 +233,43 @@ fn directory_partition_anchor_requires_the_original_single_canonical_file_and_mo
         }
     }
 }
+
+#[cfg(all(test,target_os="macos"))]
+#[test]
+fn an_image_attached_below_its_partition_directory_is_observed_as_mounted_and_a_detached_one_is_not() {
+    use std::process::{Command,Stdio};
+    struct Attached(PathBuf);
+    impl Drop for Attached { fn drop(&mut self) { let _ = Command::new("hdiutil").args(["detach","-force"]).arg(&self.0).stdout(Stdio::null()).stderr(Stdio::null()).status(); } }
+    let parent=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let root=parent.canonicalize().unwrap().join(format!("observe-image-{}-{}",std::process::id(),super::now_ms()));
+    fs::create_dir_all(root.join(mount_name())).unwrap();
+    let backing=backing(&root)["backingFilename"].as_str().unwrap().to_owned();
+    let image=root.join(&backing);
+    let made=Command::new("hdiutil").args(["create","-size","32m","-fs","APFS","-volname","observe","-quiet"]).arg(image.with_extension("")).status().unwrap();
+    assert!(made.success());
+    let created=fs::read_dir(&root).unwrap().flatten().map(|row|row.path()).find(|path|path.extension().is_some_and(|name|name=="dmg")).unwrap();
+    if created!=image { fs::rename(&created,&image).unwrap(); }
+    let detached=observe(&root,0,&||false).unwrap();
+    assert_eq!(detached.name,"detached");
+    assert!(detached.measure.used_bytes.is_none());
+    let attach=Command::new("hdiutil").args(["attach","-nobrowse","-quiet","-mountpoint"]).arg(root.join(mount_name())).arg(&image).status().unwrap();
+    assert!(attach.success());
+    let _guard=Attached(root.join(mount_name()));
+    let mounted=observe(&root,0,&||false).unwrap();
+    assert_eq!(mounted.name,"mounted");
+    assert!(mounted.capacity_bytes.is_some_and(|bytes|bytes>0));
+    assert!(mounted.measure.used_bytes.is_some_and(|bytes|bytes>0&&bytes<=mounted.capacity_bytes.unwrap()));
+}
+
+pub(super) fn fixed_blocks(directory: &Path) -> Option<u64> { blocks(&directory.join("fixed.dmg")) }
+
+#[cfg(target_os="macos")]
+#[path = "🍎️macos/🦀️.rs"]
+mod macos;
+#[cfg(target_os="macos")]
+use macos::{mounted_use,shard_blocks};
+
+#[cfg(not(target_os="macos"))]
+fn mounted_use(_: &Path, total: u64, free: u64, _: &dyn Fn() -> bool) -> Option<u64> { total.checked_sub(free) }
+#[cfg(not(target_os="macos"))]
+fn shard_blocks(_: &Path, _: &dyn Fn() -> bool) -> Option<(u64,u64)> { None }

@@ -1,7 +1,7 @@
 syntax = "proto3";
 package semio.s.wfc.grid2d;
 
-import "snapshot.proto";
+import "📸️snapshot/🛰️.proto";
 
 message ChangeSeed {
   uint64 seed = 1;
@@ -80,6 +80,14 @@ message ChangeRule {
   bool allowed = 3;
 }
 
+message ChangeSolver {
+  WfcHeuristic2d heuristic = 1;
+  optional uint64 max_backtracks = 2;
+  WfcRestart2d restart = 3;
+  uint32 max_attempts = 4;
+}
+message ChangeTileSymmetry { string id = 1; WfcTileSymmetry2d symmetry = 2; }
+
 message Grid2dMutation {
   oneof kind {
     ChangeSeed change_seed = 1;
@@ -98,5 +106,7 @@ message Grid2dMutation {
     UnmaskCell unmask_cell = 14;
     ChangeTileLabel change_tile_label = 15;
     ChangeRule change_rule = 16;
+    ChangeSolver change_solver = 17;
+    ChangeTileSymmetry change_tile_symmetry = 18;
   }
 }

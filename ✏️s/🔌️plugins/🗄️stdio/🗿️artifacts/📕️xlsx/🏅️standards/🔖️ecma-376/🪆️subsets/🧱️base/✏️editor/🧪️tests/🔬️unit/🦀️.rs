@@ -40,6 +40,25 @@ async fn array_creation_finish_uses_the_resolved_worksheet() {
     assert!(xlsx_array_create_fields("B2:B4", "invalid", Some(Locale::De)).is_err());
 }
 
+#[test]
+fn array_authoring_faults_use_an_explicit_locale_or_their_code() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("array-fault-notices.json")).unwrap();
+    for row in rows {
+        let range = row["range"].as_str().unwrap();
+        let formula = row["formula"].as_str().unwrap();
+        let code = row["code"].as_str().unwrap();
+        let (_, notice) = edit_rules::xlsx_edit_fault_notices().iter().find(|(id, _)| *id == code).expect(code);
+        for (locale, key) in [(None, "code"), (Some(Locale::En), "en"), (Some(Locale::De), "de")] {
+            let fault = xlsx_array_create_fields(range, formula, locale).expect_err(code);
+            let expected = row[key].as_str().unwrap();
+            assert_eq!(fault.message, expected);
+            if let Some(locale) = locale {
+                assert_eq!(notice.resolve(semio_ui_locale::Terminology::Native, locale).to_string(), expected);
+            }
+        }
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn create_xlsx_editor_builds_a_definition_for_the_editor_role() {
     let def = create_xlsx_editor();

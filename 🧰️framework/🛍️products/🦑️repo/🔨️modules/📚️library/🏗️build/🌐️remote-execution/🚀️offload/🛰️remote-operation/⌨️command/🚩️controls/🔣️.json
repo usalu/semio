@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "options": [
-    "--on",
-    "--platform",
-    "--capability",
-    "--headroom",
-    "--memory",
-    "--seconds",
-    "--language"
-  ],
+  "options": {
+    "target": "--on",
+    "platform": "--platform",
+    "capability": "--capability",
+    "headroom": "--headroom",
+    "memory": "--memory",
+    "seconds": "--seconds",
+    "language": "--language"
+  },
   "automaticTarget": "any"
 }

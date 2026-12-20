@@ -1,6 +1,7 @@
 //! 🧵️ The original StepContext lends its already-held return-budget guard to the real origin producer.
 use super::*;
-use semio_framework_job_context_step::original_return_source::OriginalReturnSourceInput;
+use semio_framework_job_context_ledger::origin::OriginalReturnSourceInput;
+use semio_framework_job_context_step::original_return_source::capture_original_return_source_input;
 use semio_framework_job_return_budget::{OriginalReturnOriginProducer,OriginalReturnOriginContext,OriginalReturnOriginCommitProducer,OriginalReturnOriginCommitContext,OriginalReturnBirthStage,OriginalReturnBirthPhase};
 use semio_framework_value_control_contract::{OriginalEffectAction,OriginalEffectAuthority,RetainedAllocationEffect,RetainedCloneStep};
 use semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding;
@@ -78,7 +79,7 @@ impl StepContextReturnOrigin for StepContext<'_>{
  }
  /// 🌱️ Stages or refreshes the hidden origin inside one paid construction action.
  fn birth_origin_action(&mut self,binding:&NativeReceivingConstructionBinding,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>,ValueError>{
-  if let Err(error)=birth_guard(self,binding,effect){return RetainedWorkOutcome{result:Err(error),work:0}}let input=match OriginalReturnSourceInput::capture(self){Ok(input)=>input,Err(error)=>return RetainedWorkOutcome{result:Err(error),work:0}};
+  if let Err(error)=birth_guard(self,binding,effect){return RetainedWorkOutcome{result:Err(error),work:0}}let input=match capture_original_return_source_input(self){Ok(input)=>input,Err(error)=>return RetainedWorkOutcome{result:Err(error),work:0}};
   match self.return_budget_mut(){Some(budget)=>budget.get_mut().origin_action(input,binding,effect),None=>RetainedWorkOutcome{result:Err(refused("original return budget loan is absent")),work:0}}
  }
  /// 🔒️ Commits the accepted hidden origin inside one paid construction action.

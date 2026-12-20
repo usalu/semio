@@ -1,0 +1,121 @@
+{
+ "maximumGroups": 64,
+ "cases": [
+  {
+   "name": "a small workspace is one run per entry",
+   "files": {
+    "Cargo.toml": "[workspace]",
+    "a/Cargo.toml": "a",
+    "a/b/Cargo.toml": "ab",
+    "a/b/c/Cargo.toml": "abc",
+    "d/Cargo.toml": "d"
+   },
+   "listings": {},
+   "entries": [
+    "Cargo.toml",
+    "a/Cargo.toml",
+    "a/b/Cargo.toml",
+    "a/b/c/Cargo.toml",
+    "d/Cargo.toml"
+   ]
+  },
+  {
+   "name": "an absent manifest is an entry with the absent digest",
+   "files": {
+    "w/Cargo.toml": "w"
+   },
+   "listings": {},
+   "entries": [
+    "w/Cargo.toml",
+    "w/x/Cargo.toml"
+   ]
+  },
+  {
+   "name": "a wide workspace is cut into at most 64 runs of equal size",
+   "generate": {
+    "tops": 5,
+    "subs": 50
+   },
+   "entries": []
+  },
+  {
+   "name": "byte order of paths decides, not locale order",
+   "files": {
+    "B/Cargo.toml": "B",
+    "a/Cargo.toml": "a",
+    "_/Cargo.toml": "_",
+    "é/Cargo.toml": "e"
+   },
+   "listings": {},
+   "entries": [
+    "é/Cargo.toml",
+    "a/Cargo.toml",
+    "B/Cargo.toml",
+    "_/Cargo.toml"
+   ]
+  },
+  {
+   "name": "a changed, added and unchanged manifest differ only in the runs that hold them",
+   "files": {
+    "a/Cargo.toml": "a",
+    "b/Cargo.toml": "b",
+    "c/Cargo.toml": "c"
+   },
+   "listings": {},
+   "entries": [
+    "a/Cargo.toml",
+    "b/Cargo.toml",
+    "c/Cargo.toml"
+   ],
+   "other": {
+    "files": {
+     "a/Cargo.toml": "a",
+     "b/Cargo.toml": "B",
+     "c/Cargo.toml": "c",
+     "d/Cargo.toml": "d"
+    },
+    "listings": {},
+    "entries": [
+     "a/Cargo.toml",
+     "b/Cargo.toml",
+     "c/Cargo.toml",
+     "d/Cargo.toml"
+    ]
+   }
+  },
+  {
+   "name": "an extra entry on the worker lands in exactly one run",
+   "generate": {
+    "tops": 4,
+    "subs": 40
+   },
+   "entries": [],
+   "extra": [
+    "t1/s3/Cargo.toml.bak"
+   ]
+  },
+  {
+   "name": "a difference in a non-ASCII path is named with escaped characters",
+   "files": {
+    "é/Cargo.toml": "e",
+    "z/Cargo.toml": "z"
+   },
+   "listings": {},
+   "entries": [
+    "é/Cargo.toml",
+    "z/Cargo.toml"
+   ],
+   "other": {
+    "files": {
+     "é/Cargo.toml": "OTHER",
+     "z/Cargo.toml": "z"
+    },
+    "listings": {},
+    "entries": [
+     "é/Cargo.toml",
+     "z/Cargo.toml"
+    ]
+   }
+  }
+ ]
+}

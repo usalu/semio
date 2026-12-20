@@ -263,7 +263,7 @@
     {
       "target": "install",
       "tool": "nx",
-      "mode": "prototype"
+      "mode": "release"
     },
     {
       "target": "install",

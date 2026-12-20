@@ -259,15 +259,15 @@ fn preview_rect_handle_publishes_its_geometry() {
     semio_os_flow::dispose_drawing(handle.as_str());
 
     use semio_framework_pack_json::{Object, Value};
-    use semio_os_flow::{encode_rectangle_projection, LineCap, LineJoin, RectangleStroke, RectangleView};
+    use semio_os_flow::{encode_rectangle_projection, RectangleStroke, RectangleView};
     let missing_handle = "f".repeat(64);
     assert!(scene_layers_from_drawing_handle(&missing_handle, "preview").is_empty());
     let projection = encode_rectangle_projection(Some(RectangleView {
         x: 0.0, y: 0.0,
         width: row.get("bounds").unwrap().as_array().unwrap()[2].as_f64().unwrap(),
         height: row.get("bounds").unwrap().as_array().unwrap()[3].as_f64().unwrap(),
-        transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0,
-        stroke: Some(RectangleStroke { color: [0.0, 0.0, 0.0, 1.0], width: 1.0, cap: LineCap::Butt, join: LineJoin::Miter }),
+        fill: None,
+        stroke: Some(RectangleStroke { color: [0.0, 0.0, 0.0, 1.0], width: 1.0 }),
     }));
     let evaluation: Object = [
         ("$schema".into(), Value::from("draw.drawing")),

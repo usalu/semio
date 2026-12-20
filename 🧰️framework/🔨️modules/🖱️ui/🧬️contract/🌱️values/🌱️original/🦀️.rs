@@ -1,6 +1,6 @@
 //! 🌱️ A retained original UI arena value lends bounded nodes into canonical framework values and returns before release.
-use super::*;
-use super::collection_arena::UiPageSlot;
+use semio_ui_contract_values::*;
+use semio_framework_value_persistent::list as fixed_list_storage;
 use semio_framework_value::{DslValue,Number,OriginalRetirementPoll,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{NativeAllocationIdentity,RetainedCloneClose,retained_clone_grant_admits}};
 use semio_framework_job::{StepContext,OriginalSourceBinding,OriginalTurnFailure,close_original_effect_step,receive_original_retained_work};
 use std::mem::ManuallyDrop;

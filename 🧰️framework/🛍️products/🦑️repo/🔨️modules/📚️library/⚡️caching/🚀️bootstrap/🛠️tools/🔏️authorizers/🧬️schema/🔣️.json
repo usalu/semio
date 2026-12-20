@@ -742,6 +742,15 @@
         }
       ]
     },
+    "ComputedRootExclusions": {
+      "description": "The computed-site roots a capture of one entry leaves out: for the entry, the owner keeps its declared site count but derives none of its roots, so the closure of the entry holds neither the roots nor what only they reach. The pinned graph reader reads a sealed graph and never runs a designated script provider, and every provider is a full implementation that reaches graph load, so its closure must not reach the providers through the loader (`ComputedImportSites`); a designated provider that this entry asked for at run time is refused by the loader as outside the closure. The row names an entry of `SealedEntries` and an owner of `ComputedImportSites`; the closure law checks both.",
+      "const": [
+        {
+          "entry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🔎️graph-query/🧷️pinned/🟦️.ts",
+          "owner": "🧰️framework/🔨️modules/🏃️process/🔌️providers/🟦️.ts"
+        }
+      ]
+    },
     "SealedEntries": {
       "description": "The entries of their own sealed snapshots (the door and every verb kernel, `partitionEntryKeysV1` of the sealed establish module): another process may start one of them through the front door, which gives it its own snapshot, so an entry site that names one never adds it, or what only it imports, to the closure of the file that starts it. A law keeps this list equal to the partition entries.",
       "const": [

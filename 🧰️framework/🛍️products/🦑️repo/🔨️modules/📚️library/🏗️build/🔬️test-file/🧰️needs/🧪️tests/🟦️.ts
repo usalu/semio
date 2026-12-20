@@ -132,7 +132,7 @@ test("a machine without a repo binary has no managed tool and can provision none
 
 test("a row that was not verified is rendered as such in both languages, and a row that ran here says so and why; both satisfy the closed result schema",()=>{
  const row={file:"a.ts",mode:"plain" as const,table:null,suite:"plain",seconds:0};
- const result:TestFileResultV1={version:1,status:"passed",seconds:1,bail:false,counts:{passed:1,failed:0,skipped:1,notRun:0},files:[{...row,status:"skipped",error:"x",unverified:[{kind:"managed",id:"cargo-nextest"},{kind:"system",id:"sw_vers"}]},{...row,file:"b.ts",status:"passed",seconds:2,pass:3,fail:0,ranHere:"fleet-store-full"}]};
+ const result:TestFileResultV1={version:1,status:"incomplete",seconds:1,bail:false,counts:{passed:1,failed:0,skipped:1,notRun:0},files:[{...row,status:"skipped",error:"x",unverified:[{kind:"managed",id:"cargo-nextest"},{kind:"system",id:"sw_vers"}]},{...row,file:"b.ts",status:"passed",seconds:2,pass:3,fail:0,ranHere:"fleet-store-full"}]};
  expect(validateTestFileDocumentV1("Result",result)).toEqual([]);
  const en=renderTestFileResultV1(result,"en"),de=renderTestFileResultV1(result,"de");
  expect(en).toContain("NOT VERIFIED (no capable worker)  a.ts (plain): managed tool cargo-nextest, system tool sw_vers");

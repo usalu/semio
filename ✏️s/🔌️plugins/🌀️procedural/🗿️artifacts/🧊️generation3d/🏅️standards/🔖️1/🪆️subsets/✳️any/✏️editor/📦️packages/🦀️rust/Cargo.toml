@@ -48,6 +48,7 @@ semio-s-artifact-procedural-3d-add-widget = { workspace = true }
 semio-s-artifact-procedural-3d-delete-selection = { workspace = true }
 semio-s-artifact-procedural-3d-editor-commands = { workspace = true }
 semio-s-artifact-procedural-3d-editor-config = { workspace = true }
+semio-s-artifact-procedural-3d-editor-dispatch = { workspace = true }
 semio-s-artifact-procedural-3d-editor-panels = { workspace = true }
 semio-s-artifact-procedural-3d-editor-presence = { workspace = true }
 semio-s-artifact-procedural-3d-editor-selection = { workspace = true }
@@ -78,6 +79,8 @@ semio-s-artifact-procedural-3d-terminology = { workspace = true }
 semio-s-artifact-procedural-3d-transforms = { workspace = true }
 semio-framework-schema-registry = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-trace = { workspace = true }

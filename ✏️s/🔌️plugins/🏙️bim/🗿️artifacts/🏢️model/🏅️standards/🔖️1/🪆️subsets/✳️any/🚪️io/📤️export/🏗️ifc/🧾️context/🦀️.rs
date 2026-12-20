@@ -133,6 +133,13 @@ impl<'a> Export<'a> {
     pub fn product(&mut self, entity: &str, id: &str, name: &str, placement: u64, shape: Option<u64>, tail: Vec<V>) -> u64 {
         let mut args = vec![unset(), rf(placement), shape.map_or(unset(), rf), Self::tag(id)];
         args.extend(tail);
+        self.ifc.rooted_product(entity, id, &Self::label(name, id), "", args)
+    }
+
+    /// 🏷️ Writes a generated part with its own IFC identity.
+    pub fn generated_product(&mut self, entity: &str, id: &str, name: &str, placement: u64, shape: Option<u64>, tail: Vec<V>) -> u64 {
+        let mut args = vec![unset(), rf(placement), shape.map_or(unset(), rf), Self::tag(id)];
+        args.extend(tail);
         self.ifc.rooted(entity, id, &Self::label(name, id), "", args)
     }
 

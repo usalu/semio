@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stall limit of a starting graph service under load / Stillstandsgrenze eines startenden Graphdienstes unter Last",
+  "description": "EN: A graph service that starts on a loaded host answers the log, the clock and the scheduler later, not never: at a load of 70 to 140 on a ten core machine a cold start reads thousands of source files with a share of the processor of a few percent and says nothing for minutes. A fixed silence limit then stops a service that makes progress and starts the next one that starts from nothing again. The limit therefore grows with the load per core the way the limits of the offload policy do (the base times the load per core above one, bounded by `maximumMilliseconds`), and the process tree of the starting service counts as progress while its processor time grows (`cpuProgressMilliseconds` of processor time since the last progress, looked at every `cpuProbeMilliseconds`, a table of processes read within `cpuTimeoutMilliseconds`). A tree that is parked spends a few milliseconds a second on its timers and stays far below the bound, so a wedged start is still found. DE: Ein Graphdienst, der auf einem ausgelasteten Rechner startet, antwortet Protokoll, Uhr und Planer später, nicht nie: bei Last 70 bis 140 auf einer Maschine mit zehn Kernen liest ein Kaltstart tausende Quelldateien mit wenigen Prozent Prozessoranteil und schweigt minutenlang. Eine feste Stillstandsgrenze beendet dann einen Dienst, der vorankommt, und startet den nächsten, der wieder bei null beginnt. Die Grenze wächst deshalb mit der Last je Kern wie die Grenzen der Offload-Richtlinie (die Basis mal Last je Kern über eins, begrenzt durch `maximumMilliseconds`), und der Prozessbaum des startenden Dienstes zählt als Fortschritt, solange seine Prozessorzeit wächst (`cpuProgressMilliseconds` Prozessorzeit seit dem letzten Fortschritt, alle `cpuProbeMilliseconds` betrachtet, eine Prozesstabelle, die innerhalb von `cpuTimeoutMilliseconds` gelesen wird). Ein geparkter Baum verbraucht wenige Millisekunden je Sekunde für seine Zeitgeber und bleibt weit unter der Schwelle, ein festhängender Start wird also weiterhin gefunden.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "maximumMilliseconds": 900000,
+        "cpuProbeMilliseconds": 10000,
+        "cpuProgressMilliseconds": 1500,
+        "cpuTimeoutMilliseconds": 5000,
+        "platforms": ["darwin", "linux"],
+        "table": {"command": "ps", "arguments": ["-A", "-o", "pid=,ppid=,time="]}
+      }
+    },
+    "LimitCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "baseMilliseconds", "loadPerCore", "limitMilliseconds"],
+      "properties": {
+        "name": {"type": "string"},
+        "baseMilliseconds": {"type": "integer", "minimum": 1},
+        "loadPerCore": {"type": ["number", "null"]},
+        "limitMilliseconds": {"type": "integer", "minimum": 1}
+      }
+    },
+    "TableCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "platform", "text", "root", "milliseconds"],
+      "properties": {
+        "name": {"type": "string"},
+        "platform": {"type": "string"},
+        "text": {"type": "string"},
+        "root": {"type": "integer", "minimum": 1},
+        "milliseconds": {"type": ["integer", "null"]}
+      }
+    }
+  }
+}

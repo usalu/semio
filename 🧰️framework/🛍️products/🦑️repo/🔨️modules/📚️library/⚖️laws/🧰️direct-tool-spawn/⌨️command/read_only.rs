@@ -1,6 +1,7 @@
 //! 🔍️ Combines both read-only scanner verdicts from the authorized repository inputs.
 
-use super::{raw_law, still_open, Options, RawFinding, RawReport, RawSite};
+use semio_framework_repo_tool_spawn_policy_raw as raw_law;
+use super::{still_open, Options, RawFinding, RawReport, RawSite};
 use super::super::{evidence::{self, Evidence}, registry::RegistryRules, scan, LedgerEntry, Runtime};
 use std::collections::HashSet;
 use std::io::{self, Write};

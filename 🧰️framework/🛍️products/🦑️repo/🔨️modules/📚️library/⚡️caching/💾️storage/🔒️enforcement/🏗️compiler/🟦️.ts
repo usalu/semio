@@ -9,7 +9,7 @@ export {productLaneReporterV1} from "./🛤️lane/🟦️.ts";
 import {awaitProductLaneFreeV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🎯️product/🟦️.ts";
 import type {PoolReportV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts";
 import type{NativeArtifactCachePolicyV1,NativeArtifactCacheVolumeV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/💾️cache/🟦️.ts";
-import{recoverCompactCompilerHeadroomV1,relieveUnitCacheHeadroomV1}from"./📏️capacity/♻️recovery/🟦️.ts";
+import{recoverCompactCompilerHeadroomV1,relieveUnitCacheHeadroomV1,relieveUnitCacheRootV1}from"./📏️capacity/♻️recovery/🟦️.ts";
 import{withCompilerImageAdmissionV1,withCompilerWorkspaceLifetimeV1,withCompilerWorkspaceBorrowV1,requireCompilerWorkspaceBorrowCustodyV1}from"./📏️capacity/🟦️.ts";
 import{repositoryCompilerLayoutV1,repositoryCompilerHostV1}from"./📍️layout/🟦️.ts";
 import{callerMachineRootV1,callerMachineWorkspaceV1,readNativeCallerAuthorityV1}from"../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
@@ -27,6 +27,7 @@ import type{NativeStoragePolicyV1}from"../../../../../../../../🔨️modules/�
 import {requireNativeStoragePathV1,type NativeImageStorageV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {nativePlatformImageBackendV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {nativeDirectoryCaseModeV1,nativeDirectoryProtocolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+import {nativeImageMountedCaseSensitiveV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readBuildMode,type BuildMode} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import type {CargoSourceBoundaryPolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
@@ -35,8 +36,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {repositoryCompilerLaunchEnvironmentV1} from "./🚪️ingress/🟦️.ts";
 import {withRepositoryNativeCompilerV1} from "./🛠️native-compiler/🟦️.ts";
 import {ensureRepositoryWindowsCompilerV1,withRepositoryWindowsCompilerV1} from "./🛠️native-compiler/🪟️windows/🟦️.ts";
-import{collectGarbageNativeV1}from"../../../🦀️cargo/🗃️unit-cache/🧹️gc/🚰️single-flight/🟦️.ts";
-import {unitCacheCapacityBytesV1,unitCacheRootV1,unitCacheWrapperV1} from "../../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
+import {unitCacheRootV1,unitCacheWrapperV1} from "../../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import {laneFlavourV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts";
 import {withCompilerLaneViewV1,withCompilerProductViewV1,type CompilerLaneRequestV1} from "./🛤️lane/🟦️.ts";
 import {compilerProductKeyV1,compilerProductToolchainDigestV1} from "./🎯️product/🟦️.ts";
@@ -73,9 +73,10 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
   let failed=false,failure:unknown;
   try{
    await withRepositoryPartitionOperationV1(image,imageControl,async(canonical,phase)=>{
-    if(nativePlatformImageBackendV1(canonical)!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend)throw refuseCase();
+    const backend=nativePlatformImageBackendV1(canonical);
+    if(backend!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend&&(process.platform!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform||backend!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.mountedBackend))throw refuseCase();
     await canonical.recheck(phase);
-    const mode=nativeDirectoryCaseModeV1(dirname(canonical.image));
+    const mode=backend===DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend?nativeDirectoryCaseModeV1(dirname(canonical.image)):await nativeImageMountedCaseSensitiveV1(canonical.root,phase.signal)?"sensitive":"fold-safe";
     await canonical.recheck(phase);
     if(process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform&&mode!==DARWIN_RUST_COMPILER_SUBSTRATE_V1.caseMode)throw refuseCase();
     admittedCaseMode=mode;
@@ -90,16 +91,16 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
  const policy={version:1 as const,root:opened.root,leaseDirectory:declaration.leaseDirectory,capacityBytes:opened.maximumPhysicalBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes,maximumArtifactBytes:declaration.maximumArtifactBytes};
  return withRequestedIssuedResourceControlV1(ownedControl,0,async reservationControl=>{const storage=await profilePhaseV1("cargo.compiler.reservation",()=>repositoryCompilerReservationV1(opened,policy,mode,reservationControl,admittedCaseMode)),{buildDirectory,captureDirectory,temporaryDirectory:temporary,homeDirectory:home,targetDirectory}=repositoryCompilerLayoutV1(opened.root,mode);await profilePhaseV1("cargo.compiler.directories",async()=>{for(const path of[buildDirectory,captureDirectory,temporary,home]){requireNativeStoragePathV1(opened.root,path);await storage.recheck();mkdirSync(path,{recursive:true});}});
  const admittedEnvironment=await profilePhaseV1("cargo.compiler.launch-environment",()=>repositoryCompilerLaunchEnvironmentV1(storage,reservationControl,environment));return profilePhaseV1("cargo.compiler.native-scope",()=>withRepositoryNativeCompilerV1(storage,reservationControl,admittedEnvironment,async nativeEnvironment=>profilePhaseV1("cargo.compiler.native-body",async()=>{const store=Object.freeze({control:reservationControl,root:opened.root,buildDirectory,captureDirectory,storage,sourceBoundary:repositoryCargoArtifactSourceBoundaryV1(),environment:Object.freeze({...nativeEnvironment,CARGO_HOME:home,CARGO_TARGET_DIR:targetDirectory,CARGO_BUILD_BUILD_DIR:buildDirectory,SEMIO_UNIT_CACHE_ROOT:unitCacheRootV1(opened.root),...wrapperEnvironment(unitCacheRootV1(opened.root)),TMPDIR:temporary,TMP:temporary,TEMP:temporary,SEMIO_TEST_ARTIFACT_DIR:captureDirectory})});
- const owner:CompilerStoreOwner={partition:opened,policy,storage,control:reservationControl,invocation:original,workspace,host,mode,live:true};compilerStoreOwners.set(store,owner);try{return await profilePhaseV1("cargo.compiler.workspace-scope",()=>withCompilerWorkspaceLifetimeV1(storage,reservationControl,actualControl=>profilePhaseV1("cargo.compiler.workspace-body",()=>body(store,actualControl)),actualControl=>recoverCompactCompilerHeadroomV1(host,mode,original,actualControl,storage),demandBytes=>relieveUnitCacheHeadroomV1(storage,demandBytes),!producer));}finally{owner.live=false;}})));});
+ const owner:CompilerStoreOwner={partition:opened,policy,storage,control:reservationControl,invocation:original,workspace,host,mode,live:true};compilerStoreOwners.set(store,owner);try{return await profilePhaseV1("cargo.compiler.workspace-scope",()=>withCompilerWorkspaceLifetimeV1(storage,reservationControl,actualControl=>profilePhaseV1("cargo.compiler.workspace-body",()=>body(store,actualControl)),actualControl=>recoverCompactCompilerHeadroomV1(host,mode,original,actualControl,storage),(demandBytes,signal)=>relieveUnitCacheHeadroomV1(storage,demandBytes,undefined,{...signal===undefined?{}:{signal}}),!producer));}finally{owner.live=false;}})));});
  };
  if(!producer)return withImage(consume);
  let relievedAt=-Infinity;
  const root=adopted?.root??repositoryCachePartitionRootV1(host,"rust"),maximumPhysicalBytes=adopted?.child.maximumPhysicalBytes??declaration.capacityBytes;
  return withCompilerImageAdmissionV1({root,maximumPhysicalBytes},
-  imageControl,declaration.maximumWorkspaceBytes,withImage,consume,undefined,async missingBytes=>{
+  imageControl,declaration.maximumWorkspaceBytes,withImage,consume,undefined,async(missingBytes,signal)=>{
    if(Date.now()-relievedAt<60000)return;relievedAt=Date.now();
-   const collect=()=>collectGarbageNativeV1(unitCacheRootV1(root),unitCacheCapacityBytesV1({capacityBytes:maximumPhysicalBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes}),{demandBytes:missingBytes});
-   if(adopted)await withImage(collect);else await collect();
+   const relieve=()=>relieveUnitCacheRootV1({imageRoot:root,capacityBytes:maximumPhysicalBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes,demandBytes:missingBytes},undefined,{...signal===undefined?{}:{signal}});
+   return adopted?withImage(relieve):relieve();
   });
  });
 }
@@ -153,7 +154,7 @@ export async function requireHeldSourceCutV1(request:Readonly<{producer:"artifac
  if(authorities>1)throw Error("One source-cut authority required");
  if(authorities===0){if(required&&invocation!==undefined)throw refuseCachingV1("invalid","compiler.original-source-cut-required");return undefined;}
  if(request.ordinarySourceCut!==undefined){
-  if(!invocation||request.producer!=="descriptor-emitter")throw Error("Actual ordinary descriptor source authority required");
+  if(!invocation)throw Error("Actual ordinary source authority required");
   const {requireOrdinaryDescriptorLaneV1}=await import("../../../📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts"),held=requireOrdinaryDescriptorLaneV1(invocation,request.ordinarySourceCut,control);
   return {sourceCutDigest:held.sourceDigest,sourceRoot:held.sourceRoot};
  }
@@ -215,7 +216,7 @@ export async function recheckRepositoryCompilerStoreLaneV1(base:RepositoryCompil
 /** 🏛️ The wrapper script a build session of this store runs: the sealed snapshot taken now, so a peer's edit of the live tooling reaches the next session only; nothing when no snapshot could be sealed (the unit cache is then off). */
 const wrapperEnvironment=(cacheRoot:string):Record<string,string>=>{const wrapper=unitCacheWrapperV1(cacheRoot);return wrapper===undefined?{}:{SEMIO_UNIT_CACHE_WRAPPER:wrapper};};
 /** 🪢️ Resolves only an actual live compiler factory to its privately retained partition operation. */
-export function withRepositoryCompilerArtifactCacheV1<T>(store:RepositoryCompilerStoreV1,invocation:ScriptInvocation,control:ResourceLeaseControl,request:Readonly<{policy:NativeArtifactCachePolicyV1;key:string;content:string}>,body:(cache:NativeArtifactCacheVolumeV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{const owner=compilerStoreOwners.get(store);if(!owner?.live||owner.invocation!==invocation||owner.storage!==store.storage||owner.control!==store.control||owner.partition.root!==store.root)throw refuseCachingV1("invalid","storage.exact-live-compiler-store-factory-required");requireIssuedResourceControlInvocationV1(control,invocation);requireNativeStorageReservationV1(owner.storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);const captured=Object.freeze({policy:readNativeArtifactCachePolicyV1(request.policy),key:request.key,content:request.content});return withCompilerWorkspaceBorrowV1(owner.storage,control,actual=>{requireCompilerWorkspaceBorrowCustodyV1(owner.storage,owner.control,actual);const options={...captured,allocation:owner.storage,allocationControl:owner.control,control:actual,invocation,parentPolicy:owner.policy};return nativePlatformImageBackendV1(owner.partition)==="mounted-image"?withNativeArtifactCacheV1({...options,parent:owner.partition},body):withRepositoryCachePartitionArtifactCacheV1(owner.partition,options,body);});}
+export function withRepositoryCompilerArtifactCacheV1<T>(store:RepositoryCompilerStoreV1,invocation:ScriptInvocation,control:ResourceLeaseControl,request:Readonly<{policy:NativeArtifactCachePolicyV1;key:string;content:string}>,body:(cache:NativeArtifactCacheVolumeV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{const owner=compilerStoreOwners.get(store);if(!owner?.live||owner.invocation!==invocation||owner.storage!==store.storage||owner.control!==store.control||owner.partition.root!==store.root)throw refuseCachingV1("invalid","storage.exact-live-compiler-store-factory-required");requireIssuedResourceControlInvocationV1(control,invocation);requireNativeStorageReservationV1(owner.storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);const captured=Object.freeze({policy:readNativeArtifactCachePolicyV1(request.policy),key:request.key,content:request.content});return withCompilerWorkspaceBorrowV1(owner.storage,control,actual=>{requireCompilerWorkspaceBorrowCustodyV1(owner.storage,owner.control,actual);if(nativePlatformImageBackendV1(owner.partition)==="mounted-image")return withNativeArtifactCacheV1({...captured,allocation:owner.storage,allocationControl:owner.control,control:actual,invocation,parentPolicy:owner.policy,parent:owner.partition},body);return withRepositoryCachePartitionArtifactCacheV1(owner.partition,{...captured,allocation:owner.storage,allocationControl:owner.control,control:actual,invocation,parentPolicy:owner.policy},body);});}
 
 /** 👓️ Authenticates an exact live compiler owner and its carried phase without issuing new storage or compiler authority. */
 export function requireRepositoryCompilerStoreV1(store:RepositoryCompilerStoreV1,workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl):BuildMode{const owner=compilerStoreOwners.get(store);if(!owner?.live||owner.workspace!==workspace||owner.invocation!==invocation||owner.storage!==store.storage||owner.control!==store.control||owner.partition.root!==store.root)throw refuseCachingV1("invalid","storage.exact-live-compiler-store-reader-required");requireIssuedResourceControlInvocationV1(control,invocation);requireNativeStorageReservationV1(owner.storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);return owner.mode;}

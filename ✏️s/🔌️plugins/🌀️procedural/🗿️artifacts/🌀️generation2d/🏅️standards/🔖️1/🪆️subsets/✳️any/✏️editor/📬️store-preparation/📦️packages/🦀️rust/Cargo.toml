@@ -21,3 +21,4 @@ semio-framework-value = { path = "../../../../../../../../../../../../../🧰️
 semio-s-artifact-procedural-2d-editor-config = { workspace = true }
 semio-s-artifact-procedural-2d-model = { workspace = true }
 semio-s-artifact-procedural-2d-mutations = { workspace = true }
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }

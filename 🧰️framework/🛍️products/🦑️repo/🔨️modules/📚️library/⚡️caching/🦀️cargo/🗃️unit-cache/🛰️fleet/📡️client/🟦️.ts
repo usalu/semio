@@ -5,6 +5,8 @@ import {sleepUnlessAborted,withDeadline} from "../../../../../../../../../🔨�
 import {FLEET_POLICY_V1} from "../🪪️identity/🟦️.ts";
 import {createFleetOutageCheckV1} from "./🧯️outage/🟦️.ts";
 import {createFleetProbeGateV1} from "./🪜️ladder/🟦️.ts";
+import {sharedKeepAliveFetchV1} from "../../../../../🏗️build/🌐️remote-cache/🔌️keep-alive/🟦️.ts";
+import {cacheTransportV1} from "../../../../../🏗️build/🌐️remote-cache/🔌️keep-alive/🚇️relay/🟦️.ts";
 import {fleetCacheRootV1,instanceRefusedV1,readLocalFleetCacheFactsV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
 
 const fleet=FLEET_POLICY_V1,EMPTY=createHash("sha256").digest("hex");
@@ -78,8 +80,8 @@ export type FleetRequestV1=(input:RequestInfo|URL,init?:RequestInit)=>Promise<Re
 /** 📡️ Creates the client of one process. */
 export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fetch?:FleetRequestV1}>={}):FleetClientV1{
  let signing:Promise<typeof fetch>|undefined;
- const signedFetch=(): Promise<typeof fetch>=>signing??=import("../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts").then(module=>module.fleetSignedFetchV1({root:settings.signedRoot!,audience:"cache"}));
- const request:FleetRequestV1=world.fetch??(settings.signedRoot===undefined?fetch:((input:RequestInfo|URL,init?:RequestInit)=>signedFetch().then(send=>send(input,init)))),base=`${settings.endpoint}/${settings.instance}`,headers=(extra:Record<string,string>={}):Record<string,string>=>({...(settings.token?{authorization:"Bearer "+settings.token}:{}),...extra});
+ const signedFetch=(): Promise<typeof fetch>=>signing??=import("../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts").then(module=>module.fleetSignedFetchV1({root:settings.signedRoot!,audience:"cache",fetch:cacheTransportV1(process.env,{root:settings.signedRoot!,shortLived:true})}));
+ const request:FleetRequestV1=world.fetch??(settings.signedRoot===undefined?sharedKeepAliveFetchV1():((input:RequestInfo|URL,init?:RequestInit)=>signedFetch().then(send=>send(input,init)))),base=`${settings.endpoint}/${settings.instance}`,headers=(extra:Record<string,string>={}):Record<string,string>=>({...(settings.token?{authorization:"Bearer "+settings.token}:{}),...extra});
  const bounded=(milliseconds:number):number=>settings.timeoutMilliseconds===undefined?milliseconds:Math.min(milliseconds,settings.timeoutMilliseconds);
  const downNow=createFleetOutageCheckV1(join(settings.stateDirectory,fleet.layout.down),fleet.breaker.downFaults,fleet.breaker.downMilliseconds);
  const gate=createFleetProbeGateV1(settings.stateDirectory,fleet.layout.episode,fleet.layout.probe,fleet.breaker);

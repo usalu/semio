@@ -275,6 +275,26 @@
    ]
   },
   {
+   "id": "subset-example-discovery",
+   "files": {
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌸️flowers/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🦀️.rs": "//\n",
+    "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo/🦀️.rs": "//\n"
+   },
+   "runs": [
+    {
+     "args": ["list", "wfc"],
+     "code": 0,
+     "out": [
+      "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📚️examples/🎬️demo  leaf=yes assets=no tests=no slug=🎬️demo",
+      "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌸️flowers  leaf=yes assets=no tests=no slug=🌸️flowers",
+      "[examples.list] 2 example unit(s)"
+     ],
+     "err": []
+    }
+   ]
+  },
+  {
    "id": "surface-examples",
    "files": {
     "✏️s/🔌️plugins/🧪️demo/📦️packages/🦀️rust/Cargo.toml": "[package]\nname = \"demo\"\n\n[package.metadata.semio]\nrole = \"plugin\"\nid = \"demo\"\n\n[lib]\npath = \"../../🦀️.rs\"\n",

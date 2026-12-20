@@ -214,6 +214,33 @@
     "en"
    ],
    "expected": "Bun refused the frozen installation of dependency scope 🏢️semio-tech: its lock file no longer matches its manifests. Static comparison: pkgs/a no longer declares dependencies ms, which the lock still lists. Regenerate the lock, review its diff and run the command again: repo dependencies lock --scope 🏢️semio-tech"
+  },
+  {
+   "name": "the worker readiness refusal of a stale replica manifest names the root and both devDependencies",
+   "kind": "stale",
+   "scope": ".",
+   "drift": [
+    {
+     "kind": "stale-in-lock",
+     "manifest": "package.json",
+     "section": "devDependencies",
+     "dependency": "axe-core",
+     "lockVersion": "4.14.1",
+     "frozen": true
+    },
+    {
+     "kind": "stale-in-lock",
+     "manifest": "package.json",
+     "section": "devDependencies",
+     "dependency": "stylelint",
+     "lockVersion": "18.2.0",
+     "frozen": true
+    }
+   ],
+   "languages": [
+    "en"
+   ],
+   "expected": "The lock file of dependency scope . is out of date: Bun would refuse its frozen installation, but only after the build has waited in its queue. Changed: scope root no longer declares devDependencies axe-core, which the lock still lists; scope root no longer declares devDependencies stylelint, which the lock still lists. Regenerate the lock, review its diff and run the command again: repo dependencies lock --scope ."
   }
  ],
  "scopes": [
@@ -395,6 +422,51 @@
      "frozen": false
     }
    ]
+  },
+  {
+   "name": "a replica-stale root manifest without the devDependencies its newer lock lists is refused",
+   "scope": ".",
+   "members": [],
+   "manifest": {
+    "name": "workspace",
+    "workspaces": []
+   },
+   "projected": {},
+   "lock": "{\"lockfileVersion\":1,\"workspaces\":{\"\":{\"name\":\"workspace\",\"devDependencies\":{\"axe-core\":\"4.14.1\",\"stylelint\":\"18.2.0\"}}},\"packages\":{}}",
+   "expected": [
+    {
+     "kind": "stale-in-lock",
+     "manifest": "package.json",
+     "section": "devDependencies",
+     "dependency": "axe-core",
+     "lockVersion": "4.14.1",
+     "frozen": true
+    },
+    {
+     "kind": "stale-in-lock",
+     "manifest": "package.json",
+     "section": "devDependencies",
+     "dependency": "stylelint",
+     "lockVersion": "18.2.0",
+     "frozen": true
+    }
+   ]
+  },
+  {
+   "name": "the root manifest declaring the devDependencies its lock lists has no finding",
+   "scope": ".",
+   "members": [],
+   "manifest": {
+    "name": "workspace",
+    "workspaces": [],
+    "devDependencies": {
+     "axe-core": "4.14.1",
+     "stylelint": "18.2.0"
+    }
+   },
+   "projected": {},
+   "lock": "{\"lockfileVersion\":1,\"workspaces\":{\"\":{\"name\":\"workspace\",\"devDependencies\":{\"axe-core\":\"4.14.1\",\"stylelint\":\"18.2.0\"}}},\"packages\":{}}",
+   "expected": []
   }
  ],
  "frozen": [

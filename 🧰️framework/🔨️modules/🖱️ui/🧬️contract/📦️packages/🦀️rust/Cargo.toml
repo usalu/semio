@@ -52,6 +52,10 @@ semio-framework-value-derive = { path = "../../../../🌱️value/✨️derive/�
 # split exists — `semio-framework-schema` itself carries the os-kernel edge this crate forbids.
 semio-framework-schema-registry = { workspace = true }
 
+semio-ui-contract-values-compare = { path = "../../🌱️values/⚖️compare/📦️packages/🦀️rust" }
+
+semio-ui-contract-values-copy = { path = "../../🌱️values/📋️copy/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-testing-admission = { path = "../../../../🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

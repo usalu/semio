@@ -20,8 +20,15 @@ export async function recoverCompactCompilerHeadroomV1(workspace:string,mode:Bui
  return withRepositoryCacheStoreV1(workspace,"diagnostics",original,control,async diagnostics=>{const artifactDirectory=await mkdtemp(join(diagnostics.root,"tmp","cr-"));let remaining=Math.min(protocol.maximumDeletionBytes,storage.backing.maximumPhysicalBytes);try{for(const selected of[mode,mode==="prototype"?"release":"prototype"] as const){const layout=repositoryCompilerLayoutV1(storage.backing.root,selected);requireNativeStoragePathV1(storage.backing.root,layout.buildDirectory);try{const status=await lstat(layout.buildDirectory);if(!status.isDirectory()||status.isSymbolicLink())throw Error("Original compact compiler root required");}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;throw error;}for(let pass=0;pass<protocol.maximumMaintenancePasses&&remaining>0;pass++){const before=await available();if(before>=requiredBytes)return;const result=await retireInactiveCargoStoreV1({workspace,buildDirectory:layout.buildDirectory,relatedDirectories:[layout.targetDirectory],leaseDirectory:machinePathV1(workspace,".cache/b/l/m/data"),artifactDirectory,invocation:original,control,policy:{version:1,retainedBytes:Math.min(protocol.maintenanceRetainedBytes,storage.backing.maximumPhysicalBytes),targetAvailableBytes:requiredBytes,maximumDeletionBytes:remaining},preview:false,wait:false,deferPruneContention:true,compilerStorage:storage,compilerMode:selected});if(!result)return;remaining-=result.logicalBytes;await diagnostics.recheck();if(result.availableBytes<=before||!result.units)break;}}}finally{await diagnostics.recheck();await rm(artifactDirectory,{recursive:true});}});
 }
 
-/** 🧹️ Frees idle unit-cache lanes, incremental sets and objects for the bytes a refused compile still misses, through the single-flight collector (live lanes are never touched; a running collector is left alone). Never throws for a busy or missing cache. */
-export async function relieveUnitCacheHeadroomV1(storage:NativeStorageReservationV1,demandBytes:number,collect:typeof collectGarbageNativeV1=collectGarbageNativeV1):Promise<void>{
- if(storage.allocation.kind!=="compiler-workspace"||!Number.isSafeInteger(demandBytes)||demandBytes<=0)return;
- await collect(unitCacheRootV1(storage.backing.root),unitCacheCapacityBytesV1({capacityBytes:storage.backing.maximumPhysicalBytes,maximumWorkspaceBytes:storage.allocation.bytes}),{demandBytes});
+/** 🧹️ Frees idle units through the single-flight collector for the missing compiler headroom. */
+export async function relieveUnitCacheRootV1(request:Readonly<{imageRoot:string;capacityBytes:number;maximumWorkspaceBytes:number;demandBytes:number}>,collect:typeof collectGarbageNativeV1=collectGarbageNativeV1,options:Parameters<typeof collectGarbageNativeV1>[2]={}):Promise<"collected"|"running"|"skipped">{
+ if(!Number.isSafeInteger(request.demandBytes)||request.demandBytes<=0)return "skipped";
+ const result=await collect(unitCacheRootV1(request.imageRoot),unitCacheCapacityBytesV1({capacityBytes:request.capacityBytes,maximumWorkspaceBytes:request.maximumWorkspaceBytes}),{...options,demandBytes:request.demandBytes});
+ return result.running?"running":"collected";
+}
+
+/** 🧹️ Reclaims idle units within the original compiler reservation. */
+export async function relieveUnitCacheHeadroomV1(storage:NativeStorageReservationV1,demandBytes:number,collect:typeof collectGarbageNativeV1=collectGarbageNativeV1,options:Parameters<typeof collectGarbageNativeV1>[2]={}):Promise<"collected"|"running"|"skipped">{
+ if(storage.allocation.kind!=="compiler-workspace")return "skipped";
+ return relieveUnitCacheRootV1({imageRoot:storage.backing.root,capacityBytes:storage.backing.maximumPhysicalBytes,maximumWorkspaceBytes:storage.allocation.bytes,demandBytes},collect,options);
 }

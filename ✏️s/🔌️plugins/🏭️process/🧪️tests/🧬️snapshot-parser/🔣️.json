@@ -1,0 +1,31 @@
+{
+  "workshop": { "machines": [] },
+  "stockId": "panel",
+  "stockLabel": "Concrete panel",
+  "stockPose": { "position": [0, 0, 0], "axis": [0, 0, 1], "angle": 0 },
+  "stockPayload": {
+    "id": "panel",
+    "label": "Concrete panel",
+    "solid": { "kind": "box", "width": 1, "depth": 1, "height": 0.1 },
+    "pose": { "position": [0, 0, 0], "axis": [0, 0, 1], "angle": 0 },
+    "material": "freshConcrete"
+  },
+  "stockSolid": { "childId": "stock", "target": { "artifactId": "stock", "dialect": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "brep" } } },
+  "steps": { "childId": "steps", "target": { "artifactId": "steps", "dialect": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "flow" } } },
+  "stepPayloads": [
+    {
+      "id": "cure",
+      "label": "Cure panel",
+      "input": "panel",
+      "enabled": true,
+      "measure": {
+        "measure": "wetCure",
+        "durationSeconds": 3600,
+        "blanketWidth": 1.1,
+        "blanketDepth": 1.1,
+        "pose": { "position": [0, 0, 0], "axis": [0, 0, 1], "angle": 0 }
+      }
+    }
+  ],
+  "toolSolids": []
+}

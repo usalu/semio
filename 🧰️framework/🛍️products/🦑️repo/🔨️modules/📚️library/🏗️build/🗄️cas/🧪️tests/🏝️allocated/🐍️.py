@@ -28,7 +28,7 @@ def cap(v,row):
     w=max(v["minimumCapBytes"],min(wanted,room))
     host_cap=max(step,(host_total*m["hostSharePercent"]//100//step)*step)
     proportional=min(v["capBytes"],host_cap,max(v["minimumCapBytes"],(w//step)*step))
-    return min(proportional,max(v["minimumCapBytes"],((store+free-reserve_bytes-total*v["sizing"]["growthMarginPercent"]//100)//step)*step))
+    return min(proportional,max(v["minimumCapBytes"],((store+free-reserve_bytes)//step)*step))
 
 v=json.load(sys.stdin)
 print(json.dumps({"rows":[partition(v,row) for row in v["rows"]],"caps":[cap(v,row) for row in v["capRows"]]}))

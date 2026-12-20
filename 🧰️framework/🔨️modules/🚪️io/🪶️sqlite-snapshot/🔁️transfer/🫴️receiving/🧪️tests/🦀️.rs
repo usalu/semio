@@ -1,5 +1,6 @@
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
+use semio_framework_io_sqlite_snapshot_physical::{PhysicalExportFrame,PhysicalImportFrame,export_sqlite_database_receiving_into,import_sqlite_database_receiving_into};
 use semio_framework_test_fixtures::fixture_text;
 use semio_framework_value::{OriginalRetirementFailure,RetainedCloneGrant,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll};
 use semio_framework_value_native_owned::native_decoding::{NativeAllocationEvent,NativeDecodeControl,NativeDecodeProgress,NativeDecodeRetirementRecipient};

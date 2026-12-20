@@ -442,17 +442,18 @@ test("status --deep is a flag of status only and walks with progress and cancell
  expect(JSON.parse(json.join("\n")).areas[0]).toMatchObject({id:"t1",source:"walked"});
 });
 
-test("a derived partition whose image was born smaller than declared is reported as recreate pending, and a matching one is not",async()=>{
+test("a derived partition whose image was sized below its declaration by the host is no recreate pending, and neither is a matching one",async()=>{
  reset();
  mkdirSync(join(workspace,".cache/b/a/m"),{recursive:true});mkdirSync(join(workspace,".cache/b/b/m"),{recursive:true});
  writeFileSync(join(workspace,".cache/b/a/image.json"),JSON.stringify({version:1,maximumPhysicalBytes:1<<29}));
  writeFileSync(join(workspace,".cache/b/b/image.json"),JSON.stringify({version:1,maximumPhysicalBytes:1<<30}));
  const report=await reportCacheLedgerV1(workspace,ledger,ports(),partitions),alpha=report.partitions.find(row=>row.id==="alpha")!,beta=report.partitions.find(row=>row.id==="beta")!;
- expect(alpha).toMatchObject({envelopeBytes:1<<29,declaredBytes:1<<30,recreate:true});
+ expect(alpha).toMatchObject({envelopeBytes:1<<29,declaredBytes:1<<30,recreate:false});
  expect(beta).toMatchObject({envelopeBytes:1<<30,declaredBytes:1<<30,recreate:false});
  const lines:string[]=[],code=await runCacheLedgerCommandV1(["status"],{workspace,environment:{SEMIO_LANGUAGE:"en"},write:line=>lines.push(line),ledger,partitions},ports());
  expect(code).toBe(0);
- expect(lines.some(line=>line.startsWith("  alpha:")&&line.includes("image is 512.00 MiB but 1.00 GiB are declared: recreate pending"))).toBe(true);
+ expect(lines.some(line=>line.startsWith("  alpha:"))).toBe(true);
+ expect(lines.some(line=>line.includes("recreate pending"))).toBe(false);
  expect(lines.some(line=>line.startsWith("  beta:")&&line.includes("recreate pending"))).toBe(false);
 });
 

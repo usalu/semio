@@ -114,6 +114,14 @@ impl Client {
         self.push_frame(OutboundFrame::Shared(frame));
     }
 
+    #[cfg(all(test, unix))]
+    pub(super) fn last_shared_control_frame(&self) -> Option<&Arc<Vec<u8>>> {
+        match self.control.back()? {
+            OutboundFrame::Shared(frame) => Some(frame),
+            OutboundFrame::Owned(_) => None,
+        }
+    }
+
     fn push_frame(&mut self, frame: OutboundFrame) {
         if self.control.len() >= CONTROL_FRAMES {
             self.control.clear();

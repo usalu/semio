@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "started",
+          "finished",
+          "request",
+          "provisional",
+          "inFlight",
+          "failed",
+          "expect",
+          "startedRun",
+          "finishedRun",
+          "startedGeneration",
+          "finishedGeneration",
+          "startedHop",
+          "finishedHop",
+          "confirmed",
+          "startedStore",
+          "finishedStore",
+          "requestStore",
+          "expectFailed"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "started": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "finished": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "request": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "provisional": {
+            "type": "boolean"
+          },
+          "inFlight": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "boolean"
+          },
+          "expect": {
+            "type": "boolean"
+          },
+          "startedRun": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "finishedRun": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "startedGeneration": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "finishedGeneration": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "startedHop": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "finishedHop": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "startedStore": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "finishedStore": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "requestStore": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expectFailed": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

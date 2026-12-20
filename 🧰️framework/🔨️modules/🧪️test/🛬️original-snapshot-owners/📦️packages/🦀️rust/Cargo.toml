@@ -24,6 +24,7 @@ doctest = false
 
 [dependencies]
 semio-framework-value-native-decoding = { path = "../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding-loan = { path = "../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../🛍️products/💻️os/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-value = { workspace = true }

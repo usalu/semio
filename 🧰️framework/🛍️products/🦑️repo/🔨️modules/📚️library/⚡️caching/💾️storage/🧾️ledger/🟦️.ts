@@ -5,6 +5,8 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import native from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
 import {nativeDirectoryProtocolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import budgetPolicy from "../🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
+import {repositoryPartitionRowDirectoryV1} from "../🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts";
+import {darwinFundedCompilerChildDirectoryV1} from "../🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import policy from "./🔣️policy.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
@@ -36,8 +38,10 @@ export function cacheReclaimShareBytesV1(share:CacheReclaimShareV1,volumeBytes:n
 export type CacheNeedComponentV1=Readonly<{id:string;area?:string;bytes?:number;measuredBytes:number}>;
 /** 🧪️ A partition's need derived from measurement: the caps of its parts plus headroom plus the floor that must stay free. */
 export type CacheNeedV1=Readonly<{partition:string;measuredOn:string;headroomPercent:number;floorBytes:number;components:readonly CacheNeedComponentV1[]}>;
+/** 🚚️ The funded layout of a nested area: on these platforms it lives in the mounted root of the funded child image of the parent partition, not in its own partition. */
+export type CacheFundedV1=Readonly<{platforms:readonly "darwin"[];parent:string}>;
 /** 📍️ One declared home of cached bytes. */
-export type CacheAreaV1=Readonly<{id:string;root:CacheRootIdV1;kind:"partition"|"control"|"nested"|"tree";directory?:string;within?:string;pattern?:string;partition?:string;budget?:CacheBudgetV1;managed?:Readonly<{owner:CacheOwnerV1}>;recreate?:"derived"|"carried";carry?:readonly string[];reclaim?:CacheReclaimV1;reclaimShare?:CacheReclaimShareV1;collect?:CacheCollectV1;writers:readonly string[];purpose:Bilingual}>;
+export type CacheAreaV1=Readonly<{id:string;root:CacheRootIdV1;kind:"partition"|"control"|"nested"|"tree";directory?:string;funded?:CacheFundedV1;within?:string;pattern?:string;partition?:string;budget?:CacheBudgetV1;managed?:Readonly<{owner:CacheOwnerV1}>;recreate?:"derived"|"carried";carry?:readonly string[];reclaim?:CacheReclaimV1;reclaimShare?:CacheReclaimShareV1;collect?:CacheCollectV1;writers:readonly string[];purpose:Bilingual}>;
 /** 🪦️ One root that no writer feeds any more and the collector removes once it has been quiet. */
 export type CacheRetirementV1=Readonly<{root:CacheRootIdV1;directory:string;quietMs:number;reason:Bilingual;within?:string}>;
 /** 🥀️ The rule for cache roots that tools left below member directories: how long they stay quiet, which segments are never entered, which top-level directories are not looked at, and why they go. */
@@ -47,7 +51,7 @@ export type CacheRootV1=Readonly<{directory:string;maximumBytes:number;undeclare
 /** 🧾️ The whole closed ledger of cache homes. */
 export type CacheLedgerV1=Readonly<{version:1;roots:Readonly<Record<CacheRootIdV1,CacheRootV1>>;areas:readonly CacheAreaV1[];retirements:readonly CacheRetirementV1[];strays?:CacheStrayV1;needs?:readonly CacheNeedV1[]}>;
 /** 🔢️ The partition facts the ledger needs from the authored budget; tests replace them. */
-export type CachePartitionBudgetsV1=Readonly<Record<string,Readonly<{directory:string;capacityBytes:number;maximumLogicalBytes:number}>>>;
+export type CachePartitionBudgetsV1=Readonly<Record<string,Readonly<{directory:string;placement?:string;capacityBytes:number;maximumLogicalBytes:number}>>>;
 
 /** ⚙️ The authored bounds of one scan, one progress interval and one removal batch. */
 export const CACHE_RUNTIME_V1=schema.$defs.runtime.const;
@@ -71,6 +75,7 @@ export function readCacheLedgerV1(value:unknown,partitions:CachePartitionBudgets
   if(area.carry?.some(path=>segments(path).some(part=>part==="."||part===".."||part==="")))refuse("canonical carried directories required for "+area.id);
   if(area.directory!==undefined&&segments(area.directory).some(part=>part==="."||part===".."))refuse("canonical directory required for "+area.id);
   if(area.pattern!==undefined)try{new RegExp(area.pattern,"u");}catch{refuse("valid pattern required for "+area.id);}
+  if(area.funded!==undefined&&(area.kind!=="nested"||area.directory===undefined||!Object.hasOwn(partitions,area.funded.parent)||partitions[area.funded.parent]!.placement!=="short-root"||area.funded.parent===area.partition))refuse("a funded area is nested, has a directory and names another partition placed below the short root: "+area.id);
   if(area.collect&&((area.collect.custody==="pid")!==(area.collect.units?.includes("(?<pid>")===true)||area.collect.units!==undefined&&(area.kind!=="nested"&&area.kind!=="tree"||area.collect.depth===2)))refuse("pid custody needs a unit pattern with a (?<pid>) group, and unit patterns need a depth-1 nested or tree area: "+area.id);
   const remainder=area.budget!==undefined&&"remainder" in area.budget;
   if(area.kind==="nested"){
@@ -148,10 +153,23 @@ export function cacheAreaBudgetBytesV1(ledger:CacheLedgerV1,area:CacheAreaV1,par
  return limit-ledger.areas.filter(other=>other.kind==="nested"&&other.partition===area.partition&&other.id!==area.id).reduce((sum,other)=>sum+(cacheAreaBudgetBytesV1(ledger,other,partitions)??0),0);
 }
 
-/** 📂️ Resolves the absolute directory of an area; nested areas live in the mounted root of their partition. */
-export function cacheAreaDirectoryV1(workspace:string,ledger:CacheLedgerV1,area:CacheAreaV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions):string|null{
+/** 🖼️ The directory of the image that holds a nested area: the funded child image of the declared parent partition on a platform the area is funded on (`funded`), else the directory of its own partition. Resolved from the declared layout alone: the short root of the checkout, the key of the child and the sibling protocol.
+ * @see ../🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/🟦️.ts */
+export function cacheAreaImageDirectoryV1(workspace:string,area:CacheAreaV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions,platform:string=process.platform,environment:Readonly<Record<string,string|undefined>>=process.env):string{
  if(!isAbsolute(workspace)||resolve(workspace)!==workspace)throw Error("Canonical workspace required");
- if(area.kind==="nested")return area.directory===undefined?join(workspace,partitions[area.partition!]!.directory,mountDirectory):join(workspace,partitions[area.partition!]!.directory,mountDirectory,...segments(area.directory));
+ if(area.kind!=="nested")throw Error("Nested cache area required: "+area.id);
+ return area.funded!==undefined&&(area.funded.platforms as readonly string[]).includes(platform)?darwinFundedCompilerChildDirectoryV1(repositoryPartitionRowDirectoryV1(workspace,partitions[area.funded.parent]!,environment)):join(workspace,partitions[area.partition!]!.directory);
+}
+
+/** 🚚️ The image directories the funded areas of a ledger live in on this platform (the compiler lanes), each once. */
+export function cacheFundedImageDirectoriesV1(workspace:string,ledger:CacheLedgerV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions,platform:string=process.platform,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{
+ return Object.freeze([...new Set(ledger.areas.filter(area=>area.funded!==undefined&&(area.funded.platforms as readonly string[]).includes(platform)).map(area=>cacheAreaImageDirectoryV1(workspace,area,partitions,platform,environment)))]);
+}
+
+/** 📂️ Resolves the absolute directory of an area; nested areas live in the mounted root of the image that holds them ({@link cacheAreaImageDirectoryV1}). */
+export function cacheAreaDirectoryV1(workspace:string,ledger:CacheLedgerV1,area:CacheAreaV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions,platform:string=process.platform,environment:Readonly<Record<string,string|undefined>>=process.env):string|null{
+ if(!isAbsolute(workspace)||resolve(workspace)!==workspace)throw Error("Canonical workspace required");
+ if(area.kind==="nested"){const image=join(cacheAreaImageDirectoryV1(workspace,area,partitions,platform,environment),mountDirectory);return area.directory===undefined?image:join(image,...segments(area.directory));}
  return area.directory===undefined?null:join(cacheRootDirectoryV1(workspace,ledger,area.root),...segments(area.directory));
 }
 
@@ -160,7 +178,7 @@ export function cacheAreaHomeV1(workspace:string,id:string,ledger:CacheLedgerV1=
  const area=ledger.areas.find(row=>row.id===id);if(area===undefined)throw Error("Declared cache area required: "+id);
  const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions);if(directory===null)throw Error("Directory of the cache area required: "+id);
  if(process.platform==="darwin"&&area.partition!==undefined){
-  const parent=join(workspace,partitions[area.partition]!.directory),mount=join(parent,mountDirectory),device=(path:string)=>{try{return statSync(path).dev;}catch{return undefined;}};
+  const parent=area.kind==="nested"?cacheAreaImageDirectoryV1(workspace,area,partitions):join(workspace,partitions[area.partition]!.directory),mount=join(parent,mountDirectory),device=(path:string)=>{try{return statSync(path).dev;}catch{return undefined;}};
   const anchored=(()=>{try{return lstatSync(join(parent,nativeDirectoryProtocolV1().anchor)).isFile();}catch{return false;}})();
   if(device(mount)===undefined||!anchored&&device(mount)===device(parent))throw Object.assign(refuseCachingV1("invalid","storage.the-partition-is-not-attached-so-the",{partition:String(area.partition),id:String(id)}),{name:"CacheAreaDetachedError"});
  }

@@ -90,6 +90,26 @@
     "json": null
   },
   {
+    "name": "compact native JSON",
+    "args": ["capacity", "status", "--summary", "--json"],
+    "summary": true
+  },
+  {
+    "name": "compact native JSON accepts flags in either order",
+    "args": ["--tool=semio", "capacity", "status", "--json", "--summary", "--language=de"],
+    "summary": true
+  },
+  {
+    "name": "summary requires the JSON selector",
+    "args": ["capacity", "status", "--summary"],
+    "json": null
+  },
+  {
+    "name": "summary cannot be combined with history",
+    "args": ["capacity", "status", "--summary", "--json", "--pressure-history"],
+    "json": null
+  },
+  {
     "name": "opt-in native pressure history",
     "args": ["--tool=semio", "capacity", "status", "--pressure-history", "--language=en"],
     "pressureHistory": true

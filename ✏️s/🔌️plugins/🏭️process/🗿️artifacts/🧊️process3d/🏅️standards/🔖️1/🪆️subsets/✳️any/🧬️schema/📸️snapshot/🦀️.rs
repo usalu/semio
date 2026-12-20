@@ -64,25 +64,22 @@ pub const PROCESS_3D_SCHEMA: &str = "process.3d";
 pub const PROCESS3D_DIALECT: Dialect = Dialect { artifact_kind: "s.process.process3d", standard: StandardId("1"), subset: SubsetId::ANY };
 //#region 🔖️Workshop
 
-#[path = "🪚️machines-and-catalogs/🦀️.rs"]
-mod machines_and_catalogs;
+use semio_s_artifact_process_process3d_records::machines_and_catalogs;
 pub use machines_and_catalogs::{
-    generic_machines, Capability, CapabilityParameter, CapabilityRule, ContributedMachineCatalog, MachineCatalog, MachineCatalogs, MeasureKind, MeasureRecipe, ProcessMachinesTopicPayload, StockQuantity, Workshop, WorkshopMachine,
-    WorkshopMachinePatch,
+    measure_for_capability, parameter_of, parameter_value, Capability, CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, Comparison, ContributedMachineCatalog, DiscOrientation, MachineCatalog, MachineCatalogs, MeasureKind, MeasureRecipe,
+    ParameterUnit, PlacementQuantity, ProcessMachinesTopicPayload, RuleOperand, RuleSeverity, StockQuantity, Workshop, WorkshopMachine, WorkshopMachinePatch,
 };
 
-#[path = "📐️document-records/🦀️.rs"]
-mod document_records;
-pub use document_records::{Pose, ProcessMeasure, ProcessStep, ProcessStepPatch, ProcessWorkingScene, StepOrigin, Stock, WorkingSolid};
+use semio_s_artifact_process_process3d_records::document_records;
+pub use document_records::{AssumedVacuumHold, attachment_id, piece_id, piece_producer, routed_pass_bounds, validate_routed_step, ChainBarFamily, Pose, ProcessMeasure, ProcessStep, ProcessStepPatch, ProcessWorkingScene, ProfileProcess, StepOrigin, Stock, StockMaterial, WorkingSolid};
 
-#[path = "🧱️brep-converters/🦀️.rs"]
-mod brep_converters;
+use semio_s_artifact_process_process3d_snapshot_converters::brep_converters;
 pub use brep_converters::{capture_imported_brep, decode_process3d_model_data_url, pack_imported_brep, restore_imported_brep, PROCESS3D_IMPORTED_BREP_PACK_BYTES, PROCESS3D_MODEL_DATA_URL_BYTES, PROCESS3D_MODEL_FILE_BYTES, brep_child_handle, brep_snapshot_for_working_solid, reference_solid, working_solid_child_handle, working_solid_from_brep_snapshot, ReferenceSolid, REFERENCE_SOLIDS, REFERENCE_SOLID_CONCRETE_FOREST_LEFT};
 
 #[path = "🔀️flow-and-scene-converters/🦀️.rs"]
 mod flow_and_scene_converters;
 pub use flow_and_scene_converters::{
-    empty_process3d_snapshot, flow_child_handle, flow_node_from_process_step, flow_snapshot_for_steps, genesis_process3d_child_pack, process3d_child_restore_projection, process_step_from_flow_node, process_steps_from_flow_snapshot,
+    empty_process3d_snapshot, process3d_append_input, flow_child_handle, flow_node_from_process_step, flow_snapshot_for_steps, genesis_process3d_child_pack, process3d_child_restore_projection, process_step_from_flow_node, process_steps_from_flow_snapshot,
     process_working_scene_from_snapshot, process_working_scene_to_snapshot,
 };
 

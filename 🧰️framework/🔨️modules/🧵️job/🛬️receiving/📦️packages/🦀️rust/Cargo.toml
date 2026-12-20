@@ -33,6 +33,10 @@ semio-framework-value-retained-clone = { path = "../../../../🌱️value/🧬�
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-job-return-budget = { path = "../../../📬️outcome/🪙️budget/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-continuation = { path = "../../../../🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+
+semio-framework-value-native-decoding-loan = { path = "../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-native-decoding-retirement = { path = "../../../../🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

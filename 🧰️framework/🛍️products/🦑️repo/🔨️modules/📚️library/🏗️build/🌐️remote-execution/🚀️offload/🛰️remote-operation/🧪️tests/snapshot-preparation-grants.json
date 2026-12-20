@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "preparationMegabytes": 768,
+  "cases": [
+    {
+      "operation": "test-file",
+      "megabytes": 768,
+      "forged": false,
+      "carried": true,
+      "reused": true
+    },
+    {
+      "operation": "test-file",
+      "megabytes": 512,
+      "forged": false,
+      "carried": true,
+      "reused": false
+    },
+    {
+      "operation": "test-file",
+      "megabytes": 768,
+      "forged": true,
+      "carried": true,
+      "reused": false
+    },
+    {
+      "operation": "demo",
+      "megabytes": 768,
+      "forged": false,
+      "carried": false,
+      "reused": false
+    }
+  ]
+}

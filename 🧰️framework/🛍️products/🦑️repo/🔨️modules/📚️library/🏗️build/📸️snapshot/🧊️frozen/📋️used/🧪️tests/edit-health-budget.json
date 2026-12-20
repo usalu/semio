@@ -1,0 +1,5 @@
+[
+  {"name":"one closure at the bound","roots":1,"above":0,"expected":"named-tests"},
+  {"name":"one oversized closure","roots":1,"above":1,"expected":"named-tests-widened"},
+  {"name":"several closures over a shared bound","roots":2,"above":2,"expected":"named-tests-widened"}
+]

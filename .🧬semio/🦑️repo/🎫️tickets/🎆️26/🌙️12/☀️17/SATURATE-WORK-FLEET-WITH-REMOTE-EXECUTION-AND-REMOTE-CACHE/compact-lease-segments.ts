@@ -1,0 +1,10 @@
+import {lstat} from "node:fs/promises";
+import {homedir} from "node:os";
+import {join} from "node:path";
+import {compactCasTransientsV1,casTransientDirectoryV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📌️pins/🟦️.ts";
+import {CAS_POLICY_V1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts";
+import {readdirSync} from "node:fs";
+const root=join(homedir(),".cache","semio","cas"),count=()=>readdirSync(casTransientDirectoryV1(root)).filter(name=>name.endsWith(".jsonl")).length;
+const before=count(),started=Date.now();
+const removed=await compactCasTransientsV1(root,CAS_POLICY_V1,Date.now(),digest=>lstat(join(root,"v1","o",digest.slice(0,CAS_POLICY_V1.fanOutHexLength),digest.slice(CAS_POLICY_V1.fanOutHexLength))).then(()=>true,()=>false));
+console.log(JSON.stringify({before,after:count(),linesRemoved:removed,ms:Date.now()-started}));

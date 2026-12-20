@@ -15,11 +15,11 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 const protocol = schema.definitions.Protocol.const;
 
-/** 🚨️ Renders a stage refusal at the child process boundary. */
+/** 🚨️ Renders a stage refusal at the child process boundary; the message always leads, because a lazily built stack header can lose a message that was changed or cleared before the stack was first read. */
 export function playgroundStageFailureV1(error: unknown, environment: Readonly<Record<string, string | undefined>>): Readonly<{ text: string; code: number }> {
   if (isRepoErrorV1(error)) return { text: firstFailureLanguagesV1(environment).map(language => renderRepoErrorV1(error, language)).join("\n"), code: repoErrorExitCodeV1(error.code) };
   if (!(error instanceof Error)) return { text: String(error), code: 1 };
-  const summary = error.stack ?? error.message;
+  const stack = error.stack ?? "", summary = error.message === "" || stack.includes(error.message) ? stack || error.message : `${error.name}: ${error.message}\n${stack}`;
   return { text: error instanceof AggregateError || error.cause !== undefined ? `${summary}\n${faultDetailLineV1(error)}` : summary, code: 1 };
 }
 

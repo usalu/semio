@@ -3,7 +3,14 @@
     "machines": [
       {
         "id": "saw",
-        "label": "Saw",
+        "label": {
+          "en": "Saw",
+          "de": "Säge"
+        },
+        "description": {
+          "en": "A saw for straight cuts.",
+          "de": "Eine Säge für gerade Schnitte."
+        },
         "iconId": "scissors",
         "capabilities": []
       }
@@ -13,38 +20,38 @@
   "stockLabel": "Stock",
   "stockPose": {
     "position": [
-      0.0,
-      0.0,
-      0.0
+      0,
+      0,
+      0
     ],
     "axis": [
-      0.0,
-      0.0,
-      1.0
+      0,
+      0,
+      1
     ],
-    "angle": 0.0
+    "angle": 0
   },
   "stockPayload": {
     "id": "stock",
     "label": "Stock",
     "solid": {
       "kind": "box",
-      "width": 1.0,
-      "depth": 1.0,
-      "height": 1.0
+      "width": 1,
+      "depth": 1,
+      "height": 1
     },
     "pose": {
       "position": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0
       ],
       "axis": [
-        0.0,
-        0.0,
-        1.0
+        0,
+        0,
+        1
       ],
-      "angle": 0.0
+      "angle": 0
     }
   },
   "stockSolid": {
@@ -59,9 +66,9 @@
     }
   },
   "steps": {
-    "childId": "steps-flow-f5f284ceb16ddaf1",
+    "childId": "steps-flow-acc851393fda1963",
     "target": {
-      "artifactId": "steps-flow-f5f284ceb16ddaf1",
+      "artifactId": "steps-flow-acc851393fda1963",
       "dialect": {
         "artifactKind": "s.stdio.semio",
         "standard": "v1",
@@ -71,34 +78,8 @@
   },
   "stepPayloads": [
     {
-      "id": "step-2",
-      "label": "Bore Hole",
-      "enabled": true,
-      "origin": {
-        "machineId": "saw",
-        "capabilityId": "drill"
-      },
-      "measure": {
-        "measure": "drill",
-        "radius": 0.008,
-        "depth": 0.02,
-        "pose": {
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "angle": 0.0
-        }
-      }
-    },
-    {
       "id": "step-1",
+      "input": "stock",
       "label": "Rip Cut",
       "enabled": true,
       "origin": {
@@ -115,16 +96,72 @@
         },
         "pose": {
           "position": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
           ],
           "axis": [
-            0.0,
-            0.0,
-            1.0
+            0,
+            0,
+            1
           ],
-          "angle": 0.0
+          "angle": 0
+        }
+      }
+    },
+    {
+      "id": "step-3",
+      "input": "step-1#1",
+      "label": "Second Bore",
+      "enabled": true,
+      "origin": {
+        "machineId": "saw",
+        "capabilityId": "drill"
+      },
+      "measure": {
+        "measure": "drill",
+        "radius": 0.008,
+        "depth": 0.02,
+        "pose": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "angle": 0
+        }
+      }
+    },
+    {
+      "id": "step-2",
+      "input": "step-1#0",
+      "label": "Bore Hole",
+      "enabled": true,
+      "origin": {
+        "machineId": "saw",
+        "capabilityId": "drill"
+      },
+      "measure": {
+        "measure": "drill",
+        "radius": 0.008,
+        "depth": 0.02,
+        "pose": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "angle": 0
         }
       }
     }

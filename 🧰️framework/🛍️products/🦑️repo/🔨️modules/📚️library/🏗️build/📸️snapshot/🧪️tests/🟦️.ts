@@ -1,7 +1,7 @@
 import {snapshotTestRepoV1} from "./🚪️gate/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {appendFileSync,chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {snapshotAdmitsFirstV1,snapshotAdmissionArgumentsV1,snapshotDoorRequestV1,snapshotDoorV1,type SnapshotAdmitV1} from "../🚪️door/🟦️.ts";
@@ -11,6 +11,7 @@ import sourceObservation from "../../📥️source/🔬️observation/🔣️.js
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import digestCases from "./🔣️digest.json" with {type:"json"};
 import executeModes from "./execute-modes.json" with {type:"json"};
+import preparationCases from "./preparation.json" with {type:"json"};
 import cargoInputs from "../⏩️advance/🧪️tests/🔣️cargo-inputs.json" with {type:"json"};
 import {landLinkWorkspaceV1} from "../../🚉️land/🪟️overlay/🟦️.ts";
 import {readSnapshotPolicyV1,snapshotCaptureV1,snapshotDigestV1,snapshotDueV1,snapshotEnumerateV1,snapshotNoticesV1,snapshotObservedFilesV1,snapshotReceiptOfV1,snapshotRunV1,validateSnapshotReceiptV1} from "../🟦️.ts";
@@ -663,5 +664,74 @@ test("the wait texts name their typed reason in both languages",()=>{
  for(const key of ["wait.base-queue","wait.file-churn"] as const){
   expect(texts.messages[key].en).toContain(key.slice("wait.".length));
   expect(texts.messages[key].de).toContain(key.slice("wait.".length));
+ }
+});
+
+test("light root snapshot preparation holds admission through manifest and returns it before the child queues",scratch(async directory=>{
+ for(const [index,row] of preparationCases.cases.entries()){
+  const work=join(directory,String(index)),root=live(work),base=join(work,"base"),eventsFile=join(work,"events"),events=()=>readFileSync(eventsFile,"utf8").trim().split("\n");
+  const mark=(event:string)=>appendFileSync(eventsFile,event+"\n");
+  write(root,"repo.mjs",`import {appendFileSync,existsSync} from "node:fs";
+const args=process.argv.slice(2);
+if(args[0]!==${JSON.stringify(row.operation)}||process.env.SEMIO_HOST_CAPACITY_GRANT||!existsSync(${JSON.stringify(join(base,"light.lock"))}))process.exit(8);
+appendFileSync(process.env.PROBE,"runner-queued\\n");`);
+  const cancelled=Error("preparation cancelled"),controller=new AbortController();
+  const result=await snapshotRunV1({root,cwd:root,operation:[row.operation],mode:"root",entry:join(root,"repo.mjs"),arguments:[row.operation],environment:{PROBE:eventsFile},lane:"light"},{
+   ...ports(work),signal:controller.signal,notice:()=>{},beforeRound:()=>{if(!events().includes("capture"))mark("capture");},
+   scopeRequest:request=>{mark("scope");return request;},
+   prepareCapacity:async(body,signal)=>{
+    mark("queued");
+    expect(existsSync(base)).toBe(false);
+    if("cancel" in row&&row.cancel==="in-queue"){controller.abort(cancelled);signal?.throwIfAborted();}
+    mark("granted");
+    const result=await body({SEMIO_HOST_CAPACITY_GRANT:"fixture-preparation"},signal);
+    expect(existsSync(join(base,"light.execution.json"))).toBe(true);
+    mark("manifest");mark("released");
+    if("cancel" in row)controller.abort(cancelled);
+    return result;
+   },
+  }).then(value=>{expect(value).toMatchObject({kind:"spawned",code:0});return value.kind;},error=>{expect(error).toBe(cancelled);return "cancelled";});
+  expect(result).toBe(row.outcome);
+  expect(events()).toEqual(row.events);
+  expect(existsSync(join(base,"light.lock"))).toBe(false);
+  const oracle=spawnSync("python3",["-I","-c","import graphlib,json,sys; events=json.loads(sys.argv[1]); order=('queued','granted','scope','capture','manifest','released','runner-queued'); graph=graphlib.TopologicalSorter({event:order[:i] for i,event in enumerate(events)}); print(json.dumps(list(graph.static_order())))",JSON.stringify(events())],{encoding:"utf8"});
+  expect(oracle.status).toBe(0);
+  expect(JSON.parse(oracle.stdout)).toEqual(row.events);
+ }
+}));
+
+test("the public light root door supplies preparation admission while the digest and held routes skip it",async()=>{
+ const values=[
+  {operation:["test-file"],mode:"on",expected:true},
+  {operation:["test"],mode:"on",expected:true},
+  {operation:["typecheck"],mode:"on",expected:true},
+  {operation:["typecheck"],mode:"digest",expected:false},
+  {operation:["typecheck"],mode:"on",held:true,expected:false},
+ ];
+ for(const {operation,mode,held,expected} of values){
+  const events:string[]=[];
+  const code=await snapshotDoorV1(process.cwd(),["repo",...operation],operation,{SEMIO_SOURCE_SNAPSHOT_MODE:mode,...held?{SEMIO_SOURCE_SNAPSHOT:"held"}:{}},undefined,{
+   admit:async()=>{throw Error("light operation took full command admission");},
+   prepareCapacity:async(body,signal)=>{events.push("prepare");return await body({},signal);},
+   wait:async()=>{events.push("health");return "healthy";},
+   capture:async(_request,options)=>{
+    expect(options?.prepareCapacity!==undefined).toBe(expected);
+    expect(options?.scopeRequest!==undefined).toBe(expected);
+    return options?.prepareCapacity?.(async()=>({kind:"inline" as const}),options.signal)??{kind:"inline"};
+   },
+  });
+  expect(code).toBeUndefined();
+  expect(events).toEqual(expected?["health","prepare"]:[]);
+ }
+});
+
+test("remote light operation admission includes the same snapshot preparation floor before placement",async()=>{
+ const {remoteBudgetV1,remoteOperationTableV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts"),table=remoteOperationTableV1();
+ for(const row of preparationCases.remoteBudgets){
+  const budget=remoteBudgetV1(table.get(row.operation)!,{seconds:60,memoryMegabytes:row.requested});
+  expect(budget.memoryMegabytes).toBe(row.expected);
+  const oracle=spawnSync("python3",["-I","-c","import sys; print(max(map(int,sys.argv[1:])))",String(row.requested),String(row.executionFloor),String(preparationCases.preparationMegabytes)],{encoding:"utf8"});
+  expect(oracle.status).toBe(0);
+  expect(Number(oracle.stdout.trim())).toBe(row.expected);
  }
 });

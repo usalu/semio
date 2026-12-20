@@ -1,4 +1,5 @@
 import {hostname,networkInterfaces} from "node:os";
+import {OFFLOAD_POLICY_V1} from "../../🚀️offload/📐️policy/🟦️.ts";
 import {dirname,join} from "node:path";
 import {fleetGroupViewV1,fleetNetworkV1,setFleetExecutionV1} from "../../../🌐️remote-cache/🛰️fleet/📣️publication/🟦️.ts";
 import {readLocalFleetCacheFactsV1,remoteCacheFetchV1,resolveRemoteCacheV1,fleetStoreRootV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
@@ -38,7 +39,7 @@ export async function runScheduler(context:RemoteExecutionSidecarContextV1):Prom
  const successor=context.environment.SEMIO_SIDECAR_SUCCESSOR==="1",predecessor=successor?readSchedulerJournalWriterV1(journalPath):undefined,handoff=sidecarRestartPolicyV1.handoff;
  const restore=readSchedulerJournalV1(journalPath,Date.now(),server.resumeGraceSeconds*10_000),ledger=openCounterLedgerV1({path:join(dirname(journalPath),"build-scheduler.counters.json"),name:"remote-execution"});
  const running:RemoteExecutionServerV1=await startRemoteExecutionServerV1({
-  host:address,grpcPort:ports.grpc,workerPort:ports.worker,reusePort:true,content:httpRemoteExecutionContentV1({endpoint:cacheUrl,fetch:remoteCacheFetchV1(environment,{root:context.root})}),cacheUrl,tokens:{},gate,maximumWorkers:server.maximumWorkers,maximumRequestBytes:server.maximumRequestBytes,advertise:shown,
+  host:address,grpcPort:ports.grpc,workerPort:ports.worker,reusePort:true,content:httpRemoteExecutionContentV1({endpoint:cacheUrl,retries:OFFLOAD_POLICY_V1.limits.contentRetries,retryAfterCapMilliseconds:OFFLOAD_POLICY_V1.limits.contentRetryAfterCapMilliseconds,retryWindowMilliseconds:OFFLOAD_POLICY_V1.limits.contentRetryWindowMilliseconds,fetch:remoteCacheFetchV1(environment,{root:context.root})}),cacheUrl,tokens:{},gate,maximumWorkers:server.maximumWorkers,maximumRequestBytes:server.maximumRequestBytes,advertise:shown,
   maximumMessageBytes:server.maximumMessageBytes,maximumBatchBytes:server.maximumBatchBytes,
   scheduler:{unmatchedSeconds:server.unmatchedSeconds,lingerSeconds:server.lingerSeconds,leaseSeconds:server.leaseSeconds,maximumAttempts:server.maximumAttempts,defaultActionSeconds:server.defaultActionSeconds,maximumActionSeconds:server.maximumActionSeconds,maximumQueued:server.maximumQueued,heartbeatSeconds:policy.worker.heartbeatSeconds,pollSeconds:policy.worker.pollSeconds,loadExpireSeconds:server.loadExpireSeconds,refusalCooldownSeconds:server.refusalCooldownSeconds,resumeGraceSeconds:server.resumeGraceSeconds,restore,ledger,onChange:changed,language:"none"},
   onEvent:event=>{if(event.stage!=="submitted"&&event.stage!=="completed"&&event.stage!=="assigned")say(`scheduler ${event.stage}: ${event.detail}`);},

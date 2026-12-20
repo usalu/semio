@@ -193,6 +193,37 @@ pub fn judge(facts: &Facts, minimum_age_ms: u64) -> Verdict {
     Verdict::Reclaim
 }
 
+/// 🔭️ One directory read that is repeated only when the directory changed: the names, sizes, inodes and modification times of its entries are the stamp, taken before every read so a change during a read only costs one more read. A reclaim that judges thousands of objects against a lease log of gigabytes re-reads it per removal otherwise and never finishes; this keeps the re-read right before every removal and makes it free while nothing was written.
+pub struct Watched<'a, T> { directory: PathBuf, read: Box<dyn Fn() -> T + 'a>, stamp: Vec<(String, u64, u64, u128)>, value: T, pub reads: u64 }
+
+impl<'a, T> Watched<'a, T> {
+    /// 🔭️ Reads `directory` through `read` once.
+    pub fn new(directory: PathBuf, read: impl Fn() -> T + 'a) -> Self {
+        let stamp = stamp_of(&directory);
+        let value = read();
+        Watched { directory, read: Box::new(read), stamp, value, reads: 1 }
+    }
+    /// 🔭️ The last value, without looking at the directory.
+    pub fn value(&self) -> &T { &self.value }
+    /// 🔭️ The value of the directory as it is now: read again only when its stamp changed.
+    pub fn fresh(&mut self) -> &T {
+        let current = stamp_of(&self.directory);
+        if current != self.stamp {
+            self.stamp = current;
+            self.value = (self.read)();
+            self.reads += 1;
+        }
+        &self.value
+    }
+}
+
+fn stamp_of(directory: &Path) -> Vec<(String, u64, u64, u128)> {
+    names(directory).into_iter().filter_map(|name| {
+        let meta = std::fs::symlink_metadata(directory.join(&name)).ok()?;
+        Some((name, meta.len(), meta.ino(), meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos()))
+    }).collect()
+}
+
 /// 🪦️ What a reclaim did: objects removed with their bytes, and why the others stayed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Reclaim { pub entries: u64, pub bytes: u64, pub pinned: u64, pub held: u64, pub recent: u64, pub shared: u64, pub leased: u64, pub missing: u64 }
@@ -203,8 +234,10 @@ pub struct Options<'a> { pub now_ms: u64, pub dry_run: bool, pub cancelled: &'a 
 /// 🪦️ Removes the named objects from the host store when nobody needs them any more. Pins and leases are read again right before every removal. Stops at a cancellation with what was done.
 pub fn reclaim(store: &Store, hashes: &[String], options: &Options<'_>) -> Reclaim {
     let minimum = number("minAgeMs");
-    let (mut pins, mut result) = (read_pins(&store.root, options.now_ms), Reclaim::default());
-    let (held, mut leases) = (read_held(&store.root, options.now_ms), read_leases(&store.root));
+    let mut result = Reclaim::default();
+    let mut pins = Watched::new(store.root.join("v1").join("p"), || read_pins(&store.root, options.now_ms));
+    let mut leases = Watched::new(store.root.join("v1").join("x"), || read_leases(&store.root));
+    let held = read_held(&store.root, options.now_ms);
     let mut views: HashMap<String, HashMap<String, u64>> = HashMap::new();
     let mut seen = HashSet::new();
     let mut checked = 0u64;
@@ -217,11 +250,11 @@ pub fn reclaim(store: &Store, hashes: &[String], options: &Options<'_>) -> Recla
         let links = meta.as_ref().map_or(0, MetadataExt::nlink);
         let keepers = if links > 1 && !held.contains_key(hash) { keeper_count(store, hash) } else { 0 };
         checked += 1;
-        if checked % 64 == 0 { pins = read_pins(&store.root, options.now_ms); }
+        if checked % 64 == 0 { pins.fresh(); }
         let shard = hash[..store.fan_out].to_owned();
         let view = views.entry(shard.clone()).or_insert_with(|| read_shard(&store.root, &shard));
         let stamp = meta.as_ref().and_then(|_| modified_ms(&path)).unwrap_or(0).max(view.get(hash).copied().unwrap_or(0));
-        let verdict = judge(&probe(&pins, &leases, options.now_ms.saturating_sub(stamp), links, keepers), minimum);
+        let verdict = judge(&probe(pins.value(), leases.value(), options.now_ms.saturating_sub(stamp), links, keepers), minimum);
         match verdict {
             Verdict::Missing => result.missing += 1,
             Verdict::Shared => result.shared += 1,
@@ -232,10 +265,8 @@ pub fn reclaim(store: &Store, hashes: &[String], options: &Options<'_>) -> Recla
             Verdict::Reclaim => {
                 let size = meta.as_ref().map_or(0, std::fs::Metadata::len);
                 if !options.dry_run {
-                    pins = read_pins(&store.root, options.now_ms);
-                    leases = read_leases(&store.root);
-                    if pins.contains_key(hash) { result.pinned += 1; continue; }
-                    if leases.get(hash).is_some_and(|until| *until > options.now_ms) { result.leased += 1; continue; }
+                    if pins.fresh().contains_key(hash) { result.pinned += 1; continue; }
+                    if leases.fresh().get(hash).is_some_and(|until| *until > options.now_ms) { result.leased += 1; continue; }
                     drop_keepers(store, hash);
                     if std::fs::remove_file(&path).is_err() { result.missing += 1; continue; }
                 }

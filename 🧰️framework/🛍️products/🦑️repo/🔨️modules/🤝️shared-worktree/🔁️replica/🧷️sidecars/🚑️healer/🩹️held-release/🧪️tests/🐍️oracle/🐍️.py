@@ -67,9 +67,29 @@ def restore_cases():
         out.append(restore_base(current=ordered[0],latest=ordered[1],newerPut=ordered[2],older=ordered[3],blob=ordered[4],newer=ordered[5]))
     return out
 
+def blind_verdict(c):
+    if excluded(c["path"]): return "excluded"
+    if c["ignored"]: return "ignored"
+    if not isinstance(c["current"],str) or c["current"]=="other" or c["current"]==c["sha256"]: return "applied"
+    if not c["latest"]: return "superseded"
+    if c["newerPut"]=="missing": return "no-newer"
+    if c["older"]!="ok": return "not-older"
+    return "republish"
+
+def blind_base(**kw):
+    c={"path":GOOD,"sha256":A,"current":B,"latest":True,"newerPut":"coordinator","older":"ok","ignored":False}
+    c.update(kw);return c
+
+def blind_cases():
+    out=[blind_base(),blind_base(current=A),blind_base(current=None),blind_base(current="other"),blind_base(ignored=True)]
+    for path in ["Cargo.lock","a/x.lock",".git/x",".cache/f/x","../x","/x","a//b"]: out.append(blind_base(path=path))
+    for ordered in itertools.product([A,B,C,None,"other"],[True,False],["ok","missing","coordinator"],["ok","missing"]):
+        out.append(blind_base(current=ordered[0],latest=ordered[1],newerPut=ordered[2],older=ordered[3]))
+    return out
+
 def generate():
     rows=[dict(c,expected=verdict(c)) for c in cases()]
-    json.dump({"version":1,"cases":rows,"restoreCases":[dict(c,expected=restore_verdict(c)) for c in restore_cases()]},open(FIXTURE_FILE,"w",encoding="utf-8"),ensure_ascii=False,indent=1);open(FIXTURE_FILE,"a").write("\n")
+    json.dump({"version":1,"cases":rows,"restoreCases":[dict(c,expected=restore_verdict(c)) for c in restore_cases()],"blindCases":[dict(c,expected=blind_verdict(c)) for c in blind_cases()]},open(FIXTURE_FILE,"w",encoding="utf-8"),ensure_ascii=False,indent=1);open(FIXTURE_FILE,"a").write("\n")
 
 def check():
     bad=0
@@ -79,6 +99,9 @@ def check():
     for i,c in enumerate(json.load(open(FIXTURE_FILE,encoding="utf-8"))["restoreCases"]):
         got=restore_verdict({k:v for k,v in c.items() if k!="expected"})
         if got!=c["expected"]: bad+=1;print("restore mismatch",i,got,c)
+    for i,c in enumerate(json.load(open(FIXTURE_FILE,encoding="utf-8"))["blindCases"]):
+        got=blind_verdict({k:v for k,v in c.items() if k!="expected"})
+        if got!=c["expected"]: bad+=1;print("blind mismatch",i,got,c)
     print("mismatches",bad);return 1 if bad else 0
 
 if __name__=="__main__":

@@ -38,6 +38,7 @@ export function admitDarwinHostContainerObservationV1(information: unknown, inve
   const entries = rows(record(image)["system-entities"], protocol.maximumVolumes);
   for (const entity of entries) {
    const entry = record(entity)["dev-entry"];
+   if (entry === undefined) continue;
    if (typeof entry !== "string") throw Error("Exact mounted image inventory required");
    if (entry === "/dev/" + reference || entry === "/dev/" + volumeDevice) throw Error("Host allocation container cannot be a mounted disk image");
   }

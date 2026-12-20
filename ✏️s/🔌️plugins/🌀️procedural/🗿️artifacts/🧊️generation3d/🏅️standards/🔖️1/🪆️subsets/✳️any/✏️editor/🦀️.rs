@@ -142,6 +142,7 @@ use semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_selectio
 use semio_s_artifact_procedural_3d_export_document::export_mesh_from_session;
 use semio_s_artifact_procedural_3d_export_document::export_meshes_from_session;
 use semio_s_artifact_procedural_3d_import_document::GENERATION3D_ARTIFACT_STORE_MAXIMUM_BYTES;
+pub use semio_s_artifact_procedural_3d_editor_dispatch::Generation3dCommand;
 use semio_s_artifact_procedural_3d_editor_commands::{generation::Generation3dGenerationCommandResult, generation::generation_command_result};
 
 //#region 🔖️Constants
@@ -181,8 +182,6 @@ pub use artifact_store_preparation::*;
 #[path = "🪟️artifact-editor-impl/🦀️.rs"]
 mod artifact_editor_impl;
 
-// 🧷️ `app_commands!` addresses each payload module by a single identifier, so every `🎮️commands/*`
-// payload module is imported at file top under its own flat name.
 //#endregion 🔖️Commands
 
 //#region 🔖️Generation3dPlayApp

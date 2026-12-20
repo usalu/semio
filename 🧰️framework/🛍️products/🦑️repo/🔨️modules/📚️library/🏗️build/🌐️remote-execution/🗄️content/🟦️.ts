@@ -1,4 +1,5 @@
 import type {RemoteExecutionDigestV1} from "../🟦️.ts";
+import {sharedKeepAliveFetchV1} from "../../🌐️remote-cache/🔌️keep-alive/🟦️.ts";
 import {GRPC_CODES_V1} from "../📡️wire/🚪️grpc/🟦️.ts";
 import {CAS_LEASE_HEADER_V1} from "../../🗄️cas/📌️pins/🟦️.ts";
 import { runtimeSleepV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
@@ -35,7 +36,7 @@ export class RemoteExecutionContentErrorV1 extends Error{
 }
 
 /** ⚙️ How to reach the shared store over its HTTP protocol (`/<instance>/cas/<sha256>`, `/<instance>/ac/<sha256>`, bearer token). */
-export type RemoteExecutionHttpContentOptionsV1=Readonly<{endpoint:string;onWriteRefused?:(instance:string)=>void;token?:string|undefined;fetch?:typeof fetch;concurrency?:number;timeoutSeconds?:number;retries?:number;retryAfterCapMilliseconds?:number}>;
+export type RemoteExecutionHttpContentOptionsV1=Readonly<{endpoint:string;onWriteRefused?:(instance:string)=>void;token?:string|undefined;fetch?:typeof fetch;concurrency?:number;timeoutSeconds?:number;retries?:number;retryAfterCapMilliseconds?:number;retryWindowMilliseconds?:number}>;
 
 const CONTENT_REFUSAL_CODES=new Map<number,number>([
  [400,GRPC_CODES_V1.INVALID_ARGUMENT],[401,GRPC_CODES_V1.UNAUTHENTICATED],[403,GRPC_CODES_V1.PERMISSION_DENIED],
@@ -119,23 +120,25 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   return `${base}${instance===""?"":"/"+instance}/${kind}/${hash}`;
  };
  const send=async(method:string,target:string,signal:AbortSignal|undefined,init:Partial<RequestInit>={},retry=true)=>{
-  const maximum=retry?retries:0;
+  const maximum=retry?retries:0,window=retry?options.retryWindowMilliseconds??0:0,began=performance.now();
   let last:unknown;
-  for(let attempt=0;attempt<=maximum;attempt++){
+  for(let attempt=0;;attempt++){
    signal?.throwIfAborted();
    const deadline=openDeadline(timeout,signal);
-   let wait=50*2**attempt,handedOff=false;
+   let wait=Math.min(50*2**Math.min(attempt,10),Math.max(50,retryAfterCap)),handedOff=false,response:Response|undefined;
+   const more=():boolean=>attempt<maximum||(window>0&&performance.now()-began+wait*1.5<window);
    try{
-    const response=await(options.fetch??fetch)(target,{method,...init,headers:{...headers(),...(init.headers as Record<string,string>|undefined)},signal:deadline.signal});
-    if(!TRANSIENT.has(response.status)||attempt===maximum){handedOff=true;return {...deadline,response};}
+    response=await(options.fetch??sharedKeepAliveFetchV1())(target,{method,...init,headers:{...headers(),...(init.headers as Record<string,string>|undefined)},signal:deadline.signal});
     const hint=Number(response.headers.get("retry-after"));
-    await response.body?.cancel();
     if(Number.isFinite(hint)&&hint>0)wait=Math.max(wait,Math.min(hint*1000,retryAfterCap));
+    if(!TRANSIENT.has(response.status)||!more()){handedOff=true;return {...deadline,response};}
+    await response.body?.cancel();
    }catch(error){
     if(signal?.aborted)throw error;
     last=error;
+    if(!more()){deadline.release();break;}
    }finally{if(!handedOff)deadline.release();}
-   if(attempt<maximum)await pauseV1(Math.round(wait*(1+Math.random()/2)),signal);
+   await pauseV1(Math.round(wait*(1+Math.random()/2)),signal);
   }
   throw new RemoteExecutionContentErrorV1(14,`Content store unreachable: ${base}: ${last instanceof Error?last.message:String(last)}`);
  };

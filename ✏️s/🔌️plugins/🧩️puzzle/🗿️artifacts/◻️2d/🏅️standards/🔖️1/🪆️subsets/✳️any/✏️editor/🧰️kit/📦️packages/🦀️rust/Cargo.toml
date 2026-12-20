@@ -30,6 +30,8 @@ semio-s-artifact-puzzle-2d-schema = { path = "../../../../🧬️schema/📦️p
 semio-s-artifact-puzzle-2d-snapshot = { path = "../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-2d-mut-any-10 = { path = "../../../../🧬️schema/🧬️mutations/✋️selection/📦️packages/🦀️rust", features = ["testkit"] }

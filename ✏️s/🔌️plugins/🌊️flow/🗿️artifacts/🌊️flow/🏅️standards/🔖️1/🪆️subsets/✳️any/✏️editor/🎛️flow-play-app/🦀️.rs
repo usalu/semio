@@ -382,7 +382,7 @@ impl ArtifactEditor for FlowPlayApp {
             FLOW_PLAY_BODY_GENERATE_PREVIEW => preview::render(&transient, view_state.locale).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_ARTIFACT => document_panel::render_live(source, labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_CATALOGUE => catalogue_panel::render(&config, labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_CATALOGUE)).map(semio_plugin::built_to_component_tree),
-            FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
+            FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, &[], labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         };
         if let Some(instance)=doc.instance(){
@@ -424,7 +424,7 @@ impl ArtifactEditor for FlowPlayApp {
                     FLOW_PLAY_BODY_CATALOGUE => {
                         catalogue_panel::render(&config, flow_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_CATALOGUE)).map(semio_plugin::built_to_component_tree)
                     }
-                    FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(flow_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
+                    FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, &graph_selection, flow_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
                     _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
                 })
             })

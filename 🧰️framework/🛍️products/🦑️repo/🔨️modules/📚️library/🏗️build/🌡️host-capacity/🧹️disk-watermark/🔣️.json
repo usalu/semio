@@ -98,7 +98,8 @@
     "pollMilliseconds": 1000,
     "progressMilliseconds": 5000,
     "startGraceMilliseconds": 15000,
-    "maximumWaitMilliseconds": 1800000
+    "maximumWaitMilliseconds": 1800000,
+    "hostEmergencyBytes": 4294967296
   },
   "reclaimMode": "enforce",
   "escalateStallMilliseconds": 120000,
@@ -128,5 +129,85 @@
     ],
     "minimumReclaimFiles": 100000,
     "usefulFiles": 20000
+  },
+  "floor": {
+    "engageBelow": {
+      "basisPoints": 1000,
+      "minimumBytes": 17179869184,
+      "maximumBytes": 103079215104
+    },
+    "lookaheadSharePercent": 25,
+    "lookaheadMaximum": {
+      "basisPoints": 500,
+      "minimumBytes": 4294967296,
+      "maximumBytes": 25769803776
+    },
+    "compactBeforeEvict": true,
+    "sparseImages": [
+      {
+        "id": "overlay"
+      }
+    ]
+  },
+  "images": {
+    "partitions": [
+      "rust",
+      "dependencies",
+      "graph",
+      "products",
+      "tools"
+    ],
+    "soft": {
+      "bytes": 12884901888,
+      "percent": 15
+    },
+    "hard": {
+      "bytes": 5368709120,
+      "percent": 6
+    },
+    "hysteresis": {
+      "bytes": 4294967296,
+      "percent": 3
+    },
+    "areas": {
+      "rust": [
+        "unit-cache",
+        "cargo-store"
+      ],
+      "dependencies": [
+        "remote-execution-worker"
+      ],
+      "graph": [
+        "graph-inference",
+        "graph-closures",
+        "graph-derived-nodes",
+        "graph-stat-index",
+        "graph-lock-closures",
+        "graph-generations"
+      ],
+      "products": [
+        "compile-cache-products",
+        "bazel-actions",
+        "fleet-cache-index"
+      ],
+      "tools": [
+        "nx-tooling"
+      ],
+      "diagnostics": [
+        "test-runs"
+      ]
+    },
+    "compactMinimumBytes": 1073741824,
+    "compactMinimumPercent": 5,
+    "compactArguments": [
+      "cache",
+      "gc",
+      "--idle"
+    ],
+    "compactRunMaximumMilliseconds": 600000,
+    "growTargets": {
+      "rust": "repo-cache-reset:cache-grow-rust"
+    },
+    "growEnvironment": "SEMIO_IMAGE_GROW_MINIMUM_FREE_BYTES"
   }
 }

@@ -2,7 +2,7 @@
 //!
 //! 🧭️ Moved from the former store unit test module (chunk 2 of the cut by subject).
 
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 
 fn ladder<E: Into<semio_framework_value::RetirementPollExit>>(grant: RetainedCloneGrant, operation: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, E>) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneStep, semio_framework_value::OriginalRetirementFailure> {

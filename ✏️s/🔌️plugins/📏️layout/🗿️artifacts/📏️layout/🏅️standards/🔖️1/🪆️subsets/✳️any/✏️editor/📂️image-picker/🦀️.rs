@@ -4,14 +4,6 @@ use semio_plugin::original_media::{issue::issue_args,OriginalMediaLoan,RawMediaI
 use semio_plugin::retained_command::{ArtifactCommandInputs,ArtifactCommandWork,ArtifactCommandWorkStep};
 use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value::RetainedCloneProgress;
-use semio_framework_value_derive::{FromValue,ToValue};
-
-#[derive(Clone,Debug,PartialEq,ToValue,FromValue,semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
-#[dsl(keyword="pick-image")]
-pub struct PickImage {}
-
-/// 🚫️ Only the retained command may issue the bound picker.
-pub fn handle(_: &PickImage,_:&ArtifactView<'_,LayoutSnapshot>,_:&ConfigView<'_,LayoutConfig>)->Result<Emit<LayoutMutation,LayoutConfigMutation>,Fault>{Err(Fault::from("layout image picker requires its retained operation"))}
 
 pub const TOOL:&str="pickImage";
 pub const STEP_WORK:u64=RawMediaIntent::ISSUE_WORK+5;
@@ -36,7 +28,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutImagePickerFactory{
 }
 
 #[derive(Default)]
-pub struct LayoutImagePickerWork;
+pub struct LayoutImagePickerWork{page_index:usize}
 impl ArtifactCommandWork<EditorApp<LayoutPlayApp>> for LayoutImagePickerWork{
  fn tool_id(&self)->&'static str{TOOL}
  fn extent(&self,command:&LayoutCommand,_:&LayoutSnapshot,_:&protocol::InteractionState,_:Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<LayoutPlayApp>>>)->Option<usize>{matches!(command,LayoutCommand::PickImage(_)).then_some(1)}
@@ -44,17 +36,34 @@ impl ArtifactCommandWork<EditorApp<LayoutPlayApp>> for LayoutImagePickerWork{
  fn terminal_frame_release_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self>())}
  fn step(&mut self,input:&ArtifactCommandInputs<'_,EditorApp<LayoutPlayApp>>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<EditorApp<LayoutPlayApp>>,OriginalTurnFailure>{
   if !matches!(input.command,LayoutCommand::PickImage(_)){return Err(Fault::from("layout picker command changed").into())}
+  let window=input.context.and_then(|context|context.window_config.as_ref()).ok_or_else(||Fault::from("layout image picker requires its issuing window"))?;
+  let page_id=crate::canvas::window_active_page_id(window).ok_or_else(||Fault::from("layout image picker requires an active page"))?;
+  let page=input.snapshot.pages.get(self.page_index).ok_or_else(||Fault::from("layout image picker page is absent"))?;
+  if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()==0{return Ok(ArtifactCommandWorkStep::Pending{stage:"picker-page",preview:b""})}
+  if page.id!=page_id {
+   let progress=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<usize>(),..Default::default()};
+   if cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(ArtifactCommandWorkStep::Pending{stage:"picker-page",preview:b""})}
+   let next=self.page_index.checked_add(1).ok_or_else(||Fault::from("layout image picker page index overflow"))?;
+   cx.consume_retained(progress)?;cx.consume_fuel(1);self.page_index=next;
+   return Ok(ArtifactCommandWorkStep::Pending{stage:"picker-page",preview:b""});
+  }
+  let target=picker_page_target(self.page_index)?;
   let operation=input.operation;
   let loan=OriginalMediaLoan{operation_id:operation.operation_id,generation:operation.generation,instance_id:operation.app_instance_id,document_id:&operation.parent_document_id,base_revision:&operation.canonical_base_revision};
-  match picker_effect(loan,cx)? {Some(emit)=>Ok(ArtifactCommandWorkStep::Complete(emit)),None=>Ok(ArtifactCommandWorkStep::Pending{stage:"picker-admission",preview:b""})}
+  match picker_effect(loan,target,cx)? {Some(emit)=>Ok(ArtifactCommandWorkStep::Complete(emit)),None=>Ok(ArtifactCommandWorkStep::Pending{stage:"picker-admission",preview:b""})}
  }
 }
 
-fn picker_effect(loan:OriginalMediaLoan<'_>,cx:&mut StepContext<'_>)->Result<Option<Emit<LayoutMutation,LayoutConfigMutation>>,OriginalTurnFailure>{
+fn picker_page_target(index:usize)->Result<[u64;8],Fault>{
+ let page=u64::try_from(index).ok().and_then(|value|value.checked_add(1)).ok_or_else(||Fault::from("layout image picker page index overflow"))?;
+ Ok([page,0,0,0,0,0,0,0])
+}
+
+fn picker_effect(loan:OriginalMediaLoan<'_>,target:[u64;8],cx:&mut StepContext<'_>)->Result<Option<Emit<LayoutMutation,LayoutConfigMutation>>,OriginalTurnFailure>{
   let charge=RetainedCloneProgress{copied_items:4,copied_bytes:8192,retained_capacity_bytes:4096,..Default::default()};
   if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()<STEP_WORK||cx.retained_grant().maximum_depth<2||!charge.fits(cx.retained_grant()){return Ok(None)}
   let mut intent=None;
-  if !RawMediaIntent::issue(loan,[0;8],ORIGINAL_MEDIA_COMMAND_KIND,RAW_MEDIA_BYTES,&mut intent,cx)?{return Ok(None)}
+  if !RawMediaIntent::issue(loan,target,ORIGINAL_MEDIA_COMMAND_KIND,RAW_MEDIA_BYTES,&mut intent,cx)?{return Ok(None)}
   let args=issue_args(intent.as_ref().expect("admitted original picker"),cx)?.ok_or_else(||Fault::from("layout picker exhausted its emission grant"))?;
   let accept="image/png,image/jpeg,image/gif,image/webp,.png,.jpg,.jpeg,.gif,.webp".to_owned();let import_action="import-media".to_owned();let lexical=accept.capacity()+import_action.capacity();
   let emit=Emit::effect(Effect::RequestFileOpen{req:semio_plugin::RequestId(0x4c494d47),accept,read_as:None,import_action,multiple:false,args:Some(args),max_file_bytes:Some(u32::try_from(RAW_MEDIA_BYTES).map_err(|_|Fault::from("layout picker extent exceeds u32"))?)});
@@ -84,9 +93,11 @@ mod tests{
   let mut caller=OriginalJobFixtureCaller::admit(OperationId(law["operation"].as_u64().unwrap()),Generation(law["generation"].as_u64().unwrap()),grant,semio_framework_job::default_now_us,u64::MAX,1<<20);caller.retain_dispatch().unwrap();
   let revision=[law["revisionByte"].as_u64().unwrap() as u8;32];
   let loan=OriginalMediaLoan{operation_id:law["operation"].as_u64().unwrap(),generation:law["generation"].as_u64().unwrap(),instance_id:law["instance"].as_u64().unwrap() as u32,document_id:law["document"].as_str().unwrap(),base_revision:&revision};
-  let emit=caller.turn(grant,|cx|picker_effect(loan,cx)).unwrap().unwrap();
+  let emit=caller.turn(grant,|cx|picker_effect(loan,picker_page_target(law["pageIndex"].as_u64().unwrap() as usize).unwrap(),cx)).unwrap().unwrap();
   assert_eq!(emit.effects.len(),1);let effect=&emit.effects[0];
   let decoded=semio_plugin::original_media::issue::decode_picker_effect(effect).unwrap();assert_eq!(decoded.loan(),loan);
+  let mut received=None;assert!(caller.turn(grant,|cx|decoded.prepare(&mut received,cx)).unwrap());
+  assert_eq!(received.as_ref().unwrap().target(),picker_page_target(law["pageIndex"].as_u64().unwrap() as usize).unwrap());
   let Effect::RequestFileOpen{req,accept,read_as,import_action,multiple,max_file_bytes,..}=effect else{panic!("picker emitted another effect")};
   assert_eq!(u64::from(req.0),law["requestId"].as_u64().unwrap());assert_eq!(accept,law["accept"].as_str().unwrap());assert_eq!(import_action,law["importAction"].as_str().unwrap());assert!(!multiple);assert!(read_as.is_none());assert_eq!(*max_file_bytes,Some(RAW_MEDIA_BYTES as u32));
   assert_eq!(STEP_WORK,law["work"].as_u64().unwrap());

@@ -54,6 +54,18 @@ fn identical_points_and_directions_are_written_once() {
 }
 
 #[test]
+fn authored_product_identity_is_independent_of_entity_and_distinct_from_generated_roots() {
+    let mut ifc = Ifc::new("a", "o", 0.0);
+    let wall = ifc.rooted_product("IFCWALL", "w-1", "", "", vec![]);
+    let standard = ifc.rooted_product("IFCWALLSTANDARDCASE", "w-1", "", "", vec![]);
+    let generated = ifc.rooted("IFCWALL", "w-1", "", "", vec![]);
+    let document = finished(ifc);
+    let id = |number, kind| document.instance(number).and_then(|instance| instance.entity(kind)).and_then(|args| args[0].as_str()).unwrap().to_string();
+    assert_eq!(id(wall, "IFCWALL"), id(standard, "IFCWALLSTANDARDCASE"));
+    assert_ne!(id(wall, "IFCWALL"), id(generated, "IFCWALL"));
+}
+
+#[test]
 fn rooted_entities_start_with_a_stable_global_id_the_owner_history_name_and_description() {
     let mut ifc = Ifc::new("a", "o", 0.0);
     let owner = ifc.owner;

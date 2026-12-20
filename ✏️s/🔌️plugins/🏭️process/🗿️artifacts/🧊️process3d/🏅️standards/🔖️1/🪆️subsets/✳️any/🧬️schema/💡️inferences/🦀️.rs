@@ -22,12 +22,13 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_framework_schema as framework_schema;
 
 //#region 🧩️Modules
-#[path = "."]
-pub mod bounds {
-    #[path = "📦bounds/🦀️.rs"]
-    mod component;
-    pub use component::*;
-}
+pub use process3d_capability_rules::bounds;
+pub use process3d_capability_rules::bounds::*;
+pub use semio_s_artifact_process_process3d_kernel_replay::*;
+#[path = "🌳tree/🧮️evaluation/🦀️.rs"]
+pub mod tree_evaluation;
+pub use tree_evaluation::*;
+pub use process3d_capability_rules::*;
 #[path = "."]
 pub mod standards {
     #[path = "."]
@@ -59,19 +60,10 @@ pub mod standards {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::MeasureKind, snapshot::MeasureRecipe, snapshot::Pose, snapshot::Process3dSnapshot, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::ProcessWorkingScene, snapshot::Stock, snapshot::StockQuantity, snapshot::WorkingSolid, snapshot::Workshop, snapshot::WorkshopMachine};
+use semio_s_artifact_process_process3d_model::{snapshot::parameter_value, snapshot::Capability, snapshot::MachineCatalog, snapshot::MeasureKind, snapshot::MeasureRecipe, snapshot::Pose, snapshot::Process3dSnapshot, snapshot::ProcessMeasure, snapshot::Stock, snapshot::WorkingSolid, snapshot::Workshop, snapshot::WorkshopMachine};
 use framework_schema::ArtifactSchema;
 use protocol::Inference;
-use semio_framework_value::FromValue;
-use semio_framework_value::ToValue;
-use semio_framework_3d_brep_engine::{Brep, BrepError, BrepKernel, GeometryHandle};
-use std::collections::hash_map::DefaultHasher;
-use std::collections::{HashMap, HashSet, VecDeque};
-use std::hash::{Hash, Hasher};
-/// 🕳️ Tessellation tolerance for kernel replay/export.
-const PROCESS3D_TESSELLATION_TOLERANCE: f64 = 0.05;
-/// 🧠️ Kernel replay memo capacity (prefix signatures kept per session).
-const PROCESS3D_KERNEL_MEMO_CAP: usize = 128;
+use semio_framework_3d_brep_engine::{Brep, BrepError};
 
 //#region 🔖️Inference
 /// 💡️ Everything inferable from a process3d snapshot. One field per named inference under
@@ -122,348 +114,86 @@ impl protocol::InferenceSpec<Process3dSnapshot> for Process3dInference {
 }
 //#endregion 🔖️Inference
 
-//#region 🔖️KernelReplay
-
-
-/// 🧠️ Owns the kernel and memoizes the solid or empty result at recent enabled prefixes.
-/// Exact export codecs can borrow the kernel and its live handles for the span of an export.
-pub struct ProcessKernelReplay {
-    kernel: Brep,
-    tables: ProcessKernelMemo,
-    stock_signature: u64,
-}
-
-#[derive(Default)]
-struct ProcessKernelMemo {
-    memo: HashMap<u64, Option<GeometryHandle>>,
-    order: VecDeque<u64>,
-}
-
-impl ProcessKernelMemo {
-    fn insert(&mut self, signature: u64, handle: Option<GeometryHandle>) {
-        if self.memo.insert(signature, handle).is_none() {
-            self.order.push_back(signature);
-            if self.memo.len() > PROCESS3D_KERNEL_MEMO_CAP {
-                let oldest = self.order.pop_front().expect("new entry has a queue position");
-                self.memo.remove(&oldest);
-            }
-        }
-    }
-}
-
-impl Default for ProcessKernelReplay {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl ProcessKernelReplay {
-    pub fn new() -> Self {
-        Self { kernel: Brep::new(), tables: ProcessKernelMemo::default(), stock_signature: 0 }
-    }
-
-    /// 🔩 Immutable kernel access — `tessellate`/`🟫️volume`/`kind` take `&self`.
-    pub fn kernel(&self) -> &Brep {
-        &self.kernel
-    }
-
-    /// 🔩 Mutable kernel access — every CSG-producing `BrepKernel` method takes `&mut self`.
-    pub fn kernel_mut(&mut self) -> &mut Brep {
-        &mut self.kernel
-    }
-}
-
-
-
-/// 📦️ Builds a posed kernel solid for a spec via `*_prim_sync` → centre → `rotate_sync` → `translate_sync`.
-///
-/// 🧭️ A `Pose.position` is the solid's CENTRE and its rotation turns the solid about that centre —
-/// the convention every authored document speaks (the timber default rests its 0.3 m stock on the
-/// ground at `z = 0.15`, the plate example drills at `x = −0.45` of a 1.2 m plate). The kernel's
-/// primitives are anchored elsewhere (`box_prim` spans `[0,w]×[0,d]×[0,h]` from its corner,
-/// `cylinder_prim` runs `z ∈ [0,h]`, `sphere_prim` is already centred), so each is first shifted
-/// by minus its own half extents ([`primitive_centre_offset`]). Left corner-anchored, the crosscut
-/// and lap-joint tools of the default document sat flush on the stock's own faces and the replay
-/// answered the unit-box fallback in the workpiece window (ticket 26/09/15/DEV-PROCESS-REACT-E2E).
-/// 🚫️ `kernel: &mut Brep` (not `&mut dyn BrepKernel`): `Brep` is the only `BrepKernel` implementor this
-/// crate ever constructs (`ProcessKernelReplay::kernel_mut`, the sole caller path below) — R11's
-/// "exactly one impl ⇒ delete the trait object, use the concrete type" — and `BrepKernel` is declared
-/// in `🗄️stdio`, a crate outside this packet's path scope, so it could not be `#[dyn_enum]`-closed here
-/// even if a second implementor existed.
-fn solid_for_spec(kernel: &mut Brep, spec: &WorkingSolid, pose: &Pose) -> Result<GeometryHandle, BrepError> {
-    let anchored = match spec {
-        WorkingSolid::Box { width, depth, height } => kernel.box_prim(*width, *depth, *height)?,
-        WorkingSolid::Cylinder { radius, height } => kernel.cylinder_prim(*radius, *height)?,
-        WorkingSolid::Sphere { radius } => kernel.sphere_prim(*radius)?,
-        WorkingSolid::ImportedSolid { brep_pack } => semio_s_artifact_process_process3d_model::snapshot::restore_imported_brep(kernel, brep_pack)
-            .ok_or_else(|| BrepError::InvalidInput("imported Process3d solid cannot be restored".into()))?,
-        WorkingSolid::Reference { reference_id } => semio_s_artifact_process_process3d_model::snapshot::reference_solid(reference_id)
-            .and_then(|reference| reference.import(kernel))
-            .ok_or_else(|| BrepError::InvalidInput(format!("process reference {reference_id} cannot be resolved")))?,
-        WorkingSolid::ImportedMesh { .. } => return Err(BrepError::InvalidInput("process replay requires solid geometry".into())),
-    };
-    let base = match primitive_centre_offset(spec) {
-        Some(offset) => kernel.translate(&anchored, offset)?,
-        None => anchored,
-    };
-    let rotated = if pose.angle != 0.0 { kernel.rotate(&base, pose.axis, pose.angle)? } else { base };
-    if pose.position != [0.0, 0.0, 0.0] {
-        kernel.translate(&rotated, pose.position)
-    } else {
-        Ok(rotated)
-    }
-}
-
-/// 🧭️ The shift that moves a freshly built kernel primitive's own anchor onto its centre — `None`
-/// when the primitive is already centred or is not a kernel primitive at all.
-pub fn primitive_centre_offset(spec: &WorkingSolid) -> Option<[f64; 3]> {
-    match spec {
-        WorkingSolid::Box { width, depth, height } => Some([-width / 2.0, -depth / 2.0, -height / 2.0]),
-        WorkingSolid::Cylinder { height, .. } => Some([0.0, 0.0, -height / 2.0]),
-        WorkingSolid::Sphere { .. } | WorkingSolid::ImportedSolid { .. } | WorkingSolid::ImportedMesh { .. } | WorkingSolid::Reference { .. } => None,
-    }
-}
-
-fn tool_solid_for_measure(kernel: &mut Brep, measure: &ProcessMeasure) -> Result<GeometryHandle, BrepError> {
-    match measure {
-        ProcessMeasure::Cut { tool, pose } => solid_for_spec(kernel, tool, pose),
-        ProcessMeasure::Drill { radius, depth, pose } => solid_for_spec(kernel, &WorkingSolid::Cylinder { radius: *radius, height: *depth }, pose),
-        ProcessMeasure::Attach { component, pose } => solid_for_spec(kernel, component, pose),
-    }
-}
-
-/// 🧠️ Replays enabled steps through the cursor, memoizing both solids and empty prefixes.
-pub fn replay_process(session: &mut ProcessKernelReplay, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<Option<GeometryHandle>, BrepError> {
-    let stock_signature = hash_value(&scene.stock);
-    if stock_signature != session.stock_signature {
-        session.tables = ProcessKernelMemo::default();
-        session.stock_signature = stock_signature;
-    }
-    let limit = resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len());
-    let enabled_steps: Vec<&ProcessStep> = scene.steps[..limit].iter().filter(|step| step.enabled).collect();
-    let signatures = prefix_signatures(stock_signature, &enabled_steps);
-
-    let mut start = enabled_steps.len();
-    let mut handle = loop {
-        let signature = signatures[start];
-        if let Some(cached) = session.tables.memo.get(&signature) {
-            break cached.clone();
-        }
-        if start == 0 {
-            let stock = Some(solid_for_spec(session.kernel_mut(), &scene.stock.solid, &scene.stock.pose)?);
-            session.tables.insert(signature, stock.clone());
-            break stock;
-        }
-        start -= 1;
-    };
-
-    for (index, step) in enabled_steps.iter().enumerate().skip(start) {
-        let attaches = matches!(&step.measure, ProcessMeasure::Attach { .. });
-        handle = match (&handle, attaches) {
-            (None, false) => None,
-            (target, _) => {
-                let kernel = session.kernel_mut();
-                let tool = tool_solid_for_measure(kernel, &step.measure)?;
-                match target {
-                    None => Some(tool),
-                    Some(target) if attaches => Some(kernel.fuse(target, &tool)?),
-                    Some(target) => match kernel.cut(target, &tool) {
-                        Ok(solid) => Some(solid),
-                        Err(BrepError::EmptyResult) => None,
-                        Err(error) => return Err(error),
-                    },
-                }
-            }
-        };
-        session.tables.insert(signatures[index + 1], handle.clone());
-    }
-    Ok(handle)
-}
-
-fn mesh_from_handle(kernel: &Brep, handle: &GeometryHandle) -> Result<semio_plugin::MeshData, BrepError> {
-    let mesh = kernel.tessellate(handle, PROCESS3D_TESSELLATION_TOLERANCE)?;
-    if mesh.index.is_empty() {
-        return Err(BrepError::Operation("process solid tessellated without faces".into()));
-    }
-    let face_groups: Vec<(u32, u32, u32)> = mesh.face_groups.iter().map(|group| (group.entity_id.parse().unwrap_or(0), group.start, group.count)).collect();
-    Ok(semio_plugin::mesh_from_indexed_with_face_groups(&mesh.position, &mesh.normal, &mesh.index, &face_groups))
-}
-
-/// 🖼️ Tessellates the solid present at the cursor, served from the process-wide replay memo ([`ProcessPreviewReplay::shared`]).
-pub fn processed_mesh(scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<Option<semio_plugin::MeshData>, BrepError> {
-    ProcessPreviewReplay::shared(|replay| replay.evaluate(scene, resolved_up_to)).map(|(mesh, _)| mesh)
-}
-
-/// 📐️ Returns the material volume at the cursor, including zero for a valid empty workpiece, from the same memo as [`processed_mesh`].
-pub fn processed_volume(scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<f64, BrepError> {
-    ProcessPreviewReplay::shared(|replay| replay.evaluate(scene, resolved_up_to)).map(|(_, volume)| volume)
-}
-
-/// 🧮️ Number of evaluated `(mesh, volume)` outputs kept per replay, one per recently shown prefix.
-const PROCESS3D_OUTPUT_MEMO_CAP: usize = 8;
-
-type ProcessPreviewOutput = (Option<semio_plugin::MeshData>, f64);
-
-/// 📦️ Evaluates editor previews without exposing temporary kernel geometry. Keeps the kernel prefix memo and the
-/// tessellated output of recently shown prefixes, so undo, redo and checkout of an already shown state cost one lookup.
-#[derive(Default)]
-pub struct ProcessPreviewReplay {
-    replay: ProcessKernelReplay,
-    outputs: HashMap<u64, ProcessPreviewOutput>,
-    order: VecDeque<u64>,
-}
-
-impl ProcessPreviewReplay {
-    /// 🌐️ Runs `read` on the one replay every consumer of the process shares, so no render path replays from the stock again.
-    pub fn shared<T>(read: impl FnOnce(&mut Self) -> T) -> T {
-        static SHARED: std::sync::Mutex<Option<ProcessPreviewReplay>> = std::sync::Mutex::new(None);
-        let mut replay = SHARED.lock().ok().and_then(|mut slot| slot.take()).unwrap_or_default();
-        let result = read(&mut replay);
-        let retired = SHARED.lock().ok().and_then(|mut slot| slot.replace(replay));
-        drop(retired);
-        result
-    }
-
-    /// 🖼️ Reuses recent prefixes and outputs and retires transient operands after projecting mesh and volume.
-    pub fn evaluate(&mut self, scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> Result<ProcessPreviewOutput, BrepError> {
-        let key = output_signature(scene, resolved_up_to);
-        if let Some(output) = self.outputs.get(&key) {
-            return Ok(output.clone());
-        }
-        let result = replay_process(&mut self.replay, scene, resolved_up_to).and_then(|handle| {
-            let Some(handle) = handle else { return Ok((None, 0.0)) };
-            let kernel = self.replay.kernel();
-            Ok((Some(mesh_from_handle(kernel, &handle)?), kernel.volume(&handle)?))
-        });
-        let live: HashSet<String> = self.replay.tables.memo.values().flatten().map(|handle| handle.as_str().to_owned()).collect();
-        if self.replay.kernel.registry_len() > live.len() {
-            self.replay.kernel.retain(&live);
-        }
-        if let Ok(output) = &result {
-            if self.outputs.insert(key, output.clone()).is_none() {
-                self.order.push_back(key);
-                if self.outputs.len() > PROCESS3D_OUTPUT_MEMO_CAP {
-                    let oldest = self.order.pop_front().expect("new entry has a queue position");
-                    self.outputs.remove(&oldest);
-                }
-            }
-        }
-        result
-    }
-}
-
-/// 🔑️ The signature of the prefix `resolved_up_to` selects: the stock and every enabled step before the cursor.
-fn output_signature(scene: &ProcessWorkingScene, resolved_up_to: Option<usize>) -> u64 {
-    let limit = resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len());
-    let enabled: Vec<&ProcessStep> = scene.steps[..limit].iter().filter(|step| step.enabled).collect();
-    *prefix_signatures(hash_value(&scene.stock), &enabled).last().expect("a prefix always has the stock signature")
-}
-//#endregion 🔖️KernelReplay
-
 //#region 🔖️CapabilityValidation
-fn parameter_value(capability: &Capability, parameter_id: &str) -> Option<f64> {
-    capability.parameters.iter().find(|parameter| parameter.id == parameter_id).map(|parameter| parameter.value)
-}
-
-fn quantity_value(ctx: &ValidationContext, quantity: StockQuantity) -> f64 {
-    match quantity {
-        StockQuantity::Width => ctx.stock_width,
-        StockQuantity::Depth => ctx.stock_depth,
-        StockQuantity::Height => ctx.stock_height,
-        StockQuantity::MaxDimension => ctx.stock_width.max(ctx.stock_depth).max(ctx.stock_height),
-        StockQuantity::MinDimension => ctx.stock_width.min(ctx.stock_depth).min(ctx.stock_height),
+fn solid_volume(solid: &WorkingSolid) -> f64 {
+    match solid {
+        WorkingSolid::Box { width, depth, height } => width * depth * height,
+        WorkingSolid::Cylinder { radius, height } => std::f64::consts::PI * radius * radius * height,
+        WorkingSolid::Frustum { bottom_radius, top_radius, height } => std::f64::consts::PI * height * (bottom_radius * bottom_radius + bottom_radius * top_radius + top_radius * top_radius) / 3.0,
+        WorkingSolid::Sphere { radius } => 4.0 / 3.0 * std::f64::consts::PI * radius.powi(3),
+        other => stock_extent(other).map_or(0.0, |extent| extent.iter().product()),
     }
 }
 
-fn quantity_label(quantity: StockQuantity) -> &'static str {
-    match quantity {
-        StockQuantity::Width => "width",
-        StockQuantity::Depth => "depth",
-        StockQuantity::Height => "height",
-        StockQuantity::MaxDimension => "max dimension",
-        StockQuantity::MinDimension => "min dimension",
-    }
-}
-
-/// 🔎️ First workshop capability producing `kind` — the routing target for the utility bar,
-/// click/drag placement, and machine-less `addStep` callers. Falls back to a fresh generic machine if
-/// the workshop's generics were removed, so click-to-place utilities never dead-end.
-pub fn capability_for_measure_kind(workshop: &Workshop, kind: MeasureKind) -> (WorkshopMachine, Capability) {
-    for machine in &workshop.machines {
-        for capability in &machine.capabilities {
-            if capability.recipe.measure_kind() == kind {
-                return (machine.clone(), capability.clone());
-            }
+/// 🧊️ The volume of the tool a measure sweeps, in cubic meters.
+pub fn tool_volume(measure: &ProcessMeasure) -> f64 {
+    match measure {
+        ProcessMeasure::Cut { tool, .. } => solid_volume(tool),
+        ProcessMeasure::RoutedPass { diameter, depth, path, pose } => {
+            if semio_s_artifact_process_process3d_model::snapshot::routed_pass_bounds(*diameter, *depth, path, pose).is_none() { return 0.0; }
+            let length = (path[1][0] - path[0][0]).hypot(path[1][1] - path[0][1]);
+            (diameter * length + std::f64::consts::PI * diameter * diameter / 4.0) * depth
         }
-    }
-    for machine in semio_s_artifact_process_process3d_model::snapshot::generic_machines() {
-        for capability in machine.capabilities.iter() {
-            if capability.recipe.measure_kind() == kind {
-                return (machine.clone(), capability.clone());
-            }
+        ProcessMeasure::Drill { radius, depth, .. } => std::f64::consts::PI * radius * radius * depth,
+        ProcessMeasure::TwistDrill { radius, bore_depth, stroke, through, .. } => {
+            std::f64::consts::PI * radius * radius * if *through { *stroke } else { *bore_depth }
+        },
+        ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } => std::f64::consts::PI * depth * (top_radius * top_radius + top_radius * bore_radius - 2.0 * bore_radius * bore_radius) / 3.0,
+        ProcessMeasure::AnnularDrill { outer_radius, wall_thickness, stroke_depth, .. } => {
+            if [*outer_radius, *wall_thickness, *stroke_depth].into_iter().all(|value| value.is_finite() && value > 0.0)
+                && wall_thickness < outer_radius {
+                std::f64::consts::PI * wall_thickness * (2.0 * outer_radius - wall_thickness) * stroke_depth
+            } else { 0.0 }
         }
+        ProcessMeasure::BandSawCurve { path, pose, kerf, max_cut_height, .. } => {
+            if [*kerf, *max_cut_height].into_iter().all(|value| value.is_finite() && value > 0.0) {
+                band_saw::band_saw_arc(path, pose).map_or(0.0, |arc| arc.radius * arc.sweep_angle.abs() * kerf * max_cut_height)
+            } else { 0.0 }
+        }
+        ProcessMeasure::ThroughProfile { path: [[x0, y0], [x1, y1]], kerf, max_thickness, max_length, .. } => {
+            let length = (x1 - x0).hypot(y1 - y0);
+            if [length, *kerf, *max_thickness, *max_length].into_iter().all(|value| value.is_finite() && value > 0.0)
+                && length <= *max_length {
+                length * kerf * max_thickness
+            } else { 0.0 }
+        }
+        ProcessMeasure::Attach { component, .. } => solid_volume(component),
+        ProcessMeasure::DadoCut { width, exposure, feed: [start,end], .. } => width * exposure * (end-start).max(0.0),
+        ProcessMeasure::CncRouterSlotRoute { width, length, depth, .. } => {
+            if ![width,length,depth].into_iter().all(|n|n.is_finite()&&*n>0.0)||length<=width {return 0.0;}
+            depth*(width*(length-width)+std::f64::consts::PI*(width*0.5).powi(2))
+        },
+        ProcessMeasure::NailGunContact { radius, length, tip_length, head_radius, head_height, .. } => {
+            if ![radius,length,tip_length,head_radius,head_height].into_iter().all(|n|n.is_finite()&&*n>0.0)||tip_length>=length {return 0.0;}
+            std::f64::consts::PI*(radius.powi(2)*(length-tip_length+tip_length/3.0)+head_radius.powi(2)*head_height)
+        },
+        ProcessMeasure::RotaryHammerAnchorBore { radius,depth,tip_length,.. } => {
+            if ![radius,depth,tip_length].into_iter().all(|n|n.is_finite()&&*n>0.0)||tip_length>=depth {return 0.0;}
+            std::f64::consts::PI*radius.powi(2)*(depth-tip_length+tip_length/3.0)
+        },
+        ProcessMeasure::MoveMember { .. } | ProcessMeasure::PlungeGroove { .. } | ProcessMeasure::BlindRivet { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::TableRip { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } | ProcessMeasure::CircularCrosscut { .. } | ProcessMeasure::PocketJigDrill { .. } | ProcessMeasure::PalletizeLayer { .. } | ProcessMeasure::OrbitalSand { .. } | ProcessMeasure::ThicknesserPass { .. } | ProcessMeasure::JointerPass { .. } | ProcessMeasure::DiamondPowerCrosscut { .. } | ProcessMeasure::AngleGrinderParting { .. } | ProcessMeasure::ForstnerBore { .. } | ProcessMeasure::SlidingMiter { .. } | ProcessMeasure::FloorSawCrosscut { .. } | ProcessMeasure::HollowChiselMortise { .. } | ProcessMeasure::WallChaserTwinKerf { .. } | ProcessMeasure::ScrewGunDrive { .. } | ProcessMeasure::BiscuitJoinerSlot { .. } | ProcessMeasure::CuringCompoundSpray { .. } | ProcessMeasure::PillarCounterbore { .. } | ProcessMeasure::WallSawPanel { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::SpotWeld { .. } | ProcessMeasure::PlaceMember { .. } | ProcessMeasure::WetCure { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } => 0.0,
     }
-    unreachable!("every MeasureKind has a generic fallback machine")
 }
 
-/// 🔎️ One workshop machine's capability, by id — the resolution target for `AddStep`'s
-/// `(machine_id, capability_id)` and for re-validating a step's `StepOrigin` provenance.
-pub fn find_capability<'a>(workshop: &'a Workshop, machine_id: &str, capability_id: &str) -> Option<(&'a WorkshopMachine, &'a Capability)> {
-    let machine = workshop.machines.iter().find(|machine| machine.id == machine_id)?;
-    let capability = machine.capabilities.iter().find(|capability| capability.id == capability_id)?;
-    Some((machine, capability))
+/// ⏱️ The capability's step duration estimate: setup plus the per-cubic-meter rate times the tool volume.
+pub fn estimate_duration_seconds(capability: &Capability, measure: &ProcessMeasure) -> f64 {
+    capability.duration.setup_seconds + match measure { ProcessMeasure::WetCure { duration_seconds, .. } => *duration_seconds, ProcessMeasure::ToolChange { change_seconds, .. } => *change_seconds, ProcessMeasure::VibrateConcrete { duration_seconds, .. } => *duration_seconds, _ => capability.duration.seconds_per_cubic_meter * tool_volume(measure) }
 }
 
-/// 📐️ The stock dimensions a capability rule is checked against.
-#[derive(Clone, Copy)]
-pub struct ValidationContext {
-    pub stock_width: f64,
-    pub stock_depth: f64,
-    pub stock_height: f64,
+/// 📐️ Conservatively requires the aligned blanket to cover the authored stock footprint.
+pub fn wet_cure_covers_stock(stock: &semio_s_artifact_process_process3d_model::snapshot::Stock, measure: &ProcessMeasure) -> bool {
+    let ProcessMeasure::WetCure { blanket_width, blanket_depth, pose, .. } = measure else { return true; };
+    let Some(extent) = stock_extent(&stock.solid) else { return false; };
+    stock.pose.angle == 0.0 && pose.angle == 0.0 && crate::curing::covers_aligned_footprint(
+        [stock.pose.position[0], stock.pose.position[1]], [extent[0], extent[1]],
+        [pose.position[0], pose.position[1]], [*blanket_width, *blanket_depth],
+    )
 }
 
-/// 🚫️ One failed capability rule, with the actual vs. required value for a human-readable reason.
-#[derive(Debug)]
-pub struct ValidationFailure {
-    pub quantity: StockQuantity,
-    pub actual: f64,
-    pub required: f64,
-    pub is_min: bool,
-}
-
-/// ✅️ Checks a capability's rules against the current stock — a rule whose parameter is missing from
-/// the capability is skipped (lenient, matches the pre-workshop behavior), never a hard error.
-pub fn validate_capability(capability: &Capability, ctx: &ValidationContext) -> Vec<ValidationFailure> {
-    capability
-        .rules
-        .iter()
-        .filter_map(|rule| {
-            let (quantity, parameter_id, margin, is_min) = match rule {
-                semio_s_artifact_process_process3d_model::snapshot::CapabilityRule::Min { quantity, parameter, margin } => (*quantity, parameter.as_str(), *margin, true),
-                semio_s_artifact_process_process3d_model::snapshot::CapabilityRule::Max { quantity, parameter, margin } => (*quantity, parameter.as_str(), *margin, false),
-            };
-            let value = parameter_value(capability, parameter_id)?;
-            let actual = quantity_value(ctx, quantity);
-            let required = if is_min { value + margin } else { value - margin };
-            let ok = if is_min { actual >= required } else { actual <= required };
-            if ok {
-                None
-            } else {
-                Some(ValidationFailure { quantity, actual, required, is_min })
-            }
-        })
-        .collect()
-}
-
-pub fn validation_reason(failures: &[ValidationFailure]) -> String {
-    failures
-        .iter()
-        .map(|failure| {
-            let comparator = if failure.is_min { "≥" } else { "≤" };
-            format!("needs stock {} {comparator} {:.0}mm (have {:.0}mm)", quantity_label(failure.quantity), failure.required * 1000.0, failure.actual * 1000.0)
-        })
-        .collect::<Vec<_>>()
-        .join("; ")
+/// 🔎️ First workshop capability producing `kind`, falling back to the generic catalog's machines so click-to-place utilities never dead-end.
+pub fn capability_for_measure_kind(workshop: &Workshop, kind: MeasureKind) -> Option<(WorkshopMachine, Capability)> {
+    let generic = semio_s_artifact_process_process3d_model::GenericCatalog.machines();
+    workshop.machines.iter().chain(generic.iter()).find_map(|machine| machine.capabilities.iter().find(|capability| capability.recipe.measure_kind() == kind).map(|capability| (machine.clone(), capability.clone())))
 }
 
 /// 📐️ Returns local stock dimensions for capability checks.
@@ -472,6 +202,7 @@ pub fn stock_extent(solid: &WorkingSolid) -> Option<[f64; 3]> {
         WorkingSolid::Box { width, depth, height } => [*width, *depth, *height],
         WorkingSolid::Cylinder { radius, height } => [*radius * 2.0, *radius * 2.0, *height],
         WorkingSolid::Sphere { radius } => [*radius * 2.0, *radius * 2.0, *radius * 2.0],
+        WorkingSolid::Frustum { bottom_radius, top_radius, height } => [bottom_radius.max(*top_radius) * 2.0, bottom_radius.max(*top_radius) * 2.0, *height],
         WorkingSolid::Reference { reference_id } => semio_s_artifact_process_process3d_model::snapshot::reference_solid(reference_id)?.extent,
         WorkingSolid::ImportedSolid { brep_pack } => imported_stock_extent(brep_pack)?,
         WorkingSolid::ImportedMesh { .. } => return None,
@@ -499,32 +230,110 @@ fn imported_stock_extent(brep_pack: &str) -> Option<[f64; 3]> {
 
 pub fn validation_context_for_stock(stock: &Stock) -> Option<ValidationContext> {
     let [width, depth, height] = stock_extent(&stock.solid)?;
-    Some(ValidationContext { stock_width: width, stock_depth: depth, stock_height: height })
+    Some(ValidationContext { stock_width: width, stock_depth: depth, stock_height: height, placement: None })
 }
 
-/// 🪚️ Builds the `ProcessMeasure` a capability's recipe produces, sized from the capability's own
-/// parameters (a missing parameter resolves to `0.0`, matching `validate_capability`'s lenient lookup).
-pub fn measure_for_capability(capability: &Capability, position: Option<[f64; 3]>) -> ProcessMeasure {
-    let value = |id: &str| parameter_value(capability, id).unwrap_or(0.0);
-    let mut measure = match &capability.recipe {
-        MeasureRecipe::DiscCut { diameter, kerf } => ProcessMeasure::Cut { tool: WorkingSolid::Cylinder { radius: value(diameter) / 2.0, height: value(kerf) }, pose: Pose::default() },
-        MeasureRecipe::BladeCut { kerf, length, depth } => ProcessMeasure::Cut { tool: WorkingSolid::Box { width: value(kerf), depth: value(length), height: value(depth) }, pose: Pose::default() },
-        MeasureRecipe::PocketCut { diameter, depth } => {
-            let side = value(diameter);
-            ProcessMeasure::Cut { tool: WorkingSolid::Box { width: side, depth: side, height: value(depth) }, pose: Pose::default() }
-        }
-        MeasureRecipe::BoreDrill { radius, depth } => ProcessMeasure::Drill { radius: value(radius), depth: value(depth), pose: Pose::default() },
-        MeasureRecipe::CylinderAttach { radius, length } => ProcessMeasure::Attach { component: WorkingSolid::Cylinder { radius: value(radius), height: value(length) }, pose: Pose::default() },
-        MeasureRecipe::BoxAttach { width, depth, height } => ProcessMeasure::Attach { component: WorkingSolid::Box { width: value(width), depth: value(depth), height: value(height) }, pose: Pose::default() },
-    };
-    if let Some(position) = position {
-        let pose = match &mut measure {
-            ProcessMeasure::Cut { pose, .. } | ProcessMeasure::Drill { pose, .. } | ProcessMeasure::Attach { pose, .. } => pose,
-        };
-        pose.position = position;
-    }
-    measure
+
+/// 🪚️ Builds the process tool geometry from the capability's bound dimensions.
+/// Run `parameter_range_outcomes` before committing a step.
+/// 🛤️ Converts two coplanar world hits to the two offsets shared by route preview and commit.
+pub fn routed_segment_path(anchor: [f64; 3], end: [f64; 3]) -> Option<[[f64; 2]; 2]> {
+    if !anchor.iter().chain(end.iter()).all(|value| value.is_finite()) { return None; }
+    let scale = anchor[2].abs().max(end[2].abs()).max(1.0);
+    let tolerance = 16.0 * f64::EPSILON * scale;
+    if (end[2] - anchor[2]).abs() > tolerance { return None; }
+    let delta = [end[0] - anchor[0], end[1] - anchor[1]];
+    let length = delta[0].hypot(delta[1]);
+    (length.is_finite() && length > 0.0).then_some([[0.0, 0.0], delta])
 }
+
+/// 🛤️ Resolves and validates the same machine-owned route for preview and committed replay. The bed is centered on the world origin in XY, the stock is aligned with it, and `position` is on its top face; path coordinates are offsets from that position.
+pub fn routed_measure_for_capability(capability: &Capability, stock_id: &str, solid: &WorkingSolid, stock_pose: &Pose, input: &str, position: [f64; 3], path: &[[f64; 2]]) -> Result<ProcessMeasure, &'static str> {
+    let MeasureRecipe::RoutedPass { diameter, depth } = &capability.recipe else { return Err("capability is not a routed pass"); };
+    let diameter = parameter_value(capability, diameter).ok_or("missing diameter")?;
+    let depth = parameter_value(capability, depth).ok_or("missing depth")?;
+    let bed_width = parameter_value(capability, "bedWidth").ok_or("missing bed width")?;
+    let bed_depth = parameter_value(capability, "bedDepth").ok_or("missing bed depth")?;
+    let WorkingSolid::Box { width, depth: stock_depth, height } = solid else { return Err("routed stock must be rectangular"); };
+    let center = stock_pose.position;
+    let stock_min = [center[0] - width / 2.0, center[1] - stock_depth / 2.0, center[2] - height / 2.0];
+    let stock_max = [center[0] + width / 2.0, center[1] + stock_depth / 2.0, center[2] + height / 2.0];
+    let bed_min = [-bed_width / 2.0, -bed_depth / 2.0, stock_min[2]];
+    let bed_max = [bed_width / 2.0, bed_depth / 2.0, stock_max[2]];
+    let pose = Pose { position, ..Pose::default() };
+    let path: [[f64; 2]; 2] = path.try_into().map_err(|_| "route requires two points")?;
+    validate_routed_pass(diameter, depth, &path, &pose, stock_min, stock_max, bed_min, bed_max)?;
+    let measure = ProcessMeasure::RoutedPass { diameter, depth, path, pose };
+    semio_s_artifact_process_process3d_model::snapshot::validate_routed_step(stock_id, solid, stock_pose, input, &measure)?;
+    let context = ValidationContext { stock_width: *width, stock_depth: *stock_depth, stock_height: *height, placement: None };
+    if blocks(&parameter_range_outcomes(capability)) { return Err("invalid capability parameters"); }
+    for point in path {
+        let vertex = [position[0] + point[0], position[1] + point[1], position[2]];
+        if blocks(&evaluate_capability(capability, &context.with_world_placement(stock_pose, vertex))) { return Err("capability rule failed"); }
+    }
+    Ok(measure)
+}
+
+
+/// 📏️ Applies workshop edge rules to the complete capsule footprint.
+pub fn cnc_router_slot_rule_context(plan: &cnc_router_slot::SlotPlan) -> ValidationContext {
+    let [minimum,maximum]=plan.stock;
+    ValidationContext {
+        stock_width: maximum[0]-minimum[0],
+        stock_depth: maximum[1]-minimum[1],
+        stock_height: maximum[2]-minimum[2],
+        placement: Some(PlacementContext {edge_distance:plan.minimum_edge}),
+    }
+}
+/// 📏️ Applies workshop edge and stock rules to the certified percussion bore.
+pub fn rotary_hammer_rule_context(plan:&rotary_hammer::Plan)->ValidationContext{
+    let [minimum,maximum]=plan.stock;
+    ValidationContext{
+        stock_width:maximum[0]-minimum[0],
+        stock_depth:maximum[1]-minimum[1],
+        stock_height:maximum[2]-minimum[2],
+        placement:Some(PlacementContext{edge_distance:plan.edge_clearance}),
+    }
+}
+
+/// 📏️ Checks the model-owned swept bounds against axis-aligned stock and machine bed bounds.
+pub fn validate_routed_pass(diameter: f64, depth: f64, path: &[[f64; 2]], pose: &Pose, stock_min: [f64; 3], stock_max: [f64; 3], bed_min: [f64; 3], bed_max: [f64; 3]) -> Result<(), &'static str> {
+    let path: &[[f64; 2]; 2] = path.try_into().map_err(|_| "route requires two points")?;
+    let (min, max) = semio_s_artifact_process_process3d_model::snapshot::routed_pass_bounds(diameter, depth, path, pose).ok_or("invalid routed pass")?;
+    if !(0..3).all(|axis| stock_min[axis].is_finite() && stock_max[axis].is_finite() && bed_min[axis].is_finite() && bed_max[axis].is_finite() && stock_min[axis] < stock_max[axis] && bed_min[axis] < bed_max[axis]) { return Err("invalid bounds"); }
+    let tolerance = 16.0 * f64::EPSILON * stock_max[2].abs().max(stock_max[2] - stock_min[2]);
+    if (pose.position[2] - stock_max[2]).abs() > tolerance || min[2] < stock_min[2] - tolerance || max[2] > stock_max[2] + tolerance || min[2] < bed_min[2] - tolerance || max[2] > bed_max[2] + tolerance || (0..2).any(|axis| min[axis] < stock_min[axis] || max[axis] > stock_max[axis] || min[axis] < bed_min[axis] || max[axis] > bed_max[axis]) { return Err("routed footprint outside stock or bed"); }
+    Ok(())
+}
+
+/// 🖼️ Bounded analytic wire for the same two-point flat-end sweep used by replay.
+pub fn routed_pass_wire_segments(measure: &ProcessMeasure) -> Result<Vec<([f64; 3], [f64; 3])>, BrepError> {
+    let ProcessMeasure::RoutedPass { diameter, depth, path, pose } = measure else { return Err(BrepError::InvalidInput("expected routed pass".into())); };
+    if path.len() != 2 || !diameter.is_finite() || *diameter <= 0.0 || !depth.is_finite() || *depth <= 0.0 || pose.angle != 0.0 || !pose.position.iter().chain(path.iter().flatten()).all(|v| v.is_finite()) { return Err(BrepError::InvalidInput("invalid routed pass".into())); }
+    let dx = path[1][0] - path[0][0];
+    let dy = path[1][1] - path[0][1];
+    let length = dx.hypot(dy);
+    if !length.is_finite() || length <= 0.0 { return Err(BrepError::InvalidInput("invalid routed segment".into())); }
+    let tangent = [dx / length, dy / length];
+    let normal = [-tangent[1], tangent[0]];
+    let radius = diameter / 2.0;
+    let at = |i: usize, side: f64, z: f64| [pose.position[0] + path[i][0] + side * radius * normal[0], pose.position[1] + path[i][1] + side * radius * normal[1], z];
+    let mut segments = Vec::with_capacity(56);
+    for z in [pose.position[2], pose.position[2] - depth] {
+        for side in [-1.0, 1.0] { segments.push((at(0, side, z), at(1, side, z))); }
+        for end in 0..2 {
+            let arc = |i: usize| {
+                let angle = -std::f64::consts::FRAC_PI_2 + std::f64::consts::PI * i as f64 / 12.0;
+                let direction = if end == 0 { -1.0 } else { 1.0 };
+                [pose.position[0] + path[end][0] + radius * (direction * tangent[0] * angle.cos() + normal[0] * angle.sin()), pose.position[1] + path[end][1] + radius * (direction * tangent[1] * angle.cos() + normal[1] * angle.sin()), z]
+            };
+            for i in 0..12 { segments.push((arc(i), arc(i + 1))); }
+        }
+    }
+    for end in 0..2 { for side in [-1.0, 1.0] { segments.push((at(end, side, pose.position[2]), at(end, side, pose.position[2] - depth))); } }
+    Ok(segments)
+}
+
 //#endregion 🔖️CapabilityValidation
 
 //#region 🔖️Descriptor
@@ -537,52 +346,3 @@ pub fn process3d_artifact_inference_descriptor() -> semio_framework_schema_regis
     }
 }
 //#endregion 🔖️Descriptor
-
-//#endregion 🧪️Tests
-
-//#region 🔁️Re-exports
-/// 🔁️ Entities this module's schema exports and its crate declares elsewhere.
-pub use crate::bounds::BoundingBox;
-//#endregion 🔁️Re-exports
-
-/// 🧮️ Hashes typed semantic values directly, preserving numeric variants and IEEE words.
-fn hash_intrinsic(value: &semio_framework_value::DslValue, hasher: &mut impl Hasher) {
-    use semio_framework_value::{DslValue, Number};
-    std::mem::discriminant(value).hash(hasher);
-    match value {
-        DslValue::Null => {},
-        DslValue::Bool(value) => value.hash(hasher),
-        DslValue::Number(value) => {
-            std::mem::discriminant(value).hash(hasher);
-            match value { Number::UInt(value) => value.hash(hasher), Number::Int(value) => value.hash(hasher), Number::Float(value) => value.to_bits().hash(hasher) }
-        },
-        DslValue::String(value) => value.hash(hasher),
-        DslValue::Bytes(value) => value.hash(hasher),
-        DslValue::Array(values) => { values.len().hash(hasher); for value in values { hash_intrinsic(value, hasher); } },
-        DslValue::Object(values) => { values.len().hash(hasher); for (key, value) in values { key.hash(hasher); hash_intrinsic(value, hasher); } },
-    }
-}
-
-pub fn hash_value<T: ToValue>(value: &T) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    let value = semio_framework_value::DecodedValue::new(value.to_value(), <semio_framework_value::DslValue as FromValue>::retire_decoded);
-    hash_intrinsic(value.get(), &mut hasher);
-    hasher.finish()
-}
-
-fn prefix_signatures(stock_signature: u64, steps: &[&ProcessStep]) -> Vec<u64> {
-    let mut hasher = DefaultHasher::new();
-    stock_signature.hash(&mut hasher);
-    let mut signatures = Vec::with_capacity(steps.len() + 1);
-    signatures.push(hasher.finish());
-    for step in steps {
-        let value = semio_framework_value::DecodedValue::new(step.measure.to_value(), <semio_framework_value::DslValue as FromValue>::retire_decoded);
-        hash_intrinsic(value.get(), &mut hasher);
-        signatures.push(hasher.finish());
-    }
-    signatures
-}
-
-#[cfg(test)]
-#[path = "🧪️tests/📦️prefix-memo/🦀️.rs"]
-mod prefix_memo_tests;

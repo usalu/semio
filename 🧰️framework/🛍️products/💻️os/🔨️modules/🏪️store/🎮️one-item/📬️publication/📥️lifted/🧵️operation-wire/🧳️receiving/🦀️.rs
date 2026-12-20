@@ -1,7 +1,7 @@
 //! 🧳️ Installed native operation codecs erase concrete receiver layout while preserving original typed sources.
 use super::ArtifactOperationWire;
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory,DslValue,OriginalRetirementPoll,RetirementDemand,ValueError,ValueRefusalKind,RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedOwnedProjection,RetainedWorkOutcome,RetainedWorkPoll};
-use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeReceive,NativeReceivingFailure,OriginalReceivingPrimary};use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
+use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeReceive,NativeReceivingFailure,OriginalReceivingPrimary};use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
 use semio_framework_pack_json::{OriginalJsonReceiving,ArtifactCanonicalJsonTree};
 use semio_framework_dsl_record::native_encoding::FieldProjectionSource;
 use std::{mem::size_of,sync::Arc};

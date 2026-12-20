@@ -114,7 +114,7 @@ fn editor_cancels_a_live_add_step_operation() {
     let actor = meta("local");
     let before = ::semio_framework_async::poll::resolve_ready(with_document_view(&mut app.0, |view| view.snapshot.clone())).expect("Editor document");
     let cases: serde_json::Value = serde_json::from_str(include_str!("cancel-operation.json")).unwrap();
-    let command = Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None });
+    let command = context::add_fitting_step(None);
     let admitted = ::semio_framework_async::poll::resolve_ready(dispatch_original_fixture_command(&mut app.0, &command, &actor, policy, &mut identity, app.1.cx())).expect("Add Step admission");
     let read = |key| admitted.output.get(key).and_then(semio_framework::DslValue::as_str).expect(key).parse::<u64>().expect(key);
     let operation = read("operationId");

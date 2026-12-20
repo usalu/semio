@@ -21,7 +21,9 @@ export type NativeDirectoryGrowFilesV1=Readonly<{
  flush(directory:string):void;
 }>;
 /** 🪡️ What a growth reports while it runs and how it may be cancelled: progress in `progressSteps` steps, an abort signal honored only before the anchor is committed, and the effects seam. */
-export type NativeDirectoryGrowHooksV1=Readonly<{signal?:AbortSignal;progress?:(done:number,total:number)=>void;files?:NativeDirectoryGrowFilesV1}>;
+export type NativeDirectoryGrowHooksV1=Readonly<{signal?:AbortSignal;progress?:(done:number,total:number)=>void;files?:NativeDirectoryGrowFilesV1;identity?:(path:string)=>Readonly<{dev:string;ino:string;mode:number}>|undefined;audit?:(row:NativeDirectoryReconciliationV1)=>void}>;
+/** 🧾️ What a reconciliation found and did: the receipt fields that disagreed with the anchor (`dev`, `ino`, `size`, `filesystemBytes`, `maximumPhysicalBytes`), the capacities both described and the one that stands (the anchor's). */
+export type NativeDirectoryReconciliationV1=Readonly<{directory:string;fields:readonly string[];receiptMaximumBytes:number|null;anchorMaximumBytes:number}>;
 
 /** 🧶️ Builds the effects over the real filesystem: exclusive durable create without following links, a plain-file observation, bounded reads, atomic replacing rename (`rename(2)` on POSIX, `MoveFileExW` with replace-existing through libuv on Windows) and the directory flush of the platform port (`fsync` on POSIX, `FlushFileBuffers` on Windows). */
 export function createNativeDirectoryGrowFilesV1(port:NativeDirectoryPlatformPortV1=nativeDirectorySystemPortV1()):NativeDirectoryGrowFilesV1{
@@ -41,17 +43,31 @@ export function createNativeDirectoryGrowFilesV1(port:NativeDirectoryPlatformPor
 }
 
 type ReceiptV1=Readonly<Record<string,unknown>&{mountDirectory:unknown;dev:unknown;ino:unknown;size:unknown;filesystemBytes:unknown;maximumPhysicalBytes:unknown}>;
-type SeenV1=Readonly<{anchor:NativeDirectoryAnchorV1;file:Readonly<{dev:number;ino:number;size:number}>;receipt:ReceiptV1;state:"current"|"behind"}>;
+type SeenV1=Readonly<{anchor:NativeDirectoryAnchorV1;file:Readonly<{dev:number;ino:number;size:number}>;receipt:ReceiptV1;state:"current"|"behind"|"drift";drift:readonly string[]}>;
+const foreign=(receipt:unknown,anchor:unknown):Error=>Error(["en","de"].map(language=>growth.refusals.foreign[language as "en"|"de"].replace("{receipt}",JSON.stringify(receipt)).replace("{anchor}",JSON.stringify(anchor))).join(" / "));
+const normalized=(value:unknown):Readonly<{dev:string;ino:string;mode:number}>|undefined=>{
+ if(value===null||typeof value!=="object")return undefined;
+ const row=value as Record<string,unknown>,dev=row.dev,ino=row.ino,mode=Number(row.mode);
+ return(typeof dev==="string"||typeof dev==="number")&&(typeof ino==="string"||typeof ino==="number")&&Number.isSafeInteger(mode)?Object.freeze({dev:String(dev),ino:String(ino),mode}):undefined;
+};
+const defaultIdentity=(path:string)=>{try{const row=lstatSync(path,{bigint:true});return Object.freeze({dev:String(row.dev),ino:String(row.ino),mode:Number(row.mode)});}catch{return undefined;}};
 
-const observe=(layout:NativeDirectoryLayoutV1,files:NativeDirectoryGrowFilesV1):SeenV1=>{
+const observe=(layout:NativeDirectoryLayoutV1,files:NativeDirectoryGrowFilesV1,identity:(path:string)=>Readonly<{dev:string;ino:string;mode:number}>|undefined=defaultIdentity):SeenV1=>{
  const anchorBytes=files.read(layout.anchor),file=files.stat(layout.anchor),receiptBytes=files.read(layout.receipt);
  if(anchorBytes===undefined||file===undefined||receiptBytes===undefined||receiptBytes.length>growth.maximumReceiptBytes)throw refuse("damaged");
  let anchor:NativeDirectoryAnchorV1,receipt:ReceiptV1;
  try{anchor=readNativeDirectoryAnchorV1(anchorBytes);receipt=JSON.parse(receiptBytes.toString("utf8")) as ReceiptV1;}catch{throw refuse("damaged");}
- if(receipt===null||typeof receipt!=="object"||JSON.stringify(receipt.mountDirectory)!==JSON.stringify(anchor.underlying))throw refuse("damaged");
- if(receipt.dev===file.dev&&receipt.ino===file.ino&&receipt.size===file.size&&receipt.filesystemBytes===anchor.filesystemBytes&&receipt.maximumPhysicalBytes===anchor.maximumPhysicalBytes)return{anchor,file,receipt,state:"current"};
- if(typeof receipt.maximumPhysicalBytes==="number"&&typeof receipt.filesystemBytes==="number"&&receipt.maximumPhysicalBytes<anchor.maximumPhysicalBytes&&receipt.filesystemBytes<anchor.filesystemBytes)return{anchor,file,receipt,state:"behind"};
- throw refuse("damaged");
+ if(receipt===null||typeof receipt!=="object")throw refuse("damaged");
+ const named=normalized(receipt.mountDirectory),held=normalized(anchor.underlying);
+ if(named===undefined||held===undefined)throw refuse("damaged");
+ if(JSON.stringify(named)!==JSON.stringify(held))throw foreign(named,held);
+ const same=receipt.dev===file.dev&&receipt.ino===file.ino&&receipt.size===file.size&&receipt.filesystemBytes===anchor.filesystemBytes&&receipt.maximumPhysicalBytes===anchor.maximumPhysicalBytes;
+ if(same)return{anchor,file,receipt,state:"current",drift:[]};
+ if(typeof receipt.maximumPhysicalBytes==="number"&&typeof receipt.filesystemBytes==="number"&&receipt.maximumPhysicalBytes<anchor.maximumPhysicalBytes&&receipt.filesystemBytes<anchor.filesystemBytes)return{anchor,file,receipt,state:"behind",drift:[]};
+ const live=[layout.volume,layout.root].map(path=>identity(path));
+ if(!live.some(row=>row!==undefined&&JSON.stringify(row)===JSON.stringify(held)))throw foreign(named,live.find(row=>row!==undefined)??null);
+ const fields=(["dev","ino","size","filesystemBytes","maximumPhysicalBytes"] as const).filter(key=>receipt[key]!==({dev:file.dev,ino:file.ino,size:file.size,filesystemBytes:anchor.filesystemBytes,maximumPhysicalBytes:anchor.maximumPhysicalBytes})[key]);
+ return{anchor,file,receipt,state:"drift",drift:Object.freeze(fields)};
 };
 
 const writeReceipt=(layout:NativeDirectoryLayoutV1,seen:SeenV1,files:NativeDirectoryGrowFilesV1):void=>{
@@ -82,13 +98,19 @@ export function growNativeDirectoryV1(directory:string,capacityBytes:number,hook
  const files=hooks.files??createNativeDirectoryGrowFilesV1(),total=growth.progressSteps,progress=hooks.progress??(()=>{}),layout=nativeDirectoryLayoutV1(directory),next=join(directory,growth.nextAnchor);
  hooks.signal?.throwIfAborted();progress(0,total);
  recoverNativeDirectoryGrowV1(directory,files);
- const before=observe(layout,files),fromBytes=before.anchor.maximumPhysicalBytes;
+ let before=observe(layout,files,hooks.identity);
+ if(before.state==="drift"){
+  const seen=before;writeReceipt(layout,seen,files);
+  hooks.audit?.(Object.freeze({directory,fields:seen.drift,receiptMaximumBytes:typeof seen.receipt.maximumPhysicalBytes==="number"?seen.receipt.maximumPhysicalBytes:null,anchorMaximumBytes:seen.anchor.maximumPhysicalBytes}));
+  before=observe(layout,files,hooks.identity);
+ }
+ const fromBytes=before.anchor.maximumPhysicalBytes;
  if(before.state!=="current")throw refuse("damaged");
  if(!Number.isSafeInteger(capacityBytes)||capacityBytes%growth.unitBytes!==0||capacityBytes<=fromBytes)throw refuse("target");
  const bytes=nativeDirectoryAnchorBytesV1({...before.anchor,filesystemBytes:capacityBytes-growth.unitBytes,maximumPhysicalBytes:capacityBytes});
  try{files.create(next,bytes);progress(1,total);hooks.signal?.throwIfAborted();files.rename(next,layout.anchor);}
  catch(error){try{files.remove(next);}catch{}throw error;}
- try{files.flush(directory);progress(2,total);writeReceipt(layout,observe(layout,files),files);}
+ try{files.flush(directory);progress(2,total);writeReceipt(layout,observe(layout,files,hooks.identity),files);}
  catch(error){try{recoverNativeDirectoryGrowV1(directory,files);}catch(second){throw new AggregateError([error,second],"Directory growth committed but not settled",{cause:error});}}
  progress(3,total);progress(total,total);
  return Object.freeze({fromBytes,toBytes:capacityBytes});

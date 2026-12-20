@@ -13,7 +13,7 @@ export type WorkerActivityFilterV1 = Readonly<{peer?: string; verb?: string; sta
 /** 📼️ One transcript of `🧬️transcript.json`. */
 export type WorkerTranscriptV1 = Readonly<{version: 1; id: string; peer: string; atMs: number; finishedAtMs: number; durationMs: number; command: string; exitCode: number; stdout: string; stderr: string}>;
 /** ⏱️ The rules of the service. */
-export type WorkerStatusPolicyV1 = Readonly<{replicaFreshMs: number; buildAgentFreshMs: number; meshFreshMs: number; meshPort: number; watchMs: number; tailBytes: number; limit: number; maximumLimit: number; searchTranscripts: number; drainMs: number; backoffMs: number; backoffMaximumMs: number; stableMs: number; probeMs: number}>;
+export type WorkerStatusPolicyV1 = Readonly<{replicaFreshMs: number; buildAgentFreshMs: number; meshFreshMs: number; meshPort: number; watchMs: number; tailBytes: number; limit: number; maximumLimit: number; searchTranscripts: number; drainMs: number; backoffMs: number; backoffMaximumMs: number; stableMs: number; probeMs: number; watchBacklogBytes: number; watchStalledMilliseconds: number; watchMinimumIntervalMilliseconds: number; residentBudgetMegabytes: number; residentCheckMilliseconds: number; recycleExitCode: number}>;
 
 /** 🏷️ The service names per platform. */
 export const workerStatusServiceV1: Readonly<{macos: string; linux: string; windows: string}>;
@@ -43,6 +43,8 @@ export function readWorkerStatusV1(input: Readonly<{worktree: string; meshDirect
 export function workerStatusRequestErrorV1(request: unknown): string | undefined;
 /** 🔐️ The digest of this implementation. */
 export function workerStatusImplementationV1(): string;
+/** 🚦️ The environment of the service definitions that keeps the service out of the host capacity admission. */
+export const workerStatusAdmissionV1: Readonly<{environment: Readonly<Record<string, string>>}>;
 export const workerStatusLifecycleV1: Readonly<{answerMilliseconds: number; pollMilliseconds: number; attempts: number; backoffMilliseconds: number; retryAnswerMilliseconds: number}>;
 export function workerStatusFreshV1(identity: Readonly<{draining: boolean; startedAtMs: number}> | null | undefined, sinceMs?: number): boolean;
 export function settleWorkerStatusV1<T extends Readonly<{draining: boolean; startedAtMs: number}>>(ports: Readonly<{identity: () => Promise<T | undefined>; sleep: (milliseconds: number) => Promise<void>}>, options?: Readonly<{gone?: boolean; sinceMs?: number; answerMilliseconds?: number}>): Promise<T | undefined>;
@@ -54,5 +56,9 @@ export function workerStatusRequestV1(socket: string, request: Readonly<Record<s
 /** 🍎️ Whether this process runs in a graphical session. */
 export function graphicalSessionV1(platform?: string, environment?: Readonly<Record<string, string | undefined>>): boolean;
 /** 🛎️ Runs the worker status service until it drains or `signal` aborts. */
-export function serveWorkerStatusV1(input: Readonly<{socket?: string; worktree: string; meshDirectory?: string; client?: string; signal?: AbortSignal; environment?: Readonly<Record<string, string | undefined>>; log?: (notice: WorkerStatusNoticeV1) => void; graphical?: () => boolean; policy?: WorkerStatusPolicyV1; label?: string}>): Promise<number>;
+export function serveWorkerStatusV1(input: Readonly<{socket?: string; worktree: string; meshDirectory?: string; client?: string; signal?: AbortSignal; environment?: Readonly<Record<string, string | undefined>>; log?: (notice: WorkerStatusNoticeV1) => void; graphical?: () => boolean; policy?: WorkerStatusPolicyV1; resident?: () => number; label?: string}>): Promise<number>;
+/** 🪣️ What a watch connection gets: send, hold or close, and its stall state. */
+export function decideWatchBacklogV1(policy: WorkerStatusPolicyV1, input: Readonly<{backlogBytes: number; stalledSinceMs: number; nowMs: number}>): Readonly<{action: "send" | "hold" | "close"; stalledSinceMs: number}>;
+/** ♻️ Whether a service of this resident size keeps running or is recycled. */
+export function decideResidentV1(policy: WorkerStatusPolicyV1, megabytes: number): "keep" | "recycle";
 export type {WorkerTopologyV1};

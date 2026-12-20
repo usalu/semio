@@ -18,7 +18,7 @@ const LARGEST_LOADABLE_STEPS: usize = 250;
 async fn viewer_large_timeline_beyond_the_store_member_maximum_is_refused_by_the_host_envelope() {
     let label = "\u{1}".repeat(semio_s_artifact_process_process3d_host::PROCESS3D_DOCUMENT_TEXT_BYTES);
     let steps: Vec<semio_s_artifact_process_process3d_model::snapshot::ProcessStep> = (0..660).map(|index| semio_s_artifact_process_process3d_model::snapshot::ProcessStep {
-        id: format!("s{index:04}"), label: label.clone(), enabled: false, origin: None,
+        id: format!("s{index:04}"), input: "stock".into(), label: label.clone(), enabled: false, origin: None,
         measure: semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Drill { radius: 0.125, depth: 0.5, pose: semio_s_artifact_process_process3d_model::snapshot::Pose::default() },
     }).collect();
     let mut scene = semio_s_artifact_process_process3d_model::snapshot::ProcessWorkingScene::default();
@@ -40,7 +40,7 @@ async fn check_mounted_copy_escape_heavy_timeline(step_count: usize) {
     use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_to_snapshot, Pose, Process3dSnapshot, ProcessMeasure, ProcessStep, ProcessWorkingScene, Workshop};
     let label = "\u{1}".repeat(semio_s_artifact_process_process3d_host::PROCESS3D_DOCUMENT_TEXT_BYTES);
     let steps: Vec<ProcessStep> = (0..step_count).map(|index| ProcessStep {
-        id: format!("s{index:04}"), label: label.clone(), enabled: false, origin: None,
+        id: format!("s{index:04}"), input: "stock".into(), label: label.clone(), enabled: false, origin: None,
         measure: ProcessMeasure::Drill { radius: 0.125, depth: 0.5, pose: Pose::default() },
     }).collect();
     assert!(steps.iter().all(|step| step.label.len() <= semio_s_artifact_process_process3d_host::PROCESS3D_DOCUMENT_TEXT_BYTES));

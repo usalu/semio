@@ -96,6 +96,7 @@ fn patched_images_follow_the_vectors() {
         let verdict = match lease_file::header(&lock) {
             Err(LeaseTransactionError::Invalid) => "invalid".to_string(),
             Err(LeaseTransactionError::Unavailable) => "unavailable".to_string(),
+            Err(LeaseTransactionError::Busy) => "busy".to_string(),
             Err(other) => panic!("{other:?}"),
             Ok(header) if !header.rollback => "not-rollback".to_string(),
             Ok(header) if header.application as i64 != POLICY.application => "foreign".to_string(),

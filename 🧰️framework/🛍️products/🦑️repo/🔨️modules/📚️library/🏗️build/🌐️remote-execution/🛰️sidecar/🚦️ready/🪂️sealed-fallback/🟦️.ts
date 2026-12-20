@@ -41,9 +41,9 @@ export function readyStartChoiceV1(input:Readonly<{crashes:number;ranMillisecond
  return input.snapshot?{source:"sealed",note:"fallback"}:{source:"live",note:"none"};
 }
 
-/** 🎯️ The cause line of a failed import from its error output: the first line that names an error, a missing export or a missing module, else the last non-empty line, else the bilingual statement that nothing was said; cut to the declared length. */
+/** 🎯️ The cause line of a failed import from its error output: the first line that names an error, a missing export or a missing module (never a line of the source excerpt the runtime prints above it, whose identifiers merely contain the word `Error`), else the last non-empty line that is no excerpt, else the bilingual statement that nothing was said; cut to the declared length. */
 export function readyFallbackReasonV1(output:string,exit:number|null):string{
- const rows=output.split(/\r?\n/u).map(row=>row.trim()).filter(row=>row.length>0),found=rows.find(row=>/error|export named|cannot find|not found|unexpected/iu.test(row))??rows.at(-1);
+ const excerpt=new RegExp(policy.excerptPattern,"u"),named=new RegExp(policy.reasonPattern,"iu"),rows=output.split(/\r?\n/u).map(row=>row.trim()).filter(row=>row.length>0&&!excerpt.test(row)),found=rows.find(row=>named.test(row))??rows.at(-1);
  return (found??fill(policy.texts.en.unknown,{exit:String(exit)})).slice(0,policy.maximumReasonCharacters);
 }
 

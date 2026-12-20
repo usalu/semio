@@ -26,5 +26,6 @@ semio-framework-repo-cli-replica-verbs = { path = "../../../🔁️replica-verbs
 semio-framework-repo-cli-command-framework = { path = "../../../../🎮️command-framework/📦️packages/🦀️rust" }
 semio-framework-replica-engine = { path = "../../../../../../🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust" }
 semio-framework-replica-engine-base = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧱️engine-base/📦️packages/🦀️rust" }
+semio-framework-replica-engine-refresh = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

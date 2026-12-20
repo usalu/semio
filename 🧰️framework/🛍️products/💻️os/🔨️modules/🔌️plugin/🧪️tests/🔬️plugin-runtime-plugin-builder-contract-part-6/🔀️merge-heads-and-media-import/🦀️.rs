@@ -1,4 +1,4 @@
-use semio_framework_value_native_decoding::NativeDecodeContinuationWithRetirement;
+use semio_framework_value_native_decoding_continuation::NativeDecodeContinuationWithRetirement;
 /// 🔀️ Merge, heads and media import: authoritative merge policy conflicts, the ephemeral lane, composed child heads and the stepped whole-document media import.
 
     #[semio_framework_async_macros::async_test]

@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "file": "🧵️pool/🟦️.ts",
+      "status": "skipped",
+      "tool": "rust"
+    },
+    {
+      "file": "cargo-phases.test.ts",
+      "status": "passed",
+      "tool": null
+    }
+  ],
+  "status": "incomplete",
+  "exit": 3
+}

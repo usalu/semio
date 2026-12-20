@@ -2,14 +2,14 @@
 
 use super::{COMPONENT_PROTOCOL_SEMIO, OpBinary};
 use crate::schema::mutations::{
-    Wfc3dMutation, change_seed::ChangeSeed, change_tile_media::ChangeTileMedia,
+    Wfc3dMutation, change_seed::ChangeSeed, change_solver::ChangeSolver, change_tile_media::ChangeTileMedia,
     change_tile_weight::ChangeTileWeight, change_edge::ChangeEdge, change_rule::ChangeRule, change_tile_label::ChangeTileLabel, connect_slots::ConnectSlots, create_rule::CreateRule,
     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
     move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot,
     set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition}, unpin_slot::UnpinSlot,
 };
-use crate::schema::snapshot::{Tile, TileMedia3d};
+use crate::schema::snapshot::{Tile, TileMedia3d, Wfc3dHeuristic, Wfc3dRestartKind, Wfc3dSolver};
 use crate::standards::v1::subsets::any::io::text::snapshot::{
     GraphRuleDsl, Slot3dDsl, SlotEdgeDsl, edge_from_dsl, rule_from_dsl, slot_from_dsl,
 };
@@ -104,6 +104,7 @@ pub enum WireOperation {
     ChangeTileLabel { id: String, label: Option<String> },
     ChangeRule { id: String, relation: Option<String>, allowed: bool },
     ChangeEdge { id: String, from_slot_id: String, to_slot_id: String, relation: String },
+    ChangeSolver { heuristic: Wfc3dHeuristic, max_backtracks: Option<u64>, restart_kind: Wfc3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
 }
 
 impl OpBinary for WireOperation {
@@ -141,6 +142,7 @@ fn move_operation(operation: WireOperation) -> Wfc3dMutation {
         WireOperation::ChangeTileLabel { id, label } => Wfc3dMutation::ChangeTileLabel(ChangeTileLabel { id, label }),
         WireOperation::ChangeRule { id, relation, allowed } => Wfc3dMutation::ChangeRule(ChangeRule { id, relation, allowed }),
         WireOperation::ChangeEdge { id, from_slot_id, to_slot_id, relation } => Wfc3dMutation::ChangeEdge(ChangeEdge { id, from_slot_id, to_slot_id, relation }),
+        WireOperation::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts } => Wfc3dMutation::ChangeSolver(ChangeSolver { solver: Wfc3dSolver::from_parts(heuristic.as_str(), max_backtracks, restart_kind.as_str(), restart_base, restart_factor, max_attempts).expect("validated solver") }),
         WireOperation::SetSlotPositions { .. } => unreachable!(),
     }
 }
@@ -175,6 +177,9 @@ impl OriginalConvertedOperation for Wfc3dMutation {
         state: &mut Conversion, input: &mut Option<WireOperation>, output: &mut Option<Self>, body: usize,
         _: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>,
     ) -> Result<RetainedCloneProgress, ValueError> {
+        if let Some(WireOperation::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts }) = input.as_ref() {
+            Wfc3dSolver::from_parts(heuristic.as_str(), *max_backtracks, restart_kind.as_str(), *restart_base, *restart_factor, *max_attempts).map_err(|reason| ValueError::literal(ValueRefusalKind::InvalidValue, reason))?;
+        }
         let demand = Self::conversion_demand(state, input, body)?;
         if !effect.performed(1)? {
             return Ok(Default::default());

@@ -56,14 +56,14 @@ export function dependencyBindingRootsV1(scope:string,first:DependencyBindingV1)
  return Object.freeze({workspace,storeRoot:dirname(dirname(dirname(first.targetDirectory)))});
 }
 
-/** 🧮️ Decides what every consumer pins and which consumers are dead: a consumer whose root is gone pins nothing, every other one pins the generation each of its rows names and every generation that one of its links resolves into. Pure; the Python oracle of the tests agrees.
+/** 🧮️ Decides what every consumer pins and which consumers are dead: a consumer whose root is gone pins nothing, a consumer whose root exists but none of whose recorded links resolves into the store any more (every link removed, replaced or dangling) holds no binding and pins nothing either, every other one pins the generation each of its rows names and every generation that one of its links resolves into. Pure; the Python oracle of the tests agrees.
  * @see ./🧪️tests/🐍️.py */
 export function planDependencyConsumerPinsV1(observations:readonly DependencyConsumerObservationV1[]):DependencyConsumerPinsV1{
  const bound=new Set<string>(),dead:string[]=[],consumers:{id:string;keys:readonly string[]}[]=[];
  for(const row of observations){
   if(row.root==="absent"){dead.push(row.id);continue;}
-  const keys=new Set<string>();
-  for(const item of row.rows){keys.add(item.generation.slice(0,protocol.idUnits));for(const target of item.targets)if(target!==null)keys.add(target);}
+  const keys=new Set<string>(),unbound=row.root==="present"&&row.rows.length>0&&row.rows.every(item=>item.targets.length>0&&item.targets.every(target=>target===null));
+  if(!unbound)for(const item of row.rows){keys.add(item.generation.slice(0,protocol.idUnits));for(const target of item.targets)if(target!==null)keys.add(target);}
   for(const key of keys)bound.add(key);
   consumers.push({id:row.id,keys:[...keys].sort(compare)});
  }

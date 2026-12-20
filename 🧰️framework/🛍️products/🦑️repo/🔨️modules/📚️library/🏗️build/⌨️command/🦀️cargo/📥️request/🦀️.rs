@@ -11,6 +11,9 @@ pub mod package_manifest;
 #[path = "🧭️check-route/🦀️.rs"]
 pub mod check_route;
 
+#[path = "🧭️build-route/🦀️.rs"]
+pub mod build_route;
+
 #[path = "../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🦀️.rs"]
 pub mod locked_arguments;
 

@@ -5,6 +5,8 @@ def admit(i):
     if need==0:return ["admit","fits",0]
     if i["freeBytes"]-i["incomingBytes"]<int(i["reserveBytes"]*p["hardFloorShare"]):return ["refuse","hard-floor",need]
     return ["admit-evict","evicting",need] if i["evictableBytes"]>=need else ["refuse","nothing-evictable",need]
+def control(i):
+    return i["incomingBytes"]<=p["controlBytes"] and i["freeBytes"]-i["incomingBytes"]>=int(i["reserveBytes"]*p["hardFloorShare"])
 def evictable(c):
     if c["census"] is None:return 0
     k=c["census"]
@@ -24,5 +26,5 @@ def due(i):
     m=i["capBytes"]*p["marginBasisPoints"]//10000
     if i["freeBytes"] is not None and i["freeBytes"]<i["reserveBytes"]+m:return [True,"reserve"]
     return [True,"interval"] if since>=r["intervalMilliseconds"] else [False,None]
-out={"admit":[admit(c["input"]) for c in f["admit"]],"evictable":[evictable(c) for c in f["evictable"]],"stale":[stale(c) for c in f["stale"]],"margin":[margin(c["input"]) for c in f["margin"]],"due":[due(c["input"]) for c in f["due"]]}
+out={"admit":[admit(c["input"]) for c in f["admit"]],"control":[control(c["input"]) for c in f["control"]],"evictable":[evictable(c) for c in f["evictable"]],"stale":[stale(c) for c in f["stale"]],"margin":[margin(c["input"]) for c in f["margin"]],"due":[due(c["input"]) for c in f["due"]]}
 print(json.dumps(out))

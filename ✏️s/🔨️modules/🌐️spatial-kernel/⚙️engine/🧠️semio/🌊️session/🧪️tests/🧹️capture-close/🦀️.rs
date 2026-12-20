@@ -77,7 +77,7 @@ fn original_session_capture_close_keeps_actual_one_fuel_work_and_cancel_custody(
                                     RetainedWorkPoll::Complete(turn) => turn.work,
                                     RetainedWorkPoll::Pending { work } => *work,
                                 };
-                                assert!(work <= quote);
+                                assert!(work <= u128::from(quote));
                                 poll
                             })?;
                             Ok(())

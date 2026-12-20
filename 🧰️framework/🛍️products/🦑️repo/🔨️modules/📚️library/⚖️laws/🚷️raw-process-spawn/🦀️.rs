@@ -21,6 +21,10 @@ mod go_source;
 mod python_source;
 #[path = "../ecma_spawn_source.rs"]
 mod ecma_source;
+/// 🧬️ The authored JSON Schema of the raw process-spawn allowlist.
+pub const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
+/// 📒️ The authored allowlist of reviewed raw process-spawn sites.
+pub const AUTHORED: &str = include_str!("📒️allowlist/🔣️.json");
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -36,7 +40,7 @@ pub enum Language { Ts, Rust, Go, Python }
 pub enum Form { Spawn, Shell, Funnel }
 
 impl Form {
-    pub(super) fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self { Self::Spawn => "spawn", Self::Shell => "shell", Self::Funnel => "funnel" }
     }
 }
@@ -203,18 +207,18 @@ fn program_name(program: &str) -> &str {
 #[derive(Serialize)]
 pub struct Row<'a> {
     #[serde(flatten)]
-    pub(super) site: Site<'a>,
-    pub(super) disposition: String,
+    pub site: Site<'a>,
+    pub disposition: String,
 }
 
 /// 🚩️ A raw-process policy violation.
 #[derive(Serialize)]
 pub struct Finding<'a> {
-    pub(super) rule: &'static str,
-    pub(super) path: &'a str,
-    pub(super) line: usize,
-    pub(super) program: &'a str,
-    pub(super) detail: String,
+    pub rule: &'static str,
+    pub path: &'a str,
+    pub line: usize,
+    pub program: &'a str,
+    pub detail: String,
 }
 
 /// 📊️ Ordered raw-process rows, findings, and unused exception counts.

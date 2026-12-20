@@ -78,7 +78,9 @@
         "mask-cell",
         "unmask-cell",
         "change-tile-label",
-        "change-rule"
+        "change-rule",
+        "change-solver",
+        "change-tile-symmetry"
       ],
       "vectors": [
         {
@@ -255,6 +257,22 @@
               "id": "forbids-the-straight-chain",
               "directoryName": "🔀️forbids"
             }
+          ]
+        },
+        {
+          "mutationId": "change-solver",
+          "sourceMutationDirectoryName": "🎛️change-solver",
+          "mutationDirectoryName": "🎛️change-solver",
+          "scenarios": [
+            {"id": "retunes-the-solve", "directoryName": "🎛️retunes-the-solve"}
+          ]
+        },
+        {
+          "mutationId": "change-tile-symmetry",
+          "sourceMutationDirectoryName": "🪞️change-tile-symmetry",
+          "mutationDirectoryName": "🪞️change-tile-symmetry",
+          "scenarios": [
+            {"id": "classifies-tile-symmetry", "directoryName": "🪞️classifies"}
           ]
         }
       ]
@@ -589,6 +607,40 @@
             "operation": "change-rule",
             "bridgeVersion": 1,
             "variant": "ChangeRule"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-solver",
+          "capability": "wfc-grid2d-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": ["applied", "no-op", "rejected"],
+          "productionDispatch": {
+            "operation": "change-solver",
+            "bridgeVersion": 1,
+            "variant": "ChangeSolver"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-tile-symmetry",
+          "capability": "wfc-grid2d-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": ["applied", "no-op", "rejected"],
+          "productionDispatch": {
+            "operation": "change-tile-symmetry",
+            "bridgeVersion": 1,
+            "variant": "ChangeTileSymmetry"
           },
           "oracleRequirements": [
             {

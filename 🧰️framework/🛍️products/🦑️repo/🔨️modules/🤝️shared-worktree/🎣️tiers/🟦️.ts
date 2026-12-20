@@ -469,6 +469,17 @@ export function unprovenRevertIsStaleV1(head:string|null,sha256:string,known:boo
  return row===null||row.seenMs===null||fileMtimeMs<=row.seenMs;
 }
 
+/** ⏳️ The policy of the self-check of the publish path: the bound a local edit may wait unpublished, the repeat interval of its report and the log the reporter reads.
+ * @see ./🧬️schema/🔣️.json `UnpublishedEditPolicy` */
+export const UNPUBLISHED_EDIT_POLICY_V1=(tiersSchema as unknown as {definitions:{UnpublishedEditPolicy:{const:{version:1;boundMilliseconds:number;repeatMilliseconds:number;maximumWatched:number;maximumLogBytes:number;logPath:string}}}}).definitions.UnpublishedEditPolicy.const;
+
+/** ⏳️ The verdict on one local file that was not published (schema `UnpublishedEditCase`): `none` when it holds the winner of the manifest or is not newer than it, `watch` while it waited less than `boundMs`, `report` from then on.
+ * @see ./🧬️schema/🔣️.json `UnpublishedEditCase` */
+export function unpublishedEditVerdictV1(local:string,winner:string|null,winnerMs:number|null,localMtimeMs:number,firstSeenMs:number|null,nowMs:number,boundMs:number):"none"|"watch"|"report"{
+ if(local===winner||(winnerMs!==null&&localMtimeMs<=winnerMs))return "none";
+ return firstSeenMs!==null&&nowMs-firstSeenMs>=boundMs?"report":"watch";
+}
+
 /** 🚦️ The verdict of an external gate on one change set from the text of its record (`null` when there is none; schema `SetGateRecord`, vectors `SetGateCase`): a veto, an unreadable record or one of another shape holds the set, a pass releases it, no record holds it only when `required`.
  * @see ./🧬️schema/🔣️.json `SetGateRecord` */
 export function setGateVerdictV1(text:string|null,required:boolean):"pass"|"veto"|"none"{
@@ -637,17 +648,33 @@ export function heldReleaseVerdictV1(ring:readonly string[],head:string|null,sha
  return (base===head||chain&&base!==null)&&sha256!==head&&!olderThanHeadV1(ring,head)(sha256)?"release":"hold";
 }
 
+/** 🔓️ One event of a batch the publish gate holds, as the fold of a whole store judges it (schema `HeldBatchCase`). */
+export type HeldBatchEventV1=Readonly<{path:string;operation:"put"|"delete"|"link";sha256?:string|null;base?:string|null}>;
+
+/** 🔓️ The verdict on one batch of events of a held origin when no replica judges it (the compaction snapshot): per event `true` when it is released, each put judged by `heldReleaseVerdictV1` (no ring, no chain) against the head of its path as the batch left it, the put it released last on that path, else `headOf` before the batch; a delete, a link, a Git object, a path below the shared cache and a put that stays held never move the head. Judging every put against the head before the batch held the second of two consecutive edits of a file and left the snapshot on the older bytes. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `HeldBatchCase` */
+export function heldBatchReleasedV1(headOf:(path:string)=>string|null,events:readonly HeldBatchEventV1[]):boolean[]{
+ const running=new Map<string,string>();
+ return events.map(event=>{
+  if(event.operation!=="put"||event.sha256===undefined||event.sha256===null||event.path.startsWith(".git/")||event.path===".cache/f"||event.path.startsWith(".cache/f/"))return false;
+  const head=running.get(event.path)??headOf(event.path);
+  if(heldReleaseVerdictV1([],head,event.sha256,event.base??null)!=="release")return false;
+  running.set(event.path,event.sha256);
+  return true;
+ });
+}
+
 /** 🧳️ The sender rule after a snapshot jump: a file written before the jump (`mtimeMs` < `jumpMs`) is a leftover of the old tree and never published; `publish` for any later write or without a jump. Pure; the Rust twin and the Python oracle read the same vectors.
  * @see ./🧬️schema/🔣️.json */
 export function jumpPublishVerdictV1(jumpMs:number|null,mtimeMs:number):"publish"|"leftover"{
  return jumpMs!==null&&mtimeMs<jumpMs?"leftover":"publish";
 }
 
-/** 🧓 The verdict of the quarantine on one live put: `stale` only when all of these hold: it leaves content that differs from its predecessor, that content is an older version of the path (an event in `earlier`, oldest first, or the Git HEAD `headSha256`, which counts as the oldest) that appeared before the first appearance of the predecessor (a put of content never seen, or of content that appeared after the predecessor, is new or newer work and never stale), and the put was written on top of the predecessor or of another older version of the path (`base` equals the predecessor or is itself an older known version: a writer that republished a stale tree; a put on an unknown or no base is an edit of its own); `keep` otherwise. Pure; the Rust twin and the Python oracle read the same vectors.
+/** 🧓 The verdict of the quarantine on one live put: `stale` only when all of these hold: it leaves content that differs from its predecessor, that content is an older version of the path (an event in `earlier`, oldest first, or the Git HEAD `headSha256`, which counts as the oldest) that appeared before the first appearance of the predecessor (the journal order, also when the predecessor is the Git HEAD itself: committed work is the newest, not the oldest; a put of content never seen, or of content that appeared after the predecessor, is new or newer work and never stale), and the put was written on top of the predecessor or of another older version of the path (`base` equals the predecessor or is itself an older known version: a writer that republished a stale tree) or on no base at all (a blind put: a writer without a register row cannot know what it replaces, and a deliberate revert always names the head as its base); a put on an unknown base is an edit of its own; `keep` otherwise. Pure; the Rust twin and the Python oracle read the same vectors.
  * @see ./🧬️schema/🔣️.json */
 export function staleContentVerdictV1(earlier:readonly string[],predecessor:string,sha256:string,headSha256:string|null,base:string|null):"keep"|"stale"{
- const rank=(content:string):number|null=>headSha256===content?-1:earlier.indexOf(content)>=0?earlier.indexOf(content):null,put=rank(sha256),live=rank(predecessor)??earlier.length,written=base===null?null:rank(base);
- return sha256!==predecessor&&put!==null&&put<live&&(base===predecessor||written!==null&&written<live)?"stale":"keep";
+ const rank=(content:string):number|null=>headSha256===content?-1:earlier.indexOf(content)>=0?earlier.indexOf(content):null,put=rank(sha256),live=earlier.indexOf(predecessor)>=0?earlier.indexOf(predecessor):earlier.length,written=base===null?null:rank(base);
+ return sha256!==predecessor&&put!==null&&put<live&&(base===null||base===predecessor||written!==null&&written<live)?"stale":"keep";
 }
 
 /** 🧭️ The receive-only restart of a worker whose tree is stale by days: the marker file the boot stage writes (`mode` `rebaseline` of a directed restart).
@@ -692,6 +719,18 @@ export function driftAuditVerdictV1(same:boolean,pending:boolean,held:boolean,ag
  * @see ./🧬️schema/🔣️.json `DriftAuditDueCase` */
 export function driftAuditDueV1(startedMs:number|null,running:boolean,nowMs:number,cycleSeconds:number):"run"|"wait"{
  return running||startedMs===null||nowMs>=startedMs+cycleSeconds*1000?"run":"wait";
+}
+
+/** 🔭️ Whether a busy turn of the daemon still looks at a drift audit slice (schema `DriftAuditStarveCase`): `run` when none ran yet in this process or `starveSeconds` passed since the last, else `wait`. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `DriftAuditStarveCase` */
+export function driftAuditStarvedV1(lastMs:number|null,nowMs:number,starveSeconds:number):"run"|"wait"{
+ return lastMs===null||nowMs>=lastMs+starveSeconds*1000?"run":"wait";
+}
+
+/** 🪝️ Whether a replica adopts a put its stale-writer guard holds as the head of its path: `release` while it runs receive-only to take the fleet head or once the put is `releaseSeconds` old, else `keep`. Pure; the Rust twin and the Python oracle read the same vectors.
+ * @see ./🧬️schema/🔣️.json `StaleHoldReleaseCase` */
+export function staleHoldReleaseVerdictV1(ageSeconds:number,rebaselining:boolean,releaseSeconds:number):"release"|"keep"{
+ return rebaselining||ageSeconds>=releaseSeconds?"release":"keep";
 }
 
 /** 🧮️ The register-lag guard of a replica (`RegisterLagPolicy`).

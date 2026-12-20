@@ -209,10 +209,10 @@ pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime:
                 effects.len(),
                 PATCHES.with(patches::PatchTracker::debug_state),
                 with_pending_patches(|pending| pending.borrow().debug_state()),
-                semio_framework_job::StepContext::silent_gate_text(),
-                semio_framework_job::StepContext::silent_gate_detail_text()
+                semio_framework_job::StepLedger::silent_gate_text(),
+                semio_framework_job::StepLedger::silent_gate_detail_text()
             ));
-            semio_framework_job::StepContext::clear_silent_gate();
+            semio_framework_job::StepLedger::clear_silent_gate();
         } else if trace.0 > 0 {
             trace_guest_line(&format!("[TRACE] reactor more-work streak ended after {} turns (seen={seen})", trace.0));
         }

@@ -129,6 +129,16 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            #[path = "../../../../⚙️change-solver/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../⚙️change-solver/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../⚙️change-solver/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_edge {
                             #[path = "../../../../🔀️change-edge/🦀️.rs"]
                             mod component;

@@ -286,3 +286,25 @@ fn retained_request_receipt_law(law: &serde_json::Value, document_original: bool
     drop(receiver);
     caller.retire(grant);
 }
+
+#[test]
+fn retained_upload_requests_use_the_same_instance_epoch_and_keep_page_bytes() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("upload.json")).unwrap();
+    let registry = RequestRegistry::new();
+    let instance = law["instance"].as_u64().unwrap() as u32;
+    let host = crate::Host::new(registry.for_instance(instance)).retained_original_host();
+    let wake = futures_test_waker().clone();
+    let bytes: Vec<u8> = law["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let _open = host.original_upload_open_retained("document".into(), bytes.len() as u64, "image/png".into(), wake.clone()).unwrap();
+    let _poll = host.original_upload_poll_retained(7, wake.clone()).unwrap();
+    let _page = host.original_upload_page_retained(7, 0, bytes.clone(), wake.clone()).unwrap();
+    let _commit = host.original_upload_commit_retained(7, wake.clone()).unwrap();
+    let _cancel = host.original_upload_cancel_retained(7, wake).unwrap();
+    let effects = registry.drain();
+    assert!(matches!(&effects[0], Effect::DocumentOriginalUploadOpen { document_id, length, media_type, .. } if document_id == "document" && *length == bytes.len() as u64 && media_type == "image/png"));
+    assert!(matches!(&effects[1], Effect::DocumentOriginalUploadPoll { owner: 7, .. }));
+    assert!(matches!(&effects[2], Effect::DocumentOriginalUploadPage { owner: 7, offset: 0, bytes: actual, .. } if actual == &bytes));
+    assert!(matches!(&effects[3], Effect::DocumentOriginalUploadCommit { owner: 7, .. }));
+    assert!(matches!(&effects[4], Effect::DocumentOriginalUploadCancel { owner: 7, .. }));
+    for id in 1..=5 { assert_eq!(registry.original_pending_instance(RequestId(id)), Some(instance)); }
+}

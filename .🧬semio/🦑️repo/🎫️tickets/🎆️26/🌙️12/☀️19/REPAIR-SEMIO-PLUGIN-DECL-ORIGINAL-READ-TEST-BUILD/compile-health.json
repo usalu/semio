@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-decl-original-read",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T0000",
+ "origin": "g1-m03",
+ "atMs": 1797664599044,
+ "digest": "3164b9828db14171",
+ "firstError": {
+  "code": "E0283",
+  "target": "lib:semio_plugin_decl_original_read",
+  "message": "type annotations needed",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📖️original-read/../🎯️completion-and-owned-context/📖️original-wake-test.rs",
+  "line": 48
+ }
+}

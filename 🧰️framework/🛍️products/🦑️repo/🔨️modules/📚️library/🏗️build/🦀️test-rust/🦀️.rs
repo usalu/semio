@@ -1,5 +1,8 @@
 use std::collections::HashSet;
 
+#[path = "📸️retained/🦀️.rs"]
+pub mod retained;
+
 fn normalize(name: &str) -> String {
     name.replace('-', "_")
 }
@@ -7,6 +10,7 @@ fn normalize(name: &str) -> String {
 #[derive(serde::Deserialize)]
 struct Metadata {
     workspace_members: HashSet<String>,
+    workspace_root: Option<String>,
     packages: Vec<CargoPackage>,
 }
 
@@ -22,6 +26,8 @@ struct CargoPackage {
 struct CargoTarget {
     name: String,
     kind: Vec<String>,
+    src_path: Option<String>,
+    test: Option<bool>,
 }
 
 pub struct Package {
@@ -38,6 +44,10 @@ impl Package {
     }
 }
 
+fn library_kind(kind: &str) -> bool {
+    matches!(kind, "lib" | "rlib" | "dylib" | "cdylib" | "staticlib" | "proc-macro")
+}
+
 pub fn packages(bytes: &[u8]) -> Option<Vec<Package>> {
     let metadata: Metadata = serde_json::from_slice(bytes).ok()?;
     let mut output = Vec::with_capacity(metadata.workspace_members.len());
@@ -50,7 +60,7 @@ pub fn packages(bytes: &[u8]) -> Option<Vec<Package>> {
         for target in package.targets {
             if target.kind.iter().any(|kind| kind == "test") {
                 tests.push(target.name);
-            } else if lib.is_none() && target.kind.iter().any(|kind| matches!(kind.as_str(), "lib" | "rlib" | "dylib" | "cdylib" | "staticlib" | "proc-macro")) {
+            } else if lib.is_none() && target.kind.iter().any(|kind| library_kind(kind)) {
                 lib = Some(target.name);
             }
         }
@@ -363,7 +373,12 @@ pub fn merge_material(workspace: &str, environment: &std::collections::BTreeMap<
 /// 🏗️ Build the public Cargo invocation for all participating test parts.
 pub fn arguments(test: Option<&str>, parts: &[Part]) -> Vec<String> {
     let mut args = CARGO.prefix.clone();
-    args.push(CARGO.verb.clone());
+    args.extend(cargo_arguments(test, parts));
+    args
+}
+
+fn cargo_arguments(test: Option<&str>, parts: &[Part]) -> Vec<String> {
+    let mut args = vec![CARGO.verb.clone()];
     let mut packages = HashSet::new();
     let mut owners = std::collections::HashMap::new();
     let mut ambiguous = false;

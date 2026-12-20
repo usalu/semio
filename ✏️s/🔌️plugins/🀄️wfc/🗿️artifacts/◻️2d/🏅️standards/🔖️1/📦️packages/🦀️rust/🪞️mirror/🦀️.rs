@@ -32,6 +32,12 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_seed::inverse;
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::*;
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::diff;
+                            pub use semio_s_artifact_wfc_2d_diff::standards::v1::subsets::any::schema::mutations::change_solver::inverse;
+                        }
+                        #[path = "."]
                         pub mod create_slot {
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::*;
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_slot::diff;
@@ -186,9 +192,6 @@ pub mod editor {
                     #[path = "."]
                     pub mod drag {
                         pub use semio_s_artifact_wfc_2d_inferences::editor::wfc2d::modes::edit::tools::drag::*;
-                        #[cfg(test)]
-                        #[path = "../../../🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/✋️drag/🧪️tests/🔬️unit/🦀️.rs"]
-                        pub mod tests;
                     }
                 }
             }

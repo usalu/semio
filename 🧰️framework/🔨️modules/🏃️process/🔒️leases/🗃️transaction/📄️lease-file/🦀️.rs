@@ -1,7 +1,7 @@
 //! 📄️ The pure-Rust subset of the SQLite file format that lease databases use: a bounded table-leaf reader and the writer of the initial two-page lease image.
 
 use crate::byte_range_lock::RangeLock;
-use crate::LeaseTransactionError::{self as Refusal, Invalid, Unavailable};
+use crate::LeaseTransactionError::{self as Refusal, Busy, Invalid, Unavailable};
 use std::sync::LazyLock;
 
 struct Format { magic: Vec<u8>, header: usize, page: usize, schema_format: u32, encoding: u32, version: u32, inline: usize, table: String, root: u8 }
@@ -54,7 +54,7 @@ fn varint(bytes: &[u8], from: usize) -> Result<(u64, usize), Refusal> {
 /// 🔎️ Reads and validates the database header of a locked lease file.
 pub(crate) fn header(lock: &RangeLock) -> Result<Header, Refusal> {
     let length = lock.len().map_err(|_| Unavailable)?;
-    if length == 0 { return Err(Unavailable); }
+    if length == 0 { return Err(Busy); }
     if length < FORMAT.header as u64 { return Err(Invalid); }
     let mut bytes = vec![0u8; FORMAT.header];
     lock.read_exact_at(&mut bytes, 0).map_err(|_| Unavailable)?;

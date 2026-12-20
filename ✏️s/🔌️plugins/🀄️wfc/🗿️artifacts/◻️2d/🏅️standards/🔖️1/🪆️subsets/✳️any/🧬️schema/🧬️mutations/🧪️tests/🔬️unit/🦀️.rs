@@ -6,11 +6,12 @@ use crate::mutations::{ordered_index, Wfc2dMutation, KINDS};
 /// what keeps the catalog, the grammar keyword list and the binary tag order honest against it.
 #[test]
 fn kinds_are_the_declared_roster() {
-    assert_eq!(KINDS.len(), 20);
+    assert_eq!(KINDS.len(), 21);
     assert_eq!(KINDS[0], "change-seed");
     assert_eq!(KINDS[14], "delete-rule");
     assert_eq!(KINDS[16], "set-slot-positions");
     assert_eq!(KINDS[19], "change-edge-relation");
+    assert_eq!(KINDS[20], "change-solver");
     let mut sorted = KINDS.to_vec();
     sorted.sort_unstable();
     sorted.dedup();
@@ -53,6 +54,7 @@ fn every_mutation_round_trips_through_both_op_codecs() {
         crate::mutations::change_tile_label("room".into(), Some("Room".into())),
         crate::mutations::change_rule("rule-room-room".into(), "room".into(), "room".into(), Some("above".into()), false),
         crate::mutations::change_edge_relation("edge-a-corridor".into(), "above".into()),
+        crate::schema::mutations::change_solver::change_solver(document.solver),
     ];
     assert_eq!(mutations.len(), KINDS.len());
     for mutation in &mutations {

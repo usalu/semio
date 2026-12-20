@@ -46,8 +46,15 @@ export function cargoProfileSelectorsV1(workspace:string,manifest:string,mode:Bu
  return cargoProfileConfigurationV1(workspace,manifest,{version:1,mode,target:rustupHostTripleV1(process.platform,process.arch),producer:"artifact",operation}).selectors;
 }
 
+/** 🪪️ Resolves the manifest and repository policy of the Cargo workspace that owns a package. */
+export function cargoProfileOwnerV1(workspace:string,manifest:string):Readonly<{owner:string;kind:"repository"|"isolated"}>{
+ const owner=cargoWorkspaceForManifest(workspace,relative(workspace,resolve(workspace,manifest))).manifest;
+ const document=runtimeParseTomlV1(readFileSync(join(workspace,owner),"utf8")) as {workspace?:{metadata?:{semio?:{repository?:unknown}}}};
+ return{owner,kind:document.workspace?.metadata?.semio?.repository===undefined?"isolated":"repository"};
+}
+
 /** 🎚️ Resolves the selected workspace's Cargo profile for the requested compiler target and composition. */
 export function cargoProfileConfigurationV1(workspace:string,manifest:string,request:CargoProfilePolicyRequestV1){
- const owner=cargoWorkspaceForManifest(workspace,relative(workspace,resolve(workspace,manifest))).manifest,document=runtimeParseTomlV1(readFileSync(join(workspace,owner),"utf8")) as {workspace?:{metadata?:{semio?:{repository?:unknown}}}};
- return renderCargoProfileConfigurationV1(request,owner,document.workspace?.metadata?.semio?.repository===undefined?"isolated":"repository");
+ const{owner,kind}=cargoProfileOwnerV1(workspace,manifest);
+ return renderCargoProfileConfigurationV1(request,owner,kind);
 }

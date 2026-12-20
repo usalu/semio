@@ -141,7 +141,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if (window_selection || self.original_typed_command.window_selection.is_some()) && !self.original_typed_command.bind_window_selection(window_selection,cx)? { return Ok(None); }
         for unit in 0..TYPED_UNITS_PER_TURN{
             let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
-            if unit>0{semio_framework_job::StepContext::clear_silent_gate()}
+            if unit>0{semio_framework_job::StepLedger::clear_silent_gate()}
             let mut dispatch: semio_plugin_instance_dispatch::dispatch_bundle::DispatchCtx<'_,A,M,X> = semio_plugin_instance_dispatch::dispatch_bundle::DispatchCtx { app: &mut *self.app, mounted_policy: self.mounted_policy, stores: &mut *self.stores, roster: &mut *self.roster, interaction: &mut *self.interaction, history: &mut *self.history, host_events: &mut *self.host_events, txn: &mut *self.txn, child_composition: &mut *self.child_composition, pending: &mut *self.pending, tools: &mut *self.tools, media: &mut *self.media, ingest: &mut *self.ingest, tool_runs: &mut *self.tool_runs, time_travel: &mut *self.time_travel, tool_machines: &mut *self.tool_machines, extension: std::marker::PhantomData };
             let reply=dispatch.dispatch_typed_command_inner(self.original_typed_command,tool_tag,metadata,commit_witness,identity,cx).await?;
             if reply.is_some(){return Ok(reply)}
@@ -167,7 +167,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     async fn prepare_original_action_source(&mut self,action:&str,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         for unit in 0..TYPED_UNITS_PER_TURN{
             let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
-            if unit>0{semio_framework_job::StepContext::clear_silent_gate()}
+            if unit>0{semio_framework_job::StepLedger::clear_silent_gate()}
             if self.prepare_original_action_source_unit(action,source,cx).await?{return Ok(true)}
             if cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}
         }

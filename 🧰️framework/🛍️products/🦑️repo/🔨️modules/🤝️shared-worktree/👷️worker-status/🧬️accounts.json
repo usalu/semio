@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tool accounts record",
+  "description": "EN: Which AI coding tools one machine has and whether each is signed in, written by its worker status service to `<store>/v1/origins/<origin>/accounts.json` at start and every ten minutes. Read-only local reads (the tool's own status command, config file, local state database or the presence of its keychain entry) and no network call. The record never holds an email address, a name or a token: an account is only a 12-digit fingerprint (HMAC-SHA-256 of the provider account id under the fleet salt `<store>/v1/fleet/accounts-salt`) and a plan word; every string is restricted to a pattern without `@`. The email is shown only live in the local client (`reveal`), read on demand and never persisted or logged. DE: Welche KI-Programmierwerkzeuge eine Maschine hat und ob jedes angemeldet ist, von ihrem Worker-Status-Dienst beim Start und alle zehn Minuten nach `<store>/v1/origins/<origin>/accounts.json` geschrieben. Nur lesende lokale Zugriffe (eigener Statusbefehl des Werkzeugs, Konfigurationsdatei, lokale Zustandsdatenbank oder das Vorhandensein seines Schlüsselbundeintrags) und kein Netzwerkaufruf. Der Datensatz enthält nie eine E-Mail-Adresse, einen Namen oder ein Token: ein Konto ist nur ein 12-stelliger Fingerabdruck (HMAC-SHA-256 der Konto-ID des Anbieters unter dem Flottensalz `<store>/v1/fleet/accounts-salt`) und ein Tarifwort; jede Zeichenkette ist auf ein Muster ohne `@` beschränkt. Die E-Mail erscheint nur live im lokalen Client (`reveal`), wird bei Bedarf gelesen und nie gespeichert oder protokolliert.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "origin", "platform", "tools", "atMs"],
+  "properties": {
+    "version": { "const": 1 },
+    "origin": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+    "platform": { "enum": ["macos", "windows", "linux"] },
+    "tools": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/tool" }
+    },
+    "atMs": { "type": "integer", "minimum": 1 }
+  },
+  "$defs": {
+    "id": { "enum": ["claude-desktop", "claude-cli", "codex-app", "codex-cli", "antigravity-app", "antigravity-cli", "cursor-app", "cursor-cli"] },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "supported", "installed", "version", "signedIn", "plan", "fingerprint"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "supported": { "type": "boolean", "description": "Whether the tool exists for this platform at all (no Claude or Codex desktop app on Linux)." },
+        "installed": { "type": "boolean" },
+        "version": { "type": ["string", "null"], "pattern": "^[0-9A-Za-z][0-9A-Za-z._+-]{0,39}$" },
+        "signedIn": { "type": ["boolean", "null"], "description": "true or false when a local read-only signal answers it, null when the tool is missing or no such signal exists on this platform." },
+        "plan": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9._-]{0,39}$" },
+        "fingerprint": { "type": ["string", "null"], "pattern": "^[a-f0-9]{12}$" }
+      }
+    },
+    "reveal": {
+      "description": "The answer of a live reveal in the local client: the email of one tool as its own local config holds it, or null. Never written to disk, the store or a log.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "email"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "email": { "type": ["string", "null"] }
+      }
+    },
+    "catalog": {
+      "description": "EN: The eight tools in record order: kind, provider (the fingerprint namespace), the platforms it exists for and where to sign in. DE: Die acht Werkzeuge in Datensatzreihenfolge: Art, Anbieter (Namensraum des Fingerabdrucks), die Plattformen, für die es existiert, und wo man sich anmeldet.",
+      "const": [
+        { "id": "claude-desktop", "kind": "app", "provider": "anthropic", "platforms": ["macos", "windows"], "name": "Claude", "login": { "en": "Open the Claude desktop app and sign in (Code tab)", "de": "Claude-Desktop-App öffnen und anmelden (Tab Code)" } },
+        { "id": "claude-cli", "kind": "cli", "provider": "anthropic", "platforms": ["macos", "windows", "linux"], "name": "Claude Code CLI", "login": { "en": "Run `claude` in a terminal, then `/login`", "de": "`claude` im Terminal ausführen, dann `/login`" } },
+        { "id": "codex-app", "kind": "app", "provider": "openai", "platforms": ["macos", "windows"], "name": "Codex", "login": { "en": "Open the Codex app and sign in with ChatGPT", "de": "Codex-App öffnen und mit ChatGPT anmelden" } },
+        { "id": "codex-cli", "kind": "cli", "provider": "openai", "platforms": ["macos", "windows", "linux"], "name": "Codex CLI", "login": { "en": "Run `codex login` in a terminal", "de": "`codex login` im Terminal ausführen" } },
+        { "id": "antigravity-app", "kind": "app", "provider": "google", "platforms": ["macos", "windows", "linux"], "name": "Antigravity", "login": { "en": "Open Antigravity and sign in with Google", "de": "Antigravity öffnen und mit Google anmelden" } },
+        { "id": "antigravity-cli", "kind": "cli", "provider": "google", "platforms": ["macos", "windows", "linux"], "name": "Antigravity CLI", "login": { "en": "Run `agy` in a terminal and follow the Google sign-in (shares the sign-in of the Antigravity app)", "de": "`agy` im Terminal ausführen und der Google-Anmeldung folgen (teilt die Anmeldung der Antigravity-App)" } },
+        { "id": "cursor-app", "kind": "app", "provider": "cursor", "platforms": ["macos", "windows", "linux"], "name": "Cursor", "login": { "en": "Open Cursor and sign in (Settings › Account)", "de": "Cursor öffnen und anmelden (Einstellungen › Konto)" } },
+        { "id": "cursor-cli", "kind": "cli", "provider": "cursor", "platforms": ["macos", "windows", "linux"], "name": "Cursor CLI", "login": { "en": "Run `cursor-agent login` in a terminal", "de": "`cursor-agent login` im Terminal ausführen" } }
+      ]
+    },
+    "policy": {
+      "description": "Republish period, staleness, the bound of one external read and the fleet salt file.",
+      "const": { "publishMs": 600000, "staleMs": 1800000, "commandMs": 8000, "salt": "v1/fleet/accounts-salt" }
+    }
+  }
+}

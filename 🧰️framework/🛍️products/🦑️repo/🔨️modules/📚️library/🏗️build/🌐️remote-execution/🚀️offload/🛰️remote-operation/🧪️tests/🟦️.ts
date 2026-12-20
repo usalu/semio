@@ -12,7 +12,7 @@ import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️pro
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
 import type {RemoteExecutionDigestV1} from "../../../🟦️.ts";
-import {executeRemoteExecutionActionV1} from "../../../👷️worker/🟦️.ts";
+import {executeRemoteExecutionActionV1,type RemoteExecutionReservationV1} from "../../../👷️worker/🟦️.ts";
 import {selectRemoteExecutionSandboxV1} from "../../../🔒️sandbox/🟦️.ts";
 import {openOffloadSessionV1,type OffloadSessionV1} from "../../🟦️.ts";
 import {fleetCacheLocalPathV1} from "../../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
@@ -34,6 +34,7 @@ import {createRemoteOperationsV1} from "../👷️worker/🟦️.ts";
 import catalogue from "../../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import operationsSchema from "../../../../⚙️operations/🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import preparationGrants from "./snapshot-preparation-grants.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
 import nativeSourceVectors from "./native-source-vectors.json" with {type:"json"};
 import nativeSourceLinkVectors from "./native-source-link-vectors.json" with {type:"json"};
@@ -53,7 +54,7 @@ const request=(extra:object={})=>({version:1 as const,kind:"operation" as const,
 const workerOf=(own:Partial<Parameters<typeof createRemoteOperationsV1>[0]>={})=>createRemoteOperationsV1({root:"/checkout",replica:replica({origin:"g1-m04"}),repo:"/bin/repo",environment:{PATH:"/bin",DROP:undefined},capabilities:["tools","graph"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory:temporary(),...own});
 
 test("the catalogue marks exactly the allowed operations remote, each with a record the schema accepts, and refuses every other one",()=>{
- expect([...table.keys()].sort()).toEqual(["cache gc","cargo check","doctor","fleet clean","graph","leases status","run","test-file","tools setup","tools verify","typecheck"]);
+ expect([...table.keys()].sort()).toEqual(["cache gc","cargo build","cargo check","dev process-matrix","doctor","fleet clean","graph","leases status","run","test-file","tools setup","tools verify","typecheck"]);
  const valid=ajv.compile(operationsSchema as never);
  expect(valid(catalogue),JSON.stringify(valid.errors?.[0])).toBe(true);
  const broken=JSON.parse(JSON.stringify(catalogue)) as {operations:{name:string;remote?:{mode:string}}[]};
@@ -144,10 +145,12 @@ test("progress takes the last count, derives rate and eta from the injected cloc
  expect(remoteProgressLineV1("en","graph","m1",latest)).toContain("400 of 5054, 300 per minute, about 16 min left");
  expect(remoteProgressLineV1("de","graph","m1",latest)).toContain("400 von 5054, 300 pro Minute, noch etwa 16 min");
  expect(remoteRunArgumentsV1(["run","--on","g1-m04","tools","setup","all"])).toMatchObject({id:"tools setup",target:{kind:"worker",name:"g1-m04"},arguments:{targets:["all"]}});
- expect(remoteRunArgumentsV1(["run","--on=any","graph","--graph-policy=fresh","--json","--seconds","60"])).toMatchObject({id:"graph",target:{kind:"any",capability:"graph",headroomMegabytes:12288},arguments:{policy:"fresh",json:true},seconds:60});
+ expect(remoteRunArgumentsV1(["run","--on=any","graph","--graph-policy=fresh","--json","--seconds","60"])).toMatchObject({id:"graph",target:{kind:"any",capability:"graph"},arguments:{policy:"fresh",json:true},seconds:60});
  expect(remoteRunArgumentsV1(["run","--on","m1","typecheck","a/b.ts","--no-importers"]).arguments).toEqual({paths:["a/b.ts"],noImporters:true});
  expect(remoteRunArgumentsV1(["run","--on=worker-a","test-file","--","--on=worker-b test/ß feature.rs"])).toMatchObject({id:"test-file",target:{kind:"worker",name:"worker-a"},arguments:{paths:["--on=worker-b test/ß feature.rs"]}});
- for(const bad of [["run","tools","setup"],["run","--on","m1","run"],["run","--on","m1","graph","--bogus"],["run","--on","m1","graph","x"]])expect(()=>remoteRunArgumentsV1(bad),bad.join(" ")).toThrow();
+ for(const bad of [["run","tools","setup"],["run","--on","m1","graph","--bogus"],["run","--on","m1","graph","x"]])expect(()=>remoteRunArgumentsV1(bad),bad.join(" ")).toThrow();
+ const taskless=remoteRunArgumentsV1(["run","--on","m1","run"]);
+ expect(resolveRemoteOperationV1(remoteOperationTableV1(),taskless.id,taskless.arguments)).toMatchObject({ok:false,fault:{code:"refused-argument"}});
 });
 
 test("a sealed generation is adopted by its digest: exactly the reported head is requested, restored or already held is success, anything else is a typed bilingual fault",async()=>{
@@ -205,24 +208,24 @@ class Memory implements RemoteExecutionContentV1{
 }
 
 const demoRow=(script:string,adopts?:true):RemoteOperationRowV1=>({id:"demo",prefix:["-e",script],spec:{mode:"allowed",execution:"command",capability:"tools",memoryMegabytes:64,seconds:30,...adopts?{adopts:"graph-generation"}:{},arguments:[]} as RemoteSpecV1});
-function fleet(script:string,input:Readonly<{capabilities?:string[];adopts?:true;publish?:()=>Promise<never|undefined>}>={}){
- const memory=new Memory(),directory=temporary(),root=temporary(),registry=join(temporary(),"ops"),demo=new Map([["demo",demoRow(script,input.adopts)]]);
- const requester=replica({origin:"g1-server",peers:async()=>["g1-m04"]}),worker=replica({origin:"g1-m04"});
- const operations=createRemoteOperationsV1({root,replica:worker,repo:process.execPath,environment:{...process.env},capabilities:input.capabilities??["tools"],available:async()=>1e6,table:demo,directory:registry,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},...input.publish?{publish:input.publish as never}:{}});
+function fleet(script:string,input:Readonly<{capabilities?:string[];adopts?:true;publish?:()=>Promise<never|undefined>;operation?:string;environment?:NodeJS.ProcessEnv;reservation?:RemoteExecutionReservationV1}>={}){
+ const memory=new Memory(),directory=temporary(),root=temporary(),registry=join(temporary(),"ops"),operation=input.operation??"demo",demo=new Map([[operation,{...demoRow(script,input.adopts),id:operation}]]);
+ const requester=replica({origin:"g1-server",peers:async()=>["g1-m04"],namedSetup:async({origin})=>({ready:origin==="g1-m04",detail:"ready"})}),worker=replica({origin:"g1-m04"});
+ const operations=createRemoteOperationsV1({root,replica:worker,repo:process.execPath,environment:{...process.env,...input.environment},capabilities:input.capabilities??["tools"],available:async()=>1e6,table:demo,directory:registry,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},...input.publish?{publish:input.publish as never}:{}});
  const tests=createCheckoutTestsV1({root,replica:worker,repo:process.execPath,environment:{...process.env},operations,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{}});
  const log={pins:[] as (string|undefined)[],properties:[] as {name:string;value:string}[],stage:[] as string[]};
  const execute=(async(call:Parameters<typeof executeOffloadV1>[0])=>{
   const action=decodeProtobufV1(REAPI_V1.action,memory.blobs.get(call.action.hash)!) as {platform:{properties:{name:string;value:string}[]}};
   log.properties=action.platform.properties;log.pins.push(action.platform.properties.find(row=>row.name==="semio-pin")?.value);
   call.onStage?.("EXECUTING");log.stage.push("EXECUTING");
-  const result=await executeRemoteExecutionActionV1({instance:call.instance,action:{hash:call.action.hash,size:call.action.size_bytes},timeoutSeconds:60,content:memory,directory,workerName:"host-1",sandbox:selectRemoteExecutionSandboxV1("isolated-root"),materialize:"copy",inlineOutputBytes:1<<20,signal:call.signal??new AbortController().signal,actions:"any",checkoutTests:tests});
+  const result=await executeRemoteExecutionActionV1({instance:call.instance,action:{hash:call.action.hash,size:call.action.size_bytes},timeoutSeconds:60,content:memory,directory,workerName:"host-1",sandbox:selectRemoteExecutionSandboxV1("isolated-root"),materialize:"copy",inlineOutputBytes:1<<20,signal:call.signal??new AbortController().signal,actions:"any",checkoutTests:tests,reservation:input.reservation});
   if(result.outcome==="refused")return{kind:"declined",reason:"no-idle-machine",detail:result.status.message} as const;
   if(result.outcome==="cancelled")return{kind:"declined",reason:"cancelled",detail:""} as const;
   if(result.outcome!=="completed")return{kind:"declined",reason:"worker-policy",detail:result.status.message} as const;
   return{kind:"done",actionResult:decodeProtobufV1(REAPI_V1.actionResult,result.actionResult!),cached:false,origin:"host-1"} as const;
  }) as typeof executeOffloadV1;
  const session:OffloadSessionV1={endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined};
- const ask=(extra:Partial<Parameters<typeof runRemoteOperationV1>[0]>={},ports:object={})=>runRemoteOperationV1({root,memoRoot:temporary(),environment:{},id:"demo",arguments:{},target:{kind:"any",capability:"tools",headroomMegabytes:0},budget:{seconds:30,memoryMegabytes:64},language:"en",...extra,ports:{replica:requester,openSession:async()=>session,execute,table:demo,sleep:async()=>{},...ports}});
+ const ask=(extra:Partial<Parameters<typeof runRemoteOperationV1>[0]>={},ports:object={})=>runRemoteOperationV1({root,memoRoot:temporary(),environment:{},id:operation,arguments:{},target:{kind:"any",capability:"tools",headroomMegabytes:0},budget:{seconds:30,memoryMegabytes:64},language:"en",...extra,ports:{replica:requester,openSession:async()=>session,execute,table:demo,sleep:async()=>{},...ports}});
  return{ask,log,registry,memory};
 }
 
@@ -376,7 +379,7 @@ test("the named dashboard worker refuses an unavailable target without offering 
   const registry=join(root,language);
   const code=await runFleetRunCliV1(root,route.args.slice(1),{SEMIO_LANGUAGE:language,SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),{
    registry,scratch:root,progress:line=>progress.push(line),
-   ports:{fleetWorkers:async()=>({own:"requester",workers:[{origin:vector.origin,properties:[{name:"Arch",value:"amd64"},{name:"OSFamily",value:"linux"}],running:0,concurrency:1,draining:false}]}),replica:replica({origin:"requester",peers:async()=>[vector.decoy]}),
+   ports:{fleetWorkers:async()=>({own:"requester",workers:[{origin:vector.origin,properties:[{name:"Arch",value:"amd64"},{name:"OSFamily",value:"linux"}],running:0,concurrency:1,draining:false}]}),replica:replica({origin:"requester",peers:async()=>[vector.decoy],namedSetup:async({origin})=>({ready:origin===vector.decoy,detail:"setup "+origin})}),
     openSession:async()=>{opened++;throw Error("the selected worker is absent");},
     execute:async()=>{throw Error("an unavailable named operation must never start elsewhere");}}
   });
@@ -580,3 +583,36 @@ test("named remote operations decline before opening a session when setup author
  const missing=await workerOf({replica:replica({origin:named.name,namedSetup:undefined})}).begin(request() as never,controller.signal);
  expect(missing.kind).toBe("refuse");
 });
+
+test("the worker carries its authenticated task reservation only into light root preparation",async()=>{
+ const {BUILD_HOST_CAPACITY_POLICY_V1:policy}=await import("../../../../🌡️host-capacity/🟦️.ts"),{withHostCapacityV1,newHostCapacityIdV1}=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts");
+ const preparation=new URL("../../../../📸️snapshot/🪶️preparation/🟦️.ts",import.meta.url).href,capacity=new URL("../../../../🌡️host-capacity/🟦️.ts",import.meta.url).href;
+ const sql=new Database(":memory:");
+ try{
+  for(const row of preparationGrants.cases){
+   const directory=temporary(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY:"on",SEMIO_LANGUAGE:"en"},signal=AbortSignal.timeout(6000),
+    control={signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>{}};
+   const sample=async()=>({host:{version:1 as const,atMs:Date.now(),platform:process.platform as "darwin"|"linux"|"win32",cores:8,totalMegabytes:32768,availableMegabytes:29000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:20,openFilesMaximum:100000,attachedImages:null},swappedOutMegabytes:0});
+   await withHostCapacityV1({directory,environment,policy,control,sample,observe:async()=>80,write:()=>{},request:{
+    id:newHostCapacityIdV1(),operation:"remote-execution",label:"test worker task",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:row.megabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,
+   }},async held=>{
+    const ref=row.forged?newHostCapacityIdV1():held.id;
+    const grantEnvironment=row.forged?{SEMIO_HOST_CAPACITY_GRANT:ref,SEMIO_HOST_CAPACITY_PLAN:JSON.stringify({...held.plan,id:ref})}:held.environment;
+    const script=`import {snapshotPreparationGrantOfV1,snapshotPreparationChildEnvironmentV1,snapshotPreparationMegabytesV1} from ${JSON.stringify(preparation)};
+import {withCommandPreparationCapacityV1} from ${JSON.stringify(capacity)};
+const env=snapshotPreparationGrantOfV1(process.env);
+const id=env&&await withCommandPreparationCapacityV1({label:"snapshot preparation",megabytes:snapshotPreparationMegabytesV1,environment:env,requireInherited:true,write:()=>{}},async(_signal,grant)=>grant.SEMIO_HOST_CAPACITY_GRANT);
+console.log(JSON.stringify({carried:env!==undefined,reused:id===${JSON.stringify(held.id)},childClean:snapshotPreparationGrantOfV1(snapshotPreparationChildEnvironmentV1(process.env))===undefined}));`;
+    const {ask}=fleet(script,{operation:row.operation,environment,reservation:{id:held.id,environment:grantEnvironment}});
+    const run=await ask();
+    expect(run.kind).toBe("done");
+    if(run.kind!=="done")throw Error(JSON.stringify(run));
+    expect(run.result.exitCode).toBe(0);
+    expect(run.result.result).toEqual({carried:row.carried,reused:row.reused,childClean:true});
+    const independent=sql.query("select (?1 = 'test-file') as carried, (?1 = 'test-file' and ?2 >= ?3 and not ?4) as reused").get(row.operation,row.megabytes,preparationGrants.preparationMegabytes,Number(row.forged));
+    expect(independent).toEqual({carried:Number(row.carried),reused:Number(row.reused)});
+    expect(readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"))).toEqual([held.id+".json"]);
+   });
+  }
+ }finally{sql.close();}
+},15000);

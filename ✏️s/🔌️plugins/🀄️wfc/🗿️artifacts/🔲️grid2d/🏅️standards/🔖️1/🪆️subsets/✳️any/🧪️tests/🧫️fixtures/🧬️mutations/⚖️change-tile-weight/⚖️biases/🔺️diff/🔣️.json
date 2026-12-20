@@ -18,6 +18,7 @@
         "patch": {
           "weight": 5.0,
           "media": null,
+          "symmetry": null,
           "label": null
         }
       }

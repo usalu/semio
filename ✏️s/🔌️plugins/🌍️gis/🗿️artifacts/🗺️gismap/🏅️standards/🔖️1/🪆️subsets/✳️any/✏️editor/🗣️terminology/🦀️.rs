@@ -41,6 +41,9 @@ semio_ui_locale::app_labels! {
         visible: native_en "Visible", native_de "Sichtbar", reuse_en "Visible", reuse_de "Sichtbar";
         feature: native_en "Feature", native_de "Objekt", reuse_en "Feature", reuse_de "Objekt";
         feature_kind: native_en "Kind", native_de "Art", reuse_en "Kind", reuse_de "Art";
+        feature_label: native_en "Label", native_de "Beschriftung", reuse_en "Label", reuse_de "Beschriftung";
+        feature_longitude: native_en "Longitude", native_de "Längengrad", reuse_en "Longitude", reuse_de "Längengrad";
+        feature_latitude: native_en "Latitude", native_de "Breitengrad", reuse_en "Latitude", reuse_de "Breitengrad";
     }
 }
 

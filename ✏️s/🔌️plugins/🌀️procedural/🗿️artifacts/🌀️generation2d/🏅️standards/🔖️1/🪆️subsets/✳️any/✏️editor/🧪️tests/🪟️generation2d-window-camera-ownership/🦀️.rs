@@ -146,7 +146,7 @@ fn generation2d_window_camera_ownership_runtime_isolates_routes_renders_and_reop
                 }
 
                 async fn dispatch(app: &mut TestApp, view: Option<&ViewModel>, command: Generation2dCommand) -> Result<artifact_app_laws::TypedOperationFixtureReceipt, String> {
-                    let meta = ActionMeta { instance_id: 71, view_state: view.cloned(), ..artifact_app_laws::meta("generation2d-window-camera-ownership") };
+                    let meta = ActionMeta { instance_id: 71, view_state: view.cloned().map(std::sync::Arc::new), ..artifact_app_laws::meta("generation2d-window-camera-ownership") };
                     Box::pin(semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).await.map_err(|error| format!("{error:?}"))?;
                     Box::pin(artifact_app_laws::settle_registered_typed_operation(&mut app.0, 71, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).await.map_err(|error| format!("{error:?}"))
                 }
@@ -158,7 +158,7 @@ fn generation2d_window_camera_ownership_runtime_isolates_routes_renders_and_reop
                     let before = app.ephemeral_snapshot().await.transient_generation;
                     let receipt = dispatch(app, Some(view), Generation2dCommand::AddGeneration(add_generation::AddGeneration {})).await?;
                     if receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Transient) { return Err("AddGeneration must publish no transient of its own".into()); }
-                    let meta = ActionMeta { instance_id: 71, view_state: Some(view.clone()), ..artifact_app_laws::meta("generation2d-window-camera-ownership") };
+                    let meta = ActionMeta { instance_id: 71, view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta("generation2d-window-camera-ownership") };
                     let run = Box::pin(crate::app_fixture::drive_preview_run(app, &meta, &receipt.effects)).await;
                     if app.ephemeral_snapshot().await.transient_generation == before { return Err(format!("the previewEval run did not populate the app preview transient: {run:?}")); }
                     Ok(())
@@ -175,9 +175,9 @@ fn generation2d_window_camera_ownership_runtime_isolates_routes_renders_and_reop
                 }
 
                 async fn retained_rejection(view: Option<ViewModel>) -> (Box<TestApp>, String) {
-                    let mut app = Box::new(TestApp(artifact_app_laws::new_app_with_registry::<EditorApp<Generation2dPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await, semio_plugin::artifact_app_laws::OriginalFixtureScope::admit()));
+                    let mut app = Box::new(crate::app_fixture::Generation2dApp(artifact_app_laws::new_app_with_registry::<EditorApp<Generation2dPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await, semio_plugin::artifact_app_laws::OriginalFixtureScope::admit()));
                     app.bind_instance_id(71).await;
-                    let meta = ActionMeta { instance_id: 71, view_state: view, ..artifact_app_laws::meta("generation2d-window-rejection") };
+                    let meta = ActionMeta { instance_id: 71, view_state: view.map(std::sync::Arc::new), ..artifact_app_laws::meta("generation2d-window-rejection") };
                     let command = Generation2dCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d { x: 1.0, y: 2.0, zoom: 3.0 } });
                     let observed = match Box::pin(semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).await {
                         Err(error) => format!("{error:?}"),
@@ -212,7 +212,7 @@ fn generation2d_window_camera_ownership_runtime_isolates_routes_renders_and_reop
                 let generate_left_value = semio_os_kernel::Viewport2d { x: 51.0, y: 52.0, zoom: 1.5 };
                 let generate_right_value = semio_os_kernel::Viewport2d { x: 61.0, y: 62.0, zoom: 1.6 };
 
-                let mut app = Box::new(TestApp(artifact_app_laws::new_app_with_registry::<EditorApp<Generation2dPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await, semio_plugin::artifact_app_laws::OriginalFixtureScope::admit()));
+                let mut app = Box::new(crate::app_fixture::Generation2dApp(artifact_app_laws::new_app_with_registry::<EditorApp<Generation2dPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await, semio_plugin::artifact_app_laws::OriginalFixtureScope::admit()));
                 app.bind_instance_id(71).await;
                 let outcome: Result<(), String> = Box::pin(async {
                     load_exact::<edit_preview::config::Generation2dEditPreviewWindowConfigOwner>(&mut app, "edit-left", edit_preview::config::Generation2dEditPreviewWindowConfig { viewport: edit_left_value }).await?;
@@ -275,7 +275,7 @@ fn generation2d_window_camera_ownership_runtime_isolates_routes_renders_and_reop
                     let packs = app.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
                     if packs.len() != 6 { return Err(format!("expected six exact Generation2d packs, got {}", packs.len())); }
                     let expected: std::collections::BTreeMap<_, _> = packs.iter().map(|pack| ((pack.window_id.clone(), pack.window_kind_id.clone()), { let pair = pack.source.pair().expect("Generation2d window pack source"); (pair.0.to_vec(), pair.1.to_vec()) })).collect();
-                    let mut reopened = Box::new(TestApp(artifact_app_laws::new_app_with_registry::<EditorApp<Generation2dPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await, semio_plugin::artifact_app_laws::OriginalFixtureScope::admit()));
+                    let mut reopened = Box::new(crate::app_fixture::Generation2dApp(artifact_app_laws::new_app_with_registry::<EditorApp<Generation2dPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await, semio_plugin::artifact_app_laws::OriginalFixtureScope::admit()));
                     reopened.bind_instance_id(71).await;
                     semio_plugin::artifact_app_laws::load_document(&mut reopened.0, &document_after, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.map_err(|error| format!("{error:?}"))?;
                     reopened.load_config_pack(&app_after).await.map_err(|error| format!("{error:?}"))?;

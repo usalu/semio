@@ -62,29 +62,29 @@ async fn drive(app:&mut Mounted,view:&ViewModel,cx:&mut semio_framework_job::Ste
  panic!("mounted preview did not settle")
 }
 
-async fn export(app:&mut Mounted,cx:&mut semio_framework_job::StepContext<'_>)->Vec<u8>{
- let handle=laws::submit_fixture_media_export(app,"drawing:svg",cx).await.expect("submit SVG export");
- let mut result=None;
- for _ in 0..100_000 {match laws::poll_fixture_media_export(app,&handle,cx).await.expect("poll SVG export") {
-  semio_plugin::ArtifactMediaExportPoll::Running{..}=>{},
-  semio_plugin::ArtifactMediaExportPoll::Complete(done)=>{result=Some(done);break},
-  semio_plugin::ArtifactMediaExportPoll::Cancelled=>panic!("SVG export cancelled"),
-  semio_plugin::ArtifactMediaExportPoll::Failed(reason)=>panic!("SVG export failed: {reason}"),
- }}
- let result=result.expect("SVG export must settle");
- let status=laws::retain_fixture_media_export_result(app,&handle,result,cx).await.expect("publish SVG download");
- assert_eq!(status.mime_type,"image/svg+xml"); let mut output=Vec::new();let mut terminal=false;
- for _ in 0..100_000 {if terminal {break} if let Some(chunk)=laws::take_fixture_media_export_chunk(app,&handle,&mut terminal,cx).await.expect("download SVG chunk"){output.extend(chunk);}}
- assert!(terminal,"segmented SVG download must terminate");
- assert_eq!(output.len() as u64,status.total_bytes); output
+async fn export(app:&mut Mounted,meta:&semio_plugin::ActionMeta,fixture:&serde_json::Value,cx:&mut semio_framework_job::StepContext<'_>)->String{
+ let command=&fixture["command"]; let download=&fixture["download"];
+ let args=semio_framework_value::DslValue::from(command["args"].clone());
+ let dispatched=laws::dispatch_fixture_action(app,command["id"].as_str().unwrap(),Some(args),meta,&mut laws::fixture_identity(),cx,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("dispatch exportDocument");
+ let mut effects=dispatched.requested_effects;
+ for _ in 0..100_000 {
+  if effects.iter().any(|effect|matches!(effect,semio_plugin::Effect::DownloadMediaExport{..})){break}
+  effects.extend(laws::settle_registered_typed_operation(app,meta.instance_id,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,&mut laws::fixture_identity(),cx).await.expect("settle exportDocument").effects);
+ }
+ let mut downloads=effects.into_iter().filter_map(|effect|match effect {semio_plugin::Effect::DownloadMediaExport{filename,mime_type,data,encoding}=>Some((filename,mime_type,data,encoding)),_=>None});
+ let (filename,mime_type,data,encoding)=downloads.next().expect("exportDocument must emit its DownloadMediaExport");
+ assert!(downloads.next().is_none(),"exactly one download");
+ assert_eq!(download["effect"],"DownloadMediaExport"); assert_eq!(filename,download["filename"].as_str().unwrap()); assert_eq!(mime_type,download["mimeType"].as_str().unwrap()); assert_eq!(encoding,None);
+ data
 }
 
 #[semio_framework_async_macros::async_test]
 async fn committed_demo_history_exports_current_svg_bytes(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
  let declaration=create_generation2d_app();
- let command=declaration.commands.iter().map(|command|serde_json::to_value(command).unwrap()).find(|command|command["id"]=="exportMediaFile").expect("registered export command");
- assert!(command["args"].as_array().unwrap().iter().any(|arg|arg["id"]=="outputPort" && arg["default"]=="drawing:svg"));
+ let command=declaration.commands.iter().map(|command|serde_json::to_value(command).unwrap()).find(|command|command["id"]==fixture["command"]["id"]).expect("registered export command");
+ let format=command["args"].as_array().unwrap().iter().find(|arg|arg["id"]=="format").expect("format argument");
+ assert_eq!(format["default"],fixture["command"]["args"]["format"]);
  let draw_manifest=semio_s_plugin_flow_draw::extension_manifest_json();
  let draw_id:serde_json::Value=serde_json::from_str(&draw_manifest).expect("Draw manifest");
  semio_os_flow::install_flow_extension_manifest("flow-extension-draw",&draw_manifest).expect("Draw contribution");
@@ -100,7 +100,7 @@ async fn committed_demo_history_exports_current_svg_bytes(){
    _=>panic!("unknown history case"),
   };
   drive(&mut app,&view,scope.cx(),&mut draw,initial).await;
-  let svg=String::from_utf8(export(&mut app,scope.cx()).await).expect("UTF-8 SVG");
+  let svg=export(&mut app,&meta,&fixture,scope.cx()).await;
   let width=step["width"].as_u64().unwrap();
   assert!(svg.contains(&format!("width=\"{}\"",width+32)) && svg.contains("height=\"42\""),"{action}: {svg}");
   assert_eq!(svg.matches("<path").count(),1,"{action}: {svg}");

@@ -24,6 +24,8 @@ semio-s-artifact-process-process3d-config = { workspace = true }
 semio-s-artifact-process-process3d-inferences = { workspace = true }
 semio-s-artifact-process-process3d-kit = { workspace = true }
 semio-s-artifact-process-process3d-model = { workspace = true }
+semio-s-artifact-process-process3d-panels = { workspace = true }
+semio-s-artifact-process-process3d-workpiece-placement = { workspace = true }
 
 [dev-dependencies]
 semio-framework-2d = { workspace = true }
@@ -38,7 +40,5 @@ semio-s-artifact-process-process3d-commands = { workspace = true }
 semio-s-artifact-process-process3d-editor = { workspace = true }
 semio-s-artifact-process-process3d-host = { workspace = true }
 semio-s-artifact-process-process3d-mutations = { workspace = true }
-semio-s-artifact-process-process3d-panels = { workspace = true }
 semio-s-artifact-process-process3d-presence = { workspace = true }
-semio-s-artifact-stdio-semio = { workspace = true }
 serde_json = { workspace = true }

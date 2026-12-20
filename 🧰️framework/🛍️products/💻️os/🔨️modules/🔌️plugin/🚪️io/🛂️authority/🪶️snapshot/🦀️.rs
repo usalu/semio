@@ -1,5 +1,5 @@
 //! 🪶️ Same-instance snapshot recipients preserve actual partial ownership across receiving turns.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::{admitted,refusal,refusal_code,release,settle_parked,HostAllocation};
 use crate::{sqlite_wire,Fault};
 use crate::pure;

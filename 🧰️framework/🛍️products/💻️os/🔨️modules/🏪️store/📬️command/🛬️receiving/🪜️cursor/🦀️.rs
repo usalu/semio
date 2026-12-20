@@ -1,5 +1,5 @@
 //! 🪜️ One-item command and envelope continuations borrow the unchanged original native source on every turn.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::{invalid,lane,ArtifactCommand,HistoryLane,SupersedeInput,Author,MutationId,TransactionRef};
 use protocol::{OpBinaryReceiving,OpBinaryReceivingCursor,codec::{RetainedWireFieldDecode,RetainedWireBytesDecode}};
 use semio_framework_job::{OriginalTurnFailure,StepContext};

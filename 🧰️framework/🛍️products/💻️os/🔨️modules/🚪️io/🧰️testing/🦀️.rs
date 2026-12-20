@@ -1,5 +1,5 @@
 //! 🧰️ Explicit original caller policy and funded close for snapshot file IO laws.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_framework_io_control::{NativeSnapshotDecodeOwner, NativeSnapshotEncodeOwner};
 use semio_framework_io_sqlite_snapshot::{SqliteDatabaseLimits, SqliteSnapshotControl, SqliteSnapshotProgress};
 use semio_framework_value::{RetainedCloneGrant, ErasedSnapshotRetirement, NativeEncodeControl, native_encoding::NativeEncodeRetirementRecipient};

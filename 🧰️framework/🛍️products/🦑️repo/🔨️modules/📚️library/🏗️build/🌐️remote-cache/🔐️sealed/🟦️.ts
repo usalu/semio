@@ -1,6 +1,7 @@
 import {createCipheriv,createDecipheriv,createHash,createPrivateKey,createPublicKey,diffieHellman,generateKeyPairSync,hkdfSync,randomBytes,type KeyObject} from "node:crypto";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {sharedKeepAliveFetchV1} from "../🔌️keep-alive/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🔐️ The route every sealed exchange is posted to; the path, the method, the credentials and the body of the real request travel inside it. */
@@ -202,7 +203,7 @@ export async function collectBoundedCacheBodyV1(response:Response,limit:number):
 
 /** 🪝️ A `fetch` that sends every request as a sealed exchange to the server named by the URL: the server's key comes from `serverKey` (its origin public key, SPKI base64url: the registration in a store, or a pin of the topology); a server whose key is unknown answers 503 and nothing is sent. A refusal for the clock is retried once with the clock of the server. It never sends the real request in the clear, and an exchange that does not open is a 502, never a partial answer. */
 export function createSealedFetchV1(options:Readonly<{group:string;serverKey:(url:URL,signal?:AbortSignal)=>Promise<string|undefined>|string|undefined;fetch?:typeof fetch;now?:()=>number;maximumBytes?:number}>):typeof fetch{
- const base=options.fetch??fetch,clock=options.now??Date.now,limit=options.maximumBytes??2**28;
+ const base=options.fetch??sharedKeepAliveFetchV1(),clock=options.now??Date.now,limit=options.maximumBytes??2**28;
  let offset=0;
  const send=async(input:RequestInfo|URL,init:RequestInit|undefined,retry:boolean):Promise<Response>=>{
   const request=typeof input==="string"||input instanceof URL?undefined:input,url=new URL(request===undefined?String(input):request.url),signal=init?.signal??request?.signal;

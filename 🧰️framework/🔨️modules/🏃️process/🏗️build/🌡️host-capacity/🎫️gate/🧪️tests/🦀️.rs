@@ -590,3 +590,41 @@ fn the_declared_ladder_equals_the_vectors() {
         assert_eq!(ladder, case["ladder"], "{}", case["name"]);
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_row_replaced_under_its_reader_is_contention_and_a_stable_hard_link_stays_refused() {
+    use std::sync::{atomic::{AtomicBool, Ordering}, Arc};
+    let scratch = Scratch::new("replaced-row");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let grants = root.join("grants");
+    let target = grants.join("test_job-1.json");
+    fs::write(&target, b"{}").unwrap();
+    let running = Arc::new(AtomicBool::new(true));
+    let writer = {
+        let (running, grants, target) = (running.clone(), grants.clone(), target.clone());
+        std::thread::spawn(move || {
+            let mut turn = 0u64;
+            while running.load(Ordering::Acquire) {
+                let stage = grants.join(format!("stage-{turn}.tmp"));
+                fs::write(&stage, b"{}").unwrap();
+                fs::rename(&stage, &target).unwrap();
+                turn += 1;
+            }
+            turn
+        })
+    };
+    let tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    for _ in 0..20_000 {
+        match tx.read_stamped_row("grants", "test_job-1.json", 1024) {
+            Ok(_) => {}
+            Err(error) => assert_eq!(error.kind(), io::ErrorKind::WouldBlock, "a replaced row is contention, never a boundary refusal: {error}"),
+        }
+    }
+    running.store(false, Ordering::Release);
+    assert!(writer.join().unwrap() > 0);
+    fs::hard_link(&target, grants.join("test_job-1.alias")).unwrap();
+    let refused = tx.read_stamped_row("grants", "test_job-1.json", 1024).unwrap_err();
+    assert_ne!(refused.kind(), io::ErrorKind::WouldBlock, "a stable second link is refused: {refused}");
+}

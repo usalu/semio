@@ -23,7 +23,7 @@ impl ErasedMemberStoreOneItemPublication for NativeClose {
  fn requires_receiving_close(&self)->bool{true}
  fn receiving_close_demand(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:11,capacity_bytes:13,release_bytes:17,depth:2})}
  fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{None}
- fn close_receiving_native(&mut self,_:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>,_:usize,_:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{unreachable!()}
+ fn close_receiving_native(&mut self,_:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,_:usize,_:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{unreachable!()}
  fn receiving_preparation_refusal(&self)->Option<&semio_framework_value::OriginalReceivingPrimary>{None}
  fn close_original_step(&mut self,_:&mut OriginalRetirementCloseLoan<'_>,_:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>{unreachable!()}
  fn close_step(&mut self,_:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>{unreachable!()}

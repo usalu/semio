@@ -26,7 +26,7 @@ for(const variant of ["gis2d","stdio-pdf-1-7"])test(`exact ${variant} replay hol
      try{return await body(cut,overlay,control);}finally{record("overlay-close");}
    },
    retainedPlaygroundCatalogRootV1:async(root:string)=>{expect(root).toBe(cut.sourceRoot);record("catalog-cut");return "/cut/catalog";},
-   componentSnapshotPlanV1:(_workspace:string,root:string)=>{expect(root).toBe(cut.sourceRoot);record("plan-cut");return {passes:[{manifest:"/live/Cargo.toml",packages:[{name:"component"}]}]};},
+   playgroundCatalog:()=>[],componentSnapshotPlanV1:(_workspace:string,root:string)=>{expect(root).toBe(cut.sourceRoot);record("plan-cut");return {passes:[{manifest:"/live/Cargo.toml",packages:[{name:"component"}]}]};},
    scriptInvocationEnvironment:()=>({}),repositoryCargoPreparationStorageV1:()=>({}),
    withRepositoryCargoPreparationV1:(workspace:string,root:string,_invocation:unknown,actual:unknown,_environment:unknown,body:Function)=>{
      expect([workspace,root,actual]).toEqual(["/live",overlay.root,control]);record("prepare-overlay");return body({},phase);

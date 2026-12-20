@@ -7,6 +7,8 @@ extern crate semio_os_kernel as vcs;
 
 #[path = "../🔬️app-fixture/🦀️.rs"]
 mod app_fixture;
+#[path = "../../../🧵️preview-eval/🧪️tests/🔬️targets/🦀️.rs"]
+mod preview_eval_target_tests;
 #[path = "../../📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs"]
 mod inspection_panel_tests;
 #[path = "../../📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
@@ -23,5 +25,3 @@ mod generate_preview_window_tests;
 mod form_window_tests;
 #[path = "../../🎭️modes/🧬️generate/🪟️windows/🗂️generations/🧪️tests/🔬️unit/🦀️.rs"]
 mod generations_window_tests;
-#[path = "../../../🧵️preview-eval/🧪️tests/🔬️unit/🦀️.rs"]
-mod preview_eval_tests;

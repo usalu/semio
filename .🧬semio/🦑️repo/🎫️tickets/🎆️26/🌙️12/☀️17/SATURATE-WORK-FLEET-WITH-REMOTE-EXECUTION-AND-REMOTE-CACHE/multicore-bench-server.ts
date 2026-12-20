@@ -1,0 +1,14 @@
+import {mkdirSync,mkdtempSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {syncFleetIdentityV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
+import {startRemoteCacheServerV1} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
+const base=mkdtempSync(join(tmpdir(),"rcache-multicore-")),store=join(base,"group"),machines=Number(process.env.MACHINES??4);
+const machine=(origin:string)=>{const root=join(base,origin);mkdirSync(join(root,".cache","f"),{recursive:true});writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,groupId:"g1",storeRoot:store,key:"k"}));mkdirSync(join(store,"v1","origins",origin),{recursive:true});return root;};
+const roots=[...Array.from({length:machines},(_,i)=>machine(`g1-m${String(i+1).padStart(2,"0")}`)),machine("g1-server")];
+for(const root of roots)await syncFleetIdentityV1({root});
+const lines:string[]=[],lags:string[]=[];let tick=performance.now();const T0=Number(process.env.T0);setInterval(()=>{const now=performance.now(),lag=now-tick-20;tick=now;if(lag>300)lags.push(((Date.now()-T0)/1000).toFixed(1)+"s:"+Math.round(lag));},20);let requests=0,first=0,last=0;let t0=process.threadCpuUsage(),p0=process.cpuUsage();
+const server=await startRemoteCacheServerV1({directory:join(base,"cache"),host:"127.0.0.1",port:Number(process.argv[2]??17095),maximumBytes:2**30,maximumEntryBytes:2**24,maximumAgeDays:30,defaultInstance:"semio",tokens:{},validation:"off",fleet:{storeRoot:store,group:"g1",networks:["127.0.0.0/8"]},onEvent:(event:{stage:string})=>{if(event.stage==="request"){if(requests===0){first=performance.now();t0=process.threadCpuUsage();p0=process.cpuUsage();}requests++;last=performance.now();}},report:(line:string)=>{lines.push(line);if(/load profile/.test(line))console.log(line.slice(0,400));},...(process.env.SIGNATURE_WORKERS===undefined?{}:{signatureWorkers:Number(process.env.SIGNATURE_WORKERS)})} as never);
+writeFileSync(join(base,"roots.json"),JSON.stringify(roots.slice(0,machines)));
+console.log("listening",server.url,"roots",join(base,"roots.json"));
+setTimeout(()=>{const t1=process.threadCpuUsage(),p1=process.cpuUsage(),mainMs=(t1.user-t0.user+t1.system-t0.system)/1000,procMs=(p1.user-p0.user+p1.system-p0.system)/1000;console.log("server loop lags",lags.join(" "));console.log(JSON.stringify({requests,seconds:Math.round((last-first)/100)/10,rps:Math.round(requests/((last-first)/1000)),mainThreadCpuMs:Math.round(mainMs),mainMicrosPerRequest:Math.round(mainMs*1000/requests),processMicrosPerRequest:Math.round(procMs*1000/requests),pool:(server as unknown as {signatureStats?:()=>unknown}).signatureStats?.()}));process.exit(0);},Number(process.argv[3]??60)*1000);

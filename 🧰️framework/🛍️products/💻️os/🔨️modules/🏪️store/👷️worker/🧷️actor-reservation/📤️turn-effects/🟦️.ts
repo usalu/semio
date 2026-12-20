@@ -54,8 +54,7 @@ export class ReservationTurnEffects {
       if (effect.tag === "publish-event") continue;
       if (effect.tag === "link-resolve") { this.hub.links.schedule(effect.val); continue; }
       if (typeof effect.tag === "string" && effect.tag.startsWith("document-original-")) {
-        if (retiring && effect.tag.startsWith("document-original-upload-")) throw new Error("document browser actor: retirement upload refused");
-        const receipt = effect.tag.startsWith("document-original-upload-") ? await this.hub.uploads.handle(raw) : await this.hub.originals.handle(raw, retiring);
+        const receipt = effect.tag.startsWith("document-original-upload-") ? await this.hub.uploads.handle(raw, retiring) : await this.hub.originals.handle(raw, retiring);
         if (receipt === null) throw new Error("document browser actor: unknown original effect");
         acknowledgements.push(receipt);
         continue;

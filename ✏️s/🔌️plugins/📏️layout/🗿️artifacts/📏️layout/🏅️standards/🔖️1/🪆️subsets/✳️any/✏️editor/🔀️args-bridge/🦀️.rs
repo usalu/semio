@@ -185,6 +185,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Layo
         "setCamera" => LayoutCommand::SetCamera(decode(action, nest_camera(plain()))?),
         "addFrame" => LayoutCommand::AddFrame(decode(action, fold(args, &[("value", "kind")], &[("kind", text("rect"))]))?),
         "addPage" => LayoutCommand::AddPage(decode(action, plain())?),
+        "pickImage" => LayoutCommand::PickImage(decode(action, plain())?),
         "patchPage" => LayoutCommand::PatchPage(decode(action, with_text_value(fold(args, &[("id", "page_id")], &[("value", text(""))])))?),
         "patchFrame" => LayoutCommand::PatchFrame(decode(action, with_text_value(fold(args, &[("id", "frame_id")], &[("value", text(""))])))?),
         "canvasDrop" => LayoutCommand::CanvasDrop(decode(action, catalogue_args(action, args)?)?),

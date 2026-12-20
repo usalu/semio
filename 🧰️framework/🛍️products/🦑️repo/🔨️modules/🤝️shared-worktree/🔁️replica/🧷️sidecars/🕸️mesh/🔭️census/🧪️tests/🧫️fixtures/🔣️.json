@@ -267,5 +267,80 @@
     "2026-01-02-030405"
    ]
   }
- ]
+ ],
+ "images": {
+  "names": [
+   ".dmg",
+   ".sparseimage"
+  ],
+  "maximum": 2,
+  "tree": [
+   {
+    "path": "a/one.dmg",
+    "size": 40960
+   },
+   {
+    "path": "a/deep/two.sparseimage",
+    "size": 8192
+   },
+   {
+    "path": "a/deep/three.dmg",
+    "size": 16384
+   },
+   {
+    "path": "a/note.txt",
+    "size": 4096
+   }
+  ],
+  "expect": [
+   "a/one.dmg",
+   "a/deep/three.dmg"
+  ]
+ },
+ "volume": [
+  {
+   "name": "the sibling volumes are what the container holds beyond free space and the data volume",
+   "info": {
+    "APFSContainerSize": 1000,
+    "APFSContainerFree": 100,
+    "CapacityInUse": 850
+   },
+   "expect": {
+    "containerBytes": 1000,
+    "containerFreeBytes": 100,
+    "dataBytes": 850,
+    "siblingBytes": 50
+   }
+  },
+  {
+   "name": "a missing size answers null",
+   "info": {
+    "APFSContainerSize": 1000
+   },
+   "expect": null
+  },
+  {
+   "name": "an over reported data volume clamps at zero",
+   "info": {
+    "APFSContainerSize": 1000,
+    "APFSContainerFree": 100,
+    "CapacityInUse": 950
+   },
+   "expect": {
+    "containerBytes": 1000,
+    "containerFreeBytes": 100,
+    "dataBytes": 950,
+    "siblingBytes": 0
+   }
+  }
+ ],
+ "bound": {
+  "unitMilliseconds": 5,
+  "listCost": 10,
+  "sliceMilliseconds": 10,
+  "expect": {
+   "state": "bounded",
+   "complete": true
+  }
+ }
 }

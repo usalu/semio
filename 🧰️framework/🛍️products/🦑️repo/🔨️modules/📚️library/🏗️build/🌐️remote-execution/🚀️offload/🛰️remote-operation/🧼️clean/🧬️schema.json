@@ -4,6 +4,7 @@
   "additionalProperties": false,
   "required": [
     "workerPrefix",
+    "shortOverlayPattern",
     "leaseSuffix",
     "marker",
     "markerValue"
@@ -11,6 +12,9 @@
   "properties": {
     "workerPrefix": {
       "const": "w-"
+    },
+    "shortOverlayPattern": {
+      "const": "^o-[0-9a-f]{12}$"
     },
     "leaseSuffix": {
       "const": ".remote-lease"

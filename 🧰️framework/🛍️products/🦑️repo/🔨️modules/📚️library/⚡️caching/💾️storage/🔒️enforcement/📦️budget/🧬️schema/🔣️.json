@@ -206,6 +206,12 @@
               "minimum": 0,
               "maximum": 1000
             },
+            "hostFreeReservePercent": {
+              "description": "The share of the free host bytes, in percent, one image may declare when it is born; a lane image is cut to it instead of refused.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
             "volumeBytes": {"description": "Runtime fact, never declared: the total bytes of the volume the images live on.", "type": "integer", "minimum": 1},
             "roots": {
               "type": "array",

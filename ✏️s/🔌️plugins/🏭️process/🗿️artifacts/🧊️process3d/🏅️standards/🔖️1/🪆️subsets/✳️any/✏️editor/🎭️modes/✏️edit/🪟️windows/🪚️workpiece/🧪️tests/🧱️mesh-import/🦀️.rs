@@ -55,7 +55,7 @@ async fn mesh_imported_stock_previews_cuts_and_failed_previews_name_their_reason
     assert!(matches!(scene.stock.solid, WorkingSolid::ImportedSolid { .. }));
     let whole = processed_volume(&scene, Some(0)).expect("imported stock previews");
     assert!((whole - 1.0).abs() < 1e-6, "{whole}");
-    let step = |id: &str, measure| ProcessStep { id: id.into(), label: id.into(), enabled: true, origin: None, measure };
+    let step = |id: &str, measure| ProcessStep { input: "stock".into(), id: id.into(), label: id.into(), enabled: true, origin: None, measure };
     let at = |position: [f64; 3]| Pose { position, ..Default::default() };
     scene.steps.push(step("slot", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.2, depth: 2.0, height: 2.0 }, pose: at([0.5, 0.5, 0.5]) }));
     scene.steps.push(step("notch", ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.3, depth: 0.3, height: 0.3 }, pose: at([1.0, 1.0, 1.0]) }));
@@ -103,7 +103,7 @@ async fn small_centered_mesh_stock_saw_preview() {
             let whole = quantized.iter().product::<f64>();
             let imported = processed_volume(&scene, Some(0)).expect("stock previews");
             assert!((imported - whole).abs() <= whole * 1e-6, "{name} {dimensions:?}: imported {imported} != {whole}");
-            scene.steps.push(ProcessStep { id: "saw".into(), label: "saw".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.05, depth: 0.5, height: 0.5 }, pose: Pose { position: [dimensions[0] / 2.0, 0.0, 0.0], ..Default::default() } } });
+            scene.steps.push(ProcessStep { input: "stock".into(), id: "saw".into(), label: "saw".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.05, depth: 0.5, height: 0.5 }, pose: Pose { position: [dimensions[0] / 2.0, 0.0, 0.0], ..Default::default() } } });
             let remaining = processed_volume(&scene, Some(1)).expect("saw cut previews");
             let expected = (quantized[0] / 2.0 + dimensions[0] / 2.0 - 0.025) * quantized[1] * quantized[2];
             assert!(remaining.is_finite() && remaining > 0.0 && remaining < imported, "{name} {dimensions:?}: cut did not decrease {imported} to {remaining}");
@@ -124,7 +124,7 @@ async fn exported_cut_stock_reimports_cut_in_every_format() {
 
     for (case, tool, position) in [("through slot", [0.05, 0.5, 1.0], [0.5, 0.0, 0.0]), ("corner notch", [0.05, 0.5, 0.5], [0.0, 0.0, 0.0]), ("enclosed void", [0.05, 0.5, 0.5], [0.4, 0.25, 0.25])] {
         let [width, depth, height] = tool;
-        let step = ProcessStep { id: "saw".into(), label: "saw".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width, depth, height }, pose: Pose { position, ..Default::default() } } };
+        let step = ProcessStep { input: "stock".into(), id: "saw".into(), label: "saw".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width, depth, height }, pose: Pose { position, ..Default::default() } } };
         let scene = ProcessWorkingScene { stock: Stock { solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, ..Default::default() }, steps: vec![step] };
         let cut = processed_volume(&scene, Some(1)).expect("cut previews");
         assert!(cut < 0.99, "{case}: {cut}");

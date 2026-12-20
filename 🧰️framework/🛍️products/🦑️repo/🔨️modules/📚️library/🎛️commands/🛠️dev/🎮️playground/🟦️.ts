@@ -252,13 +252,14 @@ async function preparePlaygroundModels(workspace: string, invocation: ScriptInvo
   const { buildComponentClosureV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts");
   if (facet === "browser") {
     const { ensureNativeTranspileV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/📜️script.ts");
-    await ensureNativeTranspileV1(workspace, invocation, scriptCompilerAdmissionControlV1(invocation, "playground:native-transpile", 0), process.env, source.root);
+    const control = scriptCompilerAdmissionControlV1(invocation, "playground:native-transpile", 0);
+    await withOrdinaryDescriptorLaneV1(workspace, source.root, source.digest, invocation, control, lane => ensureNativeTranspileV1(workspace, invocation, control, process.env, source.root, undefined, lane));
   }
   const products = repositoryCachePartitionRootDataV1(workspace, "products");
   if (emitterPin === undefined && playgroundDescriptorEmitterMissingV1(products, mode, process.platform)) {
     const { buildDescriptorEmitterV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🟦️.ts");
-    await buildDescriptorEmitterV1(workspace, invocation,
-      scriptCompilerAdmissionControlV1(invocation, "playground:descriptor-emitter", 0), undefined, undefined, source.root);
+    const control = scriptCompilerAdmissionControlV1(invocation, "playground:descriptor-emitter", 0);
+    await withOrdinaryDescriptorLaneV1(workspace, source.root, source.digest, invocation, control, lane => buildDescriptorEmitterV1(workspace, invocation, control, undefined, undefined, source.root, lane));
   }
   const { repositoryCargoNetworkV1 } = await import("../../../📦️packages/🟦️typescript/🦀️cargo/🟦️.ts");
   const control = scriptCompilerAdmissionControlV1(invocation, "playground:components", 0);
@@ -309,7 +310,8 @@ export async function ensureBootComponents(workspace: string, invocation: Script
   return { componentIds: boot, restaged: passes.length > 0 };
 }
 
-import {WGPU_RENDERER} from "./🧊️wgpu/📋️selection/🟦️.ts";
+import {withOrdinaryDescriptorLaneV1} from "../../../⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts";
+import {runSourceWgpuCargoSelectionV1,WGPU_RENDERER} from "./🧊️wgpu/📋️selection/🟦️.ts";
 import type {RepositoryCompilerStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import { refuseDevV1, sayDevV1 } from "../📖️texts/🟦️.ts";
 export {preparedWgpuCargoSelectionV1} from "./🧊️wgpu/📋️selection/🟦️.ts";
@@ -382,7 +384,7 @@ export async function ensureWgpuBrowserInputsV1(workspace: string, invocation: S
 
 async function ensureWgpuRenderer(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", generated: readonly (readonly string[])[]): Promise<string> {
   await ensureWgpuBrowserInputsV1(workspace,invocation,generated);
-  return withPlaygroundRunSourceV1(workspace, invocation, { pluginIds: new Set(), generated }, async source => {
+  return withPlaygroundRunSourceV1(workspace, invocation, { pluginIds: new Set(), generated, cargo: [runSourceWgpuCargoSelectionV1(workspace)] }, async source => {
     await ensureRunSourceWgpuRendererV1(workspace, invocation, mode, [], source);
     return source.digest;
   });

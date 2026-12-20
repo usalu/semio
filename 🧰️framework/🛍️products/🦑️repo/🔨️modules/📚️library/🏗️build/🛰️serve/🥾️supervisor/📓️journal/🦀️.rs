@@ -27,7 +27,11 @@ pub(super) use directory::fixture_directory;
 mod intent;
 pub(in super::super) use intent::request as request_stop;
 
-const CUSTODY: &str = "custody.json";
+#[path = "📤️adoption/🦀️.rs"]
+mod adoption;
+pub(in super::super) use adoption::{observe_generation, prepare_root, retire_generation, Generation};
+
+fn custody_file() -> &'static str { POLICY["stopCustodyFile"].as_str().expect("serve custody filename") }
 
 fn now() -> io::Result<u64> {
     let at = SystemTime::now().duration_since(UNIX_EPOCH).map_err(io::Error::other)?;
@@ -115,7 +119,7 @@ impl Journal {
             file.write_all(&bytes)?;
             file.sync_all()?;
             drop(file);
-            self.directory.publish(staged, CUSTODY, false)?;
+            self.directory.publish(staged, custody_file(), false)?;
             self.directory.sync()?;
             self.custody_digest = Some(semio_framework_hash::sha256_hex(&bytes));
             Ok(())
@@ -205,18 +209,21 @@ pub(in super::super) fn run_journaled(
     let State { mut journal, capture, error } = state.into_inner().unwrap();
     let owned_child_seen = journal.started;
     journal.start(name, &argv, supervisor.now_ms, std::process::id())?;
-    if let Some(error) = error {
+    if matches!(&settled, Ok(Observed::BeforeStart(_))) {
+        journal.publish_custody(&Receipt::before_start(name, supervisor))?;
+    }
+    if let Some(error) = &error {
         journal.emit(&json!({"kind":"failed","atMs":now()?,"reason":"log-unwritable","line":error.to_string()}))?;
-        return Err(error);
     }
     match &settled {
-        Err(error) => {
+        Err(settle_error) if error.is_none() => {
             let reason = if owned_child_seen { "exited" } else { "spawn-error" };
-            journal.emit(&json!({"kind":"failed","atMs":now()?,"reason":reason,"line":error.to_string()}))?;
+            journal.emit(&json!({"kind":"failed","atMs":now()?,"reason":reason,"line":settle_error.to_string()}))?;
         }
+        Err(_) => (),
         Ok(outcome) => {
             let cancelled = matches!(outcome, Observed::BeforeStart(_) | Observed::Reaped { reason: Some(_), .. });
-            if cancelled && !expired.get() { journal.stop_requested()?; }
+            if cancelled && error.is_none() && !expired.get() { journal.stop_requested()?; }
             let code = match outcome { Observed::Reaped { observation, .. } => observation.code(), Observed::BeforeStart(_) => None };
             let line = capture.as_ref().map(Capture::last).unwrap_or_default();
             journal.emit(&json!({"kind":"exited","atMs":now()?,"code":code,"line":line}))?;
@@ -224,5 +231,5 @@ pub(in super::super) fn run_journaled(
     }
     journal.log_file.sync_all()?;
     journal.heartbeat(true)?;
-    settled
+    if let Some(error) = error { Err(error) } else { settled }
 }

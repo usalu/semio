@@ -56,7 +56,9 @@
     "readersDirectory": ".lane-readers",
     "retiringMarker": ".retiring",
     "keepHours": 8,
-    "maximumLanes": 6
+    "maximumLanes": 6,
+    "idleMinutes": 60,
+    "recentLanes": 3
   },
   "feed": {
     "kind": "git-fsmonitor",

@@ -93,9 +93,9 @@ export function nativeImageExitMessageV1(program:string,args:readonly string[],f
  const head=fill(policy.exitedTemplate,{command,status:typeof failure.code==="number"?String(failure.code):"null",signal:signal??"null"}),tail=(failure.stderr??"").trim().slice(-policy.maximumDiagnosticCharacters);
  return tail===""?head:head+"\n"+tail;
 }
-/** 🔬️ Accepts only complete holder records or an empty status-one census from the exact process. */
+/** 🔬️ Accepts only complete holder records or an empty status-one census from the exact process; the `f` file-set lines of newer `lsof` (one per open file, emitted although only `p` and `c` were asked for) are ignored, they carry no record. */
 export function requireNativeImageCensusV1(program:string,args:readonly string[],result:Readonly<{status:number|null;signal:string|null;stdout:string;stderr:string}>,expected:NativeImageExpectedExitV1):string {
- const records=result.stdout.endsWith("\n")?result.stdout.slice(0,-1).split("\n"):[];
+ const records=result.stdout.endsWith("\n")?result.stdout.slice(0,-1).split("\n").filter(line=>!/^f/u.test(line)):[];
  const complete=records.length>0&&records.length%2===0&&records.every((line,index)=>{
   if(index%2===1)return /^c[^\r\n]+$/u.test(line);
   const pid=Number(line.slice(1));

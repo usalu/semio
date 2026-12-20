@@ -325,5 +325,181 @@
       "outcome": "unproven",
       "signals": 0
     }
+  ],
+  "cooperative": [
+    {
+      "launch": "same",
+      "native": false,
+      "code": 3,
+      "requested": true,
+      "outcome": "timeout",
+      "transition": "none"
+    },
+    {
+      "launch": "missing",
+      "native": false,
+      "code": 1,
+      "requested": false,
+      "outcome": "unproven",
+      "transition": "none"
+    },
+    {
+      "launch": "other",
+      "native": false,
+      "code": 1,
+      "requested": false,
+      "outcome": "unproven",
+      "transition": "none"
+    },
+    {
+      "launch": "same",
+      "native": true,
+      "code": 1,
+      "requested": false,
+      "outcome": "unproven",
+      "transition": "none"
+    },
+    {
+      "launch": "same",
+      "native": false,
+      "code": 1,
+      "requested": true,
+      "outcome": "unproven",
+      "transition": "vanishes"
+    },
+    {
+      "launch": "same",
+      "native": false,
+      "code": 0,
+      "requested": true,
+      "outcome": "stopped",
+      "transition": "stopped"
+    }
+  ],
+  "terminalEvidence": [
+    {
+      "name": "failed-but-live",
+      "supervisor": 2147483000,
+      "launch": true,
+      "native": false,
+      "before": [
+        "started",
+        "spawned",
+        "failed"
+      ],
+      "after": null,
+      "exit": 3,
+      "outcome": "timeout",
+      "sleep": true
+    },
+    {
+      "name": "failure-then-actual-exit",
+      "supervisor": 2147483000,
+      "launch": true,
+      "native": false,
+      "before": [
+        "started",
+        "spawned",
+        "failed"
+      ],
+      "after": "exited",
+      "exit": 0,
+      "outcome": "failed",
+      "sleep": true
+    },
+    {
+      "name": "already-settled-failure",
+      "supervisor": 2147483000,
+      "launch": true,
+      "native": false,
+      "before": [
+        "started",
+        "spawned",
+        "failed",
+        "exited"
+      ],
+      "after": null,
+      "exit": 0,
+      "outcome": "failed",
+      "sleep": false
+    },
+    {
+      "name": "settled-without-launch-proof",
+      "supervisor": 2147483000,
+      "launch": false,
+      "native": false,
+      "before": [
+        "started",
+        "spawned",
+        "failed",
+        "exited"
+      ],
+      "after": null,
+      "exit": 1,
+      "outcome": "unproven",
+      "sleep": false
+    },
+    {
+      "name": "settled-native-marker",
+      "supervisor": 2147483000,
+      "launch": true,
+      "native": true,
+      "before": [
+        "started",
+        "spawned",
+        "stop-requested",
+        "exited"
+      ],
+      "after": null,
+      "exit": 1,
+      "outcome": "unproven",
+      "sleep": false
+    },
+    {
+      "name": "invalid-supervisor",
+      "supervisor": 0,
+      "launch": true,
+      "native": false,
+      "before": [
+        "started",
+        "spawned",
+        "stop-requested"
+      ],
+      "after": null,
+      "exit": 1,
+      "outcome": "unproven",
+      "sleep": false
+    },
+    {
+      "name": "torn-exit",
+      "supervisor": 2147483000,
+      "launch": true,
+      "native": false,
+      "before": [
+        "started",
+        "spawned",
+        "failed",
+        "torn-exited"
+      ],
+      "after": null,
+      "exit": 3,
+      "outcome": "timeout",
+      "sleep": true
+    },
+    {
+      "name": "foreign-exit-before-start",
+      "supervisor": 2147483000,
+      "launch": true,
+      "native": false,
+      "before": [
+        "exited",
+        "started",
+        "spawned"
+      ],
+      "after": null,
+      "exit": 1,
+      "outcome": "unproven",
+      "sleep": false
+    }
   ]
 }

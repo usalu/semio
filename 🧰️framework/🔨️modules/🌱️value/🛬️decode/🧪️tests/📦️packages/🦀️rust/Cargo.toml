@@ -26,6 +26,10 @@ path = "🦀️.rs"
 semio-framework-value-shared-issuance = { path = "../../../../♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-continuation = { path = "../../../🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+
+semio-framework-value-native-decoding-loan = { path = "../../../♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-native-storage = { path = "../../../🧳️owned/📦️storage/📦️packages/🦀️rust" }
 semio-framework-value-native-shared-engine = { path = "../../../🧳️owned/🔐️shared-slots/📦️packages/🦀️rust" }

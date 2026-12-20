@@ -12,7 +12,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[value(rename_all = "camelCase")]
 pub struct CreateGeneration {
     pub generation: FormGeneration,
-    /// 📍 Zero-based insertion position among the generations; `None` or past the end appends.
+    /// 📍 Zero-based insertion position among the generations. `None` appends and selects the new generation; `Some` restores it in place and leaves the selection untouched.
     pub index: Option<usize>,
 }
 

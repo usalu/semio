@@ -51,6 +51,8 @@ semio-s-artifact-stdio-zip-schema = { path = "../../../🏅️standards/🔖️2
 semio-s-artifact-stdio-zip-schema-2 = { path = "../../../🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-os-store-one-item = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-async-macros = { workspace = true }

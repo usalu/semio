@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:remote-cache:fleet:identity:signature-pool:v1",
+  "title": "Request signature checks on a pool of worker threads, so the one event loop of the cache server serves requests instead of verifying Ed25519",
+  "description": "EN: Every signed request of the fleet costs one Ed25519 verification (measured, bun 1.4, 12/2026 coordinator: 97 to 173 microseconds of CPU, 26 to 50 percent of everything the single event loop of the cache server did at 1 000 to 5 000 requests per second). The check is a pure function of (public key, signed text, signature): it reads no state of the server, so it moves to worker threads without sharing anything. The registry (which key a role holds), the clock, the nonce window and the admission stay on the event loop, which asks the pool only for the verdict of the signature. The pool batches adaptively: a worker that is idle takes what waits at once (one item when the server is quiet, so a request pays no wait), a worker that is busy lets the queue grow and takes up to `batchLimit` items with its next message, so the cost of a message between threads is shared by the batch. Each worker holds `inFlightPerWorker` batches so it never waits for the event loop. A queue longer than `maximumPending` is checked on the event loop itself (backpressure by CPU, never by dropping or by a false verdict), as is everything when no worker could be started or when a worker died; a batch that a dead worker held is checked again on the event loop. The verdict is exactly the one of the inline check: a signature that does not verify, a malformed signature, an unusable key or a worker that answers nothing is `false`/inline, never `true`. The number of workers is `coresPerWorker` cores per worker, between `minimumWorkers` and `maximumWorkers`; 0 workers (explicitly) means inline. A worker caches the key objects it was given by their encoding (`keyCacheLimit`, cleared when full). Language-agnostic vectors: `../🧪️tests/🔣️.json` (RFC 8032 section 7.1 test vectors and mutations of them); the independent oracle `../🧪️tests/🐍️.py` is a from-scratch Ed25519 verifier of RFC 8032 section 5.1.7 in plain Python integers (it shares no code, no library and no key encoding with the pool). DE: Jede signierte Anfrage der Flotte kostet eine Ed25519-Pruefung (gemessen, bun 1.4, 12/2026 Koordinator: 97 bis 173 Mikrosekunden CPU, 26 bis 50 Prozent von allem, was die einzelne Ereignisschleife des Cache-Servers bei 1 000 bis 5 000 Anfragen pro Sekunde tat). Die Pruefung ist eine reine Funktion von (oeffentlicher Schluessel, signierter Text, Signatur): sie liest keinen Zustand des Servers und wandert deshalb ohne geteilten Zustand auf Worker-Threads. Registry (welchen Schluessel eine Rolle haelt), Uhr, Nonce-Fenster und Zulassung bleiben auf der Ereignisschleife, die den Pool nur nach dem Urteil ueber die Signatur fragt. Der Pool buendelt adaptiv: ein freier Worker nimmt sofort, was wartet (ein Element bei ruhigem Server, die Anfrage wartet also nicht), ein beschaeftigter laesst die Warteschlange wachsen und nimmt mit seiner naechsten Nachricht bis zu `batchLimit` Elemente, die Kosten einer Nachricht zwischen Threads teilt sich der Stapel. Jeder Worker haelt `inFlightPerWorker` Stapel, sodass er nie auf die Ereignisschleife wartet. Eine Warteschlange laenger als `maximumPending` wird auf der Ereignisschleife selbst geprueft (Gegendruck durch CPU, nie durch Verwerfen oder ein falsches Urteil), ebenso alles, wenn kein Worker gestartet werden konnte oder ein Worker starb; einen Stapel, den ein toter Worker hielt, prueft die Ereignisschleife erneut. Das Urteil ist genau das der direkten Pruefung: eine Signatur, die nicht stimmt, eine fehlerhafte Signatur, ein unbrauchbarer Schluessel oder ein Worker ohne Antwort ist `false` bzw. direkt, nie `true`. Die Zahl der Worker ist ein Worker je `coresPerWorker` Kerne, zwischen `minimumWorkers` und `maximumWorkers`; 0 Worker (ausdruecklich) heisst direkt. Ein Worker haelt die ihm gegebenen Schluesselobjekte nach ihrer Kodierung (`keyCacheLimit`, geleert wenn voll). Sprachunabhaengige Vektoren: `../🧪️tests/🔣️.json` (RFC-8032-Testvektoren aus Abschnitt 7.1 und ihre Mutationen); das unabhaengige Orakel `../🧪️tests/🐍️.py` ist ein Ed25519-Pruefer nach RFC 8032 Abschnitt 5.1.7 in reinen Python-Ganzzahlen (er teilt weder Code noch Bibliothek noch Schluesselkodierung mit dem Pool).",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "coresPerWorker": 4,
+        "minimumWorkers": 1,
+        "maximumWorkers": 4,
+        "batchLimit": 64,
+        "inFlightPerWorker": 2,
+        "maximumPending": 16384,
+        "keyCacheLimit": 4096
+      }
+    },
+    "Hammer": {
+      "const": {
+        "processes": 3,
+        "concurrencyPerProcess": 100,
+        "seconds": 6,
+        "machines": 4,
+        "maximumMainThreadShareOfInline": 0.85
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "publicKey", "message", "signature", "expected"],
+      "properties": {
+        "name": {"type": "string"},
+        "publicKey": {"type": "string", "description": "Ed25519 public key as base64url of the 44 byte SubjectPublicKeyInfo DER"},
+        "message": {"type": "string", "description": "The signed text (UTF-8)"},
+        "signature": {"type": "string", "description": "base64url of the 64 byte signature"},
+        "expected": {"type": "boolean"}
+      }
+    }
+  }
+}

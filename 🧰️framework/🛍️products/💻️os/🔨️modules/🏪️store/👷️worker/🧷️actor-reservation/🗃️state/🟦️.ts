@@ -3,6 +3,7 @@ import type { BrowserActorUiPatchOfferV1, BrowserActorUiPatchResultV1 } from "@s
 import type { ResolvedPluginViewState } from "@semio-tech/framework-manifest";
 import type { ActorDocumentBindingV1 } from "@semio-tech/framework/backbone/binding";
 import type { BrowserActorEphemeralSnapshotV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
+import type { BrowserActorActionResultV1, BrowserActorClaimedDownloadOfferV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { BROWSER_ACTOR_VISIBLE_SURFACES_V1 } from "../../🪟️visible-surfaces/🟦️.ts";
 import type {BrowserActorWindowRosterV1} from "../../🪟️visible-surfaces/🪪️roster/🟦️.ts";
 import type { DocumentBrowserActorChild, DocumentBrowserActorGrant } from "../../🧩️actor-wire-helpers/🟦️.ts";
@@ -12,6 +13,8 @@ import type { DocumentExecutionTargetLease } from "../../🪪️execution-lease/
 import { WorkerWitnessReceiversV1, WorkerWitnessEscrowV1 } from "../📥️commit-witness/🟦️.ts";
 import { WorkerWitnessControlV1 } from "../📥️commit-witness/🛑️control/🟦️.ts";
 import { WorkerWitnessExchangeV1 } from "../📥️commit-witness/🔀️exchange/🟦️.ts";
+import { WorkerWindowSelectionReceiverV1 } from "../📥️window-selection/🟦️.ts";
+import { ClaimedDownloadRegistry } from "../📤️turn-effects/download-claims.ts";
 import { post } from "../../🧾️document-state/🟦️.ts";
 
 /** 🗃️ The single private session object of one {@link DocumentBrowserActorReservation}: the artifact state, the lease and grant it answers to and every mutable lane, ledger and flag of the child; the facade and its collaborators share it instead of holding many private fields. */
@@ -24,6 +27,7 @@ export class ReservationSession {
   /** 🪟️ The window and panel bodies this child renders, by the key the shell's stores and the guest's surface refs share. */
   readonly surfaceKeys: ReadonlySet<string>;
   readonly abort = new AbortController();
+  readonly claimedDownloads = new ClaimedDownloadRegistry();
   child: DocumentBrowserActorChild | null = null;
   activation: Promise<void> | null = null;
   lifetime: ActorInstanceLifetime | null = null;
@@ -67,6 +71,7 @@ export class ReservationSession {
   private escrow: WorkerWitnessEscrowV1 | null = null;
   private control: WorkerWitnessControlV1 | null = null;
   private exchange: WorkerWitnessExchangeV1 | null = null;
+  private selectionReceiver: WorkerWindowSelectionReceiverV1 | null = null;
   private deliveryWake: (() => void) | null = null;
   private retirementWake: ((owner: Parameters<WorkerWitnessReceiversV1["cancel"]>[0], child: object) => void) | null = null;
   readonly artifact: ArtifactState;readonly lease: DocumentExecutionTargetLease;public grant: DocumentBrowserActorGrant;readonly retire: () => void;
@@ -82,7 +87,31 @@ export class ReservationSession {
     this.surfaceKeys = new Set([...this.windowKeys, ...lease.renderSurfaces().panels.map(({ key }) => key), ...BROWSER_ACTOR_VISIBLE_SURFACES_V1.sections.map(({ bodyKey }) => bodyKey)]);
     this.generation = nextGeneration();
     this.observeHostWindowRoster();
-    this.abort.signal.addEventListener("abort", () => { this.control?.close(); this.exchange?.close(); this.receivers?.close(); }, { once: true });
+    this.abort.signal.addEventListener("abort", () => {
+      this.control?.close();
+      this.exchange?.close();
+      this.receivers?.close();
+      this.selectionReceiver?.close();
+      this.claimedDownloads.close();
+    }, { once: true });
+  }
+
+  private ownsCurrentChild(child: DocumentBrowserActorChild): boolean {
+    if (this.closed || this.abort.signal.aborted || this.child !== child) return false;
+    try { this.lease.assertBrowserActorCurrent(); return true; } catch { return false; }
+  }
+
+  windowSelectionReceiver(): WorkerWindowSelectionReceiverV1 {
+    return this.selectionReceiver ??= new WorkerWindowSelectionReceiverV1(this.lease, child => this.ownsCurrentChild(child));
+  }
+
+  postClaimedDownloadOffer(child: DocumentBrowserActorChild, offer: BrowserActorClaimedDownloadOfferV1 | undefined): void {
+    if (offer !== undefined && this.ownsCurrentChild(child)) post({ ...offer, clientInstanceId: this.artifact.openClientInstanceId });
+  }
+
+  markClaimedDownloadReplyPosted(result: BrowserActorActionResultV1): void {
+    const child = this.child;
+    if (child !== null && this.ownsCurrentChild(child)) this.postClaimedDownloadOffer(child, this.claimedDownloads.markPosted(child, result));
   }
 
   witnessReceivers(): WorkerWitnessReceiversV1 {

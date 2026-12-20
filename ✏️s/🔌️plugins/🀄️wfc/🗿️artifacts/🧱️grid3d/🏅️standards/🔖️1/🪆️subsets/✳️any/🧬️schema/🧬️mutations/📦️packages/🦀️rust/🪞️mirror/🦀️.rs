@@ -35,6 +35,16 @@ pub mod standards {
                         mod component;
                         pub use component::*;
                         #[path = "."]
+                        pub mod change_solver {
+                            #[path = "../../../🎛️change-solver/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🎛️change-solver/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🎛️change-solver/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_seed {
                             pub use semio_s_artifact_wfc_grid3d_snapshot::standards::v1::subsets::any::schema::mutations::change_seed::*;
                             pub use semio_s_artifact_wfc_grid3d_snapshot::standards::v1::subsets::any::schema::mutations::change_seed::diff;

@@ -2184,12 +2184,84 @@
    "verdict": "keep"
   },
   {
-   "name": "an older content put with no base is an edit of its own and kept (oracle script, 2026-12-10)",
+   "name": "a blind put of an older content over the live head is stale (oracle script shape, rebaselined replica without a register row, 2026-12-19)",
    "earlier": [
     "167bb7ad"
    ],
    "predecessor": "22185bf7",
    "sha256": "167bb7ad",
+   "headSha256": null,
+   "base": null,
+   "verdict": "stale"
+  },
+  {
+   "name": "a blind put of the oldest of many contents over the newest head is stale (root package.json, g1-m04 2026-12-18 17:20)",
+   "earlier": [
+    "2f200203",
+    "7d45eaae",
+    "2f200203"
+   ],
+   "predecessor": "6b19dbd3",
+   "sha256": "7d45eaae",
+   "headSha256": null,
+   "base": null,
+   "verdict": "stale"
+  },
+  {
+   "name": "a blind put of an older content is stale also when the predecessor is the Git HEAD content (committed work is the newest, ticket document, g1-m04 2026-12-18 17:16)",
+   "earlier": [
+    "afd1d7f3"
+   ],
+   "predecessor": "16599cb9",
+   "sha256": "afd1d7f3",
+   "headSha256": "16599cb9",
+   "base": null,
+   "verdict": "stale"
+  },
+  {
+   "name": "a blind put of a content that was never seen is a new file and kept",
+   "earlier": [
+    "a",
+    "b"
+   ],
+   "predecessor": "c",
+   "sha256": "d",
+   "headSha256": null,
+   "base": null,
+   "verdict": "keep"
+  },
+  {
+   "name": "a blind put of the Git HEAD content over a newer head is stale",
+   "earlier": [
+    "a"
+   ],
+   "predecessor": "b",
+   "sha256": "h",
+   "headSha256": "h",
+   "base": null,
+   "verdict": "stale"
+  },
+  {
+   "name": "a blind put of the predecessor again is kept",
+   "earlier": [
+    "a",
+    "b"
+   ],
+   "predecessor": "b",
+   "sha256": "b",
+   "headSha256": null,
+   "base": null,
+   "verdict": "keep"
+  },
+  {
+   "name": "a blind put of a content that appeared after the predecessor is newer work and kept",
+   "earlier": [
+    "a",
+    "b",
+    "c"
+   ],
+   "predecessor": "b",
+   "sha256": "c",
    "headSha256": null,
    "base": null,
    "verdict": "keep"
@@ -3017,6 +3089,299 @@
    "base": "d4",
    "chain": false,
    "verdict": "hold"
+  }
+ ],
+ "heldBatches": [
+  {
+   "name": "two consecutive edits of one file are both released",
+   "heads": {
+    "a.txt": "A"
+   },
+   "events": [
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    },
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "C",
+     "base": "B"
+    }
+   ],
+   "released": [
+    true,
+    true
+   ]
+  },
+  {
+   "name": "g1-m14 gateway-tools Cargo.toml: the edit and its revert are both released (the snapshots of 18 and 19 Dec 2026 kept the edit)",
+   "heads": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧳️gateway-tools/📦️packages/🦀️rust/Cargo.toml": "0791e272"
+   },
+   "events": [
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧳️gateway-tools/📦️packages/🦀️rust/Cargo.toml",
+     "operation": "put",
+     "sha256": "ae24cd6d",
+     "base": "0791e272"
+    },
+    {
+     "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧳️gateway-tools/📦️packages/🦀️rust/Cargo.toml",
+     "operation": "put",
+     "sha256": "0791e272",
+     "base": "ae24cd6d"
+    }
+   ],
+   "released": [
+    true,
+    true
+   ]
+  },
+  {
+   "name": "a blind put stays held and does not move the head",
+   "heads": {
+    "a.txt": "A"
+   },
+   "events": [
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "B",
+     "base": null
+    },
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "C",
+     "base": "A"
+    }
+   ],
+   "released": [
+    false,
+    true
+   ]
+  },
+  {
+   "name": "a held put leaves the head, so a put on the held content stays held too",
+   "heads": {
+    "a.txt": "A"
+   },
+   "events": [
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "B",
+     "base": null
+    },
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "C",
+     "base": "B"
+    }
+   ],
+   "released": [
+    false,
+    false
+   ]
+  },
+  {
+   "name": "a new path releases its first put and the line goes on, a put on an older base stays held",
+   "heads": {},
+   "events": [
+    {
+     "path": "n.txt",
+     "operation": "put",
+     "sha256": "A",
+     "base": null
+    },
+    {
+     "path": "n.txt",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    },
+    {
+     "path": "n.txt",
+     "operation": "put",
+     "sha256": "C",
+     "base": "A"
+    }
+   ],
+   "released": [
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "name": "paths are judged independently of each other",
+   "heads": {
+    "p": "A",
+    "q": "X"
+   },
+   "events": [
+    {
+     "path": "p",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    },
+    {
+     "path": "q",
+     "operation": "put",
+     "sha256": "Y",
+     "base": "W"
+    },
+    {
+     "path": "p",
+     "operation": "put",
+     "sha256": "C",
+     "base": "B"
+    },
+    {
+     "path": "q",
+     "operation": "put",
+     "sha256": "Z",
+     "base": "X"
+    }
+   ],
+   "released": [
+    true,
+    false,
+    true,
+    true
+   ]
+  },
+  {
+   "name": "a delete and a link stay held and never move the head",
+   "heads": {
+    "a.txt": "A"
+   },
+   "events": [
+    {
+     "path": "a.txt",
+     "operation": "delete",
+     "sha256": null,
+     "base": "A"
+    },
+    {
+     "path": "a.txt",
+     "operation": "link",
+     "sha256": null,
+     "base": "A"
+    },
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    }
+   ],
+   "released": [
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "name": "the content of the head is no release and does not move the head",
+   "heads": {
+    "a.txt": "A"
+   },
+   "events": [
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "A",
+     "base": "A"
+    },
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    }
+   ],
+   "released": [
+    false,
+    true
+   ]
+  },
+  {
+   "name": "Git objects and the shared cache are never plain puts",
+   "heads": {
+    ".git/x": "A",
+    ".cache/f/k": "A",
+    ".cache/f": "A"
+   },
+   "events": [
+    {
+     "path": ".git/x",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    },
+    {
+     "path": ".cache/f/k",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    },
+    {
+     "path": ".cache/f",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    }
+   ],
+   "released": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "a held blind put between two released ones does not break the line",
+   "heads": {
+    "a.txt": "A"
+   },
+   "events": [
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "B",
+     "base": "A"
+    },
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "C",
+     "base": null
+    },
+    {
+     "path": "a.txt",
+     "operation": "put",
+     "sha256": "D",
+     "base": "B"
+    }
+   ],
+   "released": [
+    true,
+    false,
+    true
+   ]
+  },
+  {
+   "name": "an empty batch releases nothing",
+   "heads": {
+    "a.txt": "A"
+   },
+   "events": [],
+   "released": []
   }
  ],
  "absentHeads": [
@@ -5736,6 +6101,94 @@
    "verdict": "wait"
   }
  ],
+ "driftAuditStarves": [
+  {
+   "name": "no slice ran in this process yet",
+   "lastMs": null,
+   "nowMs": 1000,
+   "starveSeconds": 60,
+   "verdict": "run"
+  },
+  {
+   "name": "a slice ran a second ago",
+   "lastMs": 100000,
+   "nowMs": 101000,
+   "starveSeconds": 60,
+   "verdict": "wait"
+  },
+  {
+   "name": "a slice ran one second less than the bound ago",
+   "lastMs": 100000,
+   "nowMs": 159000,
+   "starveSeconds": 60,
+   "verdict": "wait"
+  },
+  {
+   "name": "the bound passed exactly",
+   "lastMs": 100000,
+   "nowMs": 160000,
+   "starveSeconds": 60,
+   "verdict": "run"
+  },
+  {
+   "name": "a slice ran long ago",
+   "lastMs": 100000,
+   "nowMs": 99999999,
+   "starveSeconds": 60,
+   "verdict": "run"
+  },
+  {
+   "name": "the clock stepped back",
+   "lastMs": 100000,
+   "nowMs": 50000,
+   "starveSeconds": 60,
+   "verdict": "wait"
+  }
+ ],
+ "staleHoldReleases": [
+  {
+   "name": "a fresh held put is kept",
+   "ageSeconds": 60,
+   "rebaselining": false,
+   "releaseSeconds": 21600,
+   "verdict": "keep"
+  },
+  {
+   "name": "a held put one second short is kept",
+   "ageSeconds": 21599,
+   "rebaselining": false,
+   "releaseSeconds": 21600,
+   "verdict": "keep"
+  },
+  {
+   "name": "a held put at the release time is adopted",
+   "ageSeconds": 21600,
+   "rebaselining": false,
+   "releaseSeconds": 21600,
+   "verdict": "release"
+  },
+  {
+   "name": "an old held put is adopted",
+   "ageSeconds": 90000,
+   "rebaselining": false,
+   "releaseSeconds": 21600,
+   "verdict": "release"
+  },
+  {
+   "name": "a receive-only restart adopts a fresh held put",
+   "ageSeconds": 0,
+   "rebaselining": true,
+   "releaseSeconds": 21600,
+   "verdict": "release"
+  },
+  {
+   "name": "a receive-only restart adopts an old held put",
+   "ageSeconds": 90000,
+   "rebaselining": true,
+   "releaseSeconds": 21600,
+   "verdict": "release"
+  }
+ ],
  "staleWriters": [
   {
    "name": "replay lanes 2026-12-17: g1-m03 puts new content on the base the head replaced, ten hours after the head",
@@ -5929,5 +6382,106 @@
    "graceSeconds": 900,
    "verdict": "apply"
   }
+ ],
+ "unpublishedEdits": [
+   {
+     "name": "the file holds the winner",
+     "local": "w1",
+     "winner": "w1",
+     "winnerMs": 1000,
+     "localMtimeMs": 5000,
+     "firstSeenMs": 100,
+     "nowMs": 900000,
+     "boundMs": 300000,
+     "verdict": "none"
+   },
+   {
+     "name": "a file older than the winner is no local edit",
+     "local": "w0",
+     "winner": "w1",
+     "winnerMs": 9000,
+     "localMtimeMs": 5000,
+     "firstSeenMs": 100,
+     "nowMs": 900000,
+     "boundMs": 300000,
+     "verdict": "none"
+   },
+   {
+     "name": "a file as old as the winner is no local edit",
+     "local": "w0",
+     "winner": "w1",
+     "winnerMs": 5000,
+     "localMtimeMs": 5000,
+     "firstSeenMs": 100,
+     "nowMs": 900000,
+     "boundMs": 300000,
+     "verdict": "none"
+   },
+   {
+     "name": "a newer edit that was never seen waiting is watched",
+     "local": "e1",
+     "winner": "w1",
+     "winnerMs": 1000,
+     "localMtimeMs": 5000,
+     "firstSeenMs": null,
+     "nowMs": 6000,
+     "boundMs": 300000,
+     "verdict": "watch"
+   },
+   {
+     "name": "a newer edit that waited less than the bound is watched",
+     "local": "e1",
+     "winner": "w1",
+     "winnerMs": 1000,
+     "localMtimeMs": 5000,
+     "firstSeenMs": 6000,
+     "nowMs": 305999,
+     "boundMs": 300000,
+     "verdict": "watch"
+   },
+   {
+     "name": "a newer edit that waited exactly the bound is reported",
+     "local": "e1",
+     "winner": "w1",
+     "winnerMs": 1000,
+     "localMtimeMs": 5000,
+     "firstSeenMs": 6000,
+     "nowMs": 306000,
+     "boundMs": 300000,
+     "verdict": "report"
+   },
+   {
+     "name": "a newer edit that waited longer than the bound is reported",
+     "local": "e1",
+     "winner": "w1",
+     "winnerMs": 1000,
+     "localMtimeMs": 5000,
+     "firstSeenMs": 6000,
+     "nowMs": 129600000,
+     "boundMs": 300000,
+     "verdict": "report"
+   },
+   {
+     "name": "a new file without a winner that waited the bound is reported",
+     "local": "e1",
+     "winner": null,
+     "winnerMs": null,
+     "localMtimeMs": 5000,
+     "firstSeenMs": 6000,
+     "nowMs": 400000,
+     "boundMs": 300000,
+     "verdict": "report"
+   },
+   {
+     "name": "a new file without a winner that just appeared is watched",
+     "local": "e1",
+     "winner": null,
+     "winnerMs": null,
+     "localMtimeMs": 5000,
+     "firstSeenMs": 6000,
+     "nowMs": 7000,
+     "boundMs": 300000,
+     "verdict": "watch"
+   }
  ]
 }

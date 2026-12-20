@@ -25,7 +25,18 @@ export function heldRestoreVerdictV1(input,policy=heldReleasePolicyV1){
  return input.blob==="ok"?"restore":"no-blob";
 }
 
-/** 📖️ The new `reassert` put events of every origin of the store behind the cursors (`{origin:{segment,offset}}`): whole lines only, at most `maximumJournalBytes` in all, a first run starts `republishFirstSegments` segments before the newest of each origin; events older than `republishAgeMilliseconds` are dropped. */
+/** 🕳️ The verdict on one blind put (a put without base and without `reassert` mark, 2026-12-19: g1-m04 republished the stale tree of an old checkout, the coordinator held it back and seven peers applied it for ever), a pure function shared with the Python oracle through the fixture: `republish` only when the file of the coordinator holds other content than the event, the event is the newest put of its path and the journal proves that the content of the file was put by someone before the event and the content of the event before that; `applied` when there is nothing to answer, else the first reason that forbids it.
+ * @see ../🧬️schema/🔣️.json `BlindCase` */
+export function heldRestoreBlindVerdictV1(input,policy=heldReleasePolicyV1){
+ if(heldReleaseExcludedV1(input.path,policy))return "excluded";
+ if(input.ignored)return "ignored";
+ if(typeof input.current!=="string"||input.current==="other"||input.current===input.sha256)return "applied";
+ if(!input.latest)return "superseded";
+ if(input.newerPut==="missing")return "no-newer";
+ return input.older==="ok"?"republish":"not-older";
+}
+
+/** 📖️ The new `reassert` put events and the new blind puts (no base, `blind: true`) of every origin of the store behind the cursors (`{origin:{segment,offset}}`): whole lines only, at most `maximumJournalBytes` in all, a first run starts `republishFirstSegments` segments before the newest of each origin; events older than `republishAgeMilliseconds` are dropped. */
 export function heldRestoreJournalV1(storeRoot,cursors,nowMs,policy=heldReleasePolicyV1){
  const root=join(storeRoot,"v1","origins"),next={},events=[];
  let budget=policy.maximumJournalBytes,pending=0,origins=[];
@@ -45,11 +56,13 @@ export function heldRestoreJournalV1(storeRoot,cursors,nowMs,policy=heldReleaseP
     if(last<0){pending+=size-offset;position={segment:name,offset};break;}
     budget-=last+1;
     for(const line of buffer.subarray(0,last).toString("utf8").split("\n")){
-     if(!line.includes('"reassert":true'))continue;
+     const marked=line.includes('"reassert":true'),blind=!marked&&line.includes('"base":null');
+     if(!marked&&!blind)continue;
      let row;try{row=JSON.parse(line);}catch{continue;}
      const ms=Number(String(row?.hlc).split("-")[0]);
-     if(row?.operation!=="put"||row.reassert!==true||row.kind!=="file"||!isSha(row.sha256)||typeof row.path!=="string"||!Number.isFinite(ms)||nowMs-ms>policy.republishAgeMilliseconds)continue;
-     events.push({origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:isSha(row.base)?row.base:null});
+     if(row?.operation!=="put"||!isSha(row.sha256)||typeof row.path!=="string"||!Number.isFinite(ms)||nowMs-ms>policy.republishAgeMilliseconds)continue;
+     if(marked){if(row.reassert!==true||row.kind!=="file")continue;events.push({origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:isSha(row.base)?row.base:null});}
+     else if((row.kind===undefined||row.kind==="file")&&row.base===null)events.push({origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:null,blind:true});
     }
     position={segment:name,offset:offset+last+1};pending+=size-position.offset;
     if(position.offset<size)break;
@@ -109,18 +122,26 @@ export async function heldRestoreRoundV1(input){
  let ignoredSet;
  try{ignoredSet=(input.ignored??(paths=>heldReleaseIgnoredV1(input.worktree,paths,policy)))(candidates.map(row=>row.path));}catch(error){input.log?.({error:String(error.message??error)});ignoredSet=new Set(candidates.map(row=>row.path));}
  const first=[];
+ let blindChecks=0;
  for(const row of candidates){
+  if(row.blind===true){
+   if(blindChecks>=policy.maximumBlindChecks){keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});continue;}
+   blindChecks++;
+  }
   const current=heldReleaseExcludedV1(row.path,policy)?"other":heldReleaseCurrentV1(join(input.worktree,row.path),policy),blob=row.newer!==null&&existsSync(heldReleaseBlobFileV1(input.storeRoot,row.newer))&&statSync(heldReleaseBlobFileV1(input.storeRoot,row.newer)).size<=policy.maximumFileBytes?"ok":"missing";
-  const base={path:row.path,sha256:row.sha256,newer:row.newer,current,blob,ignored:ignoredSet.has(row.path)},verdict=heldRestoreVerdictV1({...base,latest:true,newerPut:"ok",older:"ok"},policy);
+  const base={path:row.path,sha256:row.sha256,newer:row.newer,current,blob,ignored:ignoredSet.has(row.path)};
+  if(row.blind===true){if(heldRestoreBlindVerdictV1({...base,latest:true,newerPut:"ok",older:"ok"},policy)==="republish")first.push({row,base});continue;}
+  const verdict=heldRestoreVerdictV1({...base,latest:true,newerPut:"ok",older:"ok"},policy);
   if(verdict==="restore"||verdict==="republish")first.push({row,base});else skip(row,verdict);
  }
  const history=first.length===0?new Map():(input.history??heldRestoreHistoryV1)(input.storeRoot,first.map(item=>item.base.path));
  let restored=0;
  const requests=[],waitingBefore=first.length===0?0:pendingAuthorityRequestsV1(input.worktree);
  for(const item of first){
-  const {row}=item,proof=heldRestoreProofV1(row,history.get(row.path),input.self),verdict=heldRestoreVerdictV1({...item.base,...proof},policy);
+  const {row}=item,proof=heldRestoreProofV1(row.blind===true?{...row,newer:item.base.current}:row,history.get(row.path),input.self),verdict=row.blind===true?heldRestoreBlindVerdictV1({...item.base,...proof},policy):heldRestoreVerdictV1({...item.base,...proof},policy);
+  if(row.blind===true&&verdict!=="republish"){skip(row,verdict);continue;}
   if(verdict==="republish"){
-   if(item.base.current!==row.newer&&!(history.get(row.path)??[]).some(entry=>entry.operation==="put"&&entry.sha256===item.base.current)){skip(row,"moved");continue;}
+   if(row.blind!==true&&item.base.current!==row.newer&&!(history.get(row.path)??[]).some(entry=>entry.operation==="put"&&entry.sha256===item.base.current)){skip(row,"moved");continue;}
    seen.push(row);
    const waiting=waitingBefore+requests.length;
    if(requests.length>=policy.maximumRepublishes||waiting>=policy.maximumRepublishPending||input.signal?.aborted||Date.now()-started>policy.deadlineMilliseconds){keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}

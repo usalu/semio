@@ -18,6 +18,8 @@ mod leases;
 mod capacity;
 #[path = "🧭️native/🦀️.rs"]
 pub mod native;
+#[path = "✂️replica-cut/🦀️.rs"]
+pub mod replica_cut;
 #[path = "📡️live/🦀️.rs"]
 pub mod live;
 #[cfg(test)]

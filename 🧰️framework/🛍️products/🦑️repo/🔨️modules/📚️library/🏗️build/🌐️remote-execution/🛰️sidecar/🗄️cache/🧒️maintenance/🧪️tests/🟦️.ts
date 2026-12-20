@@ -19,8 +19,8 @@ const run=(file:string,signal?:AbortSignal,policy=CACHE_MAINTENANCE_POLICY_V1)=>
 test("the verdict and the stall equal the vectors and the independent Python model",()=>{
  const oracle=JSON.parse(Bun.spawnSync(["python3","-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")]).stdout.toString()) as {verdicts:string[];stalls:boolean[]};
  const verdicts=vectors.verdicts.map(row=>cacheMaintenanceVerdictV1(row as never)),stalls=vectors.stalls.map(row=>cacheMaintenanceStalledV1(row.nowMs,row.lastBeatMs,row.stallMilliseconds));
- expect(verdicts).toEqual(oracle.verdicts);expect(stalls).toEqual(oracle.stalls);
- expect(verdicts).toEqual(vectors.verdicts.map(row=>row.expected));expect(stalls).toEqual(vectors.stalls.map(row=>row.expected));
+ expect<readonly string[]>(verdicts).toEqual(oracle.verdicts);expect(stalls).toEqual(oracle.stalls);
+ expect<readonly string[]>(verdicts).toEqual(vectors.verdicts.map(row=>row.expected));expect(stalls).toEqual(vectors.stalls.map(row=>row.expected));
 });
 
 test("the job runs in a child: its result and reports arrive while the host loop keeps turning during a blocking walk",async()=>{
@@ -66,4 +66,16 @@ test("the real entry relieves a volume in its child: a target the partition alre
  const lines:string[]=[];
  const answer=await runCacheMaintenanceV1({job:"relieve-volume",root,workspace:root,nowMs:Date.now(),targetFreeBytes:1,home:root,tmp:root,uid:process.getuid?.()??0},{entry:join(import.meta.dir,"..","🧿️entry","🟦️.ts"),environment:{},report:line=>lines.push(line)});
  expect(answer).toBe(true);expect(lines.join("\n")).not.toContain("Starting collector");
+});
+
+test("the real entry collects the host store in its child down to the low watermark and answers the collection with the hint",async()=>{
+ const {CAS_POLICY_V1}=await import("../../../../../🗄️cas/🧬️schema/🟦️.ts"),{casCollectHostV1}=await import("../../../../../🗄️cas/🚦️guard/🟦️.ts"),{createCasStoreV1}=await import("../../../../../🗄️cas/🗃️store/🟦️.ts"),{casUsageV1}=await import("../../../../../🗄️cas/🗃️store/📏️usage/🟦️.ts");
+ const root=mkdtempSync(join(tmpdir(),"cache-maintenance-collect-"));scratch.push(root);
+ const MIB=1024*1024,policy={...CAS_POLICY_V1,capBytes:40*MIB,minimumCapBytes:MIB,minAgeMs:0,areas:[]},store=createCasStoreV1({root});
+ for(let index=0;index<48;index++){await store.put(Buffer.alloc(MIB,index+1));await new Promise(done=>setTimeout(done,2));}
+ const request={root,home:root,policy,partition:undefined,automatic:false};
+ const answer=await runCacheMaintenanceV1({job:"collect-store",nowMs:Date.now(),...request},{entry:join(import.meta.dir,"..","🧿️entry","🟦️.ts"),environment:{}}) as {collection:{status:string;freedBytes:number;partial:boolean}};
+ expect(answer.collection.status).toBe("collected");expect(answer.collection.partial).toBe(false);
+ const left=(await casUsageV1(root)).bytes;expect(left).toBeLessThanOrEqual(policy.capBytes*policy.lowWatermark+MIB);expect(answer.collection.freedBytes).toBeGreaterThanOrEqual(48*MIB-left-MIB);
+ expect(typeof casCollectHostV1).toBe("function");
 });

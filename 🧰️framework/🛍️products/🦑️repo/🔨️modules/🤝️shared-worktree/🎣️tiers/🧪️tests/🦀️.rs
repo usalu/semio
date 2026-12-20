@@ -316,10 +316,21 @@ fn rings_and_jumps_follow_the_shared_vectors() {
         let got = drift_audit_verdict(flag("same"), flag("pending"), flag("held"), row["ageSeconds"].as_u64().unwrap(), row["quietSeconds"].as_u64().unwrap());
         assert_eq!(got, row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
+    for row in fixture()["driftAuditStarves"].as_array().unwrap() {
+        let got = drift_audit_starved(row["lastMs"].as_u64(), row["nowMs"].as_u64().unwrap(), row["starveSeconds"].as_u64().unwrap());
+        assert_eq!(if got { "run" } else { "wait" }, row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    assert_eq!(drift_audit_bound("starveSeconds"), 60);
     for row in fixture()["driftAuditDues"].as_array().unwrap() {
         let got = drift_audit_due(row["startedMs"].as_u64(), row["running"].as_bool().unwrap(), row["nowMs"].as_u64().unwrap(), row["cycleSeconds"].as_u64().unwrap());
         assert_eq!(got, row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
+    for row in fixture()["staleHoldReleases"].as_array().unwrap() {
+        let got = stale_hold_release_verdict(row["ageSeconds"].as_u64().unwrap(), row["rebaselining"].as_bool().unwrap(), row["releaseSeconds"].as_u64().unwrap());
+        assert_eq!(got, row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    assert_eq!(drift_audit_bound("holdReleaseSeconds"), 21600);
+    assert!(drift_audit_bound("proofSeconds") > 0);
     assert_eq!(drift_audit_policy()["cycleSeconds"].as_u64(), Some(3600));
     assert!(drift_audit_bound("sliceMilliseconds") <= 1000 && drift_audit_bound("quietSeconds") > echo_revert_window_seconds());
     for row in fixture()["registerLagVerdicts"].as_array().unwrap() {
@@ -411,6 +422,16 @@ fn an_unproven_revert_to_known_content_is_stale_by_the_shared_vectors() {
 }
 
 #[test]
+fn an_unpublished_local_edit_is_judged_by_the_shared_vectors_and_the_bound_of_the_policy() {
+    let (bound, repeat, watched, _, log) = unpublished_edit_policy();
+    assert!(bound > 0 && repeat >= bound && watched > 0 && log.ends_with(".jsonl"));
+    for row in fixture()["unpublishedEdits"].as_array().unwrap() {
+        assert_eq!(row["boundMs"].as_u64().unwrap(), bound, "{}", row["name"]);
+        assert_eq!(unpublished_edit_verdict(row["local"].as_str().unwrap(), row["winner"].as_str(), row["winnerMs"].as_u64(), row["localMtimeMs"].as_u64().unwrap(), row["firstSeenMs"].as_u64(), row["nowMs"].as_u64().unwrap(), row["boundMs"].as_u64().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
 fn probation_puts_and_the_retirement_watch_follow_the_shared_vectors() {
     for row in fixture()["probationPuts"].as_array().unwrap() {
         let record = row["retirement"].as_object().map(|each| (each["hlc"].as_str().unwrap(), each["retired"].as_bool().unwrap(), each["probationUntilMs"].as_u64()));
@@ -444,5 +465,15 @@ fn new_path_puts_follow_the_shared_vectors() {
 fn the_boot_source_decides_whether_fallback_code_runs() {
     for (source, fallback) in [("last-good", true), ("snapshot", true), ("store", true), ("worktree", false), ("", false)] {
         assert_eq!(fallback_code_of(source), fallback, "{source}");
+    }
+}
+
+#[test]
+fn a_held_batch_is_judged_against_the_head_the_batch_left_like_the_typescript_twin() {
+    for case in fixture()["heldBatches"].as_array().unwrap() {
+        let heads: std::collections::HashMap<String, String> = case["heads"].as_object().unwrap().iter().map(|(path, sha)| (path.clone(), sha.as_str().unwrap().to_owned())).collect();
+        let events: Vec<HeldBatchEvent> = case["events"].as_array().unwrap().iter().map(|event| HeldBatchEvent { path: event["path"].as_str().unwrap().to_owned(), put: event["operation"] == "put", sha256: event["sha256"].as_str().map(str::to_owned), base: event["base"].as_str().map(str::to_owned) }).collect();
+        let expected: Vec<bool> = case["released"].as_array().unwrap().iter().map(|flag| flag.as_bool().unwrap()).collect();
+        assert_eq!(held_batch_released(&|path| heads.get(path).cloned(), &events), expected, "{}", case["name"]);
     }
 }

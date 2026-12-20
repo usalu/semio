@@ -16,7 +16,12 @@ function dependsOnIds(entry,project,dependencies,graph){
  const exists=(owner,target)=>Object.hasOwn(graph.projects,owner)&&Object.hasOwn(graph.projects[owner].targets??{},target);
  const own=target=>exists(project.name,target)?[project.name+":"+target]:[];
  const deps=target=>dependencies.filter(dep=>exists(dep,target)).map(dep=>dep+":"+target);
- if(typeof entry==="string")return entry.startsWith("^")?deps(entry.slice(1)):own(entry);
+ if(typeof entry==="string"){
+  if(entry.startsWith("^"))return deps(entry.slice(1));
+  const separator=entry.lastIndexOf(":");
+  if(separator<0)return own(entry);
+  return exists(entry.slice(0,separator),entry.slice(separator+1))?[entry]:[];
+ }
  if(entry&&typeof entry==="object"&&typeof entry.target==="string"){
   const out=[];
   if(entry.dependencies===true)for(const id of deps(entry.target))out.push(id);

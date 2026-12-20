@@ -6,7 +6,7 @@
   "emoji": "🎛️",
   "aggregateVariant": "ChangeSolver",
   "payloadSchema": "🧬️schema/🔣️.json",
-  "textOpcode": null,
+  "textOpcode": "change-solver",
   "binaryTag": 17,
   "invertibility": "explicit-mutation",
   "diffParticipation": "detect",

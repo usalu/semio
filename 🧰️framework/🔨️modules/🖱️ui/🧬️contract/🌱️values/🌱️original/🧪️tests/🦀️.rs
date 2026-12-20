@@ -2,7 +2,8 @@
 use super::*;
 use semio_framework_job::*;
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep};
-use semio_ui_contract::{OriginalUiValueConversion,UiValue};
+use semio_ui_contract::UiValue;
+use semio_ui_contract_values_original::OriginalUiValueConversion;
 #[track_caller]
 fn event(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,g:RetainedCloneGrant,run:&mut dyn FnMut(&mut StepContext<'_>)->Result<(),OriginalTurnFailure>){let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(g,decoder,|cx|run(cx)));let p=caller.receipt();assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes),"native UI conversion receipt {p:?}, failure={:?}",result.as_ref().err());result.unwrap()}
 #[test]

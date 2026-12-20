@@ -2,6 +2,7 @@
 pub(super) enum Mode {
     Text,
     Json,
+    Summary,
     PressureHistory,
 }
 
@@ -30,6 +31,7 @@ pub(super) fn status_arguments(args:&[String])->Option<Mode> {
     match positional.as_slice() {
         ["capacity","status"]=>Some(Mode::Text),
         ["capacity","status","--json"]=>Some(Mode::Json),
+        ["capacity","status","--summary","--json"]|["capacity","status","--json","--summary"]=>Some(Mode::Summary),
         ["capacity","status","--pressure-history"]=>Some(Mode::PressureHistory),
         _=>None,
     }

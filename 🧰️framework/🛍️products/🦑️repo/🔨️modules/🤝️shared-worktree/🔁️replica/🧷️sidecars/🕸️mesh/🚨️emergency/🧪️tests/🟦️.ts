@@ -49,6 +49,7 @@ const build=()=>{
  file(join(root,"t","m","tools.bin"),50_000);file(join(root,"l","m","lease.bin"),50_000);
  file(join(worktree,".r","u","unit.bin"),400_000);
  mkdirSync(join(root,"c"),{recursive:true});
+ mkdirSync(join(worktree,policy.nativeRoot,...policy.leaseDirectory),{recursive:true});
  return worktree;
 };
 const fake=(worktree:string,over:Partial<EmergencyPortsV1>&{rows?:{pid:number;command:string;path:string}[];mounts?:{device:string;path:string}[]|null}={}):{ports:EmergencyPortsV1;bytes:()=>number;start:number}=>{
@@ -83,7 +84,7 @@ test("above the hard floor, with an unreadable disk, and in a dry run nothing is
 });
 
 test("a live holder, a live lease and unreadable facts keep a partition",()=>{
- const worktree=build(),root=join(worktree,".cache","b"),lease=join(root,"c",emergencyLeaseNameV1(policy.leaseResourcePrefix+join(root,"n")));
+ const worktree=build(),root=join(worktree,".cache","b"),lease=join(worktree,policy.nativeRoot,...policy.leaseDirectory,emergencyLeaseNameV1(policy.leaseResourcePrefix+join(root,"n")));
  writeFileSync(lease,Buffer.concat([Buffer.from("SQLite format 3\0"),Buffer.from(policy.leaseResourcePrefix+join(root,"n")),Buffer.alloc(40)]));
  const {ports}=fake(worktree,{rows:[{pid:4242,command:"node",path:join(root,"p","m","a.bin")},{pid:4243,command:"repo",path:lease}]});
  const done=emergencyCollectV1(request(worktree),ports);
@@ -128,10 +129,14 @@ test("a mounted volume that unmounts and whose image helper ends is removed at o
 });
 
 test("a retired sibling that is still mounted is released like a set-aside partition, an idle one is removed",()=>{
- const worktree=build(),root=join(worktree,".cache","b"),aside=join(root,"birth-"+"a".repeat(24)),idle=join(root,"birth-"+"b".repeat(24)),calls:string[]=[];
+ const worktree=build(),root=join(worktree,".cache","b"),prefix=meshPolicyV1.disk.retainedBirthPrefix;
+ const mountedStamp="1:10:16877",idleStamp="1:11:16877";
+ const aside=join(root,emergencySiblingV1(join(root,"p"),mountedStamp,prefix,policy.identityDigestCharacters));
+ const idle=join(root,emergencySiblingV1(join(root,"n"),idleStamp,prefix,policy.identityDigestCharacters)),calls:string[]=[];
  file(join(aside,"m","x.bin"),1000);file(join(aside,"backing.img"),2000);file(join(idle,"m","y.bin"),1000);
  let unmounted=false;
- const {ports}=fake(worktree,{mounts:[{device:"/dev/disk5s1",path:join(aside,"m")}],umount:device=>{calls.push(device);unmounted=true;return true;},open:()=>unmounted?[{pid:31,command:"diskimages-helper",path:join(aside,"backing.img")}]:[{pid:31,command:"diskimages-helper",path:join(aside,"backing.img")}],signal:()=>true,alive:()=>false});
+ const stamp=emergencyPortsV1(policy,()=>0).stamp;
+ const {ports}=fake(worktree,{stamp:path=>path===aside?mountedStamp:path===idle?idleStamp:stamp(path),mounts:[{device:"/dev/disk5s1",path:join(aside,"m")}],umount:device=>{calls.push(device);unmounted=true;return true;},open:()=>unmounted?[{pid:31,command:"diskimages-helper",path:join(aside,"backing.img")}]:[{pid:31,command:"diskimages-helper",path:join(aside,"backing.img")}],signal:()=>true,alive:()=>false});
  const done=emergencyCollectV1(request(worktree,{policy:{...policy,backingMinimumBytes:1000}}),ports);
  expect(done.rows.filter(row=>row.kind==="retained").map(row=>[row.state,row.key]).sort()).toEqual([["removed","mesh.emergency-released"],["removed","mesh.emergency-removed"]]);
  expect(calls).toEqual(["/dev/disk5s1"]);expect(existsSync(aside)).toBe(false);expect(existsSync(idle)).toBe(false);

@@ -29,7 +29,7 @@ impl VerifiedNativeArtifactCodec {
             context.checkpoint()?;
             return result.map_err(|error| AuthorityError::Codec { stage, message: bounded_message(error) });
         }
-        self.guest.query_original(pair, document_id, link_id, context).await
+        Ok(None)
     }
 }
 

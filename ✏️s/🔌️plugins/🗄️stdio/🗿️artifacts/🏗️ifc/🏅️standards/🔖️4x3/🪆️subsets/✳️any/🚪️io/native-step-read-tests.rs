@@ -1,5 +1,5 @@
 //! 🧪️ Actual source-owned STEP receiving uses the original wallet and original source offsets.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_value::{NativeDecodeControl, RetainedCloneGrant, ValueRefusalKind};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;

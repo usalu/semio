@@ -57,7 +57,7 @@ export function createRemoteExecutionLeaseV1(options:RemoteExecutionLeaseOptions
     const sample=pressure==="relaxed"?{...host,pressure:"normal" as const}:host;
     return simulated?{host:sample,grants}:withReadyStageV1({host:sample,grants},readReadyStageClaimV1(directory,at),at);
    },
-  },handle=>run(handle.id));
+  },handle=>run({id:handle.id,environment:handle.environment}));
   return result.admit?result:{admit:false,reason:remoteExecutionLeaseRefusalV1(result.reason)};
  };
 }

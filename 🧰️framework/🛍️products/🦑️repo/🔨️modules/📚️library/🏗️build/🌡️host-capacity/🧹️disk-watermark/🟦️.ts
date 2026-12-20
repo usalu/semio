@@ -1,5 +1,6 @@
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
+import {evolveToSchemaV1} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/🌱️evolution/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {bindCatalogV1,handleTextV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {formatDiskBytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
@@ -17,7 +18,7 @@ export type DiskWatermarkRoleV1="coordinator"|"worker";
 
 export type DiskWatermarkLevelPolicyV1=Readonly<{areas:readonly string[];excludedAreas:readonly string[];priority:"batch"|"interactive";minimumReclaimBytes:number;cooldownMilliseconds:number;settleMilliseconds:number;runMaximumMilliseconds:number}>;
 /** 📐️ The authored policy of the disk watermarks. @see ./🧬️schema/🔣️.json */
-export type DiskWatermarkPolicyV1=Readonly<{version:1;reclaimMode:"observe"|"enforce";priorityEnvironment:string;escalateStallMilliseconds:number;failureMaximumMilliseconds:number;unmanaged:Readonly<{roots:readonly string[];refreshMilliseconds:number;maximum:number;minimumBytes:number}>;alignBytes:number;platforms:Readonly<Record<"darwin"|"linux"|"win32",DiskWatermarkPlatformV1>>;levels:Readonly<Record<"soft"|"hard",DiskWatermarkLevelPolicyV1>>;usefulBytes:number;lineMaximumCharacters:number;state:Readonly<{file:string;leaseFile:string;staleMilliseconds:number;overrideReadMilliseconds:number}>;admission:Readonly<{heavyOperations:readonly string[];heavyTargetPattern:string;pollMilliseconds:number;progressMilliseconds:number;startGraceMilliseconds:number;maximumWaitMilliseconds:number}>;inodes:DiskInodePolicyV1;workerBuildCaches:boolean;workerAreas:readonly string[]}>;
+export type DiskWatermarkPolicyV1=Readonly<{version:1;reclaimMode:"observe"|"enforce";priorityEnvironment:string;escalateStallMilliseconds:number;failureMaximumMilliseconds:number;unmanaged:Readonly<{roots:readonly string[];refreshMilliseconds:number;maximum:number;minimumBytes:number}>;alignBytes:number;platforms:Readonly<Record<"darwin"|"linux"|"win32",DiskWatermarkPlatformV1>>;levels:Readonly<Record<"soft"|"hard",DiskWatermarkLevelPolicyV1>>;usefulBytes:number;lineMaximumCharacters:number;state:Readonly<{file:string;leaseFile:string;staleMilliseconds:number;overrideReadMilliseconds:number}>;admission:Readonly<{heavyOperations:readonly string[];heavyTargetPattern:string;pollMilliseconds:number;progressMilliseconds:number;startGraceMilliseconds:number;maximumWaitMilliseconds:number;hostEmergencyBytes:number}>;floor:Readonly<{engageBelow:Readonly<{basisPoints:number;minimumBytes:number;maximumBytes:number}>;lookaheadSharePercent:number;lookaheadMaximum:Readonly<{basisPoints:number;minimumBytes:number;maximumBytes:number}>;compactBeforeEvict:boolean;sparseImages:readonly Readonly<{id:string}>[]}>;images:Readonly<{partitions:readonly string[];soft:DiskWatermarkRuleV1;hard:DiskWatermarkRuleV1;hysteresis:DiskWatermarkRuleV1;areas:Readonly<Record<string,readonly string[]>>;compactMinimumBytes:number;compactMinimumPercent:number;compactArguments:readonly string[];compactRunMaximumMilliseconds:number;growTargets:Readonly<Record<string,string>>;growEnvironment:string}>;inodes:DiskInodePolicyV1;workerBuildCaches:boolean;workerAreas:readonly string[]}>;
 /** 📇️ The inode (file slot) watermarks: the hard mark is the larger of `hard.files` and `hard.percent` of the volume, capped at `maximumPercent`; the soft mark is `softMultiplier` times it; a level is left again `hysteresisPercentOfHard` percent of the hard mark above its mark; a heavy command needs `heavyNeedFiles` more; an inode-driven reclaim runs `repo cache gc --resource=inodes --reclaim=<files>` on `areas` for at least `minimumReclaimFiles` file slots, and counts as useful when it freed `usefulFiles`. */
 export type DiskInodePolicyV1=Readonly<{hard:Readonly<{files:number;percent:number}>;maximumPercent:number;softMultiplier:number;hysteresisPercentOfHard:number;heavyNeedFiles:number;areas:readonly string[];minimumReclaimFiles:number;usefulFiles:number}>;
 /** 🌡️ How low the free space of the volume is: fine, below the soft watermark, below the hard watermark. */
@@ -82,10 +83,12 @@ export function diskWatermarkStuckTextV1(key:string,language:DiskWatermarkLangua
  return language==="both"?one("en")+" / "+one("de"):one(language);
 }
 
-/** ✅️ Validates the policy: closed schema and, on every platform, a hard watermark strictly below the soft one in bytes and in percent. */
+/** ✅️ Validates the policy: closed schema read tolerantly (`evolveToSchemaV1`: the code and the replicated policy file are never of one version on every machine, so a missing property takes its schema default, an unknown one is dropped and a missing required property of the root is waived instead of bricking every importer) and, on every platform, a hard watermark strictly below the soft one in bytes and in percent. */
 export function readDiskWatermarkPolicyV1(value:unknown):DiskWatermarkPolicyV1{
- if(!valid(document,value))throw refuseBuildV1("invalid","host-capacity.disk-watermark-policy-invalid",{detail:JSON.stringify(validateJsonSchemaSubset(document as never,value,document as never)[0])});
- const policy=value as DiskWatermarkPolicyV1;
+ const evolved=evolveToSchemaV1(document,value),errors=validateJsonSchemaSubset(evolved.schema as never,evolved.value,evolved.schema as never);
+ if(errors.length>0)throw refuseBuildV1("invalid","host-capacity.disk-watermark-policy-invalid",{detail:JSON.stringify(errors[0])});
+ const policy=evolved.value as DiskWatermarkPolicyV1;
+ if(policy.platforms===undefined)throw refuseBuildV1("invalid","host-capacity.disk-watermark-policy-invalid",{detail:JSON.stringify({path:"/platforms",message:"is required"})});
  for(const [name,platform] of Object.entries(policy.platforms))if(platform.hard.bytes>=platform.soft.bytes||platform.hard.percent>=platform.soft.percent)throw refuseBuildV1("invalid","host-capacity.disk-watermark-order-invalid",{name:String(name)});
  return Object.freeze(policy);
 }

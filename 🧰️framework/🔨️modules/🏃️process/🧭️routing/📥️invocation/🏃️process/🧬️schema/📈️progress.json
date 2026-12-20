@@ -462,10 +462,12 @@
       "maximumCompleted": 200000,
       "countLabels": {
         "en": {
+          "source:implementation-closure": "{command} · Reading the sources of the build implementation: {completed} files",
           "nx:source-index": "{command} · Reading build tool index: {completed} entries",
           "nx:source-verification": "{command} · Verifying build tools: {completed} entries"
         },
         "de": {
+          "source:implementation-closure": "{command} · Quellen der Build-Implementierung lesen: {completed} Dateien",
           "nx:source-index": "{command} · Build-Werkzeugindex lesen: {completed} Einträge",
           "nx:source-verification": "{command} · Build-Werkzeuge prüfen: {completed} Einträge"
         }

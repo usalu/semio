@@ -6,11 +6,18 @@ import {sleepUnlessAborted} from "../../../../⏳️async/📦️packages/🟦�
 export type NativeCacheDescriptorObservationV1=Readonly<{status:number|null;signal:string|null;reason?:"exit"|"timeout"|"cancelled"|"output-limit"|"spawn-error";stdout:string;stderr:string}>;
 export type NativeCacheDescriptorFormatV1="nul-pcfatn"|"newline-pn";
 const policy=Object.freeze({...schema.definitions.DescriptorPolicy.const});
+/** ⏱️ Bounds how long a census waits for a holder that is only closing. */
+export const nativeForeignHolderSettlePolicyV1=Object.freeze({...schema.definitions.ForeignHolderSettlePolicy.const});
 /** 🔤️ Decodes the documented printable lsof field encodings with strict UTF-8 byte admission. */
 export function decodeLsofPathV1(path:string):string{
  if(Buffer.byteLength(path)>policy.maximumFieldBytes)throw Error("Bounded lsof name required");const chunks:Buffer[]=[];let start=0;
  for(let i=0;i<path.length;i++){let byte:number|undefined,width=0;const character=path[i];if(character==="\\"){const next=path[i+1],escaped=next===undefined?undefined:({b:8,f:12,n:10,r:13,t:9,"\\":92}as Readonly<Record<string,number>>)[next];if(next==="x"){const hex=path.slice(i+2,i+4);if(!/^[0-9a-fA-F]{2}$/u.test(hex))throw Error("Exact lsof name encoding required");byte=Number.parseInt(hex,16);width=4;}else if(escaped!==undefined){byte=escaped;width=2;}else throw Error("Exact lsof name encoding required");}else if(character==="^"&&path[i+1]&&(path.charCodeAt(i+1)>=64&&path.charCodeAt(i+1)<=95||path[i+1]==="?")){byte=path[i+1]==="?"?127:path.charCodeAt(i+1)-64;width=2;}if(byte!==undefined){if(i>start)chunks.push(Buffer.from(path.slice(start,i),"utf8"));chunks.push(Buffer.from([byte]));i+=width-1;start=i+1;}}
  if(start<path.length)chunks.push(Buffer.from(path.slice(start),"utf8"));const decoded=new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks));if(decoded.includes("\0"))throw Error("NUL is not a filesystem name");return decoded;
+}
+/** 🚧️ Refuses a compiler store whose directory a process other than the exact guard still holds open; a holder that is only closing (a unit the admission broker just ended) is transient, so callers may settle and observe again, while every other refusal stays final. */
+export class NativeCompilerForeignDescriptorErrorV1 extends Error{
+ readonly diagnostic:Readonly<{version:1;kind:"compiler-descriptor";expectedPid:number;observedPid:number;path:string;pathTruncated:boolean;guardPath:boolean}>;
+ constructor(diagnostic:NativeCompilerForeignDescriptorErrorV1["diagnostic"]){super("Compiler store has foreign open descriptors "+JSON.stringify(diagnostic));this.name="NativeCompilerForeignDescriptorErrorV1";this.diagnostic=diagnostic;}
 }
 /** 🔐️ Admits only complete explicitly selected field protocols and the exact physical guard's own descriptors. */
 export function assertNativeCacheDescriptorCustodyV1(observation:NativeCacheDescriptorObservationV1,directory:string,guard:Readonly<{pid:number;paths:readonly string[]}>,format:NativeCacheDescriptorFormatV1):void{
@@ -19,7 +26,7 @@ export function assertNativeCacheDescriptorCustodyV1(observation:NativeCacheDesc
  let pid=0,fields=0,sets=0;const processIds=new Set<number>();
  const field=(value:string)=>{if(++fields>policy.maximumFields||!value||Buffer.byteLength(value)>policy.maximumFieldBytes||Buffer.from(value,"utf8").toString("utf8")!==value)throw Error("Bounded complete lsof fields required");};
  const processField=(value:string)=>{if(!/^[1-9][0-9]*$/u.test(value))throw Error("Exact lsof process identity required");pid=Number(value);if(!Number.isSafeInteger(pid)||processIds.has(pid))throw Error("Unambiguous lsof process identity required");processIds.add(pid);};
- const name=(value:string)=>{if(!pid)throw Error("Owned lsof name field required");if(!value)return;const path=decodeLsofPathV1(value);if(path===root||path.startsWith(root+sep)){if(pid!==guard.pid||!allowed.has(path)){const parts=Array.from(path),diagnostic=Object.freeze({version:1,kind:"compiler-descriptor",expectedPid:guard.pid,observedPid:pid,path:parts.slice(0,schema.definitions.DescriptorRefusalPolicy.const.maximumPathCodePoints).join(""),pathTruncated:parts.length>schema.definitions.DescriptorRefusalPolicy.const.maximumPathCodePoints,guardPath:allowed.has(path)});throw Error("Compiler store has foreign open descriptors "+JSON.stringify(diagnostic));}seen.add(path);}};
+ const name=(value:string)=>{if(!pid)throw Error("Owned lsof name field required");if(!value)return;const path=decodeLsofPathV1(value);if(path===root||path.startsWith(root+sep)){if(pid!==guard.pid||!allowed.has(path)){const parts=Array.from(path),diagnostic=Object.freeze({version:1,kind:"compiler-descriptor",expectedPid:guard.pid,observedPid:pid,path:parts.slice(0,schema.definitions.DescriptorRefusalPolicy.const.maximumPathCodePoints).join(""),pathTruncated:parts.length>schema.definitions.DescriptorRefusalPolicy.const.maximumPathCodePoints,guardPath:allowed.has(path)});throw new NativeCompilerForeignDescriptorErrorV1(diagnostic);}seen.add(path);}};
  if(format==="newline-pn"){
   if(wire.includes("\0"))throw Error("Selected newline lsof protocol required");let start=0;
   for(let end=wire.indexOf("\n");end>=0;end=wire.indexOf("\n",start)){const value=wire.slice(start,end);field(value);if(value[0]==="p"){if(++sets>policy.maximumSets)throw Error("Bounded lsof sets required");processField(value.slice(1));}else if(value[0]==="n"){if(++sets>policy.maximumSets)throw Error("Bounded lsof sets required");name(value.slice(1));}else if(value[0]==="f"&&/^f[*0-9A-Za-z]+$/u.test(value)){}else throw Error("Selected newline lsof fields required");start=end+1;if(start===wire.length)break;}
@@ -93,5 +100,14 @@ export async function observeNativeSelectedCensusV1(observe:()=>Promise<void>,at
   signal.throwIfAborted();
   try{await observe();return attempt;}
   catch(error){if(attempt>=attempts||!(error instanceof Error)||!error.message.startsWith("Exact own selected Native process required"))throw error;await sleepUnlessAborted(backoffMilliseconds,signal);signal.throwIfAborted();}
+ }
+}
+
+/** 🕰️ Repeats a complete compiler census while only a foreign holder refuses it (a unit the admission broker just ended is still closing its descriptors, so the next census sees it gone); the exhausted attempts, every other refusal and cancellation end it at once, so a truly foreign holder is still refused. Returns the attempts used. */
+export async function observeNativeCompilerCensusV1(observe:()=>Promise<void>,signal:AbortSignal,attempts:number=nativeForeignHolderSettlePolicyV1.attempts,backoffMilliseconds:number=nativeForeignHolderSettlePolicyV1.backoffMilliseconds):Promise<number>{
+ for(let attempt=1;;attempt++){
+  signal.throwIfAborted();
+  try{await observe();return attempt;}
+  catch(error){if(attempt>=attempts||!(error instanceof NativeCompilerForeignDescriptorErrorV1))throw error;await sleepUnlessAborted(backoffMilliseconds,signal);signal.throwIfAborted();}
  }
 }

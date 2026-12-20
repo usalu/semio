@@ -38,7 +38,7 @@
         },
         {
           "id": "settle-construction",
-          "source": "if construction.settling(){construction.settle(cx)?;return Ok(false)}"
+          "source": "if construction.settling(){let bytes=size_of::<Self>();return construction.built(cx,body,semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1},||Err(ValueError::invariant(\"layout media body is already born\"))).map(|_|false)}"
         },
         {
           "id": "actual-body",
@@ -171,13 +171,13 @@
     {
       "id": "unpaid-body-capacity",
       "source": "export",
-      "from": "OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1}",
-      "to": "OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1}"
+      "from": "return construction.built(cx,body,semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1},||{",
+      "to": "return construction.built(cx,body,semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1},||{"
     },
     {
       "id": "unsettled-construction",
       "source": "export",
-      "from": "if construction.settling(){construction.settle(cx)?;return Ok(false)}",
+      "from": "if construction.settling(){let bytes=size_of::<Self>();return construction.built(cx,body,semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:bytes,release_bytes:0,depth:1},||Err(ValueError::invariant(\"layout media body is already born\"))).map(|_|false)}",
       "to": "if construction.settling(){return Ok(false)}"
     }
   ]

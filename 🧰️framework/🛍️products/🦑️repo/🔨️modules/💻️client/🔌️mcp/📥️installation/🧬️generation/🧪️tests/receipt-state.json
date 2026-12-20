@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "states": [
+    {"id": "closed", "mutation": "none", "digest": "match", "closed": true, "english": "", "german": ""},
+    {"id": "missing", "mutation": "remove", "digest": "match", "closed": false, "english": "is missing", "german": "fehlt"},
+    {"id": "torn", "mutation": "truncate", "digest": "match", "closed": false, "english": "is not closed by the receipt schema", "german": "ist vom Nachweis-Schema nicht geschlossen"},
+    {"id": "extra-key", "mutation": "add-key", "digest": "match", "closed": false, "english": "is not closed by the receipt schema", "german": "ist vom Nachweis-Schema nicht geschlossen"},
+    {"id": "older-format", "mutation": "drop-key", "digest": "match", "closed": false, "english": "is not closed by the receipt schema", "german": "ist vom Nachweis-Schema nicht geschlossen"},
+    {"id": "not-utf8", "mutation": "invalid-utf8", "digest": "match", "closed": false, "english": "is not UTF-8", "german": "ist kein UTF-8"},
+    {"id": "replaced", "mutation": "none", "digest": "other", "closed": true, "english": "differs from the digest the installation recorded", "german": "weicht von der vermerkten Prüfsumme der Installation ab"}
+  ],
+  "recoveries": ["remove", "truncate", "replace"]
+}

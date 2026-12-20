@@ -71,5 +71,59 @@
       "extent": null,
       "extension": null
     }
+  ],
+  "pickerTargets": [
+    {
+      "target": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "page": "page-picked"
+    },
+    {
+      "target": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "page": null
+    },
+    {
+      "target": [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "page": null
+    },
+    {
+      "target": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "page": null
+    }
   ]
 }

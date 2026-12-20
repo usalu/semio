@@ -250,14 +250,15 @@ impl ArtifactEditor for LayoutPlayApp {
     }
 
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
-        layout_bounded_first_step_tool_proofs()
+        layout_bounded_first_step_tool_proofs().into_iter().chain(image_picker::LayoutImagePickerProof::bounded_first_step_tool_proofs()).collect()
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(LayoutRetainedCommandJobFactory::new(&controller))?;
         registry.register(LayoutExportJobFactory::new(&controller))?;
-        registry.register(LayoutMediaExportJobFactory::new(&controller))
+        registry.register(LayoutMediaExportJobFactory::new(&controller))?;
+        registry.register(image_picker::LayoutImagePickerFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
@@ -265,6 +266,12 @@ impl ArtifactEditor for LayoutPlayApp {
         let tool_id = original.command.command_id();
         if tool_id != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "layout retained command does not match its exact registered tool").into());
+        }
+        if tool_id == image_picker::TOOL {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(
+                request, output, cx, LayoutCommand::command_id, 8192, 1, false,
+                |_| image_picker::LayoutImagePickerWork::default(),
+            );
         }
         if !LAYOUT_RETAINED_TOOL_IDS.contains(&tool_id) {
             let kind = match tool_id {
@@ -301,6 +308,13 @@ impl ArtifactEditor for LayoutPlayApp {
         let Some(ArtifactReservedToolInput::Media { .. }) = request.input.as_ref() else {
             return Err(Fault::from("layout import-media requires media input").into());
         };
+        semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>,LayoutImportJob>(source,body,construction,cx)
+    }
+
+    fn build_original_picker_job(source: &mut Option<ArtifactReservedToolJobRequest<EditorApp<Self>>>, body: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>, construction: &mut semio_framework_job::OriginalConstructionAdmission, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if body.is_none() && !source.as_ref().is_some_and(|request| request.tool_id == LAYOUT_IMPORT_TOOL_ID && request.raw_wire.is_empty() && matches!(request.input, Some(ArtifactReservedToolInput::OriginalPicker { .. }))) {
+            return Err(Fault::from("layout image import requires the original picker input").into());
+        }
         semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>,LayoutImportJob>(source,body,construction,cx)
     }
 

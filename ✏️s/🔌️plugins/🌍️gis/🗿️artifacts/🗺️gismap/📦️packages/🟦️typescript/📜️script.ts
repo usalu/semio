@@ -615,7 +615,7 @@ class OwnedVerifyScript extends BundleScript {
 const router = new ScriptRouter(import.meta.dir).register("verify", OwnedVerifyScript).register("tiles-check", TileCheckScript).register("tiles-prefetch", TilePrefetchScript).register("inference-service-receiving-check",InferenceServiceReceivingCheckScript).register("inference-check", GisMapInferencePortCheckScript).register("inference-bridge-check",InferenceBridgeCheckScript).register("cold-document-pair-check", ColdDocumentPairBrowserCheckScript);
 if(["build","check","test"].includes(process.argv[2]??"")){
  const{runArtifactTypeScriptPackageMain}=await import("../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🟦️typescript/🟦️.ts");
- await runArtifactTypeScriptPackageMain(import.meta.dir,"@semio-tech/gis-gismap-js",{suites:["📦️packages/🟦️typescript/🧪️tests/🪶️sqlite/🟦️.ts","🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts","🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🪪️document/🟦️.ts","🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/💡️inferences/🌐️hub/🧪️tests/🔣️transport/🟦️.ts"]});
+ await runArtifactTypeScriptPackageMain(import.meta.dir,"@semio-tech/gis-gismap-js",{suites:["📦️packages/🟦️typescript/🧪️tests/🪶️sqlite/🟦️.ts","🧪️tests/🔍️position-details/🟦️.test.ts","🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts","🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🪪️document/🟦️.ts","🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/💡️inferences/🌐️hub/🧪️tests/🔣️transport/🟦️.ts"]});
 }else await receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original, defaultCommand: "inference-check" }));
 
 

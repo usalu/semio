@@ -1,0 +1,52 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-engine-refresh"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The refresh turns of a shared-worktree replica above its engine: publish pass, follow turn, manifest proof, drift audit, blob re-judge, authority republish and the git stage host"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-engine-refresh"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-engine = { path = "../../../⚙️engine/📦️packages/🦀️rust" }
+semio-framework-runtime-language = { path = "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+semio-framework-replica-boundary = { path = "../../../../🚧️boundary/📦️packages/🦀️rust" }
+semio-framework-watch-policy = { path = "../../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust" }
+semio-framework-replica-delete-breaker = { path = "../../../🧯️delete-breaker/📦️packages/🦀️rust" }
+semio-framework-replica-book = { path = "../../../📇️book/📦️packages/🦀️rust" }
+semio-framework-replica-state = { path = "../../../💾️state/📦️packages/🦀️rust" }
+semio-framework-replica-tiers = { path = "../../../../🎣️tiers/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+semio-framework-replica-manifest-proof = { path = "../../../🧾️manifest-proof/📦️packages/🦀️rust" }
+semio-framework-replica-git = { path = "../../../../🌿️git/📦️packages/🦀️rust" }
+semio-framework-replica-apply = { path = "../../../🛬️materialise/📦️packages/🦀️rust" }
+semio-framework-replica-packgate = { path = "../../../🧷️packgate/📦️packages/🦀️rust" }
+semio-framework-replica-rules = { path = "../../../🔏️rules/📦️packages/🦀️rust" }
+semio-framework-replica-engine-authority = { path = "../../../🏛️authority/📦️packages/🦀️rust" }
+semio-framework-replica-engine-base = { path = "../../../🧱️engine-base/📦️packages/🦀️rust" }
+semio-framework-replica-engine-retire = { path = "../../../🪦️engine-retire/📦️packages/🦀️rust" }
+semio-framework-replica-engine-history = { path = "../../../📜️engine-history/📦️packages/🦀️rust" }
+semio-framework-replica-engine-modules = { path = "../../../🧵️engine-modules/📦️packages/🦀️rust" }
+semio-framework-replica-engine-persist = { path = "../../../💽️engine-persist/📦️packages/🦀️rust" }
+semio-framework-replica-engine-ring = { path = "../../../🗃️engine-ring/📦️packages/🦀️rust" }
+semio-framework-replica-engine-sets = { path = "../../../🧳️engine-sets/📦️packages/🦀️rust" }
+semio-framework-replica-engine-follow = { path = "../../../🛬️engine-follow/📦️packages/🦀️rust" }
+semio-framework-replica-engine-compare = { path = "../../../🔬️engine-compare/📦️packages/🦀️rust" }
+semio-framework-replica-engine-drift = { path = "../../../🔭️engine-drift/📦️packages/🦀️rust" }
+semio-framework-replica-engine-gate = { path = "../../../🚪️engine-gate/📦️packages/🦀️rust" }

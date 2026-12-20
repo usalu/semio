@@ -6,6 +6,18 @@ import {beginEarlyMcpInputV1,prependEarlyMcpInputV1} from "../🟦️.ts";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import fixture from "./🔣️.json";
+test("developer entry exits quietly when stdin closes before startup", async () => {
+  const child = Bun.spawn(["repo", "dev", "mcp", "stdio", "os"], { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+  child.stdin.end();
+  const [code, stdout, stderr] = await Promise.all([
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+  ]);
+  expect(code).toBe(0);
+  expect(stdout).toBe("");
+  expect(stderr).toBe("");
+}, 30_000);
 const worker=join(import.meta.dir,"worker.ts"),decoder=new TextDecoder();
 async function launched(mode:string,marker?:string){const child=Bun.spawn([process.execPath,worker,mode,...marker?[marker]:[]],{stdin:"pipe",stdout:"pipe",stderr:"pipe"});const reader=child.stdout.getReader();let text="";while(!text.includes("ready\n")){const part=await reader.read();if(part.done)throw Error("child failed before ready");text+=decoder.decode(part.value)}return {child,reader,text}};
 async function rest(reader:ReadableStreamDefaultReader<Uint8Array>){let text="";for(;;){const part=await reader.read();if(part.done)return text;text+=decoder.decode(part.value)}}

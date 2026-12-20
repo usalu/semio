@@ -1,6 +1,6 @@
 //! 📇️ Original document, viewer and composition identities receive through paid typed field owners.
 use semio_framework_value::RetainedAllocationEffect;
-use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use super::{HistoryComposition,RetainedHistoryIdDecode};
 use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,HistoryReadLimits},dictionary::RetainedSourceDictionary};
 use semio_framework_value::{ValueError, ValueRefusalKind, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand};

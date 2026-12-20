@@ -30,7 +30,11 @@ export type FleetManifestEntryV1=Readonly<{hlc:string;operation:"put"|"delete"|"
 /** 🗂️ The fixed directories of a store below `<storeRoot>/v1`. */
 export type StorePathsV1=Readonly<{root:string;origins:string;blobs:string;tmp:string;snapshots:string;heads:string}>;
 
-const snapshotChunk=1<<20,headRevalidateMilliseconds=5000,segmentBytes=4*1024*1024,segmentEvents=schema.definitions.SegmentPolicy.const.maximumEvents,futureMilliseconds=60_000,maximumCounter=999_999,maximumMilliseconds=9_999_999_999_999;
+/** 📌️ The segment policy, bound into the code snapshot at promotion time and never read from the schema while the module loads (a replica that is behind may hold this code next to an old schema file); the test of this module proves it equals `SegmentPolicy`.
+ * @see ./🧬️schema/🔣️.json `SegmentPolicy` */
+export const SEGMENT_POLICY_V1=Object.freeze({maximumEvents:4096});
+
+const snapshotChunk=1<<20,headRevalidateMilliseconds=5000,segmentBytes=4*1024*1024,segmentEvents=SEGMENT_POLICY_V1.maximumEvents,futureMilliseconds=60_000,maximumCounter=999_999,maximumMilliseconds=9_999_999_999_999;
 const hlcPattern=/^([0-9]{13})-([0-9]{6})-([a-z0-9][a-z0-9-]{0,39})$/u,originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u,hexPattern=/^[0-9a-f]{64}$/u;
 const verifiedBlobs=new Set<string>(),validators=new Map<string,CompiledJsonSchemaSubset>(),resolvedStores=new Map<string,StorePathsV1>(),knownHeads=new Map<string,Readonly<{signature:string;at:number;text:string;head:FleetHeadV1}>>();
 const verifiedBlobLimit=100_000,noteVerifiedBlob=(target:string):void=>{if(verifiedBlobs.size>=verifiedBlobLimit)verifiedBlobs.clear();verifiedBlobs.add(target);};

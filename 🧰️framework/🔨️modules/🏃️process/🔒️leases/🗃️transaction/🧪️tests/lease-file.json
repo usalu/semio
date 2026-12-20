@@ -12,6 +12,6 @@
     {"case":"interior-page","offset":4096,"hex":"05","expect":"invalid"},
     {"case":"torn-length","truncate":4097,"expect":"invalid"},
     {"case":"short","truncate":50,"expect":"invalid"},
-    {"case":"empty","truncate":0,"expect":"unavailable"}
+    {"case":"empty","truncate":0,"expect":"busy"}
   ]
 }

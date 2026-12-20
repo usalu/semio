@@ -97,29 +97,39 @@ fn data_entries(feature: &MapFeature) -> Vec<(String, DslValue)> {
 }
 
 /// 🧭️ The map anchor of a feature payload: an explicit `lon`/`lat` pair, else the first vertex of a
-/// `points` polyline/ring.
+/// `points` polyline or exterior `ring`.
 fn feature_anchor(entries: &[(String, DslValue)]) -> Option<(f64, f64)> {
     let read = |key: &str| entries.iter().find(|(entry_key, _)| entry_key == key).and_then(|(_, value)| value.as_f64());
     if let (Some(lon), Some(lat)) = (read("lon"), read("lat")) {
         return Some((lon, lat));
     }
-    let points = entries.iter().find(|(key, _)| key == "points").and_then(|(_, value)| value.as_array())?;
+    let points = entries.iter().find(|(key, _)| key == "points").or_else(|| entries.iter().find(|(key, _)| key == "ring")).and_then(|(_, value)| value.as_array())?;
     let first = points.first().and_then(DslValue::as_array)?;
     Some((first.first()?.as_f64()?, first.get(1)?.as_f64()?))
 }
 
-/// 🚚️ Translates every `points` vertex by `(delta_lon, delta_lat)`, leaving non-numeric vertices alone.
+/// 🚚️ Translates longitude and latitude while preserving the other ordinates.
 fn translate_points(value: &DslValue, delta_lon: f64, delta_lat: f64) -> DslValue {
     let Some(points) = value.as_array() else { return value.clone() };
     DslValue::Array(
         points
             .iter()
-            .map(|point| match (point.as_array().and_then(|pair| pair.first()).and_then(DslValue::as_f64), point.as_array().and_then(|pair| pair.get(1)).and_then(DslValue::as_f64)) {
-                (Some(lon), Some(lat)) => DslValue::Array(vec![DslValue::float(lon + delta_lon), DslValue::float(lat + delta_lat)]),
-                _ => point.clone(),
+            .map(|point| {
+                let Some([lon, lat, rest @ ..]) = point.as_array() else { return point.clone() };
+                let (Some(lon), Some(lat)) = (lon.as_f64(), lat.as_f64()) else { return point.clone() };
+                DslValue::Array([DslValue::float(lon + delta_lon), DslValue::float(lat + delta_lat)]
+                    .into_iter().chain(rest.iter().cloned()).collect())
             })
             .collect(),
     )
+}
+
+/// 🚚️ Translates each interior ring without changing its remaining ordinates.
+fn translate_holes(value: &DslValue, delta_lon: f64, delta_lat: f64) -> DslValue {
+    match value.as_array() {
+        Some(holes) => DslValue::Array(holes.iter().map(|ring| translate_points(ring, delta_lon, delta_lat)).collect()),
+        None => value.clone(),
+    }
 }
 
 /// 🌐️ The payload a newly added feature carries in each collection: a point for `positions`, a real
@@ -250,6 +260,12 @@ pub mod move_feature {
         }
         if let Some(points) = entry_value(&entries, "points") {
             operations.extend(changed_property_operation(&payload.collection, target, &entries, "points", translate_points(points, delta_lon, delta_lat)));
+        }
+        if let Some(ring) = entry_value(&entries, "ring") {
+            operations.extend(changed_property_operation(&payload.collection, target, &entries, "ring", translate_points(ring, delta_lon, delta_lat)));
+        }
+        if let Some(holes) = entry_value(&entries, "holes") {
+            operations.extend(changed_property_operation(&payload.collection, target, &entries, "holes", translate_holes(holes, delta_lon, delta_lat)));
         }
         Ok(Emit::mutations(operations))
     }

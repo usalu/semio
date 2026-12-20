@@ -483,13 +483,22 @@ fn compiler_temporaries_go_by_age_holder_and_compiler_and_never_under_a_running_
     let build_lock = File::options().read(true).write(true).open(compiled.join(".cargo-build-lock")).unwrap();
     build_lock.lock_shared().unwrap();
     let busy = put("pcomp001", "busy.o", 60 * 60_000);
+    let scratch_put = |name: &str, ago_ms: u64| {
+        let directory = lanes::lane_paths(&u_root, "d").unwrap().target.join("tmp").join("engine-a-1");
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join(name);
+        std::fs::write(&path, vec![7u8; 4096]).unwrap();
+        age(&path, ago_ms);
+        path
+    };
+    let (scratch_stale, scratch_fresh) = (scratch_put("stale.bin", 3 * HOUR), scratch_put("fresh.bin", 60_000));
     let (never, nothing) = (|| false, |_: usize, _: usize, _: &str| {});
     let planned = reclaim_temporaries(&u_root, true, &|| false, &options(true, &never, &nothing));
-    assert_eq!((planned.files, planned.live_lanes), (3, 2));
+    assert_eq!((planned.files, planned.live_lanes), (4, 2));
     assert!(stale.exists() && middle.exists() && live_old.exists());
     let relaxed = reclaim_temporaries(&u_root, false, &|| false, &options(false, &never, &nothing));
-    assert_eq!(relaxed.files, 1);
-    assert!(!stale.exists() && middle.exists() && live_old.exists() && busy.exists());
+    assert_eq!(relaxed.files, 2);
+    assert!(!stale.exists() && !scratch_stale.exists() && scratch_fresh.exists() && middle.exists() && live_old.exists() && busy.exists());
     let done = reclaim_temporaries(&u_root, true, &|| false, &options(false, &never, &nothing));
     assert_eq!((done.files, done.lanes.len()), (2, 2));
     assert!(!middle.exists() && !live_old.exists() && fresh.exists() && live_new.exists() && busy.exists());

@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-ui-contract-values-original"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Retained original UI arena values lent into canonical framework values"
+
+[lints]
+workspace = true
+
+[package.metadata.semio]
+role = "framework"
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-ui-contract-values = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-job = { path = "../../../../../../🧵️job/📦️packages/🦀️rust" }
+semio-framework-value-persistent = { path = "../../../../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }

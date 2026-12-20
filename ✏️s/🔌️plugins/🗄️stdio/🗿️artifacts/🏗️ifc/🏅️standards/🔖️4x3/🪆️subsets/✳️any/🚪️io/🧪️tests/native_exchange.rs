@@ -1,4 +1,4 @@
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use pack::snapshot::ArtifactPack;
 

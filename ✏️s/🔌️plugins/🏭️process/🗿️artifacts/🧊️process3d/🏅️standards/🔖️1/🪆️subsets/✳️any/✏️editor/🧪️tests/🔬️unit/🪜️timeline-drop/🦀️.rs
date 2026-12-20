@@ -6,7 +6,7 @@ use super::*;
 fn timeline_drops_resolve_current_step_ids_and_publish_only_real_moves() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🪜️timeline-drop.json")).expect("timeline drop fixture");
     let mut snapshot = retained_snapshot(0);
-    snapshot.step_payloads = fixture["steps"].as_array().unwrap().iter().map(|id| ProcessStep {
+    snapshot.step_payloads = fixture["steps"].as_array().unwrap().iter().map(|id| ProcessStep { input: "stock".into(),
         id: id.as_str().unwrap().into(),
         label: String::new(),
         enabled: true,
@@ -42,7 +42,7 @@ fn history_selection_resolves_only_live_process_entities() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/history-selection.json")).unwrap();
     let mut snapshot = retained_snapshot(0);
     snapshot.workshop.machines.push(WorkshopMachine { id: "saw".into(), label: String::new(), icon_id: String::new(), catalog_id: None, capabilities: Vec::new() });
-    snapshot.step_payloads = vec![ProcessStep {
+    snapshot.step_payloads = vec![ProcessStep { input: "stock".into(),
         id: "step-1".into(), label: String::new(), enabled: true, origin: None,
         measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Default::default() },
     }];

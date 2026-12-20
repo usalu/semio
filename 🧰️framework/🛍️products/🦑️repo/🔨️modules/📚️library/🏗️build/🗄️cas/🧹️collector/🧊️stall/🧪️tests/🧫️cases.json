@@ -95,6 +95,38 @@
    "alive": false,
    "beatAgeMilliseconds": 3600000,
    "staleMilliseconds": 300000
+  },
+  {
+   "known": true,
+   "alive": true,
+   "beatAgeMilliseconds": 0,
+   "staleMilliseconds": 300000,
+   "progressAgeMilliseconds": 899999,
+   "progressStaleMilliseconds": 900000
+  },
+  {
+   "known": true,
+   "alive": true,
+   "beatAgeMilliseconds": 0,
+   "staleMilliseconds": 300000,
+   "progressAgeMilliseconds": 900000,
+   "progressStaleMilliseconds": 900000
+  },
+  {
+   "known": true,
+   "alive": true,
+   "beatAgeMilliseconds": 1000,
+   "staleMilliseconds": 300000,
+   "progressAgeMilliseconds": 3600000,
+   "progressStaleMilliseconds": 900000
+  },
+  {
+   "known": true,
+   "alive": false,
+   "beatAgeMilliseconds": 0,
+   "staleMilliseconds": 300000,
+   "progressAgeMilliseconds": 0,
+   "progressStaleMilliseconds": 900000
   }
  ],
  "beat": [

@@ -4,13 +4,13 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import type {HostWardenDecisionV1,HostWardenGrantV1,HostWardenHostV1,HostWardenSubjectV1} from "../🟦️.ts";
 
 const policy=schema.definitions.PressureCheckpointPolicy.const;
-type Input=Readonly<{atMs:number;host:HostWardenHostV1;decision:Pick<HostWardenDecisionV1,"level"|"trigger"|"hold">;subjects:readonly HostWardenSubjectV1[];grants:readonly HostWardenGrantV1[]}>;
+type Input=Readonly<{atMs:number;startedAtMs?:number;host:HostWardenHostV1;decision:Pick<HostWardenDecisionV1,"level"|"trigger"|"hold">;subjects:readonly HostWardenSubjectV1[];grants:readonly HostWardenGrantV1[]}>;
 
 /** 📸️ Builds a bounded pressure observation without process commands or ownership labels. */
 export function pressureCheckpointV1(input:Input,code:string){
  const subjects=[...input.subjects].sort((a,b)=>b.megabytes-a.megabytes||a.pid-b.pid).slice(0,policy.maximumRows).map(row=>({pid:row.pid,start:row.start?.slice(0,64)??null,kind:row.kind.slice(0,32),scope:row.scope??"process",megabytes:row.megabytes,residentMegabytes:row.residentMegabytes??null}));
  const grants=[...input.grants].sort((a,b)=>b.reservedMegabytes-a.reservedMegabytes||a.pid-b.pid).slice(0,policy.maximumRows).map(row=>({pid:row.pid,startMs:row.startMs??null,reservedMegabytes:row.reservedMegabytes}));
- const result={version:1 as const,atMs:input.atMs,code,level:input.decision.level,trigger:input.decision.trigger,hold:input.decision.hold,host:input.host,subjects,omittedSubjects:input.subjects.length-subjects.length,grants,omittedGrants:input.grants.length-grants.length};
+ const result={version:1 as const,atMs:input.atMs,...input.startedAtMs!==undefined&&Number.isSafeInteger(input.startedAtMs)&&input.startedAtMs>0&&input.startedAtMs<=input.atMs?{startedAtMs:input.startedAtMs}:{},code,level:input.decision.level,trigger:input.decision.trigger,hold:input.decision.hold,host:input.host,subjects,omittedSubjects:input.subjects.length-subjects.length,grants,omittedGrants:input.grants.length-grants.length};
  while(Buffer.byteLength(JSON.stringify(result))>policy.maximumBytes&&(subjects.length>0||grants.length>0)){if(subjects.length>=grants.length){subjects.pop();result.omittedSubjects++;}else{grants.pop();result.omittedGrants++;}}
  if(Buffer.byteLength(JSON.stringify(result))>policy.maximumBytes)throw new Error("pressure checkpoint exceeds byte budget");
  return result;

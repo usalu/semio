@@ -27,7 +27,7 @@ const {gateClosureRowsV1,installGateClosureV1,gateClosureFileV1}=closure;
 const statfsFreeBytesSyncV1=reader?.statfsFreeBytesSyncV1??(path=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
 
 /** 🔢️ Version of the installed boot program, which moves forward only after its own self-test. */
-export const bootVersionV1=55;
+export const bootVersionV1=56;
 
 /** 🪵️ The policy of the service log: every line carries its UTC time, and the log file that the service manager writes (`darwin`: `~/Library/Logs/semio-fleet-replica.log`) is cut by copy and truncate once it exceeds `maximumBytes` (the manager keeps its append handle), keeping `keep` older copies as `<file>.1` ... `<file>.<keep>`; checked every `intervalMilliseconds`. Declared in the entry schema (`Log`), pinned by its test.
  * @see ./🧬️schema/🔣️.json */

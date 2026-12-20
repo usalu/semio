@@ -1,4 +1,4 @@
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use crate::{standards::v_utf_8::subsets::any::schema::snapshot::LineEnding, standards::v_utf_8::subsets::any::schema::snapshot::TxtSnapshot};
 use semio_os_kernel::{sqlite_snapshot::artifact::Cell, sqlite_snapshot::SnapshotEncoding, sqlite_snapshot::SqliteSnapshotPhase};
 use semio_framework_test_fixtures::fixture_text;

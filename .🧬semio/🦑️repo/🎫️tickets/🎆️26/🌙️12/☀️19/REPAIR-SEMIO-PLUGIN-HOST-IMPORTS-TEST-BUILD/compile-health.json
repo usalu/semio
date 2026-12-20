@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-host-imports",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m03",
+ "atMs": 1797705767056,
+ "digest": "97a2f6eaf2f1cfba",
+ "firstError": {
+  "code": "E0046",
+  "target": "lib:semio_plugin_host_imports",
+  "message": "not all trait items implemented, missing: `original_query_actor`, `post_apply_edge_context`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🦀️.rs",
+  "line": 964
+ }
+}

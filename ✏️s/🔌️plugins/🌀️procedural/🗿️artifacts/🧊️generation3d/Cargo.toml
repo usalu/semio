@@ -25,6 +25,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/📦️packages/🦀️rust",
@@ -465,6 +466,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦�
 
 [workspace.dependencies.semio-s-artifact-procedural-3d-testkit]
 path = "🧪️tests/🧰️support/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-procedural-3d-editor-dispatch]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-procedural-3d-editor-config]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/📦️packages/🦀️rust"

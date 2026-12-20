@@ -29,8 +29,8 @@
         "label": "Crosscut To Length",
         "enabled": true,
         "origin": {
-          "machineId": "circularSaw",
-          "capabilityId": "crosscut"
+          "machineId": "saw",
+          "capabilityId": "cut"
         },
         "measure": {
           "measure": "cut",
@@ -53,15 +53,16 @@
             ],
             "angle": 0
           }
-        }
+        },
+        "input": "beam"
       },
       {
         "id": "lap-joint-cut",
         "label": "Cut Lap Joint",
         "enabled": true,
         "origin": {
-          "machineId": "cncRouter",
-          "capabilityId": "pocket"
+          "machineId": "saw",
+          "capabilityId": "cut"
         },
         "measure": {
           "measure": "cut",
@@ -84,15 +85,16 @@
             ],
             "angle": 0
           }
-        }
+        },
+        "input": "crosscut#0"
       },
       {
         "id": "dowel-drill",
         "label": "Drill Dowel Hole",
         "enabled": true,
         "origin": {
-          "machineId": "drillPress",
-          "capabilityId": "bore"
+          "machineId": "drill",
+          "capabilityId": "drill"
         },
         "measure": {
           "measure": "drill",
@@ -111,15 +113,16 @@
             ],
             "angle": 0
           }
-        }
+        },
+        "input": "lap-joint-cut#0"
       },
       {
         "id": "dowel-attach",
         "label": "Insert Dowel",
         "enabled": true,
         "origin": {
-          "machineId": "dowelJig",
-          "capabilityId": "dowel"
+          "machineId": "attacher",
+          "capabilityId": "attach"
         },
         "measure": {
           "measure": "attach",
@@ -141,7 +144,8 @@
             ],
             "angle": 0
           }
-        }
+        },
+        "input": "dowel-drill#0"
       }
     ]
   },
@@ -152,7 +156,7 @@
     0.17399698407105255,
     0.17400301592894743
   ],
-  "volumeTolerance": 1e-9,
+  "volumeTolerance": 1e-09,
   "circularSegments": 512,
   "poseScalarBits": [
     {

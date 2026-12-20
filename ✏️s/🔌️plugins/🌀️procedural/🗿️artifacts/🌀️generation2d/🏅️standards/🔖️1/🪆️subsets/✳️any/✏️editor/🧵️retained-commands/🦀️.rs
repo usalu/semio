@@ -28,7 +28,11 @@ pub const GENERATION2D_BOUNDED_TOOL_IDS: &[&str] = &[
     "connectMediaPorts",
     "reorganize",
     "setEvalOutputs",
+    "exportDocument",
 ];
+
+/// 📤️ The retained download route: the committed drawing leaves as one SVG file.
+pub(super) const GENERATION2D_DOCUMENT_IO_TOOL_IDS: &[&str] = &["exportDocument"];
 
 pub(super) const GENERATION2D_PREVIEW_TOOL_IDS: &[&str] = &["addGeneration", "removeGeneration", "renameGeneration", "updateGenerationValues", "selectGeneration"];
 
@@ -53,7 +57,7 @@ pub(super) const GENERATION2D_RETAINED_WORK_ITEMS: usize = GENERATION2D_RETAINED
 /// work capacity.
 pub(super) const GENERATION2D_RETAINED_DECODED_ITEMS: usize = 64;
 
-/// 🧾️ The ONE execution contract all 21 routes publish — the factory's `execution_contract()` and
+/// 🧾️ The ONE execution contract all 25 routes publish — the factory's `execution_contract()` and
 /// every row of `bounded_first_step_tool_proofs!` alike.
 pub fn generation2d_bounded_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(GENERATION2D_RETAINED_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
@@ -518,6 +522,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dBoundedCommandJob
         ArtifactToolPublicationContract { tool_id: "connectMediaPorts", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "reorganize", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "setEvalOutputs", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ];
 }
 //#endregion 🧵️RetainedCommands

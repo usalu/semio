@@ -1,7 +1,7 @@
 //! ⚔️ Original conflict fields retain typed receiving, original edit references and paid cancellation custody.
 use semio_framework_value::RetainedAllocationEffect;
 use super::RetainedHistoryOpMetaFault;
-use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use super::OriginalHistoryEdits;
 use super::{HistoryConflict,HistoryEdit,HistoryMessage,RetainedHistoryIdDecode,RetainedHistoryMessageDecode,RetainedHistoryMessagePartial,RetainedHistoryRecords,RetainedHistoryRecordsStep};
 use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,HistoryReadLimits,RetainedWireFieldDecode},dictionary::RetainedSourceDictionary};

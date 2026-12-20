@@ -197,8 +197,13 @@ pub fn analyze(facts: &Json) -> Analysis {
             if part.g("publication").s() != "none" {
                 let age = part.g("publicationAgeSeconds").on().unwrap_or(0.0);
                 sink.add("storage.publication-pending", if age >= sp.g("publicationErrorSeconds").n() { "error" } else { "info" }, id, d(&[("partition", t(id)), ("which", part.g("publication").clone()), ("ageSeconds", f(age))]), None);
-            } else if part.g("state").s() == "published-backing-missing" {
-                sink.add("storage.published-backing-missing", "error", id, d(&[("partition", t(id))]), None);
+            } else {
+                let rule = match part.g("state").s() {
+                    "published-backing-missing" => "storage.published-backing-missing",
+                    "published-backing-unverified" => "storage.published-backing-unverified",
+                    _ => continue,
+                };
+                sink.add(rule, "error", id, d(&[("partition", t(id))]), None);
             }
         }
     }

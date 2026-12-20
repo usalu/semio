@@ -52,14 +52,20 @@ if (import.meta.main) {
           await receiveHeldMcpModelV1(WORKSPACE_ROOT,args[1]!,digest,signal,bindingDigest,parent,birth);
         }));
       } finally { birth.emitDestroy(); }
-    } else await bootstrap.receiveHeldRuntimeFrameV1((digest, signal, bindingDigest) => receiveScriptProcessInvocation(process.env, async parent => {
-      const environment = { ...process.env };
-      delete environment[SCRIPT_PROCESS_INVOCATION_ENV];
-      await bootstrap.withHeldBoundRuntimeExecV1(WORKSPACE_ROOT, args, digest, signal, bindingDigest, parent, environment, async (token, facts) => {
-        const { runBuildCliV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/📜️script/🟦️.ts");
-        await runBuildCliV1(facts.origin, args, environment, token);
-      });
-    }));
+    } else {
+      const { AsyncResource } = await import("node:async_hooks");
+      const birth = new AsyncResource("held-exec-child");
+      try {
+        await bootstrap.receiveHeldRuntimeFrameV1((digest, signal, bindingDigest) => receiveScriptProcessInvocation(process.env, async parent => {
+          const environment = { ...process.env };
+          delete environment[SCRIPT_PROCESS_INVOCATION_ENV];
+          await bootstrap.withHeldBoundRuntimeExecV1(WORKSPACE_ROOT, args, digest, signal, bindingDigest, parent, environment, async (token, facts) => {
+            const { runBuildCliV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/📜️script/🟦️.ts");
+            await birth.runInAsyncScope(() => runBuildCliV1(facts.origin, args, environment, token));
+          });
+        }));
+      } finally { birth.emitDestroy(); }
+    }
   } else {
   const args = defaultPlaygroundSourceCutArgumentsV1(rawArgs);
   const help = args[0] === "repo" || args[0] === "policy" ? undefined : rootCommandHelpV1(registry, args, process.env);
@@ -83,22 +89,32 @@ if (import.meta.main) {
       const { hostCapacityDirectoryV1, readHostEstimateStoreV1 } = await import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts");
       const estimates = readHostEstimateStoreV1(hostCapacityDirectoryV1(process.env)), now = Date.now();
       const serviceMegabytes = residentServiceReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, estimates, now);
-      const rootMegabytes = residentRootReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, estimates, now);
+      const matrixMegabytes = args[0] === "dev" && args[1] === "process-matrix"
+        ? (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts")).processMatrixSourceReserveMegabytesV1(args)
+        : undefined;
+      const rootMegabytes = matrixMegabytes ?? residentRootReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, estimates, now);
       const outcome = await runRootCommandWithRestartV1(async () => {
         early?.signal.throwIfAborted();
         const prepared = await prepareRootPlaygroundBirthV1(args, process.env, () => rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,process.env));
         early?.signal.throwIfAborted();
-        return withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), (capacityEnvironment,capacityPending,serviceCapacity) => runWorkspaceScriptMain(router,{argv:args,capacityEnvironment,capacityPending,...serviceMegabytes!==undefined?{serviceCapacity}:{},
-          freshCapabilities:async()=>{early?.signal.throwIfAborted();const value=await(prepared??rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,{...process.env,...capacityEnvironment}));early?.signal.throwIfAborted();return value;},retryFreshBuild:rootCommandRetriesFreshBuildV1(args),
+        return withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), async (capacityEnvironment,capacityPending,serviceCapacity) => {
+          const run = (selected:readonly string[]) => runWorkspaceScriptMain(router,{argv:[...selected],capacityEnvironment,capacityPending,...serviceMegabytes!==undefined?{serviceCapacity}:{},
+          freshCapabilities:async()=>{early?.signal.throwIfAborted();const value=await(prepared??rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,selected,{...process.env,...capacityEnvironment}));early?.signal.throwIfAborted();return value;},retryFreshBuild:rootCommandRetriesFreshBuildV1(selected),
           withReceivedInvocation: async (invocation, dispatch) => {
             const route = async (actual:typeof invocation) => {
-              if (!sourceCutOptionV1(args.at(-1))) return dispatch(actual);
+              if (selected[0] !== "dev" || selected[1] !== "playground" || !sourceCutOptionV1(selected.at(-1))) return dispatch(actual);
               const {withRootReceivedPlaygroundV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
-              return withRootReceivedPlaygroundV1(WORKSPACE_ROOT, args, actual, () => dispatch(actual));
+              return withRootReceivedPlaygroundV1(WORKSPACE_ROOT, selected, actual, () => dispatch(actual));
             };
             if (!early) return route(invocation);
             await withHandledScriptInvocationSignalV1(invocation,early.signal,route);
-          }}), { ...early ? {signal:early.signal} : {}, background: residentServerV1(args), retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : rootMegabytes !== undefined ? { megabytes: rootMegabytes } : {} });
+          }});
+          if (args[0] === "dev" && args[1] === "process-matrix") {
+            const {runProcessMatrixSourceArgumentsV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts");
+            return runProcessMatrixSourceArgumentsV1(WORKSPACE_ROOT,args,process.env,capacityEnvironment,run);
+          }
+          return run(args);
+        }, { ...early ? {signal:early.signal} : {}, background: residentServerV1(args), retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : rootMegabytes !== undefined ? { megabytes: rootMegabytes } : {} });
       });
       if (outcome.status !== "completed") process.exitCode = outcome.code;
     }

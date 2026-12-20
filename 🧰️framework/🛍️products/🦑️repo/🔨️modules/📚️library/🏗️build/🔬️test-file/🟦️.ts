@@ -306,10 +306,10 @@ export function testFileCountsV1(rows:readonly TestFileRowV1[]):TestFileResultV1
  return Object.freeze({passed:count("passed"),failed:count("failed"),skipped:count("skipped"),notRun:count("not-run")});
 }
 
-/** 🏁️ Assembles the result of a run: it passed when no file failed and none was left unrun for lack of capacity. */
+/** 🏁️ Assembles the result of a run: it is incomplete when capacity or an unmet requirement prevented verification. */
 export function testFileResultV1(rows:readonly TestFileRowV1[],seconds:number,bail:boolean):TestFileResultV1{
- const counts=testFileCountsV1(rows),waiting=rows.some(row=>row.notRun==="capacity");
- return Object.freeze({version:1,status:counts.failed>0?"failed":waiting?"incomplete":"passed",seconds,bail,counts,files:Object.freeze(rows.map(testFileRowFailuresV1))});
+ const counts=testFileCountsV1(rows),incomplete=rows.some(row=>row.notRun==="capacity"||(row.unverified?.length??0)>0);
+ return Object.freeze({version:1,status:counts.failed>0?"failed":incomplete?"incomplete":"passed",seconds,bail,counts,files:Object.freeze(rows.map(testFileRowFailuresV1))});
 }
 
 /** 🩻️ A failed row that kept its output tail also names its failing tests, so the verdict never says only how many failed. */

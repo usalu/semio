@@ -14,7 +14,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
-use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcSolver2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcSolver2d, WfcTileSymmetry2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_DOCUMENT_SCHEMA};
 #[path = "🛬️native/🦀️.rs"]
 pub(crate)mod controlled_native;
 pub(crate) use controlled_native::{decode_sqlite_snapshot_native,encode_sqlite_snapshot_native};
@@ -48,12 +48,13 @@ pub struct WfcTile2dDsl {
     pub id: String,
     pub label: Option<String>,
     pub weight: f64,
+    pub symmetry: WfcTileSymmetry2d,
     pub media: semio_framework_value::DslValue,
 }
 
 impl Default for WfcTile2dDsl {
     fn default() -> Self {
-        Self { id: String::new(), label: None, weight: 1.0, media: semio_framework_value::DslValue::Null }
+        Self { id: String::new(), label: None, weight: 1.0, symmetry: WfcTileSymmetry2d::None, media: semio_framework_value::DslValue::Null }
     }
 }
 
@@ -82,7 +83,7 @@ pub struct WfcCell2dDsl {
 /// 🎨️ `media` is the one field that cannot be a derive: see this file's own docstring. Media that
 /// refuses to project is `Null`, never a silent drop.
 pub fn tile_to_dsl(tile: &WfcTile2d) -> WfcTile2dDsl {
-    WfcTile2dDsl { id: tile.id.clone(), label: tile.label.clone(), weight: tile.weight, media: semio_framework_value::ToValue::to_value(&tile.media) }
+    WfcTile2dDsl { id: tile.id.clone(), label: tile.label.clone(), weight: tile.weight, symmetry: tile.symmetry, media: semio_framework_value::ToValue::to_value(&tile.media) }
 }
 
 pub fn tile_from_dsl(tile: WfcTile2dDsl) -> Result<WfcTile2d, semio_framework_diagnostic::TextError> {
@@ -90,7 +91,7 @@ pub fn tile_from_dsl(tile: WfcTile2dDsl) -> Result<WfcTile2d, semio_framework_di
         semio_framework_value::DslValue::Null => WfcTileMedia2d::default(),
         other => semio_framework_value::FromValue::from_value(other).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid tile media: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
     };
-    Ok(WfcTile2d { id: tile.id, label: tile.label, weight: tile.weight, media })
+    Ok(WfcTile2d { id: tile.id, label: tile.label, weight: tile.weight, symmetry: tile.symmetry, media })
 }
 
 pub fn rule_to_dsl(rule: &WfcAdjacencyRule2d) -> WfcAdjacencyRule2dDsl {

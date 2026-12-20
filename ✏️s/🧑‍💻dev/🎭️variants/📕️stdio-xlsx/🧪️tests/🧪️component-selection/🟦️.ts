@@ -24,6 +24,7 @@ test("prototype component identity and package are closed", () => {
     {outputName: "other.wasm"},
     {manifest: "../outside/Cargo.toml"},
     {variants: ["stdio-xlsx", "stdio-xlsx"]},
+    {apps: contribution.prototypeComponent.apps.slice(1)},
     {unexpected: true},
   ]) expect(() => parseDevContribution({...contribution,prototypeComponent:{...contribution.prototypeComponent,...change}})).toThrow();
 });

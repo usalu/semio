@@ -2,7 +2,8 @@
 //! @see ../../../🌿️git/📮️stage/🦀️.rs
 //! @see ../../🟦️.ts `watchGit`, `publishPriorityStage`, `applyStage`
 
-use semio_framework_replica_engine::{stage::{Hosted, HealSweep}, Replica};
+use semio_framework_replica_engine::{stage::HealSweep, Replica};
+use semio_framework_replica_engine_refresh::stage::Hosted;
 use semio_framework_replica_git::{
     heal::{git_broken, repair_git_config, repair_git_shallow},
     runner::Process,

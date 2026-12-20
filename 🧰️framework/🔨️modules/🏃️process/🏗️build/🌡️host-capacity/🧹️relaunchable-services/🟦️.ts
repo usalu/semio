@@ -17,7 +17,7 @@ export type RelaunchableRecentV1=Readonly<{name:string;pid:number;megabytes:numb
 /** 📏️ The footprint at which a service is ended: the larger of its absolute minimum and its share of the physical memory. */
 export const relaunchableThresholdV1=(entry:Pick<RelaunchableServicePolicyV1["services"][number],"thresholdMinimumMegabytes"|"thresholdBasisPoints">,totalMegabytes:number):number=>Math.max(entry.thresholdMinimumMegabytes,Math.floor(totalMegabytes*entry.thresholdBasisPoints/10000));
 
-const listed=(policy:RelaunchableServicePolicyV1,command:string)=>policy.services.find(entry=>command===entry.executable||command.startsWith(entry.executable+" "));
+const listed=(policy:RelaunchableServicePolicyV1,command:string)=>policy.services.find(entry=>"executable" in entry?command===entry.executable||command.startsWith(entry.executable+" "):new RegExp(entry.commandPattern,"u").test(command));
 
 /** 🔎️ The listed services at or above their threshold, without any owner check: the cheap pre-filter that decides whether the process table of the guard is read at all. */
 export function exceedingRelaunchableServicesV1(policy:RelaunchableServicePolicyV1,platform:string,totalMegabytes:number,rows:readonly Pick<RelaunchableRowV1,"pid"|"command"|"megabytes">[]):readonly Pick<RelaunchableRowV1,"pid">[]{
@@ -28,12 +28,13 @@ export function exceedingRelaunchableServicesV1(policy:RelaunchableServicePolicy
 /** 🧮️ Decides which relaunchable services are ended now: pure, no clock, no I/O, the same answer in every language.
  * @see ./🧪️tests/🔣️.json */
 export function decideRelaunchableServicesV1(policy:RelaunchableServicePolicyV1,input:RelaunchableInputV1):readonly RelaunchableVictimV1[]{
- if(!(policy.platforms as readonly string[]).includes(input.platform)||!(policy.levels as readonly string[]).includes(input.level))return Object.freeze([]);
+ if(!(policy.platforms as readonly string[]).includes(input.platform))return Object.freeze([]);
  const found:RelaunchableVictimV1[]=[];
  for(const row of input.rows){
   const entry=listed(policy,row.command);
   if(entry===undefined||row.uid!==input.selfUid||!(row.start>0)||row.pid<2)continue;
-  const threshold=relaunchableThresholdV1(entry,input.totalMegabytes);
+  const base=relaunchableThresholdV1(entry,input.totalMegabytes),calm="calmThresholdMegabytes" in entry?entry.calmThresholdMegabytes:undefined;
+  const threshold=(policy.levels as readonly string[]).includes(input.level)?base:calm===undefined?Infinity:Math.max(base,calm);
   if(row.megabytes<threshold||input.nowMs-(input.last?.get(entry.name)??-Infinity)<policy.minimumIntervalMilliseconds)continue;
   found.push({name:entry.name,pid:row.pid,start:row.start,megabytes:row.megabytes,thresholdMegabytes:threshold});
  }

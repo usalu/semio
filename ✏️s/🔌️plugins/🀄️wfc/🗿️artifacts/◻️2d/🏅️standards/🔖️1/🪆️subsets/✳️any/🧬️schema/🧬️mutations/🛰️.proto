@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package semio.s.wfc.wfc2d;
 
+import "📸️snapshot/🛰️.proto";
+
 message Wfc2dChangeSeed {
   uint64 seed = 1;
 }
@@ -103,6 +105,10 @@ message Wfc2dChangeEdgeRelation {
   string relation = 2;
 }
 
+message Wfc2dChangeSolver {
+  Wfc2dSolver solver = 1;
+}
+
 message Wfc2dMutation {
   oneof mutation {
     Wfc2dChangeSeed change_seed = 1;
@@ -125,5 +131,6 @@ message Wfc2dMutation {
     Wfc2dChangeTileLabel change_tile_label = 18;
     Wfc2dChangeRule change_rule = 19;
     Wfc2dChangeEdgeRelation change_edge_relation = 20;
+    Wfc2dChangeSolver change_solver = 21;
   }
 }

@@ -155,7 +155,21 @@
       "required": [],
       "properties": {
         "label": {
-          "type": "string"
+          "title": "CatalogText",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "de",
+            "en"
+          ],
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            }
+          }
         },
         "iconId": {
           "type": "string"
@@ -287,6 +301,9 @@
       "required": [],
       "properties": {
         "label": {
+          "type": "string"
+        },
+        "input": {
           "type": "string"
         },
         "enabled": {

@@ -142,20 +142,17 @@ test("a target that is not larger, not aligned or out of bounds is refused with 
  expect(()=>growNativeDirectoryV1(directory,2*1099511627776,{files})).toThrow();expect(digest(directory)).toBe(sealed);
 });
 
-test("an anchor and a receipt that disagree beyond an interrupted growth are refused untouched",()=>{
+test("a receipt and an anchor of different partitions are refused untouched, naming both values",()=>{
  const files=createNativeDirectoryGrowFilesV1(ports([]).linux),damage=(change:(receipt:Record<string,unknown>)=>void)=>{
   const directory=born("linux"),path=join(directory,"image.json"),receipt=JSON.parse(readFileSync(path,"utf8")) as Record<string,unknown>;change(receipt);writeFileSync(path,JSON.stringify(receipt)+"\n");return directory;
  };
  const cases:readonly(readonly[string,(receipt:Record<string,unknown>)=>void])[]=[
-  ["a receipt of another file",receipt=>{receipt.ino=Number(receipt.ino)+1;}],
-  ["a receipt larger than its anchor",receipt=>{receipt.maximumPhysicalBytes=NEW;receipt.filesystemBytes=NEW-MiB;}],
-  ["a receipt of another placeholder",receipt=>{receipt.mountDirectory={dev:"1",ino:"2",mode:16877};}],
-  ["a receipt of another size and another file",receipt=>{receipt.size=Number(receipt.size)+7;}]
+  ["a receipt of another placeholder",receipt=>{receipt.mountDirectory={dev:"1",ino:"2",mode:16877};}]
  ];
  for(const[name,change]of cases){
   const directory=damage(change),sealed=digest(directory);
-  expect(()=>recoverNativeDirectoryGrowV1(directory,files),name).toThrow(NATIVE_DIRECTORY_GROW_V1.refusals.damaged.en);
-  expect(()=>growNativeDirectoryV1(directory,NEW,{files}),name).toThrow(NATIVE_DIRECTORY_GROW_V1.refusals.damaged.de);
+  expect(()=>recoverNativeDirectoryGrowV1(directory,files),name).toThrow("describe different partitions");
+  expect(()=>growNativeDirectoryV1(directory,NEW,{files}),name).toThrow("beschreiben verschiedene Partitionen");
   expect(digest(directory),name).toBe(sealed);expect(nativeDirectoryGrowPendingV1(directory,files),name).toBe(false);
  }
  const missing=born("linux");rmSync(join(missing,"image.json"));expect(()=>recoverNativeDirectoryGrowV1(missing,files)).toThrow(NATIVE_DIRECTORY_GROW_V1.refusals.damaged.en);

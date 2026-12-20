@@ -96,6 +96,78 @@
     "filter": { "type": "string", "minLength": 1 }
    }
   },
+  "RetainedCargoName": {
+    "type": "string",
+    "maxLength": 128,
+    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*(?![\\s\\S])"
+  },
+  "RetainedSelector": {
+    "description": "One literal Rust test selected from the named Cargo workspace of a worker's held source digest.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "version",
+      "digest",
+      "manifest",
+      "package",
+      "target",
+      "filter"
+    ],
+    "properties": {
+      "version": {
+        "const": 1
+      },
+      "digest": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+      },
+      "manifest": {
+        "type": "string",
+        "maxLength": 256,
+        "pattern": "^(?:[^/\\\\:\"<>|?*\\u0000-\\u001f]*[^/\\\\:\"<>|?*\\u0000-\\u001f .]/)*Cargo\\.toml(?![\\s\\S])"
+      },
+      "package": {
+        "$ref": "#/definitions/RetainedCargoName"
+      },
+      "target": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "lib"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "name"
+            ],
+            "properties": {
+              "kind": {
+                "const": "test"
+              },
+              "name": {
+                "$ref": "#/definitions/RetainedCargoName"
+              }
+            }
+          }
+        ]
+      },
+      "filter": {
+        "type": "string",
+        "maxLength": 256,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*(?![\\s\\S])"
+      }
+    }
+  },
   "Part": {
    "description": "What one request contributes to a merged run; the scheduler carries it as opaque JSON.",
    "type": "object",

@@ -46,13 +46,16 @@ function binary(evidence:FleetBlockerEvidenceV1):FleetBlockerV1["binary"]{
  return{state:expected===null?"unknown":generation===null?"unreported":generation===expected?"current":"behind",generation,expected};
 }
 
+const staleCause=(observation:Observation):"loop-stopped"|"machine-silent"=>observation.heartbeatUpdatedMs!==null&&observation.atMs-observation.heartbeatUpdatedMs<readiness.offlineMilliseconds?"loop-stopped":"machine-silent";
+const minutesBetween=(from:number|null,to:number):string=>from===null?"":String(Math.max(0,Math.floor((to-from)/60000)));
+
 function decide(evidence:FleetBlockerEvidenceV1,observation:Observation,validatedSetup:boolean):Readonly<{kind:FleetBlockerKindV1;detail:string}>{
  const {retired,ready,memory}=evidence;
  if(retired?.retired===true)return{kind:"retired",detail:""};
  if(retired?.probationUntilMs!=null&&retired.probationUntilMs>evidence.nowMs)return{kind:"probation",detail:""};
  if(!evidence.credential)return{kind:"credential",detail:"@detail-registration"};
  if(ready===null)return{kind:"no-record",detail:""};
- if(observation.freshness!=="fresh")return{kind:"unverified-record",detail:`@detail-record-${observation.freshness}`};
+ if(observation.freshness!=="fresh")return{kind:"unverified-record",detail:`@detail-record-${observation.freshness==="stale"?staleCause(observation):observation.freshness}`};
  if(ready.consentBlocked)return{kind:"credential",detail:"@detail-consent"};
  if(ready.refusal!==null&&ready.refusal!==""&&!((policy.retryRefusalCodes as readonly string[]).includes(ready.refusal)&&(ready.fault??ready.lastFault??"")!==""))return{kind:"refusal",detail:cut(ready.refusal)};
  if(ready.fallback!=null)return{kind:"sealed-fallback",detail:cut(ready.fallback.reason)};
@@ -68,7 +71,7 @@ function decide(evidence:FleetBlockerEvidenceV1,observation:Observation,validate
 }
 
 type SchedulerRoster=Awaited<ReturnType<typeof fleetSchedulerRosterV1>>;
-type ScheduledWorker=Readonly<{origin:string;properties:readonly Readonly<{name:string;value:string}>[]}>;
+type ScheduledWorker=Readonly<{origin:string;properties:readonly Readonly<{name:string;value:string}>[];draining:boolean}>;
 
 function schedulerWorkers(roster:SchedulerRoster):readonly ScheduledWorker[]|"invalid"|"unavailable"{
  if(roster.state!=="observed")return roster.state;
@@ -78,7 +81,7 @@ function schedulerWorkers(roster:SchedulerRoster):readonly ScheduledWorker[]|"in
  const rows=workers.map(object);
  if(rows.some(row=>typeof row.origin!=="string"||row.origin===""||!Number.isFinite(row.concurrency)||!Number.isFinite(row.running)))return "invalid";
  return rows.map(row=>({origin:row.origin as string,properties:(Array.isArray(row.properties)?row.properties:[]).map(object)
-  .flatMap(item=>typeof item.name==="string"&&typeof item.value==="string"?[{name:item.name,value:item.value}]:[])}));
+  .flatMap(item=>typeof item.name==="string"&&typeof item.value==="string"?[{name:item.name,value:item.value}]:[]),draining:row.draining===true}));
 }
 
 /** 📋️ Checks a single bounded scheduler observation for all workers with affirmative setup. */
@@ -109,9 +112,10 @@ export function fleetBlockerExitV1(workers:readonly FleetBlockerV1[]):0|1|2{
  * @see ./🧪️cases.json @see ./🐍️.py */
 export function fleetBlockerV1(evidence:FleetBlockerEvidenceV1,validatedSetup:boolean=true):FleetBlockerV1{
  const observation=observe(evidence),{kind,detail}=decide(evidence,observation,validatedSetup),ready=evidence.ready,row=binary(evidence);
+ const ages={age:minutesBetween(observation.recordUpdatedMs,observation.atMs),beat:minutesBetween(observation.heartbeatUpdatedMs,observation.atMs),silent:minutesBetween(Math.max(observation.recordUpdatedMs??0,observation.heartbeatUpdatedMs??0)||null,observation.atMs)} as Readonly<Record<string,string>>;
  const say=(language:"en"|"de"):string=>{
   const table=messages[language] as Readonly<Record<string,string>>,key=(kind==="stage"||kind==="degraded")&&detail===""?`${kind}-plain`:kind==="stage"&&(ready?.fault??"")===""?"stage-previous":kind;
-  const fields:Record<string,string>={origin:evidence.origin,detail:detail.startsWith("@")?table[detail.slice(1)]!:detail,minutes:String(kind==="probation"?Math.ceil((evidence.retired!.probationUntilMs!-evidence.nowMs)/60000):0),stage:cut(kind==="degraded"?ready!.degraded!.stage:ready?.stage??""),withheld:cut(kind==="degraded"?ready!.degraded!.withheld.join(", "):""),generation:(row.generation??"").slice(0,12),expected:(row.expected??"").slice(0,12),index:kind==="stage"?String(ready?.stageIndex??0):"",count:String(ready?.stageCount??"")};
+  const fields:Record<string,string>={origin:evidence.origin,detail:detail.startsWith("@")?table[detail.slice(1)]!.replace(/\{(\w+)\}/gu,(_all,name:string)=>ages[name]??""):detail,minutes:String(kind==="probation"?Math.ceil((evidence.retired!.probationUntilMs!-evidence.nowMs)/60000):0),stage:cut(kind==="degraded"?ready!.degraded!.stage:ready?.stage??""),withheld:cut(kind==="degraded"?ready!.degraded!.withheld.join(", "):""),generation:(row.generation??"").slice(0,12),expected:(row.expected??"").slice(0,12),index:kind==="stage"?String(ready?.stageIndex??0):"",count:String(ready?.stageCount??"")};
   return table[key]!.replace(/\{(\w+)\}/gu,(_all,name:string)=>fields[name]??"");
  };
  return{origin:evidence.origin,kind,en:say("en"),de:say("de"),observation,binary:row};
@@ -150,7 +154,8 @@ type FleetBlockerQueryV1=Readonly<{storeRoot:string;nowMs?:number;worker?:string
 
 /** 🚧️ A roster that could not be observed as a whole. */
 export class FleetObservationError extends Error{
- constructor(readonly code:Extract<FleetBlockerErrorV1,"observation-limit"|"store-unavailable">){super(code);}
+ readonly code:Extract<FleetBlockerErrorV1,"observation-limit"|"store-unavailable">;
+ constructor(code:Extract<FleetBlockerErrorV1,"observation-limit"|"store-unavailable">){super(code);this.code=code;}
 }
 
 const isWorker=(name:string)=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(name)&&!name.endsWith(readiness.serverSuffix);

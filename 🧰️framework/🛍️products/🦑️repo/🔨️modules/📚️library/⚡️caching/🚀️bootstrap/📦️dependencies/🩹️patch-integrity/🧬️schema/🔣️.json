@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "HunkProtocol": {
+      "const": {
+        "header": "^@@ -([0-9]+)(?:,([0-9]+))? \\+([0-9]+)(?:,([0-9]+))? @@",
+        "noNewlineMarker": "\\",
+        "maximumLines": 2000000,
+        "languages": ["en", "de"],
+        "installerRefusalPatterns": ["failed to parse patchfile", "failed to apply patchfile"],
+        "stagedPatch": "patches/([0-9]+)\\.patch"
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "invalid": "The patch {patch} declared by patchedDependencies is invalid: the hunk at line {line} announces {expectedOld} old and {expectedNew} new lines but holds {foundOld} and {foundNew}. Restore the patch from a healthy copy and run the command again: it would fail the dependency installer of every worker.",
+          "missing": "The patch {patch} declared by patchedDependencies of dependency scope {scope} does not exist. Restore the patch or remove its declaration and run the command again: it would fail the dependency installer of every worker."
+        },
+        "de": {
+          "invalid": "Der Patch {patch}, den patchedDependencies deklariert, ist ungültig: Der Hunk in Zeile {line} kündigt {expectedOld} alte und {expectedNew} neue Zeilen an, enthält aber {foundOld} und {foundNew}. Den Patch aus einer intakten Kopie wiederherstellen und den Befehl erneut ausführen: Er ließe den Abhängigkeits-Installer jedes Workers scheitern.",
+          "missing": "Der Patch {patch}, den patchedDependencies des Abhängigkeits-Scopes {scope} deklariert, existiert nicht. Den Patch wiederherstellen oder seine Deklaration entfernen und den Befehl erneut ausführen: Er ließe den Abhängigkeits-Installer jedes Workers scheitern."
+        }
+      }
+    }
+  }
+}

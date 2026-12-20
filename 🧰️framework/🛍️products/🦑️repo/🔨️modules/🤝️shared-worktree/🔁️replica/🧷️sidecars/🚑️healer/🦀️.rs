@@ -5,6 +5,9 @@ use semio_framework_hash::sha256_hex;
 use serde_json::{json, Map, Value};
 use std::{collections::BTreeMap, sync::LazyLock};
 
+#[path = "🔁️loop/🦀️.rs"]
+pub mod loop_rule;
+
 const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const GIB: i64 = 1_073_741_824;
 

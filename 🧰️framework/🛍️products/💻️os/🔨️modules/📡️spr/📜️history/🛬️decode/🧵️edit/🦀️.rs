@@ -1,6 +1,6 @@
 //! 🧵️ Original edit fields assemble through actual typed child receivers without gathering wire or renewing caller custody.
 use semio_framework_value::RetainedAllocationEffect;
-use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use super::OriginalHistoryEdits;
 use super::{HistoryEdit,HistoryOpMeta,OpPayload,RetainedHistoryIdDecode,RetainedHistoryOpDecode,RetainedHistoryOpMetaDecode,RetainedHistoryOpMetaPartial,RetainedHistoryOpMetaFault,RetainedHistoryOpMetaStep,RetainedHistoryRecords,RetainedHistoryRecordsStep};
 use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,HistoryReadLimits,RetainedWireFieldDecode},dictionary::RetainedSourceDictionary};

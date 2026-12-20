@@ -4,7 +4,7 @@
 use semio_framework_attest::{
     attester::{Attester, Check, GitFacts, Options, Ports, Snapshot, Tick},
     code::NativeProbe,
-    gap::{Cursor, Cut},
+    gap::{cut_to_value, Cursor, Cut},
     record::{read_attestations, read_retirements},
 };
 use semio_framework_canary::{decide, publish_refusal, read_refusals, Input, Peer, Verdict, LIMITS};
@@ -106,7 +106,7 @@ impl ConvergePorts for Machine {
 }
 
 /// 🛡️ The fleet duties of one daemon.
-pub struct Fleet { first: Arc<AtomicBool>, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>, shared: Arc<Mutex<Shared>>, work: Sender<Work>, done: Receiver<Done>, idle: Arc<AtomicBool>, running: String, trust: Tracker, noted: BTreeMap<String, u64>, origin: String, restart: bool, digest: report::ManifestDigest, digest_at: Option<(u64, u64, (String, u64, u64))>, rounds: Arc<AtomicU64> }
+pub struct Fleet { first: Arc<AtomicBool>, view: Arc<Mutex<View>>, stop: Arc<AtomicBool>, shared: Arc<Mutex<Shared>>, work: Sender<Work>, done: Receiver<Done>, idle: Arc<AtomicBool>, running: String, trust: Tracker, noted: BTreeMap<String, u64>, origin: String, restart: bool, digest: report::ManifestDigest, digest_at: Option<(u64, u64, (String, u64, u64))>, rounds: Arc<AtomicU64>, store: PathBuf, heads_at: Option<(u64, u64)>, heads_busy: Arc<AtomicBool> }
 
 /// 🩺️ What one round of the fleet duties needs from the replica, copied so that the round can run on the thread of the duties.
 struct Work { snapshot: Snapshot, now: u64 }
@@ -170,7 +170,7 @@ impl Fleet {
                 if outgoing.send(result).is_err() { break; }
             }
         });
-        Self { first, view, stop, shared, work, done, idle, running, trust: Tracker::new(), noted: BTreeMap::new(), origin: settings.origin.clone(), restart: false, digest: report::ManifestDigest::default(), digest_at: None, rounds }
+        Self { first, view, stop, shared, work, done, idle, running, trust: Tracker::new(), noted: BTreeMap::new(), origin: settings.origin.clone(), restart: false, digest: report::ManifestDigest::default(), digest_at: None, rounds, store: settings.store.clone(), heads_at: None, heads_busy: Arc::new(AtomicBool::new(false)) }
     }
 
     /// 🔢️ How many rounds of the duties ran: one at least every heartbeat, so a test waits for rounds and not for seconds.
@@ -210,6 +210,7 @@ impl Fleet {
         held(&self.shared).latency = Some(replica.latency.report());
         let (manifest, files, expected) = match &self.digest_at { Some((at, seen, known)) if *seen == epoch && now.saturating_sub(*at) < DIGEST_MILLISECONDS => known.clone(), _ => { let found = self.digest.of(replica); self.digest_at = Some((now, epoch, found.clone())); found } };
         let cursors: Cut = replica.cursors.iter().map(|(origin, cursor)| (origin.clone(), Cursor { segment: cursor.segment, bytes: cursor.bytes })).collect();
+        self.publish_heads(replica, &cursors, now, epoch);
         let hlc = semio_framework_replica_journal::hlc::format_hlc(replica.clock, &self.origin).unwrap_or_default();
         let busy = held(&self.shared).busy;
         let (manifest_rows, manifest_digest) = replica.manifest_rows();
@@ -218,6 +219,20 @@ impl Fleet {
         self.first.store(true, Ordering::Release);
         if self.work.send(Work { snapshot, now }).is_err() { self.idle.store(true, Ordering::Release); }
         notices
+    }
+
+    /// 🪞️ Publishes the bounded summary of the heads of the manifest at the cut of this tick as `origins/<origin>/heads.json` next to the attestation, at most every `intervalMilliseconds` of the policy, the summary computed once per epoch of the loop and the file written on a thread of its own (one at a time), so that no turn waits for the share; a refused or failed write is retried at the next interval. The heads of a replica that does not publish yet (booting, refolding) are not stated.
+    /// @see ../../../🎣️tiers/🪞️heads/🧬️schema/🔣️.json
+    fn publish_heads(&mut self, replica: &Replica, cursors: &Cut, now: u64, epoch: u64) {
+        let policy = semio_framework_replica_tiers::heads::policy();
+        let interval = policy["intervalMilliseconds"].as_u64().unwrap_or(30_000);
+        if self.heads_busy.load(Ordering::Acquire) || self.heads_at.is_some_and(|(_, at)| now.saturating_sub(at) < interval) || replica.refold_active() || replica.seed_active() { return; }
+        let summary = replica.heads_summary(policy["sampleLimit"].as_u64().unwrap_or(256) as usize);
+        let record = semio_framework_replica_tiers::heads::record(&self.origin, now, cut_to_value(cursors), summary);
+        self.heads_at = Some((epoch, now));
+        self.heads_busy.store(true, Ordering::Release);
+        let (store, busy) = (self.store.clone(), self.heads_busy.clone());
+        thread::spawn(move || { let _ = semio_framework_attest::record::write_heads(&store, &record); busy.store(false, Ordering::Release); });
     }
 
     /// 🛑️ Stops the thread that reads the store.

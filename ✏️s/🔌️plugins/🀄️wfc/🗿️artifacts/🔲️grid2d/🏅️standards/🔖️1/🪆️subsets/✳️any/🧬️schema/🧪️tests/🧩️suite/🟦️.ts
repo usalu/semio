@@ -12,6 +12,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "bun:test";
+import Ajv from "ajv";
+import snapshotSchema from "../../📸️snapshot/🔣️.json";
+import mutationSchema from "../../🧬️mutations/🔣️.json";
+import diffSchema from "../../🔺️diff/🔣️.json";
 import {binary64Value} from "@semio-tech/framework/value/ieee754";
 import { fixtureSnapshot, fixtureDiff } from "./🧰️support/🟦️.ts";
 import { applyGrid2dDiff, cellId, type Grid2dDiff } from "../../🔺️diff/🟦️.ts";
@@ -38,6 +42,7 @@ interface Vector {
 }
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
+const schemaOptions = { strict: false, formats: { base64: /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/ } };
 
 /** 🔎 Globs the committed vectors exactly as they are on disk right now. */
 function discoverVectors(): Vector[] {
@@ -66,11 +71,40 @@ const tagOf = (kind: string): string => kind.split("-").map((word) => word[0]!.t
 const vectors = discoverVectors();
 
 describe("s.wfc.grid2d cross-language fixture oracle", () => {
+  it("validates committed native snapshots including solver and symmetry", () => {
+    const references = join(process.cwd(), "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference");
+    const validate = new Ajv(schemaOptions).addSchema(readJson(join(references, "🔣️.json"))).addSchema(readJson(join(references, "🪆️child/🧬️schema/🔣️.json"))).compile(snapshotSchema);
+    for (const vector of vectors) for (const side of ["⬅️before", "➡️after"]) {
+      const snapshot = readJson(join(vectorsRoot, vector.slug, vector.caseName, "📸️snapshot", side, "🔣️.json"));
+      expect(validate(snapshot), JSON.stringify(validate.errors)).toBe(true);
+    }
+  });
+
   it("native fixture boundaries construct the owned unsigned64 seed and binary64 words", () => {
     for (const vector of vectors) {
       expect(typeof vector.before.seed).toBe("bigint");
       expect(typeof vector.before.cellWidth.bits).toBe("bigint");
       for (const tile of vector.before.tiles) expect(typeof tile.weight.bits).toBe("bigint");
+    }
+  });
+
+  it("validates the committed mutations and diffs against the wire schemas", () => {
+    const root = join(subset, "🧬️schema/🧬️mutations");
+    const references = join(process.cwd(), "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference");
+    const ajv = new Ajv(schemaOptions)
+      .addSchema(readJson(join(references, "🔣️.json")))
+      .addSchema(readJson(join(references, "🪆️child/🧬️schema/🔣️.json")))
+      .addSchema(snapshotSchema);
+    for (const slug of readdirSync(root)) {
+      const schema = join(root, slug, "🧬️schema/🔣️.json");
+      if (existsSync(schema)) ajv.addSchema(readJson(schema));
+    }
+    const validateMutation = ajv.compile(mutationSchema);
+    const validateDiff = ajv.compile(diffSchema);
+    for (const vector of vectors) {
+      const fixture = join(vectorsRoot, vector.slug, vector.caseName);
+      expect(validateMutation(vector.mutation), JSON.stringify(validateMutation.errors)).toBe(true);
+      expect(validateDiff(readJson(join(fixture, "🔺️diff/🔣️.json"))), JSON.stringify(validateDiff.errors)).toBe(true);
     }
   });
 
@@ -95,6 +129,13 @@ describe("s.wfc.grid2d cross-language fixture oracle", () => {
 
   it.each(vectors.map((vector) => [`${vector.slug}/${vector.caseName}`, vector] as const))("%s: the committed diff carries before to after", (_label, vector) => {
     expect(applyGrid2dDiff(vector.before, vector.diff)).toEqual(vector.after);
+  });
+
+  it("clearing a tile symmetry restores its canonical before snapshot", () => {
+    const vector = vectors.find((item) => item.slug === "🪞️change-tile-symmetry")!;
+    const original = vector.diff.tiles.modified[0]!;
+    const inverse = { ...vector.diff, tiles: { ...vector.diff.tiles, modified: [{ ...original, patch: { ...original.patch, symmetry: "none" as const } }] } };
+    expect(applyGrid2dDiff(vector.after, inverse)).toEqual(vector.before);
   });
 
   it("an applied vector moves the document and a rejected one leaves it alone", () => {

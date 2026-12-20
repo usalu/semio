@@ -275,3 +275,75 @@ fn usage_counts_allocated_blocks_once_per_hard_link_and_stops_when_cancelled() {
     assert!(measure_usage(&root, 1, &live).is_ok());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+fn delta(text: Option<&str>, base: u64) -> u64 {
+    let Some(text) = text else { return base };
+    let (sign, rest) = text.split_at(1);
+    let amount = match rest.split_once("MiB*") { Some((_, times)) => MIB * times.parse::<u64>().unwrap(), None if rest == "MiB" => MIB, None => rest.parse::<u64>().unwrap() };
+    if sign == "+" { base + amount } else { base - amount }
+}
+
+fn reconcile_directory(row: &Json) -> PathBuf {
+    let directory = born("reconcile", OLD);
+    let field = |key: &str| row.get(key);
+    let mut anchor = read_anchor_file(&SystemFiles, &directory).unwrap();
+    let live = anchor.underlying.clone();
+    if field("liveIno").is_some() {
+        anchor.underlying.ino = (live.ino.parse::<u64>().unwrap() + 1).to_string();
+        std::fs::remove_file(directory.join("fixed.dir")).unwrap();
+        std::fs::write(directory.join("fixed.dir"), anchor_bytes(&anchor).unwrap()).unwrap();
+    }
+    let (dev, ino, size) = SystemFiles.stat(&directory.join("fixed.dir")).unwrap().unwrap();
+    let patch = field("receipt");
+    let change = |key: &str, base: u64| delta(patch.and_then(|row| row.get(key)).and_then(Json::as_str), base);
+    let mounted = if field("mountAsNumbers").is_some() { Json::obj().with("dev", Json::from(live.dev.parse::<u64>().unwrap())).with("ino", Json::from(live.ino.parse::<u64>().unwrap())).with("mode", Json::from(live.mode)) }
+        else if field("mountIno").is_some() { Json::obj().with("dev", Json::str(live.dev.as_str())).with("ino", Json::str((live.ino.parse::<u64>().unwrap() + 1).to_string().as_str())).with("mode", Json::from(live.mode)) }
+        else { Json::obj().with("dev", Json::str(live.dev.as_str())).with("ino", Json::str(live.ino.as_str())).with("mode", Json::from(live.mode)) };
+    let receipt = Json::obj().with("version", Json::Int(1)).with("mountDirectory", mounted).with("platform", Json::str("linux")).with("dev", Json::from(change("dev", dev))).with("ino", Json::from(change("ino", ino))).with("size", Json::from(change("size", size))).with("filesystemBytes", Json::from(change("filesystemBytes", OLD - MIB))).with("maximumPhysicalBytes", Json::from(change("maximumPhysicalBytes", OLD)));
+    std::fs::write(directory.join("image.json"), format!("{}\n", receipt.compact())).unwrap();
+    directory
+}
+
+#[test]
+fn reconciliation_plays_the_shared_vectors_and_equals_the_python_oracle() {
+    let text = include_str!("reconcile.json");
+    let fixture = Json::parse(text).unwrap();
+    let run = std::process::Command::new("python3").args(["-I", concat!(env!("CARGO_MANIFEST_DIR"), "/../../🧪️tests/reconcile.py")]).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().and_then(|mut child| { use std::io::Write; child.stdin.take().unwrap().write_all(text.as_bytes())?; child.wait_with_output() }).unwrap();
+    assert!(run.status.success());
+    let oracle = Json::parse(&String::from_utf8(run.stdout).unwrap()).unwrap();
+    for row in fixture.get("cases").unwrap().as_array() {
+        let id = row.get("id").and_then(Json::as_str).unwrap();
+        let expected = row.get("expected").unwrap();
+        assert_eq!(oracle.get(id).unwrap().compact(), expected.compact(), "{id}");
+        let directory = reconcile_directory(row);
+        let seen = Mutex::new(Vec::<String>::new());
+        let record = |line: &str| seen.lock().unwrap().push(line.to_owned());
+        let live = Control { cancelled: &|| false, progress: &record };
+        let outcome = expected.get("outcome").and_then(Json::as_str).unwrap();
+        let result = grow_directory(&SystemFiles, &directory, NEW, &live, "dependencies");
+        if outcome == "foreign" {
+            let message = result.unwrap_err();
+            assert!(message.contains("describe different partitions") && message.contains("beschreiben verschiedene Partitionen") && message.contains("\"ino\""), "{id}: {message}");
+            assert!(!seen.lock().unwrap().iter().any(|line| line.starts_with("storage-reconciled")), "{id}");
+            continue;
+        }
+        assert_eq!(result.unwrap(), (OLD, NEW), "{id}");
+        assert_eq!(described(&directory), State { capacity: NEW, consistent: true, strays: vec![], content: "cache bytes".into() }, "{id}");
+        let audits: Vec<String> = seen.lock().unwrap().iter().filter(|line| line.starts_with("storage-reconciled")).cloned().collect();
+        let fields: Vec<&str> = expected.get("fields").unwrap().as_array().iter().map(|field| field.as_str().unwrap()).collect();
+        if outcome == "reconciled" { assert_eq!(audits, vec![format!("storage-reconciled:dependencies:{}", fields.join(","))], "{id}"); } else { assert!(audits.is_empty(), "{id}"); }
+    }
+}
+
+#[test]
+fn a_pass_reconciles_a_drifted_receipt_before_growing_and_says_so_in_both_languages() {
+    let directory = born("pass-drift", 24 * 1073741824);
+    let stale = std::fs::read_to_string(directory.join("image.json")).unwrap().replace("\"size\":", "\"size\":1");
+    std::fs::write(directory.join("image.json"), stale).unwrap();
+    let need = 40 * 1073741824;
+    let rows = grow_directories(&[part(&directory, need)], false, &plain(&SystemFiles, Some(100_000_000_000)), &control(&|| false, &|_| {})).unwrap();
+    assert_eq!(rows.len(), 2);
+    match &rows[0] { Row::Skipped { kind, note, .. } => { assert_eq!(*kind, "reconciled"); assert!(note.contains("same partition") && note.contains("dieselbe Partition") && note.contains("size")); } other => panic!("{other:?}") }
+    assert_eq!(rows[1], Row::Grown { id: "dependencies".into(), added_bytes: need - 24 * 1073741824 });
+    assert_eq!(described(&directory), State { capacity: need, consistent: true, strays: vec![], content: "cache bytes".into() });
+}

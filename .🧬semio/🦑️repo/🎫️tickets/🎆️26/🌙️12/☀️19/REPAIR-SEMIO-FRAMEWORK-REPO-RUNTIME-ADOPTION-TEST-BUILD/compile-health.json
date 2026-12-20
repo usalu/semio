@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-runtime-adoption",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m07",
+ "atMs": 1797694744880,
+ "digest": "2e0481cff436c72f",
+ "firstError": {
+  "code": "E0422",
+  "target": "lib:semio_framework_repo_runtime_adoption",
+  "message": "cannot find struct, variant or union type `Installation` in this scope",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🎒️fleet-archive/🧪️tests/🦀️.rs",
+  "line": 55
+ }
+}

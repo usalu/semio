@@ -1,6 +1,6 @@
 //! 🧪️ Neutral cooperative operation laws with UTF-8 work and exact cancellation ownership.
 
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_os_store_replay_operation::*;
 #[path="../⏱️effect/🦀️.rs"]
 mod effect;
@@ -254,7 +254,7 @@ impl ArtifactReplayPreparation<(), ()> for EmptyPreparation {
     fn advance(&mut self,body:usize,_:ArtifactStoreOneItemGrant,_control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<ArtifactReplayPreparationStep, semio_framework_value::OriginalRetirementFailure> { Ok(ArtifactReplayPreparationStep::Blocked) }
     fn pending_receiving_recovery(&self)->bool{self.payload[1]!=0}
     fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{(self.payload[1]==2).then_some(semio_framework_value::RetirementDemand{copy_bytes:7,depth:1,..Default::default()})}
-    fn recover_receiving(&mut self,body:usize,_:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{assert_eq!(body,4096);self.payload[1]=0;semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
+    fn recover_receiving(&mut self,body:usize,_:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{assert_eq!(body,4096);self.payload[1]=0;semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
     fn take_prepared(&mut self) -> Option<ArtifactReplayPrepared<(), ()>> { None }
     fn cancel(&mut self) { self.payload[0] = 1; }
     fn begin_close(&mut self) { self.closing = true; }

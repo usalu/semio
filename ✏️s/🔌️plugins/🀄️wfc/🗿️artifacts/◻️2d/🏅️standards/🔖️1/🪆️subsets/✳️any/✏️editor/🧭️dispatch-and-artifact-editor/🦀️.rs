@@ -39,6 +39,10 @@ pub fn dispatch(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: 
             return Ok(Emit::effect(wfc2d_load_document_effect(&next)));
         }
         Wfc2dEditorCommand::ChangeSeed { seed } => change_seed(*seed),
+        Wfc2dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => {
+            let solver = crate::schema::snapshot::Wfc2dSolver::from_parts(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts).map_err(|reason| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.solver.invalid"), reason))?;
+            crate::schema::mutations::change_solver::change_solver(solver)
+        },
         Wfc2dEditorCommand::CreateSlot { id, x, y, width, height } => {
             let id = if id.is_empty() { wfc2d_fresh_id("slot", |candidate| document.slots.iter().any(|slot| slot.id == candidate))? } else { id.clone() };
             require_fresh(document.slots.iter().any(|slot| slot.id == id), "slot", &id)?;
@@ -395,6 +399,7 @@ impl ArtifactEditor for Wfc2dEditor {
         let args = args.as_ref();
         Ok(match action {
             "change-seed" => Wfc2dEditorCommand::ChangeSeed { seed: arg_u64(args, "seed", 0) },
+            "change-solver" => Wfc2dEditorCommand::ChangeSolver { heuristic: arg_string(args, "heuristic"), max_backtracks: arg_optional_string(args, "maxBacktracks").and_then(|v| v.parse().ok()), restart: arg_string(args, "restart"), restart_base: arg_optional_string(args, "restartBase").and_then(|v| v.parse().ok()), restart_factor: arg_optional_string(args, "restartFactor").and_then(|v| v.parse().ok()), max_attempts: arg_u64(args, "maxAttempts", 1) },
             "create-slot" => Wfc2dEditorCommand::CreateSlot {
                 id: arg_string(args, "id"),
                 x: arg_f64(args, "x", 0.0),
@@ -493,7 +498,7 @@ impl ArtifactEditor for Wfc2dEditor {
         contract: ToolExecutionContract::bounded_first_step(WFC_2D_RETAINED_RAW_BYTES, WFC_2D_RETAINED_WORK_ITEMS, 1, WFC_2D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
             "change-seed", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
-            "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge-relation",
+            "change-solver", "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge-relation",
             "change-camera", "change-active-tile", "solve", "commit-fill", "setActiveExample", "nodeGraphEdit"
         ]
     }

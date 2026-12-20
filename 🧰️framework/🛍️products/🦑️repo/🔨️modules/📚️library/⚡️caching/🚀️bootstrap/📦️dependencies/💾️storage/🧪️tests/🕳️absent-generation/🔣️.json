@@ -1,0 +1,10 @@
+{
+  "birth": {"suite": "bootstrap-dependencies", "maximumElapsedMilliseconds": 120000},
+  "settleMilliseconds": 5100,
+  "cases": [
+    {"name": "both generations complete", "damage": [], "requested": [".", "b"], "from": null},
+    {"name": "a generation that was never built", "damage": ["remove-generation:a"], "requested": ["."], "from": "j/aaaaaaaaaaaaaaaaaaaa"},
+    {"name": "a generation lacking the provider link", "damage": ["remove-provider:b"], "requested": ["b"], "from": "j/bbbbbbbbbbbbbbbbbbbb"},
+    {"name": "damage outside the requested closure is no verdict", "damage": ["remove-generation:b"], "requested": ["."], "from": null}
+  ]
+}

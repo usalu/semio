@@ -119,3 +119,31 @@ pub fn write_status(worktree: &Path, origin: &str, wall: u64, over: &[(String, u
     fs::write(&temporary, serde_json::to_string_pretty(&record)?)?;
     fs::rename(&temporary, &file).inspect_err(|_| { let _ = fs::remove_file(&temporary); })
 }
+
+static LIVE_CUT: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../../../../📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json")).expect("fleet status schema")["definitions"]["ReplicaCutPolicy"]["const"].clone());
+
+/// ✂️ Publishes the live applied cut of the replica at `.cache/f/replica-cut.json` (schema `ReplicaCutRecord` of fleet-status): when a cursor moved and at least every `heartbeatMilliseconds`, so a requester finds the cut of this machine fresh while the replica idles; the Rust twin of `createReplicaCutPublisherV1`.
+/// @see ../../✂️live-cut/🟦️.ts
+#[derive(Default)]
+pub struct LiveCut { published: Option<String>, at: u64 }
+
+impl LiveCut {
+    /// ✂️ Writes the record when `cursors` differ from the last write or the heartbeat is due; false when nothing was written. Never fails the daemon.
+    pub fn tick(&mut self, worktree: &Path, origin: &str, wall: u64, cursors: &std::collections::BTreeMap<String, (u64, u64)>) -> bool {
+        let heartbeat = LIVE_CUT["heartbeatMilliseconds"].as_u64().unwrap_or(2000);
+        let rows: serde_json::Map<String, Value> = cursors.iter().map(|(name, (segment, bytes))| (name.clone(), json!({"segment": segment, "bytes": bytes}))).collect();
+        let key = Value::Object(rows.clone()).to_string();
+        if self.published.as_deref() == Some(key.as_str()) && wall.saturating_sub(self.at) < heartbeat { return false; }
+        if rows.len() as u64 > LIVE_CUT["maximumOrigins"].as_u64().unwrap_or(512) { return false; }
+        let text = json!({"version": 1, "origin": origin, "wallMs": wall, "cursors": rows}).to_string();
+        if text.len() as u64 > LIVE_CUT["maximumBytes"].as_u64().unwrap_or(65536) { return false; }
+        let directory = worktree.join(".cache").join("f");
+        let file = directory.join(LIVE_CUT["fileName"].as_str().unwrap_or("replica-cut.json"));
+        let temporary = file.with_extension(format!("json.{}.tmp", std::process::id()));
+        let written = fs::create_dir_all(&directory).and_then(|_| fs::write(&temporary, text)).and_then(|_| fs::rename(&temporary, &file));
+        if written.is_err() { let _ = fs::remove_file(&temporary); return false; }
+        self.published = Some(key);
+        self.at = wall;
+        true
+    }
+}

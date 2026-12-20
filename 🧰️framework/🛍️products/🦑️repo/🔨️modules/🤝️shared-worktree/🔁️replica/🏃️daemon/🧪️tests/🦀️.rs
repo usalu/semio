@@ -1,6 +1,7 @@
 //! 🧪️ Runs two daemons on scratch worktrees and one scratch store in this process: convergence in both directions with a delete and a symbolic link, restart on the saved state, the lock, and the mass-delete breaker.
 
 use super::{attest_gap_of, pace, read_machine, run, Exit, Options, TURNS};
+use semio_framework_replica_engine_refresh::{follow::Follow, publish::Publish};
 use serde_json::Value;
 use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}, thread::JoinHandle, time::{Duration, SystemTime, UNIX_EPOCH}};
 
@@ -486,6 +487,21 @@ fn the_change_meter_states_the_events_per_minute_of_the_last_window_like_the_ind
     assert_eq!(actual.len(), model.len());
     for (left, right) in actual.iter().zip(&model) { assert!((left - right).abs() < 1e-6, "{left} != {right}"); }
     assert!(actual.last().unwrap() > &0.0);
+}
+
+#[test]
+fn the_live_cut_is_published_when_a_cursor_moves_and_as_a_heartbeat_in_the_record_the_typescript_reader_serves() {
+    let worktree = temp("live-cut");
+    let mut cut = super::report::LiveCut::default();
+    let mut cursors = std::collections::BTreeMap::from([("g1-m01".to_owned(), (3u64, 120u64))]);
+    assert!(cut.tick(&worktree, "g1-server", 10_000, &cursors));
+    assert!(!cut.tick(&worktree, "g1-server", 11_000, &cursors));
+    assert!(cut.tick(&worktree, "g1-server", 12_000, &cursors));
+    cursors.insert("g1-m02".to_owned(), (4, 7));
+    assert!(cut.tick(&worktree, "g1-server", 12_100, &cursors));
+    let record: Value = serde_json::from_str(&fs::read_to_string(worktree.join(".cache").join("f").join("replica-cut.json")).unwrap()).unwrap();
+    assert_eq!(record, serde_json::json!({"version": 1, "origin": "g1-server", "wallMs": 12_100, "cursors": {"g1-m01": {"segment": 3, "bytes": 120}, "g1-m02": {"segment": 4, "bytes": 7}}}));
+    let _ = fs::remove_dir_all(&worktree);
 }
 
 #[test]

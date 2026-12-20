@@ -1,4 +1,4 @@
-//! 🧪️ Aggregated unit tests of the `panels` leaves, one module per leaf.
+// 🧪️ Aggregated unit tests of the `panels` leaves, one module per leaf.
 
 mod artifact {
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::modes::edit::windows::map::config::MapWindowConfig;
@@ -261,6 +261,45 @@ async fn the_inspector_summary_projects_each_document_collection_extent() {
     let after = json(&document);
     assert_ne!(before, after, "appending one position must move the inspector projection");
     assert!(after.contains(&document.positions.len().to_string()), "the positions row must follow the document: {after}");
+}
+
+
+#[test]
+fn selected_position_details_project_exact_payload_and_localized_labels() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🧪️tests/🧫️fixtures/position-details.json")).unwrap();
+    let config = MapWindowConfig::default();
+    for case in fixture["cases"].as_array().unwrap() {
+        let map = GisMapSnapshot {
+            positions: vec![semio_s_artifact_gis_gismap_gis2d::MapFeature {
+                id: "position-1".into(),
+                data: semio_framework_value::DslValue::from(&case["data"]),
+            }],
+            ..GisMapSnapshot::default()
+        };
+        let selection = Gis2dInteractionSnapshot {
+            granularity: GIS2D_FEATURE_GRANULARITY.into(),
+            ids: vec![case["selected"].as_str().unwrap().into()],
+            hovered_ids: Vec::new(),
+        };
+        for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+            let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+            let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&view);
+            let tree = render(&map, &config, &selection, labels).expect("inspector");
+            let section = tree.children.iter().find(|node| node.key.as_str() == "gis2d-play-inspector.feature").expect("feature section");
+            for name in ["label", "longitude", "latitude"] {
+                let key = format!("gis2d-play-inspector.feature.{name}");
+                let row = section.children.iter().find(|node| node.key.as_str() == key.as_str());
+                match case["expected"][name].as_str() {
+                    Some(value) => {
+                        let semio_plugin::plugin_app_close_prelude::Component::TreeItem(props) = &row.expect(&key).component else { panic!("expected tree item {key}") };
+                        assert_eq!(props.description.as_ref().map(|text| text.as_str()), Some(value));
+                        assert_eq!(props.label.0.as_str(), fixture["labels"][language][name].as_str().unwrap());
+                    }
+                    None => assert!(row.is_none(), "unexpected row {key} for {}", case["id"]),
+                }
+            }
+        }
+    }
 }
 
 #[semio_framework_async_macros::async_test]

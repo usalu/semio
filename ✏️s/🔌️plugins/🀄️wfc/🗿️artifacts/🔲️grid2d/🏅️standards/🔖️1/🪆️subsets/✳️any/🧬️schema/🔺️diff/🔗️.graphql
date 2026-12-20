@@ -3,6 +3,7 @@
 type Grid2dTilePatch {
   weight: Float
   media: WfcTileMedia2d
+  symmetry: WfcTileSymmetry2d
   label: String
 }
 

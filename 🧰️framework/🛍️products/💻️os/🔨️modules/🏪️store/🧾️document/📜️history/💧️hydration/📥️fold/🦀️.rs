@@ -1,5 +1,6 @@
 //! 🔁️ Envelope folds use the actual original coroutine birth, output and rejection recipients.
 use super::*;
+use semio_framework_job::StepLedger;
 use semio_framework_value_native_owned::native_decoding::OriginalReceivingPrimary;
 
 /// 🧭️ The currency whose quote can never be funded by the turn that was issued.
@@ -133,7 +134,7 @@ fn wait_trace(cx:&StepContext<'_>,job:&FoldJob)->String{
 
 /// 🕰️ Names a native fold turn that opened no scope or ran no step: the silent gate it noted, the quote and the context.
 fn silent_turn_trace(cx:&StepContext<'_>,admitted:bool,ran:bool,quote:(RetainedCloneGrant,u64))->String{
-    format!("native fold turn made no step: scope_admitted={admitted} ran={ran} quote={quote:?} {} {}",StepContext::silent_gate_text(),context_trace(cx))
+    format!("native fold turn made no step: scope_admitted={admitted} ran={ran} quote={quote:?} {} {}",StepLedger::silent_gate_text(),context_trace(cx))
 }
 
 impl<P,M> RetainedPersistedDocumentHydration<P,M>
@@ -172,7 +173,7 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
     Ok(None)=>{self.last_wait=format!("fold birth quote waits demand={demand:?} {}",context_trace(cx));return PersistedDocumentHydrationStep::Pending(self.progress())},
     Err(error)=>{*failure=Some(error.into());return self.reject(MemberOpenDiagnostic::Replay)}
    };
-  let mut scope=None;let mut ran=false;StepContext::clear_silent_gate();
+  let mut scope=None;let mut ran=false;StepLedger::clear_silent_gate();
   let result=cx.with_native_receiving_exact(&mut scope,quote,|native,_|{let turn=semio_os_spr::HistoryFoldJob::admit_original(&mut runner,output,native);ran=turn.result.is_some();Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);Ok(())});
   if !(matches!(result,Ok(true))&&ran){self.last_wait=silent_turn_trace(cx,matches!(result,Ok(true)),ran,quote)}
   if !self.settle_original_receiving_scope(cx,scope,result){return self.reject(MemberOpenDiagnostic::Replay)}
@@ -206,7 +207,7 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
    Ok(None)=>{self.last_wait=wait_trace(cx,job);return PersistedDocumentHydrationStep::Pending(self.progress())},
    Err(error)=>{*failure=Some(error.into());return self.reject(MemberOpenDiagnostic::Replay)}
   };
-  let mut scope=None;let mut ran=false;StepContext::clear_silent_gate();
+  let mut scope=None;let mut ran=false;StepLedger::clear_silent_gate();
   let result=cx.with_native_receiving_exact(&mut scope,(grant,work),|native,_|{
    if job.original_rejection_ready(){let turn=job.take_original_rejection(protocol,native);ran=turn.result.is_some();Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);}
    else if job.original_output_ready(){let turn=job.take_original_output(output,native);ran=turn.result.is_some();Self::capture_original_fold(failure,turn.result.map(|result|result.map(|_|())),turn.receipt_refusal,turn.progress);}

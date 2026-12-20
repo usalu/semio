@@ -208,50 +208,14 @@ a folder of your work or against a hub space, and bridges them into a semio wind
 open.
 
 ```bash
-repo dashboard run @semio-tech/framework-os-mcp-rs:build-release
-# → 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/dist/build-release/semio-os-mcp
+repo run @semio-tech/framework-os-mcp-rs:build-release
 ```
 
-**Claude Code** — a `.mcp.json` in the project you want it available from (the repo checkout is the
-`cwd`; the folder is *your* work, anywhere on disk):
+Use the worked client configuration for Claude Code or Claude Desktop. The native executable takes
+both `--host-driver-policy` and `--operation-policy`. For plugin discovery, the configuration also
+points to the generated catalog. [MCP client configurations](🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/README.md#worked-client-configs)
 
-```json
-{
-  "mcpServers": {
-    "semio": {
-      "type": "stdio",
-      "command": "/Users/you/src/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/dist/build-release/semio-os-mcp",
-      "args": [
-        "stdio",
-        "--folder", "/Users/you/Documents/my-semio-space",
-        "--scopes", "workspace.read,artifact.read,artifact.write,inference.execute,ui.observe,ui.control"
-      ]
-    }
-  }
-}
-```
-
-**Claude Desktop** — `claude_desktop_config.json` (macOS
-`~/Library/Application Support/Claude/claude_desktop_config.json`, Windows
-`%APPDATA%\Claude\claude_desktop_config.json`). Desktop takes no `cwd`, so the absolute binary path
-is the only form that works:
-
-```json
-{
-  "mcpServers": {
-    "semio": {
-      "command": "/Users/you/src/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/dist/build-release/semio-os-mcp",
-      "args": [
-        "stdio",
-        "--folder", "/Users/you/Documents/my-semio-space",
-        "--scopes", "workspace.read,artifact.read,artifact.write,inference.execute,ui.observe,ui.control"
-      ]
-    }
-  }
-}
-```
-
-Change the two paths, restart the client, and ask it to list semio's capabilities. To work in a hub
+Restart the client and ask it to list semio's capabilities. To work in a hub
 space instead of a folder, swap `--folder <dir>` for `--hub <url> --space <id> --credential-file
 <path>`, where the credential file is the one the *Agent delegations* panel of a signed-in semio
 window downloads for you. Both shapes, every tool, the approval model and the other clients are in

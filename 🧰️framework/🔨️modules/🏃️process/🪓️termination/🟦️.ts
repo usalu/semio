@@ -158,20 +158,32 @@ export function sendRecordedSignalV1(pid: number, signal: NodeJS.Signals, reason
 }
 
 /** 🕊️ The signal and grace options, the wait, whether a pid lives, and the platform ports used by graceful termination. */
-export interface GracefulTerminationV1 extends TerminationHostV1 { readonly initialSignal?: "SIGINT" | "SIGTERM"; readonly graceMilliseconds?: number; readonly pollMilliseconds?: number; readonly sleep?: (milliseconds: number) => Promise<void>; readonly alive?: (pid: number) => boolean }
+export interface GracefulTerminationV1 extends TerminationHostV1 { readonly initialSignal?: "SIGINT" | "SIGTERM"; readonly graceMilliseconds?: number; readonly pollMilliseconds?: number; readonly sleep?: (milliseconds: number) => Promise<void>; readonly alive?: (pid: number) => boolean; readonly spare?: readonly Readonly<{ pid: number; startMs: number }>[] }
+
+/** 🛟️ The owned rows without the processes named in `spare` (matched by pid and creation time, a reused pid is another process) and everything below them: the tree is ended around them, so a process that outlives its parent by design (a supervised sidecar launcher that the next daemon adopts) keeps running. */
+export function withoutSparedRowsV1(owned: readonly OwnedProcessRow[], spare: readonly Readonly<{ pid: number; startMs: number }>[] | undefined): OwnedProcessRow[] {
+  if (spare === undefined || spare.length === 0) return [...owned];
+  const kept = new Set<number>(owned.filter((row) => spare.some((target) => target.pid === row.pid && (target.startMs <= 0 || row.startMs <= 0 || Math.abs(row.startMs - target.startMs) <= 1500))).map((row) => row.pid));
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const row of owned) if (!kept.has(row.pid) && kept.has(row.parent)) { kept.add(row.pid); changed = true; }
+  }
+  return owned.filter((row) => !kept.has(row.pid));
+}
 
 /** 🤝️ Sends the initial signal (SIGTERM by default) to the whole owned tree before ancestry is lost. After the grace period it sends SIGKILL to remaining members, including descendants started during the wait. Windows and an unreadable process table fall back to [[terminateOwnedProcessTree]]. Resolves when the tree is gone or the kill was sent.
  * @see ./🧬️schema/🔣️.json */
 export async function terminateOwnedProcessTreeGracefullyV1(rootPid: number, host: GracefulTerminationV1 = {}): Promise<void> {
   if (!Number.isSafeInteger(rootPid) || rootPid <= 0) return;
-  const owned = (host.platform ?? process.platform) === "win32" ? undefined : ownedRowsV1(rootPid, host.rootStartMs, host.table);
-  if (owned === undefined) return terminateOwnedProcessTree(rootPid, host);
+  const found = (host.platform ?? process.platform) === "win32" ? undefined : ownedRowsV1(rootPid, host.rootStartMs, host.table);
+  if (found === undefined) return terminateOwnedProcessTree(rootPid, host);
+  const owned = withoutSparedRowsV1(found, host.spare);
   const grace = host.graceMilliseconds ?? TERMINATION_POLICY_V1.graceMilliseconds, poll = host.pollMilliseconds ?? TERMINATION_POLICY_V1.pollMilliseconds;
   const sleep = host.sleep ?? ((milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds)));
   const lives = host.alive ?? processPidExistsV1, pin = host.rootStartMs ?? owned.find((row) => row.pid === rootPid && row.startMs > 0)?.startMs;
   signalOwnedRowsV1(owned, host.initialSignal ?? "SIGTERM", host.record, host.table);
   for (let waited = 0; waited < grace && owned.some((row) => lives(row.pid)); waited += poll) await sleep(poll);
-  const left = owned.filter((row) => lives(row.pid)), fresh = lives(rootPid) || left.length > 0 ? ownedRowsV1(rootPid, pin, host.table) ?? [] : [];
+  const left = owned.filter((row) => lives(row.pid)), fresh = lives(rootPid) || left.length > 0 ? withoutSparedRowsV1(ownedRowsV1(rootPid, pin, host.table) ?? [], host.spare) : [];
   const rows = [...left, ...fresh.filter((row) => !left.some((known) => known.pid === row.pid))];
   if (rows.length > 0) signalOwnedRowsV1(rows, "SIGKILL", host.record, host.table);
 }

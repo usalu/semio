@@ -1,0 +1,5 @@
+# IFC4 golden refresh
+
+Updated all eight IFC4 fixture files. The ticket-local `ifc4-refresh.py` associates each with the snapshot used by the schema4 fixture test. It independently derives the old class-prefixed GUID for snapshot keys, filters to product types plus storeys, spaces and zones, excludes filled openings using IfcOpenShell's `IfcRelFillsElement`, and rewrites only the GUID at the exact STEP entity number. It checks each new file by reparsing with IfcOpenShell and comparing entity counts and rewritten identities. All other bytes are preserved by the narrow substitutions.
+
+Run `20261220T022242154Z-537-9cdqih` changed 31 house, 31 psets, 6 ceilings, 8 notated, 18 ramps, 19 wall-depth, 118 example-house and 461 example-office identities. The preceding attempt stopped before writing due to a Python file-length API mismatch; the corrected run completed. The independent parse verifies syntactic integrity and IDs, but does not establish exact parity with the real exporter or complete identity selection. Native exporter fixture tests remain required.

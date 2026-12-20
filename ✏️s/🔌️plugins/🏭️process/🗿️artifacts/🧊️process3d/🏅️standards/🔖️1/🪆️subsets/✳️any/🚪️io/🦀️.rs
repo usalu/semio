@@ -305,6 +305,31 @@ pub enum Process3dImportError {
     SolidTooLarge,
 }
 
+impl Process3dImportError {
+    /// 🏷️ The stable fault-notice code of this refusal; the editor's notice table owns its localized en and de text.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::InputTooLarge => "process3d.media.too-large",
+            Self::InvalidData(_) => "process3d.media.invalid-data",
+            Self::UnsupportedFormat => "process3d.media.unsupported-format",
+            Self::UnsupportedStepUnits => "process3d.media.unsupported-step-units",
+            Self::MissingSolid => "process3d.media.missing-solid",
+            Self::MultipleSolids => "process3d.media.multiple-solids",
+            Self::SolidTooLarge => "process3d.stock.brep-budget",
+        }
+    }
+
+    /// 🎨️ The `{name}` placeholder values of this refusal's notice.
+    pub fn params(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::InputTooLarge => vec![("bytes", PROCESS3D_MODEL_FILE_BYTES.to_string())],
+            Self::InvalidData(cause) => vec![("cause", cause.clone())],
+            Self::SolidTooLarge => vec![("maximum", semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_IMPORTED_BREP_PACK_BYTES.to_string())],
+            _ => Vec::new(),
+        }
+    }
+}
+
 impl std::fmt::Display for Process3dImportError {
     fn fmt(&self, output: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -372,7 +397,7 @@ pub fn import_process3d_model(name: &str, data_url: &str) -> Result<Process3dSna
     } else {
         return Err(Process3dImportError::MissingSolid);
     };
-    let stock = Stock { id: "stock".into(), label: label.into(), solid, pose: Pose::default() };
+    let stock = Stock { material: None, id: "stock".into(), label: label.into(), solid, pose: Pose::default() };
     Ok(semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&ProcessWorkingScene { stock, steps: Vec::new() }, Default::default()))
 }
 

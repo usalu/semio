@@ -3,13 +3,9 @@
  "crate": "semio-plugin-tests-18",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261213T0000",
- "origin": "g1-server",
- "atMs": 1797141720726,
- "digest": "573c45872e3de44e",
- "firstError": {
-  "target": "lib:semio_plugin_tests_18",
-  "message": "couldn't create a temp dir: No such file or directory (os error 2) at path \"/Users/ueli/.lv/o/3f08/s/compile-health/.cache/b/r/m/u/l/p84d36/debug/build/semio-plugin-tests-18/d1d9e9de74924436/out/rmetaVsegYQ\""
- }
+ "status": "ok",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m03",
+ "atMs": 1797720566497,
+ "digest": ""
 }

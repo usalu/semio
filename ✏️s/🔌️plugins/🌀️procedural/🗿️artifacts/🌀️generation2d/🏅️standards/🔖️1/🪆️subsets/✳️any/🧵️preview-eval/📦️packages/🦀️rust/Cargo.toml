@@ -36,5 +36,6 @@ semio-ui-declaration = { path = "../../../../../../../../../../../../🧰️fram
 semio-framework-async = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+fnv = "1.0.7"
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 

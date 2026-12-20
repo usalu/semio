@@ -69,6 +69,10 @@
    "en": "Drift audit: {restored} file(s) differed from the fleet head while no edit was pending and are restored to the head; their local bytes are kept under lost/ ({looked} rows looked at in this slice).",
    "de": "Abweichungsprüfung: {restored} Datei(en) wichen vom Netzkopf ab, ohne dass eine Änderung ausstand, und werden auf den Kopf zurückgesetzt; ihre lokalen Bytes bleiben unter lost/ ({looked} Zeilen in dieser Scheibe geprüft)."
   },
+  "daemon.drift.released": {
+   "en": "Drift audit: {released} put(s) that the stale-writer guard of this replica held are adopted as the head of their path, because the rest of the fleet applied them; the local bytes are kept under lost/.",
+   "de": "Abweichungsprüfung: {released} Put(s), die die Sperre gegen veraltete Schreiber dieser Replik hielt, werden als Stand ihres Pfads übernommen, weil der Rest der Flotte sie anwendete; die lokalen Bytes bleiben unter lost/."
+  },
   "daemon.pack-check.progress": {
    "en": "Checking the pack {path} before publishing it: {done} of {total} bytes.",
    "de": "Das Pack {path} wird vor der Veröffentlichung geprüft: {done} von {total} Bytes."

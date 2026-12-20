@@ -607,43 +607,9 @@ repo run @semio-tech/framework-os-mcp-rs:build-release
 # → 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/dist/build-release/semio-os-mcp
 ```
 
-**Claude Code** — `.mcp.json` in the project the user wants the server available from:
-
-```json
-{
-  "mcpServers": {
-    "semio": {
-      "type": "stdio",
-      "command": "/Users/you/src/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/dist/build-release/semio-os-mcp",
-      "args": [
-        "stdio",
-        "--folder", "/Users/you/Documents/my-semio-space",
-        "--scopes", "workspace.read,artifact.read,artifact.write,inference.execute,ui.observe,ui.control"
-      ]
-    }
-  }
-}
-```
-
-**Claude Desktop** — `claude_desktop_config.json` (macOS
-`~/Library/Application Support/Claude/claude_desktop_config.json`, Windows
-`%APPDATA%\Claude\claude_desktop_config.json`). Desktop passes no `cwd`, so the absolute binary
-path is the only form that works — the emoji directory names are literal and must be copied exactly:
-
-```json
-{
-  "mcpServers": {
-    "semio": {
-      "command": "/Users/you/src/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/dist/build-release/semio-os-mcp",
-      "args": [
-        "stdio",
-        "--folder", "/Users/you/Documents/my-semio-space",
-        "--scopes", "workspace.read,artifact.read,artifact.write,inference.execute,ui.observe,ui.control"
-      ]
-    }
-  }
-}
-```
+Use the worked client configuration for Claude Code or Claude Desktop. The native executable takes
+both `--host-driver-policy` and `--operation-policy`. For plugin discovery, the configuration also
+points to the generated catalog. [MCP client configurations](../🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/README.md#worked-client-configs)
 
 To point that same server at a space on **this** hub instead of a local folder, replace
 `"--folder", "<dir>"` with `"--hub", "https://hub.example.com", "--space", "<space id>",
@@ -669,7 +635,8 @@ repo run workspace:publish -- os-mcp     # the end-user MCP binary, same shape
 ```
 
 Each slice runs its project's `publish` target, which depends on that project's release build and
-writes `<name>-<version>-<platform>-<arch>.tar.gz` with a sibling `.sha256`. Both have been produced
+writes `<name>-<version>-<platform>-<arch>.tar.gz` with a sibling `.sha256`. The MCP archive includes
+the two runtime policy files alongside the executable. Both archives have been produced
 for real (2026-09-21, darwin-arm64): `os-hub-0.1.0-darwin-arm64.tar.gz` (23 182 368 bytes) and
 `semio-os-mcp-0.1.0-darwin-arm64.tar.gz` (11 682 122 bytes), each with its checksum file. The version is the
 workspace's `[workspace.package] version`. **Nothing is uploaded or pushed anywhere** — where the

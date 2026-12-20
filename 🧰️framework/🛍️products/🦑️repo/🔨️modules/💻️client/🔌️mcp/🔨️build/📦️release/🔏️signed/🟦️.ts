@@ -1,19 +1,31 @@
+import {createHash} from "node:crypto";
 import {copyFile} from "node:fs/promises";
 import {join} from "node:path";
 import {nativeRepoExecutableEvidenceV1} from "../../../📥️installation/✅️verification/🟨️.mjs";
-import {signStableIdentityV1} from "../../../../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs";
+import {STABLE_IDENTITY_POLICY_V1,signStableIdentityV1} from "../../../../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs";
 
-/** 🔏️ The binary a release publishes, with the stable code identity: on macOS a copy of the compiler's executable is signed with the certificate of this machine and the fixed requirement `identifier "tech.semio.repo" and certificate leaf = H"<sha1>"` and the digest and size of the signed bytes replace the compiler's in the receipt, so the receipt, the generation pair and the dispatcher all record the digest of the signed file and the next install copies the signature byte for byte. Elsewhere, with `SEMIO_REPO_SIGNING=off`, or when the tool refuses (a bilingual line says so), the compiler's executable and receipt are returned unchanged.
- * @see ../../../../../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs the signing */
-export async function signedReleaseBinaryV1<Facts extends Readonly<{binary:Readonly<{name:string;sha256:string;bytes:number}>}>>(source:string,facts:Facts,directory:string,options:Readonly<{platform?:string;environment?:Record<string,string|undefined>;run?:(file:string,args:string[])=>{status:number;output:string};home?:string;say?:(line:string)=>void;check?:()=>void}>={}):Promise<Readonly<{source:string;facts:Facts}>>{
- const copy=join(directory,"signed-"+facts.binary.name),probe={...options.platform===undefined?{}:{platform:options.platform},...options.environment===undefined?{}:{environment:options.environment},...options.run===undefined?{}:{run:options.run},...options.home===undefined?{}:{home:options.home}};
- const unchanged={source,facts};
+/** 🎚️ Whether this release needs the stable code-signing identity. */
+function releaseSigningRequiredV1(platform:string=process.platform,environment:Readonly<Record<string,string|undefined>>=process.env):boolean{
+ return STABLE_IDENTITY_POLICY_V1.platforms.includes(platform)&&environment[STABLE_IDENTITY_POLICY_V1.environment]!=="off";
+}
+
+/** 🔑️ Binds the cache identity of a signed release to the stable signing policy. */
+export function releaseArtifactIdentityV1(identity:string,platform:string=process.platform,environment:Readonly<Record<string,string|undefined>>=process.env):string{
+ if(!releaseSigningRequiredV1(platform,environment))return identity;
+ return createHash("sha256").update(JSON.stringify([identity,STABLE_IDENTITY_POLICY_V1.version,STABLE_IDENTITY_POLICY_V1.requirement])).digest("hex");
+}
+
+/** 🔏️ Signs a verified copy, then receipts its signed bytes. Signing refusal stops the release. */
+export async function signedReleaseBinaryV1<Facts extends Readonly<{binary:Readonly<{name:string;sha256:string;bytes:number}>}>>(source:string,facts:Facts,directory:string,options:Readonly<{platform?:string;environment?:Record<string,string|undefined>;run?:(file:string,args:string[])=>{status:number;output:string};home?:string;check?:()=>void}>={}):Promise<Readonly<{source:string;facts:Facts}>>{
+ const {platform=process.platform,environment=process.env,run,home,check=()=>{}}=options;
+ const required=releaseSigningRequiredV1(platform,environment),copy=required?join(directory,"signed-"+facts.binary.name):source;
  if(source!==copy)await copyFile(source,copy);
- const check=options.check??(()=>{}),original=nativeRepoExecutableEvidenceV1(copy,check);
+ const original=nativeRepoExecutableEvidenceV1(copy,check);
  if(original.digest!==facts.binary.sha256||original.bytes!==facts.binary.bytes)throw Error("Frozen release executable bytes differ from verified compiler observation");
- const result=await signStableIdentityV1(copy,probe);
- if(result.state==="failed"){options.say?.(`The release binary keeps its code-hash identity (${result.reason}) / Das Release-Binary behält seine Code-Hash-Identität (${result.reason})`);return unchanged;}
- if(result.state==="unsupported")return unchanged;
+ if(!required)return {source,facts};
+ const result=await signStableIdentityV1(copy,{platform,environment,...run===undefined?{}:{run},...home===undefined?{}:{home}});
+ if(result.state==="failed")throw Error(`Release signing failed for ${facts.binary.name} (${result.reason}) / Die Release-Signatur für ${facts.binary.name} ist fehlgeschlagen (${result.reason})`);
+ if(result.state==="unsupported")throw Error("Stable code signing is required for this release / Dieses Release erfordert eine stabile Code-Signatur");
  const signed=nativeRepoExecutableEvidenceV1(copy,check);
  return {source:copy,facts:{...facts,binary:{...facts.binary,sha256:signed.digest,bytes:signed.bytes}}};
 }

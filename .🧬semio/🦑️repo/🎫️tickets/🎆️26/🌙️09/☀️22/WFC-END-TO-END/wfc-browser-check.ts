@@ -13,7 +13,13 @@ missingSeed.variants[0].forms[0].args = {};
 if (validate(missingSeed)) throw new Error("revision journey must require an authored seed form");
 if (new Set(cases.variants.map((row: { variant: string }) => row.variant)).size !== 5) throw new Error("five distinct variants");
 if (new Set(cases.variants.map((row: { port: number }) => row.port)).size !== 5) throw new Error("five distinct ports");
-const { controlWorkloadForms } = await import("./wfc-browser-scenario.ts");
+const { controlWorkloadForms, worldStatusProjection } = await import("./wfc-browser-scenario.ts");
+const statuses = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../../../../../✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/status.json"), "utf8"));
+for (const row of statuses) for (const locale of ["en", "de"]) {
+  const actual = worldStatusProjection({ message: row[locale], solved: row.solved, cells: row.cells });
+  if (JSON.stringify(actual) !== JSON.stringify({ solved: row.solved, total: row.cells })) throw Error("world status projection " + locale);
+}
+if (worldStatusProjection({ solved: "1", cells: 1 }) !== null) throw Error("invalid world status must be rejected");
 for (const row of cases.variants) {
   for (const locale of ["en", "de"]) {
     const forms = controlWorkloadForms(row, locale);

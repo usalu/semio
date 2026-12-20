@@ -83,7 +83,11 @@ export function probeNativeDirectoryExchangeV1(directory:string,port:NativeDirec
 }
 
 /** 🚨️ The refusal of a directory partition that is full: the closed message and the marks of an exhausted quota (`space`, probe `EDQUOT`), so every holder that can retire its own idle state (the lease store, a cache) recognises it as a full store and reclaims in place instead of failing. */
-export function nativeDirectoryCapacityRefusalV1():Error{return Object.assign(Error(protocol.refusals.capacity),{space:true,probe:"EDQUOT"});}
+export function nativeDirectoryCapacityRefusalV1(detail?:Readonly<{root:string;usedBytes:number;requestBytes:number;maximumPhysicalBytes:number}>):Error{
+ if(detail===undefined)return Object.assign(Error(protocol.refusals.capacity),{space:true,probe:"EDQUOT"});
+ const text=(language:"en"|"de")=>protocol.refusals.capacityDetail[language].replace("{partition}",detail.root).replace("{used}",String(Math.ceil(detail.usedBytes/1048576))).replace("{request}",String(Math.ceil(detail.requestBytes/1048576))).replace("{cap}",String(Math.floor(detail.maximumPhysicalBytes/1048576)));
+ return Object.assign(Error(protocol.refusals.capacity+": "+text("en")+" / "+text("de"),{cause:Object.freeze({...detail})}),{name:"NativeDirectoryCapacityExceeded",space:true,probe:"EDQUOT",partition:detail.root,capacityBytes:detail.maximumPhysicalBytes,measuredBytes:detail.usedBytes,requestBytes:detail.requestBytes});
+}
 /** ⚖️ Bounds each payload request by its filesystem envelope and the journal and complete measured tree by their physical ceiling. */
 export function admitNativeDirectoryCapacityV1(value:unknown):Readonly<{remainingBytes:number}>{
  if(validateJsonSchemaSubset(schema.definitions.Admission,value,schema).length)throw Error("Closed directory capacity request required");
@@ -92,7 +96,7 @@ export function admitNativeDirectoryCapacityV1(value:unknown):Readonly<{remainin
  return Object.freeze({remainingBytes:Math.min(row.maximumPhysicalBytes-row.usedBytes,row.maximumPhysicalBytes-row.reservedBytes)-row.requestBytes});
 }
 
-/** 📏️ Charges every admission against a running estimate of the real tree and re-measures the tree periodically, on a commit, and before any refusal; the removal-only `reclaim` mode admits zero bytes and is never refused, so a full partition can always be emptied; the measurements are shared with every other reader of the tree, never overlap and never block the event loop. */
+/** 📏️ Charges every admission against a running estimate of the real tree and re-measures the tree periodically, on a commit, and before any refusal; the removal-only `reclaim` mode admits zero bytes and is never refused, so a full partition can always be emptied; the `quote` mode records the ceiling of one owner's charge (the journal bounds the sum of all charges by the capacity) and is refused only when the charge exceeds the filesystem or the measured tree already exceeds the cap, never because the files that every partition holds beside its owners (journal, receipts, headroom) are not part of that ceiling; the measurements are shared with every other reader of the tree, never overlap and never block the event loop. */
 export type NativeDirectoryMeterV1=Readonly<{admit(request:unknown,signal?:AbortSignal):Promise<void>}>;
 export function createNativeDirectoryMeterV1(input:Readonly<{root:string;filesystemBytes:number;maximumPhysicalBytes:number;measure?:(root:string,signal?:AbortSignal)=>number|Promise<number>;usage?:NativeDirectoryUsageV1;now?:()=>number}>):NativeDirectoryMeterV1{
  if(validateJsonSchemaSubset(schema.definitions.MeterLimits,{filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes},schema).length)throw Error("Closed directory meter limits required");
@@ -101,10 +105,11 @@ export function createNativeDirectoryMeterV1(input:Readonly<{root:string;filesys
  const retained=()=>admitted-covered;
  const refresh=async(signal?:AbortSignal)=>{const before=admitted,order=++requested,bytes=await measure(signal);signal?.throwIfAborted();if(!Number.isSafeInteger(bytes)||bytes<0)throw Error("Finite exact measured directory bytes required");if(order>observed){measured=bytes;measuredAt=now();covered=before>covered?before:covered;observed=order;}return bytes;};
  const stale=()=>measured===undefined||now()-measuredAt>=limits.intervalMilliseconds;
- const gate=(requestBytes:number)=>{const used=BigInt(measured!)+retained();if(used>BigInt(input.maximumPhysicalBytes))throw nativeDirectoryCapacityRefusalV1();admitNativeDirectoryCapacityV1({filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes,reservedBytes:0,usedBytes:Number(used),requestBytes});};
+ const gate=(requestBytes:number)=>{const used=BigInt(measured!)+retained();if(used>BigInt(input.maximumPhysicalBytes))throw nativeDirectoryCapacityRefusalV1({root:input.root,usedBytes:Number(used),requestBytes,maximumPhysicalBytes:input.maximumPhysicalBytes});try{admitNativeDirectoryCapacityV1({filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes,reservedBytes:0,usedBytes:Number(used),requestBytes});}catch(error){if((error as {space?:unknown})?.space===true&&(error as {partition?:unknown}).partition===undefined)throw nativeDirectoryCapacityRefusalV1({root:input.root,usedBytes:Number(used),requestBytes,maximumPhysicalBytes:input.maximumPhysicalBytes});throw error;}};
  return Object.freeze({admit:async(value:unknown,signal?:AbortSignal)=>{
   if(validateJsonSchemaSubset(schema.definitions.MeterRequest,value,schema).length)throw Error("Closed directory meter request required");
-  signal?.throwIfAborted();const request=value as Readonly<{mode:"reserve"|"commit"|"recheck"|"reclaim";requestBytes:number}>;
+  signal?.throwIfAborted();const request=value as Readonly<{mode:"reserve"|"commit"|"recheck"|"quote"|"reclaim";requestBytes:number}>;
+  if(request.mode==="quote"){if(measured===undefined||stale())await refresh(signal);gate(0);if(request.requestBytes>input.filesystemBytes)throw nativeDirectoryCapacityRefusalV1({root:input.root,usedBytes:Number(BigInt(measured!)+retained()),requestBytes:request.requestBytes,maximumPhysicalBytes:input.maximumPhysicalBytes});return;}
   if(request.mode==="reclaim"){if(request.requestBytes!==0)throw Error("Removal-only directory meter request admits zero bytes");if(stale())await refresh(signal);return;}
   if(request.mode==="commit"){await refresh(signal);gate(0);return;}
   if(request.mode==="recheck"){if(stale())await refresh(signal);gate(0);return;}
@@ -168,7 +173,7 @@ export function allocateNativeDirectoryV1(input:Readonly<{directory:string;files
  try{if(!prepareCaseVolume(layout.volume,port,probe))throw Error(port.kind==="journaled"?protocol.refusals.caseUnverified:protocol.refusals.caseInsensitive);}catch(error){caseFailure={error};}
  if(volume!==undefined&&!same(observeNativeDirectoryIdentityV1(layout.volume),volume))throw Error(protocol.refusals.caseUnverified,{cause:caseFailure?.error});
  if(caseFailure){
-  if((protocol.foldSafeRefusals as readonly string[]).some(key=>(protocol.refusals as Readonly<Record<string,string>>)[key]===(caseFailure.error as Error)?.message))caseFold="insensitive";
+  if((protocol.foldSafeRefusals as readonly string[]).some(key=>(protocol.refusals as Readonly<Record<string,unknown>>)[key]===(caseFailure.error as Error)?.message))caseFold="insensitive";
   else{rmSync(layout.volume,{recursive:true,force:true});throw caseFailure.error;}
  }
  const bytes=nativeDirectoryAnchorBytesV1({filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes,underlying,...(caseFold?{caseFold}:{})}),descriptor=openSync(layout.anchor,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|(constants.O_NOFOLLOW??0),0o600);let failed=false,writeFailure:unknown;

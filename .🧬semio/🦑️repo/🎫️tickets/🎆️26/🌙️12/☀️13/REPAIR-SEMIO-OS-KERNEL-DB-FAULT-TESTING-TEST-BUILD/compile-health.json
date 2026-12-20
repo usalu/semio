@@ -3,16 +3,9 @@
  "crate": "semio-os-kernel-db-fault-testing",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261213T0000",
- "origin": "g1-server",
- "atMs": 1797143525807,
- "digest": "ce2e4ba284b44dcc",
- "firstError": {
-  "code": "E0599",
-  "target": "lib:db_fault_testing",
-  "message": "no method named `list_segments` found for enum `WalRef<'a>` in the current scope",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🧪️tests/🧯️fault-storage/📦️packages/🦀️rust/../../🦀️.rs",
-  "line": 717
- }
+ "status": "ok",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m07",
+ "atMs": 1797723900578,
+ "digest": ""
 }

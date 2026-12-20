@@ -29,6 +29,8 @@ semio-s-artifact-energy-model-mutations = { workspace = true }
 semio-s-artifact-energy-model-schema = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-value = { workspace = true }

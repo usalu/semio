@@ -1,0 +1,7 @@
+{
+  "families": ["Helvetica, 'Noto Sans'", "Schrift & Familie", "خط عربي"],
+  "expressions": ["125%", "12pt", "calc(1em + 2px)"],
+  "invalid": ["", "  ", "bad\u0000text"],
+  "unitless": [10, 0.5, 0],
+  "temporaryMaximumUtf8Bytes": 4096
+}

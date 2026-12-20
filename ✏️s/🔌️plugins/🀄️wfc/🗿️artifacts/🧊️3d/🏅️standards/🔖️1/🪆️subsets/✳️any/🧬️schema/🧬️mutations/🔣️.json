@@ -242,6 +242,16 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/change-edge/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ChangeSolver"],
+      "properties": {
+        "ChangeSolver": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/change-solver/schema.json"
+        }
+      }
     }
   ]
 }

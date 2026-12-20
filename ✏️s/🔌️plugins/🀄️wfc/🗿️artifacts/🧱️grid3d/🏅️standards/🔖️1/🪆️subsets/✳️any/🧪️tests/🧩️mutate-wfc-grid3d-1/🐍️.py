@@ -15,7 +15,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUBSET = os.path.abspath(os.path.join(HERE, "..", ".."))
-FIXTURES = os.path.join(SUBSET, "🧫️fixtures", "🧬️mutations")
+FIXTURES = os.path.join(SUBSET, "🧪️tests", "🧫️fixtures", "🧬️mutations")
 
 KINDS = [
     "change-seed",
@@ -35,6 +35,7 @@ KINDS = [
     "change-rule",
     "change-tile-label",
     "rename-tile",
+    "change-solver",
 ]
 
 DIRECTORIES = {
@@ -55,6 +56,7 @@ DIRECTORIES = {
     "change-rule": "🔀️change-rule",
     "change-tile-label": "📛️change-tile-label",
     "rename-tile": "🏷️rename-tile",
+    "change-solver": "🎛️change-solver",
 }
 
 VARIANTS = {
@@ -75,6 +77,7 @@ VARIANTS = {
     "ChangeRule": "change-rule",
     "ChangeTileLabel": "change-tile-label",
     "RenameTile": "rename-tile",
+    "ChangeSolver": "change-solver",
 }
 
 
@@ -132,6 +135,7 @@ def empty_diff():
     return {
         "schema": None,
         "seed": None,
+        "solver": None,
         "width": None,
         "height": None,
         "depth": None,
@@ -153,6 +157,8 @@ def legacy_diff_for(kind, payload, base):
     diff = empty_diff()
     if kind == "change-seed":
         diff["seed"] = payload["seed"]
+    elif kind == "change-solver":
+        diff["solver"] = copy.deepcopy(payload)
     elif kind == "resize-grid":
         diff["width"] = payload["width"]
         diff["height"] = payload["height"]
@@ -290,7 +296,7 @@ def apply_axis(sizes, patch_):
 
 def apply_diff(base, diff):
     out = copy.deepcopy(base)
-    for scalar in ("schema", "seed", "width", "height", "depth", "periodicX", "periodicY", "periodicZ"):
+    for scalar in ("schema", "seed", "solver", "width", "height", "depth", "periodicX", "periodicY", "periodicZ"):
         if diff[scalar] is not None:
             out[scalar] = diff[scalar]
     for axis in ("cellSizesX", "cellSizesY", "cellSizesZ"):
@@ -309,6 +315,8 @@ def inverse(base, kind, payload):
     exactly where it was; a resize also restores the per-axis cell sizes it truncated or filled."""
     if kind == "change-seed":
         return [{"ChangeSeed": {"seed": base["seed"]}}]
+    if kind == "change-solver":
+        return [{"ChangeSolver": copy.deepcopy(base["solver"])}]
     if kind == "resize-grid":
         steps = [{"ResizeGrid": {"width": base["width"], "height": base["height"], "depth": base["depth"]}}]
         return steps + [{"ChangeCellSizes": {"axis": axis, "sizes": list(base["cellSizes" + axis.upper()])}} for axis in ("x", "y", "z")]
@@ -444,6 +452,11 @@ def replay():
                 problems.append("{}/{}: produced diff differs from the committed one".format(kind, case))
             if apply_diff(before, committed_diff) != after:
                 problems.append("{}/{}: the committed diff does not carry before to after".format(kind, case))
+            restored = copy.deepcopy(after)
+            for step in inverse(before, kind, mutation[variant]):
+                restored, _ = apply_mutation(restored, step)
+            if restored != before:
+                problems.append("{}/{}: the inverse does not restore before".format(kind, case))
             if outcome.get("status") != "applied":
                 problems.append("{}/{}: every committed vector declares the applied status".format(kind, case))
             replayed += 1

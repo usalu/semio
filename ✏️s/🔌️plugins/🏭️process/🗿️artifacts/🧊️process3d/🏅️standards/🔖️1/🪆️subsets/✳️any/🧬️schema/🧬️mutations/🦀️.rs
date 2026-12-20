@@ -45,6 +45,9 @@ mod tests_accepts_a_new_label_and_changes_nothing;
 #[path = "🔘change-step-enabled/🧪️tests/⏸️accepts/🦀️.rs"]
 mod tests_accepts_a_disable_flag_and_changes_nothing;
 #[cfg(test)]
+#[path = "🔌change-step-input/🧪️tests/🔌️accepts/🦀️.rs"]
+mod tests_accepts_a_rebind_and_changes_nothing;
+#[cfg(test)]
 #[path = "🧷change-step-origin/🧪️tests/🏭️accepts/🦀️.rs"]
 mod tests_accepts_a_machine_provenance_and_changes_nothing;
 #[cfg(test)]
@@ -97,6 +100,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 // this file's scope so the enum body can reference `<kind>::<Type>`.
 use semio_s_artifact_process_process3d_mut_machines::change_machine_icon;
 use semio_s_artifact_process_process3d_mut_steps::change_step_enabled;
+use semio_s_artifact_process_process3d_mut_steps::change_step_input;
 use semio_s_artifact_process_process3d_mut_steps::change_step_origin;
 use semio_s_artifact_process_process3d_mut_stock::change_stock_label;
 use semio_s_artifact_process_process3d_mut_machines::create_machine;
@@ -124,6 +128,7 @@ pub enum Process3dMutation {
     DeleteStep(delete_step::DeleteStep),
     RenameStep(rename_step::RenameStep),
     ChangeStepEnabled(change_step_enabled::ChangeStepEnabled),
+    ChangeStepInput(change_step_input::ChangeStepInput),
     ChangeStepOrigin(change_step_origin::ChangeStepOrigin),
     ReplaceStepMeasure(replace_step_measure::ReplaceStepMeasure),
     ReorderSteps(reorder_steps::ReorderSteps),
@@ -156,6 +161,7 @@ pub const KINDS: &[&str] = &[
     "delete-step",
     "rename-step",
     "change-step-enabled",
+    "change-step-input",
     "change-step-origin",
     "replace-step-measure",
     "reorder-steps",
@@ -181,6 +187,15 @@ pub const KINDS: &[&str] = &[
 mod kinds_conformance;
 //#endregion 🧪️KindsConformance
 
+/// 🧭️ The insertion index never precedes the producer of the step's input, so a mid-timeline cursor degrades to the position right after that producer.
+pub fn insert_step_index(snapshot: &semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot, step: &ProcessStep, cursor: Option<usize>) -> usize {
+    let after_producer = semio_s_artifact_process_process3d_model::snapshot::piece_producer(&step.input).and_then(|(producer, _)| snapshot.step_payloads.iter().position(|other| other.id == producer)).map_or(0, |position| position + 1);
+    let after_lower = step.measure.lower_input().and_then(semio_s_artifact_process_process3d_model::snapshot::piece_producer)
+        .and_then(|(producer, _)| snapshot.step_payloads.iter().position(|other| other.id == producer))
+        .map_or(0, |position| position + 1);
+    cursor.map_or(snapshot.step_payloads.len(), |cursor| cursor.min(snapshot.step_payloads.len())).max(after_producer).max(after_lower)
+}
+
 //#region 🔖️DocumentHelpers
 /// ✂️➕️ Read-only operation builders for the two structural collection edits every mutating command
 /// needs: inserting a step at the viewer's replay cursor and removing a step by id. Shared by the
@@ -193,7 +208,7 @@ mod kinds_conformance;
 pub fn insert_step_mutations(snapshot: &semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot, step: ProcessStep, cursor: Option<usize>) -> Vec<crate::Process3dMutation> {
     use crate::Process3dMutation;
     use semio_s_artifact_process_process3d_mut_steps::create_step;
-    let index = cursor.map_or(snapshot.step_payloads.len(), |cursor| cursor.min(snapshot.step_payloads.len()));
+    let index = insert_step_index(snapshot, &step, cursor);
     vec![Process3dMutation::CreateStep(create_step::CreateStep { index, step })]
 }
 pub fn remove_step_mutations(snapshot: &semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot, id: &str) -> Option<Vec<crate::Process3dMutation>> {

@@ -17,3 +17,13 @@ test("existing servers and non-React requests still wait before serving",()=>{
  expect(source).toContain('request.renderer === "react" && !request.serveExisting');
  expect(source).toContain("withScriptInvocationCapacityReadyV1(this.invocation,()=>serveRootPlaygroundV1");
 });
+
+test("the React root starts its reservation only when the playground requests it",()=>{
+ const source=readFileSync(new URL("../".repeat(10)+"📜️script.ts",import.meta.url),"utf8");
+ const tree=ts.createSourceFile("script.ts",source,ts.ScriptTarget.Latest,true);
+ const visit=(node:ts.Node):boolean=>{
+  if(ts.isCallExpression(node)&&node.expression.getText(tree)==="withLazyRootCommandCapacityV1")return true;
+  return ts.forEachChild(node,child=>visit(child)||undefined)??false;
+ };
+ expect(visit(tree)).toBe(true);
+});

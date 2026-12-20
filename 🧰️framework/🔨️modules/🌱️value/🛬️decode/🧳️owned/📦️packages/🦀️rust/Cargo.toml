@@ -51,6 +51,8 @@ semio-framework-value-shared-issuance = { path = "../../../../♻️retirement/�
 
 semio-framework-value-native-list-receiver = { path = "../../📋️list/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-value-native-decode-handoff = { path = "../../../📦️handoff/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = ".", features = ["testkit"] }
@@ -60,6 +62,8 @@ semio-framework-test-fixtures = { path = "../../../../../🧪️test/🧲️fixt
 semio-framework-value-testing-allocator = { path = "../../../../🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 serde = { workspace = true }
+
+semio-framework-value-native-decoding-continuation = { path = "../../../🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
 
 [[test]]
 name = "record_matcher_driver"

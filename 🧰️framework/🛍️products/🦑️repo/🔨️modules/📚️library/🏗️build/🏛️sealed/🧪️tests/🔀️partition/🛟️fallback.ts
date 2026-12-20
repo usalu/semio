@@ -3,7 +3,7 @@ import {Database} from "bun:sqlite";
 import quarantineCases from "./quarantine.json";
 import {partitionGroupV1,partitionGroupDigestV1,partitionUsableV1,withPartitionStoreV1,acquirePartitionGroupV1,quarantineOwnedPartitionV1,readPartitionPinV1,releasePartitionPinV1} from "../../🔀️partition/📌️retention/🟦️.ts";
 import {sealedEntryOfV1,sealedHashV1,sealedPolicyV1,writeSealedFileV1} from "../../🟦️.ts";
-import {mkdtempSync,rmSync,writeFileSync,readdirSync} from "node:fs";
+import {mkdtempSync,rmSync,writeFileSync,readFileSync,readdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 const world=()=>{
@@ -27,7 +27,7 @@ test("a command whose kernel set has no sealed group yet and whose promotion fai
   expect(covered.committed).toBe(false);expect(covered.missing).toEqual([]);expect(covered.group.kernels.map(value=>value.entry)).toEqual(["one","two"]);releasePartitionPinV1(root,covered.token,policy);
   const degraded=acquirePartitionGroupV1(root,"door",["one","two","three"],undefined,policy);
   expect(degraded.committed).toBe(false);expect(degraded.missing).toEqual(["three"]);expect(degraded.group.door.digest).toBe(door.digest);
-  expect(()=>acquirePartitionGroupV1(root,"another",["one"],undefined,policy)).toThrow("no-coherent-authenticated-partition-group-is-available");
+  expect(()=>acquirePartitionGroupV1(root,"another",["one"],undefined,policy)).toThrow("no-usable-partition-group-named");
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 test("an earlier group is the fallback when the current group of the same kernels no longer loads",()=>{
@@ -59,10 +59,28 @@ test("a failed owned door group is excluded from new admissions while its active
   const b=partitionGroupV1(install("door","b"),[install("kernel","b")]),second=acquirePartitionGroupV1(root,"door",["kernel"],b,policy),digest=partitionGroupDigestV1(b);
   expect(quarantineOwnedPartitionV1(root,second.token,"0".repeat(64),policy)).toBe(false);expect(quarantineOwnedPartitionV1(root,second.token,digest,policy)).toBe(true);expect(readPartitionPinV1(root,second.token,policy)).toEqual(b);
   const fallback=acquirePartitionGroupV1(root,"door",["kernel"],b,policy);expect(fallback.committed).toBe(false);expect(fallback.group).toEqual(a);
-  const sameDoor=partitionGroupV1(b.door,[install("sibling","c")]);expect(()=>acquirePartitionGroupV1(root,"door",["sibling"],sameDoor,policy)).toThrow("no-coherent-authenticated-partition-group-is-available");
+  const sameDoor=partitionGroupV1(b.door,[install("sibling","c")]);expect(()=>acquirePartitionGroupV1(root,"door",["sibling"],sameDoor,policy)).toThrow("no-usable-partition-group-named");
   const c=partitionGroupV1(install("other-door","c"),[install("other-kernel","c")]),other=acquirePartitionGroupV1(root,"other-door",["other-kernel"],c,policy);expect(other.committed).toBe(true);expect(other.group).toEqual(c);
   for(const pin of[second.token,fallback.token,other.token])releasePartitionPinV1(root,pin,policy);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
 test("partition quarantine vectors agree with independent SQLite selection",()=>{using db=new Database(":memory:");for(const row of quarantineCases){const result=db.query("SELECT json_extract(value,'$.id') AS id FROM json_each(?1) WHERE json_extract(value,'$.quarantined') = 0 ORDER BY CAST(key AS INTEGER) LIMIT 1").get(JSON.stringify(row.groups)) as {id:string}|null;expect(result?.id??null,row.name).toBe(row.expected);}});
+
+const refusalOf=(body:()=>unknown):string=>{try{body();}catch(error){return String((error as Error).message);}return "";};
+
+test("a refusal without any stored group says that none was examined",()=>{
+ const{root,policy}=world();
+ try{const message=refusalOf(()=>acquirePartitionGroupV1(root,"door",["kernel"],undefined,policy));expect(message).toContain("sealed.no-usable-partition-group-named");expect(message).toContain('"examined":"0"');expect(message).toContain('"members":"-"');}
+ finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a candidate whose captures disagree is refused naming the incoherent member and the path on which they disagree",()=>{
+ const{root,policy,install}=world();
+ try{
+  const door=install("door","a"),kernel=install("kernel","a"),receipt=sealedEntryOfV1(root,"kernel",policy).receipt(kernel.digest),text=JSON.parse(readFileSync(receipt,"utf8"));
+  text.tree.files=[["shared","b".repeat(64),"stamp"]];writeFileSync(receipt,JSON.stringify(text));
+  const message=refusalOf(()=>acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(door,[kernel]),policy));
+  expect(message).toContain('"examined":"1"');expect(message).toContain("trees-incoherent kernel (shared)");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

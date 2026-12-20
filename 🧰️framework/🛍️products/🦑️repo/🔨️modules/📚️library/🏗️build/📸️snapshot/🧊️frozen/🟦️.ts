@@ -127,6 +127,7 @@ export function snapshotHoldCutV1(path:string){
    requireOpen();if(cached)return cached;
    requireBound();const result=readCutV1(handle);requireBound();return cached=result;
   },
+  dropRead(){cached=undefined;},
   async inspect<T>(run:(path:string)=>Promise<T>,signal?:AbortSignal):Promise<T|undefined>{
    signal?.throwIfAborted();requireOpen();if(!current())return undefined;
    try{const result=await run(path);return current()?result:undefined;}

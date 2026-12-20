@@ -19,7 +19,8 @@ import {parseGitViewV1} from "../../🌿️git/🟦️.ts";
 import {closeReplicaV1,CompactTableV1,fullWalkDueV1,stateIdleMillisecondsV1,compactV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
 import {homedOriginsV1,relayOnceV1} from "../../🔁️replica/🛰️relay/🟦️.ts";
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
-import {manifestFoldV1,readActivityV1,reflogEntriesV1,attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,sweepDeferredV1,retryableCheckV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
+import {manifestFoldV1,readActivityV1,reflogEntriesV1,attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,sweepDeferredV1,retryableCheckV1,fleetManifestDivergedOriginsV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
+import manifestAdmission from "./manifest-admission.json" with {type:"json"};
 import identity from "./🧫️fixtures/daemon-identity.json" with {type:"json"};
 import {readRetirementAuditV1,readRetirementV1 as readAuthoredRetirementV1,retiredPathV1,retirementHonoredV1,retirementAuditKindV1,retirementAuditPathV1,writeRetirementV1 as writeAuditedRetirementV1,type RetirementV1 as AuditedRetirementV1} from "../🟦️.ts";
 import {incompleteCheckV1} from "../../🚦️canary/🟦️.ts";
@@ -77,6 +78,48 @@ test("a manifest that was only trusted is named unproven and heads that differ a
  if(second!==undefined&&names.length>2)expect(report.warnings.some(item=>item.originId===second&&item.kind==="manifest-heads")).toBe(true);
  expect(report.ok).toBe(plain.ok);
  expect(report.rows.map(row=>row.verdict)).toEqual(plain.rows.map(row=>row.verdict));
+});
+
+test("heads that differ from the authority at equal cursors, or held stale puts, make a worker diverged; the plurality never decides",()=>{
+ const base=fixture.verdicts[0]!,rename=(value:any):any=>Array.isArray(value)?value.map(rename):value!==null&&typeof value==="object"?Object.fromEntries(Object.entries(value).map(([key,item])=>[key==="a"?"g1-server":key,rename(item)])):value==="a"?"g1-server":value;
+ const build=(mutate:(items:Record<string,Record<string,any>>)=>void)=>{
+  const items=rename(JSON.parse(JSON.stringify(base.attestations))) as Record<string,Record<string,any>>,heads=rename(headsOf(base.heads));
+  for(const origin of Object.keys(items)){items[origin]!.manifestRows=10;items[origin]!.manifestDigest="00000000000000aa";items[origin]!.manifestHeads="00000000000000bb";items[origin]!.manifestBasis="save";}
+  mutate(items);
+  return judgeFleetV1({now:base.now,heads,attestations:items as unknown as Record<string,FleetAttestationV1>,retirements:{}});
+ };
+ const row=(report:ReturnType<typeof judgeFleetV1>,origin:string)=>report.rows.find(item=>item.originId===origin)!;
+ const plurality=build(items=>{items.b!.manifestHeads="00000000000000cc";items.c!.manifestHeads="00000000000000cc";});
+ expect(row(plurality,"b").verdict).toBe("diverged");expect(row(plurality,"b").differs).toContain("manifestHeads");
+ expect(plurality.differing.find(item=>item.originId==="b"&&item.field==="manifestHeads")!.expected).toBe("00000000000000bb");
+ expect(row(plurality,"g1-server").verdict).toBe("ok");expect(plurality.ok).toBe(false);
+ const apart=build(items=>{items.b!.manifestHeads="00000000000000cc";items.b!.cursors={...items.b!.cursors,x:{segment:1,bytes:1}};});
+ expect(row(apart,"b").differs).not.toContain("manifestHeads");
+ expect(apart.warnings.some(item=>item.originId==="b"&&item.kind==="manifest-heads"&&item.detail.includes("00000000000000bb"))).toBe(true);
+ const holding=build(items=>{items.c!.driftAudit={running:false,cycles:1,checked:1,matched:1,restored:0,restoredTotal:0,pending:0,recent:0,held:0,skipped:0,holding:3};});
+ expect(row(holding,"c").differs).toContain("manifestHeads");expect(row(holding,"c").verdict).toBe("diverged");
+ const agree=build(()=>{});
+ expect(agree.rows.every(item=>item.verdict==="ok"||item.verdict==="off"||item.verdict==="retired"||item.verdict==="lagging"||item.verdict==="stale")).toBe(true);
+ expect(validator("Report")(plurality),JSON.stringify(validator("Report").errors?.[0])).toBe(true);
+});
+
+for(const row of manifestAdmission)test(`manifest admission: ${row.name}`,async()=>{
+ const store=temp("manifest-admission"),now=Date.now(),authority="g1-server",peer="g1-peer";
+ const attestations=[authority,peer].map(origin=>{
+  const isPeer=origin===peer,wallMs=isPeer&&!row.fresh?now-86_400_000:now;
+  const item:FleetAttestationV1={version:1,originId:origin,groupId:"g1",platform:"linux",wallMs,hlc:`${wallMs}-000000-${origin}`,sync:!isPeer||row.sync,code:"a".repeat(64),cursors:isPeer&&!row.sameCursors?{extra:{segment:1,bytes:1}}:{},files:1,manifest:"b".repeat(64),manifestRows:1,manifestDigest:"00000000000000aa",manifestHeads:isPeer&&row.headDiffers?"00000000000000cc":"00000000000000bb",head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0},...isPeer&&row.holding>0?{driftAudit:{running:false,cycles:1,checked:1,matched:1,restored:0,restoredTotal:0,pending:0,recent:0,held:0,skipped:0,holding:row.holding}}:{}};
+  mkdirSync(dirname(attestPathV1(store,origin)),{recursive:true});
+  return item;
+ });
+ for(const item of attestations)await writeAttestationV1(store,item);
+ const database=new Database(":memory:");
+ try{
+  const expected=database.query<{origin:string},[string,number,number,number,number,number]>("SELECT ? AS origin WHERE ? AND ? AND (? > 0 OR (? AND ?))").all(peer,Number(row.sync),Number(row.fresh),row.holding,Number(row.headDiffers),Number(row.sameCursors)).map(item=>item.origin);
+  expect(row.expected).toEqual(expected);
+ }finally{database.close();}
+ const report=await fleetReportV1(store,now);
+ expect(report.rows.filter(item=>item.verdict==="diverged"&&item.differs.includes("manifestHeads")).map(item=>item.originId)).toEqual(row.expected);
+ expect([...await fleetManifestDivergedOriginsV1(store,now)]).toEqual(row.expected);
 });
 
 for(const row of fixture.digests)test(`manifest digest vector: ${row.name}`,()=>{

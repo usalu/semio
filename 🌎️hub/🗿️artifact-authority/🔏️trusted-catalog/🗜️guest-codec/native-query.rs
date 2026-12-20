@@ -226,7 +226,7 @@ impl PreparedOriginalQuery {
         mut acquire: impl FnMut(&mut semio_framework_job::StepContext<'_>) -> Result<Option<Box<dyn semio_plugin_host::OriginalHostLease>>, semio_framework_job::OriginalTurnFailure> + Send + 'static,
     ) -> Result<Option<directory::os_store::serialization::ArtifactOriginalQueryResult>, AuthorityError> {
         use directory::os_store::serialization::ArtifactOriginalQueryResult;
-        use semio_plugin_host::OwnedOriginalQueryResult;
+        use semio_plugin_guest_contract::original_query_result::{decode, OriginalQueryResult, MAXIMUM_RESPONSE_BYTES};
         if context.serial() != self.serial { return Err(catalog("native original query context changed")); }
         let request = query_request(self.caps, context)?;
         let answer = interpret_off_worker(context, move |handle, progress, cancellation| {
@@ -266,15 +266,15 @@ impl PreparedOriginalQuery {
         }).await?;
         context.checkpoint()?;
         let output = answer.map_err(|error| AuthorityError::Codec { stage: ArtifactValidationStage::Output, message: bounded_message(error) })?;
-        if output.len() > semio_plugin_guest_contract::original_query_wire::MAXIMUM_RESPONSE_BYTES {
+        if output.len() > MAXIMUM_RESPONSE_BYTES {
             return Err(AuthorityError::ResourceLimit("native original query output bytes"));
         }
-        let result = serde_json::from_slice::<OwnedOriginalQueryResult>(&output)
+        let result = decode(&output)
             .map_err(|error| AuthorityError::Codec { stage: ArtifactValidationStage::Output, message: bounded_message(error) })?;
         Ok(match result {
-            OwnedOriginalQueryResult::Absent => None,
-            OwnedOriginalQueryResult::Missing => Some(ArtifactOriginalQueryResult::Missing),
-            OwnedOriginalQueryResult::Available { blake3 } => Some(ArtifactOriginalQueryResult::Available(blake3)),
+            OriginalQueryResult::Absent => None,
+            OriginalQueryResult::Missing => Some(ArtifactOriginalQueryResult::Missing),
+            OriginalQueryResult::Available(blake3) => Some(ArtifactOriginalQueryResult::Available(blake3)),
         })
     }
 }

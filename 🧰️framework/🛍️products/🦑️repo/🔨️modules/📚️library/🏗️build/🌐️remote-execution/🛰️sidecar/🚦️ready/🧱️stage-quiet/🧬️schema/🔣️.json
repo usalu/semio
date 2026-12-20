@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/stage-quiet.json",
+  "title": "Readiness Stage Quiet Window",
+  "description": "A stage waits for stability only after its own input digest changes. An uninterrupted burst is bounded by the source settlement policy.",
+  "definitions": {
+    "WaitingText": {
+      "const": {
+        "en": "stage {stage}: its own inputs changed {seconds} s ago",
+        "de": "Stufe {stage}: ihre eigenen Eingaben änderten sich vor {seconds} s"
+      }
+    }
+  }
+}

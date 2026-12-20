@@ -46,7 +46,9 @@ export async function invocationPlanRequestV1(root:string,args:readonly string[]
  if(selected.args[0]==="run"&&selected.args[1]?.startsWith("@semio-tech/repo-dashboard-rs:"))return undefined;
  const resolved=resolveBuildInvocationV1(root,selected.args,environment).args,{readNativeRepoRecoveryPlanV1}=await import("../../🚀️bootstrap/⌨️cli/🟦️.ts");
  if(readNativeRepoRecoveryPlanV1(root,resolved))return undefined;
- const selection=buildInvocationGraphSelectionV1(resolved),targets=selection.kind==="tasks"?selection.tasks.map(task=>task.project+":"+task.target):["*:*"];
+ const selection=buildInvocationGraphSelectionV1(resolved);
+ const roots=selection.kind==="closure"?selection.roots:selection.kind==="tasks"?selection.tasks:undefined;
+ const targets=roots?.map(({project,target})=>project+":"+target)??["*:*"];
  return Object.freeze({arguments:resolved,tool:selected.tool,...selected.graphPolicy?{graphPolicy:selected.graphPolicy}:{},targets});
 }
 

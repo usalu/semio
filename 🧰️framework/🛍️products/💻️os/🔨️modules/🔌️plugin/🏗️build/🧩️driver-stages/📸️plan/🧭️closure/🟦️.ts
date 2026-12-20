@@ -11,11 +11,12 @@ const independentV1=(plan:PlanShapeV1)=>(plan.jobs?.length??0)===0&&Object.value
 
 export type ComponentSnapshotLockScopeV1=Readonly<{kind:"unscoped"}>|Readonly<{kind:"scoped";manifests:readonly string[]}>;
 /** 🔒️ Limits snapshot lock reconciliation to the workspaces in the live and captured component plans; `stagedPlan` is `undefined` when the captured source names no plan. */
-export function componentSnapshotLockScopeV1(input:Readonly<{repoRoot:string;pluginIds:ReadonlySet<string>;livePlan:PlanShapeV1;stagedPlan:PlanShapeV1|undefined;extraManifests:readonly string[]}>):ComponentSnapshotLockScopeV1{
+export function componentSnapshotLockScopeV1(input:Readonly<{repoRoot:string;pluginIds:ReadonlySet<string>;livePlan:PlanShapeV1;stagedPlan:PlanShapeV1|undefined;extraManifests:readonly string[];onFallback?:(code:"stage-plan-missing"|"plan-empty"|"plan-dependent")=>void}>):ComponentSnapshotLockScopeV1{
  if(!input.pluginIds.size)return Object.freeze({kind:"scoped",manifests:input.extraManifests});
- if(input.stagedPlan===undefined)return Object.freeze({kind:"unscoped"});
+ if(input.stagedPlan===undefined){input.onFallback?.("stage-plan-missing");return Object.freeze({kind:"unscoped"});}
  const plans=[input.livePlan,input.stagedPlan];
- if(plans.some(plan=>!plan.passes.length||!independentV1(plan)))return Object.freeze({kind:"unscoped"});
+ if(plans.some(plan=>!plan.passes.length)){input.onFallback?.("plan-empty");return Object.freeze({kind:"unscoped"});}
+ if(plans.some(plan=>!independentV1(plan))){input.onFallback?.("plan-dependent");return Object.freeze({kind:"unscoped"});}
  return Object.freeze({kind:"scoped",manifests:[...plans.flatMap(plan=>plan.passes.map(pass=>relative(input.repoRoot,pass.manifest).split(sep).join("/"))),DESCRIPTOR_EMITTER_MANIFEST_V1,...input.extraManifests]});
 }
 

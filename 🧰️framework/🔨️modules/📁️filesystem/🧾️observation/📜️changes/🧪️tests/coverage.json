@@ -1,0 +1,26 @@
+{
+  "coverage": [
+    { "name": "unexcluded scope", "watch": { "rooted": [], "names": [] }, "scopes": ["src"], "opaque": { "rooted": [], "names": [] }, "insensitive": false, "refused": null },
+    { "name": "disjoint rooted exclusion", "watch": { "rooted": ["cache"], "names": [] }, "scopes": ["src"], "opaque": { "rooted": [], "names": [] }, "insensitive": false, "refused": null },
+    { "name": "rooted exclusion below scope", "watch": { "rooted": ["src/cache"], "names": [] }, "scopes": ["src"], "opaque": { "rooted": [], "names": [] }, "insensitive": false, "refused": "src/cache" },
+    { "name": "rooted exclusion above scope", "watch": { "rooted": ["src"], "names": [] }, "scopes": ["src/lib"], "opaque": { "rooted": [], "names": [] }, "insensitive": false, "refused": "src" },
+    { "name": "exact opaque rooted exclusion", "watch": { "rooted": ["src/cache"], "names": [] }, "scopes": ["src"], "opaque": { "rooted": ["src/cache"], "names": [] }, "insensitive": false, "refused": null },
+    { "name": "ancestor opacity is not exact", "watch": { "rooted": ["src/cache"], "names": [] }, "scopes": ["src"], "opaque": { "rooted": ["src"], "names": [] }, "insensitive": false, "refused": "src/cache" },
+    { "name": "uncovered name", "watch": { "rooted": [], "names": ["node_modules"] }, "scopes": ["src"], "opaque": { "rooted": [], "names": [] }, "insensitive": false, "refused": "node_modules" },
+    { "name": "covered name", "watch": { "rooted": [], "names": ["node_modules"] }, "scopes": [""], "opaque": { "rooted": [], "names": ["node_modules"] }, "insensitive": false, "refused": null },
+    { "name": "case insensitive overlap", "watch": { "rooted": ["SRC/cache"], "names": [] }, "scopes": ["src"], "opaque": { "rooted": [], "names": [] }, "insensitive": true, "refused": "SRC/cache" },
+    { "name": "unknown non-ascii alias", "watch": { "rooted": ["é/cache"], "names": [] }, "scopes": ["other"], "opaque": { "rooted": [], "names": [] }, "insensitive": true, "refused": "é/cache" },
+    { "name": "empty scopes invalid", "watch": { "rooted": [], "names": [] }, "scopes": [], "opaque": { "rooted": [], "names": [] }, "insensitive": false, "refused": "" },
+    { "name": "parent path invalid", "watch": { "rooted": ["src/../cache"], "names": [] }, "scopes": ["src"], "opaque": { "rooted": [], "names": [] }, "insensitive": false, "refused": "" },
+    { "name": "name containing slash invalid", "watch": { "rooted": [], "names": ["a/b"] }, "scopes": [""], "opaque": { "rooted": [], "names": [] }, "insensitive": false, "refused": "" }
+  ],
+  "seals": [
+    { "name": "clean forward fence", "identityBefore": "root", "identityAfter": "root", "before": { "epoch": "0123456789abcdef", "seq": 1 }, "after": { "epoch": "0123456789abcdef", "seq": 2 }, "touched": false, "sealed": true },
+    { "name": "changed identity", "identityBefore": "root", "identityAfter": "other", "before": { "epoch": "0123456789abcdef", "seq": 1 }, "after": { "epoch": "0123456789abcdef", "seq": 2 }, "touched": false, "sealed": false },
+    { "name": "missing identity", "identityBefore": "", "identityAfter": "", "before": { "epoch": "0123456789abcdef", "seq": 1 }, "after": { "epoch": "0123456789abcdef", "seq": 2 }, "touched": false, "sealed": false },
+    { "name": "changed epoch", "identityBefore": "root", "identityAfter": "root", "before": { "epoch": "0123456789abcdef", "seq": 1 }, "after": { "epoch": "fedcba9876543210", "seq": 2 }, "touched": false, "sealed": false },
+    { "name": "non advancing cursor", "identityBefore": "root", "identityAfter": "root", "before": { "epoch": "0123456789abcdef", "seq": 2 }, "after": { "epoch": "0123456789abcdef", "seq": 2 }, "touched": false, "sealed": false },
+    { "name": "invalid epoch", "identityBefore": "root", "identityAfter": "root", "before": { "epoch": "not-an-epoch", "seq": 1 }, "after": { "epoch": "not-an-epoch", "seq": 2 }, "touched": false, "sealed": false },
+    { "name": "touched scope", "identityBefore": "root", "identityAfter": "root", "before": { "epoch": "0123456789abcdef", "seq": 1 }, "after": { "epoch": "0123456789abcdef", "seq": 2 }, "touched": true, "sealed": false }
+  ]
+}

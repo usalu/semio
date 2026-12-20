@@ -1,0 +1,25 @@
+# Replica head divergence self-check (round 9 follow-up)
+
+Follows `replica-publish-delay-round9.md` ("Not done": receivers that already held the chain keep the stale winner, nothing compares the coordinator head with what the receivers hold). The existing `manifestHeads` digest of the attestation only said "differs"; it never named a path and no one acted on it.
+
+## What was built
+
+All state lives next to what was already published; no new store.
+
+1. **Record** `origins/<origin>/heads.json` (schema `Heads` in `🩺️attest/🧬️schema`), written by the daemon beside `attest.json` / `activity.json` (a file of its own, because the attestation is closed and older daemons read an unknown field as absent). Content at the cut of the replica: `rows`, 256 `buckets` of 8 hex (xor of 32-bit terms of `path NUL hlc`), `root` (64-bit FNV-1a over the bucket text; Merkle-style two level summary: root, then bucket, then path), the newest 256 heads (`sample`) and `floor` (oldest hlc of a full sample). At most ~40 KB, bound 128 KB, written at most every 30 s on a thread of its own, summary computed once per loop epoch (`Replica::heads_summary`, daemon `Fleet::publish_heads`). Heads carry the hlc only (the manifest holds no digest); sha256 of both sides is resolved from the journal by the reader.
+2. **Pure decisions** in `🎣️tiers/🪞️heads` (schema first: `🧬️schema/🔣️.json`, plain `🟨️.mjs` + `.d.mts`, Rust twin `🦀️.rs` re-exported from the tiers crate, Python oracle, one shared fixture of 57 vectors): summary, cut relation (`equal|ahead|behind|apart`), comparison (equal cuts must have equal heads; a record ahead of the reference must not hold older heads; behind/apart is `unsettled`; a head not listed in a full sample is bounded by the floor, so it is only named when provably different, otherwise the bucket is the finding), findings (authority record first, else majority of the records at the worker's own cut; ties have no majority; stale records ignored), and the heal verdict (11 outcomes).
+3. **Report** `🔁️replica/📣️divergence-report` (started by the boot supervisor next to the stale-write and unpublished-edit reporters): coordinator judges every worker, every other machine only itself against the authority. A divergence that lasts 10 minutes becomes a fleet blocker per worker and path (per bucket set when no path could be placed) naming worker, path, both hlcs, both digests (from the journal) and the fix suggestion (existing healer repair, then `repo replica quarantine --reassert`); repeat after 6 h only while it lasts; failures are said in both languages and never fail the replica.
+4. **Repair** `🧷️sidecars/🚑️healer/🪞️heads` (called from the healer sidecar loop, coordinator only, every 60 s): only through the existing authority republish (`reassert-authority`, drop directory `.cache/f/authority`, answered by `reassertAuthorityV1` / `reassert_authority`; same mechanism as the held-restore round). Conditions: the coordinator file still holds exactly the fleet head content, the worker content is an older put of the same path in the journal, the publisher attests the final link (coordinator itself, or its own fresh record lists it, or its full sample no longer reaches back), path not excluded (.git, .cache, lock files), cut settled. Bounds: 8 requests per round, 3 attempts per (path, stale content) and 24 h, 30 min cool-down, every decision an audit row (`heads-republish`, requested / skipped, bilingual notice) in `<store>/v1/fleet/heal/audit/<self>-held.jsonl`, skipped rows once per 6 h. Everything else is left to the blocker.
+
+## Tests
+
+- Bun (pinned): `🎣️tiers/🪞️heads/🧪️tests/🟦️.ts` 64 pass (fixture closed by schema, vectors, FNV published vectors, attest `Heads` schema, policy equals `HeadAuthority`, byte bound with worst case sample, store readers, Python oracle run); `🔁️replica/📣️divergence-report/🧪️tests/🟦️.test.ts` 5 pass (real `Blockers`); `🧷️sidecars/🚑️healer/🪞️heads/🧪️tests/🟦️.ts` 6 pass (request validated through `takeAuthorityRequestsV1`, cool-down, exhaustion, window, dry run); existing healer 30 pass, held-restore 17 pass.
+- Python oracle `python3 -E …/🪞️heads/🧪️tests/🐍️.py`: 57 vectors, 0 mismatches. Fixture inputs and decision expectations are hand written (`heads-fixture-generator.py` in this folder, only hash values come from the oracle).
+- Rust (cargo fallback): tiers 36 pass (7 new, shared fixture), attest 25 pass (new: heads record write/read closed), engine scenario `the_summary_of_the_heads_of_two_settled_replicas_...` passes (settled replicas equal, replica holding an older link differs in exactly one bucket and the path is named).
+
+## Not done / limits
+
+- Native binary and supervisor modules reach workers with the next code generation.
+- Bun twin engine (non native) does not publish `heads.json`; such a worker is simply not compared.
+- A head older than the sample of both sides is located to its bucket only (blocker names buckets, not path).
+- Full Rust suites of this run: daemon 58 pass, engine scenarios 191 pass (11 ignored), tiers 36, attest 25. Blocker g1-server-1141 reported and resolved.

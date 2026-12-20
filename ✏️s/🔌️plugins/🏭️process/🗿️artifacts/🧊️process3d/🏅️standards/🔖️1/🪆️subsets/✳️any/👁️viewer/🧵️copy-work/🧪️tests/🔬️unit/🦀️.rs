@@ -15,7 +15,7 @@ async fn original_copy_cancellation_retires_encoded_and_unpublished_states() {
         let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
         let mut app_scope = OriginalFixtureScope::admit();
         let mut identity = fixture_identity();
-        let mut app = new_app_with_registry_and_members::<App, semio_s_artifact_stdio_semio::SemioMembers>(
+        let mut app = new_app_with_registry_and_members::<App, semio_s_artifact_process_process3d_host::Process3dMembers>(
             || semio_plugin::App { definition: crate::create_process3d_viewer(), examples: Vec::new() },
             semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut identity,
         ).await;
@@ -26,8 +26,7 @@ async fn original_copy_cancellation_retires_encoded_and_unpublished_states() {
         let mut source = OriginalWorkFixture::hosted(u64::MAX);
         let grant = OriginalWorkFixture::stock();
         let mut request = source.turn(grant, |cx| Ok(ArtifactReservedToolJobRequest::<App> {
-            original_host: None,
-        source_binding: semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),
+            source_binding: semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),
             retained: grant, controller_id: "copy-cancellation".into(), tool_id: "copy".into(),
             payload_schema_id: "copy-cancellation".into(),
             contract: semio_framework::ToolExecutionContract::resumable(8_192, 8_192, 64, 1_048_576, 7_500, 1, 1),

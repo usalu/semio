@@ -85,6 +85,11 @@ export type Effect =
   | { readonly blobWrite: { readonly req: number; readonly mediaType: unknown; readonly bytes: readonly number[] } }
   | { readonly blobLoad: { readonly req: number; readonly hash: string } }
   | { readonly httpRequest: { readonly req: number; readonly method: string; readonly url: string; readonly headers?: readonly (readonly [string, string])[]; readonly body?: readonly number[]; readonly stream?: boolean } }
+  | { readonly documentOriginalUploadOpen: { readonly req: number; readonly documentId: string; readonly length: number; readonly mediaType: string } }
+  | { readonly documentOriginalUploadPoll: { readonly req: number; readonly owner: number } }
+  | { readonly documentOriginalUploadPage: { readonly req: number; readonly owner: number; readonly offset: number; readonly bytes: readonly number[] } }
+  | { readonly documentOriginalUploadCommit: { readonly req: number; readonly owner: number } }
+  | { readonly documentOriginalUploadCancel: { readonly req: number; readonly owner: number } }
   | { readonly documentRead: { readonly req: number; readonly doc: string; readonly lane: string } }
   | { readonly documentWrite: { readonly req: number; readonly doc: string; readonly lane: string; readonly ops: readonly number[] } }
   | { readonly linkResolve: { readonly req: number; readonly link: string } }

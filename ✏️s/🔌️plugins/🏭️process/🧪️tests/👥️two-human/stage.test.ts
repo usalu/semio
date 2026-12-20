@@ -2,9 +2,26 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import ts from "typescript";
 import {readFileSync} from "node:fs";
+import {lstat,mkdtemp,realpath,rm,symlink} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {verifyProcessReceiptV1} from "./receipt";
 import contract from "./stage-contract.json";
-import {planProcessCasesV1,requireRetainedBrowserOwnerV1,runRetainedProcessAcceptanceV1} from "./stage";
+import {openProcessMatrixArtifactsV1,planProcessCasesV1,requireRetainedBrowserOwnerV1,runRetainedProcessAcceptanceV1} from "./stage";
+
+test("Process matrix artifacts are created on a cold checkout and reject aliased directories",async()=>{
+ const root=await realpath(await mkdtemp(join(tmpdir(),"semio-matrix-root-")));
+ try{
+  const destination=join(root,"process-matrix"), alias=join(root,"alias");
+  expect(await openProcessMatrixArtifactsV1(root,destination)).toBe(destination);
+  expect(await openProcessMatrixArtifactsV1(root,destination)).toBe(destination);
+  expect((await lstat(destination)).isDirectory()).toBe(true);
+  await symlink(destination,alias,process.platform==="win32"?"junction":"dir");
+  await expect(openProcessMatrixArtifactsV1(root,alias)).rejects.toThrow();
+  await expect(openProcessMatrixArtifactsV1(root,join(alias,"escaped"))).rejects.toThrow();
+  await expect(lstat(join(destination,"escaped"))).rejects.toThrow();
+ }finally{await rm(root,{recursive:true,force:true});}
+});
 
 test("retained browser stage plans exactly the four journeys in both locales",()=>{
  const schema={type:"object",required:["version","maxReportBytes","readBudgetMilliseconds","packages","journeys","locales"],properties:{version:{const:1},maxReportBytes:{type:"integer",minimum:1},readBudgetMilliseconds:{type:"integer",minimum:1},journeys:{type:"array",minItems:4,maxItems:4,uniqueItems:true},locales:{type:"array",minItems:2,maxItems:2,uniqueItems:true}}};expect(new Ajv().validate(schema,contract)).toBe(true);
@@ -32,8 +49,15 @@ test("matrix entry refuses a fabricated Hub owner before opening artifacts",asyn
  await expect(runRetainedProcessAcceptanceV1({} as never,{} as never,{hub:"http://127.0.0.1:6030",sourceDigest:"a".repeat(64),artifactDirectory:"/not-opened"},{} as never)).rejects.toThrow("Actual retained Hub owner required");
 });
 
-test("the retained stage requires a helper that uses the joined session",()=>{
+test("a Hub owner must provide a concrete retained session method",async()=>{
+ const {DevLocalHubScript}=await import("../../../../../🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts");
+ const owner=Object.create(DevLocalHubScript.prototype);Object.defineProperty(owner,"withRetainedSession",{value:undefined});
+ await expect(runRetainedProcessAcceptanceV1(owner,{} as never,{hub:"invalid",sourceDigest:"a".repeat(64),artifactDirectory:"/not-opened"},{} as never)).rejects.toThrow("Actual retained Hub owner required");
+});
+
+test("the retained stage admits the actual joined browser owner",async()=>{
  expect(()=>requireRetainedBrowserOwnerV1({})).toThrow("Held source retained browser owner required");
  expect(()=>requireRetainedBrowserOwnerV1({TWO_HUMAN_RETAINED_ROOTS_CONTRACT_V1:1,runRetainedTwoHumanCliV1:()=>{}})).toThrow("Retained joined browser session required");
- expect(()=>requireRetainedBrowserOwnerV1({TWO_HUMAN_RETAINED_ROOTS_CONTRACT_V1:1,TWO_HUMAN_RETAINED_JOINED_SESSION_CONTRACT_V1:1,runRetainedTwoHumanCliV1:()=>{}})).not.toThrow();
+ const browser=await import("../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🟦️.ts");
+ expect(()=>requireRetainedBrowserOwnerV1(browser)).not.toThrow();
 });

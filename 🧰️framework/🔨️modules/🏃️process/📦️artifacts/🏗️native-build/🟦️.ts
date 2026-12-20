@@ -50,7 +50,7 @@ import {verifyCargoGeneratedSourcesV1} from "./📥️source/🏭️generated-ow
 import {selectedLiveCargoWorkspaceLockV1,announcedLiveCargoSourceV1,failedLiveCargoSourceV1,recordFailedCargoPackageV1,liveCargoOriginDriftV1,liveCargoOriginMismatchV1,publishCargoSourceDriftV1,watchCargoSourceDriftV1,type CargoAdmittedSourceV1,type CargoSourceDriftV1} from "./📥️source/👁️drift/🟦️.ts";
 import {requireNativeStoragePathV1} from "./💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,requireCheckoutSnapshotRootV1 } from "../../🏗️build/📸️checkout-snapshot/🟦️.ts";
-import { chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, rmSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { constants, chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, rmSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep, isAbsolute, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
@@ -127,7 +127,7 @@ export function installExecutable(source: string, destination: string): void {
  * `<output>/<name>-<version>-<platform>-<arch>.tar.gz` plus a `.sha256` next to it, and **uploads
  * nothing anywhere** — where the artifact goes afterwards is a deployment decision this repository
  * does not take. Returns the tarball path. */
-export function packageNativeRelease(options: { readonly binary: string; readonly name: string; readonly version: string; readonly output: string; readonly platform?: string; readonly arch?: string }): string {
+export function packageNativeRelease(options: { readonly binary: string; readonly name: string; readonly version: string; readonly output: string; readonly platform?: string; readonly arch?: string; readonly files?: readonly { readonly source: string; readonly name: string }[] }): string {
   const platform = options.platform ?? process.platform;
   const arch = options.arch ?? process.arch;
   if (!lstatSync(options.binary).isFile()) throw new Error(`no release binary at ${options.binary}`);
@@ -136,7 +136,12 @@ export function packageNativeRelease(options: { readonly binary: string; readonl
   const tarball = join(options.output, filename);
   const payload = mkdtempSync(join(options.output, "payload-"));
   try {
-    installExecutable(options.binary, join(payload, `${options.name}-${options.version}`, options.name));
+    const root = join(payload, `${options.name}-${options.version}`);
+    installExecutable(options.binary, join(root, `${options.name}${platform === "win32" ? ".exe" : ""}`));
+    for (const file of options.files ?? []) {
+      if (basename(file.name) !== file.name || file.name.includes("\\") || file.name === "." || file.name === "..") throw new Error(`invalid release file name ${file.name}`);
+      copyFileSync(file.source, join(root, file.name), constants.COPYFILE_EXCL);
+    }
     rmSync(tarball, { force: true });
     const archived = runToolSyncV1("tar", ["-czf", tarball, "-C", payload, `${options.name}-${options.version}`], { stdio: ["ignore", "inherit", "inherit"] });
     if (archived.status !== 0) throw new Error(`tar refused ${tarball} (status ${archived.status ?? "unknown"})`);

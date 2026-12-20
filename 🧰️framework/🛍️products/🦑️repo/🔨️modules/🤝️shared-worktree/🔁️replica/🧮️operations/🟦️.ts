@@ -11,7 +11,7 @@ import {readAttestationV1,readAttestationsV1,readPublishObservationV1,readRetire
 import {CompactTableV1,ReplicaBookV1,localPathsV1} from "../📇️book/🟦️.ts";
 import {packLocalV1} from "../🧷️packgate/🟦️.ts";
 import {machineStateUnindexedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {fallbackCodeV1,PUBLISH_FLOOR_POLICY_V1,heldReleaseVerdictV1,publishGateVerdictV1,type PublishObservationV1} from "../../🎣️tiers/🟦️.ts";
+import {fallbackCodeV1,PUBLISH_FLOOR_POLICY_V1,heldBatchReleasedV1,publishGateVerdictV1,type PublishObservationV1} from "../../🎣️tiers/🟦️.ts";
 import {createHash} from "node:crypto";
 import {createReadStream,type Stats} from "node:fs";
 import {copyFile,mkdir,mkdtemp,opendir,readFile,readdir,rm,stat,statfs,symlink,unlink,writeFile} from "node:fs/promises";
@@ -34,19 +34,34 @@ export async function seedV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:R
 /** 🔓️ How a fold of the whole store treats the origins the publish gate holds: they are folded after every other origin, so the manifest already holds the heads their puts are judged against, and only the puts `release` lets through are applied (a held origin's base-less stale tree never wins a rebuild). */
 export type HeldFoldV1=Readonly<{isHeld:(origin:string)=>Promise<boolean>;release:(origin:string,events:readonly FleetEventV1[],manifest:CompactTableV1)=>readonly FleetEventV1[]}>;
 
-/** 🔓️ The held-origin rule of a fold that has no replica (status, verify, compact, bootstrap, consolidate): the gate verdict comes from the attestation of the origin, and a put is released when it is no stale tree against the head of the fold so far (`heldReleaseVerdictV1`, no ring). */
+/** 🔓️ The held-origin rule of a fold that has no replica (status, verify, compact, bootstrap, consolidate): the gate verdict comes from the attestation of the origin, and a put is released when it is no stale tree against the head of its path as the batch left it (`heldBatchReleasedV1`, no ring), so consecutive edits of one file all count. */
 export function storeHeldFoldV1(storeRoot:string):HeldFoldV1{
  return {
   isHeld:async origin=>!publishGateVerdictV1(await readPublishObservationV1(storeRoot,origin).catch(():PublishObservationV1=>({state:"unreadable"})),PUBLISH_FLOOR_POLICY_V1.minimumPublishCode,false,fallbackCodeV1()).admit,
-  release:(_origin,events,manifest)=>events.filter(event=>{
-   if(event.operation!=="put"||event.sha256===undefined||event.path.startsWith(".git/")||event.path===".cache/f"||event.path.startsWith(".cache/f/"))return false;
-   const id=manifest.book.find(event.path),head=id!==undefined&&manifest.live(id)&&manifest.operationAt(id)==="put"?manifest.shaAt(id):null;
-   return heldReleaseVerdictV1([],head,event.sha256,event.base??null)==="release";
-  }),
+  release:(_origin,events,manifest)=>{
+   const released=heldBatchReleasedV1(path=>{const id=manifest.book.find(path);return id!==undefined&&manifest.live(id)&&manifest.operationAt(id)==="put"?manifest.shaAt(id):null;},events);
+   return events.filter((_event,index)=>released[index]);
+  },
  };
 }
 
-export async function foldInto(storeRoot:string,manifest:CompactTableV1,signal:AbortSignal|undefined,sink:ReplicaSinkV1,now:()=>number,held:HeldFoldV1):Promise<Readonly<{cursors:Record<string,FleetCursorV1>;hlc:string}>>{
+/** 🔁️ Folds again the events of one origin that the journal still retains below the cursor a snapshot covers (`to`), from its first retained segment: a snapshot built by an older rule (or by the bug of one) holds a head older than an event the journal still has, and every replica seeded from it writes that head to its disk without a journal event (g1-m14 17 Dec 2026, `gateway-tools` `Cargo.toml`). The newest hlc of a path wins, so an entry that is right stays and a stale one is replaced; the cursor is not moved. */
+async function replayRetainedV1(storeRoot:string,origin:string,to:FleetCursorV1,manifest:CompactTableV1,held:HeldFoldV1|undefined,signal:AbortSignal|undefined):Promise<void>{
+ const names=await readdir(join(storePathsV1(storeRoot).origins,origin,"segments")).catch(()=>[] as string[]),first=names.filter(name=>segmentPattern.test(name)).map(name=>Number(name.slice(0,12))).sort((left,right)=>left-right)[0];
+ if(first===undefined||first>to.segment)return;
+ let at:FleetCursorV1={segment:first,bytes:0};
+ while(cursorAheadV1(to,at)){
+  signal?.throwIfAborted();
+  let read:Spans;
+  try{read=await readEventSpansV1(storeRoot,origin,at,1);}catch(error){if(gone(error))return;throw error;}
+  const inside=read.events.filter((_event,index)=>!cursorAheadV1(read.ends[index]!,to));
+  foldEventsV1(manifest,held===undefined?inside:held.release(origin,inside,manifest));
+  if(!cursorAheadV1(read.cursor,at))return;
+  at=read.cursor;
+ }
+}
+
+export async function foldInto(storeRoot:string,manifest:CompactTableV1,signal:AbortSignal|undefined,sink:ReplicaSinkV1,now:()=>number,held:HeldFoldV1,replay:boolean=false):Promise<Readonly<{cursors:Record<string,FleetCursorV1>;hlc:string}>>{
  const snapshot=await readNewestSnapshotV1(storeRoot,undefined,()=>{manifest.clear();return manifest;}),cursors:Record<string,FleetCursorV1>={...snapshot?.cursors},listed=await listOriginsV1(storeRoot),holds=new Set<string>();
  for(const origin of listed)if(await held.isHeld(origin))holds.add(origin);
  const origins=[...listed.filter(origin=>!holds.has(origin)),...listed.filter(origin=>holds.has(origin))];
@@ -55,6 +70,7 @@ export async function foldInto(storeRoot:string,manifest:CompactTableV1,signal:A
   signal?.throwIfAborted();
   if(await readHeadV1(storeRoot,origin)===undefined)continue;
   let recovered=false;
+  if(replay&&cursors[origin]!==undefined)await replayRetainedV1(storeRoot,origin,cursors[origin]!,manifest,holds.has(origin)?held:undefined,signal);
   for(;;){
    let read:Spans;
    try{read=await readEventSpansV1(storeRoot,origin,cursors[origin],1);}
@@ -88,8 +104,8 @@ export async function foldInto(storeRoot:string,manifest:CompactTableV1,signal:A
 }
 
 /** 🧮️ Folds the store to one manifest: the newest snapshot (streamed), then every event after its cursors, read one segment at a time; an origin is folded only up to its first event more than 60 s ahead of the wall clock (reported as `clock-skew`), and its cursor stays in front of that event, so snapshots and compaction never pass it. The manifest is a compact table that behaves like a `Map`. */
-export async function foldStoreV1(storeRoot:string,held:HeldFoldV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},now:()=>number=Date.now):Promise<StoreFoldV1>{
- const manifest=new CompactTableV1(new ReplicaBookV1(),false),{cursors,hlc}=await foldInto(storeRoot,manifest,signal,sink,now,held);
+export async function foldStoreV1(storeRoot:string,held:HeldFoldV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},now:()=>number=Date.now,replay:boolean=false):Promise<StoreFoldV1>{
+ const manifest=new CompactTableV1(new ReplicaBookV1(),false),{cursors,hlc}=await foldInto(storeRoot,manifest,signal,sink,now,held,replay);
  return {manifest,cursors,hlc};
 }
 
@@ -155,7 +171,7 @@ export async function joinV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:R
 export async function snapshotV1(storeRoot:string,originId:string,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<SnapshotResultV1|undefined>{
  requireOriginIdV1(originId);
  let incomplete=false;
- const folded=await foldStoreV1(storeRoot,storeHeldFoldV1(storeRoot),signal,event=>{if(event.event==="rejoin-required")incomplete=true;sink(event);});
+ const folded=await foldStoreV1(storeRoot,storeHeldFoldV1(storeRoot),signal,event=>{if(event.event==="rejoin-required")incomplete=true;sink(event);},Date.now,true);
  if(incomplete){sink({version:1,event:"refused",stage:"snapshot",reason:"rejoin-required"});return undefined;}
  if(folded.hlc===""||folded.manifest.size===0)return undefined;
  const existing=join(storePathsV1(storeRoot).snapshots,originId,`${folded.hlc}.json`);

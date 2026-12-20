@@ -30,8 +30,8 @@ impl Drop for Scratch {
 
 #[test]
 fn disposable_serve_custody_child() {
-    if std::env::var_os("SEMIO_TEST_SERVE_CUSTODY_CHILD").is_some() {
-        std::thread::sleep(std::time::Duration::from_secs(2));
+    if let Some(mode) = std::env::var_os("SEMIO_TEST_SERVE_CUSTODY_CHILD") {
+        std::thread::sleep(std::time::Duration::from_secs(if mode == "stop" { 10 } else { 2 }));
     }
 }
 
@@ -121,4 +121,32 @@ fn the_private_supervisor_publishes_journal_and_protected_custody() {
         let occupied = run_journaled(&directory, name, Command::new(&executable), &||None, None, |_| panic!("existing journal was reused"));
         assert!(occupied.is_err());
     }
+}
+
+#[test]
+fn the_native_stop_intent_waits_for_the_owned_childs_recorded_exit() {
+    let owned = Scratch::new();
+    let name = "stop-confirm";
+    let directory = owned.0.join(name);
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    command.arg("--exact").arg(child_test_name())
+        .env("SEMIO_TEST_SERVE_CUSTODY_CHILD", "stop")
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    std::thread::scope(|scope| {
+        let path = &directory;
+        let supervisor = scope.spawn(move || run_journaled(path, name, command, &|| None, None, |_| Ok(())));
+        let expiry = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let custody = directory.join("custody.json");
+        while !custody.exists() {
+            assert!(std::time::Instant::now() < expiry && !supervisor.is_finished(), "native fixture did not publish custody");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let receipt = std::fs::read(custody).unwrap();
+        let held = request_stop(&directory, &|| false).unwrap();
+        let marker: Value = serde_json::from_slice(&std::fs::read(directory.join("stop")).unwrap()).unwrap();
+        assert_eq!(marker["receiptSha256"].as_str(), Some(semio_framework_hash::sha256_hex(&receipt).as_str()));
+        let stopped = supervisor.join().unwrap().unwrap();
+        assert!(matches!(stopped, Observed::Reaped { reason: Some(Stop::Terminate), .. }));
+        assert_eq!(held().unwrap().phase(), super::super::journal::Phase::Stopped);
+    });
 }

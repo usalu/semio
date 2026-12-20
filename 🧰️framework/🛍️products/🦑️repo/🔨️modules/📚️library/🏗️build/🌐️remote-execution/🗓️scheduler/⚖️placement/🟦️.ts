@@ -120,9 +120,9 @@ export function placementScoreV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
 }
 
 /** 🤝️ Whether the worker may take the action by platform, exclusion and requester (headroom is a separate question). */
-export function placementCompatibleV1(operation:PlacementOperationV1,worker:PlacementWorkerV1,required:readonly RemoteExecutionPropertyV1[]):boolean{
+export function placementCompatibleV1(operation:PlacementOperationV1,worker:PlacementWorkerV1,required:readonly RemoteExecutionPropertyV1[],nowMs:number=Date.now()):boolean{
  const key=placementKeyV1(worker);
- return !operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties);
+ return !operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties,nowMs);
 }
 
 /** 🎯️ One decision of a dispatch round. */
@@ -136,7 +136,7 @@ export function planDispatchV1(queue:readonly PlacementOperationV1[],workers:rea
   const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
   let best:PlacementWorkerV1|undefined,bestScore=Infinity;
   for(const worker of free.values()){
-   if(!placementCompatibleV1(operation,worker,required)||!placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform))continue;
+   if(!placementCompatibleV1(operation,worker,required,nowMs)||!placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform))continue;
    const score=placementScoreV1(worker,table.get(worker.origin));
    if(score<bestScore||score===bestScore&&best!==undefined&&(worker.running<best.running||worker.running===best.running&&worker.name<best.name)){best=worker;bestScore=score;}
   }
@@ -170,7 +170,7 @@ export function placementWidthV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
 export function placementIdleCountV1(operation:PlacementOperationV1,workers:readonly PlacementWorkerV1[],table:Pick<RemoteExecutionLoadTableV1,"get">,nowMs:number):Readonly<{workers:number;compatible:number;headroom:number;candidates:number;slots:number}>{
  const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
  let compatible=0,headroom=0,candidates=0,slots=0;
- for(const worker of workers){const fits=placementCompatibleV1(operation,worker,required),room=placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform);if(fits)compatible++;if(room)headroom++;if(fits&&room){candidates++;slots+=placementSlotsV1(worker,table.get(worker.origin),operation.peakMegabytes??0,operation.needClass,operation.platform);}}
+ for(const worker of workers){const fits=placementCompatibleV1(operation,worker,required,nowMs),room=placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform);if(fits)compatible++;if(room)headroom++;if(fits&&room){candidates++;slots+=placementSlotsV1(worker,table.get(worker.origin),operation.peakMegabytes??0,operation.needClass,operation.platform);}}
  return Object.freeze({workers:workers.length,compatible,headroom,candidates,slots});
 }
 
@@ -185,7 +185,7 @@ export function placementFreeInMillisecondsV1(operation:PlacementOperationV1,wor
  const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester)),declared=operation.peakMegabytes??0;
  let soonest:number|undefined;
  for(const worker of workers){
-  if(!placementCompatibleV1(operation,worker,required)||worker.draining||nowMs<worker.refusedUntilMs)continue;
+  if(!placementCompatibleV1(operation,worker,required,nowMs)||worker.draining||nowMs<worker.refusedUntilMs)continue;
   const entry=table.get(worker.origin),report=entry?.report;
   if(report===undefined||report.need===undefined||!report.need.admits)continue;
   const verdict=placementNeedVerdictV1(worker,entry,klass,declared>0?declared:undefined);

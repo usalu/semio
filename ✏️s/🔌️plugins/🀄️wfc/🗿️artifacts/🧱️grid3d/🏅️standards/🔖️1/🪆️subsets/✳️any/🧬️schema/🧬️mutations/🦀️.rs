@@ -37,6 +37,7 @@ pub enum Grid3dMutation {
     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
     ChangeTileLabel(crate::standards::v1::subsets::any::schema::mutations::change_tile_label::ChangeTileLabel),
     RenameTile(crate::standards::v1::subsets::any::schema::mutations::rename_tile::RenameTile),
+    ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
 }
 
 //#region 🏷️Kinds
@@ -62,6 +63,7 @@ pub const KINDS: &[&str] = &[
     "change-rule",
     "change-tile-label",
     "rename-tile",
+    "change-solver",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -106,6 +108,11 @@ mod tests;
 //#endregion 🧪️Tests
 
 //#region 🔖️ConcreteBuilders
+/// 🏗️ Builds the solver settings mutation for this aggregate.
+pub fn change_solver(solver: crate::schema::snapshot::Grid3dSolver) -> Grid3dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_solver::change_solver::<Grid3dMutation>(solver)
+}
+
 /// 🏗️ Builder of the `change_periodicity` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn change_periodicity(periodic_x: bool, periodic_y: bool, periodic_z: bool) -> Grid3dMutation {
     crate::standards::v1::subsets::any::schema::mutations::change_periodicity::change_periodicity::<Grid3dMutation>(periodic_x, periodic_y, periodic_z)

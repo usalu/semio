@@ -1,0 +1,7 @@
+[
+  {"capture":"fresh","fleet":null,"portable":true},
+  {"capture":"fresh","fleet":"read","portable":true},
+  {"capture":"fresh","fleet":"off","portable":false},
+  {"capture":"exact","fleet":null,"portable":true},
+  {"capture":"exact","fleet":"off","portable":true}
+]

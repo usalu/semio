@@ -193,7 +193,7 @@ pub fn process3d_retained_reduce(
                 let cursor = config.resolved_up_to.unwrap_or(scene.steps.len()).min(scene.steps.len()).max(producer);
                 let Some(end) = semio_s_artifact_process_process3d_inferences::snap_profile_edge_at(&scene, cursor, &input, *process, payload.position) else { return Ok(Emit::default()); };
                 let Some(measure) = workpiece::placement::through_profile_measure(capability_spec, start, end) else { return Ok(Emit::default()); };
-                let step = semio_s_artifact_process_process3d_model::snapshot::ProcessStep { id: semio_s_artifact_process_process3d_model::next_step_id(snapshot),
+                let step = semio_s_artifact_process_process3d_model::snapshot::ProcessStep { id: semio_s_artifact_process_process3d_model::next_step_id(operation, "0")?,
                     label: capability_spec.label.resolve(ctx.locale()).to_owned(), input, enabled: true,
                     origin: Some(semio_s_artifact_process_process3d_model::snapshot::StepOrigin { machine_id: machine_spec.id.clone(), capability_id: capability_spec.id.clone() }), measure };
                 let cursor = semio_s_artifact_process_process3d_mutations::insert_step_index(snapshot, &step, config.resolved_up_to);
@@ -212,7 +212,7 @@ pub fn process3d_retained_reduce(
                 let mut measure = semio_s_artifact_process_process3d_inferences::measure_for_capability(capability_spec, Some(anchor));
                 let semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::BandSawCurve { path, .. } = &mut measure else { return Ok(Emit::default()); };
                 *path = [[0.0, 0.0], [mid[0]-anchor[0], mid[1]-anchor[1]], [end[0]-anchor[0], end[1]-anchor[1]]];
-                let step = semio_s_artifact_process_process3d_model::snapshot::ProcessStep { id: semio_s_artifact_process_process3d_model::next_step_id(snapshot), label: capability_spec.label.resolve(ctx.locale()).to_owned(), input, enabled: true, origin: Some(semio_s_artifact_process_process3d_model::snapshot::StepOrigin { machine_id: machine_spec.id.clone(), capability_id: capability_spec.id.clone() }), measure };
+                let step = semio_s_artifact_process_process3d_model::snapshot::ProcessStep { id: semio_s_artifact_process_process3d_model::next_step_id(operation, "0")?, label: capability_spec.label.resolve(ctx.locale()).to_owned(), input, enabled: true, origin: Some(semio_s_artifact_process_process3d_model::snapshot::StepOrigin { machine_id: machine_spec.id.clone(), capability_id: capability_spec.id.clone() }), measure };
                 let cursor = semio_s_artifact_process_process3d_mutations::insert_step_index(snapshot, &step, config.resolved_up_to);
                 if semio_s_artifact_process_process3d_inferences::validate_band_saw_at(&scene, cursor, &step.input, &step.measure).is_err() { return Ok(Emit::default()); }
                 let mut emit = step::insert_step_emit(snapshot, config, step)?;
@@ -501,7 +501,7 @@ impl ArtifactOwnedToolJobFactory for Process3dBoundedCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "loadModelRequest", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setSnapshot", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "placeCapability", lanes: &[semio_plugin::ArtifactToolPublicationLane::EphemeralWrite] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "placeCapability", lanes: &[semio_plugin::ArtifactToolPublicationLane::EphemeralWrite, semio_plugin::ArtifactToolPublicationLane::Interaction] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "armPalletizeLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::EphemeralWrite] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "armDiamondPowerCrosscut", lanes: &[semio_plugin::ArtifactToolPublicationLane::EphemeralWrite] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "armNailGunContact", lanes: &[semio_plugin::ArtifactToolPublicationLane::EphemeralWrite] },

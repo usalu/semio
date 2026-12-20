@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 
 const protocol = schema.$defs.Protocol.const;
 const generatedOwners = stagingSchema.definitions.Producer.const.prerequisites.map(row => Object.freeze(["run", row.target, protocol.outputFlag]));
-type ProcessMatrixProtocolV1=Readonly<{prefix:readonly string[];sourceCaptureReserveMegabytes:number;sourceDigestFlag:string;captureCutFlag:string;artifactPath:readonly string[];profile:string;packages:string;browser:readonly string[]}>;
+type ProcessMatrixProtocolV1=Readonly<{prefix:readonly string[];sourceCaptureReserveMegabytes:number;sourceDigestFlag:string;workerReadinessFlag:string;captureCutFlag:string;artifactPath:readonly string[];profile:string;packages:string;browser:readonly string[]}>;
 const matrixDefinitions=schema.$defs as Record<string,unknown>;
 const matrixRoute=registry.commands.find(command=>command.id==="dev")?.routes?.find(route=>route.segments.length===1&&route.segments[0]==="process-matrix");
 const isMatrixRouteV1=(argv:readonly string[]):boolean=>matrixRoute!==undefined&&argv[0]==="dev"&&matrixRoute.segments.every((segment,index)=>argv[index+1]===segment);
@@ -21,7 +21,7 @@ function requireProcessMatrixProtocolV1():ProcessMatrixProtocolV1{
  const value=(matrixDefinitions.ProcessMatrixProtocol as {const?:unknown}|undefined)?.const,request=matrixDefinitions.ProcessMatrixRequest;
  if(!value||typeof value!=="object"||!request||typeof request!=="object")throw refuseDevV1("invalid","matrix.protocol-incomplete");
  const row=value as ProcessMatrixProtocolV1;
- if(!Array.isArray(row.prefix)||row.prefix.length!==2||row.prefix[0]!=="dev"||row.prefix[1]!==matrixRoute?.segments[0]||!Number.isSafeInteger(row.sourceCaptureReserveMegabytes)||row.sourceCaptureReserveMegabytes<1||typeof row.sourceDigestFlag!=="string"||typeof row.captureCutFlag!=="string"||!Array.isArray(row.artifactPath)||!row.artifactPath.every(part=>typeof part==="string")||row.profile!=="release"||typeof row.packages!=="string"||!Array.isArray(row.browser)||!row.browser.every(part=>typeof part==="string"))throw refuseDevV1("invalid","matrix.protocol-incomplete");
+ if(!Array.isArray(row.prefix)||row.prefix.length!==2||row.prefix[0]!=="dev"||row.prefix[1]!==matrixRoute?.segments[0]||!Number.isSafeInteger(row.sourceCaptureReserveMegabytes)||row.sourceCaptureReserveMegabytes<1||typeof row.sourceDigestFlag!=="string"||typeof row.workerReadinessFlag!=="string"||typeof row.captureCutFlag!=="string"||!Array.isArray(row.artifactPath)||!row.artifactPath.every(part=>typeof part==="string")||row.profile!=="release"||typeof row.packages!=="string"||!Array.isArray(row.browser)||!row.browser.every(part=>typeof part==="string"))throw refuseDevV1("invalid","matrix.protocol-incomplete");
  return row;
 }
 
@@ -154,7 +154,7 @@ export function rootDevPlaygroundChildCapabilitiesV1(capabilities:NativeBuildCal
 }
 
 /** 🌱️ Declares exactly the root playground request as Native caller DATA without planning a build graph. */
-export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: readonly string[], environment: NodeJS.ProcessEnv): Promise<Readonly<Record<string, unknown>> | null> {
+export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: readonly string[], environment: NodeJS.ProcessEnv): Promise<NativeBuildCallerCapabilitiesV1 | null> {
   const request = rootDevPlaygroundRequestV1(argv);
   if (!request) return null;
   if (environment.SEMIO_BUILD_MODE !== undefined && environment.SEMIO_BUILD_MODE !== request.profile) {

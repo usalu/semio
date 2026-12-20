@@ -65,6 +65,8 @@ semio-s-artifact-stdio-semio-value-mutations = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 geo = { version = "0.31.0", default-features = false }
 geojson = { version = "1.0.0", default-features = false }

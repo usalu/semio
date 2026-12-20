@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-engine-history"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "What the store says of the history of a path and the reassert queue of the quarantine, for a replica engine"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-engine-history"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

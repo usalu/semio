@@ -23,8 +23,8 @@ export type PlacementObservationV1=Readonly<{state:"timeout"|"missing"}>|Readonl
 export type PlacementRequestV1=Readonly<{kind:"platform";observation:PlacementObservationV1}>|Readonly<{kind:"placement";ready:boolean;claimed:boolean}>;
 export type PlacementDecisionV1=Readonly<{fault:string}>|Readonly<{platform:CheckoutExecutionPlatformV1}>|Readonly<{selected:true}>;
 
-/** 🪪️ Keeps the selected scheduler registrations and their two exact platform properties within the authored frame. */
-export function placementRegistrationsV1(worker:string,records:readonly Readonly<{origin:string;properties:readonly RemoteExecutionPropertyV1[]}>[]):PlacementObservationV1{
+/** 🪪️ Keeps the selected live scheduler registrations (a draining process of a restarted origin is not live) and their two exact platform properties within the authored frame. */
+export function placementRegistrationsV1(worker:string,records:readonly Readonly<{origin:string;properties:readonly RemoteExecutionPropertyV1[];draining?:boolean}>[]):PlacementObservationV1{
  const registration=(properties:readonly RemoteExecutionPropertyV1[],key:string)=>{
   const values:string[]=[];
   for(const property of properties){
@@ -36,7 +36,7 @@ export function placementRegistrationsV1(worker:string,records:readonly Readonly
  };
  const registrations:Readonly<{os:readonly string[];arch:readonly string[]}>[]=[];
  for(const row of records){
-  if(row.origin!==worker)continue;
+  if(row.origin!==worker||row.draining===true)continue;
   registrations.push({os:registration(row.properties,protocol.property.os),arch:registration(row.properties,protocol.property.arch)});
   if(registrations.length===protocol.maximumProperties)break;
  }

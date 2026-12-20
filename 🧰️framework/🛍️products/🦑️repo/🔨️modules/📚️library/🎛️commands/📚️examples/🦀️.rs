@@ -7,7 +7,7 @@ use semio_framework_repo_discovery::collation::byte_cmp;
 use semio_framework_repo_discovery::crate_entries::{discover_crate_dirs, CrateRef};
 use semio_framework_repo_discovery::owner_markers::strip_emoji;
 use semio_framework_repo_discovery::source_access::list_dir;
-use semio_framework_repo_discovery::surface::surface_roots;
+use semio_framework_repo_discovery::surface::{subset_roots, subset_surface_roots};
 use semio_framework_repo_discovery::taxonomy::Taxonomy;
 use semio_framework_repo_discovery::Stop;
 use std::cell::RefCell;
@@ -32,9 +32,11 @@ fn plugin_names(root: &Path, filter: Option<&str>) -> Vec<String> {
         .filter(|name| filter.is_none_or(|filter| name == filter || Some(&strip_emoji(name)) == ascii.as_ref() || name.contains(filter))).collect()
 }
 
-fn slugs(root: &Path, examples: &str, roots: &mut Vec<String>) {
+fn slugs(root: &Path, examples: &str, taxonomy: &Taxonomy, roots: &mut Vec<String>) {
     if !is_directory(&root.join(examples)) { return; }
+    let reserved = [taxonomy.text("packagesDirName"), taxonomy.text("exampleTestsDirName")];
     for (name, _) in list_dir(&root.join(examples)) {
+        if reserved.contains(&name.as_str()) { continue; }
         let slug = format!("{examples}/{name}");
         if is_directory(&root.join(&slug)) { roots.push(slug); }
     }
@@ -47,9 +49,14 @@ pub fn collect_example_roots(root: &Path, taxonomy: &Taxonomy, filter: Option<&s
         let owner = format!("{PLUGINS}/{plugin}");
         let container = format!("{owner}/{}", taxonomy.text("artifactsDirName"));
         if root.join(&container).exists() {
-            for (child, _) in list_dir(&root.join(&container)) { slugs(root, &format!("{container}/{child}/📚️examples"), &mut roots); }
+            for (child, _) in list_dir(&root.join(&container)) { slugs(root, &format!("{container}/{child}/📚️examples"), taxonomy, &mut roots); }
         }
-        for surface in surface_roots(root, &owner, taxonomy)? { slugs(root, &format!("{surface}/📚️examples"), &mut roots); }
+        for subset in subset_roots(root, &owner, taxonomy)? {
+            slugs(root, &format!("{subset}/📚️examples"), taxonomy, &mut roots);
+            for surface in subset_surface_roots(root, &subset, taxonomy)? {
+                slugs(root, &format!("{surface}/📚️examples"), taxonomy, &mut roots);
+            }
+        }
     }
     roots.sort_by(|a, b| byte_cmp(a, b));
     Ok(roots)

@@ -29,7 +29,7 @@ test("local Process fallback carries the cut and accepts only complete local evi
   }
   expect(calls).toEqual(Array(3).fill(["./📜️script.ts","dev","process-matrix","--source-cut="+digest]));
   const stop=new AbortController();lines.length=0;
-  expect(await runFleetRunCliV1(root,["run","--on=any","dev","process-matrix","--source-cut="+digest],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},line=>lines.push(line),{...base,signal:stop.signal,local:async(_argv,signal)=>{stop.abort();expect(signal.aborted).toBe(true);throw Error("cancelled");}})).toBe(2);
+  expect(await runFleetRunCliV1(root,["run","--on=any","dev","process-matrix","--source-cut="+digest],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},line=>lines.push(line),{...base,signal:stop.signal,local:async(_argv,input)=>{stop.abort();expect(input.signal.aborted).toBe(true);throw Error("cancelled");}})).toBe(2);
   expect(JSON.parse(lines[0]!).fault.code).toBe("cancelled");
   using db=new Database(":memory:");expect((db.query("select count(distinct json_extract(value,'$.journey') || ':' || json_extract(value,'$.locale')) as n from json_each(?)").get(JSON.stringify(evidence.cases)) as {n:number}).n).toBe(8);
  }finally{rmSync(root,{recursive:true,force:true});}

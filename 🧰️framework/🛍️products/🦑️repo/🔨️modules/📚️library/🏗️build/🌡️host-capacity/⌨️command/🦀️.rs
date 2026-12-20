@@ -251,10 +251,14 @@ pub fn try_run(args:&[String])->Option<i32> {
         let policy=checkout::served(root)?;
         let source=match observe_with_policy(&directory,&policy,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
         let now=session_store::now();
-        status::model(source,&directory,root,&policy,&env,now,mode,&cancelled).and_then(|report| {
-            if mode==Mode::Json{serde_json::to_vec_pretty(&report).ok()}
-            else{Some(status::lines(&report,language,now,&cancelled)?.join("\n").into_bytes())}
-        })
+        if mode==Mode::Summary {
+            serde_json::to_vec(&status::compact(source,&directory,now,&policy)).ok()
+        }else{
+            status::model(source,&directory,root,&policy,&env,now,mode,&cancelled).and_then(|report| {
+                if mode==Mode::Json{serde_json::to_vec_pretty(&report).ok()}
+                else{Some(status::lines(&report,language,now,&cancelled)?.join("\n").into_bytes())}
+            })
+        }
     };
     let Some(bytes)=bytes.as_mut().filter(|bytes|bytes.len()<contract()["maximumResponseBytes"].as_u64().unwrap_or_default() as usize&&!cancelled()) else{
         eprintln!("{}",if language=="de"{"Kapazitätsstatus: Berichtsgrenze erreicht."}else{"Capacity status: report budget reached."});
@@ -286,7 +290,8 @@ mod authority_tests{
         let cases: Value = serde_json::from_str(include_str!("📋️status/🧪️tests/arguments.json")).unwrap();
         for row in cases.as_array().unwrap() {
             let arguments: Vec<_> = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect();
-            let expected=if row["pressureHistory"]==true {Some(Mode::PressureHistory)}
+            let expected=if row["summary"]==true {Some(Mode::Summary)}
+                else if row["pressureHistory"]==true {Some(Mode::PressureHistory)}
                 else {row["json"].as_bool().map(|json|if json{Mode::Json}else{Mode::Text})};
             assert_eq!(status_arguments(&arguments), expected, "{}", row["name"]);
         }

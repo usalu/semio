@@ -1,5 +1,4 @@
-/** 🪪️ The identity of one part of a closure's support (the rows one module node observed, or the rows of one shared computation): the digest of its row keys, kept per array, so a part shared by thousands of closures is identified once. The settler and the walk children use this one function, so a child names a part the parent already holds by its id alone. */
-export function partIdOfV1(rows: any): any;
+export { partIdOfV1 } from "./🪪️part-id/🟨️.mjs";
 /** 📏️ How many walk children this process may run: the granted processors minus the one the parent uses, as many as the granted memory carries after the reserve, never more than the policy maximum; below two there is no farm. A syscall-bound walk gains from every child, so the host load is not subtracted: the grant is what the scheduler admitted.
  * @param {{cpus:number;availableBytes:number;reserveBytes?:number}} capacity */
 export function walkFarmSizeV1(capacity: {

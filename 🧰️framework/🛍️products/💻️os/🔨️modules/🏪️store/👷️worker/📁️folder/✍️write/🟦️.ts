@@ -6,6 +6,7 @@ import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦�
 import { retireFolderCanonicalBootstrapMirror } from "../../🌉️wire-bridge/🟦️.ts";
 import { folderBinding, setStatus } from "../../🎭️actor-lifecycle/🟦️.ts";
 import { equalByteArrays, releaseDocumentBackboneOwnership } from "../../📮️hub-outbox/🟦️.ts";
+import { ownedArrayBuffer } from "../../📥️execution-target-read/🟦️.ts";
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
 import type { BinaryFetchTimeoutResponse } from "../🟦️.ts";
 
@@ -32,7 +33,7 @@ export async function writeFolder(state: ArtifactState, binding: Extract<Persist
   }
   const response = await fetchWithTimeout(
     folderEnvelopeUrl(binding, state.config.documentId),
-    { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: bytes },
+    { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: ownedArrayBuffer(bytes) },
     { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal },
   );
   if (!response.ok) throw new Error(`folder backbone write failed (${response.status})`);

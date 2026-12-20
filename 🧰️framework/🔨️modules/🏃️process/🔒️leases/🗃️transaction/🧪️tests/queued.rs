@@ -2,7 +2,7 @@ use crate::{database_path, LeaseTransactionError, QueueRegistration, SCHEMA};
 use rusqlite::Connection;
 use std::{fs, path::{Path, PathBuf}};
 
-fn seed(directory: &Path, resource: &str, catalog: bool) {
+pub(crate) fn seed(directory: &Path, resource: &str, catalog: bool) {
     let path = database_path(directory, resource).unwrap();
     let database = Connection::open(path).unwrap();
     let policy = &SCHEMA["definitions"]["RetirementPolicy"]["properties"];

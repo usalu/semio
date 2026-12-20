@@ -185,3 +185,6 @@ mod queued;
 
 #[path = "locks.rs"]
 mod locks;
+
+#[path = "contention.rs"]
+mod contention;

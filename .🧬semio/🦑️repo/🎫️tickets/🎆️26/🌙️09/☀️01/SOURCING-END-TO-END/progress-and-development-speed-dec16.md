@@ -1,6 +1,116 @@
 # Sourcing Progress and Development Speed
 
-## Latest status at 02:42 Berlin on December 17
+## Latest status at 09:34 Berlin on December 17
+
+The local Sourcing route still has 260 passing bilingual checks. The final held input preflight passed the newly matched scheduler protocol and the exact Sourcing product cut. Before the native retry, the canonical Rust path and its previous birth location disappeared while the original disk remained unmounted in the kernel. The project still lacks a final Hub executable and catalog, so signed-in collaboration on that release has no verdict.
+
+The original 20.4 GB disk was preserved read-only and independently verified twice. The original kernel attachment later disappeared, and the verified backup now protects its contents. A sparse staged raw file passed a post-close whole-file digest and primary and backup partition checks. A disposable APFS device round trip preserved the expected UUID and case mode. Independent read-only verification of the actual stage and implementation of an explicit owned restore are in progress. That route must still publish and verify a fresh image receipt and prove the expected compiler lane before Cargo can resume. [Physical preservation](rust-device-preservation-dec17.md) [Sparse staging](sparse-raw-stage-dec17.md)
+
+The local Products generation passed its focused path, budget, identity and authority tests. It avoids the missing older namespace whose shared leases still serve active MCP sessions. The host had 19.3 GB free after the sparse stage and its memory pressure was normal at the last broker sample. The main work and three delegated roles are covering separate device, storage-owner and launcher checks. A reliable completion time still depends on successful mounted publication and observed native reuse. [Products capacity preflight](products-generation-capacity-preflight-dec17.md)
+
+## Earlier status at 09:05 Berlin on December 17
+
+The local Sourcing result remains 260 passing bilingual checks. The canonical Rust image and exact compiler lane are restored. An ordinary dependency ensure completed all generation verification with exit zero in `20261217T075344188Z-24610-djw1qr`. The repaired Hub parser passes both flag orders and admits the paired product and scheduler request under its original release capability.
+
+The next Hub start queued for an unnecessary Products creation lock. Three active MCP sessions hold shared leases on the missing older Products path. The source loader now opens only the dependencies it consumes, and its SQLite-backed dispatch regression passes. Only the queued Hub attempt was cancelled. Trusted catalog staging still needs real Products storage. A separate local Products generation now passes path, budget, snapshot routing and schema checks without redirecting Rust, Dependencies or the lease store. Its real publication is ahead. [Products gates and placement](products-later-gates-and-placement-dec17.md)
+
+The subsequent Hub attempt reached scheduler admission. Its running broker uses wire protocol `94b7e8bc0ac6`, while the earlier retained scheduler declared `392720cf4487`. The live manifest's protocol passed the normal compatibility check. The new authenticated scheduler cut `96c52d35cb68` declares that exact current protocol and the Sourcing product cut remains `c12174b71443`. This still requires the retained scheduler handoff, actual executable verification and observed Cargo reuse. No credible signed-in completion time is available before those gates. [Protocol and input comparison](scheduler-wire-smoke-and-inputs-dec17.md)
+
+## Earlier status at 08:53 Berlin on December 17
+
+The promoted normal dependency command ended successfully. The original mounted Rust store is back at its canonical path, with the same backing, mounted device and compiler lane inode. The transaction preserved the empty placeholder and its custody receipt. The exact warm trace guard passed against the restored canonical path, and the original lane is held through 09:22:42 Berlin. [Real cache recovery and compiler admission](compiler-mounted-substrate-dec17.md)
+
+The next Hub attempt passed dependency setup and reached the public command parser. The current CLI advertises a separate scheduler snapshot but its root parser rejected the paired source and scheduler flags before starting native work. The parser and closed request contract are being reconciled with the actual retained-source handoff. A new warm attempt has separate output and owner custody and passes preflight. Completion still requires actual Cargo reuse, release and catalog publication, and signed-in collaboration in both languages.
+
+## Earlier status at 08:46 Berlin on December 17
+
+The local Sourcing route passed 260 bilingual checks. The remaining release work is to resume the Hub build from its retained compiler lane, publish the executable and all eight catalog packages, then pass the signed-in English and German collaboration journey. Native compilation reached 2,038 observed artifacts without a compiler error before the prior owner was terminated. There is no dependable finish time until the warm run shows actual reuse and reaches the linker.
+
+Managed dependencies resolve from all six restored generation roots. The overall dependency command ended at a later Rust storage check when it encountered the empty directory-backed placeholder on a case-insensitive host. The warm Hub preflight passes. Independent read-only checks identified the same mounted backing, original kernel slice, compiler lane and current-format placeholder. The lane hold is renewed through 09:11:09 Berlin. The actual Rust volume reports case-sensitive APFS, and the mounted directory and original device node agree. The owner now has isolated rollback and cancellation evidence, with additional tests on a disposable Darwin image in progress. The production image remains untouched. [Budget and backend audit](rust-republish-budget-lifetime-dec17.md) [Mounted device evidence](mounted-republication-observation-dec17.md) [Independent transaction review](mounted-republish-owner-review-dec17.md)
+
+Three delegated roles ran alongside the main work on the recovery owner, independent review and Darwin validation. The active machine is a 16 GiB, ten-logical-core host. The sampled host and retained-image free space were about 21.5 and 4.5 GiB respectively. The previous native build used one Cargo compiler slot to protect the working set, and republishing currently gates useful native work. The native fallback is selected because the fleet has no usable worker on this route. Saturating CPU or memory by launching a second cold build would compete for the same retained working set. [Measured development-speed priorities](development-speed-priorities-dec16.md)
+
+## Earlier status at 08:22 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The interrupted retained Hub still has 2,038 observed Cargo artifacts, including the actual repaired XLSX reference-work crate and full stdio XLSX. The owner was stopped by its readiness supervisor when a renewed observer could not start through the live dependency door. The observer-start regression is fixed and covered. The Hub executable, catalog and signed-in language acceptance remain pending.
+
+The repository-owned dependency ensure recreated its envelope and populated all six managed generation roots. Real Node imports from the repo package resolve locked TypeScript, TOML and the workspace process capability package. The ensure operation remains active at the latest sample, so full publication is still being verified. The reopened test route executed the first-ask custody suite, four passing tests with SQLite, and the focused Cargo planner suite, twelve passing assertions.
+
+The canonical Rust envelope moved into the repository's retained `birth-4acf58f48a8e4a03b4accc09` path while the original compiler lane was held. The original physical backing, mounted device, lane inode and product key are intact. An exact native hold was renewed there through 08:50:42 Berlin without moving or republishing the image. Current Rust placement rejects arbitrary root overrides. The receipt matches the current mounted-image owner's schema, while the separate fixed-platform owner expects another shape. Recovering the warm lane requires verified canonical republishing through the mounted-image owner. [Retained physical custody](rust-retained-birth-custody-dec17.md) [Selector and receipt authority](retained-rust-store-selector-dec17.md)
+
+## Earlier status at 07:56 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The current retained Hub produced 2,038 compiler artifact frames without an observed compiler error, including the complete XLSX package with the repaired reference-work crate. The executable and live acceptance did not run. On the first readiness timeout the supervisor authenticated the original owner for renewal, but the renewed child invoked the repository front door and failed to import `@iarna/toml` after the dependency image disappeared. The supervisor then terminated the owner, which recorded exit 143.
+
+The exact physical qc2bbd7 lane was verified idle and put under a bounded native restart hold through 08:20 Berlin. Its physical identity and product key are retained. The supervisor now starts its Python observer with the interpreter already issued to it, and the red/green test and existing continuation fixtures pass. A same-cut warm retry checks old owner exit, process and port availability, held sources, exact product lane and healthy managed dependencies. Its preflight currently stops at the missing dependency image without starting a new owner. [Final artifact custody](c121-owner-settlement-lane-dec17.md) [Dependency recovery](dependency-image-recovery-dec17.md)
+
+The next dependency restoration remains on the normal repository-owned path. The current live command is blocked behind a closed disk-watermark policy/schema mismatch, and its stored fallback refuses a fixed envelope whose exact failing identity is still being diagnosed. Startup, package publication and signed-in language acceptance therefore still lack a verdict. A finish time depends on restoring the dependency image and observing actual warm Cargo reuse.
+
+## Earlier status at 07:24 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The same retained Hub owner has emitted 2,019 native artifact frames with zero observed compiler errors. Recent arrivals include GIS map editor and viewer, database catalog bootstrap and read, and stdio model and document membership. The release executable and eight-package catalog remain pending, followed by the bilingual signed-in collaboration proof.
+
+The host volume has 28.20 GiB free and the Rust image has 3.79 GiB free. A scoped review found no verified additional reclaim candidate greater than 512 MiB inside this image, so no additional collection was started. The original owner and its observer continuation remain active. That observer can renew once, within the existing readiness budget, only from an authenticated timeout tied to the exact process, birth and log. [Storage custody review](rust-image-semantic-gc-review-dec17.md)
+
+## Earlier status at 06:59 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The same retained Hub owner has emitted at least 2,005 native artifacts with zero observed compiler errors. GIS terrain editor and viewer, the directory backend rows, catalog definition, and stdio membership units have compiled. The actual Hub executable, exact eight-package catalog, and real English and German signed-in journeys are still pending. The initial readiness observer remains attached to the exact owner and is designed to renew once with authenticated timeout custody if needed.
+
+The held Hub manifest has 33 immediate normal dependencies. At the 2,005-frame sample, nine had emitted observably matching artifacts and 24 had not. Among the missing observations for native-openable are the trusted catalog descriptor, stdio catalog, GIS, and VCS artifacts. The frame count cannot establish a percentage or a reliable finish time. [Exact direct dependency table](c121-hub-direct-prerequisites-dec17.md)
+
+The latest Rust image observation was about 4.28 GiB free with about 28.59 GiB free on the host. A native process sample showed the stdio text membership compiler using most of one core before its artifact emitted. The same release owner continues without restart.
+
+## Earlier status at 06:29 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The same retained Hub owner reached 1,982 artifact frames with zero observed compiler errors. Production Cargo emitted the repaired XLSX reference-work rlib/rmeta and the full XLSX base package, then advanced to strict mutations. The full IFC4 package, IFC4.3 population and exchange, BIM model snapshot, Hub artifact creation and Hub directory have also compiled. The XLSX editor and final Hub link remain pending, followed by catalog publication and actual English/German two-user sign-in. [Exact XLSX proof](c121-reference-work-direct-prerequisites-dec17.md)
+
+The outer host recovered to 27.85 GiB free while the Rust image has 4.65 GiB free. A read-only repo capacity query no longer shows the separate dependencies ensure or maintenance jobs and reports normal memory pressure and no queue. This is host recovery observed after their activity, neither a second lane deletion nor a restart of the current native build. No reliable finish time is available for the remaining release and acceptance stages. [Prior host pressure and safe refusal](host-pressure-samples-dec17.md)
+
+## Earlier status at 06:00 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The current retained Hub produced the repaired XLSX reference-work crate at Cargo artifact frame 1,901. Its manifest came from the exact retained c121 cut, and both release outputs physically exist in the active compiler lane. The original Rust reference-work error has therefore cleared on the production route. The current owner reached 1,904 frames at 06:00 with zero observed compiler errors. The Hub executable, published catalog, and real signed-in journeys are pending. [Exact XLSX proof](c121-reference-work-direct-prerequisites-dec17.md)
+
+The native compile has run slightly more than four hours. Its remaining link, catalog and browser phases still lack measured completion times for this run. The Rust image has about 5.13 GiB free and the host volume about 15.96 GiB free. No current pressure action was taken. The standard acceptance continuation remains attached to the exact owner.
+
+## Earlier status at 05:43 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The same retained Hub reached 1,864 Cargo artifact frames without an observed compiler error. The spatial-kernel session, Hub stdio catalog projection and XLSX workbook-source have compiled. The XLSX reference-work crate still lacks observed direct-work and workbook-formulas prerequisites. The native executable, eight published packages and bilingual signed-in collaboration proof remain pending.
+
+The outer host recovered from about 11.5 GiB to 16.2 GiB free without removing the unresolved-custody candidate lane. The active Rust image has about 5.47 GiB free. Actual import-only probes through repository capacity and managed Bun verified the normal directory-partition parent, sidecar adoption and fleet uploader. Direct import of a subordinate directory publication module still hits an initialization cycle, with no ordinary direct consumer found in the bounded review. These import probes did not run fleet transport. [Host pressure](host-pressure-samples-dec17.md) [Import preflight](restored-modules-import-preflight-dec17.md)
+
+## Earlier status at 05:19 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The current native Hub reached 1,789 artifact frames without an observed compiler error. All ten IFC4.3 ADD2 entity slices have emitted artifacts, including slice 08 where the earlier run was interrupted. The current build has also published 26 XLSX-named crates. Of reference-work's immediate dependencies, direct-work and workbook-formulas still lack an observed artifact on this run. The native executable, eight published packages, and real signed-in journeys are pending.
+
+The outer host volume fell to about 11.5 GiB while the active Rust image retained about 5.9 GiB. Bounded samples tied the rapid outer change to allocated backing growth in the dependency image during a separate governed ensure job. A guarded attempt to reclaim an old CLI lane stopped because its retained producer destination could not be verified and made no removal. The current build and all live image ownership were preserved. [Physical pressure and reclaim refusal](host-pressure-samples-dec17.md) [Exact XLSX prerequisite trace](c121-reference-work-direct-prerequisites-dec17.md)
+
+## Earlier status at 04:51 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The current retained Hub owner reached 1,707 native Cargo artifact frames without an observed compiler error. That is the earlier interrupted run's frame count, while the actual unit order differs. The current build published all nine IFC4 and seven IFC2x3 entity slices plus IFC4.3 slice 06, the Hub artifact authority, plugin host, GIS map, and 23 XLSX-named crates. The exact XLSX reference-work crate, Hub executable, eight published packages, and real two-user authentication journeys are still pending. The 1,707 count is an observation, not a percent-complete estimate.
+
+The mounted Rust image has 6.25 GiB free and the host volume has 20.81 GiB free. The earlier exact idle-lane cleanup remains the only pressure action. The existing active owner and retained cut holders continue. Later IFC4.3 slices are the next variable-duration stage. [Detailed build evidence](local-owner-source-replay-dec16.md)
+
+## Earlier status at 04:27 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The same retained Hub owner reached 1,578 compiler artifacts by 04:25 with zero observed compiler errors. Fifteen XLSX support crates had published artifacts, including retained inverse and worksheet authority. Production reference-work and the final link remain pending. The native run passed the point where earlier setup attempts repeatedly failed, and has held the same c121 product sources and ddb scheduler throughout real Cargo. It is still too early to set a reliable wall-clock finish time for the remainder and the bilingual signed-in acceptance after publication.
+
+The current image has about 6.6 GiB free after the earlier exact idle-lane cleanup. A bounded read-only check now finds authored files for the projection package and the settlement matcher surface in the shared live checkout. That gives a plausible fallback if needed. No live fallback build or full graph verdict has been obtained, and the active retained owner was not restarted. [Live-source recheck](live-projection-settlement-recheck-dec17.md)
+
+## Earlier status at 04:07 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The same retained Hub owner reached 1,490 native compiler artifacts at 04:06 with zero observed compiler errors. The current build has emitted the IFC4 and early IFC2x3 catalog slices, GIS snapshots, and additional XLSX prerequisites. The exact XLSX reference-work crate, Hub executable, and exact eight-package catalog remain pending. The authenticated English and German journeys for two distinct users run after readiness.
+
+The Rust image reached its 2.75 GiB soft watermark. One live collector import failed before making changes because a concurrent directory-fold extraction was incomplete. A dry run and one native repo apply from the authenticated c121 cut then restored image free bytes from 2,930,671,616 to 7,476,555,776, removing only the idle, differently keyed q369692 lane. The collector rechecked identity and pressure under its repository claim. The active qc2bbd7 lane retained its physical inode, exact product key and one live holder. No build restart, image detach, or operation on another lane occurred.
+
+The work remains limited by serial native compilation. The optimizer, remaining IFC/XLSX units, final link, catalog, and browser jobs have separate costs. A reliable wall-clock finish time is still unavailable. [Guarded pressure handling](hub-pressure-dry-run-dec17.md)
+
+## Earlier status at 03:10 Berlin on December 17
+
+The local Sourcing playground passed 260 strict checks across English and German. The same retained Hub owner has been compiling for about 72 minutes and reached 899 native artifact frames at 03:09. The cold native compilation has cleared the heavy actor decoder, stdio text, and initial drawing and glTF units. The actual Hub executable and catalog have yet to publish. The exact XLSX reference-work crate is still pending in the native graph, as are both real two-user signed-in language journeys after readiness. The current frame rate varies materially by crate, and the previous long IFC partition tail still makes a wall-clock finish time unreliable.
+
+The Rust build image had 4.295 GiB free and the host volume 20.854 GiB free at 03:07. The older ordinary cache lane is still present. Both retained snapshot holders are living signal-driven processes, and the current build has its own live lane marker. The separate local wrapper selector remains verified by real rustc and a zero-request loopback check. No native restart or active image action took place.
+
+## Earlier status at 02:42 Berlin on December 17
 
 The local Sourcing playground passed 260 strict checks across English and German. The same retained Hub owner reached 760 artifact frames, including the heavy actor decoder, the two c121 value-matcher artifacts, and the stdio binary-editor and I/O registry units. It is still compiling. The executable, exact eight-package catalog, and English and German signed-in journeys for two distinct users remain pending. The decoder went straight into active compilation, while that same stage previously waited about 15 minutes for memory admission. Later heavy targets and publication still prevent a reliable wall-clock ETA.
 
@@ -147,3 +257,31 @@ The full focused catalog check now has 20 passing tests. Independent current-reg
 ## December 16 at 20:06 Berlin
 
 The active native lane remains healthy and reached the DWG document snapshot with 971 Cargo artifact frames, 711 verified local replays and 179 recompiles with successful cache publication. A capacity collector removed about 7.2 GB from the separate shared compiler index. Most known remaining historical entries now lack metadata. The earlier conditional completion window is suspended. Scope read-only review found no large, demonstrably disposable ticket output that could materially change the disk budget. [Eviction evidence](unit-cache-capacity-sweep-dec16.md) [Storage census](generated-storage-census-dec16.md).
+
+## December 17 at 10:22 Berlin
+
+The local playground passed 260 English and German checks with all three Rust Sourcing extensions. The signed-in Hub is still open. Its earlier native attempt emitted 2,038 compiler artifact frames before the Native Rust store disappeared. The exact finished artifacts were preserved in a verified 20.4 GB image, and a detached recovery stage has the original APFS UUID, retained source, and warm compiler lane. An isolated real APFS integration passed through mounting, the Native receipt, and the leased reader. The exact preserved image is ready for that operation through the public command. [Device preservation](rust-device-preservation-dec17.md) [Final restore request review](final-restore-request-review-dec17.md)
+
+The installed collector reported removing the canonical Rust store. Both its live entry and sealed copy now exclude that store from raw cleanup and read Native's lease directory. The latest check found zero active old collectors and about 41 GB available, above the 20.47 GB restore admission floor. An intentionally absent request reached the live command dispatcher, but the dispatcher used an older promoted module and failed to resolve the restore export. No restore was attempted by that probe. The public route must pass the negative request gate on the newly admitted generation before the preserved image is used. [Collector removal and fix](replica-rust-removal-rca-dec17.md)
+
+Three agents are working in parallel on the restore implementation and focused integration, the exact promoted entry, and read-only capacity and custody verification. This machine is executing locally. The previous probe waited up to 88 seconds while overlapping tooling publication, MCP installation, and typecheck pushed the host into memory pressure. The remaining Hub schedule depends on the public restoration and the first Cargo freshness readings from the recovered lane. An actual warm replay will make a credible ETA possible for the native executable, eight trusted catalog claims, and two signed-in clients.
+
+## December 17 at 10:26 Berlin
+
+The host gained space because a second collector route removed both preserved files at 09:16:59 and 09:17:01 UTC. They were in the same failure domain and had no file-level retention authority. An independent managed `diskutil` and `hdiutil` roster found no matching APFS or image attachment (`20261217T092550510Z-6283-rdpgtc`). No completed exact Hub executable or compiler entry index has been found outside the lost image. The scratch APFS restore integration still passed, but there is no preserved original to restore. [Collector removal of both copies](preserved-image-loss-dec17.md)
+
+The exact held source and scheduler passed the cold Hub preflight (`20261217T092540243Z-6028-bp98h5`). The live scheduler worker's lost planner export was restored from the held scheduler source, and both its SQLite-backed planner and real worker transport tests passed. The wider entry check remains blocked on the missing compiler substrate export. A cold run will compile independently of the lost volume, with the local compiler cache route enabled where admitted. The measured native progress rate will determine the next ETA.
+
+## December 17 at 10:40 Berlin
+
+The compiler preparation and geometry checks passed 81 assertions. The scheduler, host producer and live Hub import checks passed 37 more. The public recovery command's closed-argument and issued-owner tests passed 54 assertions, and the complete repo partition group promoted coherently. A separate real scratch run verified fresh case-sensitive APFS creation and normal retirement. The actual checkout's loss settlement is queued for admission. It protects the old record and both empty placeholders. [Settlement review](missing-rust-settlement-review-dec17.md) [Producer checks](scheduler-routing-recheck-dec17.md)
+
+The new directory's own receipt records case-insensitive storage. A Rust compiler run requires a case-sensitive filesystem. The cold transition therefore needs to park that exact empty directory under Native custody and start the standard mounted creator with the predecessor's recorded geometry. The generic authored 96 GiB envelope exceeds this host's free storage. The new route uses the measured predecessor's approximately 20.4 GB physical capacity, which was sufficient to hold the earlier compile output. [Empty backend transition](empty-rust-backend-transition-dec17.md)
+
+The interrupted closest native run consumed roughly six hours through the XLSX reference-work artifact, without publishing an executable. That is the useful planning scale for a cold rebuild. An admitted Cargo run, actual cache replay, and the heavy actor, IFC, GIS and XLSX milestones will narrow the estimate. The eight catalog claims and the bilingual signed-in runs remain the final acceptance gates. [Timing milestones](cold-hub-timing-milestones-dec17.md)
+
+## December 17 at 10:50 Berlin
+
+The public settlement completed in `20261217T094203498Z-18992-50360e` with its exact old record and both placeholders preserved. The first dispatch waited for a four-job reservation even though a one-job offer was admissible. The same public target ran with `--parallel=1`; its authored default now uses the one-job class. The Native park and retry integration passed, the cold opening checks passed, and the fresh canonical backing was observed at exactly 20,401,094,656 physical bytes. [Cold image evidence](cold-rust-after-loss-check-dec17.md)
+
+The first Hub launch reached its real package loader and found that the shared retained component-claim module had lost an export. The exact held implementation was restored and passed 22 assertions. The second launch crossed that import and looked under the default checkout store. The wrapper now explicitly selects the supported retained store and verifies both full source ledgers. The third launch crossed those checks and the five committed root descriptors, then reached a new closed Preview2 source guard whose expected static imports differ from the selected exact source. The local browser result remains verified. Cargo and the signed-in Hub acceptance still await the remaining native and catalog gates.

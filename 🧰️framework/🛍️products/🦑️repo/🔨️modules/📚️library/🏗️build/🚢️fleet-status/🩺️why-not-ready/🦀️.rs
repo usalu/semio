@@ -99,12 +99,15 @@ fn timestamp(value: &Value) -> Option<u64> {
         .map(|value| value as u64)
 }
 
+fn offline_window() -> u64 {
+    READINESS_SCHEMA["definitions"]["Policy"]["const"]["offlineMilliseconds"].as_u64().expect("readiness offline window")
+}
+
 fn observation(evidence: &Value, now: u64) -> Observation {
     let ready = &evidence["ready"];
     let record_updated_ms = timestamp(&ready["updatedMs"]);
     let heartbeat_updated_ms = timestamp(&evidence["heartbeatUpdatedMs"]);
-    let maximum_age = READINESS_SCHEMA["definitions"]["Policy"]["const"]["offlineMilliseconds"]
-        .as_u64().expect("readiness offline window");
+    let maximum_age = offline_window();
     let freshness = match record_updated_ms {
         _ if ready.is_null() => "absent",
         None => "unknown",
@@ -129,7 +132,8 @@ fn decide(evidence: &Value, observation: &Observation) -> (&'static str, String)
     } else if ready.is_null() {
         ("no-record", String::new())
     } else if observation.freshness != "fresh" {
-        ("unverified-record", format!("@detail-record-{}", observation.freshness))
+        let cause = if observation.freshness != "stale" { observation.freshness } else if observation.heartbeat_updated_ms.is_some_and(|beat| observation.at_ms.saturating_sub(beat) < offline_window()) { "loop-stopped" } else { "machine-silent" };
+        ("unverified-record", format!("@detail-record-{cause}"))
     } else if ready["consentBlocked"] == true {
         ("credential", "@detail-consent".into())
     } else if !text(&ready["refusal"]).is_empty() && !(has_choice("retryRefusalCodes", &ready["refusal"]) && !fault.is_empty()) {
@@ -181,12 +185,15 @@ fn blocker(origin: &str, now: u64, evidence: &Value) -> Blocker {
     let binary = binary(evidence);
     let short = |value: &Option<String>| value.as_deref().map(|text| text[..12].to_owned()).unwrap_or_default();
     let (generation, expected) = (short(&binary.generation), short(&binary.expected));
+    let since = |from: Option<u64>| from.map(|from| (now.saturating_sub(from) / 60_000).to_string()).unwrap_or_default();
+    let (age, beat) = (since(observation.record_updated_ms), since(observation.heartbeat_updated_ms));
+    let silent = since(observation.record_updated_ms.max(observation.heartbeat_updated_ms));
     let [en, de] = LANGUAGES.map(|language| {
         let messages = &SCHEMA["messages"][language];
-        let detail = detail.strip_prefix('@').map(|key| text(&messages[key])).unwrap_or(&detail);
+        let detail = detail.strip_prefix('@').map(|key| format_template(text(&messages[key]), &[("age", age.as_str()), ("beat", beat.as_str()), ("silent", silent.as_str())])).unwrap_or_else(|| detail.clone());
         format_template(text(&messages[key]), &[
             ("origin", origin),
-            ("detail", detail),
+            ("detail", detail.as_str()),
             ("minutes", &minutes),
             ("stage", stage),
             ("withheld", clipped(&withheld)),

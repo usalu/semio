@@ -6,10 +6,22 @@
         "version": 1,
         "completeBootVariants": [
           "sourcing",
-          "cad"
+          "cad",
+          "draw",
+          "stdio-xlsx",
+          "stdio-xlsx-strict",
+          "stdio-xlsx-transitional"
         ],
         "completeCurrentVariants": [
-          "cad"
+          "cad",
+          "draw",
+          "sourcing",
+          "stdio-xlsx",
+          "stdio-xlsx-strict",
+          "stdio-xlsx-transitional"
+        ],
+        "completeSourceCutScopes": [
+          "xlsx"
         ]
       }
     }

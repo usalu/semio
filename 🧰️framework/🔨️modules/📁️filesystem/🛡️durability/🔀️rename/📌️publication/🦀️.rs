@@ -36,3 +36,43 @@ pub(crate) fn publish(source: &Path, target: &Path, replace: bool) -> io::Result
     let flags = 8 | u32::from(replace);
     if unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), flags) } != 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
 }
+
+#[cfg(windows)]
+pub(crate) fn rename_by_handle(file: &std::fs::File, destination: &Path, replace: bool) -> io::Result<()> {
+    use std::{ffi::c_void, os::windows::{ffi::OsStrExt, io::{AsRawHandle, RawHandle}}};
+
+    const FILE_RENAME_INFO: u32 = 3;
+    const MAXIMUM_NATIVE_UNITS: usize = 262;
+    #[repr(C)]
+    struct Rename {
+        replace: u32,
+        root: RawHandle,
+        bytes: u32,
+        name: [u16; MAXIMUM_NATIVE_UNITS + 1],
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetFileInformationByHandle(file: RawHandle, class: u32, data: *const c_void, bytes: u32) -> i32;
+    }
+
+    let mut info = Rename {
+        replace: u32::from(replace),
+        root: std::ptr::null_mut(),
+        bytes: 0,
+        name: [0; MAXIMUM_NATIVE_UNITS + 1],
+    };
+    for (index, unit) in destination.as_os_str().encode_wide().enumerate() {
+        if index >= MAXIMUM_NATIVE_UNITS || unit == 0 {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Bounded native name required"));
+        }
+        info.name[index] = unit;
+        info.bytes += 2;
+    }
+    let length = std::mem::offset_of!(Rename, name) as u32 + info.bytes + 2;
+    if unsafe { SetFileInformationByHandle(file.as_raw_handle(), FILE_RENAME_INFO, std::ptr::from_ref(&info).cast(), length) } == 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}

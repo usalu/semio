@@ -1,4 +1,4 @@
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 mod laws {
     //! 🧪️ Task 4's seven laws. Every routing/registration law runs against a LOCAL `EntryMap`
     //! (never the process-global `IO_MECHANISM_REGISTRY`) so tests never interfere with each

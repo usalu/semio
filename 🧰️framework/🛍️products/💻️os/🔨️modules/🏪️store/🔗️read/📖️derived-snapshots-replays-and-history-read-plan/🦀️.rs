@@ -85,7 +85,7 @@ impl<P,Mu:Mutation<P>+Sync> ArtifactDerivedReplay<P,Mu>{
     /// 📏️ Quotes the nested original receiving frame.
     pub fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.failed_operation.as_ref().and_then(|owner|owner.pending_receiving_demand()).or_else(||self.replay.as_ref().and_then(|owner|owner.pending_receiving_demand()))}
     /// 🔁️ Resumes the original nested producer without opening another Work action.
-    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
         let turn=if let Some(owner)=self.failed_operation.as_mut().filter(|owner|owner.pending_receiving_recovery()){owner.recover_receiving(body,control)}else if let Some(owner)=self.replay.as_mut().filter(|owner|owner.pending_receiving_recovery()){owner.recover_receiving(body,control)}else{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"derived replay has no pending receiving recovery").into()),work:0}};
         self.preparation_work=Some(u64::try_from(turn.work).unwrap_or(u64::MAX));if let Ok(progress)=turn.result.as_ref(){self.preparation_receipt=*progress}turn
     }
@@ -172,7 +172,7 @@ impl<P,Mu:Mutation<P>+Sync> ArtifactDerivedHistoryPreview<P,Mu>{
     /// 📏️ Quotes the nested original receiving frame.
     pub fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.derived_operation.as_ref().and_then(|owner|owner.pending_receiving_demand())}
     /// 🔁️ Resumes the original nested producer on its native decoder.
-    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
         let turn=match self.derived_operation.as_mut().filter(|owner|owner.pending_receiving_recovery()){Some(owner)=>owner.recover_receiving(body,control),None=>return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"history preview has no pending receiving recovery").into()),work:0}};
         self.preparation_work=Some(u64::try_from(turn.work).unwrap_or(u64::MAX));if let Ok(progress)=turn.result.as_ref(){self.preparation_receipt=*progress}turn
     }

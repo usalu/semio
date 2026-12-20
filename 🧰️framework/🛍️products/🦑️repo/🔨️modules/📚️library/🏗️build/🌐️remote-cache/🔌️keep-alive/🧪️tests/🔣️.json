@@ -1,0 +1,48 @@
+{
+  "answers": {
+    "/hit": {"status": 200, "headers": {"x-answer": "one", "content-type": "application/octet-stream"}, "body": {"text": "hello äö"}},
+    "/empty": {"status": 200, "body": null},
+    "/head": {"status": 200, "headers": {"x-answer": "head"}, "body": {"fill": 97, "length": 12}},
+    "/miss": {"status": 404, "headers": {"content-type": "text/plain"}, "body": {"text": "Not found\n"}},
+    "/none": {"status": 204},
+    "/full": {"status": 507, "headers": {"retry-after": "2"}, "body": {"text": "Insufficient storage"}},
+    "/busy": {"status": 503, "headers": {"retry-after": "1"}, "body": {"text": "Busy"}},
+    "/big": {"status": 200, "body": {"fill": 98, "length": 3145728}},
+    "/small": {"status": 200, "body": {"fill": 99, "length": 1024}},
+    "/closing": {"status": 200, "body": {"text": "bye"}, "closeAfter": true},
+    "*": {"status": 200, "body": {"text": "ok"}}
+  },
+  "wire": [
+    {"name": "get with a query and a header", "method": "GET", "target": "/hit?x=1&y=%C3%A4", "headers": {"x-token": "t0k"}, "expect": {"status": 200, "body": {"text": "hello äö"}, "answerHeader": "one", "seen": {"method": "GET", "bodyBytes": 0}}},
+    {"name": "get with an empty body", "method": "GET", "target": "/empty", "expect": {"status": 200, "body": {"text": ""}, "seen": {"method": "GET", "bodyBytes": 0}}},
+    {"name": "head has the length and no body", "method": "HEAD", "target": "/head", "expect": {"status": 200, "body": {"text": ""}, "answerHeader": "head", "contentLength": "12", "seen": {"method": "HEAD", "bodyBytes": 0}}},
+    {"name": "an unknown path gets the default answer", "method": "GET", "target": "/a/cas/" , "expect": {"status": 200, "body": {"text": "ok"}, "seen": {"method": "GET", "bodyBytes": 0}}},
+    {"name": "404 with text", "method": "GET", "target": "/miss", "expect": {"status": 404, "body": {"text": "Not found\n"}, "seen": {"method": "GET", "bodyBytes": 0}}},
+    {"name": "204 has no body", "method": "GET", "target": "/none", "expect": {"status": 204, "body": {"text": ""}, "seen": {"method": "GET", "bodyBytes": 0}}},
+    {"name": "507 keeps retry-after and the reason", "method": "PUT", "target": "/full", "body": {"fill": 120, "length": 10}, "expect": {"status": 507, "body": {"text": "Insufficient storage"}, "retryAfter": "2", "seen": {"method": "PUT", "bodyBytes": 10}}},
+    {"name": "503 keeps retry-after", "method": "GET", "target": "/busy", "expect": {"status": 503, "body": {"text": "Busy"}, "retryAfter": "1", "seen": {"method": "GET", "bodyBytes": 0}}},
+    {"name": "put of bytes sends the declared length", "method": "PUT", "target": "/a/cas/0", "body": {"fill": 1, "length": 1000}, "headers": {"content-type": "application/octet-stream", "authorization": "Bearer abc"}, "expect": {"status": 200, "body": {"text": "ok"}, "seen": {"method": "PUT", "bodyBytes": 1000, "contentLength": "1000", "authorization": "Bearer abc"}}},
+    {"name": "put of five mebibytes", "method": "PUT", "target": "/a/cas/1", "body": {"fill": 2, "length": 5242880}, "expect": {"status": 200, "body": {"text": "ok"}, "seen": {"method": "PUT", "bodyBytes": 5242880}}},
+    {"name": "put of a text", "method": "PUT", "target": "/a/ac/2", "bodyText": "{\"k\":\"ä\"}", "expect": {"status": 200, "body": {"text": "ok"}, "seen": {"method": "PUT", "bodyBytes": 10}}},
+    {"name": "put of an empty body", "method": "PUT", "target": "/a/cas/3", "body": {"fill": 0, "length": 0}, "expect": {"status": 200, "body": {"text": "ok"}, "seen": {"method": "PUT", "bodyBytes": 0, "contentLength": "0"}}},
+    {"name": "put of a stream with a declared length", "method": "PUT", "target": "/a/cas/4", "stream": {"chunks": 5, "fill": 7, "length": 200000}, "expect": {"status": 200, "body": {"text": "ok"}, "seen": {"method": "PUT", "bodyBytes": 1000000, "contentLength": "1000000"}}},
+    {"name": "put of a stream without a length is chunked", "method": "PUT", "target": "/a/cas/5", "stream": {"chunks": 4, "fill": 8, "length": 4096, "undeclared": true}, "expect": {"status": 200, "body": {"text": "ok"}, "seen": {"method": "PUT", "bodyBytes": 16384}}},
+    {"name": "delete with a lease header", "method": "DELETE", "target": "/a/cas/6", "headers": {"x-semio-lease": "input:unit"}, "expect": {"status": 200, "body": {"text": "ok"}, "seen": {"method": "DELETE", "bodyBytes": 0, "xLease": "input:unit"}}},
+    {"name": "get of three mebibytes", "method": "GET", "target": "/big", "expect": {"status": 200, "body": {"fill": 98, "length": 3145728}, "seen": {"method": "GET", "bodyBytes": 0}}}
+  ],
+  "reuse": [
+    {"name": "fifty sequential requests share one connection", "target": "/small", "requests": 50, "parallel": 1, "exactly": 1},
+    {"name": "an unread small body is drained and the connection is reused", "target": "/small", "requests": 20, "parallel": 1, "cancelBody": true, "exactly": 1},
+    {"name": "an unread large body closes its connection", "target": "/big", "requests": 4, "parallel": 1, "cancelBody": true, "exactly": 4},
+    {"name": "three hundred parallel requests stay within the bound", "target": "/small", "requests": 300, "parallel": 300, "maximumSockets": 64, "atMost": 64},
+    {"name": "a bound of one serialises", "target": "/small", "requests": 30, "parallel": 30, "maximumSockets": 1, "exactly": 1},
+    {"name": "a server that silently closes is asked again", "target": "/closing", "requests": 12, "parallel": 1, "atLeast": 1}
+  ],
+  "relayPaths": [
+    {"root": "/Users/dev/work/semio", "platform": "darwin", "temporary": "/var/folders/pm/zdg449hs6r33w_2gtsn23byc0000gn/T", "user": "501"},
+    {"root": "/home/ci/semio", "platform": "linux", "temporary": "/tmp", "user": "1000"},
+    {"root": "/home/ci/semio", "platform": "linux", "temporary": "/tmp", "user": "1001"},
+    {"root": "C:\\Users\\dev\\semio", "platform": "win32", "temporary": "C:\\Temp", "user": "dev"},
+    {"root": "/a/very/long/root/ünïcode/🧰️framework", "platform": "linux", "temporary": "/run/user/1000/some/deeply/nested/runtime/directory/that/goes/on/and/on/and/on", "user": "1000"}
+  ]
+}

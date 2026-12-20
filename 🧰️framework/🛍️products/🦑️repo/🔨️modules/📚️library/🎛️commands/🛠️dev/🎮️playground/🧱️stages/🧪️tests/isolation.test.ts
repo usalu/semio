@@ -87,5 +87,14 @@ test("every playground function the stage handlers call is exported by the playg
   expect(en.text).not.toBe(de.text);
   expect(both.text).toBe(en.text + "\n" + de.text);
   const plain = new Error("plain");
-  expect(playgroundStageFailureV1(plain, {}).text).toBe(plain.stack);
+  expect<string | undefined>(playgroundStageFailureV1(plain, {}).text).toBe(plain.stack);
  });
+
+test("the stage keeps the message of an error whose stack header lost it", async () => {
+  const { playgroundStageFailureV1 } = await import("../🟦️.ts");
+  const headless = new Error("Compiler store has foreign open descriptors {}");
+  headless.stack = "Error\n    at name (file.ts:1:1)";
+  const text = playgroundStageFailureV1(headless, {}).text;
+  expect(text.split("\n")[0]).toBe("Error: Compiler store has foreign open descriptors {}");
+  expect(text).toContain("at name (file.ts:1:1)");
+});

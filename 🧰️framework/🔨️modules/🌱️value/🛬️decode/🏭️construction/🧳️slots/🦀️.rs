@@ -68,7 +68,7 @@ impl<T:RetireOwned+Sync,R:RetireOwned+Sync> NativeSharedSlots<T,R>{
  /// 📏️ Reads the exact pending shared advance without opening a new action.
  pub fn pending_original_advance_demand(&self)->Option<RetirementDemand>{self.effect.pending_request().map(|(demand,_)|demand)}
  /// 🛟️ Resumes the selected shared birth with the unchanged original retirement loan.
- pub fn resume_original_recovery(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<NativeReceivingEffectState,ValueError>{
+ pub fn resume_original_recovery(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->Result<NativeReceivingEffectState,ValueError>{
   if !self.effect.has_pending_recovery()||self.effect.transfer_ready()||self.local_action.is_some()||self.operation.is_some()||self.birth_pending{return Err(invalid())}
   let(demand,work)=self.effect.pending_request().ok_or_else(invalid)?;
   let source=control.original_work_source_turn()?;

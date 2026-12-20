@@ -38,7 +38,7 @@ pub mod standards {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::Pose, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::Process3dSnapshot, snapshot::Stock, snapshot::StepOrigin, snapshot::Workshop, snapshot::WorkshopMachine};
+use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CatalogText, snapshot::Pose, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::Process3dSnapshot, snapshot::Stock, snapshot::StepOrigin, snapshot::Workshop, snapshot::WorkshopMachine};
 use framework_schema::ArtifactSchema;
 use protocol::MutationDiff;
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -87,7 +87,7 @@ impl protocol::list_delta::KeyOf<WorkshopMachine> for Process3dMachineKeys {
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase", default)]
 pub struct Process3dMachinePatch {
-    pub label: Option<String>,
+    pub label: Option<CatalogText>,
     pub icon_id: Option<String>,
     pub capabilities: Option<Vec<Capability>>,
 }
@@ -116,6 +116,7 @@ pub struct Process3dOptionalOrigin {
 #[value(rename_all = "camelCase", default)]
 pub struct Process3dStepPatch {
     pub label: Option<String>,
+    pub input: Option<String>,
     pub enabled: Option<bool>,
     pub measure: Option<ProcessMeasure>,
     pub origin: Option<Process3dOptionalOrigin>,
@@ -171,6 +172,9 @@ impl protocol::list_delta::RowPatch<ProcessStep> for Process3dStepPatch {
         if let Some(label) = &patch.label {
             row.label = label.clone();
         }
+        if let Some(input) = &patch.input {
+            row.input = input.clone();
+        }
         if let Some(enabled) = patch.enabled {
             row.enabled = enabled;
         }
@@ -189,6 +193,7 @@ impl protocol::list_delta::RowPatch<ProcessStep> for Process3dStepPatch {
         *self = {
         Process3dStepPatch {
             label: later.label.clone().or_else(|| first.label.clone()),
+            input: later.input.clone().or_else(|| first.input.clone()),
             enabled: later.enabled.or(first.enabled),
             measure: later.measure.clone().or_else(|| first.measure.clone()),
             origin: later.origin.clone().or_else(|| first.origin.clone()),
@@ -200,6 +205,7 @@ impl protocol::list_delta::RowPatch<ProcessStep> for Process3dStepPatch {
         let base = row;
         Process3dStepPatch {
                         label: patch.label.as_ref().map(|_| base.label.clone()),
+            input: patch.input.as_ref().map(|_| base.input.clone()),
             enabled: patch.enabled.map(|_| base.enabled),
             measure: patch.measure.as_ref().map(|_| base.measure.clone()),
             origin: patch.origin.as_ref().map(|_| Process3dOptionalOrigin { value: base.origin.clone() }),
@@ -207,7 +213,7 @@ impl protocol::list_delta::RowPatch<ProcessStep> for Process3dStepPatch {
     }
     fn is_empty(&self) -> bool {
         let patch = self;
-        patch.label.is_none() && patch.enabled.is_none() && patch.measure.is_none() && patch.origin.is_none()
+        patch.label.is_none() && patch.input.is_none() && patch.enabled.is_none() && patch.measure.is_none() && patch.origin.is_none()
     }
 }
 

@@ -1406,9 +1406,9 @@
       "en": "Sealed partition group capacity exceeded",
       "de": "Kapazität der versiegelten Partitionsgruppe überschritten"
     },
-    "sealed.no-coherent-authenticated-partition-group-is-available": {
-      "en": "No coherent authenticated partition group is available",
-      "de": "Keine kohärente authentifizierte Partitionsgruppe verfügbar"
+    "sealed.no-usable-partition-group-named": {
+      "en": "No sealed partition group of the door {door} is usable here ({examined} stored group(s) examined; unusable members: {members})",
+      "de": "Keine versiegelte Partitionsgruppe der Tür {door} ist hier verwendbar ({examined} gespeicherte Gruppe(n) geprüft; unbrauchbare Mitglieder: {members})"
     },
     "sealed.corrupt-sealed-partition-reader": {
       "en": "Corrupt sealed partition reader",
@@ -2054,6 +2054,14 @@
       "en": "Unknown generated target family: {id}",
       "de": "Unbekannte generierte Zielfamilie: {id}"
     },
+    "snapshot.component-library-form": {
+      "en": "Component library form refused: {path}",
+      "de": "Bibliotheksform der Komponente abgelehnt: {path}"
+    },
+    "snapshot.component-manifest-path": {
+      "en": "Component manifest path refused: {path}",
+      "de": "Pfad des Komponenten-Manifests abgelehnt: {path}"
+    },
     "snapshot.invalid-snapshot-materialization-index": {
       "en": "Invalid snapshot materialization index",
       "de": "Ungültiger Index der Snapshot-Materialisierung"
@@ -2089,6 +2097,10 @@
     "snapshot.invalid-packed-json-table": {
       "en": "Invalid packed JSON table",
       "de": "Ungültige gepackte JSON-Tabelle"
+    },
+    "snapshot.preparation-grant-required": {
+      "en": "Root snapshot preparation requires a live host grant of at least {megabytes} MB.",
+      "de": "Die Vorbereitung der Wurzel-Momentaufnahme benötigt eine aktive Host-Freigabe von mindestens {megabytes} MB."
     },
     "snapshot.snapshot-terminal-receipt-requires-a-root-mode": {
       "en": "Snapshot terminal receipt requires a root-mode test-file snapshot and owned directory",

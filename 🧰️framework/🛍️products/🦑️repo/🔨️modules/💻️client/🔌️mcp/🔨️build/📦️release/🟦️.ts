@@ -31,7 +31,7 @@ import {builtArtifactsIdentityV1,shareBuiltArtifactsV1} from "../../../../📚�
 import {fleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
 import {GREEN_GENERATION_POLICY_V1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {homedir} from "node:os";
-import {signedReleaseBinaryV1} from "./🔏️signed/🟦️.ts";
+import {releaseArtifactIdentityV1,signedReleaseBinaryV1} from "./🔏️signed/🟦️.ts";
 import {nativeFallbackArgumentsV1,nativeFallbackBuildV1,nativeFallbackDecisionV1} from "./🛟️native-fallback/🟦️.ts";
 import {scopedSnapshotLockSettlerV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -145,7 +145,7 @@ export async function stageFrozenRepoReleaseV1(options:Readonly<{cut:SourceCut;f
  await mkdir(cut.state,{recursive:true});
  const scratch=await mkdtemp(join(cut.state,"fr-"));
  try{
-  const signing={say:(line:string)=>console.log(line),check:()=>checkResourceLeaseControl(control)};
+  const signing={check:()=>checkResourceLeaseControl(control)};
   const signed=await signedReleaseBinaryV1(source,facts,scratch,signing);
   const dispatcher=facts.dispatcher&&dispatcherSource?await signedReleaseBinaryV1(dispatcherSource,{binary:facts.dispatcher},scratch,signing):undefined;
   const published={...signed.facts,...dispatcher?{dispatcher:dispatcher.facts.binary}:{}};
@@ -296,6 +296,7 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
    await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
   }finally{await rm(retained,{recursive:true,force:true});}
  };
- await shareBuiltArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity:builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]),base:dirname(binary),artifacts:[name,receiptName,dispatcherName],executables:[name,dispatcherName],publication:{owner,leaseDirectory,control},context:fleetFetchContextV1(process.env,workspace),say:line=>console.log(line)},()=>runSealedPhaseV1(native?compileNative:compile,{signal:control.signal}));
+ const identity=releaseArtifactIdentityV1(builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]));
+ await shareBuiltArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity,base:dirname(binary),artifacts:[name,receiptName,dispatcherName],executables:[name,dispatcherName],publication:{owner,leaseDirectory,control},context:fleetFetchContextV1(process.env,workspace),say:line=>console.log(line)},()=>runSealedPhaseV1(native?compileNative:compile,{signal:control.signal}));
  await (await import("../🟢️green/🟦️.ts")).recordGreenContractsV1({root:cut.root,binary});
 }

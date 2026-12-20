@@ -49,6 +49,12 @@
     "b",
     "c"
   ],
+  "expectedWithOperationBudget": [
+    "e",
+    "b",
+    "c",
+    "d"
+  ],
   "placement": [
     {
       "free": 3035,

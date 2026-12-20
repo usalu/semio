@@ -35,6 +35,8 @@ semio-framework-value-clone-source-testing = { path = "../../../../../../../../.
 semio-s-artifact-stdio-xml = { workspace = true }
 serde_json = { workspace = true }
 
+semio-framework-value-native-decoding-continuation = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+
 [[test]]
 name = "shared_cell_route_native"
 path = "../../🧪️tests/🔬️classifier/🦀️.rs"

@@ -39,7 +39,7 @@ pub mod extensions {
 }
 
 pub use semio_os_flow_drawing::{
-    Affine2D, boolean_segments_json, decode_rectangle_projection, dispose_drawing, DrawingEngine, DrawingFontFamily,
+    Affine2D, boolean_segments_json, decode_rectangle_projection, dispose_drawing, DrawingEngine, drawing_node_segments_json, DrawingFontFamily,
     DrawingHandle, DrawingKernel, DrawingKind, DrawingNode, DrawingPackRead, DrawingReadState, DrawingReadStep,
     DrawingScene, DrawingStore, DrawingTextDecimal, DrawingTextRead, DrawingTextSource, DrawingTextTransfer,
     DrawingTextTransferOutput, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step,

@@ -1,16 +1,16 @@
 import {createHash} from "node:crypto";
 import {recordCasGuardDiagnosticV1} from "./📋️diagnostics/🟦️.ts";
-import {stat} from "node:fs/promises";
+import {lstat,stat} from "node:fs/promises";
 import {homedir} from "node:os";
-import {resolve} from "node:path";
+import {join,resolve} from "node:path";
 import {isDiskFullV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
 import {refuseLowSpaceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
 import {casHostAreasV1} from "../📂️areas/🟦️.ts";
-import {CAS_ADMISSION_V1,casAdmitVerdictV1,casEvictableBytesV1,casUsageStaleV1} from "../⚖️budget/🟦️.ts";
+import {CAS_ADMISSION_V1,casAdmitVerdictV1,casControlWriteV1,casEvictableBytesV1,casUsageStaleV1} from "../⚖️budget/🟦️.ts";
 import {collectCasV1,readCasCensusV1,readCasUsageHintV1,recordCasMeasurementV1,type CasAreaSourceV1,type CasCollectionV1,type CasUsageHintV1} from "../🧹️collector/🟦️.ts";
 import {casPartitionNeedBytesV1,casPartitionPolicyForV1,casProportionalCapBytesV1,casReserveBytesV1,casPartitionUsedFractionV1,decideCasEnforcementV1,measureCasPartitionV1,type CasEnforcementDecisionV1,type CasPartitionV1} from "../🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
-import {casPinnedBytesSinceV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
+import {casPinnedBytesSinceV1,compactCasTransientsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
 import {casUsageV1} from "../🗃️store/📏️usage/🟦️.ts";
 import {casTextV1} from "../🧬️schema/🟦️.ts";
 import {casNextSweepStepV1} from "../🪜️sweep-step/🟦️.ts";
@@ -25,7 +25,18 @@ export type CasGuardPortsV1=Readonly<{
  usage?(root:string):Promise<number>;
  relieve?(request:Readonly<{root:string;targetFreeBytes:number;freeBytes:number;signal?:AbortSignal}>):Promise<void>;
  evicting?(line:string):void;
+ offload?(request:CasHostCollectionRequestV1,completedAutomatic:(hint:CasUsageHintV1)=>void):Promise<CasCollectionV1>;
 }>;
+/** 🧹️ What one collection of the host store is told: the root, the home whose declared areas are collected with it, the policy and the partition it is judged by, whether it is the incremental background pass (`guard-background`) or the one a write waits for (`guard-admission`), and the signal that ends it. Plain data, so it crosses into a maintenance child (`🌐️remote-execution/🛰️sidecar/🗄️cache/🧒️maintenance`). */
+export type CasHostCollectionRequestV1=Readonly<{root:string;home:string;policy:CasPolicyV1;partition:CasPartitionV1|undefined;automatic:boolean;signal?:AbortSignal}>;
+
+/** 🧹️ Runs one collection of the host store in this process: the host areas of the home are collected with the store, an automatic pass that finished a scan of its scope reports the usage hint through `completedAutomatic`. The guard calls it itself, or a maintenance child calls it for the guard (`offload`), so the walk never runs on the event loop of a server. */
+export async function casCollectHostV1(request:CasHostCollectionRequestV1&Readonly<{now?():number}>,completedAutomatic:(hint:CasUsageHintV1)=>void=()=>undefined):Promise<CasCollectionV1>{
+ const {areas,known}=await hostAreasV1(request.home);
+ return collectCasV1({root:request.root,policy:request.policy,incremental:request.automatic,role:request.automatic?"guard-background":"guard-admission",areas,partition:request.partition,signal:request.signal,now:request.now,
+  ...request.automatic&&known&&request.policy.minAgeMs>0?{automaticScope:()=>automaticScopeV1(request.root,request.policy,request.partition,areas),completedAutomatic}:{}});
+}
+
 /** 🧯️ A write refused because the store stays over its cap after the bounded synchronous collection; the caller carries on without the cache. */
 export class CasCapRefusalV1 extends Error{
  readonly usedBytes:number;readonly capBytes:number;readonly reserve?:Readonly<{role:string;reserveBytes:number;freeBytes:number}>;
@@ -98,9 +109,8 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
  const quoteScope=(quote:ReturnType<typeof decide>):string=>JSON.stringify([home,policyScopeV1(quote.effective),partitionScopeV1(quote.effective,quote.partition),quote.decision.reason]);
  const collect=async(request:Parameters<NonNullable<CasGuardPortsV1["collect"]>>[0],automatic:boolean,completedAutomatic:(hint:CasUsageHintV1)=>void)=>{
   if(options.collect!==undefined)return options.collect(request);
-  const {areas,known}=await hostAreasV1(home);
-  return collectCasV1({root,policy:request.policy,incremental:automatic,role:automatic?"guard-background":"guard-admission",areas,partition:request.partition,signal:request.signal,now,
-   ...automatic&&known&&request.policy.minAgeMs>0?{automaticScope:()=>automaticScopeV1(root,request.policy,request.partition,areas),completedAutomatic}:{}});
+  const host:CasHostCollectionRequestV1={root,home,policy:request.policy,partition:request.partition,automatic,...request.signal===undefined?{}:{signal:request.signal}};
+  return options.offload===undefined?casCollectHostV1({...host,now},completedAutomatic):options.offload(host,completedAutomatic);
  };
  const run=(quote:ReturnType<typeof decide>,signal?:AbortSignal,automatic=true):FlightV1=>{
   if(state.running!==undefined)return state.running;
@@ -215,6 +225,10 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
     const {decision,partition}=quote;
     const reserveBytes=partition===undefined?0:casReserveBytesV1(policy,partition),intoReserve=partition!==undefined&&partition.freeBytes-incomingBytes<reserveBytes;
     if(options.refuseOverCap===true&&(decision.reason==="cap-exceeded"&&(!transient||intoReserve)||intoReserve&&decision.reason==="partition-high")){
+     if(options.collect===undefined&&partition!==undefined&&casControlWriteV1({freeBytes:partition.freeBytes,reserveBytes,incomingBytes})){
+      (state.sweeping??=guard.sweep(undefined,Number.POSITIVE_INFINITY).finally(()=>{state.sweeping=undefined;state.sweptAtMs=now();})).catch(()=>undefined);
+      return Object.freeze({action:"collect-background" as const,reason:decision.reason});
+     }
      if(options.collect===undefined&&partition!==undefined){
       const census=await readCasCensusV1(root).catch(()=>undefined),usedBytes=bytes()??0,offered=casEvictableBytesV1(census,now(),state.sweptAtMs),pinnedSince=offered>0&&census!==undefined?await casPinnedBytesSinceV1(root,policy,census.atMs,new Set(census.holders.filter(holder=>holder.kind==="pin").map(holder=>holder.holder)),now(),offered):0,verdict=casAdmitVerdictV1({freeBytes:partition.freeBytes,reserveBytes,usedBytes,capBytes:quote.effective.capBytes,incomingBytes,evictableBytes:Math.max(0,offered-pinnedSince)});
       if(verdict.action==="admit-evict"){
@@ -301,6 +315,13 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
 /** ⏱️ One tick of the service that keeps the host store inside its cap and its partition inside its watermarks: it first runs one watermark cycle (`guard.watermark`: sweeps what nobody references and what expired, then collects, from the free space of the partition and the last usage figure, never waiting for a walk of the store), then measures the store again when its usage figure is old, within `watermarkStallMs`, so a slow walk never holds back the sweep; while the partition's free space is below the hard reserve it sweeps first, without a step bound and without the collection lock (the unreferenced pass never touches a held, pinned, leased or linked object), so a release build's writes never outrun it; it then measures the store itself only when no sweep left a usage hint within two sweep periods (a walk of the store is the most expensive read there is), then judges like a write of no bytes, so it collects (down to the low watermarks) only when the partition or the store is above its high watermark, measures a store without a usage hint, waits for what it started and honours the cancellation of the service. A partition that stays at its critical share after the collection raises the typed low-space refusal, which the service logs. Independent of every watermark it then sweeps (`guard.sweep`, every `sweepEveryMs`, at once again while a step freed its full `sweepStepBytes`): objects nobody references and expired transient inputs, older than the in-flight grace, go in bounded steps, never a held, pinned, leased or linked entry. */
 export async function casEnforceTickV1(options:Readonly<{root:string;policy?:CasPolicyV1;signal?:AbortSignal;sweep?:boolean}&CasGuardPortsV1>):Promise<void>{
  const guard=createCasGuardV1(options),measure=():CasPartitionV1|undefined=>(options.partition??measureCasPartitionV1)(options.root);
+ {
+  const full=requireCasPolicyV1(options.policy??CAS_POLICY_V1),at=(options.now??Date.now)(),last=compactedAt.get(options.root);
+  if(last===undefined||at<last||at-last>=full.sweepEveryMs){
+   compactedAt.set(options.root,at);
+   await compactCasTransientsV1(options.root,full,at,digest=>lstat(join(options.root,"v1","o",digest.slice(0,full.fanOutHexLength),digest.slice(full.fanOutHexLength))).then(()=>true,()=>false),{maxReads:LEASE_COMPACTION_READS_V1,...options.signal===undefined?{}:{signal:options.signal}}).catch(()=>0);
+  }
+ }
  if(options.collect===undefined)await guard.watermark.tick();
  {
   const early=options.usage===undefined?await readCasUsageHintV1(options.root):undefined,at=(options.now??Date.now)(),policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1);
@@ -321,8 +342,11 @@ export async function casEnforceTickV1(options:Readonly<{root:string;policy?:Cas
   sweepState.set(options.root,{atMs:at,more:result!==undefined&&result.status==="collected"&&!result.partial&&result.freedBytes>=step*0.9,stepBytes:next});
  }
 }
-const sweptAt=new Map<string,number>();
+const sweptAt=new Map<string,number>(),compactedAt=new Map<string,number>();
+
+/** 🧹️ The most lease segments one tick reads to compact (segments that ended are removed without reading), so the lease log stays as small as the leases in force while a tick never holds the process. */
+const LEASE_COMPACTION_READS_V1=4;
 const sweepState=new Map<string,{atMs:number;more:boolean;stepBytes?:number}>();
 
 /** 🧪️ Forgets the shared state of every root; for tests that open many roots in one process. */
-export const resetCasGuardsV1=():void=>{states.clear();sweptAt.clear();sweepState.clear();};
+export const resetCasGuardsV1=():void=>{states.clear();sweptAt.clear();compactedAt.clear();sweepState.clear();};

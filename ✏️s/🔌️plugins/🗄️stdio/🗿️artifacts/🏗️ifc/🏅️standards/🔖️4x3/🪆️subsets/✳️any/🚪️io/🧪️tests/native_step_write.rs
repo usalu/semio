@@ -1,5 +1,5 @@
 //! 🧪 Original UTF-8 publication retains source authority and cancellation custody.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant, ValueRefusalKind};
 use semio_framework_value::native_encoding::NativeEncodeRetirementRecipient;

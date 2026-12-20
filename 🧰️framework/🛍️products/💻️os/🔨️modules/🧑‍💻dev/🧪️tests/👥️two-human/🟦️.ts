@@ -3,6 +3,10 @@ import { openedUiOwnerV1 } from "./🧩️opened/🔒️adapter/🟦️.ts";
 import { checkScriptInvocation, type ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { withPreparedBrowserV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🚀️startup/🟦️.ts";
 import {ensureRepositoryBrowserPathV1,prepareRepositoryBrowserV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts";
+import {retainedTwoHumanRootsV1,retainedTwoHumanWitnessV1,type RetainedTwoHumanRootsV1} from "./retained-roots";
+import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {requireRetainedHubChildCustodyV1,type RetainedHubChildCustodyV1} from "../../../../../../../🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🪪️custody/🟦️.ts";
+import {requireRetainedProcessRuntimeEntryV1,retainedProcessWitnessEntryV1} from "../../../../../../../🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🪪️custody/🔍️runtime/🟦️.ts";
 /** 👥️ Two humans, one hub, every kind the hub can create — driven in two isolated browser profiles of the React `s` shell.
  *
  * Per kind the hub's creation catalog offers: A creates it from the Space app (the creation saga opens it for A), B opens it
@@ -305,13 +309,34 @@ function readHumans(segments: readonly string[]): readonly [Human, Human] {
   return [{ label: "user1", ...users[0]! }, { label: "user2", ...users[1]! }];
 }
 
+/** 🔐️ Declares explicit local-development human selection. */
+export const TWO_HUMAN_LOCAL_IDENTITY_CONTRACT_V1=1;
+/** 🧊️ Declares that this helper accepts retained child custody for its source roots. */
+export const TWO_HUMAN_RETAINED_ROOTS_CONTRACT_V1=1;
+/** 🤝️ Declares that this helper uses an already held joined listener. */
+export const TWO_HUMAN_RETAINED_JOINED_SESSION_CONTRACT_V1=1;
+/** 🧷 Runs the browser while its issuing child and exact source overlay remain held. */
+export async function runRetainedTwoHumanCliV1(invocation:ScriptInvocation,custody:RetainedHubChildCustodyV1,output:string,segments:readonly string[],joined:Readonly<{origin:string;signal:AbortSignal}>):Promise<void>{
+ checkScriptInvocation(invocation);const held=requireRetainedHubChildCustodyV1(custody,invocation),authority=readNativeCallerAuthorityV1(invocation.capabilities);
+ const roots=retainedTwoHumanRootsV1({workspace:held.workspace,source:held.sourceRoot,renderer:held.overlay,output});
+ if(!sameCallerCheckoutV1(authority.original,held.workspace))throw Error("Original browser workspace required");
+ const url=new URL(joined.origin);if(url.protocol!=="http:"||url.hostname!=="127.0.0.1"||!url.port||url.origin!==joined.origin||url.username||url.password||url.pathname!=="/"||url.search||url.hash||!(joined.signal instanceof AbortSignal)||flagValue(segments,"--serve")!==joined.origin||flagValue(segments,"--serve-b")!==undefined)throw Error("Exact joined renderer origin required");joined.signal.throwIfAborted();
+ const requested=flagValue(segments,"--out");if(requested!==undefined&&resolve(requested)!==roots.output)throw Error("Exact retained browser output required");
+ const modulePath=flagValue(segments,"--edit-witness-module");if(modulePath===undefined)throw Error("Retained Process witness required");retainedTwoHumanWitnessV1(roots.source,modulePath);const witness=await requireRetainedProcessRuntimeEntryV1(invocation,custody,retainedProcessWitnessEntryV1(modulePath));
+ const recheck=async()=>{joined.signal.throwIfAborted();const current=requireRetainedHubChildCustodyV1(custody,invocation);if(current.workspace!==held.workspace||current.overlay!==held.overlay||current.sourceRoot!==held.sourceRoot||current.digest!==held.digest)throw Error("Retained browser custody changed");const actual=retainedTwoHumanRootsV1({workspace:held.workspace,source:held.sourceRoot,renderer:held.overlay,output});if(Object.keys(roots).some(key=>roots[key as keyof RetainedTwoHumanRootsV1]!==actual[key as keyof RetainedTwoHumanRootsV1]))throw Error("Retained browser roots changed");};
+ await runTwoHumanCliWithRootsV1(invocation,held.workspace,roots.output,segments,undefined,true,{roots,recheck,joined,witness});
+}
+
 /** 🚪️ `verify two-human --hub <url> --serve <url> [--serve-b <url>] [--journey edit|viewer|cross-undo|reconnect] [--locale en|de] [--kinds <kindId,…>]
  * [--space <id>] [--tag <t>] [--out <dir>] [--admin-capability <file>] [--users <json>] [--max-create-to-mounted-ms <n>]
  * [--max-open-to-mounted-ms <n>] [--mount-budget-ms <n>]` — runs the journey (a creation or an open waits up to
  * `--mount-budget-ms`, default 15 min, for the document to mount; the latency bounds judge it), writes `report.json`,
  * `console.txt` and failure screenshots under `<out>/<tag>/`, publishes the acceptance record, exits non-zero unless every
  * kind passes. */
-export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: string, defaultOutDir: string, segments: readonly string[], opened?: OpenedArtifactChecksV1): Promise<void> {
+export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: string, defaultOutDir: string, segments: readonly string[], opened?: OpenedArtifactChecksV1, localDevelopmentHumans = false): Promise<void> {
+  return runTwoHumanCliWithRootsV1(invocation,repoRoot,defaultOutDir,segments,opened,localDevelopmentHumans);
+}
+async function runTwoHumanCliWithRootsV1(invocation: ScriptInvocation, repoRoot: string, defaultOutDir: string, segments: readonly string[], opened?: OpenedArtifactChecksV1, localDevelopmentHumans = false, retained?:Readonly<{roots:RetainedTwoHumanRootsV1;recheck:()=>Promise<void>;joined:Readonly<{origin:string;signal:AbortSignal}>;witness:string}>): Promise<void> {
   checkScriptInvocation(invocation);
   invocation.control.signal.throwIfAborted();
   const hub = flagValue(segments, "--hub");
@@ -321,7 +346,7 @@ export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: str
   if (segments.includes("--edit-witness-module") && modulePath === undefined) throw Error("--edit-witness-module requires a module path");
   const journey = flagValue(segments, "--journey") ?? "edit";
   const exportName = journey === "reconnect" ? "createReconnectWitness" : "createEditWitness";
-  const createWitness = modulePath === undefined ? undefined : (await import(pathToFileURL(resolve(repoRoot, modulePath)).href))[exportName] as (() => EditWitnessV1);
+  const createWitness = modulePath === undefined ? undefined : (await import(pathToFileURL(retained ? retained.witness : resolve(repoRoot, modulePath)).href))[exportName] as (() => EditWitnessV1);
   if (modulePath !== undefined && typeof createWitness !== "function") throw Error(`Witness module must export ${exportName}`);
   if (!(journey in JOURNEYS)) throw new Error(`verify two-human: unknown --journey ${journey} (${Object.keys(JOURNEYS).join("|")})`);
   const { check } = JOURNEYS[journey as TwoHumanJourney];
@@ -337,7 +362,7 @@ export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: str
       journey: journey as TwoHumanJourney,
       hub: hubUrl,
       serves: [serveUrl, serveBUrl],
-      humans: readHumans(segments),
+      humans: localDevelopmentHumans ? DEVELOPMENT_HUMANS : readHumans(segments),
       locale,
       kinds: (flagValue(segments, "--kinds") ?? "").split(",").filter(Boolean),
       spaceId: flagValue(segments, "--space") ?? null,
@@ -363,6 +388,7 @@ export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: str
     const seenTimes = timesOf("aEditSeenByBMs", "bEditSeenByAMs");
     const reopenTimes = timesOf("reopenAToMountedMs", "reopenBToMountedMs");
     const latency = { en: `create→mounted p50 ${p50(createTimes)} ms max ${createTimes.at(-1) ?? -1} ms${createBoundMs === null ? "" : ` (bound ${createBoundMs})`}, open→mounted p50 ${p50(openTimes)} ms max ${openTimes.at(-1) ?? -1} ms${openBoundMs === null ? "" : ` (bound ${openBoundMs})`}${slow.length ? `; over bound: ${slow.join(", ")}` : ""}; edit → other human sees p50 ${p50(seenTimes)} ms max ${seenTimes.at(-1) ?? -1} ms; warm reopen p50 ${p50(reopenTimes)} ms max ${reopenTimes.at(-1) ?? -1} ms`, de: `Anlegen→eingebunden p50 ${p50(createTimes)} ms max ${createTimes.at(-1) ?? -1} ms${createBoundMs === null ? "" : ` (Grenze ${createBoundMs})`}, Öffnen→eingebunden p50 ${p50(openTimes)} ms max ${openTimes.at(-1) ?? -1} ms${openBoundMs === null ? "" : ` (Grenze ${openBoundMs})`}${slow.length ? `; über der Grenze: ${slow.join(", ")}` : ""}; Bearbeitung → andere Person sieht sie p50 ${p50(seenTimes)} ms max ${seenTimes.at(-1) ?? -1} ms; warmes Wiederöffnen p50 ${p50(reopenTimes)} ms max ${reopenTimes.at(-1) ?? -1} ms` };
+    if(retained)await retained.recheck();
     publishAcceptanceCheckResult(
       repoRoot,
       acceptanceCheckResult({
@@ -382,7 +408,8 @@ export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: str
   };
   await withAcceptanceRecord(repoRoot, check, async () => {
     await withPreparedBrowserV1(invocation, current => prepareRepositoryBrowserV1(repoRoot, current), async () => {
-      if (opened) await body(serve, serveB);
+      if(retained){await retained.recheck();await body(retained.joined.origin+"/",retained.joined.origin+"/");await retained.recheck();}
+      else if (opened) await body(serve, serveB);
       else await served(serve, (serveUrl) => (serveB === serve ? body(serveUrl, serveUrl) : served(serveB, (serveBUrl) => body(serveUrl, serveBUrl))));
     });
   });

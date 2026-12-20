@@ -11,10 +11,21 @@ import {processMatrixSourceReserveMegabytesV1} from "../../🌱️birth/🟦️.
 import birthSchema from "../../🌱️birth/🧬️schema/🔣️.json" with {type:"json"};
 import cases from "./disk.json";
 import captureCases from "./capture-arguments.json";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
 
 const workspace="/process-matrix-fixture",base=workspace+"/snapshot",totalBytes=256*1024**3;
 const sourceReserve=birthSchema.$defs.ProcessMatrixProtocol.const.sourceCaptureReserveMegabytes;
 const {hardBytes}=resolveDiskWatermarksV1({platform:process.platform,totalBytes});
+
+test("capture and digest observation both use the held portable dependency bindings",()=>{
+ const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("matrix-source.ts",source,ts.ScriptTarget.Latest,true);
+ const find=(name:string)=>{const node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name);if(!node)throw Error("Missing "+name);return node.getText(tree);};
+ expect(find("withFreshProcessMatrixArgumentsV1")).toContain("capture=>withMatrixBindingsV1");
+ expect(find("withFreshProcessMatrixArgumentsV1")).toContain("capture(bindings,control.signal)");
+ expect(find("readProcessMatrixSourceDigestV1")).toContain("portableDependencyBindings:bindings");
+ expect(find("withMatrixBindingsV1")).toContain("withJavascriptDependencyCaptureBindingsV1");
+});
 const facts=(partition:string,headroom:number|null)=>headroom===null?undefined:{partition,totalBytes,freeBytes:hardBytes+headroom};
 
 test("the snapshot writer checks both volumes and in-flight bytes with an independent oracle",()=>{
@@ -135,4 +146,13 @@ test("the real snapshot owner consults admission before staging and charges a fi
     expect(pending).toBe(Buffer.byteLength(data));
     expect((await readdir(snapshotBase)).filter(name=>name.startsWith(".t")||/^[a-f0-9]{12}$/u.test(name))).toEqual([]);
   }finally{if(ownsSnapshotBase)await rm(snapshotBase,{recursive:true,force:true});await rm(scratch,{recursive:true,force:true});}
+});
+
+
+test("a native fresh run can bypass fleet bindings while exact cuts stay portable",async()=>{
+ const {captureUsesPortableBindingsV1}=await import("../🟦️.ts");
+ const {default: cases}=await import("./capture-modes.json");
+ const schema={type:"array",items:{type:"object",additionalProperties:false,required:["capture","fleet","portable"],properties:{capture:{enum:["fresh","exact"]},fleet:{enum:[null,"read","off"]},portable:{type:"boolean"}}}};
+ expect(new Ajv().validate(schema,cases)).toBe(true);
+ for(const row of cases)expect(captureUsesPortableBindingsV1(row.capture==="exact"?{expectedDigest:"a".repeat(64)}:{},{SEMIO_FLEET_FETCH:row.fleet??undefined})).toBe(row.portable);
 });

@@ -8,12 +8,20 @@ use std::path::Path;
 mod sections;
 #[path="💽️disk/🦀️.rs"]
 mod disk;
+#[path="📉️summary/🦀️.rs"]
+mod summary;
 use semio_framework_repo_sealed_status as sealed;
 pub(super) use sealed::fill;
 
 fn integer(value:&Value)->i64 { value.as_i64().unwrap_or_default() }
 fn seconds(now:u64,from:&Value)->i64 { (((now as f64-number(from) as f64)/1000.)+0.5).floor() as i64 }
 fn present(value:&Value,otherwise:&str)->Value { if value.is_null(){json!(otherwise)}else{value.clone()} }
+
+pub(super) fn compact(observation:host_capacity::Observation,directory:&Path,now:u64,policy:&Value)->Value {
+    let disk=disk::state(&host_capacity::warden_directory(directory),now).unwrap_or(Value::Null);
+    let maximum_age=number(&policy["wait"]["sampleMaximumAgeMilliseconds"]);
+    summary::project(&observation.snapshot,&disk,observation.warden.as_ref().unwrap_or(&Value::Null),now,maximum_age)
+}
 
 pub(super) fn model(observation:host_capacity::Observation,directory:&Path,workspace:&Path,policy:&Value,env:session_store::Environment<'_>,now:u64,mode:Mode,cancelled:&dyn Fn()->bool)->Option<Value> {
     let mut snapshot=observation.snapshot;

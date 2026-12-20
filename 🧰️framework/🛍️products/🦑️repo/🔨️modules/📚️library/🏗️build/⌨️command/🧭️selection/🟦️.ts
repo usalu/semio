@@ -24,7 +24,7 @@ function selection(args: readonly string[], environment: Readonly<Record<string,
  return {kind, verb, selected};
 }
 
-function readsGraph({kind, verb}: ReturnType<typeof selection>): boolean {
+function readsGraph({kind, verb}: Pick<ReturnType<typeof selection>, "kind" | "verb">): boolean {
  const policy = schema.properties.graph.const;
  return policy.kinds.includes(kind) && !policy.freeVerbs.includes(verb);
 }

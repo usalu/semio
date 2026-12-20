@@ -101,3 +101,27 @@ test("a held origin that continues an own line containing the head is applied, o
   expect(readFileSync(join(tree,file),"utf8")).toBe("f\n");
  }finally{await closeReplicaV1(apply);}
 },120_000);
+
+test("a chain of puts of a held origin read in one batch is released link by link, as when the links are read one by one",async()=>{
+ const store=temp("chain-store"),blobs=temp("chain-blobs"),now=Date.now(),file="🎣️tiers/🔗️chain.patch";
+ const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
+ const put=async(origin:string,text:string,offset:number,base:string|null):Promise<void>=>{
+  const source=join(blobs,sha(text));writeFileSync(source,text);await writeBlobV1(store,origin,sha(text),source);
+  await appendEventsV1(store,origin,[{version:1,hlc:formatHlcV1({ms:now+offset,counter:0},origin),operation:"put",path:file,sha256:sha(text),bytes:text.length,executable:false,base}]);
+ };
+ const attest=(origin:string,body:Record<string,unknown>):void=>{const directory=join(store,"v1","origins",origin);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"attest.json"),JSON.stringify({originId:origin,...body}));};
+ attest("old",{});attest("good",{publishCode:PUBLISH_FLOOR_POLICY_V1.minimumPublishCode});
+ const open=(label:string)=>openReplicaV1({worktree:temp(label),storeRoot:store,moduleHold:{enabled:false},originId:label,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()+60_000},()=>{});
+ const together=await open("together"),apart=await open("apart");
+ const head=(replica:ReplicaV1):string|undefined=>replica.manifest.get(file)?.sha256;
+ try{
+  await put("good","first\n",-9000,null);await followOnceV1(together);await followOnceV1(apart);
+  expect(head(together)).toBe(sha("first\n"));
+  const links=["second\n","third\n","fourth\n"];
+  let base="first\n";
+  for(const [index,text] of links.entries()){await put("old",text,-8000+index*1000,sha(base));base=text;await followOnceV1(apart);}
+  await followOnceV1(together);
+  expect(head(apart)).toBe(sha("fourth\n"));
+  expect(head(together)).toBe(sha("fourth\n"));
+ }finally{await closeReplicaV1(together);await closeReplicaV1(apart);}
+},120_000);

@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:shared-worktree-replica-heads:v1",
+  "title": "Replica head divergence self-check",
+  "description": "EN: g1-m14 and g1-server 2026-12-18, `nx@23.2.0.patch`: receivers that read a chain of puts together kept the first, malformed link while the publisher and the coordinator held the final one, and nobody noticed for 36 hours. Every replica therefore publishes next to its attestation (`origins/<origin>/heads.json`, record `Heads` of the attest schema) a bounded summary of the heads of its manifest at its cut: `root` over 256 `buckets` of 8 hex characters (the xor of the 32-bit terms of every `path NUL hlc` of the bucket, so a difference is located to one bucket in one read) and a `sample` of the newest `sampleLimit` heads with the `floor` (the oldest hlc of a full sample; a head that is not listed is at most the floor). A reader compares two records at their cuts: equal cuts must have equal heads, a record that is ahead of the reference must hold heads that are not older; a path whose heads differ is a typed finding that names the worker, the path and both hlcs (their digests are read from the journal). The coordinator answers a finding whose worker holds an older link of a chain the publisher attested by the existing `reassert-authority` request of the healer, within bounds and audited; every other finding becomes a fleet blocker with that fix suggestion. DE: Empfänger, die eine Kette von Puts gemeinsam lasen, behielten das erste, fehlerhafte Glied, während der Publisher und der Koordinator das letzte hielten, und niemand bemerkte es 36 Stunden lang. Jede Replikation veröffentlicht deshalb neben ihrer Attestierung (`origins/<origin>/heads.json`, Datensatz `Heads` des Attest-Schemas) eine begrenzte Zusammenfassung der Köpfe ihres Manifests an ihrem Schnitt: `root` über 256 `buckets` zu 8 Hex-Zeichen (das Xor der 32-Bit-Terme aller `Pfad NUL hlc` des Eimers, ein Unterschied wird also mit einem Lesen auf einen Eimer eingegrenzt) und eine `sample` der neuesten `sampleLimit` Köpfe mit dem `floor` (dem ältesten hlc einer vollen Stichprobe; ein nicht gelisteter Kopf ist höchstens der floor). Ein Leser vergleicht zwei Datensätze an ihren Schnitten: gleiche Schnitte müssen gleiche Köpfe haben, ein Datensatz, der dem Bezug voraus ist, darf keine älteren Köpfe halten; ein Pfad mit abweichenden Köpfen ist ein typisierter Befund, der Worker, Pfad und beide hlc nennt (die Digests stehen im Journal). Der Koordinator beantwortet einen Befund, dessen Worker ein älteres Glied einer vom Publisher bestätigten Kette hält, mit der bestehenden Anfrage `reassert-authority` des Heilers, begrenzt und protokolliert; jeder andere Befund wird ein Flotten-Blocker mit diesem Lösungsvorschlag.",
+  "definitions": {
+    "Hlc": {"type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},
+    "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "OriginId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+    "Policy": {
+      "const": {
+        "version": 1,
+        "fileName": "heads.json",
+        "bucketCount": 256,
+        "bucketHexWidth": 8,
+        "sampleLimit": 256,
+        "maximumPathBytes": 512,
+        "intervalMilliseconds": 30000,
+        "freshMilliseconds": 180000,
+        "maximumBytes": 131072,
+        "maximumRecords": 64,
+        "maximumPaths": 8,
+        "authorityOrigins": ["g1-server"],
+        "persistMilliseconds": 600000,
+        "repeatMilliseconds": 21600000,
+        "maximumReports": 16,
+        "healIntervalMilliseconds": 60000,
+        "maximumRequests": 8,
+        "maximumHistoryPaths": 16,
+        "cooldownMilliseconds": 1800000,
+        "maximumAttempts": 3,
+        "windowMilliseconds": 86400000,
+        "stateFile": ".cache/f/heads-heal.json",
+        "excludedPrefixes": [".git/", ".cache/"],
+        "excludedNames": ["bun.lock", "bun.lockb", "Cargo.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]
+      }
+    },
+    "Position": {"type": "object", "additionalProperties": false, "required": ["segment", "bytes"], "properties": {"segment": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}}},
+    "Cut": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Position"}},
+    "Row": {"type": "object", "additionalProperties": false, "required": ["path", "hlc"], "properties": {"path": {"type": "string", "minLength": 1}, "hlc": {"$ref": "#/definitions/Hlc"}}},
+    "Relation": {"enum": ["equal", "ahead", "behind", "apart"]},
+    "Verdict": {"enum": ["same", "unsettled", "diverged"]},
+    "Against": {"enum": ["authority", "majority"]},
+    "Bound": {"enum": ["reference", "other"]},
+    "FindingRow": {
+      "description": "EN: one path whose heads differ: the hlc of the head on each side (null when the side does not list it) and the side of which only an upper bound (the floor) is known. DE: ein Pfad mit abweichenden Köpfen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "reference", "other", "bound"],
+      "properties": {"path": {"type": "string", "minLength": 1}, "reference": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Hlc"}]}, "other": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Hlc"}]}, "bound": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Bound"}]}}
+    },
+    "Comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relation", "verdict", "buckets", "paths"],
+      "properties": {"relation": {"$ref": "#/definitions/Relation"}, "verdict": {"$ref": "#/definitions/Verdict"}, "buckets": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}}, "paths": {"type": "array", "items": {"$ref": "#/definitions/FindingRow"}}}
+    },
+    "SummaryCase": {
+      "description": "EN: the summary of rows `{path, hlc}` at a sample limit: the number of rows, the 256 buckets, the root, the floor and the sample (newest hlc first, then path). DE: die Zusammenfassung von Zeilen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "limit", "rows", "expected"],
+      "properties": {"name": {"type": "string"}, "limit": {"type": "integer", "minimum": 1}, "rows": {"type": "array", "items": {"$ref": "#/definitions/Row"}}, "expected": {"type": "object", "additionalProperties": false, "required": ["rows", "root", "buckets", "floor", "sample"], "properties": {"rows": {"type": "integer"}, "root": {"type": "string", "pattern": "^[0-9a-f]{16}$"}, "buckets": {"type": "string", "pattern": "^[0-9a-f]{2048}$"}, "floor": {"type": "string"}, "sample": {"type": "array", "items": {"$ref": "#/definitions/Row"}}}}}
+    },
+    "HashCase": {"type": "object", "additionalProperties": false, "required": ["text", "fnv32", "bucket"], "properties": {"text": {"type": "string"}, "fnv32": {"type": "string", "pattern": "^[0-9a-f]{8}$"}, "bucket": {"type": "integer", "minimum": 0, "maximum": 255}}},
+    "RelationCase": {"type": "object", "additionalProperties": false, "required": ["name", "left", "right", "expected"], "properties": {"name": {"type": "string"}, "left": {"$ref": "#/definitions/Cut"}, "right": {"$ref": "#/definitions/Cut"}, "expected": {"$ref": "#/definitions/Relation"}}},
+    "CompareCase": {
+      "description": "EN: the comparison of a record `other` with the `reference` at their cuts (records of the attest schema `Heads`; `buckets` and `root` are derived from `rows` of each side by the case itself). DE: der Vergleich zweier Datensätze.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "limit", "reference", "other", "expected"],
+      "properties": {"name": {"type": "string"}, "limit": {"type": "integer", "minimum": 1}, "reference": {"$ref": "#/definitions/Side"}, "other": {"$ref": "#/definitions/Side"}, "expected": {"$ref": "#/definitions/Comparison"}}
+    },
+    "Side": {"type": "object", "additionalProperties": false, "required": ["originId", "cursors", "rows"], "properties": {"originId": {"$ref": "#/definitions/OriginId"}, "cursors": {"$ref": "#/definitions/Cut"}, "rows": {"type": "array", "items": {"$ref": "#/definitions/Row"}}}},
+    "ExpectedFinding": {"type": "object", "additionalProperties": false, "required": ["worker", "against", "reference", "verdict", "buckets", "paths"], "properties": {"worker": {"$ref": "#/definitions/OriginId"}, "against": {"$ref": "#/definitions/Against"}, "reference": {"$ref": "#/definitions/OriginId"}, "verdict": {"$ref": "#/definitions/Verdict"}, "buckets": {"type": "array", "items": {"type": "integer"}}, "paths": {"type": "array", "items": {"$ref": "#/definitions/FindingRow"}}}},
+    "FindingsCase": {
+      "description": "EN: the findings of a set of records at `nowMs`: records older than `freshMilliseconds` are ignored, a worker is judged against the authority record, or against the majority of the records at its own cut when there is no authority record or its cut does not settle the worker; only `diverged` verdicts are listed, sorted by worker. `ageMs` is the age of each side's record. DE: die Befunde einer Menge von Datensätzen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "limit", "nowMs", "records", "expected"],
+      "properties": {"name": {"type": "string"}, "limit": {"type": "integer", "minimum": 1}, "nowMs": {"type": "integer"}, "records": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["originId", "ageMs", "cursors", "rows"], "properties": {"originId": {"$ref": "#/definitions/OriginId"}, "ageMs": {"type": "integer"}, "cursors": {"$ref": "#/definitions/Cut"}, "rows": {"type": "array", "items": {"$ref": "#/definitions/Row"}}}}}, "expected": {"type": "array", "items": {"$ref": "#/definitions/ExpectedFinding"}}}
+    },
+    "HealVerdict": {"enum": ["republish", "excluded", "unsettled", "no-head", "unknown", "same", "moved", "not-older", "unattested", "exhausted", "cooling"]},
+    "HealCase": {
+      "description": "EN: the verdict of the coordinator on one finding: `republish` (a `reassert-authority` request writing its own content on the stale content of the worker) only when the path is no excluded path, the cut settles the worker, both contents are known and differ, the file of the coordinator still holds exactly the content of the reference head, the content of the worker is an older put of the same path than the reference head (an older link of the chain), the publisher of the reference head attested it, the attempts within the window are below the maximum and the last attempt is older than the cool-down; otherwise the first reason that forbids it. DE: das Urteil des Koordinators über einen Befund.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "input", "expected"],
+      "properties": {"name": {"type": "string"}, "input": {"type": "object", "additionalProperties": false, "required": ["path", "relation", "referenceSha", "otherSha", "file", "older", "attested", "attempts", "lastMs", "nowMs"], "properties": {"path": {"type": "string"}, "relation": {"$ref": "#/definitions/Relation"}, "referenceSha": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Sha256"}]}, "otherSha": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Sha256"}]}, "file": {"oneOf": [{"type": "null"}, {"const": "other"}, {"$ref": "#/definitions/Sha256"}]}, "older": {"enum": ["ok", "missing"]}, "attested": {"enum": ["ok", "missing"]}, "attempts": {"type": "integer", "minimum": 0}, "lastMs": {"oneOf": [{"type": "null"}, {"type": "integer"}]}, "nowMs": {"type": "integer"}}}, "expected": {"$ref": "#/definitions/HealVerdict"}}
+    },
+    "Messages": {
+      "const": {
+        "heads.republish": {"en": "{worker} holds {path} at {other} while the fleet holds {reference}: requested the republish of the final link (attempt {attempt})", "de": "{worker} hält {path} bei {other}, die Flotte bei {reference}: Neuveröffentlichung des letzten Glieds angefordert (Versuch {attempt})"},
+        "heads.skipped": {"en": "{worker} differs at {path}: not repaired automatically ({reason})", "de": "{worker} weicht bei {path} ab: nicht automatisch repariert ({reason})"},
+        "heads.round": {"en": "head check: {compared} records compared, {findings} findings, {requested} republish requests, {skipped} left to the operator", "de": "Kopfprüfung: {compared} Datensätze verglichen, {findings} Befunde, {requested} Neuveröffentlichungen angefordert, {skipped} dem Betreiber überlassen"}
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "hashes", "summaries", "relations", "compares", "findings", "heals"],
+      "properties": {"version": {"const": 1}, "hashes": {"type": "array", "items": {"$ref": "#/definitions/HashCase"}}, "summaries": {"type": "array", "items": {"$ref": "#/definitions/SummaryCase"}}, "relations": {"type": "array", "items": {"$ref": "#/definitions/RelationCase"}}, "compares": {"type": "array", "items": {"$ref": "#/definitions/CompareCase"}}, "findings": {"type": "array", "items": {"$ref": "#/definitions/FindingsCase"}}, "heals": {"type": "array", "items": {"$ref": "#/definitions/HealCase"}}}
+    }
+  }
+}

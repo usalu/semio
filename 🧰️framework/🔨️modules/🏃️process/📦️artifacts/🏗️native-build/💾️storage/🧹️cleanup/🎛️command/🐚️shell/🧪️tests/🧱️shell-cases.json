@@ -1,0 +1,60 @@
+{
+ "description": "Receiver shell cases: tree maps a path to file content (null for a directory); outcome is quarantined (every entry moves below the sibling quarantine, nothing deleted), removed (empty shell) or refused (nothing changes).",
+ "cases": [
+  {
+   "name": "graph store beside a missing root",
+   "tree": {
+    "native/directories.json": "{}",
+    "native/generations/current.json": "1",
+    "native/build-lock-closures": null
+   },
+   "outcome": "quarantined"
+  },
+  {
+   "name": "store beside a root holding files",
+   "tree": {
+    "native/a": "1",
+    "m/x": "2"
+   },
+   "outcome": "quarantined"
+  },
+  {
+   "name": "store beside an empty root",
+   "tree": {
+    "native/a": "1",
+    "m": null
+   },
+   "outcome": "quarantined"
+  },
+  {
+   "name": "half born backing marker",
+   "tree": {
+    "native/a": "1",
+    "fixed.dir.partial": "x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "name": "hidden birth marker",
+   "tree": {
+    "native/a": "1",
+    ".native-birth-x.jsonl": "x"
+   },
+   "outcome": "refused"
+  },
+  {
+   "name": "receipt without backing",
+   "tree": {
+    "image.json": "{}"
+   },
+   "outcome": "refused"
+  },
+  {
+   "name": "empty",
+   "tree": {
+    "m": null
+   },
+   "outcome": "removed"
+  }
+ ]
+}

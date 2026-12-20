@@ -48,7 +48,7 @@ fn part_of(x: &mut Export<'_>, solid: &ElementSolid, storey: semio_s_artifact_bi
     let shape = brep_definition(&mut x.ifc, &mesh_where(solid, storey.elevation, |group, _| group.part == part))?;
     let placement = x.ifc.place(Some(storey.placement), x.ifc.origin);
     let tail = x.by(Vec::new(), vec![en(match part { parts::STRINGER => "STRINGER", parts::BALUSTER => "POST", _ => "SHEET" })]);
-    let entity = x.product(class, &format!("{id}:{part}"), name, placement, Some(shape), tail);
+    let entity = x.generated_product(class, &format!("{id}:{part}"), name, placement, Some(shape), tail);
     if let Some(definition) = material_of(x, solid, part) {
         x.links.materials.entry(definition).or_default().push(entity);
     }
@@ -75,7 +75,7 @@ pub fn stair(x: &mut Export<'_>, id: &str, row: &Stair) {
         let flight_place = x.ifc.place(Some(storey.placement), axis);
         let mut tail = vec![int(i64::from(flight.risers)), int(i64::from(flight.treads)), real(run.riser_height), real(flight.tread)];
         tail.extend(x.by(Vec::new(), vec![en(if matches!(row.flight, StairFlight::Spiral { .. }) { "SPIRAL" } else { "STRAIGHT" })]));
-        let part = x.product("IFCSTAIRFLIGHT", &format!("{id}:flight{index}"), &row.name, flight_place, shape, tail);
+        let part = x.generated_product("IFCSTAIRFLIGHT", &format!("{id}:flight{index}"), &row.name, flight_place, shape, tail);
         x.links.quantities.push((part, "Qto_StairFlightBaseQuantities", vec![Quantity::Length("Length", flight.length), Quantity::Length("Width", run.width)]));
         flights.push(part);
     }

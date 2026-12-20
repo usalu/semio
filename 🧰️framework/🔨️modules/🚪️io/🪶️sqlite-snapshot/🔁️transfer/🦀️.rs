@@ -2,10 +2,10 @@
 use super::{SqliteDatabase,SqliteTable,SqliteRow,SqliteValue,SqliteSnapshotControl,SqliteSnapshotPhase,SqliteSnapshotProgress,SQLITE_SNAPSHOT_APPLICATION_ID,SQLITE_SNAPSHOT_USER_VERSION,Token,Column,Definition};
 use semio_framework_value::{ValueError, ValueRefusalKind, native_encoding::NativeEncodeProgress};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeProgress;
-type Result<T,E=ValueError>=std::result::Result<T,E>;
-fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
-fn overflow(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::OwnershipLimit,message)}
-fn sum(value:usize,amount:usize)->Result<usize>{value.checked_add(amount).ok_or_else(||overflow("SQLite transfer backing overflow"))}
+#[doc(hidden)] pub type Result<T,E=ValueError>=std::result::Result<T,E>;
+#[doc(hidden)] pub fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
+#[doc(hidden)] pub fn overflow(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::OwnershipLimit,message)}
+#[doc(hidden)] pub fn sum(value:usize,amount:usize)->Result<usize>{value.checked_add(amount).ok_or_else(||overflow("SQLite transfer backing overflow"))}
 /// 🏗️ Admits the concrete collection backing before reserving it.
 pub fn reserve<T>(count:usize,control:&mut SqliteSnapshotControl<'_>)->Result<Vec<T>>{
  let bytes=count.checked_mul(size_of::<T>()).filter(|bytes|*bytes<=isize::MAX as usize).ok_or_else(||overflow("SQLite transfer backing overflow"))?;control.admit_allocation_bytes(bytes)?;
@@ -26,17 +26,17 @@ fn final_pages(pages:Vec<Vec<u8>>,control:&mut SqliteSnapshotControl<'_>)->Resul
  control.checkpoint(SqliteSnapshotPhase::WritePages,0,count)?;for(index,page)in pages.into_iter().enumerate(){for chunk in page.chunks(65536){output.extend_from_slice(chunk);control.checkpoint(SqliteSnapshotPhase::WritePages,index,count)?;}control.checkpoint(SqliteSnapshotPhase::WritePages,index+1,count)?;}Ok(output)
 }
 #[derive(Clone,Copy)]
-enum ValueRef<'a>{Null,Integer(i64),Real(f64),Text(&'a str),Blob(&'a[u8])}
+#[doc(hidden)] pub enum ValueRef<'a>{Null,Integer(i64),Real(f64),Text(&'a str),Blob(&'a[u8])}
 impl<'a> From<&'a SqliteValue> for ValueRef<'a>{fn from(value:&'a SqliteValue)->Self{match value{SqliteValue::Null=>Self::Null,SqliteValue::Integer(value)=>Self::Integer(*value),SqliteValue::Real(value)=>Self::Real(*value),SqliteValue::Text(value)=>Self::Text(value),SqliteValue::Blob(value)=>Self::Blob(value)}}}
-fn serial(value:ValueRef<'_>)->Result<(u64,usize)>{Ok(match value{
+#[doc(hidden)] pub fn serial(value:ValueRef<'_>)->Result<(u64,usize)>{Ok(match value{
  ValueRef::Null=>(0,0),ValueRef::Integer(value)if value==0||value==1=>(8+value as u64,0),
  ValueRef::Integer(value)=>{let(code,size)=if(-128..=127).contains(&value){(1,1)}else if(-32768..=32767).contains(&value){(2,2)}else if(-8_388_608..=8_388_607).contains(&value){(3,3)}else if(i32::MIN as i64..=i32::MAX as i64).contains(&value){(4,4)}else if(-140_737_488_355_328..=140_737_488_355_327).contains(&value){(5,6)}else{(6,8)};(code,size)},
  ValueRef::Real(value)=>{if value.is_nan(){return Err(invalid("NaN is not SQLite REAL"))}(7,8)},
  ValueRef::Text(value)=>(u64::try_from(value.len()).ok().and_then(|n|n.checked_mul(2)).and_then(|n|n.checked_add(13)).ok_or_else(||overflow("SQLite text serial overflow"))?,value.len()),
  ValueRef::Blob(value)=>(u64::try_from(value.len()).ok().and_then(|n|n.checked_mul(2)).and_then(|n|n.checked_add(12)).ok_or_else(||overflow("SQLite blob serial overflow"))?,value.len()),
 })}
-fn varint(mut value:u64,bytes:&mut[u8;9])->usize{if value>0x00ff_ffff_ffff_ffff{bytes[8]=value as u8;value>>=8;for i in(0..8).rev(){bytes[i]=(value as u8&0x7f)|0x80;value>>=7;}return 9}let mut count=1;let mut word=value;while word>127{count+=1;word>>=7;}for i in(0..count).rev(){bytes[i]=(value as u8&0x7f)|if i+1<count{0x80}else{0};value>>=7;}count}
-fn value_size(value:ValueRef<'_>)->usize{match value{ValueRef::Null=>0,ValueRef::Integer(_)|ValueRef::Real(_)=>8,ValueRef::Text(value)=>value.len(),ValueRef::Blob(value)=>value.len()}}
+#[doc(hidden)] pub fn varint(mut value:u64,bytes:&mut[u8;9])->usize{if value>0x00ff_ffff_ffff_ffff{bytes[8]=value as u8;value>>=8;for i in(0..8).rev(){bytes[i]=(value as u8&0x7f)|0x80;value>>=7;}return 9}let mut count=1;let mut word=value;while word>127{count+=1;word>>=7;}for i in(0..count).rev(){bytes[i]=(value as u8&0x7f)|if i+1<count{0x80}else{0};value>>=7;}count}
+#[doc(hidden)] pub fn value_size(value:ValueRef<'_>)->usize{match value{ValueRef::Null=>0,ValueRef::Integer(_)|ValueRef::Real(_)=>8,ValueRef::Text(value)=>value.len(),ValueRef::Blob(value)=>value.len()}}
 fn record_bytes(output:&mut Vec<u8>,value:&[u8],written:&mut usize,total:usize,control:&mut SqliteSnapshotControl<'_>)->Result<()>{for chunk in value.chunks(65536){output.extend_from_slice(chunk);*written=sum(*written,chunk.len())?;control.checkpoint(SqliteSnapshotPhase::WritePages,*written,total)?;}Ok(())}
 fn encode_record<'v>(columns:usize,get:impl Fn(usize)->ValueRef<'v>,maximum_value_bytes:usize,control:&mut SqliteSnapshotControl<'_>)->Result<Vec<u8>>{
  let limits=control.limits();if columns>limits.max_columns.max(5){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"SQLite record columns exceed limit"))}
@@ -47,8 +47,8 @@ fn encode_record<'v>(columns:usize,get:impl Fn(usize)->ValueRef<'v>,maximum_valu
  for index in 0..columns{let value=get(index);let(_,length)=serial(value)?;if length==0{continue}match value{ValueRef::Null=>{},ValueRef::Integer(value)=>record_bytes(&mut output,&value.to_be_bytes()[8-length..],&mut written,total,control)?,ValueRef::Real(value)=>record_bytes(&mut output,&value.to_be_bytes(),&mut written,total,control)?,ValueRef::Text(value)=>record_bytes(&mut output,value.as_bytes(),&mut written,total,control)?,ValueRef::Blob(value)=>record_bytes(&mut output,value,&mut written,total,control)?}}
  if written!=total{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"SQLite record measurement differs from emission"))}Ok(output)
 }
-fn read_varint(bytes:&[u8],offset:&mut usize)->Result<u64>{let mut value=0;for index in 0..9{let byte=*bytes.get(*offset).ok_or_else(||invalid("SQLite truncated varint"))?;*offset=sum(*offset,1)?;if index==8{return Ok((value<<8)|u64::from(byte))}value=(value<<7)|u64::from(byte&127);if byte&128==0{return Ok(value)}}Err(invalid("SQLite invalid varint"))}
-fn field_length(code:u64)->Result<usize>{usize::try_from(match code{0|8|9=>0,1..=4=>code,5=>6,6|7=>8,10|11=>return Err(invalid("SQLite reserved serial")),_ =>(code-12)/2}).map_err(|_|overflow("SQLite record field overflow"))}
+#[doc(hidden)] pub fn read_varint(bytes:&[u8],offset:&mut usize)->Result<u64>{let mut value=0;for index in 0..9{let byte=*bytes.get(*offset).ok_or_else(||invalid("SQLite truncated varint"))?;*offset=sum(*offset,1)?;if index==8{return Ok((value<<8)|u64::from(byte))}value=(value<<7)|u64::from(byte&127);if byte&128==0{return Ok(value)}}Err(invalid("SQLite invalid varint"))}
+#[doc(hidden)] pub fn field_length(code:u64)->Result<usize>{usize::try_from(match code{0|8|9=>0,1..=4=>code,5=>6,6|7=>8,10|11=>return Err(invalid("SQLite reserved serial")),_ =>(code-12)/2}).map_err(|_|overflow("SQLite record field overflow"))}
 fn decode_record(bytes:&[u8],maximum_columns:usize,maximum_value_bytes:usize,control:&mut SqliteSnapshotControl<'_>)->Result<Vec<SqliteValue>>{
  control.allocation_stage(SqliteSnapshotPhase::ReadPages,|remaining,progress,allocation|{
   let mut callback=|event:NativeDecodeProgress|progress(event.completed,event.total);let mut native=allocation.decode(remaining,&mut callback);
@@ -116,13 +116,13 @@ fn parse_table(sql:&str,phase:SqliteSnapshotPhase,control:&mut SqliteSnapshotCon
  if columns.is_empty(){return Err(invalid("table has no columns"))}let mut names=reserve(columns.len(),control)?;for index in 0..columns.len(){names.push(index);}heap_sort(&mut names,phase,control,|a,b,c|ascii_compare(&columns[*a].name,&columns[*b].name,phase,c))?;for pair in names.windows(2){if ascii_compare(&columns[pair[0]].name,&columns[pair[1]].name,phase,control)?.is_eq(){return Err(invalid("duplicate column"))}}let primary_key=if let Some(primary)=primary_name{let index=columns.iter().position(|column|column.name.eq_ignore_ascii_case(primary)).ok_or_else(||invalid("unknown primary key column"))?;if !columns[index].integer_type{return Err(invalid("non-INTEGER primary key creates implicit index"))}Some(index)}else{None};Ok(Definition{name,columns,primary_key})
 }
 
-const PAGE_SIZE:usize=4096;
-fn put_u16(bytes:&mut[u8],at:usize,value:usize){bytes[at..at+2].copy_from_slice(&(value as u16).to_be_bytes())}
-fn put_u32(bytes:&mut[u8],at:usize,value:u32){bytes[at..at+4].copy_from_slice(&value.to_be_bytes())}
-fn u16_at(bytes:&[u8],at:usize)->Result<usize>{let value=bytes.get(at..sum(at,2)?).ok_or_else(||invalid("SQLite truncated integer"))?;Ok(u16::from_be_bytes([value[0],value[1]])as usize)}
-fn u32_at(bytes:&[u8],at:usize)->Result<u32>{let value=bytes.get(at..sum(at,4)?).ok_or_else(||invalid("SQLite truncated integer"))?;Ok(u32::from_be_bytes([value[0],value[1],value[2],value[3]]))}
-fn local_payload(length:usize,usable:usize)->usize{if length<=usable-35{return length}let minimum=(usable-12)*32/255-23;let candidate=minimum+(length-minimum)%(usable-4);if candidate<=usable-35{candidate}else{minimum}}
-fn bound(value:usize,maximum:usize,kind:ValueRefusalKind,message:&'static str)->Result<()>{if value>maximum{Err(ValueError::literal(kind,message))}else{Ok(())}}
+#[doc(hidden)] pub const PAGE_SIZE:usize=4096;
+#[doc(hidden)] pub fn put_u16(bytes:&mut[u8],at:usize,value:usize){bytes[at..at+2].copy_from_slice(&(value as u16).to_be_bytes())}
+#[doc(hidden)] pub fn put_u32(bytes:&mut[u8],at:usize,value:u32){bytes[at..at+4].copy_from_slice(&value.to_be_bytes())}
+#[doc(hidden)] pub fn u16_at(bytes:&[u8],at:usize)->Result<usize>{let value=bytes.get(at..sum(at,2)?).ok_or_else(||invalid("SQLite truncated integer"))?;Ok(u16::from_be_bytes([value[0],value[1]])as usize)}
+#[doc(hidden)] pub fn u32_at(bytes:&[u8],at:usize)->Result<u32>{let value=bytes.get(at..sum(at,4)?).ok_or_else(||invalid("SQLite truncated integer"))?;Ok(u32::from_be_bytes([value[0],value[1],value[2],value[3]]))}
+#[doc(hidden)] pub fn local_payload(length:usize,usable:usize)->usize{if length<=usable-35{return length}let minimum=(usable-12)*32/255-23;let candidate=minimum+(length-minimum)%(usable-4);if candidate<=usable-35{candidate}else{minimum}}
+#[doc(hidden)] pub fn bound(value:usize,maximum:usize,kind:ValueRefusalKind,message:&'static str)->Result<()>{if value>maximum{Err(ValueError::literal(kind,message))}else{Ok(())}}
 pub fn heap_sort<T>(values:&mut[T],phase:SqliteSnapshotPhase,control:&mut SqliteSnapshotControl<'_>,mut compare:impl FnMut(&T,&T,&mut SqliteSnapshotControl<'_>)->Result<std::cmp::Ordering>)->Result<()>{
  fn sift<T>(values:&mut[T],mut root:usize,end:usize,phase:SqliteSnapshotPhase,control:&mut SqliteSnapshotControl<'_>,work:&mut usize,compare:&mut impl FnMut(&T,&T,&mut SqliteSnapshotControl<'_>)->Result<std::cmp::Ordering>)->Result<()>{while root<end/2{let mut child=root*2+1;if child+1<end&&compare(&values[child],&values[child+1],control)?.is_lt(){child+=1;}if !compare(&values[root],&values[child],control)?.is_lt(){break}values.swap(root,child);root=child;*work=sum(*work,1)?;if *work%256==0{control.checkpoint(phase,*work,0)?;}}Ok(())}
  let mut work=0;let length=values.len();for root in(0..length/2).rev(){sift(values,root,length,phase,control,&mut work,&mut compare)?;}for end in(1..values.len()).rev(){values.swap(0,end);sift(values,0,end,phase,control,&mut work,&mut compare)?;work=sum(work,1)?;if work%256==0{control.checkpoint(phase,work,0)?;}}control.checkpoint(phase,work,work)
@@ -241,6 +241,3 @@ pub(super) fn schema_controlled(sql:&str,phase:SqliteSnapshotPhase,control:&mut 
 mod validation;
 pub use validation::{SchemaValidationStorage,construct_database_into,validate_component_into,validate_database_into,validate_table_into};
 
-#[path="🫴️receiving/🦀️.rs"]
-mod receiving;
-pub use receiving::{PhysicalExportFrame,PhysicalImportFrame,export_sqlite_database_receiving_into,import_sqlite_database_receiving_into};

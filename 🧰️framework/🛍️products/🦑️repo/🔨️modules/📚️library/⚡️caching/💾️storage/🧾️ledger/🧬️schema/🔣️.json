@@ -272,6 +272,32 @@
         }
       }
     },
+    "funded": {
+      "description": "Where a nested area lives on the platforms that fund a compiler lane: in the mounted root of the funded child image of the declared parent partition (the sibling `<parent>-<key>` of the short-root parent directory) instead of its own partition; every other platform keeps it in its partition. / Wo ein verschachtelter Bereich auf Plattformen mit finanzierter Compiler-Spur liegt: im eingehängten Stamm des finanzierten Kind-Images der angegebenen Eltern-Partition (das Geschwister `<Eltern>-<Schlüssel>` des Kurzwurzel-Elternverzeichnisses) statt in der eigenen Partition; jede andere Plattform behält ihn in der Partition.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platforms",
+        "parent"
+      ],
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "darwin"
+            ]
+          }
+        },
+        "parent": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9-]{0,39}$"
+        }
+      }
+    },
     "area": {
       "type": "object",
       "additionalProperties": false,
@@ -310,6 +336,9 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]{0,39}$",
           "description": "Id of the control area whose directory strictly contains this tree area: the control area keeps every other entry of its directory, this tree area carves out the entries of one owner with a budget of its own."
+        },
+        "funded": {
+          "$ref": "#/$defs/funded"
         },
         "pattern": {
           "type": "string",

@@ -1,0 +1,18 @@
+{
+  "title": "Get Flow Plugin Working End to End",
+  "emoji": "🌊️",
+  "status": "open",
+  "description": "Verify and repair Flow loading in S, its engine and editor surface, and the graph editing, evaluation, and persistence user journey.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-FLOW/RUNNING-FLOW",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 02:49:46",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Verify and repair Flow loading in S, its engine and editor surface, and the graph editing, evaluation, and persistence user journey."
+    }
+  ]
+}

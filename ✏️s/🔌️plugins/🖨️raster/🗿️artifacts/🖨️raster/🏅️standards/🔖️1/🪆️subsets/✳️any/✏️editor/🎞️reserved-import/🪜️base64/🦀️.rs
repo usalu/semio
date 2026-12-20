@@ -172,6 +172,25 @@ mod tests{
   assert_eq!(encoder.into_result().unwrap().data.len(),row["storedPngBytes"].as_u64().unwrap() as usize);
  }
  #[test]
+ fn original_png_constructor_refusal_preserves_source_and_transfer_receipt(){
+  let cases:serde_json::Value=serde_json::from_str(include_str!("../🧪️structured-wire/png-constructor-cases.json")).unwrap();
+  for row in cases["cases"].as_array().unwrap(){
+   let mut source=Some(serde_json::from_value::<Vec<u8>>(row["bytes"].clone()).unwrap());
+   let pointer=source.as_ref().unwrap().as_ptr();
+   let grant=OriginalWorkFixture::stock();
+   let mut sequence=0;
+   let mut progress=RetainedCloneProgress::default();
+   let mut cx=StepContext::new(semio_framework_job::OperationId(992),semio_framework_job::Generation(17),semio_framework_job::StepBudget::new(4096,u64::MAX,grant),semio_framework_job::root_cancel_token(),||Some(1),&mut sequence,&mut progress);
+   let mut png=PngIngress::default();
+   let _failure=png.step(&mut source,&mut cx).unwrap_err();
+   assert_eq!(source.as_ref().unwrap().as_ptr(),pointer);
+   assert!(png.job.is_none());
+   assert!(matches!(png.failure.as_ref(),Some(PngDecodeError::Invalid(message)) if *message==row["message"].as_str().unwrap()));
+   let transferred=2*size_of::<Option<Vec<u8>>>()+size_of::<PngDecodeInput>();
+   assert!(cx.retained_progress().copied_bytes>=transferred);
+  }
+ }
+ #[test]
  fn original_png_cancellation_retains_source_until_funded_close(){
   let cases:serde_json::Value=serde_json::from_str(include_str!("../🧪️structured-wire/image-cases.json")).unwrap();let mut source=Some(semio_framework_io_base64::base64_standard_decode(cases["cases"][0]["base64"].as_str().unwrap()).unwrap());let pointer=source.as_ref().unwrap().as_ptr();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut png=PngIngress::default();caller.work_turn(grant,4096,|cx|{png.step(&mut source,cx)?;Ok(())}).unwrap();assert!(source.is_none());assert_eq!(png.job.as_ref().unwrap().source().as_ptr(),pointer);png.job.as_mut().unwrap().cancel();caller.work_turn(grant,0,|cx|{let d=png.close_demands(cx.retained_grant().maximum_copy_bytes)?;if !png.construction.terminal_is_empty(){png.construction.close_step(cx)?;return Ok(())}semio_framework_job::close_original_effect_step(cx,d,|effect|png.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap();assert_eq!(png.job.as_ref().unwrap().source().as_ptr(),pointer);for _ in 0..10000{if png.empty(){break}caller.work_turn(grant,4096,|cx|{let d=png.close_demands(cx.retained_grant().maximum_copy_bytes)?;if !png.construction.terminal_is_empty(){png.construction.close_step(cx)?;return Ok(())}semio_framework_job::close_original_effect_step(cx,d,|effect|png.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap()}assert!(png.empty());caller.finish();
  }

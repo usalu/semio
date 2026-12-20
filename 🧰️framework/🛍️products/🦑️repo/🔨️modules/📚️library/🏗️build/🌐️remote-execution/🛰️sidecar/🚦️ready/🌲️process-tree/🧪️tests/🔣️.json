@@ -57,6 +57,12 @@
   {"name": "no lines", "lines": [], "key": null}
  ],
  "stall": [
+  {"name":"the heap census and the grant relief lines of a graph process held near its memory grant change their numbers every cycle and are no progress, in both languages","rounds":[
+ ["Planning the selected targets and what they need.","graph: heap census at 345 MB: managed 342 MB, external 290 MB, 1435496 objects; most numerous: string 598634, Array 216242, Object 108626","graph: the process needed 345 MB live of its grant of 413 MB; collected and shrunk to 345 MB live (peak footprint 638 MB, not an admission figure)"],
+ ["graph: heap census at 348 MB: managed 345 MB, external 290 MB, 1503165 objects; most numerous: string 598895, Array 216233, Object 108626","graph: the process needed 348 MB live of its grant of 413 MB; collected and shrunk to 348 MB live (peak footprint 640 MB, not an admission figure)","Graph: Heap-Zählung bei 348 MB: verwaltet 345 MB, extern 290 MB, 1503921 Objekte; am zahlreichsten: string 598908","Graph: der Prozess brauchte 349 MB lebend von seiner Zusage von 413 MB; gesammelt und geschrumpft auf 348 MB lebend (Spitze Fußabdruck 641 MB, keine Aufnahmegröße)"],
+ ["graph: heap census at 349 MB: managed 346 MB, external 291 MB, 1506121 objects; most numerous: string 598930","Graph: der Prozess hält 361 MB seiner Zusage von 413 MB; neue Arbeit wartet bis zu 20 s","graph: wave 4 settled from 400 MB to 350 MB (managed 340 MB, grant 413 MB)"],
+ ["Reading the project graph slice (9 s): reading the owners"]
+ ],"fresh":[true,false,false,true]},
   {"name":"the disk facts block that follows every heartbeat of a waiting stage moves its free megabytes and inodes and is no progress","rounds":[
  ["[script] nx:received-graph · Waiting for access to native-fixed-image:/w/.cache/b/n (exclusive): position 2 of 2, behind the request of process 13619 (shared, queued 100 s ago)","[repository:command] still running after 600 s","disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)","/w: 29370 of 233752, inodes 300753840 of 302176925","/w/.cache/b/r/m: 10101 of 16383, inodes 103443000 of 103574721"],
  ["[script] nx:received-graph · Waiting for access to native-fixed-image:/w/.cache/b/n (exclusive): position 2 of 2, behind the request of process 13619 (shared, queued 700 s ago)","[repository:command] still running after 1200 s","disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)","/w: 29369 of 233752, inodes 300742680 of 302165768","/w/.cache/b/r/m: 10099 of 16383, inodes 103443320 of 103575041"],

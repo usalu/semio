@@ -1,6 +1,6 @@
 //! 🛂️ Original transition payload grammar is verified cooperatively without hydrating a duplicate semantic owner.
 use semio_framework_value::RetainedAllocationEffect;
-use semio_framework_value_native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
 use protocol::codec::{HistoryReadLimits,RetainedWireByteSource,OriginalWireSourceIdentity};
 use pack::format::RetainedUtf8Cursor;
 use semio_framework_value::{ValueError, ValueRefusalKind, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand};

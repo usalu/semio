@@ -55,7 +55,7 @@
         "stop-requested",
         "exited"
       ],
-      "receipt": false,
+      "receipt": true,
       "phase": "stopped"
     },
     {
@@ -165,7 +165,12 @@
     "argcRefusal": 2,
     "ungrantedRefusal": 2,
     "argv": [
-      "--fixture-service",
+      "--repo",
+      "<root>",
+      "run",
+      "fixture:serve",
+      "--output=stream",
+      "--",
       "quoted value"
     ],
     "output": "fixture-ready-quoted value\n",

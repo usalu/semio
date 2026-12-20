@@ -48,7 +48,6 @@ semio-s-artifact-process-process3d-modes = { workspace = true }
 semio-s-artifact-process-process3d-mutations = { workspace = true, features = ["testkit"] }
 semio-s-artifact-process-process3d-panels = { workspace = true }
 semio-s-artifact-process-process3d-presence = { workspace = true }
-semio-s-artifact-stdio-semio = { workspace = true }
 semio-plugin-host-configuration = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-s-artifact-process-process3d-inferences = { workspace = true }

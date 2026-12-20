@@ -6,7 +6,8 @@ mod law;
 mod prune;
 pub use prune::{Pruned, Pruning};
 
-use law::{LedgerEntry, Runtime, command::{self, Request, raw_law}};
+use law::{LedgerEntry, Runtime, command::{self, Request}};
+use semio_framework_repo_tool_spawn_policy_raw as raw_law;
 pub use law::command::{Options, checkout::Checkout};
 use semio_framework_schema_validator::{OwnedJsonSchemaValidator, ValidationControl};
 use std::io::{self, Write};
@@ -16,8 +17,8 @@ const RUNTIME_PATH: &str = "🧰️framework/🔨️modules/⚙️runtime/🧭�
 const LEDGER_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🧰️direct-tool-spawn/🧾️ledger/🔣️.json";
 const LEDGER_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const RAW_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json";
-const RAW_SCHEMA: &str = include_str!("../🚷️raw-process-spawn/🧬️schema/🔣️.json");
-const RAW_AUTHORED: &str = include_str!("../🚷️raw-process-spawn/📒️allowlist/🔣️.json");
+const RAW_SCHEMA: &str = raw_law::SCHEMA;
+const RAW_AUTHORED: &str = raw_law::AUTHORED;
 
 #[derive(serde::Deserialize)]
 struct Ledger<'a> {

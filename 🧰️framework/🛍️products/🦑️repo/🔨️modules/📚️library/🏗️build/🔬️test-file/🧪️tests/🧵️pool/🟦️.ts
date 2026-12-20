@@ -1,6 +1,8 @@
 /** 🧵️ Contract of the pool of `repo test-file`: files run concurrently under a bounded width, results stream in completion order and are returned in file order, a file past its deadline is reported with the test it was running and only its own process tree ends, and cancellation ends the running files and leaves the rest not run. Fake runners cover the scheduler; a real child process covers the tree end.
  * @see ../../🧵️pool/🟦️.ts */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import verification from "./verification.json" with {type:"json"};
 import {dirname} from "node:path";
 import {runTestFileCliV1} from "../../⌨️command/🟦️.ts";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
@@ -235,4 +237,25 @@ test("the child runs stand where this process stands: its working directory and 
   await run({SEMIO_WORKSPACE_ROOT:live,REPO_ROOT:live});
   expect(seen[1]).toMatchObject({environment:{SEMIO_WORKSPACE_ROOT:live,REPO_ROOT:live}});
  }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("the outer command preserves an unverified managed-tool result and exits incomplete",async()=>{
+ const here=join(import.meta.dir,"..").slice(checkout.length+1).split("\\").join("/");
+ const files=verification.rows.map(row=>here+"/"+row.file),lines:string[]=[],notices:string[]=[];
+ const child=()=>({ports:{run:async(job:TestFilePoolJobV1)=>{
+  const row=verification.rows[job.index]!;
+  const verdict:TestFileRowV1={file:job.file,mode:"plain",table:null,suite:"plain",status:row.status as TestFileRowV1["status"],seconds:0,...row.tool?{error:`managed tool ${row.tool}`,unverified:[{kind:"managed",id:row.tool}]}:{}};
+  return {rows:[verdict],output:"",exit:row.tool?3:0};
+ },admitted:()=>true},dispose:()=>{}});
+ const environment={...process.env,SEMIO_LANGUAGE:"en",[rules.pool.variables.jobs]:"2"};
+ const code=await runTestFileCliV1(checkout,["--json",...files],environment,line=>{lines.push(line);},{notice:line=>{notices.push(line);},pool:{program:"unused",child,emit:()=>{}}});
+ const result=JSON.parse(lines.join("\n"));
+ using sql=new Database(":memory:");
+ const oracle=sql.query("select case when sum(value ->> 'status' = 'failed') > 0 then 'failed' when sum(json_type(value,'$.tool')='text') > 0 then 'incomplete' else 'passed' end status from json_each(?1)").get(JSON.stringify(verification.rows));
+ expect(oracle).toEqual({status:verification.status});
+ expect(result.status).toBe(verification.status);
+ expect(result.files[0]).toMatchObject({status:"skipped",unverified:[{kind:"managed",id:"rust"}]});
+ expect(code).toBe(verification.exit);
+ expect(notices.find(line=>line.includes(files[0]!)&&line.includes("/2 "))).toContain(": incomplete (");
+ expect(notices.find(line=>line.includes(files[1]!)&&line.includes("/2 "))).toContain(": passed (");
 });

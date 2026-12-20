@@ -20,6 +20,7 @@ pub(super) const BITMAP_RETAINED_WORK_ITEMS: usize = 4_096;
 /// 🚦️ Per-tool publication lanes, read straight off each command's own emit.
 const BITMAP_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("change-seed"),
+    artifact_route("change-solver"),
     artifact_route("resize-input"),
     artifact_route("set-input-pixels"),
     artifact_route("add-palette-color"),

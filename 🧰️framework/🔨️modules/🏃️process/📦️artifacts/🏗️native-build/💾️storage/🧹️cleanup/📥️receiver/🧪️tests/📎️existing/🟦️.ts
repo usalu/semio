@@ -10,6 +10,7 @@ import {createIssuedResourceControlV1} from "../../../../../../../🧭️routing
 import {acquireNativeStorageOwnerV1,recoverNativeStorageReservationV1} from "../../../../🟦️.ts";
 import {captureNativePlatformRecomputableRetirementV1,openExistingNativePlatformImageV1,openNativePlatformStorageV1,retireNativePlatformRecomputableStorageV1} from "../../../../🌐️platform/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
+import{openExistingNativeFixedPlatformV1}from"../../../../🧱️fixed/🟦️.ts";
 
 declareBuildTestEnvelopeV1({owner:"test:existing-native-maintenance",maximumElapsedMilliseconds:180000,capabilities:{artifacts:true}});
 
@@ -87,3 +88,8 @@ if(process.platform==="darwin")for(const sample of fixture.negative)registerIsol
   rmSync(scratch,{recursive:true,force:true});
  }
 }),new RegExp(sample.failure,"u"));
+
+registerIsolatedBuildTestV1(import.meta.path,"existing-only fixed open never creates an absent backing",{bodyMilliseconds:30000,scope:{kind:"body"}},checkpoint=>withBuildTestInvocationV1(async original=>{
+ const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")!,"ea-"))),directory=join(scratch,"missing"),leaseDirectory=join(scratch,"l");mkdirSync(leaseDirectory);
+ try{const control=createIssuedResourceControlV1(original,"cache:existing-absent",20000);try{await openExistingNativeFixedPlatformV1({directory,leaseDirectory,filesystemBytes:fixture.filesystemBytes,maximumPhysicalBytes:fixture.maximumPhysicalBytes,control});}catch(error){expect(existsSync(directory)).toBe(false);checkpoint();throw error;}throw Error("Absent backing was accepted");}finally{rmSync(scratch,{recursive:true,force:true});}
+}),/Existing published fixed backing required/u);

@@ -21,7 +21,7 @@ use semio_s_artifact_procedural_2d_model::diff::Generation2dDiff;
 use semio_s_artifact_procedural_2d_model::widget_id;
 use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 pub use semio_s_artifact_procedural_2d_mut_document::{change_schema, update_camera};
-pub use semio_s_artifact_procedural_2d_mut_generations::{change_generation_value, delete_generation, rename_generation, select_generation};
+pub use semio_s_artifact_procedural_2d_mut_generations::{change_generation_value, create_generation, delete_generation, rename_generation, select_generation};
 pub use semio_s_artifact_procedural_2d_mut_synapses::{connect_synapse, disconnect_synapse, replace_synapse};
 pub use semio_s_artifact_procedural_2d_mut_widgets::{change_slider_value, clear_widget_layout, create_widget, delete_widget, move_nodes, move_widget, replace_widget};
 use protocol::{ColdMutation, Mutation};
@@ -37,7 +37,7 @@ use store::{os_store::store_schema::ArtifactEnvelope, ArtifactStore};
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[value(native_owned = "semio_framework_value_native_owned")]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[mutations(snapshot = Generation2dSnapshot, diff = Generation2dDiff, schema = "generation.2d", reference = Generation2dSnapshot, reference_diff = Generation2dDiff)]
+#[mutations(snapshot = Generation2dSnapshot, diff = Generation2dDiff, schema = "generation.2d", retire_cold = Generation2dMutation::retire_cold, reference = Generation2dSnapshot, reference_diff = Generation2dDiff)]
 pub enum Generation2dMutation {
     CreateWidget(semio_s_artifact_procedural_2d_mut_widgets::create_widget::CreateWidget),
     ReplaceWidget(semio_s_artifact_procedural_2d_mut_widgets::replace_widget::ReplaceWidget),
@@ -90,10 +90,17 @@ pub const KINDS: &[&str] = &[
 impl Generation2dMutation {
     /// 🧊️ Explicit cold-only disposal of one owned mutation. `create-widget`/`replace-widget` carry a
     /// whole `Widget`, whose `neural::Dictionary` (and `OrderedSet`/`Tree`) fail-close on a bare drop,
-    /// so a dropped mutation aborts the process. Every other variant drops freely.
+    /// so a dropped mutation aborts the process. `create-generation` carries a `FormGeneration` whose
+    /// values are an `OrderedMap`, and `change-generation-value` a `DslValue` that may hold one; both
+    /// retire through their decoded-owner retirement. Every other variant drops freely.
     pub fn retire_cold(self) {
         match self {
             Self::CreateWidget(semio_s_artifact_procedural_2d_mut_widgets::create_widget::CreateWidget { widget, .. }) | Self::ReplaceWidget(semio_s_artifact_procedural_2d_mut_widgets::replace_widget::ReplaceWidget { widget }) => widget.retire_cold(),
+            Self::CreateGeneration(payload) => {
+                let semio_framework_artifact_playbook_playbook::FormGeneration { values, .. } = payload.generation;
+                values.retire_cold();
+            }
+            Self::ChangeGenerationValue(payload) => semio_framework_value::FromValue::retire_decoded(payload.value),
             _ => {}
         }
     }

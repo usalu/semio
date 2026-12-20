@@ -1205,8 +1205,10 @@
             "argumentsPrefix": [
               "--version"
             ],
+            "exactArguments": true,
             "operation": "tool-query",
-            "kind": "script"
+            "kind": "script",
+            "lightExempt": true
           },
           {
             "command": "uv",

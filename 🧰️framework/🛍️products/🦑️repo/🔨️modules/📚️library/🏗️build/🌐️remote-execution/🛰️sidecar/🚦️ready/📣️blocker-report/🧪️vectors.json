@@ -106,6 +106,36 @@
  ],
  "causes": [
   {
+   "name": "an opaque command exit gives way to what the failed command said",
+   "lines": [
+    "[native] micromamba-osx-arm64 100%",
+    "Digest mismatch for https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-0/micromamba-osx-arm64: expected sha256 c547639f5caf742236641c362746abb4a3505774753ecd08fe341643670c4c01 (15635200 bytes), got ac64879196cd2dac613001da3ca6692d50a2ae1610abea22de054de24dae6476 (15635200 bytes)",
+    "[DATA] Fault detail / Fehlerdetail 44fb23bc [{\"name\":\"Error\",\"message\":\"/Users/x/bun /Users/x/native/ts failed (1)\"}]",
+    "Internal error: /Users/x/Library/Caches/semio/runtimes/bun/90987a3a/bun /Users/x/Documents/semio/native/🟦️.ts failed (1) (reference 44fb23bc)",
+    "repository:command failed with exit code 1",
+    "Run 20261218T235813056Z-4882-shbry8 ended with exit code 1: output and log in /Users/x/.cache/f/runs/20261218T235813056Z-4882-shbry8 / Lauf 20261218T235813056Z-4882-shbry8 endete mit Exit-Code 1"
+   ],
+   "expected": "Digest mismatch for https:/<path> expected sha256 (<n> bytes), got (<n> bytes)"
+  },
+  {
+   "name": "an opaque command exit with nothing said before it stays the cause",
+   "lines": [
+    "[DATA] Fault detail / Fehlerdetail 44fb23bc []",
+    "Internal error: /Users/x/bun /Users/x/native/ts failed (1) (reference 44fb23bc)",
+    "repository:command failed with exit code 1"
+   ],
+   "expected": "<path> <path> failed (1)"
+  },
+  {
+   "name": "an internal error that names a real cause is no opaque exit",
+   "lines": [
+    "Internal error: Existing lease database required failed (1) (reference c267f9ab)",
+    "Digest mismatch for x",
+    "repository:command failed with exit code 1"
+   ],
+   "expected": "Existing lease database required failed (1)"
+  },
+  {
    "name": "first failure wins over the run ending",
    "lines": [
     "[DATA] Fault detail / Fehlerdetail c267f9ab [{\"name\":\"ExistingResourceLeaseAbsentErrorV1\"}]",
@@ -208,6 +238,37 @@
     "C:\\semio: 27000 of 233752"
    ],
    "expected": "The wrapper hit a tool refusal near the end"
+  },
+  {
+   "name": "a stack frame, a source excerpt and the performance report are no cause: the error line before them is",
+   "lines": [
+    "\u001b[31mOwnedCommandFailure\u001b[2m:\u001b[0m cargo:planning-capture failed (101)",
+    "error: manifest path `/c/.cache/w/60daa4feb9/x/Cargo.toml` does not exist",
+    "58 |    },onProgress:publish});",
+    "                      ^",
+    "      at async <anonymous> (/c/x/ts:24:13)",
+    "Bun v1.4.2 (macOS arm64)",
+    "  Recommendation: Increase parallelism to recover up to 1m 34s → https://nx.dev/x",
+    "  Run duration:      3m 12s"
+   ],
+   "expected": "error: manifest path `<path> does not exist"
+  },
+  {
+   "name": "a digest refusal of the snapshot is the cause, not the output around it",
+   "lines": [
+    "First failure (bun test): error: snapshot-changed: {} {\"why\":\"digest\",\"source\":\"descriptor 3\"}",
+    "graph: the process needed 335 MB live of its grant of 512 MB",
+    "  at async run (/c/x/ts:153:19)"
+   ],
+   "expected": "error: snapshot-changed: {} {\"why\":\"digest)"
+  },
+  {
+   "name": "colour codes never hide a stack frame",
+   "lines": [
+    "The graph failed to settle",
+    "\u001b[2m      at async <anonymous> (/c/x/ts:24:13)\u001b[0m"
+   ],
+   "expected": "The graph failed to settle"
   }
  ],
  "causeLines": [
@@ -271,6 +332,30 @@
     "de": "kein Exit-Status, durch das Signal SIGKILL beendet"
    },
    "expected": "Cause: the stage ended (no exit status, ended by signal SIGKILL) and its log holds no cause line / Ursache: die Stufe endete (kein Exit-Status, durch das Signal SIGKILL beendet) und ihr Protokoll enthält keine Ursachenzeile"
+  },
+  {
+   "name": "the error line wins over a trailing stack frame, so the log needs no cause line",
+   "lines": [
+    "error: manifest path `/c/x/Cargo.toml` does not exist",
+    "      at async <anonymous> (/c/x/ts:24:13)"
+   ],
+   "ending": {
+    "en": "exit status 1",
+    "de": "Exit-Status 1"
+   },
+   "expected": null
+  },
+  {
+   "name": "a log of only a stack frame and a performance report gets the ending",
+   "lines": [
+    "      at async run (/c/x/ts:153:19)",
+    "  Recommendation: Increase parallelism to recover up to 1m 34s → https://nx.dev/x"
+   ],
+   "ending": {
+    "en": "exit status 1",
+    "de": "Exit-Status 1"
+   },
+   "expected": "Cause: the stage ended (exit status 1) and its log holds no cause line / Ursache: die Stufe endete (Exit-Status 1) und ihr Protokoll enthält keine Ursachenzeile"
   }
  ],
  "flux": [

@@ -1,5 +1,5 @@
 //! 🛂️ Member History retains one original decoding ledger and reborrows each actual caller turn.
-use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_os_spr::history::{HistoryLog, RetainedHistorySourceDecode, RetainedHistorySourcePartial, RetainedHistorySourceStep, RetainedHistoryOpMetaFault};
 use protocol::codec::{HistoryReadLimits,RetainedWireByteSource};
 use semio_framework_job::{StepContext,OriginalTurnFailure};

@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:semio:process:native-existing-image-open",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "inactiveKey": "storage.existing-native-image-inactive",
+        "absentKey": "storage.existing-native-image-absent"
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "state",
+        "verdict"
+      ],
+      "properties": {
+        "request": {
+          "enum": [
+            "mounted",
+            "remounting"
+          ]
+        },
+        "state": {
+          "enum": [
+            "mounted",
+            "inactive",
+            "absent"
+          ]
+        },
+        "verdict": {
+          "enum": [
+            "use",
+            "remount",
+            "refuse"
+          ]
+        }
+      }
+    }
+  }
+}

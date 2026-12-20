@@ -3,7 +3,7 @@ use std::{mem::size_of,task::Waker};
 use semio_framework::{Fault,kernel::document_original_upload::DocumentOriginalUploadReceipt};
 use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value::{RetainedCloneProgress,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,ValueError,retirement::controlled::ControlledRetirement};
-use semio_plugin::{RetainedOriginalHost,SharedRequestReceiver};
+use semio_plugin::host::{RetainedOriginalHost,requests::SharedRequestReceiver};
 
 pub(super) enum UploadRequest<'a>{Open{document:&'a str,length:u64,media_type:&'a str},Poll{owner:u64},Page{owner:u64,offset:u64,bytes:&'a mut Option<Vec<u8>>},Commit{owner:u64},Cancel{owner:u64}}
 

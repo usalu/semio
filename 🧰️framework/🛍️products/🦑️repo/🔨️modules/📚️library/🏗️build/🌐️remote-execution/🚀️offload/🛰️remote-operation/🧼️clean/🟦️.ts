@@ -6,8 +6,8 @@ import {snapshotLeaseTakeV1} from "../../../../📸️snapshot/🔒️lease/🟦
 import snapshotPolicy from "../../../../📸️snapshot/🔣️.json" with {type:"json"};
 import checkoutSchema from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json" with {type:"json"};
 
-/** 🛡️ Keeps source and checkout snapshot namespaces under their own owners. */
-export const remoteCleanProtectedNameV1=(name:string):boolean=>[snapshotPolicy.storage.directory,checkoutSchema.definitions.Protocol.const.directory].some(directory=>name.toLowerCase()===directory.toLowerCase())||(name.toLowerCase().endsWith(custody.leaseSuffix.toLowerCase())||name.toLowerCase().endsWith(custody.marker.toLowerCase()));
+/** 🛡️ Keeps source and checkout snapshot namespaces and the short land source overlays (`o-<12 hex>`, held by a lease under the snapshot store, never by a remote marker) under their own owners. */
+export const remoteCleanProtectedNameV1=(name:string):boolean=>[snapshotPolicy.storage.directory,checkoutSchema.definitions.Protocol.const.directory].some(directory=>name.toLowerCase()===directory.toLowerCase())||new RegExp(custody.shortOverlayPattern,"iu").test(name)||(name.toLowerCase().endsWith(custody.leaseSuffix.toLowerCase())||name.toLowerCase().endsWith(custody.marker.toLowerCase()));
 
 /** 👷️ Names a remote worker overlay or its custody records. */
 export const remoteWorkerOverlayNameV1=(name:string):boolean=>name.toLowerCase().startsWith(custody.workerPrefix.toLowerCase());

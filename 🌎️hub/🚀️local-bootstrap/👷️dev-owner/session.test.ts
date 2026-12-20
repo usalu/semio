@@ -5,6 +5,7 @@ import Ajv from "ajv";
 import ts from "typescript";
 import fixture from "./session.fixture.json";
 import schema from "./session.schema.json";
+import {DevLocalHubScript} from "./🟦️.ts";
 
 const source=readFileSync(new URL("./🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("owner.ts",source,ts.ScriptTarget.Latest,true);
 const declaration=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="withRetainedDevHubSessionV1");
@@ -14,6 +15,11 @@ const host={},run={},phase={},control={},events:string[]=[];let mismatch=false,c
 const broker={record:{runId:fixture.runId,hubOrigin:fixture.origin,profiles:[fixture.profileId]}};
 const receipt={version:1,pid:42,runId:fixture.runId,origin:fixture.origin,sourceDigest:fixture.sourceDigest,binaryPath:"/test/hub",dataRoot:fixture.directory};
 const api=new Function("withLocalSessionBrokerV1","withReadyRetainedHubReceiptV1","LOCAL_HUB_DEVELOPMENT_PROFILES","LOCAL_HUB_ADMINISTRATOR_PROFILE","LOCAL_ADMIN_CAPABILITY_FILE","join","validateJsonSchemaSubset","sessionSchema","trustedBootstrapCurrent","checkResourceLeaseControl",code+";return withRetainedDevHubSessionV1")((r:unknown,p:unknown,s:unknown,a:unknown,body:Function)=>{expect(r).toBe(run);events.push("broker-enter");return Promise.resolve().then(()=>body(broker)).finally(()=>events.push("broker-exit"));},(h:unknown,r:unknown,p:unknown,body:Function)=>{expect([h,r,p]).toEqual([host,run,phase]);events.push("source-enter");return Promise.resolve().then(()=>{if(cancelled)throw Error("cancelled");return body(mismatch?{...receipt,runId:"0".repeat(32)}:receipt,control,fixture.sourceRoot);}).finally(()=>events.push("source-exit"));},[{profileId:fixture.profileId}],{profileId:"admin"},"admin.json",join,(_schema:unknown,value:unknown)=>new Ajv().validate(schema,value)?[]:["invalid"],schema,()=>({profileId:fixture.publication.profileId,sourceCutDigest:publicationMissing?undefined:fixture.sourceDigest,generationId:fixture.publication.generation,bundleSha256:fixture.publication.bundleSha256,currentSha256:publicationChanged&&publicationReads++>0?"0".repeat(64):fixture.publication.pointerSha256}),()=>{if(cancelled)throw Error("cancelled");});
+
+test("the actual Hub owner exposes a scoped retained session and refuses a missing consumer",async()=>{
+ expect(typeof DevLocalHubScript.prototype.withRetainedSession).toBe("function");
+ await expect(DevLocalHubScript.prototype.withRetainedSession.call({} as DevLocalHubScript,[],undefined as never)).rejects.toThrow("Actual retained Hub session consumer required");
+});
 
 test("retained session is consumed inside live broker and source scopes",async()=>{
  events.length=0;const actual=await api(host,run,phase,fixture.origin,fixture.publication.profileId,async(session:unknown,c:unknown)=>{expect(c).toBe(control);events.push("body");return session;});

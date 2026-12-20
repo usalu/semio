@@ -4,7 +4,7 @@ syntax = "proto3";
 
 package semio.s.wfc.grid3d.v1;
 
-import "snapshot.proto";
+import "📸️snapshot/🛰️.proto";
 
 message ChangeSeed {
   uint64 seed = 1;
@@ -91,6 +91,13 @@ message RenameTile {
   string new_id = 2;
 }
 
+message ChangeSolver {
+  Grid3dHeuristic heuristic = 1;
+  optional uint64 max_backtracks = 2;
+  Grid3dRestart restart = 3;
+  uint32 max_attempts = 4;
+}
+
 message Grid3dMutation {
   oneof kind {
     ChangeSeed change_seed = 1;
@@ -110,5 +117,6 @@ message Grid3dMutation {
     ChangeRule change_rule = 15;
     ChangeTileLabel change_tile_label = 16;
     RenameTile rename_tile = 17;
+    ChangeSolver change_solver = 18;
   }
 }

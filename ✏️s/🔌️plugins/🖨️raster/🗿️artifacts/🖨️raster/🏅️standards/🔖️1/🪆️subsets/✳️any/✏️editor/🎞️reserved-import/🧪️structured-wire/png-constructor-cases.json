@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "name": "invalid signature",
+      "bytes": [
+        0,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "message": "Invalid PNG input contract"
+    }
+  ]
+}

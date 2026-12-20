@@ -3,9 +3,16 @@
  "crate": "semio-plugin-host-operation",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "ok",
- "revision": "OPS1c-20261208T120747-79edd9",
- "origin": "g1-m01",
- "atMs": 1796777825992,
- "digest": ""
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m03",
+ "atMs": 1797705774186,
+ "digest": "8d948f1012a2d5ee",
+ "firstError": {
+  "code": "E0063",
+  "target": "lib:semio_plugin_host_operation",
+  "message": "missing field `window_selection_ack` in initializer of `CommandIngressStatus`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🚪️io/🎛️operation/🧪️tests/🐎️wasmtime/🦀️.rs",
+  "line": 45
+ }
 }

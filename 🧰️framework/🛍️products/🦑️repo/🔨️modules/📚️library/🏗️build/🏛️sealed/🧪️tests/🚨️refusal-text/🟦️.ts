@@ -5,14 +5,15 @@ import{sealedErrorTextV1}from"../../🟦️.ts";
 import{refuseBuildV1}from"../../../📖️texts/🟦️.ts";
 import catalog from"../../../📖️texts/🔣️.json"with{type:"json"};
 
-const row=catalog.messages["sealed.no-coherent-authenticated-partition-group-is-available" as keyof typeof catalog.messages] as {en:string;de:string};
+const row=catalog.messages["sealed.no-usable-partition-group-named" as keyof typeof catalog.messages] as {en:string;de:string};
 
-test("a sealed refusal renders from its catalog in the selected languages",()=>{
- const error=refuseBuildV1("failed","sealed.no-coherent-authenticated-partition-group-is-available");
- expect(error.message).toBe("failed build.sealed.no-coherent-authenticated-partition-group-is-available {}");
- expect(sealedErrorTextV1(error,["en"])).toBe(row.en);
- expect(sealedErrorTextV1(error,["de"])).toBe(row.de);
- expect(sealedErrorTextV1(error,["en","de"])).toBe(row.en+"\n"+row.de);
+test("a sealed refusal renders from its catalog in the selected languages and names the unusable members",()=>{
+ const values={door:"entry/door",examined:"2",members:"trees-incoherent kernel (shared); snapshot-missing runtime"},fill=(text:string)=>text.replace(/\{(\w+)\}/gu,(_,key:string)=>values[key as keyof typeof values]);
+ const error=refuseBuildV1("failed","sealed.no-usable-partition-group-named",values);
+ expect(sealedErrorTextV1(error,["en"])).toBe(fill(row.en));
+ expect(sealedErrorTextV1(error,["de"])).toBe(fill(row.de));
+ expect(sealedErrorTextV1(error,["en"])).toContain("trees-incoherent kernel (shared)");
+ expect(sealedErrorTextV1(error,["en","de"])).toBe(fill(row.en)+"\n"+fill(row.de));
  expect(sealedErrorTextV1(error,["en","de"])).not.toContain("build.sealed");
 });
 

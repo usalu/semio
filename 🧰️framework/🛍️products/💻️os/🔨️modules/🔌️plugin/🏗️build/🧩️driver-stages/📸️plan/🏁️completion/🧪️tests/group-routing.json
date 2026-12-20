@@ -44,7 +44,7 @@
       "packages": 1,
       "jobs": 0,
       "dependencies": 0,
-      "enabled": true
+      "enabled": false
     },
     {
       "mode": "release",

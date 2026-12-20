@@ -10,6 +10,7 @@ pub enum DrawingTextFamily {
     #[value(rename = "Noto Emoji")] NotoEmoji,
 }
 impl DrawingTextFamily {
+    pub const ALL:[Self;4]=[Self::Anta,Self::KellySlab,Self::ShareTechMono,Self::NotoEmoji];
     pub fn parse(value:&str)->Option<Self>{match value{"Anta"=>Some(Self::Anta),"Kelly Slab"=>Some(Self::KellySlab),"Share Tech Mono"=>Some(Self::ShareTechMono),"Noto Emoji"=>Some(Self::NotoEmoji),_=>None}}
     pub const fn as_str(self)->&'static str{match self{Self::Anta=>"Anta",Self::KellySlab=>"Kelly Slab",Self::ShareTechMono=>"Share Tech Mono",Self::NotoEmoji=>"Noto Emoji"}}
 }

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "operation": "doctor",
+  "seconds": 1,
+  "deadlineMilliseconds": 400,
+  "settleMilliseconds": 150,
+  "maximumTotalMilliseconds": 2500,
+  "cases": [
+    {"id": "cut-never-answers", "stall": "cut", "honoursAbort": false, "phase": "cut"},
+    {"id": "session-never-answers", "stall": "session", "honoursAbort": false, "phase": "session"},
+    {"id": "peer-never-answers", "stall": "execution", "honoursAbort": false, "phase": "execution"},
+    {"id": "peer-answers-then-stalls", "stall": "stalled-after-accept", "honoursAbort": false, "phase": "execution"},
+    {"id": "peer-answers-then-stalls-honouring-cancel", "stall": "stalled-after-accept", "honoursAbort": true, "phase": "execution"},
+    {"id": "local-fallback-child-hangs", "stall": "fallback", "honoursAbort": true, "phase": "fallback"}
+  ]
+}

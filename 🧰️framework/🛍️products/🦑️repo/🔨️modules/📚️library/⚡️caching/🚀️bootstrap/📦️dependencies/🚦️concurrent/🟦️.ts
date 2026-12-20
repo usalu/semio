@@ -157,7 +157,7 @@ export function concurrentTextV1(language:string,name:string,values:Readonly<Rec
 /** 📣️ Is one language-neutral concurrency event. */
 /** 🪪️ Is one process the lease registry names as holder of a dependency lease: who, since when, how long it has not renewed its registration, in which mode. */
 export type ConcurrentHolderV1=Readonly<{pid:number;command:string;sinceMs:number;silentMs:number;progressSilentMs?:number;mode:"shared"|"exclusive"}>;
-export type ConcurrentEventV1=Readonly<{version:1;purpose:"dependency-concurrency-event";event:(typeof protocol.events)[number];resource?:ConcurrentLeaseKindV1;elapsedMs?:number;scope?:string;generation?:string;epoch?:number;count?:number;neededBytes?:number;freeBytes?:number;reason?:string;limitMs?:number;holder?:ConcurrentHolderV1}>;
+export type ConcurrentEventV1=Readonly<{version:1;purpose:"dependency-concurrency-event";event:(typeof protocol.events)[number];resource?:ConcurrentLeaseKindV1;elapsedMs?:number;scope?:string;generation?:string;epoch?:number;count?:number;neededBytes?:number;freeBytes?:number;capacityBytes?:number;toBytes?:number;reason?:string;limitMs?:number;holder?:ConcurrentHolderV1}>;
 /** 📗️ Admits only a schema-valid event. */
 export function concurrentEventV1(body:Omit<ConcurrentEventV1,"version"|"purpose">):ConcurrentEventV1{
  const value={version:1 as const,purpose:"dependency-concurrency-event" as const,...body},errors=eventSchema.validate(value);
@@ -171,6 +171,42 @@ export function concurrentAdmissionV1(input:Readonly<{scope:string;pointers:read
  const policy=protocol.admission,own=input.pointers.find(pointer=>pointer.scope===input.scope)?.bytes??0,largest=input.pointers.reduce((size,pointer)=>Math.max(size,pointer.bytes),0),neededBytes=own>0?own:largest>0?largest:policy.defaultGenerationBytes,requiredBytes=Math.ceil(neededBytes*policy.marginPercent/100);
  if(!Number.isSafeInteger(input.freeBytes)||input.freeBytes<0)throw Error("Measured free bytes required");
  return Object.freeze({neededBytes,requiredBytes,freeBytes:input.freeBytes,admitted:input.freeBytes>=requiredBytes});
+}
+
+/** 🏔️ Is what a full dependencies image does about it: grow to `toBytes`, or stay with the reason it cannot (`not-needed` the free bytes already hold the generation, `maximum` the declared ceiling cannot cover the deficit, `host-floor` the host would drop below its free-disk floor). */
+export type ConcurrentGrowthV1=Readonly<{kind:"grow";fromBytes:number;toBytes:number;addedBytes:number}|{kind:"none";reason:"not-needed"|"maximum"|"host-floor"}>;
+/** 🪣️ Decides whether and how far a dependencies image that cannot hold the next generation grows: by whole declared steps (never less than the deficit), aligned, never above the declared maximum, and only while the host keeps its free-disk floor after the whole added extent (a policy sized for 256 GB hosts: 4 GiB steps up to 48 GiB beside a floor of a tenth of the disk). Pure; the Python oracle of the tests agrees.
+ * @see ./🧪️tests/growth.test.ts */
+export function concurrentGrowthV1(input:Readonly<{capacityBytes:number;freeBytes:number;requiredBytes:number;hostFreeBytes:number;hostFloorBytes:number}>,policy:Readonly<{stepBytes:number;maximumBytes:number;alignBytes:number}>=protocol.admission.growth):ConcurrentGrowthV1{
+ for(const value of Object.values(input))if(!Number.isSafeInteger(value)||value<0)throw Error("Measured byte counts required");
+ const deficit=input.requiredBytes-input.freeBytes;
+ if(deficit<=0)return Object.freeze({kind:"none",reason:"not-needed"});
+ const ceiling=Math.floor(policy.maximumBytes/policy.alignBytes)*policy.alignBytes,toBytes=Math.min(input.capacityBytes+Math.ceil(deficit/policy.stepBytes)*policy.stepBytes,ceiling);
+ if(toBytes<=input.capacityBytes||toBytes-input.capacityBytes<deficit)return Object.freeze({kind:"none",reason:"maximum"});
+ if(input.hostFreeBytes-(toBytes-input.capacityBytes)<input.hostFloorBytes)return Object.freeze({kind:"none",reason:"host-floor"});
+ return Object.freeze({kind:"grow",fromBytes:input.capacityBytes,toBytes,addedBytes:toBytes-input.capacityBytes});
+}
+
+/** 🪵️ Is why one generation directory still holds space in the image, in the order the collector protects them: published by a scope pointer, pinned by a consumer checkout, borrowed by a pinned generation, bound by a live Source link, pinned by a running reader, or none of these (collectable, only young). */
+export type ConcurrentRetentionReasonV1="current"|"consumer"|"provider"|"binding"|"reader"|"unreferenced";
+/** 🧫️ Is one generation with its reason and who holds it (consumer ids or reader process ids). */
+export type ConcurrentRetentionRowV1=Readonly<{name:string;reason:ConcurrentRetentionReasonV1;holders:readonly string[]}>;
+/** 🔬️ Classifies every generation directory by the first reason that keeps it, with the holders behind it; the consumers' keys and the closure `bound` (consumer keys plus generations they borrow from) come from the consumer registry, `readers` from the lease registry. Pure; the Python oracle of the tests agrees.
+ * @see ./🧪️tests/retention.test.ts */
+export function concurrentRetentionV1(input:Readonly<{names:readonly string[];current:readonly string[];consumers:readonly Readonly<{id:string;keys:readonly string[]}>[];bound:readonly string[];live:readonly string[];readers:Readonly<Record<string,readonly string[]>>}>):readonly ConcurrentRetentionRowV1[]{
+ const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right)),current=new Set(input.current),bound=new Set(input.bound),live=new Set(input.live);
+ return Object.freeze([...input.names].sort(compare).map(name=>{
+  const owners=input.consumers.filter(row=>row.keys.includes(name)).map(row=>row.id).sort(compare),readers=[...input.readers[name]??[]].sort(compare);
+  const row=current.has(name)?{reason:"current" as const,holders:[]}:owners.length?{reason:"consumer" as const,holders:owners}:bound.has(name)?{reason:"provider" as const,holders:[]}:live.has(name)||live.has(".x"+name)?{reason:"binding" as const,holders:[]}:readers.length?{reason:"reader" as const,holders:readers}:{reason:"unreferenced" as const,holders:[]};
+  return Object.freeze({name,reason:row.reason,holders:Object.freeze(row.holders)});
+ }));
+}
+/** 🌳️ Renders the retention rows for one log line: the reasons with their counts, then at most `maximumRetainedRows` generations with their holders. */
+export function concurrentRetentionSummaryV1(rows:readonly ConcurrentRetentionRowV1[],maximum:number=protocol.admission.growth.maximumRetainedRows):string{
+ const counts=new Map<string,number>();
+ for(const row of rows)counts.set(row.reason,(counts.get(row.reason)??0)+1);
+ const head=[...counts].sort((left,right)=>Buffer.compare(Buffer.from(left[0]),Buffer.from(right[0]))).map(([reason,count])=>reason+" "+count).join(", "),shown=rows.filter(row=>row.reason!=="unreferenced").slice(0,maximum).map(row=>row.name+"="+row.reason+(row.holders.length?"["+row.holders.join(",")+"]":""));
+ return head+(shown.length?"; "+shown.join(" "):"");
 }
 
 /** 🎭️ Is the closed set of machine roles that size the remote-execution work directory inside the dependencies volume (the cas roles: `worker`, `builder`, `cache-host`). */

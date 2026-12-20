@@ -30,7 +30,7 @@ pub enum UiPageValue {
 
 #[derive(Debug)]
 pub struct UiPageSlot {
-    pub(super) epoch: u64,
+    #[doc(hidden)] pub epoch: u64,
     pub(super) owner: Option<UiCollectionHandle>,
     pub next: usize,
     pub value: Option<UiPageValue>,
@@ -49,7 +49,7 @@ pub struct UiCollectionSlot {
     pub head: usize,
     pub(super) tail: usize,
     pub aliases: u64,
-    pub(super) items: usize,
+    #[doc(hidden)] pub items: usize,
     pub(super) bytes: usize,
     pub(super) occupied: bool,
     pub retiring: bool,
@@ -317,7 +317,7 @@ impl UiValueArena {
         true
     }
 
-    pub(super) fn try_clone_value(&mut self, value: &UiValue) -> Option<UiValue> {
+    #[doc(hidden)] pub fn try_clone_value(&mut self, value: &UiValue) -> Option<UiValue> {
         Some(match value {
             UiValue::Null => UiValue::Null,
             UiValue::Bool(value) => UiValue::Bool(*value),

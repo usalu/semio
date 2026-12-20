@@ -1,0 +1,7 @@
+[
+ {"name":"nothing spared ends the whole tree","rows":[[10,1,10,100],[11,10,10,100],[12,11,12,100]],"spare":[],"expect":[10,11,12]},
+ {"name":"a spared launcher and everything below it stay","rows":[[10,1,10,100],[11,10,11,200],[12,11,11,200],[13,12,13,300],[14,10,10,100]],"spare":[[11,200]],"expect":[10,14]},
+ {"name":"a reused pid with another creation time is not spared","rows":[[10,1,10,100],[11,10,11,5000]],"spare":[[11,200]],"expect":[10,11]},
+ {"name":"creation times within the tolerance match","rows":[[10,1,10,100],[11,10,11,1500]],"spare":[[11,0]],"expect":[10]},
+ {"name":"a spare outside the tree changes nothing","rows":[[10,1,10,100],[11,10,10,100]],"spare":[[99,5]],"expect":[10,11]}
+]

@@ -3,12 +3,26 @@
     "machines": [
       {
         "id": "saw",
-        "label": "Bench Saw",
+        "label": {
+          "en": "Bench Saw",
+          "de": "Tischsäge"
+        },
+        "description": {
+          "en": "A saw for straight cuts.",
+          "de": "Eine Säge für gerade Schnitte."
+        },
         "iconId": "saw-blade",
         "capabilities": [
           {
             "id": "cut",
-            "label": "Cut",
+            "label": {
+              "en": "Cut",
+              "de": "Schnitt"
+            },
+            "description": {
+              "en": "Cuts a straight kerf through the stock.",
+              "de": "Schneidet eine gerade Fuge durch das Werkstück."
+            },
             "iconId": "scissors",
             "recipe": {
               "recipe": "bladeCut",
@@ -19,21 +33,46 @@
             "parameters": [
               {
                 "id": "kerf",
-                "label": "Kerf",
-                "value": 0.0625
+                "label": {
+                  "en": "Kerf",
+                  "de": "Schnittfuge"
+                },
+                "value": 0.0625,
+                "unit": "length",
+                "min": 0.001,
+                "max": 5.0,
+                "step": 0.001
               },
               {
                 "id": "length",
-                "label": "Length",
-                "value": 0.5
+                "label": {
+                  "en": "Length",
+                  "de": "Länge"
+                },
+                "value": 0.5,
+                "unit": "length",
+                "min": 0.001,
+                "max": 5.0,
+                "step": 0.001
               },
               {
                 "id": "depth",
-                "label": "Depth",
-                "value": 0.5
+                "label": {
+                  "en": "Depth",
+                  "de": "Tiefe"
+                },
+                "value": 0.5,
+                "unit": "length",
+                "min": 0.001,
+                "max": 5.0,
+                "step": 0.001
               }
             ],
-            "rules": []
+            "rules": [],
+            "duration": {
+              "setupSeconds": 2.0,
+              "secondsPerCubicMeter": 120.0
+            }
           }
         ]
       }

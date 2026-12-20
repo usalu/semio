@@ -68,16 +68,19 @@ async function surfaceDigest(id: string): Promise<string | null> {
   return stable.ok ? stable.value : null;
 }
 
+export function worldStatusProjection(status: unknown): { solved: number; total: number } | null {
+  if (!status || typeof status !== "object") return null;
+  const { solved, cells } = status as { solved?: unknown; cells?: unknown };
+  return Number.isInteger(solved) && Number.isInteger(cells) ? { solved: solved as number, total: cells as number } : null;
+}
+
 async function worldProjection(variant: Variant): Promise<{ solved: number; total: number } | null> {
   await closePanels();
   if (!(await activateWindow(variant.previewWindow))) return null;
   const surface = page.locator('[data-surface-id="' + variant.preview + '"]').first();
   if (!(await surface.count())) return null;
   const status = JSON.parse(await surface.getAttribute("data-status-json") ?? "null");
-  if (variant.projection === "grid3d") return status && Number.isInteger(status.solved) && Number.isInteger(status.cells) ? { solved: status.solved, total: status.cells } : null;
-  const counts = typeof status?.message === "string" ? /^Solved (\d+) of (\d+) slots\.$/u.exec(status.message) : null;
-  if (counts) return { solved: Number(counts[1]), total: Number(counts[2]) };
-  return status?.message === "Not solved yet." ? { solved: 0, total: 0 } : null;
+  return worldStatusProjection(status);
 }
 
 async function projection(variant: Variant, empty: string | null, solved: boolean): Promise<boolean> {

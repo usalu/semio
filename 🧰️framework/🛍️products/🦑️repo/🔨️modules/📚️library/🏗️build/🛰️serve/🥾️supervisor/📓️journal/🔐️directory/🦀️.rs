@@ -1,8 +1,8 @@
 //! 🔐️ Holds a generation directory past the lifetime of its public pathname.
 
-use std::io;
+use std::{io, path::Path};
 #[cfg(unix)]
-use std::path::{Component, Path};
+use std::path::Component;
 
 #[cfg(unix)]
 #[path = "../../../../../../../../../🔨️modules/📁️filesystem/🛡️durability/📂️open/🦀️.rs"]
@@ -24,7 +24,24 @@ pub(super) use platform::Directory;
 #[cfg(test)]
 pub(in super::super) use platform::fixture_directory;
 
+/// 📂️ Provisions a private machine-local serve root or admits the existing private root.
+pub(super) fn ensure_private_root(path: &Path) -> io::Result<()> {
+    platform::ensure_private_root(path)
+}
+
+/// 📦️ Relocates only the held generation that the terminal verifier accepts.
+pub(super) fn retire_generation(path: &Path, destination: &str, verify: impl FnOnce(&Directory) -> io::Result<()>) -> io::Result<()> {
+    if !destination.starts_with(".retired-") {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "Reserved serve retirement name required"));
+    }
+    platform::retire_generation(path, destination, verify)
+}
+
 impl Directory {
+    pub(super) fn file_size(&self, name: &str) -> io::Result<u64> {
+        Ok(self.open_read(name)?.metadata()?.len())
+    }
+
     pub(super) fn read_bounded(&self, name: &str, maximum: u64) -> io::Result<Vec<u8>> {
         use std::io::Read;
         let mut bytes = Vec::new();

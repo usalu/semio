@@ -101,3 +101,19 @@ async fn the_utility_request_is_committed_view_state_in_the_config() {
     semio_os_store_test_support::assert_dsl_round_trip(&next);
     assert_eq!(Process3dConfig::decode_pack(&next.encode_pack()).expect("decode"), next);
 }
+
+/// 🔬️ The isolated piece is config (view state): it defaults to "show every piece", round-trips the config codecs and
+/// its setter inverts to the base value — never a document mutation.
+#[semio_framework_async_macros::async_test]
+async fn the_isolated_piece_is_view_state_in_the_config() {
+    use pack::snapshot::ArtifactPack;
+    let base = Process3dConfig::default();
+    assert_eq!(base.isolated_piece, None);
+    let isolate = Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated { value: Some("step-a#1".into()) });
+    let next = protocol::apply_diff_cold(&isolate.diff(&base).into_parts().0, &base).expect("the config diff applies");
+    assert_eq!(next.isolated_piece.as_deref(), Some("step-a#1"));
+    assert_eq!(isolate.inverse(&base).expect("valid retained mutation inverse fixture"), vec![Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated { value: None })]);
+    semio_os_store_test_support::assert_dsl_round_trip(&next);
+    semio_os_store_test_support::assert_op_line_round_trip(&isolate);
+    assert_eq!(Process3dConfig::decode_pack(&next.encode_pack()).expect("decode"), next);
+}

@@ -5,7 +5,30 @@ use semio_framework_repo_cache_store::{named_entry,observation_error,read_charge
 use semio_framework_process_lease_transaction::{LeaseTransactionError,NamespaceFenceError,QueueRegistration,QueuedRead,require_namespace_open};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64,Ordering};
+use std::sync::LazyLock;
 use std::time::{Duration,Instant};
+
+/// 🔁️ The bounded retry of a transient lease refusal, declared in `contention.json`.
+struct Retry { initial:u64, maximum:u64, budget:Duration, notice:Duration }
+
+static RETRY:LazyLock<Retry>=LazyLock::new(|| {
+    let source=include_str!("contention.json");
+    let document=semio_framework_schema_validator::parse_bounded_buffer(source,semio_framework_schema_validator::JsonBufferBounds::for_bytes(source.len()),&||false).expect("lease contention declaration");
+    let rule=&document["transientRetry"];
+    let field=|name:&str|rule[name].as_u64().expect("lease contention bound");
+    Retry { initial:field("initialMilliseconds"), maximum:field("maximumMilliseconds"), budget:Duration::from_millis(field("budgetMilliseconds")), notice:Duration::from_millis(field("noticeMilliseconds")) }
+});
+
+fn transient(error:&GraphReservationError)->bool {
+    matches!(error,GraphReservationError::Unavailable(semio_framework_repo_cache_store::UnavailableCheck::LeaseTransaction))
+}
+
+/// ⏳️ Paces the retries of one queued step: exponential delay up to the declared maximum, a progress notice per interval, an end at the declared budget.
+struct Pace { began:Instant, delay:u64, noticed:Option<Instant> }
+
+impl Pace {
+    fn new()->Self { Self { began:Instant::now(), delay:RETRY.initial, noticed:None } }
+}
 
 static SERIAL: AtomicU64 = AtomicU64::new(0);
 
@@ -81,15 +104,25 @@ impl Queue<'_> {
         Ok(())
     }
 
+    fn retry(&self, pace:&mut Pace, resource:&str, error:GraphReservationError) -> Result<(),GraphReservationError> {
+        if !transient(&error) || pace.began.elapsed()>=RETRY.budget || (self.cancelled)() { return Err(error); }
+        if pace.noticed.is_none_or(|at| at.elapsed()>=RETRY.notice) { (self.progress)(resource); pace.noticed=Some(Instant::now()); }
+        std::thread::sleep(Duration::from_millis(pace.delay));
+        pace.delay=(pace.delay*2).min(RETRY.maximum);
+        Ok(())
+    }
+
     fn with_read<R>(&self, resource: &str, body: impl FnOnce(QueuedRead<'_>)->Result<R,GraphReservationError>) -> Result<R,GraphReservationError> {
         (self.progress)(resource);
+        let mut pace = Pace::new();
         let mut registration = loop {
             match QueueRegistration::try_publish_reader(self.directory,resource,&self.owner,self.cancelled) {
                 Ok(value) => break value,
                 Err(LeaseTransactionError::Busy) => self.wait()?,
-                Err(error) => return Err(refusal(error)),
+                Err(error) => self.retry(&mut pace,resource,refusal(error))?,
             }
         };
+        let mut pace = Pace::new();
         let mut notice = Instant::now();
         let profiled = std::env::var("SEMIO_REPO_PROFILE").is_ok_and(|value| !matches!(value.to_ascii_lowercase().as_str(), "" | "0" | "off" | "false"));
         let mut waiting = false;
@@ -104,12 +137,21 @@ impl Queue<'_> {
                     if notice.elapsed() >= Duration::from_secs(1) { (self.progress)(resource); notice = Instant::now(); }
                     if let Err(error) = self.wait() { if waiting { (self.progress)("profile:end:lease-wait"); } break Err(error); }
                 }
-                Err(error) => { if waiting { (self.progress)("profile:end:lease-wait"); } break Err(refusal(error)) }
+                Err(error) => {
+                    let refused = refusal(error);
+                    match self.retry(&mut pace,resource,refused) {
+                        Ok(()) => (),
+                        Err(refused) => { if waiting { (self.progress)("profile:end:lease-wait"); } break Err(refused) }
+                    }
+                }
             }
         };
         let closed = registration.close().map_err(refusal);
         let value = result?;
-        closed?;
+        match closed {
+            Err(error) if transient(&error) => (self.progress)(resource),
+            other => other?,
+        }
         Ok(value)
     }
 }
@@ -360,3 +402,7 @@ fn compiler_partition<R>(budget_root:&Path,backend:GraphStoreBackend,deadline:In
     if case_sensitive { return lease.read_fresh(lifetime,&cancelled,progress,execute); }
     lease.read(deadline,&cancelled,progress,execute)
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/contention.rs"]
+mod contention;

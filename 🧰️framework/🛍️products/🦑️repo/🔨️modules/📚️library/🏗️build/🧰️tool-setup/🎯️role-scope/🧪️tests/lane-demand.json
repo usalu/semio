@@ -7,6 +7,8 @@
  {"args": ["run", "repo-mcp:build"], "demand": true},
  {"args": ["test", "some/file.test.ts"], "demand": true},
  {"args": ["cargo", "--store=shared", "--", "check"], "demand": true},
+ {"args": ["dev", "playground", "raster", "react", "prototype"], "demand": true},
+ {"args": ["dev", "mcp"], "demand": false},
  {"args": ["graph"], "demand": false},
  {"args": ["cache", "status"], "demand": false},
  {"args": ["dependencies", "lock", "--all"], "demand": false},

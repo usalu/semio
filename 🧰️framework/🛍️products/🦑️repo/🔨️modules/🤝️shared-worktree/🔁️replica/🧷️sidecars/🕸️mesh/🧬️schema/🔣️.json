@@ -45,7 +45,7 @@
    ]
   },
   "Policy": {
-   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
    "const": {
     "gateVersion": 36,
     "adoptLease": {
@@ -183,15 +183,18 @@
      },
      "listing": {
       "enabled": true,
-      "arguments": "none"
+      "arguments": "none",
+      "input": "json"
      },
      "sweep-lost": {
       "enabled": true,
-      "arguments": "none"
+      "arguments": "none",
+      "input": "json"
      },
      "read": {
       "enabled": true,
-      "arguments": "none"
+      "arguments": "none",
+      "input": "json"
      },
      "shell": {
       "enabled": false,
@@ -345,12 +348,17 @@
      "undeclaredSweepPriority": ["bytes", "age"],
      "census": {
       "budgetMilliseconds": 10000,
+      "continuedBudgetMilliseconds": 60000,
+      "unitMilliseconds": 600000,
       "firstSliceMilliseconds": 200, "sliceMilliseconds": 2000,
       "refreshMilliseconds": 21600000,
       "graceMilliseconds": 4000,
       "snapshotMilliseconds": 8000,
       "maximumRows": 30,
       "maximumPending": 4000,
+      "maximumImages": 8,
+      "imageNames": [".dmg", ".sparseimage", ".sparsebundle", ".asif"],
+      "volume": {"mount": "/System/Volumes/Data", "milliseconds": 5000},
       "stateFile": "census.json",
       "groups": {
        "home": {"en": "Home folder", "de": "Home-Ordner"},
@@ -395,7 +403,11 @@
        "system:/private/var/vm": {"en": "Virtual memory swap files", "de": "Auslagerungsdateien des virtuellen Speichers"},
        "system:/private/var/log": {"en": "System logs", "de": "Systemprotokolle"},
        "system:/private/var/db": {"en": "System databases", "de": "Systemdatenbanken"},
-       "system:/Users/Shared": {"en": "Shared user folder", "de": "Gemeinsamer Benutzerordner"}
+       "system:/Users/Shared": {"en": "Shared user folder", "de": "Gemeinsamer Benutzerordner"},
+       "system:/private/var/tmp": {"en": "System temporary files", "de": "Temporäre Systemdateien"},
+       "system:/private/tmp": {"en": "System temporary files", "de": "Temporäre Systemdateien"},
+       "system:/private/var/root": {"en": "Home folder of the system administrator", "de": "Home-Ordner des Systemadministrators"},
+       "system:/System/Library/AssetsV2": {"en": "Downloaded system assets (simulator runtimes, models)", "de": "Geladene Systemressourcen (Simulator-Laufzeiten, Modelle)"}
       },
       "roots": [
        {
@@ -456,6 +468,26 @@
         "group": "system",
         "base": "root",
         "path": ["Users", "Shared"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["private", "var", "tmp"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["private", "tmp"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["private", "var", "root"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["System", "Library", "AssetsV2"]
        }
       ],
       "snapshots": {"command": "tmutil", "mount": "/"}
@@ -2369,12 +2401,12 @@
      "de": "Notfall-Rückgewinnung: {removed} Einträge ({size}) von {name} entfernt, älter als {days} Tage, {kept} behalten{failed}."
     },
     "mesh.census-complete": {
-     "en": "Disk census complete: {used} used, {accounted} found in {count} folders, {unaccounted} elsewhere (system volumes, snapshots, other users).",
-     "de": "Platten-Zählung vollständig: {used} belegt, {accounted} in {count} Ordnern gefunden, {unaccounted} an anderer Stelle (Systemvolumes, Schnappschüsse, andere Benutzer)."
+     "en": "Disk census complete: {used} used, {accounted} found in {count} folders, {unaccounted} elsewhere: {sibling} in the sibling volumes of the container (system, preboot, recovery, swap), {unwalked} on the data volume outside every folder; disk images found hold {images}.",
+     "de": "Platten-Zählung vollständig: {used} belegt, {accounted} in {count} Ordnern gefunden, {unaccounted} an anderer Stelle: {sibling} in den Nachbarvolumes des Containers (System, Preboot, Recovery, Auslagerung), {unwalked} auf dem Datenvolume außerhalb aller Ordner; gefundene Disk-Images belegen {images}."
     },
     "mesh.census-partial": {
-     "en": "Disk census partial: {pending} of {count} folders are still to be measured; call again to continue. Found so far {accounted} of {used} used.",
-     "de": "Platten-Zählung unvollständig: {pending} von {count} Ordnern sind noch zu messen; erneut aufrufen. Bisher {accounted} von {used} belegt gefunden."
+     "en": "Disk census partial: {pending} of {count} folders are still to be measured; call again to continue. Found so far {accounted} of {used} used ({sibling} sit in sibling volumes of the container); {finished} folders finished, {open} directories still open, {images} in disk images.",
+     "de": "Platten-Zählung unvollständig: {pending} von {count} Ordnern sind noch zu messen; erneut aufrufen. Bisher {accounted} von {used} belegt gefunden ({sibling} liegen in Nachbarvolumes des Containers); {finished} Ordner fertig, {open} Verzeichnisse noch offen, {images} in Disk-Images."
     },
     "mesh.census-snapshots": {
      "en": "{count} local snapshots on {mount}, oldest {oldest}, newest {newest}.",
@@ -2949,7 +2981,11 @@
     "accountedBytes": {"type": "integer", "minimum": 0},
     "unaccountedBytes": {"type": ["integer", "null"], "minimum": 0},
     "groups": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["group", "bytes", "en", "de"], "properties": {"group": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "en": {"type": "string"}, "de": {"type": "string"}}}},
-    "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "group", "path", "rel", "bytes", "files", "state", "unreadable", "label"], "properties": {"id": {"type": "string"}, "group": {"type": "string"}, "path": {"type": "string"}, "rel": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "state": {"enum": ["done", "partial", "unreadable", "blocked"]}, "unreadable": {"type": "integer", "minimum": 0}, "blocked": {"type": "string"}, "label": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string"}, "de": {"type": "string"}}}}}},
+    "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "group", "path", "rel", "bytes", "files", "state", "unreadable", "label"], "properties": {"id": {"type": "string"}, "group": {"type": "string"}, "path": {"type": "string"}, "rel": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "state": {"enum": ["done", "partial", "unreadable", "blocked", "bounded"]}, "unreadable": {"type": "integer", "minimum": 0}, "blocked": {"type": "string"}, "open": {"type": "integer", "minimum": 0}, "label": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string"}, "de": {"type": "string"}}}}}},
+    "volume": {"type": "object", "additionalProperties": false, "required": ["containerBytes", "containerFreeBytes", "dataBytes", "siblingBytes", "unwalkedBytes"], "description": "EN: The APFS container of the data volume: what the sibling volumes (system, preboot, recovery, virtual memory) hold and what the data volume holds outside every walked folder. DE: Der APFS-Container des Datenvolumes: was die Nachbarvolumes (System, Preboot, Recovery, virtueller Speicher) belegen und was das Datenvolume außerhalb aller gezählten Ordner belegt.", "properties": {"containerBytes": {"type": "integer", "minimum": 0}, "containerFreeBytes": {"type": "integer", "minimum": 0}, "dataBytes": {"type": "integer", "minimum": 0}, "siblingBytes": {"type": "integer", "minimum": 0}, "unwalkedBytes": {"type": "integer", "minimum": 0}}},
+    "progress": {"type": "object", "additionalProperties": false, "required": ["finished", "total", "files", "open", "walkedMs"], "properties": {"finished": {"type": "integer", "minimum": 0}, "total": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "open": {"type": "integer", "minimum": 0}, "walkedMs": {"type": "integer", "minimum": 0}}},
+    "images": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "bytes", "unit"], "properties": {"path": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "unit": {"type": "string"}}}},
+    "imageBytes": {"type": "integer", "minimum": 0},
     "snapshots": {"type": "object", "additionalProperties": false, "required": ["state", "dates", "notice"], "properties": {"state": {"enum": ["ok", "failed", "unavailable"]}, "dates": {"type": "array", "items": {"type": "string"}}, "notice": {"$ref": "#/definitions/Notice"}}},
     "notice": {"$ref": "#/definitions/Notice"}
    }

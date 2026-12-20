@@ -1,6 +1,6 @@
 //! 💰️ Budgets and limits of the plugin artifact channel: the inference ordinal and ceilings, the headless open, command and inference budgets, the wall budgets and the shared compiled component. See [`super`].
 
-use semio_framework_value_native_decoding::NativeDecodeContinuationWithRetirement;
+use semio_framework_value_native_decoding_continuation::NativeDecodeContinuationWithRetirement;
 use super::*;
 
 //#region 🔖️ArtifactChannel

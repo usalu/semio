@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-host-poll-events",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m03",
+ "atMs": 1797705767563,
+ "digest": "1ef537599b090403",
+ "firstError": {
+  "code": "E0603",
+  "target": "lib:semio_plugin_host_poll_events",
+  "message": "struct `PluginInstanceId` is private",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🧪️tests/🦀️.rs",
+  "line": 73
+ }
+}

@@ -9,3 +9,5 @@ extern crate semio_os_kernel as vcs;
 mod mutation_unit_tests;
 #[path = "../🧪️gesture-leaves/🦀️.rs"]
 mod gesture_leaves_tests;
+#[path = "../🔬️document-round-trips/🦀️.rs"]
+mod document_round_trip_tests;

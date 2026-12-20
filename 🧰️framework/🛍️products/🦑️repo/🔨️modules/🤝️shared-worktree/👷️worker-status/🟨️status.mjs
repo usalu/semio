@@ -8,17 +8,18 @@ import {fileURLToPath,pathToFileURL} from "node:url";
 import {readTopologyV1} from "./🟨️topology.mjs";
 import {readMachinesV1} from "./🟨️machines.mjs";
 import {startIdentityPublisherV1} from "./🟨️identity.mjs";
+import {accountsCatalogV1,readAccountsSaltV1,readAccountsV1,redactAccountsV1,revealAccountV1,startAccountsPublisherV1} from "./🟨️accounts.mjs";
 import {clearV1,planClearV1,readStorageV1,storageTargetsV1} from "./💽️storage/🟨️.mjs";
 import service from "./🧬️service.json" with {type:"json"};
 
 const PEER=/^[a-z0-9][a-z0-9-]{0,39}$/u,VERB=/^[a-z][a-z-]{0,39}$/u,ID=/^[a-f0-9]{32}$/u,MAXIMUM_TIME=253402300799999;
-const STATES=["running","succeeded","failed","refused","interrupted"],OPERATIONS=["identity","status","watch","transcript","topology","drain","machines","storage","clear-plan","clear"],TARGET=/^[a-z][a-z0-9-]{0,39}$/u;
+const STATES=["running","succeeded","failed","refused","interrupted"],OPERATIONS=["identity","status","watch","transcript","topology","drain","machines","storage","clear-plan","clear","accounts","account-reveal"],TARGET=/^[a-z][a-z0-9-]{0,39}$/u;
 
 /** 🏷️ The launchd label, systemd unit and scheduled task of the worker status service of an account. */
 export const workerStatusServiceV1=Object.freeze({macos:"tech.semio.fleet.worker-status",linux:"semio-fleet-worker-status.service",windows:"semio-fleet-worker-status"});
 
 /** ⏱️ The rules of the service: heartbeat freshness of the components, the refresh of `watch`, the bounds of the journal tail, the default and maximum page, the drain deadline and the client restart back-off. */
-export const workerStatusPolicyV1=Object.freeze({replicaFreshMs:20000,buildAgentFreshMs:30000,meshFreshMs:15000,meshPort:22977,watchMs:5000,tailBytes:4*1048576,limit:5000,maximumLimit:100000,searchTranscripts:2000,drainMs:10000,backoffMs:1000,backoffMaximumMs:60000,stableMs:60000,probeMs:1000});
+export const workerStatusPolicyV1=Object.freeze({...service.$defs.bounds.const,replicaFreshMs:20000,buildAgentFreshMs:30000,meshFreshMs:15000,meshPort:22977,watchMs:5000,tailBytes:4*1048576,limit:5000,maximumLimit:100000,searchTranscripts:2000,drainMs:10000,backoffMs:1000,backoffMaximumMs:60000,stableMs:60000,probeMs:1000});
 
 /** 💬️ One bilingual notice of the service. */
 export function workerStatusNoticeV1(key,values={}){
@@ -30,10 +31,14 @@ export function workerStatusNoticeV1(key,values={}){
   "status.failed":["The worker status request failed: {error}","Die Worker-Status-Anfrage ist fehlgeschlagen: {error}"],
   "status.already-running":["The worker status service already runs as pid {pid}","Der Worker-Status-Dienst läuft bereits als PID {pid}"],
   "status.identity-failed":["The identity of this machine could not be published: {error}","Die Identität dieser Maschine konnte nicht veröffentlicht werden: {error}"],
+  "status.accounts-failed":["The tool accounts of this machine could not be published: {error}","Die Werkzeugkonten dieser Maschine konnten nicht veröffentlicht werden: {error}"],
+  "status.starting":["The worker status service starts as pid {pid} and binds {socket}","Der Worker-Status-Dienst startet als PID {pid} und bindet {socket}"],
   "status.listening":["The worker status service listens on {socket}","Der Worker-Status-Dienst lauscht auf {socket}"],
   "status.client-exited":["The menu bar client exited with {code}; restart in {delay} ms","Der Menüleisten-Client endete mit {code}; Neustart in {delay} ms"],
   "status.client-quit":["The menu bar client was quit by the user and stays closed until the next start","Der Menüleisten-Client wurde vom Benutzer beendet und bleibt bis zum nächsten Start geschlossen"],
-  "status.drained":["The worker status service drained and stopped","Der Worker-Status-Dienst wurde geleert und beendet"]
+  "status.drained":["The worker status service drained and stopped","Der Worker-Status-Dienst wurde geleert und beendet"],
+  "status.recycling":["The worker status service holds {megabytes} MB (budget {budget} MB) and ends so that its supervisor starts it fresh","Der Worker-Status-Dienst belegt {megabytes} MB (Budget {budget} MB) und endet, damit sein Aufseher ihn frisch startet"],
+  "status.watch-stalled":["A watch client did not read for {seconds} s ({bytes} bytes unsent); its connection is closed","Ein Watch-Client hat {seconds} s lang nicht gelesen ({bytes} Bytes ungesendet); seine Verbindung wird geschlossen"]
  }[key];
  return {key,en:fill(texts[0]),de:fill(texts[1])};
 }
@@ -146,6 +151,18 @@ export function readWorkerStatusV1({worktree,meshDirectory,nowMs=Date.now(),limi
   active:rows.filter(row=>row.state==="running").length,total:kept.length,activity:kept.slice(0,Math.min(limit,policy.maximumLimit))};
 }
 
+/** 🪣️ What a watch connection gets at `nowMs`: `send` while its unsent `backlogBytes` are within `watchBacklogBytes`, `hold` (no snapshot, the backlog stays what it is) while it is above for less than `watchStalledMilliseconds`, `close` once it stayed above that long; `stalledSinceMs` (0 = not stalled) is the state to pass on the next call. Pure, schema `🧬️service.json#/$defs/bounds`; fixture `🧪️bounds.json`.
+ * @see ./🧪️bounds.py */
+export function decideWatchBacklogV1(policy,{backlogBytes,stalledSinceMs,nowMs}){
+ if(backlogBytes<=policy.watchBacklogBytes)return {action:"send",stalledSinceMs:0};
+ const since=stalledSinceMs>0?stalledSinceMs:nowMs;
+ return {action:nowMs-since>=policy.watchStalledMilliseconds?"close":"hold",stalledSinceMs:since};
+}
+
+/** ♻️ Whether a service of `megabytes` resident memory keeps running or is recycled: above `residentBudgetMegabytes` it ends with `recycleExitCode` and its supervisor starts it fresh. Pure; fixture `🧪️bounds.json`.
+ * @see ./🧪️bounds.py */
+export function decideResidentV1(policy,megabytes){return megabytes>policy.residentBudgetMegabytes?"recycle":"keep";}
+
 /** ✅️ The reason a request line is refused, `undefined` for a valid request (rules of `🧬️service.json#/$defs/request`). */
 export function workerStatusRequestErrorV1(request){
  if(request===null||typeof request!=="object"||Array.isArray(request))return "not an object";
@@ -155,6 +172,7 @@ export function workerStatusRequestErrorV1(request){
  if(request.op==="transcript"&&(typeof request.id!=="string"||!ID.test(request.id)||!["view","export"].includes(request.purpose)))return "transcript needs id and purpose";
  if(request.target!==undefined&&(typeof request.target!=="string"||!TARGET.test(request.target)))return "bad target";
  if((request.op==="clear-plan"||request.op==="clear")&&request.target===undefined)return "clear needs target";
+ if(request.op==="account-reveal"&&!accountsCatalogV1.some(row=>row.id===request.target))return "account-reveal needs a tool target";
  if(request.scope!==undefined&&(typeof request.scope!=="string"||request.scope.length<1||request.scope.length>200||/(^|\/)\.\.(\/|$)/u.test(request.scope)))return "bad scope";
  if(request.limit!==undefined&&(!Number.isSafeInteger(request.limit)||request.limit<0||request.limit>workerStatusPolicyV1.maximumLimit))return "limit out of range";
  const filter=request.filter;
@@ -171,6 +189,9 @@ export function workerStatusRequestErrorV1(request){
 }
 
 /** 🔐️ The first 16 hex digits of the sha-256 of this implementation and the topology reader: the identity a status reports and a rollback compares. */
+/** 🚦️ The environment the macOS and Linux service definitions carry so that the service is not queued in the host capacity admission (`🧬️service.json#/$defs/admission`). */
+export const workerStatusAdmissionV1=Object.freeze({environment:Object.freeze({...service.$defs.admission.const.environment})});
+
 /** ⏲️ The wait policy of the lifecycle (`🧬️service.json#/$defs/lifecycle`). */
 export const workerStatusLifecycleV1=Object.freeze(service.$defs.lifecycle.const);
 
@@ -236,8 +257,9 @@ export function graphicalSessionV1(platform=process.platform,environment=process
  return true;
 }
 
-/** 🛎️ The worker status service: answers the requests of `🧬️service.json` on the owner-only `socket`, keeps the optional desktop `client` running (restart with back-off after a failure, closed after a user quit), audits every transcript read, and ends with 0 after a drain or `signal`, or at once when another instance already answers. Every request is cancelled when its client closes the connection. */
-export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktree,meshDirectory=workerStatusMeshDirectoryV1(),client,signal,environment=process.env,log=notice=>process.stdout.write(`${new Date().toISOString()} ${notice.en} / ${notice.de}\n`),graphical=graphicalSessionV1,policy=workerStatusPolicyV1,label=workerStatusServiceV1[process.platform==="darwin"?"macos":process.platform==="win32"?"windows":"linux"]}){
+/** 🛎️ The worker status service: answers the requests of `🧬️service.json` on the owner-only `socket`, keeps the optional desktop `client` running (restart with back-off after a failure, closed after a user quit), audits every transcript read, and ends with 0 after a drain or `signal`, or at once when another instance already answers. Its memory is bounded (`🧬️service.json#/$defs/bounds`): a watch connection that does not read gets no further snapshot and is closed after `watchStalledMilliseconds`, journal changes are coalesced per connection, and above `residentBudgetMegabytes` of resident memory (`resident()`, checked every `residentCheckMilliseconds`) the service drains and ends with `recycleExitCode` so that its supervisor starts a fresh process. The socket and the mesh folder default to those of `environment`, the very paths the installer and its probe resolve from the same environment (a service whose environment names no socket binds `<service folder>/status.sock`), and the first line logged is the start (`status.starting`) so a silent service is told apart from one that never ran. Every request is cancelled when its client closes the connection. */
+export async function serveWorkerStatusV1({environment=process.env,socket=workerStatusSocketV1(environment),worktree,meshDirectory=workerStatusMeshDirectoryV1(environment),client,signal,log=notice=>process.stdout.write(`${new Date().toISOString()} ${notice.en} / ${notice.de}\n`),graphical=graphicalSessionV1,policy=workerStatusPolicyV1,resident=()=>Math.floor(process.memoryUsage.rss()/1048576),label=workerStatusServiceV1[process.platform==="darwin"?"macos":process.platform==="win32"?"windows":"linux"]}){
+ log(workerStatusNoticeV1("status.starting",{pid:process.pid,socket}));
  try{
   const [answer]=await workerStatusRequestV1(socket,{op:"identity"},{timeoutMs:policy.probeMs});
   if(answer?.ok===true){log(workerStatusNoticeV1("status.already-running",{pid:answer.value.pid}));return 0;}
@@ -249,7 +271,7 @@ export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktre
  const origin=()=>readJson(join(meshDirectory,"origin.json"))?.originId??null;
  const state={client:{state:client===undefined?"none":"starting",pid:null,restarts:0},draining:false};
  const pending=new Set(),watchers=new Set(),lifetime=new AbortController();
- let child,clientTimer,stopping=false,finish;
+ let child,clientTimer,residentTimer,stopping=false,exitCode=0,finish;
  const ended=new Promise(done=>{finish=done;});
  const identity=()=>({version:1,label,pid:process.pid,startedAtMs,implementation,socket,origin:origin(),client:{...state.client},draining:state.draining});
  const status=request=>readWorkerStatusV1({worktree,meshDirectory,limit:request.limit??policy.limit,filter:request.filter??{},policy});
@@ -271,9 +293,9 @@ export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktre
    clientTimer=setTimeout(launch,delay);
   });
  };
- const shutdown=async()=>{
+ const shutdown=async(code=0)=>{
   if(stopping)return;
-  stopping=true;state.draining=true;
+  stopping=true;state.draining=true;exitCode=code;clearInterval(residentTimer);
   server.close();
   const deadline=new Promise(done=>setTimeout(done,policy.drainMs).unref());
   await Promise.race([Promise.allSettled([...pending]),deadline]);
@@ -283,11 +305,11 @@ export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktre
   if(child!==undefined){const exited=new Promise(done=>child.once("exit",done));child.kill("SIGTERM");await Promise.race([exited,new Promise(done=>setTimeout(done,5000).unref())]);child?.kill("SIGKILL");}
   if(process.platform!=="win32")rmSync(socket,{force:true});
   log(workerStatusNoticeV1("status.drained"));
-  finish(0);
+  finish(exitCode);
  };
- const answer=async(request,write,cancel)=>{
+ const answer=async(request,write,cancel,link)=>{
   if(request.op==="identity")return write({ok:true,op:"identity",value:identity()});
-  if(request.op==="drain"){state.draining=true;write({ok:true,op:"drain",value:identity()});return void setImmediate(shutdown);}
+  if(request.op==="drain"){state.draining=true;write({ok:true,op:"drain",value:identity()});return void setImmediate(()=>void shutdown());}
   if(request.op==="status")return write({ok:true,op:"status",value:status(request)});
   if(request.op==="transcript"){
    const record=readTranscriptV1(meshDirectory,request.id);
@@ -296,6 +318,11 @@ export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktre
   }
   if(request.op==="topology"){const value=await readTopologyV1(worktree);if(!cancel.aborted)write({ok:true,op:"topology",value});return;}
   if(request.op==="machines"){const storeRoot=readJson(join(worktree,".cache","f","machine.json"))?.storeRoot;const value=await readMachinesV1({storeRoot:typeof storeRoot==="string"?storeRoot:join(worktree,"missing-store"),observer:origin()});if(!cancel.aborted)write({ok:true,op:"machines",value});return;}
+  if(request.op==="accounts"){const root=storeRoot(),salt=root===undefined?null:await readAccountsSaltV1({storeRoot:root}).catch(()=>null),value={accounts:await readAccountsV1({origin:origin()??"unknown",salt}),catalog:accountsCatalogV1};if(!cancel.aborted)write({ok:true,op:"accounts",value});return;}
+  if(request.op==="account-reveal"){
+   try{appendFileSync(audit,`${JSON.stringify({atMs:Date.now(),op:"account-reveal",target:request.target})}\n`,{mode:0o600});}catch{}
+   const value=await revealAccountV1({id:request.target});if(!cancel.aborted)write({ok:true,op:"account-reveal",value});return;
+  }
   if(request.op==="storage"){const value={storage:await readStorageV1({worktree,meshDirectory,signal:cancel}),targets:storageTargetsV1};if(!cancel.aborted)write({ok:true,op:"storage",value});return;}
   if(request.op==="clear-plan"||request.op==="clear"){
    if(!storageTargetsV1.some(target=>target.id===request.target))return write({ok:false,op:request.op,error:workerStatusNoticeV1("status.bad-request",{reason:`unknown target ${request.target}`})});
@@ -306,11 +333,24 @@ export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktre
    if(!cancel.aborted)write({ok:true,op:"clear",value:{phase:"done",...result}});
    return;
   }
-  let last="",timer,closer;
-  const send=force=>{if(cancel.aborted)return;const value=status(request),signature=JSON.stringify({...value,observedAtMs:0});if(force||signature!==last){last=signature;write({ok:true,op:"watch",value});}};
-  const changes=(()=>{try{return watch(meshDirectory,(_,name)=>{if(typeof name==="string"&&name.startsWith("gate"))send(false);});}catch{return undefined;}})();
+  let last="",timer,closer,settle,sentAtMs=0,stalledSinceMs=0;
+  const send=force=>{
+   if(cancel.aborted)return;
+   const nowMs=Date.now(),backlog=link.backlog(),verdict=decideWatchBacklogV1(policy,{backlogBytes:backlog,stalledSinceMs,nowMs});
+   stalledSinceMs=verdict.stalledSinceMs;
+   if(verdict.action==="close")log(workerStatusNoticeV1("status.watch-stalled",{seconds:String(Math.round((nowMs-stalledSinceMs)/1000)),bytes:String(backlog)}));
+   if(verdict.action==="close")link.close();
+   if(verdict.action!=="send")return;
+   const value=status(request),signature=JSON.stringify({...value,observedAtMs:0});
+   if(force||signature!==last){last=signature;sentAtMs=nowMs;write({ok:true,op:"watch",value});}
+  };
+  const changed=()=>{
+   if(settle!==undefined||cancel.aborted)return;
+   settle=setTimeout(()=>{settle=undefined;send(false);},Math.max(0,sentAtMs+policy.watchMinimumIntervalMilliseconds-Date.now()));
+  };
+  const changes=(()=>{try{return watch(meshDirectory,(_,name)=>{if(typeof name==="string"&&name.startsWith("gate"))changed();});}catch{return undefined;}})();
   await new Promise(done=>{closer=done;watchers.add(done);cancel.addEventListener("abort",done,{once:true});send(true);timer=setInterval(()=>send(true),policy.watchMs);});
-  clearInterval(timer);changes?.close();watchers.delete(closer);
+  clearInterval(timer);clearTimeout(settle);changes?.close();watchers.delete(closer);
  };
  const server=createServer(connection=>{
   const cancel=new AbortController(),stopOnDrain=()=>cancel.abort();
@@ -331,7 +371,7 @@ export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktre
    const reason=workerStatusRequestErrorV1(request);
    if(reason!==undefined){write({ok:false,op:typeof request?.op==="string"?request.op:null,error:workerStatusNoticeV1("status.bad-request",{reason})});return void connection.end();}
    if(state.draining&&request.op!=="identity"){write({ok:false,op:request.op,error:workerStatusNoticeV1("status.draining")});return void connection.end();}
-   const job=answer(request,write,cancel.signal).catch(error=>write({ok:false,op:request.op,error:workerStatusNoticeV1("status.failed",{error:String(error?.message??error).slice(0,200)})})).finally(()=>{pending.delete(job);connection.end();});
+   const job=answer(request,write,cancel.signal,{backlog:()=>connection.writableLength,close:()=>connection.destroy()}).catch(error=>write({ok:false,op:request.op,error:workerStatusNoticeV1("status.failed",{error:String(error?.message??error).slice(0,200)})})).finally(()=>{pending.delete(job);connection.end();});
    if(request.op!=="watch")pending.add(job);
   });
  });
@@ -341,8 +381,16 @@ export async function serveWorkerStatusV1({socket=workerStatusSocketV1(),worktre
  signal?.addEventListener("abort",()=>void shutdown(),{once:true});
  if(signal?.aborted)void shutdown();
  const storeRoot=()=>{const root=readJson(join(worktree,".cache","f","machine.json"))?.storeRoot;return typeof root==="string"?root:undefined;};
+ void startAccountsPublisherV1({target:()=>({storeRoot:storeRoot(),origin:origin()??undefined}),signal:lifetime.signal,failed:error=>log(workerStatusNoticeV1("status.accounts-failed",{error:redactAccountsV1(error?.message??error).slice(0,200)}))});
  void startIdentityPublisherV1({target:()=>({storeRoot:storeRoot(),origin:origin()??undefined}),signal:lifetime.signal,failed:error=>log(workerStatusNoticeV1("status.identity-failed",{error:String(error?.message??error).slice(0,200)}))});
  launch();
+ residentTimer=setInterval(()=>{
+  const megabytes=resident();
+  if(decideResidentV1(policy,megabytes)==="keep")return;
+  log(workerStatusNoticeV1("status.recycling",{megabytes:String(megabytes),budget:String(policy.residentBudgetMegabytes)}));
+  void shutdown(policy.recycleExitCode);
+ },policy.residentCheckMilliseconds);
+ residentTimer.unref();
  return ended;
 }
 

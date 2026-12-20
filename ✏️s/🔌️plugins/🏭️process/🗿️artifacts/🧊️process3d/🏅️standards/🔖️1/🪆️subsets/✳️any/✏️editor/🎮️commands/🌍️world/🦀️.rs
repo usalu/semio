@@ -1,22 +1,19 @@
-//! 🌍️ Process 3d play app commands — 3D viewport interactions: click-to-place, push/pull face drag,
-//! and face picking.
+//! 🌍️ Process 3d play app commands — 3D viewport interactions: capability placement and pointer movement.
 //!
 //! 🛠️ Every world gesture runs through the world TOOL: a `🔄️machine` statechart whose effects are `ToolYield`s,
-//! driven as a one-shot by the shared gesture runner (`drive_chart_gesture`, design §22.10). The host keeps a face drag local and dispatches its net
-//! `distance`/`normal`/`startPoint` once on release (a click-to-place is one dispatch too), so one gesture is one
+//! driven as a one-shot by the shared gesture runner (`drive_chart_gesture`, design §22.10). Each click-to-place is one dispatch, so one gesture is one
 //! dispatch, one `ToolTransaction`, one edit and one history row whose `create-step` leaf — the step with its
 //! measure and pose — time travel edits. A gesture that places nothing leaves zero trace. Tool state is never
 //! history; the yielded leaf is (design `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️30/NON-DESTRUCTIVE-HISTORY-EDITING/📋️design.md` §5).
 #![allow(unexpected_cfgs)]
 
-use semio_s_artifact_process_process3d_kit::axis_angle_from_up_to;
 use semio_s_artifact_process_process3d_config::{Process3dConfig, Process3dConfigMutation};
 use semio_s_artifact_process_process3d_modes::windows::workpiece::{placement, set_active_utility_effect, utility_request_mutation};
-use semio_s_artifact_process_process3d_kit::{editor::process3d::terminology::process3d_labels, editor::process3d::terminology::Process3dLabels};
 use crate::step::insert_step_emit;
 use semio_s_artifact_process_process3d_model::next_step_id;
+use semio_s_artifact_process_process3d_kit::piece_actions::placement_input;
 use semio_s_artifact_process_process3d_mutations::Process3dMutation;
-use semio_s_artifact_process_process3d_model::{snapshot::Pose, snapshot::Process3dSnapshot, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::StepOrigin, snapshot::WorkingSolid};
+use semio_s_artifact_process_process3d_model::{snapshot::Process3dSnapshot, snapshot::ProcessMeasure, snapshot::ProcessStep, snapshot::StepOrigin};
 use machine::Command;
 use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
 use semio_framework_tool_machine::{drive_chart_gesture, GestureChart, GesturePhase, ToolRefusal, ToolYield};
@@ -128,52 +125,9 @@ fn world_emit(verb: &str, doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &Confi
 }
 //#endregion 🛠️WorldTool
 
-//#region 🔖️FaceDrag
-/// 🖱️➡️ Builds a push/pull step from a face-drag gesture: dragging into the solid (negative `distance`
-/// along the face's outward `normal`) removes material (Cut); dragging outward (positive) adds material
-/// (Attach). A `Pose.position` is the tool's CENTRE (`inferences::solid_for_spec` centres every kernel
-/// primitive before posing it), so the box is centred half a drag along the normal from the picked
-/// point — it then spans exactly the dragged region, flush with the picked face, in both directions.
-fn process3d_step_from_face_drag(fixture: &Process3dSnapshot, normal: [f64; 3], point: [f64; 3], distance: f64, face_extent: Option<[f64; 2]>, labels: &Process3dLabels) -> Option<ProcessStep> {
-    if distance.abs() < 1e-6 {
-        return None;
-    }
-    let (width, depth) = face_extent.map_or((0.2, 0.2), |[w, d]| (w.max(0.02), d.max(0.02)));
-    let height = distance.abs();
-    let (axis, angle) = axis_angle_from_up_to(normal);
-    let offset = distance / 2.0;
-    let position = [point[0] + normal[0] * offset, point[1] + normal[1] * offset, point[2] + normal[2] * offset];
-    let pose = Pose { position, axis, angle };
-    let (measure, label, machine_id, capability_id) = if distance < 0.0 {
-        (ProcessMeasure::Cut { tool: WorkingSolid::Box { width, depth, height }, pose }, labels.push_cut, "saw", "cut")
-    } else {
-        (ProcessMeasure::Attach { component: WorkingSolid::Box { width, depth, height }, pose }, labels.pull_attach, "attacher", "attach")
-    };
-    let origin = StepOrigin { machine_id: machine_id.to_string(), capability_id: capability_id.to_string() };
-    Some(ProcessStep { id: next_step_id(fixture), label: label.as_str().to_string(), enabled: true, origin: Some(origin), measure })
-}
-//#endregion 🔖️FaceDrag
 
-/// 🧲️ Arms the exact installed capability in the addressed Workpiece.
-pub mod place_capability {
-    use super::*;
 
-    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
-    #[dsl(keyword = "place-capability")]
-    pub struct PlaceCapability {
-        pub machine_id: String,
-        pub capability_id: String,
-    }
-
-    pub fn handle(payload: &PlaceCapability, doc: &ArtifactView<'_, Process3dSnapshot>, _cfg: &ConfigView<'_, Process3dConfig>, ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
-        let utility = placement::PLACE_CAPABILITY_UTILITY;
-        let target = Some((payload.machine_id.as_str(), payload.capability_id.as_str()));
-        let effects = set_active_utility_effect(ctx.view_state().ok(), utility)
-            .filter(|_| placement::resolve_placement(doc.snapshot, utility, target, [0.0; 3], |_, _, _| ()).is_some())
-            .into_iter().collect();
-        Ok(Emit { effects, ..Default::default() })
-    }
-}
+pub use semio_s_artifact_process_process3d_placement_commands::{place_capability, validate_position};
 
 //#region 🔖️WorldPointerDown
 pub mod world_pointer_down {
@@ -200,14 +154,216 @@ pub mod world_pointer_down {
         validate_position("worldPointerDown", payload.position)?;
         let fixture = doc.snapshot;
         let utility = ctx.active_utility()?;
-        let step = placement::resolve_placement(fixture, utility, chosen, payload.position, |machine_id, capability, measure| {
-            let origin = StepOrigin { machine_id: machine_id.into(), capability_id: capability.id.clone() };
-            ProcessStep { id: next_step_id(fixture), label: capability.label.clone(), enabled: true, origin: Some(origin), measure }
+        let is_countersink = chosen.and_then(|(machine, capability)| semio_s_artifact_process_process3d_inferences::find_capability(&fixture.workshop, machine, capability))
+            .is_some_and(|(_, capability)| matches!(capability.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::CountersinkCut { .. }));
+        let step_id = next_step_id(doc.operation()?, "0")?;
+        let step = if let Some((machine, capability)) = chosen.and_then(|(machine, capability)| {
+            semio_s_artifact_process_process3d_inferences::find_capability(&fixture.workshop, machine, capability)
+        }).filter(|(_, row)| matches!(row.recipe, semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::SpotWeld { .. } | semio_s_artifact_process_process3d_model::snapshot::MeasureRecipe::BlindRivet { .. })) {
+            placement::assess_placement(fixture, utility, chosen, payload.position).and_then(|assessment| {
+                if semio_s_artifact_process_process3d_inferences::blocks(&assessment.preview.outcomes) { return None; }
+                let pair = &ctx.interaction.ids;
+                let cursor = cfg.snapshot.resolved_up_to;
+                let (input, measure) = if matches!(assessment.measure, ProcessMeasure::BlindRivet { .. }) {
+                    placement::selected_blind_rivet(fixture, cursor, pair, assessment.measure).map(|(input, measure, _)| (input, measure))
+                } else {
+                    placement::selected_spot_weld(fixture, cursor, pair, assessment.measure).map(|(input, measure, _)| (input, measure))
+                }?;
+                Some(ProcessStep { id: step_id.clone(), label: capability.label.resolve(ctx.locale()).to_owned(), input,
+                    enabled: true, origin: Some(StepOrigin { machine_id: machine.id.clone(), capability_id: capability.id.clone() }), measure })
+            })
+        } else if is_countersink {
+            placement::assess_placement(fixture, utility, chosen, payload.position).and_then(|mut assessment| {
+                assessment.preview.outcomes.retain(|outcome| outcome.rule_id != "countersinkBoreProof");
+                if semio_s_artifact_process_process3d_inferences::blocks(&assessment.preview.outcomes) { return None; }
+                let origin = StepOrigin { machine_id: assessment.machine_id, capability_id: assessment.capability.id.clone() };
+                let step = ProcessStep { id: step_id.clone(), label: assessment.capability.label.resolve(ctx.locale()).to_owned(), input: placement_input(fixture, &ctx.interaction.ids), enabled: true, origin: Some(origin), measure: assessment.measure };
+                let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
+                let cursor = semio_s_artifact_process_process3d_mutations::insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
+                semio_s_artifact_process_process3d_inferences::validate_countersink_at(&scene, cursor, &step.input, &step.measure).ok().map(|_| step)
+            })
+        } else {
+            placement::resolve_placement(fixture, utility, chosen, payload.position, |machine_id, capability, measure| {
+                let origin = StepOrigin { machine_id: machine_id.into(), capability_id: capability.id.clone() };
+                ProcessStep { id: step_id.clone(), label: capability.label.resolve(ctx.locale()).to_owned(), input: placement_input(fixture, &ctx.interaction.ids), enabled: true, origin: Some(origin), measure }
+            })
+        };
+        let step = step.and_then(|mut step| {
+            if matches!(step.measure, ProcessMeasure::PlungeGroove { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::DiamondPowerCrosscut { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::ScrewGunDrive { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::NailGunContact { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::HollowChiselMortise { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::PillarCounterbore { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::AngleGrinderParting { .. }) { return None; }
+            if matches!(step.measure,ProcessMeasure::FloorSawCrosscut { .. }) {return None;}
+            if matches!(step.measure,ProcessMeasure::RotaryHammerAnchorBore { .. }) {return None;}
+            if matches!(step.measure,ProcessMeasure::CncRouterSlotRoute { .. }) {return None;}
+            if matches!(step.measure, ProcessMeasure::CuringCompoundSpray { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::WallSawPanel { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::PalletizeLayer { .. }) { return None; }
+            if matches!(step.measure, ProcessMeasure::OrbitalSand { .. }) { return None; }
+            if !matches!(step.measure, ProcessMeasure::VibrateConcrete { .. } | ProcessMeasure::ToolChange { .. } | ProcessMeasure::ShearSheet { .. } | ProcessMeasure::AirBend { .. } | ProcessMeasure::AnnularDrill { .. } | ProcessMeasure::WallChaserTwinKerf { .. } | ProcessMeasure::BiscuitJoinerSlot { .. } | ProcessMeasure::ForstnerBore { .. } | ProcessMeasure::TwistDrill { .. } | ProcessMeasure::DadoCut { .. } | ProcessMeasure::HorizontalBandCrosscut { .. } | ProcessMeasure::ChainBarCrosscut { .. } | ProcessMeasure::DiamondWireCrosscut { .. } | ProcessMeasure::ColdSawCrosscut { .. } | ProcessMeasure::TableRip { .. } | ProcessMeasure::CircularCrosscut { .. } | ProcessMeasure::SlidingMiter { .. } | ProcessMeasure::ThicknesserPass { .. } | ProcessMeasure::JointerPass { .. } | ProcessMeasure::PocketJigDrill { .. } | ProcessMeasure::WallSawPanel { .. } | ProcessMeasure::PalletizeLayer { .. }) { return Some(step); }
+            let scene = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_from_snapshot(fixture);
+            let cursor = semio_s_artifact_process_process3d_mutations::insert_step_index(fixture, &step, cfg.snapshot.resolved_up_to);
+            if matches!(step.measure,ProcessMeasure::SlidingMiter { .. }){
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,sliding_miter_placement_at,sliding_miter_rule_context};
+                let origin=step.origin.as_ref()?;let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let angle=capability.parameters.iter().find(|p|p.id=="miterAngle")?.value;
+                let (measure,plan)=sliding_miter_placement_at(&scene,cursor,&step.input,step.measure,payload.position,angle).ok()?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&sliding_miter_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::TableRip { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,table_rip_placement_at,table_rip_rule_context};
+                let (measure,plan)=table_rip_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&table_rip_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::ColdSawCrosscut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,cold_saw_placement_at,cold_saw_rule_context};
+                let (measure,plan)=cold_saw_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&cold_saw_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::DiamondWireCrosscut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,diamond_wire_placement_at,diamond_wire_rule_context};
+                let (measure,plan)=diamond_wire_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&diamond_wire_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::ColdSawCrosscut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,cold_saw_placement_at,cold_saw_rule_context};
+                let (measure,plan)=cold_saw_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&cold_saw_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::DiamondWireCrosscut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,diamond_wire_placement_at,diamond_wire_rule_context};
+                let (measure,plan)=diamond_wire_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&diamond_wire_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::ColdSawCrosscut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,cold_saw_placement_at,cold_saw_rule_context};
+                let (measure,plan)=cold_saw_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&cold_saw_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::PocketJigDrill { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks, pocket_jig_placement_at, pocket_jig_rule_context, evaluate_capability, find_capability, parameter_range_outcomes};
+                let (measure, plan) = pocket_jig_placement_at(&scene, cursor, &step.input, step.measure, payload.position).ok()?;
+                let origin = step.origin.as_ref()?;
+                let (_, capability) = find_capability(&fixture.workshop, &origin.machine_id, &origin.capability_id)?;
+                let mut outcomes = parameter_range_outcomes(capability);
+                outcomes.extend(evaluate_capability(capability, &pocket_jig_rule_context(&plan)));
+                step.measure = measure;
+                return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::ThicknesserPass { .. } | ProcessMeasure::JointerPass { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks, drum_planer_placement_at, drum_planer_rule_context, evaluate_capability, find_capability, parameter_range_outcomes};
+                let (measure, plan) = drum_planer_placement_at(&scene, cursor, &step.input, step.measure, payload.position).ok()?;
+                let origin = step.origin.as_ref()?;
+                let (_, capability) = find_capability(&fixture.workshop, &origin.machine_id, &origin.capability_id)?;
+                let mut outcomes = parameter_range_outcomes(capability);
+                outcomes.extend(evaluate_capability(capability, &drum_planer_rule_context(&plan)));
+                step.measure = measure;
+                return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::CircularCrosscut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,circular_crosscut_placement_at,circular_crosscut_rule_context};
+                let (measure,plan)=circular_crosscut_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&circular_crosscut_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::ChainBarCrosscut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,chain_crosscut_placement_at,chain_crosscut_rule_context};
+                let (measure,plan)=chain_crosscut_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);
+                outcomes.extend(evaluate_capability(capability,&chain_crosscut_rule_context(&plan)));
+                step.measure=measure;
+                return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::HorizontalBandCrosscut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,horizontal_band_placement_at,horizontal_band_rule_context};
+                let (measure,plan)=horizontal_band_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;
+                let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                step.measure=measure;
+                return (!blocks(&evaluate_capability(capability,&horizontal_band_rule_context(&plan)))).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::DadoCut { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,dado_placement_at,dado_rule_context,evaluate_capability,find_capability};
+                let (measure,plan) = dado_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin = step.origin.as_ref()?;
+                let (_,capability) = find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                step.measure = measure;
+                return (!blocks(&evaluate_capability(capability,&dado_rule_context(&plan)))).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::WallChaserTwinKerf { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks,evaluate_capability,find_capability,parameter_range_outcomes,wall_chaser_placement_at,wall_chaser_rule_context};
+                let (measure,plan)=wall_chaser_placement_at(&scene,cursor,&step.input,step.measure,payload.position).ok()?;
+                let origin=step.origin.as_ref()?;let (_,capability)=find_capability(&fixture.workshop,&origin.machine_id,&origin.capability_id)?;
+                let mut outcomes=parameter_range_outcomes(capability);outcomes.extend(evaluate_capability(capability,&wall_chaser_rule_context(&plan)));
+                step.measure=measure;return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::BiscuitJoinerSlot { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks, evaluate_capability, find_capability, biscuit_joiner_plan_at, biscuit_joiner_rule_context, parameter_range_outcomes};
+                let plan = biscuit_joiner_plan_at(&scene, cursor, &step.input, &step.measure).ok()?;
+                let origin = step.origin.as_ref()?;
+                let (_, capability) = find_capability(&fixture.workshop, &origin.machine_id, &origin.capability_id)?;
+                let mut outcomes = parameter_range_outcomes(capability);
+                outcomes.extend(evaluate_capability(capability,&biscuit_joiner_rule_context(&plan)));
+                return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::ForstnerBore { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks, evaluate_capability, find_capability, forstner_bore_plan_at, forstner_bore_rule_context, parameter_range_outcomes};
+                let plan = forstner_bore_plan_at(&scene, cursor, &step.input, &step.measure).ok()?;
+                let origin = step.origin.as_ref()?;
+                let (_, capability) = find_capability(&fixture.workshop, &origin.machine_id, &origin.capability_id)?;
+                let mut outcomes = parameter_range_outcomes(capability);
+                outcomes.extend(evaluate_capability(capability,&forstner_bore_rule_context(&plan)));
+                return (!blocks(&outcomes)).then_some(step);
+            }
+            if matches!(step.measure, ProcessMeasure::TwistDrill { .. }) {
+                use semio_s_artifact_process_process3d_inferences::{blocks, evaluate_capability, find_capability, twist_drill_plan_at};
+                let plan = twist_drill_plan_at(&scene, cursor, &step.input, &step.measure).ok()?;
+                let origin = step.origin.as_ref()?;
+                let (_, capability) = find_capability(&fixture.workshop, &origin.machine_id, &origin.capability_id)?;
+                return (!blocks(&evaluate_capability(capability, &plan.validation_context()))).then_some(step);
+            }
+            let result = if matches!(step.measure, ProcessMeasure::AnnularDrill { .. }) {
+                semio_s_artifact_process_process3d_inferences::validate_annular_drill_at(&scene, cursor, &step.input, &step.measure)
+            } else if matches!(step.measure, ProcessMeasure::AirBend { .. }) {
+                semio_s_artifact_process_process3d_inferences::validate_air_bend_at(&scene, cursor, &step.input, &step.measure)
+            } else if matches!(step.measure, ProcessMeasure::ShearSheet { .. }) {
+                semio_s_artifact_process_process3d_inferences::validate_shear_at(&scene, cursor, &step.input, &step.measure)
+            } else if matches!(step.measure, ProcessMeasure::VibrateConcrete { .. }) {
+                semio_s_artifact_process_process3d_inferences::validate_vibration_at(&scene, cursor, &step.input, &step.measure)
+            } else {
+                semio_s_artifact_process_process3d_inferences::validate_tool_change_at(&scene, cursor, &step.input, &step.measure)
+            };
+            result.ok().map(|_| step)
         });
         let requests: Vec<Process3dConfigMutation> = utility_request_mutation(Some(ctx.view_state()?), cfg.snapshot, "select").into_iter().collect();
         match step {
             Some(step) => world_emit("worldPointerDown", doc, cfg, step, requests),
-            None if utility == placement::PLACE_CAPABILITY_UTILITY => Ok(Emit { config_mutations: requests, ..Default::default() }),
             None => Ok(Emit::default()),
         }
     }
@@ -230,46 +386,8 @@ pub mod world_pointer_move {
     }
 }
 
-fn validate_position(action: &str, position: [f64; 3]) -> Result<(), Fault> {
-    if position.into_iter().all(f64::is_finite) {
-        Ok(())
-    } else {
-        Err(semio_s_artifact_process_process3d_kit::process3d_action_fault(action, "requires three finite position coordinates"))
-    }
-}
 
-//#region 🔖️WorldFaceDragEnd
-pub mod world_face_drag_end {
-    use super::*;
 
-    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
-    #[dsl(keyword = "world-face-drag-end")]
-    pub struct WorldFaceDragEnd {
-        #[dsl(coord)]
-        pub normal: [f64; 3],
-        #[dsl(coord)]
-        pub start_point: [f64; 3],
-        pub distance: f64,
-        pub face_extent: Option<[f64; 2]>,
-    }
-
-    pub fn handle(
-        payload: &WorldFaceDragEnd,
-        doc: &ArtifactView<'_, Process3dSnapshot>,
-        cfg: &ConfigView<'_, Process3dConfig>,
-        ctx: &mut semio_s_artifact_process_process3d_kit::Process3dDispatchCtx,
-    ) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, Fault> {
-        let fixture = doc.snapshot;
-        if ctx.active_utility()? != "select" {
-            return Ok(Emit::default());
-        }
-        match process3d_step_from_face_drag(fixture, payload.normal, payload.start_point, payload.distance, payload.face_extent, process3d_labels(ctx.view_state()?)) {
-            Some(step) => world_emit("worldFaceDragEnd", doc, cfg, step, Vec::new()),
-            None => Ok(Emit::default()),
-        }
-    }
-}
-//#endregion 🔖️WorldFaceDragEnd
 
 //#region 🧪️Tests
 #[cfg(test)]

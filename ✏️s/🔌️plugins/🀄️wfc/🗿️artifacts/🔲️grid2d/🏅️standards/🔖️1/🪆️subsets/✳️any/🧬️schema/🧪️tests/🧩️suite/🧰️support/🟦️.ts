@@ -1,6 +1,6 @@
 /** 🧫️ Authored finite native JSON fixtures admitted into the Grid2d owned word model. */
 import {binary64,type Binary64} from "@semio-tech/framework/value/ieee754";
-import type {Grid2dSnapshot,WfcColor,WfcPoint2,WfcPathSegment,WfcTileMedia2d,WfcTile2d,WfcAdjacencyRule2d,WfcCell2d,WfcPinnedCell2d,WfcDirection2d,WfcHeuristic2d,WfcRestartKind2d,WfcSolver2d} from "../../../📸️snapshot/🟦️.ts";
+import type {Grid2dSnapshot,WfcColor,WfcPoint2,WfcPathSegment,WfcTileMedia2d,WfcTile2d,WfcAdjacencyRule2d,WfcCell2d,WfcPinnedCell2d,WfcDirection2d,WfcHeuristic2d,WfcRestartKind2d,WfcSolver2d,WfcTileSymmetry2d} from "../../../📸️snapshot/🟦️.ts";
 import type {Grid2dDiff,Grid2dRows,Grid2dRowPatch,Grid2dTilePatch,Grid2dRulePatch,Grid2dPinnedPatch,Grid2dMaskedPatch,Grid2dOptional} from "../../../🔺️diff/🟦️.ts";
 function record(v:unknown):Record<string,unknown>{if(!v||typeof v!=="object"||Array.isArray(v))throw Error("fixture record");return v as Record<string,unknown>;}
 function list(v:unknown):unknown[]{if(!Array.isArray(v))throw Error("fixture list");return v;}
@@ -16,7 +16,8 @@ function color(v:unknown):WfcColor{const r=record(v);return{r:unsigned(r.r),g:un
 function point(v:unknown):WfcPoint2{const r=record(v);return{x:word(r.x),y:word(r.y)};}
 function segment(v:unknown):WfcPathSegment{const r=record(v);switch(text(r.kind)){case"moveTo":return{kind:"moveTo",to:point(r.to)};case"lineTo":return{kind:"lineTo",to:point(r.to)};case"quadTo":return{kind:"quadTo",ctrl:point(r.ctrl),to:point(r.to)};case"cubicTo":return{kind:"cubicTo",ctrl1:point(r.ctrl1),ctrl2:point(r.ctrl2),to:point(r.to)};case"close":return{kind:"close"};default:throw Error("fixture path kind");}}
 function media(v:unknown):WfcTileMedia2d{const r=record(v);switch(text(r.kind)){case"bitmap":return{kind:"bitmap",width:unsigned(r.width),height:unsigned(r.height),palette:list(r.palette).map(color),pixels:text(r.pixels)};case"vector":return{kind:"vector",paths:list(r.paths).map(v=>{const p=record(v);return{segments:list(p.segments).map(segment),strokeWidth:word(p.strokeWidth),...(p.fill===undefined||p.fill===null?{}:{fill:color(p.fill)}),...(p.stroke===undefined||p.stroke===null?{}:{stroke:color(p.stroke)})};})};case"image":{const c=record(r.child),t=record(c.target),d=record(t.dialect);return{kind:"image",child:{childId:text(c.childId),target:{artifactId:text(t.artifactId),dialect:{artifactKind:text(d.artifactKind),standard:text(d.standard),subset:text(d.subset)}}}};}default:throw Error("fixture media kind");}}
-function tile(v:unknown):WfcTile2d{const r=record(v);return{id:text(r.id),...(r.label===undefined||r.label===null?{}:{label:text(r.label)}),weight:word(r.weight),media:media(r.media)};}
+function symmetry(v:unknown):WfcTileSymmetry2d{return choice(v,["none","x","i","diagonal","t","l","f"] as const);}
+function tile(v:unknown):WfcTile2d{const r=record(v);return{id:text(r.id),...(r.label===undefined||r.label===null?{}:{label:text(r.label)}),weight:word(r.weight),media:media(r.media),...(r.symmetry===undefined||r.symmetry===null?{}:{symmetry:symmetry(r.symmetry)})};}
 function direction(v:unknown):WfcDirection2d{switch(v){case"LEFT":case"RIGHT":case"TOP":case"BOTTOM":return v;default:throw Error("fixture direction");}}
 function rule(v:unknown):WfcAdjacencyRule2d{const r=record(v);return{id:text(r.id),tileAId:text(r.tileAId),tileBId:text(r.tileBId),direction:direction(r.direction),allowed:flag(r.allowed)};}
 function cell(v:unknown):WfcCell2d{const r=record(v);return{x:unsigned(r.x),y:unsigned(r.y)};}
@@ -24,7 +25,7 @@ function pin(v:unknown):WfcPinnedCell2d{const r=record(v);return{...cell(r),tile
 function nullable<T>(v:unknown,read:(v:unknown)=>T):T|null{return v===undefined||v===null?null:read(v);}
 function optionalValue<T>(v:unknown,read:(v:unknown)=>T):Grid2dOptional<T>|null{return nullable(v,v=>{const r=record(v);return{value:nullable(r.value,read)};});}
 function rows<T,Q>(v:unknown,readRow:(v:unknown)=>T,readPatch:(v:unknown)=>Q):Grid2dRows<T,Q>{const r=record(v);return{removed:list(r.removed).map(v=>{const e=record(v);return{id:text(e.id),index:unsigned(e.index)};}),inserted:list(r.inserted).map(v=>{const e=record(v);return{index:unsigned(e.index),row:readRow(e.row)};}),moved:list(r.moved).map(v=>{const e=record(v);return{id:text(e.id),from:unsigned(e.from),to:unsigned(e.to)};}),modified:list(r.modified).map(v=>{const e=record(v);return{id:text(e.id),patch:readPatch(e.patch)}as Grid2dRowPatch<Q>;})};}
-function tilePatch(v:unknown):Grid2dTilePatch{const r=record(v);return{weight:nullable(r.weight,word),media:nullable(r.media,media),label:optionalValue(r.label,text)};}
+function tilePatch(v:unknown):Grid2dTilePatch{const r=record(v);return{weight:nullable(r.weight,word),media:nullable(r.media,media),symmetry:nullable(r.symmetry,symmetry),label:optionalValue(r.label,text)};}
 function rulePatch(v:unknown):Grid2dRulePatch{const r=record(v);return{tileAId:nullable(r.tileAId,text),tileBId:nullable(r.tileBId,text),direction:nullable(r.direction,direction),allowed:nullable(r.allowed,flag)};}
 function pinPatch(v:unknown):Grid2dPinnedPatch{const r=record(v);return{tileId:nullable(r.tileId,text)};}
 function maskPatch(v:unknown):Grid2dMaskedPatch{record(v);return{};}

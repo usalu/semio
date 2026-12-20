@@ -13,6 +13,8 @@
  "reasons": [
   {"name": "the missing export line wins over the stack", "output": "1 | import x\nSyntaxError: Export named 'machineResolvedPathV1' not found in module '/a/b.ts'.\n    at /a/c.ts:1\n", "exit": 1, "expected": "SyntaxError: Export named 'machineResolvedPathV1' not found in module '/a/b.ts'."},
   {"name": "the missing module line is found", "output": "\n  Cannot find module './🩹️torn/🟦️.ts' from '/a/b.ts'\n", "exit": 1, "expected": "Cannot find module './🩹️torn/🟦️.ts' from '/a/b.ts'"},
+  {"name": "a source excerpt line with an Error identifier is never the cause", "output": "31 | export function repoErrorV1(handle: CatalogHandleV1, options?: ErrorOptions): RepoErrorV1 {\n                    ^\nerror: Expected \"{\" but found \"=>\"\n    at /a/b.ts:31:21\n", "exit": 1, "expected": "error: Expected \"{\" but found \"=>\""},
+  {"name": "an excerpt without a named error leaves the last line that is no excerpt", "output": "12 | const repoErrorV1 = 1\n   ^\nlast line\n", "exit": 1, "expected": "last line"},
   {"name": "without an error word the last line is the cause", "output": "first\nlast line\n", "exit": 3, "expected": "last line"},
   {"name": "no output names the exit status", "output": "", "exit": 9, "expected": "the process ended with status 9 before it served"},
   {"name": "a long cause is cut to the declared length", "output": "Error: LONG", "exit": 1, "expected": "Error: LONG"}

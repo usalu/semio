@@ -110,7 +110,8 @@ fn widget_input_collections_publish_one_absolute_leaf_and_restore_the_base() {
     semio_os_flow::install_flow_extension(FlowExtensionSpec { id: "collection-input-law".into(), name: "Collection Input Law".into(), version: "1".into(), install }).unwrap();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     for entry in fixture["collections"].as_array().unwrap().iter().filter(|entry| entry.get("expected").is_some() && entry["cardinality"] == "*") {
-        let mut host = FlowHost::default().with_operator_registry(semio_os_flow::flow_operator_registry());
+        let (registry, generation) = semio_os_flow::registry::bootstrap_flow_operator_registry_source();
+    let mut host = FlowHost::default().with_operator_registry(registry, generation);
         let kind = entry["types"][0].as_str().unwrap();
         let shape = host.add_widget(&serde_json::json!({"kind":"neuron","id":"shape","neuronKind":format!("collection-input-law.{kind}")}).to_string(), 0.0, 0.0).unwrap();
         if !entry["current"].is_null() { host.set_neuron_params(&shape, &serde_json::json!({"items":entry["current"]}).to_string()).unwrap(); }
@@ -184,7 +185,8 @@ fn widget_input_is_one_typed_leaf_and_rejects_connected_ports() {
     use semio_os_flow::FlowHost;
     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
     input_metadata();
-    let mut host = FlowHost::default().with_operator_registry(semio_os_flow::flow_operator_registry());
+    let (registry, generation) = semio_os_flow::registry::bootstrap_flow_operator_registry_source();
+    let mut host = FlowHost::default().with_operator_registry(registry, generation);
     let source = host.add_widget(r#"{"kind":"inputSlider","id":"width","label":"Width"}"#, 0.0, 0.0).unwrap();
     let shape = host.add_widget(r#"{"kind":"neuron","id":"shape","neuronKind":"brep.mesh.box"}"#, 200.0, 0.0).unwrap();
     let note = host.add_widget(r#"{"kind":"inputNote","text":"hi"}"#, 0.0, 200.0).unwrap();

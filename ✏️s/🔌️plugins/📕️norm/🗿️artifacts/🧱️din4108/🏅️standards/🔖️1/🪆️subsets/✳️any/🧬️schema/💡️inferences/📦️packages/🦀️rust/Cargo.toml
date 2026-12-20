@@ -32,6 +32,8 @@ semio-s-artifact-norm-din4108-checks = { workspace = true }
 semio-s-artifact-norm-din4108-model = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [features]
 test-support = ["dep:serde", "semio-s-artifact-norm-din4108-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
 

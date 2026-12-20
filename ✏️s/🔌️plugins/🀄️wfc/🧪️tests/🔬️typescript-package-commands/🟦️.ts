@@ -4,6 +4,7 @@ import { runCmd } from "@semio-tech/process/execution";
 
 const suites = [
   "🗿️artifacts/**/📚️examples/**/🧪️tests/🧩️example/🟦️.ts",
+  "🗿️artifacts/**/🧪️tests/🧩️mount-contract/🟦️.ts",
   "🗿️artifacts/**/🧬️schema/🧪️tests/🧩️suite/🟦️.ts",
   "🗿️artifacts/**/🚪️io/**/🧪️tests/🧩️suite/🟦️.ts",
   "🗿️artifacts/**/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",

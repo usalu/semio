@@ -19,3 +19,5 @@ It uses the existing language-independent plugin-module JSON fixture, compares N
 ## Gap
 
 The current materialized publisher constructs `selectedClosure` from the requested selection and emits `role: "plugin"` for each selected package (`🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts`, around lines 319–350). Its separate component preflight checks extensions but does not establish their publication. Absence of extension publication therefore appears explicitly in the report and fails the opt-in strict gate; extension browser builds require separate Sourcing dev launcher acceptance. The synthetic success case does not prove a live publication. Provenance hashes and a public index are not a cryptographic signature. The live path, ownership binding and browser journey remain untested against an actual Hub.
+
+Current invocation (December 16): run `hub-acceptance.ts` without flags; extension identity and served-file verification are mandatory. The earlier flag reference documents the historical behavior.

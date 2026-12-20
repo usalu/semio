@@ -42,8 +42,20 @@
   "Messages": {
    "const": {
     "refuse.syntax": {
-     "en": "Expected: repo fleet mesh reach [--json] | call <origin> <verb> [args...] [--json] | probe [--json].",
-     "de": "Erwartet: repo fleet mesh reach [--json] | call <Origin> <Verb> [Argumente...] [--json] | probe [--json]."
+     "en": "Expected: repo fleet mesh reach [--json] | call <origin> <verb> [args...] [--input=<json>|--input=-] [--json] | probe [--json].",
+     "de": "Erwartet: repo fleet mesh reach [--json] | call <Origin> <Verb> [Argumente...] [--input=<json>|--input=-] [--json] | probe [--json]."
+    },
+    "refuse.inputVerb": {
+     "en": "`{verb}` takes no request object; --input is for the verbs {list}.",
+     "de": "`{verb}` nimmt kein Anfrageobjekt; --input gilt für die Verben {list}."
+    },
+    "refuse.inputSize": {
+     "en": "The --input request is larger than {limit} bytes.",
+     "de": "Die Anfrage in --input ist größer als {limit} Bytes."
+    },
+    "refuse.input": {
+     "en": "The --input request of `{verb}` is no JSON object (for example {\"dirs\":[\"\"]} for listing or {\"paths\":[\"Cargo.toml\"]} for read; - reads it from stdin).",
+     "de": "Die Anfrage in --input von `{verb}` ist kein JSON-Objekt (zum Beispiel {\"dirs\":[\"\"]} für listing oder {\"paths\":[\"Cargo.toml\"]} für read; - liest sie von stdin)."
     },
     "refuse.origin": {
      "en": "`{origin}` is no origin id (lower-case letters, digits and dashes, at most 40 characters).",

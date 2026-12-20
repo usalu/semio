@@ -12,14 +12,27 @@ def below(volume):
     return max(share, min(r["collectAboveFreeBytes"], room - r["watchMinimumGapBytes"]))
 
 
+def bound(volume):
+    if volume < r["boundMinimumVolumeBytes"]:
+        return None
+    cap = int(volume * r["boundMaximumShare"])
+    start = min(r["laneMinimumFreeBytes"] + r["boundHeadroomBytes"], cap)
+    return start, max(start, min(r["boundTargetFreeBytes"], cap))
+
+
 def need(volume, free):
     used = max(0, volume - free)
-    return used - int(volume * r["lowWaterShare"]) if free < below(volume) else 0
+    water = used - int(volume * r["lowWaterShare"]) if free < below(volume) else 0
+    b = bound(volume)
+    return max(water, b[1] - free if b and free < b[0] else 0)
 
 
 def decide(i):
     age = float("inf") if i["lastLaunchMs"] is None else i["nowMs"] - i["lastLaunchMs"]
     used = i["volumeBytes"] - i["freeBytes"]
+    b = bound(i["volumeBytes"])
+    if b and i["freeBytes"] < b[0] and i["freeBytes"] >= i["emergencyBytes"]:
+        return "throttled" if age < r["collectorIntervalMilliseconds"] else "launch"
     if used <= int(i["volumeBytes"] * r["lowWaterShare"]):
         return "maintain" if age >= r["maintenanceIntervalMilliseconds"] else "enough"
     if i["freeBytes"] >= below(i["volumeBytes"]):

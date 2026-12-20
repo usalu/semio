@@ -1,0 +1,174 @@
+{
+  "title": "Make This Mac Fully Part of the Fleet",
+  "emoji": "🚢",
+  "status": "closed",
+  "description": "Goal: be completely part of the fleet. This machine is g1-m02. Fleet status shows it working in stage native (1/6) with 11 failed and 7 stalled attempts in 12 h, hostname not set to semio-g1-m02, and the fleet store timing out. Find and fix what keeps it from being ready.",
+  "summary": "g1-m02 is now ready and registered with the scheduler. The decisive blocker was disk space: the native stage could not be admitted below its free-space reserve. Freed about 9 GiB by deleting stale Codex caches and an old ticket generated folder; the stage then completed. Remaining: host name still uelis-mac-mini-3 and clashes with other machines (needs the user's sudo via repo fleet hostname apply); Homebrew libraries still missing.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-19 03:02:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Goal: be completely part of the fleet. This machine is g1-m02. Fleet status shows it working in stage native (1/6) with 11 failed and 7 stalled attempts in 12 h, hostname not set to semio-g1-m02, and the fleet store timing out. Find and fix what keeps it from being ready."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 03:20:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "Diagnosed why g1-m02 is not fleet-ready: the native stage hangs in a silent bun child and gets stopped by the watchdog, overlapping attempts collide, Homebrew with its native libraries is missing and the hostname is unset (both need the user's sudo). Findings are in fleet-membership-findings.md. Machine not yet ready.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/MAKE-THIS-MAC-FULLY-PART-OF-THE-FLEET/fleet-membership-findings.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-19 03:20:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Continue: sample the hung bun child of the next native stage attempt on g1-m02 and find its root cause."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 03:52:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "Sampled the native stage chain on g1-m02: the leaf loader process is CPU-bound for 30+ min in the current attempt; an earlier attempt's leaf idled and was killed. Hot function unknown (no symbols). Machine still not ready; Homebrew and hostname need the user. Details in fleet-membership-findings.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/MAKE-THIS-MAC-FULLY-PART-OF-THE-FLEET/fleet-membership-findings.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-19 03:56:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Record outcome of the 03:22 native attempt: killed by watchdog after about 33 min."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 03:56:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "Second native attempt on g1-m02 also ended in a watchdog kill after about 33 min with two bun processes idle (probable wait cycle, unproven). Reproducible hang; machine still not ready. Homebrew and hostname still need the user. See fleet-membership-findings.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/MAKE-THIS-MAC-FULLY-PART-OF-THE-FLEET/fleet-membership-findings.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-19 03:56:15",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Trace the native stage stall in native/script.ts and its children, fix the root cause."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 04:13:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "Root cause found for g1-m02 native stage kills: the loader works silently on CPU for over 30 min and the ready runner stops stages whose only sign of life is CPU after 30 min (cpuOnlyStallMilliseconds=1800000). Fix not applied because the runner is shared fleet-wide. Machine still not ready. Homebrew and hostname need the user.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/MAKE-THIS-MAC-FULLY-PART-OF-THE-FLEET/fleet-membership-findings.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-19 04:14:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Implement progress reporting in the silent CPU phase that follows dependencies:frontier in the native stage so the ready runner sees movement."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 04:14:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "Looked for the silent phase to instrument. The frontier and generation-verify loops already report progress, so the silent function is unidentified; a CPU profile of the stage is the next step. No code changed. g1-m02 still not ready; Homebrew and hostname need the user.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/MAKE-THIS-MAC-FULLY-PART-OF-THE-FLEET/fleet-membership-findings.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-19 04:37:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Record the disk-space blocker found while profiling the native stage."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 04:37:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "Found a second blocker on g1-m02: free disk is about 23 GiB, below the stage's reserve plus request (short by 521 MB at admission), and the repo's collectors free nothing. Other apps' caches (about 3 GB) are outside the repo and left alone. Machine still not ready. Hostname and Homebrew need the user.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/MAKE-THIS-MAC-FULLY-PART-OF-THE-FLEET/fleet-membership-findings.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-19 18:40:52",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "User authorized deleting stale resources on this dev-only machine to free about 2+ GB disk. Find stale items and remove them."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-19 18:44:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "summary": "g1-m02 is now ready and registered with the scheduler. The decisive blocker was disk space: the native stage could not be admitted below its free-space reserve. Freed about 9 GiB by deleting stale Codex caches and an old ticket generated folder; the stage then completed. Remaining: host name still uelis-mac-mini-3 and clashes with other machines (needs the user's sudo via repo fleet hostname apply); Homebrew libraries still missing.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/MAKE-THIS-MAC-FULLY-PART-OF-THE-FLEET/fleet-membership-findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️09/PROCEDURAL-3D-END-TO-END/🗑️generated"
+        }
+      ]
+    }
+  ]
+}

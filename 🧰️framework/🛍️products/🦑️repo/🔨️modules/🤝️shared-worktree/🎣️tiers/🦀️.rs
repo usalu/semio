@@ -367,6 +367,22 @@ pub fn unproven_revert_is_stale(head: Option<&str>, sha256: &str, known: bool, r
     register.is_none_or(|(_, seen)| seen.is_none_or(|seen| file_mtime_ms <= seen))
 }
 
+/// ⏳️ The self-check policy of the publish path: `(boundMilliseconds, repeatMilliseconds, maximumWatched, maximumLogBytes, logPath)` of the schema.
+///
+/// See `🧬️schema/🔣️.json` `UnpublishedEditPolicy`.
+pub fn unpublished_edit_policy() -> (u64, u64, usize, u64, String) {
+    let policy = serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["UnpublishedEditPolicy"]["const"].clone();
+    (policy["boundMilliseconds"].as_u64().unwrap(), policy["repeatMilliseconds"].as_u64().unwrap(), policy["maximumWatched"].as_u64().unwrap() as usize, policy["maximumLogBytes"].as_u64().unwrap(), policy["logPath"].as_str().unwrap().to_owned())
+}
+
+/// ⏳️ The verdict on one local file that was not published: `none` when it holds the winner of the manifest or is not newer than it, `watch` while it waited less than `bound_ms`, `report` from then on.
+///
+/// See `🧬️schema/🔣️.json` `UnpublishedEditCase`.
+pub fn unpublished_edit_verdict(local: &str, winner: Option<&str>, winner_ms: Option<u64>, local_mtime_ms: u64, first_seen_ms: Option<u64>, now_ms: u64, bound_ms: u64) -> &'static str {
+    if winner == Some(local) || winner_ms.is_some_and(|winner_ms| local_mtime_ms <= winner_ms) { return "none" }
+    if first_seen_ms.is_some_and(|first| now_ms.saturating_sub(first) >= bound_ms) { "report" } else { "watch" }
+}
+
 /// 🚦️ The verdict of an external gate on one change set from the text of its record (`None` when there is none): `pass`, `veto` or `none`; see `SetGateRecord`.
 pub fn set_gate_verdict(text: Option<&str>, required: bool) -> &'static str {
     let Some(text) = text else { return if required { "veto" } else { "none" } };
@@ -488,6 +504,10 @@ pub fn ancestor_put_holds(head: &str, sha256: &str, base: Option<&str>, blob: &s
 #[path = "../🔁️replica/🧷️packgate/🧾️objectsum/🦀️.rs"]
 pub mod objectsum;
 
+/// 🪞️ The head divergence self-check: the summary of the heads of a manifest, its comparison at equal cuts and the verdict on a repair.
+#[path = "🪞️heads/🦀️.rs"]
+pub mod heads;
+
 /// 🕳️ What to do with a manifest path that is absent locally and was never in the local state (twin of `absentHeadVerdictV1`): `ignore`, `held`, `materialise` or `finding`; deletes of unknown state are never published.
 pub fn absent_head_verdict(operation: &str, admitted: bool, blob_present: bool) -> &'static str {
     if operation != "put" { return "ignore"; }
@@ -514,6 +534,22 @@ pub fn held_stays_held(ring: &[String], head: Option<&str>, sha256: &str, base: 
     let Some(head) = head else { return false };
     let limit = ring.iter().position(|item| item == head).unwrap_or(ring.len());
     !((base == Some(head) || chain && base.is_some()) && sha256 != head && !ring.iter().position(|item| item == sha256).is_some_and(|at| at < limit))
+}
+
+/// 🔓️ One event of a batch of a held origin as a fold without replica judges it (schema `HeldBatchCase`): the path, whether it is a put, its content and its base.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldBatchEvent { pub path: String, pub put: bool, pub sha256: Option<String>, pub base: Option<String> }
+
+/// 🔓️ The verdict on one batch of events of a held origin when no replica judges it (schema `HeldBatchCase`, twin of `heldBatchReleasedV1`): per event whether it is released, each put judged by `held_stays_held` (no ring, no chain) against the head of its path as the batch left it, the put it released last on that path, else `head_of`; a delete, a link, a Git object, a path below the shared cache and a held put never move the head.
+pub fn held_batch_released(head_of: &dyn Fn(&str) -> Option<String>, events: &[HeldBatchEvent]) -> Vec<bool> {
+    let mut running: std::collections::HashMap<&str, &str> = std::collections::HashMap::new();
+    events.iter().map(|event| {
+        let Some(sha) = event.sha256.as_deref().filter(|_| event.put && !event.path.starts_with(".git/") && event.path != ".cache/f" && !event.path.starts_with(".cache/f/")) else { return false };
+        let head = running.get(event.path.as_str()).map(|head| (*head).to_owned()).or_else(|| head_of(&event.path));
+        if held_stays_held(&[], head.as_deref(), sha, event.base.as_deref(), false) { return false; }
+        running.insert(event.path.as_str(), sha);
+        true
+    }).collect()
 }
 
 /// 🧭️ The marker file of a receive-only restart, relative to the worktree (schema `RebaselinePolicy`).
@@ -557,6 +593,14 @@ pub fn drift_audit_due(started_ms: Option<u64>, running: bool, now_ms: u64, cycl
     if running || started_ms.is_none_or(|started| now_ms >= started.saturating_add(cycle_seconds * 1000)) { "run" } else { "wait" }
 }
 
+/// 🔭️ Whether a busy turn of the daemon still looks at a drift audit slice (schema `DriftAuditStarveCase`, twin of `driftAuditStarvedV1`): `true` when none ran yet in this process or `starve_seconds` passed since the last.
+pub fn drift_audit_starved(last_ms: Option<u64>, now_ms: u64, starve_seconds: u64) -> bool { last_ms.is_none_or(|last| now_ms >= last.saturating_add(starve_seconds.saturating_mul(1000))) }
+
+/// 🪝️ Whether a replica adopts a put its stale-writer guard holds as the head of its path (schema `StaleHoldReleaseCase`, twin of `staleHoldReleaseVerdictV1`): `"release"` or `"keep"`.
+pub fn stale_hold_release_verdict(age_seconds: u64, rebaselining: bool, release_seconds: u64) -> &'static str {
+    if rebaselining || age_seconds >= release_seconds { "release" } else { "keep" }
+}
+
 /// 🧮️ How often the register-lag figures are read, in milliseconds (schema `RegisterLagPolicy`).
 pub const REGISTER_LAG_CHECK_MILLISECONDS: u64 = 60_000;
 
@@ -578,11 +622,11 @@ pub fn publish_ground_verdict(sealed: bool, basis: &str, manifest_rows: u64, mis
 /// 🧳️ The sender rule after a snapshot jump (schema `JumpCase`): true for a leftover that is never published.
 pub fn jump_leftover(jump_ms: Option<u64>, mtime_ms: u64) -> bool { jump_ms.is_some_and(|jump| mtime_ms < jump) }
 
-/// 🧓 The verdict of the quarantine on one live put (schema `StaleContentCase`): stale only when it leaves content that differs from its predecessor, that content is an older version of the path (an earlier event, oldest first, or the Git HEAD as the oldest) that appeared before the first appearance of the predecessor, and the put was written on top of the predecessor or of another older known version (`base`); unique or newer content is never stale.
+/// 🧓 The verdict of the quarantine on one live put (schema `StaleContentCase`): stale only when it leaves content that differs from its predecessor, that content is an older version of the path (an earlier event, oldest first, or the Git HEAD as the oldest) that appeared before the first appearance of the predecessor, and the put was written on top of the predecessor, of another older known version (`base`) or on no base at all (a blind put); unique or newer content is never stale.
 pub fn stale_content_is_stale(earlier: &[String], predecessor: &str, sha256: &str, head_sha256: Option<&str>, base: Option<&str>) -> bool {
     let rank = |content: &str| -> Option<i64> { if head_sha256 == Some(content) { Some(-1) } else { earlier.iter().position(|item| item == content).map(|index| index as i64) } };
-    let live = rank(predecessor).unwrap_or(earlier.len() as i64);
-    sha256 != predecessor && rank(sha256).is_some_and(|put| put < live) && base.is_some_and(|base| base == predecessor || rank(base).is_some_and(|written| written < live))
+    let live = earlier.iter().position(|item| item == predecessor).map_or(earlier.len() as i64, |index| index as i64);
+    sha256 != predecessor && rank(sha256).is_some_and(|put| put < live) && base.is_none_or(|base| base == predecessor || rank(base).is_some_and(|written| written < live))
 }
 
 /// 🚪️ The minimum-publisher-code gate (schema `PublishFloorPolicy`): the floor of the publish level an origin must attest.

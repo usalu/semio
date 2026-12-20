@@ -1,0 +1,42 @@
+{
+ "replay": [
+  {"name": "a stage seen for the first time never waits", "looks": [{"now": 1000, "digest": "a", "done": "z"}], "want": [0]},
+  {"name": "an edit of its own inputs holds it for the quiet window in poll steps, then it runs", "looks": [
+   {"now": 0, "digest": "a", "done": "a"},
+   {"now": 1000, "digest": "b", "done": "a"},
+   {"now": 6000, "digest": "b", "done": "a"},
+   {"now": 16000, "digest": "b", "done": "a"},
+   {"now": 21000, "digest": "b", "done": "a"}
+  ], "want": [0, 5000, 5000, 5000, 0]},
+  {"name": "a current stage never waits although the tree around it changes (its digest does not)", "looks": [
+   {"now": 0, "digest": "a", "done": "a"},
+   {"now": 5000, "digest": "a", "done": "a"},
+   {"now": 10000, "digest": "a", "done": "a"}
+  ], "want": [0, 0, 0]},
+  {"name": "a stale stage whose inputs keep changing runs after the staleness bound", "looks": [
+   {"now": 0, "digest": "a", "done": "z"},
+   {"now": 10000, "digest": "b", "done": "z"},
+   {"now": 100000, "digest": "c", "done": "z"},
+   {"now": 200000, "digest": "d", "done": "z"},
+   {"now": 295000, "digest": "e", "done": "z"},
+   {"now": 300000, "digest": "f", "done": "z"}
+  ], "want": [0, 5000, 5000, 5000, 5000, 0]},
+  {"name": "the bound is counted from the first stale look, not from the last change", "looks": [
+   {"now": 0, "digest": "a", "done": "z"},
+   {"now": 299000, "digest": "b", "done": "z"},
+   {"now": 300000, "digest": "c", "done": "z"}
+  ], "want": [0, 1000, 0]},
+  {"name": "a success clears the staleness and an edit afterwards starts a new bound", "looks": [
+   {"now": 0, "digest": "a", "done": "z"},
+   {"now": 10000, "digest": "b", "done": "z"},
+   {"now": 20000, "digest": "b", "done": "b"},
+   {"now": 400000, "digest": "c", "done": "b"},
+   {"now": 410000, "digest": "c", "done": "b"}
+  ], "want": [0, 5000, 0, 5000, 5000]},
+  {"name": "the quiet window rest shorter than the poll interval is waited exactly", "looks": [
+   {"now": 0, "digest": "a", "done": "a"},
+   {"now": 1000, "digest": "b", "done": "a"},
+   {"now": 17000, "digest": "b", "done": "a"}
+  ], "want": [0, 5000, 4000]}
+ ]
+}

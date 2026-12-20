@@ -22,6 +22,7 @@ pub fn run_reader(args: &[std::ffi::OsString]) -> Option<i32> {
     if flag != "--read-fleet" { return None; }
     let section = section.to_str()?;
     let Some(now) = now.to_str().and_then(|value| value.parse::<u64>().ok()) else { return Some(2) };
+    if section == "replica-cut" { let root = PathBuf::from(store); return Some(if options.is_empty() { stream_reader(move |send| crate::replica_cut::collect(&root, now, send)) } else {2}); }
     if section == "worker-report" { return Some(if options.is_empty() { semio_framework_repo_fleet_worker_report::run(store.to_str()?, now) } else {2}); }
     if section == "key-samples" { return Some(if options.is_empty() { semio_framework_repo_fleet_worker_report::run_key_samples(semio_framework_hash::sha256_hex) } else {2}); }
     if section == "memory" {

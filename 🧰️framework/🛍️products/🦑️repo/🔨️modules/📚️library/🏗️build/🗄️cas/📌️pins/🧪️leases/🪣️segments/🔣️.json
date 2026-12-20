@@ -1,0 +1,1824 @@
+{
+ "marginMs": 60000,
+ "cases": [
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -4500000
+      },
+      {
+       "digest": 5,
+       "until": -4500000
+      },
+      {
+       "digest": 2,
+       "until": -3600000
+      },
+      {
+       "digest": 9,
+       "until": -5460000
+      },
+      {
+       "digest": 3,
+       "until": -5400000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 1800000,
+     "lines": [
+      {
+       "digest": 7,
+       "until": -900000
+      },
+      {
+       "digest": 9,
+       "until": -3600000
+      },
+      {
+       "digest": 5,
+       "until": -900000
+      },
+      {
+       "digest": 2,
+       "until": 1800000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 3600001,
+     "lines": [
+      {
+       "digest": 7,
+       "until": -1
+      },
+      {
+       "digest": 4,
+       "until": -3600001
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 3,
+       "until": 1
+      },
+      {
+       "digest": 7,
+       "until": -5399999
+      },
+      {
+       "digest": 0,
+       "until": 1
+      },
+      {
+       "digest": 0,
+       "until": -3598999
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 7,
+       "until": -3599999
+      },
+      {
+       "digest": 8,
+       "until": -5399999
+      },
+      {
+       "digest": 7,
+       "until": -5399999
+      },
+      {
+       "digest": 4,
+       "until": -2699999
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -24300000
+      },
+      {
+       "digest": 5,
+       "until": -25199000
+      },
+      {
+       "digest": 0,
+       "until": -25260000
+      },
+      {
+       "digest": 8,
+       "until": -27000000
+      },
+      {
+       "digest": 1,
+       "until": -23400000
+      },
+      {
+       "digest": 0,
+       "until": -23400000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w6.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -25199000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w7.jsonl",
+     "ageMs": 0,
+     "lines": [
+      {
+       "digest": 4,
+       "until": 1000
+      },
+      {
+       "digest": 0,
+       "until": 1000
+      },
+      {
+       "digest": 9,
+       "until": -60000
+      },
+      {
+       "digest": 4,
+       "until": 0
+      }
+     ],
+     "marker": "none"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 3,
+       "until": -5460000
+      },
+      {
+       "digest": 6,
+       "until": -9060000
+      },
+      {
+       "digest": 1,
+       "until": -9060000
+      },
+      {
+       "digest": 2,
+       "until": -3660000
+      },
+      {
+       "digest": 5,
+       "until": -7260000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -2699999
+      },
+      {
+       "digest": 2,
+       "until": -3659999
+      },
+      {
+       "digest": 9,
+       "until": -3598999
+      },
+      {
+       "digest": 9,
+       "until": -3599999
+      },
+      {
+       "digest": 9,
+       "until": -3599999
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 7259999,
+     "lines": [
+      {
+       "digest": 2,
+       "until": -5459999
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 7,
+       "until": -24300000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 60000,
+     "lines": [
+      {
+       "digest": 7,
+       "until": 840000
+      },
+      {
+       "digest": 5,
+       "until": 1740000
+      },
+      {
+       "digest": 3,
+       "until": 3540000
+      },
+      {
+       "digest": 5,
+       "until": -120000
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 1800000,
+     "lines": [
+      {
+       "digest": 0,
+       "until": 0
+      },
+      {
+       "digest": 4,
+       "until": -1860000
+      },
+      {
+       "digest": 8,
+       "until": -900000
+      },
+      {
+       "digest": 5,
+       "until": -1799000
+      },
+      {
+       "digest": 0,
+       "until": 1800000
+      },
+      {
+       "digest": 8,
+       "until": -3600000
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w6.jsonl",
+     "ageMs": 7259999,
+     "lines": [
+      {
+       "digest": 2,
+       "until": -7319999
+      },
+      {
+       "digest": 1,
+       "until": -5459999
+      },
+      {
+       "digest": 8,
+       "until": -5459999
+      },
+      {
+       "digest": 9,
+       "until": -7319999
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w7.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -25199000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w8.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 3,
+       "until": -9060000
+      },
+      {
+       "digest": 4,
+       "until": -5400000
+      },
+      {
+       "digest": 8,
+       "until": -5400000
+      },
+      {
+       "digest": 9,
+       "until": -8999000
+      },
+      {
+       "digest": 1,
+       "until": -5400000
+      }
+     ],
+     "marker": "stale"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 0,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -60000
+      },
+      {
+       "digest": 9,
+       "until": 3600000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -23400000
+      },
+      {
+       "digest": 7,
+       "until": -25200000
+      },
+      {
+       "digest": 2,
+       "until": -25199000
+      },
+      {
+       "digest": 1,
+       "until": -25199000
+      },
+      {
+       "digest": 7,
+       "until": -24300000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 1800000,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -1860000
+      },
+      {
+       "digest": 8,
+       "until": -1800000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 4,
+       "until": -7320000
+      },
+      {
+       "digest": 4,
+       "until": -9060000
+      },
+      {
+       "digest": 9,
+       "until": -7320000
+      },
+      {
+       "digest": 7,
+       "until": -5460000
+      },
+      {
+       "digest": 0,
+       "until": -5460000
+      }
+     ],
+     "marker": "exact"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 7259999,
+     "lines": [
+      {
+       "digest": 6,
+       "until": -5459999
+      },
+      {
+       "digest": 0,
+       "until": -9059999
+      },
+      {
+       "digest": 0,
+       "until": -7319999
+      },
+      {
+       "digest": 2,
+       "until": -5459999
+      },
+      {
+       "digest": 4,
+       "until": -3659999
+      },
+      {
+       "digest": 4,
+       "until": -7319999
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 2,
+       "until": -6360000
+      },
+      {
+       "digest": 4,
+       "until": -7259000
+      },
+      {
+       "digest": 8,
+       "until": -7259000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 3,
+       "until": -10800000
+      },
+      {
+       "digest": 8,
+       "until": -9000000
+      },
+      {
+       "digest": 2,
+       "until": -10800000
+      },
+      {
+       "digest": 4,
+       "until": -9060000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -9000000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -5400000
+      },
+      {
+       "digest": 5,
+       "until": -7200000
+      },
+      {
+       "digest": 4,
+       "until": -1800000
+      },
+      {
+       "digest": 5,
+       "until": -5400000
+      },
+      {
+       "digest": 1,
+       "until": -1800000
+      },
+      {
+       "digest": 4,
+       "until": -5399000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 2,
+       "until": -8999000
+      },
+      {
+       "digest": 2,
+       "until": -8100000
+      },
+      {
+       "digest": 9,
+       "until": -5400000
+      },
+      {
+       "digest": 6,
+       "until": -9000000
+      }
+     ],
+     "marker": "exact"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 3600001,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -1800001
+      },
+      {
+       "digest": 4,
+       "until": -5400001
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 0,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -1800000
+      },
+      {
+       "digest": 6,
+       "until": -1800000
+      },
+      {
+       "digest": 2,
+       "until": 0
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 0,
+     "lines": [
+      {
+       "digest": 8,
+       "until": 900000
+      },
+      {
+       "digest": 3,
+       "until": 1000
+      },
+      {
+       "digest": 2,
+       "until": 1800000
+      },
+      {
+       "digest": 6,
+       "until": 0
+      },
+      {
+       "digest": 8,
+       "until": 1800000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -3600000
+      },
+      {
+       "digest": 3,
+       "until": -5399000
+      },
+      {
+       "digest": 9,
+       "until": -5400000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 7,
+       "until": -7320000
+      },
+      {
+       "digest": 2,
+       "until": -9060000
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 6,
+       "until": -3660000
+      },
+      {
+       "digest": 7,
+       "until": -3660000
+      },
+      {
+       "digest": 0,
+       "until": -6360000
+      },
+      {
+       "digest": 7,
+       "until": -7320000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w6.jsonl",
+     "ageMs": 0,
+     "lines": [
+      {
+       "digest": 0,
+       "until": 0
+      },
+      {
+       "digest": 0,
+       "until": 1800000
+      },
+      {
+       "digest": 2,
+       "until": -1800000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w7.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 6,
+       "until": -3598999
+      },
+      {
+       "digest": 9,
+       "until": 1
+      },
+      {
+       "digest": 2,
+       "until": -3659999
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w8.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -7320000
+      },
+      {
+       "digest": 6,
+       "until": -7320000
+      },
+      {
+       "digest": 3,
+       "until": -6360000
+      }
+     ],
+     "marker": "exact"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 1,
+       "until": -9060000
+      },
+      {
+       "digest": 9,
+       "until": -7259000
+      },
+      {
+       "digest": 3,
+       "until": -3660000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 1800000,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -1799000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -8100000
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 0,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -1800000
+      },
+      {
+       "digest": 1,
+       "until": 3600000
+      },
+      {
+       "digest": 8,
+       "until": 0
+      },
+      {
+       "digest": 8,
+       "until": -1800000
+      },
+      {
+       "digest": 7,
+       "until": 1000
+      },
+      {
+       "digest": 7,
+       "until": 900000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -1799999
+      },
+      {
+       "digest": 8,
+       "until": 1
+      }
+     ],
+     "marker": "none"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 2,
+       "until": -3660000
+      },
+      {
+       "digest": 8,
+       "until": -6360000
+      },
+      {
+       "digest": 0,
+       "until": -9060000
+      },
+      {
+       "digest": 3,
+       "until": -9060000
+      },
+      {
+       "digest": 3,
+       "until": -5460000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 7259999,
+     "lines": [
+      {
+       "digest": 6,
+       "until": -5459999
+      },
+      {
+       "digest": 1,
+       "until": -9059999
+      },
+      {
+       "digest": 5,
+       "until": -5459999
+      },
+      {
+       "digest": 0,
+       "until": -7259999
+      },
+      {
+       "digest": 2,
+       "until": -7259999
+      },
+      {
+       "digest": 0,
+       "until": -7259999
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -27000000
+      },
+      {
+       "digest": 7,
+       "until": -23400000
+      },
+      {
+       "digest": 1,
+       "until": -24300000
+      },
+      {
+       "digest": 0,
+       "until": -25260000
+      },
+      {
+       "digest": 2,
+       "until": -23400000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 7259999,
+     "lines": [
+      {
+       "digest": 1,
+       "until": -7258999
+      },
+      {
+       "digest": 9,
+       "until": -7259999
+      },
+      {
+       "digest": 3,
+       "until": -7259999
+      },
+      {
+       "digest": 6,
+       "until": -7258999
+      },
+      {
+       "digest": 9,
+       "until": -7258999
+      },
+      {
+       "digest": 0,
+       "until": -5459999
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -5400000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -3599999
+      },
+      {
+       "digest": 4,
+       "until": -2699999
+      },
+      {
+       "digest": 5,
+       "until": -3659999
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w6.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 7,
+       "until": -24300000
+      },
+      {
+       "digest": 3,
+       "until": -25199000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w7.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 1,
+       "until": -27000000
+      }
+     ],
+     "marker": "stale"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 1800000,
+     "lines": [
+      {
+       "digest": 4,
+       "until": 0
+      },
+      {
+       "digest": 9,
+       "until": -1860000
+      },
+      {
+       "digest": 3,
+       "until": -1860000
+      },
+      {
+       "digest": 6,
+       "until": -900000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 6,
+       "until": -5460000
+      },
+      {
+       "digest": 3,
+       "until": -3660000
+      },
+      {
+       "digest": 4,
+       "until": -3660000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 7,
+       "until": -2699999
+      },
+      {
+       "digest": 7,
+       "until": -5399999
+      },
+      {
+       "digest": 0,
+       "until": -3599999
+      },
+      {
+       "digest": 9,
+       "until": -2699999
+      },
+      {
+       "digest": 3,
+       "until": -3659999
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 3,
+       "until": -7200000
+      },
+      {
+       "digest": 7,
+       "until": -8999000
+      },
+      {
+       "digest": 4,
+       "until": -7200000
+      },
+      {
+       "digest": 1,
+       "until": -8100000
+      },
+      {
+       "digest": 6,
+       "until": -5400000
+      },
+      {
+       "digest": 1,
+       "until": -7200000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 3600001,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -3599001
+      },
+      {
+       "digest": 5,
+       "until": -3600001
+      },
+      {
+       "digest": 1,
+       "until": -3660001
+      },
+      {
+       "digest": 4,
+       "until": -1800001
+      },
+      {
+       "digest": 7,
+       "until": -3600001
+      },
+      {
+       "digest": 8,
+       "until": -3600001
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -5399999
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w6.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -9060000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w7.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 6,
+       "until": -7200000
+      }
+     ],
+     "marker": "stale"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 3600001,
+     "lines": [
+      {
+       "digest": 2,
+       "until": -1800001
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -3600000
+      },
+      {
+       "digest": 1,
+       "until": -1800000
+      },
+      {
+       "digest": 4,
+       "until": -3600000
+      },
+      {
+       "digest": 6,
+       "until": -5400000
+      },
+      {
+       "digest": 9,
+       "until": -5400000
+      },
+      {
+       "digest": 9,
+       "until": -1800000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 0,
+     "lines": [
+      {
+       "digest": 9,
+       "until": 3600000
+      },
+      {
+       "digest": 9,
+       "until": 1800000
+      },
+      {
+       "digest": 5,
+       "until": 0
+      },
+      {
+       "digest": 1,
+       "until": 1000
+      },
+      {
+       "digest": 6,
+       "until": 0
+      },
+      {
+       "digest": 4,
+       "until": 900000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -9060000
+      },
+      {
+       "digest": 7,
+       "until": -8100000
+      },
+      {
+       "digest": 1,
+       "until": -10800000
+      },
+      {
+       "digest": 7,
+       "until": -9000000
+      },
+      {
+       "digest": 8,
+       "until": -8999000
+      },
+      {
+       "digest": 6,
+       "until": -8100000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -9000000
+      },
+      {
+       "digest": 9,
+       "until": -8100000
+      },
+      {
+       "digest": 4,
+       "until": -7200000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 6,
+       "until": -5399999
+      },
+      {
+       "digest": 8,
+       "until": -1799999
+      },
+      {
+       "digest": 1,
+       "until": -3598999
+      },
+      {
+       "digest": 4,
+       "until": 1
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w6.jsonl",
+     "ageMs": 1800000,
+     "lines": [
+      {
+       "digest": 3,
+       "until": -900000
+      },
+      {
+       "digest": 2,
+       "until": 1800000
+      },
+      {
+       "digest": 2,
+       "until": -3600000
+      },
+      {
+       "digest": 7,
+       "until": -3600000
+      },
+      {
+       "digest": 6,
+       "until": 0
+      },
+      {
+       "digest": 0,
+       "until": -3600000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w7.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -5399000
+      }
+     ],
+     "marker": "none"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 60000,
+     "lines": [
+      {
+       "digest": 4,
+       "until": -59000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 3600001,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -3599001
+      },
+      {
+       "digest": 5,
+       "until": -1800001
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 1800000,
+     "lines": [
+      {
+       "digest": 6,
+       "until": 1800000
+      },
+      {
+       "digest": 6,
+       "until": -1799000
+      },
+      {
+       "digest": 7,
+       "until": -3600000
+      },
+      {
+       "digest": 4,
+       "until": -1800000
+      },
+      {
+       "digest": 8,
+       "until": -1800000
+      },
+      {
+       "digest": 0,
+       "until": -1799000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -9060000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 7260000,
+     "lines": [
+      {
+       "digest": 8,
+       "until": -3660000
+      },
+      {
+       "digest": 0,
+       "until": -7260000
+      },
+      {
+       "digest": 7,
+       "until": -7320000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -27000000
+      },
+      {
+       "digest": 0,
+       "until": -24300000
+      },
+      {
+       "digest": 9,
+       "until": -27000000
+      },
+      {
+       "digest": 7,
+       "until": -25200000
+      },
+      {
+       "digest": 2,
+       "until": -21600000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w6.jsonl",
+     "ageMs": 3600001,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -3599001
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w7.jsonl",
+     "ageMs": 60000,
+     "lines": [
+      {
+       "digest": 4,
+       "until": -60000
+      },
+      {
+       "digest": 5,
+       "until": -59000
+      },
+      {
+       "digest": 1,
+       "until": -59000
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w8.jsonl",
+     "ageMs": 7259999,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -5459999
+      },
+      {
+       "digest": 3,
+       "until": -9059999
+      }
+     ],
+     "marker": "exact"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 3600001,
+     "lines": [
+      {
+       "digest": 1,
+       "until": -3600001
+      },
+      {
+       "digest": 5,
+       "until": -3599001
+      },
+      {
+       "digest": 0,
+       "until": -3600001
+      },
+      {
+       "digest": 7,
+       "until": -3600001
+      },
+      {
+       "digest": 0,
+       "until": -1800001
+      },
+      {
+       "digest": 3,
+       "until": -3660001
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -23400000
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 5,
+       "until": -9060000
+      },
+      {
+       "digest": 6,
+       "until": -8100000
+      },
+      {
+       "digest": 9,
+       "until": -5400000
+      },
+      {
+       "digest": 4,
+       "until": -9000000
+      },
+      {
+       "digest": 6,
+       "until": -8100000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 1,
+       "until": -4500000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 0,
+     "lines": [
+      {
+       "digest": 6,
+       "until": 3600000
+      },
+      {
+       "digest": 7,
+       "until": -60000
+      }
+     ],
+     "marker": "none"
+    }
+   ]
+  },
+  {
+   "leaseMs": 1800000,
+   "segments": [
+    {
+     "name": "w0.jsonl",
+     "ageMs": 3600001,
+     "lines": [
+      {
+       "digest": 2,
+       "until": -2700001
+      },
+      {
+       "digest": 9,
+       "until": -3600001
+      },
+      {
+       "digest": 6,
+       "until": -5400001
+      }
+     ],
+     "marker": "exact"
+    },
+    {
+     "name": "w1.jsonl",
+     "ageMs": 25200000,
+     "lines": [
+      {
+       "digest": 0,
+       "until": -27000000
+      },
+      {
+       "digest": 2,
+       "until": -25200000
+      },
+      {
+       "digest": 2,
+       "until": -25260000
+      },
+      {
+       "digest": 0,
+       "until": -27000000
+      },
+      {
+       "digest": 4,
+       "until": -25199000
+      },
+      {
+       "digest": 9,
+       "until": -24300000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w2.jsonl",
+     "ageMs": 3599999,
+     "lines": [
+      {
+       "digest": 3,
+       "until": -3659999
+      },
+      {
+       "digest": 6,
+       "until": -3599999
+      },
+      {
+       "digest": 7,
+       "until": -2699999
+      },
+      {
+       "digest": 1,
+       "until": -5399999
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w3.jsonl",
+     "ageMs": 5400000,
+     "lines": [
+      {
+       "digest": 9,
+       "until": -5460000
+      },
+      {
+       "digest": 6,
+       "until": -4500000
+      },
+      {
+       "digest": 7,
+       "until": -5399000
+      }
+     ],
+     "marker": "stale"
+    },
+    {
+     "name": "w4.jsonl",
+     "ageMs": 9000000,
+     "lines": [
+      {
+       "digest": 3,
+       "until": -9060000
+      },
+      {
+       "digest": 9,
+       "until": -8100000
+      },
+      {
+       "digest": 6,
+       "until": -8999000
+      }
+     ],
+     "marker": "none"
+    },
+    {
+     "name": "w5.jsonl",
+     "ageMs": 1800000,
+     "lines": [
+      {
+       "digest": 4,
+       "until": 0
+      },
+      {
+       "digest": 1,
+       "until": -1860000
+      },
+      {
+       "digest": 3,
+       "until": -1860000
+      }
+     ],
+     "marker": "none"
+    }
+   ]
+  }
+ ]
+}

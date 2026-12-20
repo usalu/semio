@@ -4,6 +4,8 @@ use crate::editor::gis2d::modes::edit::windows::map::config::{layer_visible, Map
 use crate::editor::gis2d::terminology::{gis2d_layer_label, Gis2dPlayLabels};
 use crate::editor::gis2d::{ui_label, Gis2dInteractionSnapshot, GIS2D_FEATURE_GRANULARITY, GIS_MAP_LAYER_IDS};
 use crate::{GisMapSnapshot, GIS_MAP_SCHEMA};
+use semio_framework_value::{DslValue, Number};
+use semio_ui_contract::UiText;
 use semio_plugin::tree_item_desc;
 use semio_plugin::ui_node_list;
 use semio_ui_locale::LocalizedLabel;
@@ -58,26 +60,43 @@ pub fn render(document: &GisMapSnapshot, cfg: &MapWindowConfig, interaction: &Gi
         return builder.section("gis2d-play-inspector.layer", Some(ui_label(labels.map_layer.as_str())?), true, layer_items)?.build();
     }
     let Some(feature) = (interaction.granularity == GIS2D_FEATURE_GRANULARITY).then(|| interaction.ids.first()).flatten() else { return builder.build() };
-    let kind = feature_kind(document, feature);
+    let (kind, position) = selected_feature(document, feature);
+    let read = |property| position.and_then(|data| data.get(property));
+    let details = [
+        ("gis2d-play-inspector.feature.label", labels.feature_label.as_str(), read("label").and_then(DslValue::as_str)
+            .filter(|text| UiText::try_from_str(text).is_some()).map(str::to_owned)),
+        ("gis2d-play-inspector.feature.longitude", labels.feature_longitude.as_str(), read("lon").and_then(coordinate_text)),
+        ("gis2d-play-inspector.feature.latitude", labels.feature_latitude.as_str(), read("lat").and_then(coordinate_text)),
+    ];
     let feature_items = ui_node_list([
         tree_item_desc("gis2d-play-inspector.feature.id", ui_label(labels.feature.as_str())?, Some(feature.clone())),
-        tree_item_desc("gis2d-play-inspector.feature.kind", ui_label(labels.feature_kind.as_str())?, Some(kind.to_string())),
-    ])?;
+        tree_item_desc("gis2d-play-inspector.feature.kind", ui_label(labels.feature_kind.as_str())?, Some(kind.to_owned())),
+    ].into_iter().chain(details.into_iter().filter_map(|(id, label, value)| {
+        value.map(|value| tree_item_desc(id, ui_label(label)?, Some(value)))
+    })))?;
     builder.section("gis2d-play-inspector.feature", Some(ui_label(labels.feature.as_str())?), true, feature_items)?.build()
 }
 
-/// 🗺️ Which document collection a selected feature id belongs to — `"unknown"` for an id the
-/// document no longer carries (a stale selection surviving a delete).
-fn feature_kind(document: &GisMapSnapshot, id: &str) -> &'static str {
-    let has = |features: &[crate::MapFeature]| features.iter().any(|feature| feature.id == id);
-    if has(&document.positions) {
-        "position"
-    } else if has(&document.routes) {
-        "route"
-    } else if has(&document.regions) {
-        "region"
+/// 🗺️ Resolves the selected collection and, for positions, the exact payload.
+fn selected_feature<'a>(document: &'a GisMapSnapshot, id: &str) -> (&'static str, Option<&'a DslValue>) {
+    if let Some(position) = document.positions.iter().find(|feature| feature.id == id) {
+        ("position", Some(&position.data))
+    } else if document.routes.iter().any(|feature| feature.id == id) {
+        ("route", None)
+    } else if document.regions.iter().any(|feature| feature.id == id) {
+        ("region", None)
     } else {
-        "unknown"
+        ("unknown", None)
+    }
+}
+
+/// 🔢️ Formats coordinates without widening integers to floating point.
+fn coordinate_text(value: &DslValue) -> Option<String> {
+    match value {
+        DslValue::Number(Number::UInt(value)) => Some(value.to_string()),
+        DslValue::Number(Number::Int(value)) => Some(value.to_string()),
+        DslValue::Number(Number::Float(value)) if value.is_finite() => Some(value.to_string()),
+        _ => None,
     }
 }
 //#endregion 🔖️Render

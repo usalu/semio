@@ -1,5 +1,5 @@
 //! 🛂️ Explicit neutral test caller admission keeps one original observer and recipient throughout real runtime calls.
-use semio_framework_value_native_decoding::NativeDecodeContinuationWithRetirement;
+use semio_framework_value_native_decoding_continuation::NativeDecodeContinuationWithRetirement;
 use semio_framework_value::{NativeEncodeControl,native_encoding::{NativeEncodeRetirementRecipient},OriginalRetirementFailure,RetainedCloneGrant,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,ValueError};
 use semio_os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority,Observer};
 fn policy()->serde_json::Value{serde_json::from_str(include_str!("../🧫️fixtures/🛂️receiving/🔣️.json")).unwrap()}

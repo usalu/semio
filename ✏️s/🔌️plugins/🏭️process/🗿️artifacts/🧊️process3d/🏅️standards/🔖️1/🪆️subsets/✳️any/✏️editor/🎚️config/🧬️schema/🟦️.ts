@@ -28,6 +28,7 @@ export interface Process3dConfig {
   utilityRequest: string;
   /** 🔢️ @state config */
   utilityRequestRevision: number;
+  isolatedPiece?: string | null;
 }
 
 //#region 🚪️Parsers
@@ -85,7 +86,7 @@ export const process3dConfigGuardConstant = <T extends string | number | boolean
 //#endregion 🚪️Parsers
 
 export function parseProcess3dConfig(value: unknown, at = "$"): Process3dConfig {
-  const row = process3dConfigGuardClosed(process3dConfigGuardObject(value, at), at, ["engagementInput", "cameraPosition", "cameraTarget", "cameraFov", "sunEnabled", "sunAzimuth", "sunElevation", "sunIntensity", "sunColor", "contributionsJson", "resolvedUpTo", "utilityRequestWindowId", "utilityRequest", "utilityRequestRevision"]);
+  const row = process3dConfigGuardClosed(process3dConfigGuardObject(value, at), at, ["engagementInput", "cameraPosition", "cameraTarget", "cameraFov", "sunEnabled", "sunAzimuth", "sunElevation", "sunIntensity", "sunColor", "contributionsJson", "resolvedUpTo", "utilityRequestWindowId", "utilityRequest", "utilityRequestRevision", "isolatedPiece"]);
   return {
     engagementInput: process3dConfigGuardString(row["engagementInput"], `${at}.engagementInput`),
     cameraPosition: ((items0) => [process3dConfigGuardNumber(items0[0], `${at}.cameraPosition[0]`), process3dConfigGuardNumber(items0[1], `${at}.cameraPosition[1]`), process3dConfigGuardNumber(items0[2], `${at}.cameraPosition[2]`)])(process3dConfigGuardArray(row["cameraPosition"], `${at}.cameraPosition`, {"minItems": 3, "maxItems": 3})),
@@ -101,5 +102,6 @@ export function parseProcess3dConfig(value: unknown, at = "$"): Process3dConfig 
     utilityRequestWindowId: process3dConfigGuardString(row["utilityRequestWindowId"], `${at}.utilityRequestWindowId`),
     utilityRequest: process3dConfigGuardString(row["utilityRequest"], `${at}.utilityRequest`),
     utilityRequestRevision: process3dConfigGuardInteger(row["utilityRequestRevision"], `${at}.utilityRequestRevision`, {"minimum": 0}),
+    isolatedPiece: row["isolatedPiece"] === undefined ? undefined : (row["isolatedPiece"] === null ? null : process3dConfigGuardString(row["isolatedPiece"], `${at}.isolatedPiece`)),
   };
 }

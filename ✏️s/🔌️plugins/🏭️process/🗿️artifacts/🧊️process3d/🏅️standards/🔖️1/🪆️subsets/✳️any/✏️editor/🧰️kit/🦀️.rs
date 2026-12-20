@@ -12,6 +12,9 @@ pub mod editor {
         pub mod terminology;
     }
 }
+#[path = "🌳️piece-actions/🦀️.rs"]
+pub mod piece_actions;
+pub use piece_actions::*;
 //#endregion 🧩️Modules
 
 use semio_s_artifact_process_process3d_model::{snapshot::ContributedMachineCatalog, snapshot::MachineCatalog, snapshot::MachineCatalogs, snapshot::Process3dSnapshot, snapshot::ProcessMachinesTopicPayload, snapshot::WorkshopMachine};
@@ -23,9 +26,14 @@ use semio_plugin::{ActionDefinition, ActionKind, Fault, FaultCode, FaultOrigin, 
 use semio_ui_locale::{Label, LocalizedLabel};
 use pack::snapshot::ArtifactPack;
 
-/// 🎯️ Identifies the stock or a canonical unsigned 32-bit face owned by it.
-pub fn workpiece_target(stock_id: &str, id: &str) -> bool {
-    id == stock_id || id.strip_prefix(stock_id).and_then(|suffix| suffix.strip_prefix(".face.")).is_some_and(|face| !face.is_empty() && (face.len() == 1 || !face.starts_with('0')) && face.bytes().all(|byte| byte.is_ascii_digit()) && face.parse::<u32>().is_ok())
+/// 🎯️ Identifies a shown piece or attachment, or a canonical unsigned 32-bit face owned by one (`{piece}.face.{n}`).
+pub fn workpiece_target(shown: &[String], id: &str) -> bool {
+    shown.iter().any(|piece| id == piece || id.strip_prefix(piece.as_str()).and_then(|suffix| suffix.strip_prefix(".face.")).is_some_and(is_canonical_face_index))
+}
+
+/// 🔢️ Whether `face` spells an unsigned 32-bit face index canonically: ASCII digits only, no leading zero, within range.
+pub fn is_canonical_face_index(face: &str) -> bool {
+    !face.is_empty() && (face.len() == 1 || !face.starts_with('0')) && face.bytes().all(|byte| byte.is_ascii_digit()) && face.parse::<u32>().is_ok()
 }
 
 //#region 🔖️Constants
@@ -60,6 +68,16 @@ pub struct Process3dDispatchCtx<'view> {
 impl Process3dDispatchCtx<'_> {
     pub fn view_state(&self) -> Result<&semio_plugin::ViewModel, Fault> {
         self.view_state.ok_or_else(|| Fault::from("process3d command requires host view context"))
+    }
+
+    /// 🗣️ The label set of the host view's locale and terminology, native English before the first host view exists.
+    pub fn labels(&self) -> &'static editor::process3d::terminology::Process3dLabels {
+        self.view_state.map_or(&editor::process3d::terminology::Process3dLabels::NATIVE_EN, editor::process3d::terminology::process3d_labels)
+    }
+
+    /// 🌐️ The locale of the host view, English before the first host view exists.
+    pub fn locale(&self) -> semio_ui_locale::Locale {
+        self.view_state.map_or(semio_ui_locale::Locale::En, |view| view.locale)
     }
 
     pub fn active_utility(&self) -> Result<&str, Fault> {
@@ -177,41 +195,75 @@ pub fn reset_process3d_document_effect(document: &Process3dSnapshot) -> Effect {
 pub fn process3d_action_fault(action: &str, detail: impl Into<String>) -> Fault {
     Fault::new(FaultOrigin::App, FaultCode::new("process3d.action.invalid"), format!("action '{action}': {}", detail.into()))
 }
+/// 📢️ The localized en and de notices of this editor's user-reachable refusals (design §20.12): the one source of every refusal text, resolved by fault code with `{name}` placeholders filled from the fault's params.
+pub fn process3d_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+    static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+        vec![
+            ("process3d.capability.missing", LocalizedLabel::native("Choose an installed machine and capability.", "Eine installierte Maschine und Fähigkeit angeben.")),
+            ("process3d.wall-saw.hold-required", LocalizedLabel::native("Choose a concrete panel and author its rail and supports.", "Betonplatte, Schiene und Auflagen angeben.")),
+            ("process3d.wall-saw.invalid", LocalizedLabel::native("Check the concrete panel, rail and support geometry.", "Betonplatte, Schiene und Auflagen prüfen.")),
+            ("process3d.wall-chaser.invalid", LocalizedLabel::native("Choose an unobstructed concrete top-face datum.", "Einen freien Bezugspunkt auf der Betonoberseite wählen.")),
+            ("process3d.biscuit-joiner.invalid", LocalizedLabel::native("Choose the timber edge at the blade height.", "Die Holzkante auf Blatthöhe wählen.")),
+            ("process3d.curing-compound.invalid", LocalizedLabel::native("Select fresh concrete, confirm the ready surface and choose a spray path that fits.", "Frischbeton wählen, die bereite Oberfläche bestätigen und eine passende Sprühbahn wählen.")),
+            ("process3d.floor-saw.invalid", LocalizedLabel::native("Check the concrete slab, assumed wheel supports and travel.", "Betonplatte, angenommene Radauflagen und Fahrweg prüfen.")),
+            ("process3d.forstner-bore.invalid", LocalizedLabel::native("Choose an unobstructed position on the timber top face.", "Eine freie Position auf der Holzoberseite wählen.")),
+            ("process3d.diamond-power.supports-required", LocalizedLabel::native("Specify two existing support members.", "Zwei bestehende Auflagen angeben.")),
+            ("process3d.diamond-power.invalid", LocalizedLabel::native("Check concrete, supports and cutting path.", "Beton, Auflagen und Trennweg prüfen.")),
+            ("process3d.action.invalid", LocalizedLabel::native("This action's arguments are not valid.", "Die Argumente dieser Aktion sind ungültig.")),
+            ("process3d.contributions.too-large", LocalizedLabel::native("The extension \"{extension}\" was not installed: its contribution needs {bytes} bytes, more than the {maximum} bytes one command may carry.", "Die Erweiterung \"{extension}\" wurde nicht installiert: Ihr Beitrag braucht {bytes} Bytes, mehr als die {maximum} Bytes, die ein Befehl tragen darf.")),
+            ("process3d.media.export", LocalizedLabel::native("The model cannot be exported.", "Das Modell lässt sich nicht exportieren.")),
+            ("process3d.media.import", LocalizedLabel::native("The file cannot be imported.", "Die Datei lässt sich nicht importieren.")),
+            ("process3d.media.too-large", LocalizedLabel::native("Select a model file up to {bytes} bytes.", "Eine Modelldatei mit höchstens {bytes} Bytes wählen.")),
+            ("process3d.media.invalid-data", LocalizedLabel::native("The model file could not be decoded: {cause}", "Die Modelldatei konnte nicht gelesen werden: {cause}")),
+            ("process3d.media.unsupported-format", LocalizedLabel::native("Select a STEP, OBJ, STL, GLB, JSON, or TXT file.", "Eine STEP-, OBJ-, STL-, GLB-, JSON- oder TXT-Datei wählen.")),
+            ("process3d.media.unsupported-step-units", LocalizedLabel::native("The STEP model must declare one supported metric length unit.", "Das STEP-Modell muss eine unterstützte metrische Längeneinheit angeben.")),
+            ("process3d.media.missing-solid", LocalizedLabel::native("The model does not contain a closed solid.", "Das Modell enthält keinen geschlossenen Körper.")),
+            ("process3d.media.multiple-solids", LocalizedLabel::native("Select a model file with one closed solid for the workpiece.", "Eine Modelldatei mit genau einem geschlossenen Körper als Werkstück wählen.")),
+            ("process3d.stock.brep-budget", LocalizedLabel::native("The exact imported geometry exceeds the document's solid budget of {maximum} bytes.", "Die exakt importierte Geometrie überschreitet das Körperbudget des Dokuments von {maximum} Bytes.")),
+            ("process3d.stock.mesh-budget", LocalizedLabel::native("The imported mesh exceeds the document geometry budget of {maximum} bytes.", "Das importierte Netz überschreitet das Geometriebudget des Dokuments von {maximum} Bytes.")),
+            ("process3d.envelope.text-limit", LocalizedLabel::native("A text in the document is longer than {maximum} bytes.", "Ein Text im Dokument ist länger als {maximum} Bytes.")),
+            ("process3d.envelope.items-limit", LocalizedLabel::native("The document holds more than {maximum} items.", "Das Dokument enthält mehr als {maximum} Elemente.")),
+            ("process3d.envelope.bytes-limit", LocalizedLabel::native("The document exceeds its size limit of {maximum} bytes.", "Das Dokument überschreitet seine Größengrenze von {maximum} Bytes.")),
+            ("process3d.envelope.config-limit", LocalizedLabel::native("The editor settings exceed their size limit.", "Die Editoreinstellungen überschreiten ihre Größengrenze.")),
+            ("process3d.envelope.lane-refused", LocalizedLabel::native("These settings cannot be stored in this history lane.", "Diese Einstellungen lassen sich in dieser Verlaufsspur nicht speichern.")),
+            ("process3d.mutation.refused", LocalizedLabel::native("The document's own rules refused this edit.", "Die eigenen Regeln des Dokuments haben diese Änderung abgelehnt.")),
+            ("process3d.mutation.inapplicable", LocalizedLabel::native("This edit does not apply to the current document.", "Diese Änderung lässt sich auf das aktuelle Dokument nicht anwenden.")),
+            ("process3d.envelope.mutation-limit", LocalizedLabel::native("This edit exceeds the document's size limit of {maximum} bytes.", "Diese Änderung überschreitet die Größengrenze des Dokuments von {maximum} Bytes.")),
+            ("process3d.capability.stock-limit", LocalizedLabel::native("This stock does not satisfy the machine's limits for this operation.", "Das Rohteil erfüllt die Grenzen der Maschine für diese Operation nicht.")),
+            ("process3d.stock.display-only", LocalizedLabel::native("This stock is a display-only mesh; load a closed solid to add process steps.", "Dieses Rohteil ist nur ein Anzeigenetz; für Prozessschritte ein geschlossenes Volumenmodell laden.")),
+            ("process3d.step.input-unavailable", LocalizedLabel::native("Piece \"{id}\" does not exist or is already processed by another step.", "Teil \"{id}\" existiert nicht oder wird bereits von einem anderen Schritt bearbeitet.")),
+            ("process3d.step.missing", LocalizedLabel::native("Step \"{id}\" does not exist.", "Schritt \"{id}\" existiert nicht.")),
+            ("process3d.mutation.target-missing", LocalizedLabel::native("The step or machine this edit targets no longer exists.", "Der Schritt oder die Maschine, auf die sich diese Änderung bezieht, existiert nicht mehr.")),
+            ("process3d.mutation.duplicate-id", LocalizedLabel::native("A step or machine with this id already exists.", "Ein Schritt oder eine Maschine mit dieser Kennung existiert bereits.")),
+            ("process3d.mutation.input-invalid", LocalizedLabel::native("A step cannot take this piece as input: it is unknown, already consumed, or produced by a later step.", "Ein Schritt kann dieses Teil nicht als Eingang nehmen: Es ist unbekannt, bereits verbraucht oder entsteht erst in einem späteren Schritt.")),
+            ("process3d.mutation.read-invalid", LocalizedLabel::native("A step cannot read this piece: it is unknown, already consumed, or not yet produced.", "Ein Schritt kann dieses Teil nicht lesen: Es ist unbekannt, bereits verbraucht oder noch nicht entstanden.")),
+            ("process3d.mutation.routed-pass-invalid", LocalizedLabel::native("This routed pass is not valid for the step's input.", "Dieser Fräsgang ist für den Eingang des Schritts nicht gültig.")),
+            ("process3d.stock.invalid-dimension", LocalizedLabel::native("Stock dimensions must name an existing dimension and be finite and positive.", "Rohteilmaße müssen ein vorhandenes Maß benennen sowie endlich und positiv sein.")),
+            ("process3d.stock.invalid-pose", LocalizedLabel::native("The stock position and rotation must be finite.", "Position und Drehung des Rohteils müssen endlich sein.")),
+        ]
+    });
+    &NOTICES
+}
+/// 🧯️ A fault of one declared notice: the English notice text with the params filled in is the diagnostic message, and the code plus params let the shell render the user's locale.
+pub fn process3d_notice_fault(code: &str, params: &[(&str, String)]) -> Fault {
+    let mut fault = params.iter().fold(Fault::new(FaultOrigin::App, FaultCode::new(code), String::new()), |fault, (name, value)| fault.with_param(*name, value.clone()));
+    let template = process3d_fault_notices().iter().find(|(known, _)| *known == code).map_or_else(|| code.to_owned(), |(_, label)| label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).to_string());
+    fault.message = semio_framework::fill_fault_notice(&template, fault.params.as_deref()).unwrap_or(template);
+    fault
+}
 //#endregion 🔖️Constants
 //#region 🔧️Behavior
-/// 🧭️ Axis-angle rotation that maps world-up `[0,0,1]` onto an arbitrary unit `normal`, so a box
-/// primitive's local Z axis (its `height` dimension) ends up flush with a picked face's normal. Pure
-/// math with no snapshot/io coupling — only `🎮️commands/🌍️world`'s face-drag placement calls it, so
-/// it lives here rather than `🧬️schema/💡️inferences`.
-pub fn axis_angle_from_up_to(normal: [f64; 3]) -> ([f64; 3], f64) {
-    const UP: [f64; 3] = [0.0, 0.0, 1.0];
-    let dot = (UP[0] * normal[0] + UP[1] * normal[1] + UP[2] * normal[2]).clamp(-1.0, 1.0);
-    if dot > 1.0 - 1e-9 {
-        return ([0.0, 0.0, 1.0], 0.0);
-    }
-    if dot < -1.0 + 1e-9 {
-        return ([1.0, 0.0, 0.0], std::f64::consts::PI);
-    }
-    let cross = [UP[1] * normal[2] - UP[2] * normal[1], UP[2] * normal[0] - UP[0] * normal[2], UP[0] * normal[1] - UP[1] * normal[0]];
-    let len = (cross[0] * cross[0] + cross[1] * cross[1] + cross[2] * cross[2]).sqrt();
-    let axis = if len > 1e-9 { [cross[0] / len, cross[1] / len, cross[2] / len] } else { [0.0, 0.0, 1.0] };
-    (axis, dot.acos())
-}
-
-
 //#endregion 🔧️Behavior
 //#region 🔧️Behavior
 //#endregion 🔧️Behavior
 //#region 🔧️Behavior
-pub const PROCESS_CONTRIBUTION_MAX_BYTES: usize = 256 * 1024;
+pub const PROCESS_CONTRIBUTION_MAX_BYTES: usize = 1024 * 1024;
 pub const PROCESS_CONTRIBUTION_MAX_DEPTH: usize = 32;
-pub const PROCESS_CONTRIBUTION_MAX_ITEMS: usize = 4 * 1024;
-/// 📏️ Longest JSON string one contribution payload may carry. The REAL `machinesJson` of the four
-/// shipped `process-extension-*` bundles is 3 311 / 4 010 / 4 011 / 4 705 bytes (measured 2026-09-16,
-/// ticket 26/08/28/DEMONSTRATOR-END-TO-END-ALL-APPS), so the old 4 KiB bound silently refused the
-/// wood catalog — `contributed_machine_catalogs` returned nothing and the workshop showed built-ins
-/// only, whatever the host pushed.
-pub const PROCESS_CONTRIBUTION_MAX_STRING_BYTES: usize = 16 * 1024;
+pub const PROCESS_CONTRIBUTION_MAX_ITEMS: usize = 64 * 1024;
+/// 📏️ Longest JSON string one contribution payload may carry. The localized `machinesJson` of the four
+/// shipped `process-extension-*` bundles is 48 / 56 / 72 / 74 KB (measured 2026-12-07); a bound below the
+/// largest silently refuses its catalog and the workshop shows built-ins only.
+pub const PROCESS_CONTRIBUTION_MAX_STRING_BYTES: usize = 256 * 1024;
 pub fn process_json_envelope_is_bounded(input: &str) -> bool {
     if input.len() > PROCESS_CONTRIBUTION_MAX_BYTES {
         return false;
@@ -284,19 +336,101 @@ pub fn process_json_envelope_is_bounded(input: &str) -> bool {
 // `🧰️framework/🔨️modules/🛂️manifest/🦀️.rs` (out of this packet's path_scope); bridged via
 // `semio_os_kernel::io::resolve_ready` (see `imperative_extension_sdk`'s identical bridge and this
 // packet's lease-request for the SDK owner to revert `decode` to sync directly).
-/// 🧩️ Distils a host pack down to what THIS app can install: the `process.machines` entries
-/// addressed to it, in host order, while the re-encoded roster still fits `maximum_bytes`.
+/// 🧩️ Distils one delivery unit of a host pack down to what THIS app can install: the `process.machines` entries
+/// addressed to it, in host order, while the re-encoded unit still fits `maximum_bytes`. Linear: each entry is
+/// encoded once. An addressed entry that does not fit is never dropped silently — see [`contribution_refusals`].
 ///
 /// ⚖️ The app retains the roster it can act on, never the host's whole pack. A pack is cut from the
 /// receiver's whole `consumes` closure — for the demonstrator that is `cad.computer` and
-/// `sourcing.module` as well — and a retained config lane is a fixed envelope; distilling at the
+/// `sourcing.module` as well — and the host delivers it in bounded units; distilling at the
 /// app boundary is what makes the two compatible (the `sourcing.module` lane's own precedent).
 pub fn installable_contributions(contributions_json: &str, maximum_bytes: usize) -> String {
-    let empty = "[]".to_string();
-    if !process_json_envelope_is_bounded(contributions_json) {
-        return empty;
+    let (kept, _) = addressed_contributions(contributions_json, maximum_bytes);
+    if kept.is_empty() { "[]".to_string() } else { format!("[{}]", kept.join(",")) }
+}
+/// 🚧️ One addressed contribution the unit cannot carry: its extension and the encoded size it needs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContributionRefusal {
+    pub extension: String,
+    pub bytes: usize,
+}
+/// 🚧️ The addressed entries [`installable_contributions`] cannot keep within `maximum_bytes`, named by extension.
+pub fn contribution_refusals(contributions_json: &str, maximum_bytes: usize) -> Vec<ContributionRefusal> {
+    addressed_contributions(contributions_json, maximum_bytes).1
+}
+/// 🧯️ The localized refusal of a contribution too large for one command (`process3d.contributions.too-large`, en and de), naming its extension.
+pub fn contribution_refusal_fault(refusal: &ContributionRefusal, maximum_bytes: usize) -> Fault {
+    process3d_notice_fault("process3d.contributions.too-large", &[("extension", refusal.extension.clone()), ("bytes", refusal.bytes.to_string()), ("maximum", maximum_bytes.to_string())])
+}
+/// 📏️ The `setContributions` command wire around an empty `json` — the Rust twin of the TS `commandFrameBytes` in `🧾️contributions-json`.
+const CONTRIBUTIONS_COMMAND_FRAME_BYTES: usize = r#"["setContributions",{"json":"","unit":99999,"unitCount":99999}]"#.len();
+/// 📦️ A pack cut into bounded delivery units plus the entries refused — the Rust twin of the TS `splitContributionsPack`, pinned equal by `🧪️tests/🧫️fixtures/🔣️.json` of `🧾️contributions-json`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContributionDelivery {
+    pub units: Vec<String>,
+    pub refused: Vec<ContributionRefusal>,
+}
+fn json_escaped_bytes(text: &str) -> usize {
+    text.chars().map(|c| match c { '"' | '\\' | '\u{8}' | '\u{c}' | '\n' | '\r' | '\t' => 2, c if (c as u32) < 0x20 => 6, c => c.len_utf8() }).sum()
+}
+fn top_level_elements(json: &str) -> Vec<&str> {
+    let (mut elements, mut depth, mut start, mut in_string, mut escaped) = (Vec::new(), 0usize, None::<usize>, false, false);
+    for (index, byte) in json.bytes().enumerate() {
+        if in_string {
+            if escaped { escaped = false } else if byte == b'\\' { escaped = true } else if byte == b'"' {
+                in_string = false;
+                if depth == 1 { if let Some(from) = start.take() { elements.push(&json[from..=index]) } }
+            }
+            continue;
+        }
+        match byte {
+            b'"' | b'[' | b'{' => {
+                if depth == 1 && start.is_none() { start = Some(index) }
+                if byte == b'"' { in_string = true } else { depth += 1 }
+            }
+            b']' | b'}' => {
+                depth = depth.saturating_sub(1);
+                if depth == 1 { if let Some(from) = start.take() { elements.push(&json[from..=index]) } }
+                else if depth == 0 { if let Some(from) = start.take() { elements.push(json[from..index].trim_end()) } }
+            }
+            b',' if depth == 1 => { if let Some(from) = start.take() { elements.push(json[from..index].trim_end()) } }
+            byte if depth == 1 && start.is_none() && byte > b' ' => start = Some(index),
+            _ => {}
+        }
     }
-    let mut kept: Vec<semio_framework::ProgramContributionEntry> = Vec::new();
+    elements
+}
+/// ✂️ Cuts a scoped pack into bounded delivery units: greedy, in host order, whole entries only, every unit's `setContributions` command wire within `cap_bytes`.
+/// An entry that alone exceeds the cap is refused by extension, never dropped; an empty pack yields no unit.
+pub fn split_contribution_units(contributions_json: &str, cap_bytes: usize) -> ContributionDelivery {
+    let frame = CONTRIBUTIONS_COMMAND_FRAME_BYTES + 2;
+    let (mut units, mut refused, mut batch, mut batch_bytes) = (Vec::new(), Vec::new(), Vec::<&str>::new(), frame);
+    for text in top_level_elements(contributions_json) {
+        let bytes = json_escaped_bytes(text);
+        if frame + bytes > cap_bytes {
+            let extension = semio_framework::parse_contributions(&format!("[{text}]")).into_iter().next().map_or_else(String::new, |entry| entry.plugin_id);
+            refused.push(ContributionRefusal { extension, bytes: frame + bytes });
+            continue;
+        }
+        let added = bytes + usize::from(!batch.is_empty());
+        if batch_bytes + added > cap_bytes {
+            units.push(format!("[{}]", batch.join(",")));
+            batch.clear();
+            batch_bytes = frame;
+        }
+        batch_bytes += bytes + usize::from(!batch.is_empty());
+        batch.push(text);
+    }
+    if !batch.is_empty() { units.push(format!("[{}]", batch.join(","))) }
+    ContributionDelivery { units, refused }
+}
+fn addressed_contributions(contributions_json: &str, maximum_bytes: usize) -> (Vec<String>, Vec<ContributionRefusal>) {
+    let mut kept: Vec<String> = Vec::new();
+    let mut refused: Vec<ContributionRefusal> = Vec::new();
+    if !process_json_envelope_is_bounded(contributions_json) {
+        return (kept, refused);
+    }
+    let mut bytes = 2usize;
     for entry in semio_framework::parse_contributions(contributions_json) {
         let addressed = entry
             .topic_contribution
@@ -307,12 +441,16 @@ pub fn installable_contributions(contributions_json: &str, maximum_bytes: usize)
         if !addressed {
             continue;
         }
-        kept.push(entry);
-        if semio_framework_pack_json::to_json_string(&kept).len() > maximum_bytes {
-            kept.pop();
+        let encoded = semio_framework_pack_json::to_json_string(&entry);
+        let next = bytes + encoded.len() + usize::from(!kept.is_empty());
+        if next > maximum_bytes {
+            refused.push(ContributionRefusal { extension: entry.plugin_id.clone(), bytes: encoded.len() + 2 });
+            continue;
         }
+        bytes = next;
+        kept.push(encoded);
     }
-    if kept.is_empty() { empty } else { semio_framework_pack_json::to_json_string(&kept) }
+    (kept, refused)
 }
 fn contributed_machine_catalogs(contributions_json: &str) -> Vec<ContributedMachineCatalog> {
     if !process_json_envelope_is_bounded(contributions_json) {
@@ -340,9 +478,24 @@ fn contributed_machine_catalogs(contributions_json: &str) -> Vec<ContributedMach
     }
     catalogs
 }
-/// 🧩️ Returns the generic catalog followed by the runtime's active machine catalogs in host order.
-pub fn installed_catalogs(contributions_json: &str) -> Vec<MachineCatalogs> {
-    let mut catalogs: Vec<MachineCatalogs> = vec![semio_s_artifact_process_process3d_model::GenericCatalog.into()];
+static CATALOG_DECODES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// 🔢️ How many contribution packs this process has decoded into catalogs — the work counter latency laws bound across renders.
+pub fn catalog_decodes() -> usize {
+    CATALOG_DECODES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// 🧩️ Returns the runtime's active machine catalogs in host order. The ~270 KB contribution pack is decoded once per distinct pack: every panel render and command resolves against the same memoized roster.
+pub fn installed_catalogs(contributions_json: &str) -> std::sync::Arc<Vec<MachineCatalogs>> {
+    use std::sync::{Arc, Mutex};
+    static MEMO: Mutex<Option<(Arc<str>, Arc<Vec<MachineCatalogs>>)>> = Mutex::new(None);
+    if let Some((pack, catalogs)) = MEMO.lock().ok().as_deref().and_then(Option::as_ref) {
+        if &**pack == contributions_json {
+            return Arc::clone(catalogs);
+        }
+    }
+    CATALOG_DECODES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let mut catalogs: Vec<MachineCatalogs> = Vec::new();
     for contributed in contributed_machine_catalogs(contributions_json) {
         if let Some(index) = catalogs.iter().position(|catalog| catalog.catalog_id() == contributed.catalog_id()) {
             catalogs[index] = MachineCatalogs::from(contributed);
@@ -350,12 +503,17 @@ pub fn installed_catalogs(contributions_json: &str) -> Vec<MachineCatalogs> {
             catalogs.push(MachineCatalogs::from(contributed));
         }
     }
+    let catalogs = Arc::new(catalogs);
+    if let Ok(mut memo) = MEMO.lock() {
+        *memo = Some((Arc::from(contributions_json), Arc::clone(&catalogs)));
+    }
     catalogs
 }
 /// 🔎️ One machine, by catalog + machine id, with `catalog_id` stamped onto the snapshot — the
 /// "install into workshop" lookup for the workshop configurator's add-machine action.
 pub fn catalog_machine(contributions_json: &str, catalog_id: &str, machine_id: &str) -> Option<WorkshopMachine> {
-    let catalog = installed_catalogs(contributions_json).into_iter().find(|catalog| catalog.catalog_id() == catalog_id)?;
+    let installed = installed_catalogs(contributions_json);
+    let catalog = installed.iter().find(|catalog| catalog.catalog_id() == catalog_id)?;
     let mut machine = catalog.machines().into_iter().find(|machine| machine.id == machine_id)?;
     machine.catalog_id = Some(catalog_id.to_string());
     Some(machine)
@@ -364,12 +522,12 @@ pub fn catalog_machine(contributions_json: &str, catalog_id: &str, machine_id: &
 
 //#region 🔖️Process3dPlayApp
 //#region 🧵️RetainedCommands
-/// 📏️ The retained `contributions_json` lane, sized from the REAL pack: the four shipped
-/// `process-extension-*` bundles are 19 823 bytes of `process.machines` entries once the host has
-/// scoped them by this receiver's `consumes` row (measured 2026-09-16, ticket
-/// 26/08/28/DEMONSTRATOR-END-TO-END-ALL-APPS). `installable_contributions` distils the host pack to
-/// exactly those entries before anything is retained, so the app never stores the whole closure.
-pub const PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES: usize = 24_576;
+/// 📏️ One bounded delivery unit of the contributions run: what a single admitted `setContributions` command carries.
+pub const PROCESS3D_CONFIG_CONTRIBUTIONS_UNIT_BYTES: usize = semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES;
+/// 🧱️ How many full units the retained roster holds: the host delivers the shipped extensions as successive units, never as one command.
+pub const PROCESS3D_CONFIG_CONTRIBUTIONS_LANE_UNITS: usize = 4;
+/// 📏️ The retained `contributions_json` lane: every unit of one run, in order.
+pub const PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES: usize = PROCESS3D_CONFIG_CONTRIBUTIONS_UNIT_BYTES * PROCESS3D_CONFIG_CONTRIBUTIONS_LANE_UNITS;
 //#endregion 🧵️RetainedCommands
 //#endregion 🔖️Process3dPlayApp
 

@@ -25,8 +25,8 @@ export function decideStaleDaemonV1(facts:StaleDaemonFactsV1,policy:typeof S=S):
  return{action:"remove",reason:"daemon-candidate-waiting"};
 }
 
-/** 🔌️ What the class asks of the machine; tests replace each. `terminate` ends the daemon tree pinned by pid and creation time and answers whether the root is gone afterwards. */
-export type StaleDaemonPortsV1=Readonly<{now():number;beat():Readonly<{pid:number;startMs:number}>|undefined;alive(pid:number):boolean;startOf(pid:number):number|undefined;self(pid:number):boolean;attest():Readonly<{known:boolean;pending?:Readonly<{ok:boolean;reason:string}>}>;terminate(target:Readonly<{pid:number;startMs:number}>,signal?:AbortSignal):Promise<boolean>}>;
+/** 🔌️ What the class asks of the machine; tests replace each. `spare` names the launchers of the roles that outlive the daemon (the next daemon adopts them); `terminate` ends the daemon tree pinned by pid and creation time, around the spared processes, and answers whether the root is gone afterwards. */
+export type StaleDaemonPortsV1=Readonly<{now():number;beat():Readonly<{pid:number;startMs:number}>|undefined;alive(pid:number):boolean;startOf(pid:number):number|undefined;self(pid:number):boolean;attest():Readonly<{known:boolean;pending?:Readonly<{ok:boolean;reason:string}>}>;spare():readonly Readonly<{pid:number;startMs:number}>[];terminate(target:Readonly<{pid:number;startMs:number;spare:readonly Readonly<{pid:number;startMs:number}>[]}>,signal?:AbortSignal):Promise<boolean>}>;
 
 /** 🔄️ The collector of the class `stale-daemon`, explicit like `implementation`: a replica daemon that waits for newer code of its worktree (an old build cannot clear the store refusal that blocks its own adoption, and no installed code can be told to restart) is ended with the grace of the policy, so its supervisor starts the worktree code; a dry run only says what would end. Every decision keeps its reason; it ends nothing else, at most one process per request, never a process whose creation time differs from its beat.
  * @see ./🧪️tests/🟦️.ts, ../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts */
@@ -38,7 +38,7 @@ export async function collectStaleDaemonV1(ports:StaleDaemonPortsV1,options:Read
  const values={path,bytes:"0 B",reason:fleetCollectBothV1(`reason.${verdict.reason}`)};
  if(options.dryRun){items.push({path,bytes:0,reason:verdict.reason});options.report?.(fleetCollectBothV1("item.would-remove",values));return{bytes:0,kept,keptItems,items};}
  try{
-  if(!await ports.terminate({pid:beat!.pid,startMs:beat!.startMs},options.signal)){options.report?.(fleetCollectBothV1("item.failed",{path,message:fleetCollectBothV1("reason.terminate-failed")}));return hold("terminate-failed");}
+  if(!await ports.terminate({pid:beat!.pid,startMs:beat!.startMs,spare:ports.spare()},options.signal)){options.report?.(fleetCollectBothV1("item.failed",{path,message:fleetCollectBothV1("reason.terminate-failed")}));return hold("terminate-failed");}
  }catch(error){
   if(options.signal?.aborted===true)throw error;
   options.report?.(fleetCollectBothV1("item.failed",{path,message:String((error as Error)?.message??error).slice(0,200)}));return hold("terminate-failed");

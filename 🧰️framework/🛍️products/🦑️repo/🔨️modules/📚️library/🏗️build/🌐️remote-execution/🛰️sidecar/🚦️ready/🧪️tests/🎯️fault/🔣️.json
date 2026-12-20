@@ -25,18 +25,18 @@
    "name": "the cause line of a failed stage ranks above a bare failed row, and a sealed refusal to promote ranks above its cause line",
    "lines": [
     "[implementation] The promotion of the live tree failed (the reservation is gone); running the last sealed snapshot.",
-    "No coherent authenticated partition group is available",
+    "No sealed partition group of the door entry/door is usable here (0 stored group(s) examined; unusable members: -)",
     "Run 1 ended with exit code 1",
-    "Cause: No coherent authenticated partition group is available"
+    "Cause: No sealed partition group of the door entry/door is usable here (0 stored group(s) examined; unusable members: -)"
    ],
-   "fault": "Cause: No coherent authenticated partition group is available"
+   "fault": "Cause: No sealed partition group of the door entry/door is usable here (0 stored group(s) examined; unusable members: -)"
   },
   {
    "name": "a stage without any sealed snapshot names the file that did not promote",
    "lines": [
     "[implementation] No sealed snapshot exists yet and the live tree cannot be promoted: a/b.ts:1:1 [implementation] The module c.ts has no export `x` that this file imports (a file was cut short or is half written)..",
-    "No coherent authenticated partition group is available",
-    "Cause: No coherent authenticated partition group is available"
+    "No sealed partition group of the door entry/door is usable here (0 stored group(s) examined; unusable members: -)",
+    "Cause: No sealed partition group of the door entry/door is usable here (0 stored group(s) examined; unusable members: -)"
    ],
    "fault": "[implementation] No sealed snapshot exists yet and the live tree cannot be promoted: a/b.ts:1:1 [implementation] The module c.ts has no export `x` that this file imports (a file was cut short or is half written).."
   },

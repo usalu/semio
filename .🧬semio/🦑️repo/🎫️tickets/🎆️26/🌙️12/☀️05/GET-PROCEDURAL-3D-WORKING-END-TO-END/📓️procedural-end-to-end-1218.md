@@ -26,7 +26,8 @@
 3. **Darwin compiler placement threw inside presence checks.** A peer change made `repositoryFundedDarwinCompilerPlacementV1` throw "parent cannot fund the quoted lane", and lane-presence, preflight and storage enforcement called it as if it were a query, so every playground boot aborted. `⚓️active.ts` now exports `repositoryAdoptableDarwinCompilerPlacementV1` (undefined when unfunded or unborn), used by `🔠️case.ts`, `📥️preflight.ts` and `🏗️compiler/🟦️.ts`. That file also compared the undefined `.backend` field; it now compares `DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend`. Budget opening and birth still use the throwing custody path on purpose.
 4. **Drawing snapshot DSL.** `DrawingSourceTextMetadata` derives `DslRecord`/`DslOwnedReceiving`; the new `◻️2d/📝️text/🧬️layout/🪆️binding.rs` gives `DrawingNamedFamily`, `DrawingSourceTextSize` and `DrawingTextAffine` their DSL field bindings.
 5. **Preview tessellation receiving moved to the receiver.** Generation 3D preview-eval called the removed `FlowEvalSession::next_preview_tessellate_demands`/`resolve_preview_tessellate`; it now calls `FlowPreviewCompletedReceiver::next_session_demands`/`resolve`.
-6. **Pin scope.** The sealed trampoline imported a missing `🪪️pin-scope` module; a peer published it during the run and the trampoline imports again.
+6. **Product intent schema.** The `ProductIntent` definition in `⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json` lacked `sourceRoot`, so every descriptor-emitter rebuild was refused (`actual-bounded-compiler-product-intent-required`). Added, with `🎯️product/🧪️tests/intent-schema.test.ts` validating fixture intents against the real schema (1 pass, 4 assertions).
+7. **Pin scope.** The sealed trampoline imported a missing `🪪️pin-scope` module; a peer published it during the run and the trampoline imports again.
 
 ## Verified
 

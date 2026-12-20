@@ -1,7 +1,7 @@
 //! 📥️ Receives the authored ordinal operation records under the archive decoder's original grant.
 
 use crate::schema::mutations::{
-    Wfc2dMutation, change_edge_relation::ChangeEdgeRelation, change_rule::ChangeRule, change_seed::ChangeSeed, change_tile_label::ChangeTileLabel, change_tile_media::ChangeTileMedia,
+    Wfc2dMutation, change_solver::ChangeSolver, change_edge_relation::ChangeEdgeRelation, change_rule::ChangeRule, change_seed::ChangeSeed, change_tile_label::ChangeTileLabel, change_tile_media::ChangeTileMedia,
     change_tile_weight::ChangeTileWeight, connect_slots::ConnectSlots, create_rule::CreateRule,
     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
@@ -106,6 +106,7 @@ pub enum Wfc2dWireOperation {
     ChangeTileLabel { tile_id: String, label: Option<String> },
     ChangeRule { id: String, tile_a_id: String, tile_b_id: String, relation: Option<String>, allowed: bool },
     ChangeEdgeRelation { id: String, relation: String },
+    ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart_kind: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
 }
 
 impl protocol::OpBinary for Wfc2dWireOperation {
@@ -120,9 +121,10 @@ impl protocol::OpBinary for Wfc2dWireOperation {
 
 dsl::original_ordinal_operation_receiving!(Wfc2dWireOperation);
 
-fn move_operation(operation: Wfc2dWireOperation) -> Wfc2dMutation {
+fn move_operation(operation: Wfc2dWireOperation) -> Result<Wfc2dMutation, ValueError> {
     use Wfc2dWireOperation as Wire;
-    match operation {
+    Ok(match operation {
+        Wire::ChangeSolver { heuristic, max_backtracks, restart_kind, restart_base, restart_factor, max_attempts } => Wfc2dMutation::ChangeSolver(ChangeSolver { solver: crate::schema::snapshot::Wfc2dSolver::from_parts(&heuristic, max_backtracks, &restart_kind, restart_base, restart_factor, max_attempts).map_err(|reason| ValueError::literal(ValueRefusalKind::InvalidValue, reason))? }),
         Wire::ChangeSeed { seed } => Wfc2dMutation::ChangeSeed(ChangeSeed { seed }),
         Wire::CreateSlot { slot } => Wfc2dMutation::CreateSlot(CreateSlot { slot: slot_from_dsl(slot) }),
         Wire::DeleteSlot { id } => Wfc2dMutation::DeleteSlot(DeleteSlot { id }),
@@ -145,7 +147,7 @@ fn move_operation(operation: Wfc2dWireOperation) -> Wfc2dMutation {
         Wire::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
         Wire::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
         Wire::SetSlotPositions { .. } => unreachable!("grouped positions use the retained row converter"),
-    }
+    })
 }
 
 #[derive(Default, RetireOwned)]
@@ -202,7 +204,7 @@ impl OriginalConvertedOperation for Wfc2dMutation {
         }
         let mut progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
         let Some(Wfc2dWireOperation::SetSlotPositions { ids, xs, ys }) = input.as_mut() else {
-            *output = input.take().map(move_operation);
+            *output = input.take().map(move_operation).transpose()?;
             return Ok(progress);
         };
         if xs.len() != ids.len() || ys.len() != ids.len() {

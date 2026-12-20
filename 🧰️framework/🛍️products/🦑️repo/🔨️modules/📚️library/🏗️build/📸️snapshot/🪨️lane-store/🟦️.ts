@@ -7,6 +7,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import {machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
+import {snapshotFolderHeldV1} from "../🧹️lanes/🏃️held.ts";
 import {snapshotIncrementalDirectoryV1} from "../🧹️lanes/🗂️names.ts";
 import {snapshotAnyReaderV1,snapshotLaneRetireBeginV1} from "../👁️lane-readers/🟦️.ts";
 
@@ -51,6 +52,7 @@ export type SnapshotPruneOptionsV1=Readonly<{
  signal?:AbortSignal;
  mountPoints?:()=>readonly string[];
  progress?:(lane:string)=>void|Promise<void>;
+ held?:(folder:string)=>boolean;
  pressure?:Readonly<{targetAvailableBytes:number;quietMs:number;availableBytes:()=>number|null}>;
  inodes?:Readonly<{targetFreeInodes:number;quietMs:number;freeInodes:()=>number|null}>;
  recent?:number;
@@ -73,7 +75,7 @@ async function snapshotRetireDirectoryV1(path:string):Promise<void>{
  try{renameSync(path,target);}catch{await removeSnapshotDirectory(path,{recursive:true,force:true});return;}
  if(!snapshotDeleteDetachedV1(target))await removeSnapshotDirectory(target,{recursive:true,force:true});
 }
-/** 🧹️ Removes idle snapshot lanes by age, surplus or measured storage pressure under their individual leases. */
+/** 🧹️ Removes idle snapshot lanes by age, surplus or measured storage pressure under their individual leases; a lane in which a running process stands (its working directory, `held`) is never removed. */
 export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPolicyV1=rules,options:SnapshotPruneOptionsV1={}):Promise<readonly string[]>{
  options.signal?.throwIfAborted();
  const gone:string[]=[],suffix=limits.storage.lockSuffix,files=[limits.storage.manifestFile,"lane.json","receipt.json","execution.json","linked.json","imports.json",limits.storage.manifestFile+".pinning"];
@@ -84,7 +86,7 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
  const physical=(name:string)=>lstatSync(join(base,name),{throwIfNoEntry:false});
  const touched=(name:string,modified:number)=>Math.max(0,...files.map(file=>lstatSync(join(base,name+"."+file),{throwIfNoEntry:false})?.mtimeMs??0))||modified;
  const lanes=names.filter(name=>!snapshotIncrementalDirectoryV1(name,limits.incremental)&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory());
- const rows=lanes.filter(name=>snapshotLeaseOwnerV1(base,name,suffix)===undefined)
+ const held=options.held??snapshotFolderHeldV1(),rows=lanes.filter(name=>snapshotLeaseOwnerV1(base,name,suffix)===undefined&&!held(join(base,name)))
   .map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>a.at-b.at);
  const surplus=Math.max(0,lanes.length-limits.storage.maximumLanes),{pressure}=options,mountPoints=options.mountPoints??snapshotMountsV1;
  const newest=new Set(options.recent===undefined?[]:lanes.map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>b.at-a.at).slice(0,options.recent).map(row=>row.name));
@@ -115,7 +117,7 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
    }
    const folder=join(base,row.name),used=join(base,".used",row.name),mounts=mountPoints();
    options.signal?.throwIfAborted();
-   if(snapshotHasMountV1(folder,mounts)||snapshotHasMountV1(used,mounts))continue;
+   if(snapshotHasMountV1(folder,mounts)||snapshotHasMountV1(used,mounts)||held(folder))continue;
    const retiring=snapshotLaneRetireBeginV1(base,row.name);
    if(retiring===undefined)continue;
    let retired=false;
@@ -131,6 +133,12 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
  }
  options.signal?.throwIfAborted();
  return gone;
+}
+
+/** ♻️ The steady-state retention of the lane base, applied whatever the free space: every idle lane beyond the `storage.recentLanes` most recently used goes once it has been quiet for `storage.idleMinutes`, besides the age and count caps of `snapshotPruneV1`. Lane clones diverge from the live tree with every edit, so without a bound the lanes of past agents grow the host volume until it is full.
+ * @see snapshotPruneV1 */
+export function snapshotPruneIdleV1(base:string,nowMs:number,limits:SnapshotPolicyV1=rules,options:SnapshotPruneOptionsV1={}):Promise<readonly string[]>{
+ return snapshotPruneV1(base,nowMs,limits,{...options,recent:options.recent??limits.storage.recentLanes,recentQuietMs:options.recentQuietMs??limits.storage.idleMinutes*60_000});
 }
 
 /** 💽️ Whether `base` occupies the constrained backing device: it lies on that device (`same`), or on a mounted image whose backing file lies on it (`hosted`, named by the caller); nothing otherwise. An image above the unmap limit returns nothing to the host, so a `hosted` base gains only by reuse of freed blocks. */

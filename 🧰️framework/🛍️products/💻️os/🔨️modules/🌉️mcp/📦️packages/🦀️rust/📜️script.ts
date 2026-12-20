@@ -120,7 +120,7 @@ class BuildReleaseScript extends BundleScript {
 class PublishScript extends BundleScript {
   run(segments: string[]): void {
     if (segments.length) throw new Error("MCP publish has a fixed deliverable contract");
-    packageNativeRelease({ binary: resolveStagedReleaseMcpBinaryPath(this.repoRoot), name: MCP_BINARY_NAME, version: workspaceCargoVersion(this.repoRoot), output: join(this.root, "dist", "publish") });
+    packageNativeRelease({ binary: resolveStagedReleaseMcpBinaryPath(this.repoRoot), name: MCP_BINARY_NAME, version: workspaceCargoVersion(this.repoRoot), output: join(this.root, "dist", "publish"), files: [{ source: join(this.root, "../../🎚️config/🏛️host-driver-policy.json"), name: "host-driver-policy.json" }, { source: join(this.root, "../../🎚️config/💡️host-operation-policy.json"), name: "host-operation-policy.json" }] });
   }
 }
 

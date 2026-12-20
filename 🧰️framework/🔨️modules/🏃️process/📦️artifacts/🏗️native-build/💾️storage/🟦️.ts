@@ -174,7 +174,7 @@ function acquireNativeStorageOwnerBodyV1(options:Readonly<{policy:NativeStorageP
   }
   const allocation=await custody.transaction(control,async(state,append)=>{
    let selected=nativeStorageOwnerAllocationV1(state.allocations,request);
-   if(!selected){await options.port.measure?.(custody.backing,{mode:"reserve",requestBytes:request.bytes},control);selected=admit<NativeStorageAllocationV1>("Allocation",{id:randomBytes(16).toString("hex"),owner:request.owner,kind:request.kind,bytes:request.bytes,phase:"reserved"});append({type:"reserved",allocation:selected});}
+   if(!selected){await options.port.measure?.(custody.backing,{mode:"quote",requestBytes:request.bytes},control);selected=admit<NativeStorageAllocationV1>("Allocation",{id:randomBytes(16).toString("hex"),owner:request.owner,kind:request.kind,bytes:request.bytes,phase:"reserved"});append({type:"reserved",allocation:selected});}
    if(selected.phase==="reserved"){await options.port.measure?.(custody.backing,{mode:"commit",requestBytes:0},control);append({type:"committed",id:selected.id});}
    return Object.freeze({...selected,phase:"committed" as const});
   });return heldReservationV1(options,allocation,custody);

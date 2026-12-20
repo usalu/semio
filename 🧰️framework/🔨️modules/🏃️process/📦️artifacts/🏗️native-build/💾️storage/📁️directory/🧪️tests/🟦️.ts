@@ -5,7 +5,7 @@ import {testPythonV1} from "../../../../../🧪️testing/🧰️toolchain/🟦�
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import {createHash} from "node:crypto";
-import {lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync,existsSync,readdirSync,symlinkSync,linkSync} from "node:fs";
+import {statSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync,existsSync,readdirSync,symlinkSync,linkSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
 import fixture from "./🧫️fixtures/🔣️.json";
@@ -146,7 +146,7 @@ test("the meter charges every admission against the cap: many small writes, one 
  for(const row of fixture.meter){
   let written=0,clock=0;const counts={reserve:0,commit:0,recheck:0},refused:Record<"reserve"|"commit"|"recheck",number|null>={reserve:null,commit:null,recheck:null};
   const meter=createNativeDirectoryMeterV1({root:"/unused",filesystemBytes:row.filesystemBytes,maximumPhysicalBytes:row.maximumPhysicalBytes,measure:()=>written,now:()=>clock});
-  const attempt=async(mode:"reserve"|"commit"|"recheck",requestBytes:number)=>{counts[mode]++;try{await meter.admit({mode,requestBytes});return true;}catch(error){expect((error as Error).message,row.id).toBe(protocol.refusals.capacity);refused[mode]=counts[mode];return false;}};
+  const attempt=async(mode:"reserve"|"commit"|"recheck",requestBytes:number)=>{counts[mode]++;try{await meter.admit({mode,requestBytes});return true;}catch(error){expect((error as Error).message.startsWith(protocol.refusals.capacity),row.id).toBe(true);refused[mode]=counts[mode];return false;}};
   run:for(const step of row.steps as readonly {repeat:number;reserve:number;write:number;free?:boolean;commit?:boolean;recheck?:boolean;advanceMilliseconds?:number}[])for(let index=0;index<step.repeat;index++){
    if(step.free){written=0;continue;}
    if(step.reserve>0&&!await attempt("reserve",step.reserve))break run;
@@ -163,11 +163,14 @@ test("the meter charges every admission against the cap: many small writes, one 
 test("the meter over a real tree refuses many small files and one large file that bypassed the old sixteen MiB gate",async()=>{
  const base=scratch();try{
   const small=join(base,"small");mkdirSync(small);const meter=createNativeDirectoryMeterV1({root:small,filesystemBytes:33554432,maximumPhysicalBytes:34603008});let refusedAt=0;
-  for(let index=1;index<=70&&!refusedAt;index++){try{await meter.admit({mode:"reserve",requestBytes:524288});writeFileSync(join(small,"f"+index),Buffer.alloc(524288,index));}catch(error){expect((error as Error).message).toBe(protocol.refusals.capacity);refusedAt=index;}}
+  for(let index=1;index<=70&&!refusedAt;index++){try{await meter.admit({mode:"reserve",requestBytes:524288});writeFileSync(join(small,"f"+index),Buffer.alloc(524288,index));}catch(error){expect((error as Error).message.startsWith(protocol.refusals.capacity)).toBe(true);refusedAt=index;}}
   expect(refusedAt).toBeGreaterThan(55);expect(refusedAt).toBeLessThanOrEqual(67);
   const large=join(base,"large");mkdirSync(large);const second=createNativeDirectoryMeterV1({root:large,filesystemBytes:33554432,maximumPhysicalBytes:34603008});
   await second.admit({mode:"reserve",requestBytes:1048576});writeFileSync(join(large,"big"),Buffer.alloc(67108864,1));
   await expect(second.admit({mode:"commit",requestBytes:0})).rejects.toThrow(protocol.refusals.capacity);
+  const refusal=await second.admit({mode:"commit",requestBytes:0}).then(()=>undefined,(error:unknown)=>error as Error),evidence=refusal?.cause as Record<string,unknown>;
+  expect(evidence).toEqual({root:large,usedBytes:evidence.usedBytes,requestBytes:0,maximumPhysicalBytes:34603008});
+  expect(evidence.usedBytes as number).toBeGreaterThan(34603008);expect(evidence.usedBytes as number).toBeGreaterThanOrEqual(statSync(join(large,"big")).size);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 
@@ -212,7 +215,7 @@ test("every platform port honours one swap contract: sibling swap, identity proo
 
 
 test("directory meter separates metadata, fresh entitlement and recovered committed content",async()=>{
- const db=new Database(":memory:");try{for(const row of fixture.meterLifecycle){let written=row.initialBytes,clock=0;const create=()=>createNativeDirectoryMeterV1({root:"/unused",filesystemBytes:row.filesystemBytes,maximumPhysicalBytes:row.maximumPhysicalBytes,measure:()=>written,now:()=>clock});let meter=create();for(const step of row.steps as readonly {mode:"write"|"reopen"|"reserve"|"commit"|"recheck";bytes?:number;accepted?:boolean}[]){if(step.mode==="write"){written+=step.bytes!;continue;}if(step.mode==="reopen"){meter=create();clock+=2000;continue;}const request=step.bytes!;let accepted=true;try{await meter.admit({mode:step.mode,requestBytes:request});}catch(error){expect((error as Error).message,row.id).toBe(protocol.refusals.capacity);accepted=false;}const physical=db.query("SELECT ?1+?2<=?3 AND ?2<=?4 accepted").get(written,request,row.maximumPhysicalBytes,row.filesystemBytes)as{accepted:number};expect(accepted,row.id).toBe(step.accepted!);expect(accepted,row.id).toBe(Boolean(physical.accepted));}}}finally{db.close();}
+ const db=new Database(":memory:");try{for(const row of fixture.meterLifecycle){let written=row.initialBytes,clock=0;const create=()=>createNativeDirectoryMeterV1({root:"/unused",filesystemBytes:row.filesystemBytes,maximumPhysicalBytes:row.maximumPhysicalBytes,measure:()=>written,now:()=>clock});let meter=create();for(const step of row.steps as readonly {mode:"write"|"reopen"|"reserve"|"commit"|"recheck";bytes?:number;accepted?:boolean}[]){if(step.mode==="write"){written+=step.bytes!;continue;}if(step.mode==="reopen"){meter=create();clock+=2000;continue;}const request=step.bytes!;let accepted=true;try{await meter.admit({mode:step.mode,requestBytes:request});}catch(error){expect((error as Error).message.startsWith(protocol.refusals.capacity),row.id).toBe(true);accepted=false;}const physical=db.query("SELECT ?1+?2<=?3 AND ?2<=?4 accepted").get(written,request,row.maximumPhysicalBytes,row.filesystemBytes)as{accepted:number};expect(accepted,row.id).toBe(step.accepted!);expect(accepted,row.id).toBe(Boolean(physical.accepted));}}}finally{db.close();}
 });
 
 

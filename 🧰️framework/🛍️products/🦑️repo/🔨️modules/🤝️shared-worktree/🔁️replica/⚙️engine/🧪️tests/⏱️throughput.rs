@@ -3,6 +3,7 @@
 //! @see ./⏱️apply-throughput.py
 use semio_framework_replica_engine::Replica;
 use semio_framework_replica_engine_base::Settings;
+use semio_framework_replica_engine_refresh::follow::Follow;
 use semio_framework_replica_engine_follow::Budget;
 use semio_framework_replica_journal::{append::append_events, blob::blob_path, event::{Event, Operation}};
 use semio_framework_hash::sha256_hex;

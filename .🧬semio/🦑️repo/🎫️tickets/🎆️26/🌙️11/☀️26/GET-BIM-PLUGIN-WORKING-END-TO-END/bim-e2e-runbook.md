@@ -1,14 +1,15 @@
-# BIM End-to-End Playground Runbook
+# BIM End-to-End Runbook (Playground on 6302)
 
 `T` below means this ticket folder. Paths are relative to the workspace root.
 
 ## Before the acceptance run
-- Pass the origin printed by the playground launch to `--url`. The launcher can allocate an agent-specific port. Use the origin with no query or hash.
-- The acceptance runner drives repo-managed Chromium through `T/bim-browser-smoke.ts`. Run it via `repo tools exec bun --`.
+- Pass the origin reported by the playground launch to `--url`. This runbook uses `http://127.0.0.1:6302`. The runner accepts an origin with path `/` and no query or hash.
+- There is no Playwright. The browser driver is `T/bim-browser-smoke.ts`, which uses the repo-managed Chromium. Run it via `repo tools exec bun --`.
+- Confirm that the server renders and passes the current publication checks before running the acceptance runner. Earlier runs are recorded in `bim-progress-0035.md`.
 
 ## 1. Serve
-- Start the playground with `T/serve-bim-playground.sh`, which runs `repo ./📜️script.ts dev playground bim react prototype`.
-- Check that the root of the printed origin returns HTTP 200.
+- Start a retained build of the current source with `SEMIO_LANGUAGE=en repo dev playground bim react prototype --source-cut` and record its full source digest, held source root and run ID. For an ordinary launch, use `T/serve-bim-playground.sh`.
+- `curl http://127.0.0.1:6302/` must return 200.
 - The receipt at `/🔌️plugin-modules/🏬️bim/🧾️receipt.json` (URL-encoded path) must be JSON with `wasmSha256`.
 
 ## 2. URLs
@@ -43,15 +44,18 @@ Expected counts are in `T/bim-browser-expectations.json`:
 
 ## 4. Acceptance runner
 ```sh
-repo tools exec --light bun -- 'T/bim-acceptance-runner.mjs' --url '<printed playground origin>' \
+repo tools exec --light bun -- 'T/bim-acceptance-runner.mjs' --url http://127.0.0.1:6302 \
   --source-root '<pinned source capture>' --provenance '<cargo-unit-provenance-release.json of this run>' \
-  --component-sha256 '<served wasmSha256>' --source '<relative changed input>' --ifc-reader installed
+  --component-sha256 '<served wasmSha256>' --source '<relative changed input>' --ifc-reader installed \
+  --source-cut '<full source digest>' --publication source-cut --formats all
 ```
-- Scenarios: `house-viewer`, `house`, `office`, `demo-edited`. Without `--scenario`, all of them run.
+- For a retained launch, obtain the matching provenance path and component digest from `repo tools exec --light bun -- 'T/bim-successor-publication.mjs' <run-id> <source-digest> <source-root> 6302`. For an ordinary launch, omit `--source-cut` and `--publication` and use that launch's provenance.
+- Scenarios are `house-viewer`, `house`, `office`, and `demo-edited`. Without `--scenario`, all of them run.
 - Formats:
   - `--formats world` adds GLB, gbXML and SVG.
   - `--formats all` also adds BCF and PDF.
   - `--house-isolated all` runs the House formats in fresh browsers. It cannot be combined with `--formats`.
+- When both House IFC and BCF succeed, the runner uses IfcOpenShell and BCF viewpoint XML to verify that each selection and isolate reference appears exactly once in the IFC file.
 - `--keep-going` continues after a failed scenario.
 - Before the scenarios, the runner checks:
   - the provenance and the component digest;
@@ -75,4 +79,3 @@ The installed oracle environments are under `.cache/b/d/m/python/environments/wo
 ## 6. Known gaps
 - The Demo archive export needs a short writable data root, for example `🗑️generated/a`.
 - The publication, provenance and digest inputs must all come from the same successful run.
-- Preserve the verdict, component digest, scenario and format outcomes, and oracle results in a Markdown report at the ticket root. The generated browser evidence can be cleaned at ticket closure.

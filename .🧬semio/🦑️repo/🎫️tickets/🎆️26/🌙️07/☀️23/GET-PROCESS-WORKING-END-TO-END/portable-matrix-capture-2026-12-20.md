@@ -1,0 +1,5 @@
+# Portable Matrix Capture
+
+Matrix capture now holds the issued JavaScript dependency bindings while the snapshot owner captures its selection. The read-only source-digest observation holds the same binding scope and passes those bindings to the digest owner. Both use the current `omitGeneratedOutputs` option and the existing capacity, cancellation and disk controls.
+
+Fresh capture provisions the root dependencies before obtaining bindings. The binding owner imports successfully. The matrix disk and birth suites passed 15 tests and 103 assertions, including a source-wiring regression, in run `20261220T023637109Z-99762-l6hydf`. The command was `repo tools exec bun -- test` with the matrix-source `disk.test.ts` and birth `process-matrix.test.ts` paths, using `SEMIO_HOST_CAPACITY=off` for these lightweight fixtures. A separate `repo ./📜️script.ts dev process-matrix --source-digest` request was cancelled while waiting for capacity to leave the slot to the live matrix. No portable source digest or cut was produced by that request.

@@ -167,18 +167,25 @@ export const poolWritableBytesV1=(logical:number|null,physical:number|null):numb
 
 /** 🆘️ Evicts idle lanes before the host volume is refused for lack of free space: least recently used first (see `planSpaceEvictionV1`), one lane at a time under its own claim, measuring the free bytes of the host after each (`retire` returns the blocks of the lane's image to the host first) and stopping as soon as `gateBytes` are free. A lane a live process holds is never removed. Answers the lanes removed; the caller refuses only when the gate is still not met.
  * @see ../../🧹️gc/🧵️lanes/🟦️.ts */
-export async function evictIdleLanesForSpaceV1(root:string,gate:Readonly<{gateBytes:number;hostFreeBytes():number;eligible(id:string):boolean;requested?:readonly string[];retire?():Promise<unknown>;signal?:AbortSignal}>,nowMs:number,report?:PoolReportV1):Promise<readonly string[]>{
+export async function evictIdleLanesForSpaceV1(root:string,gate:Readonly<{gateBytes:number;hostFreeBytes():number;eligible(id:string):boolean;requested?:readonly string[];retire?(id:string):Promise<unknown>;signal?:AbortSignal}>,nowMs:number,report?:PoolReportV1):Promise<readonly string[]>{
  const removed:string[]=[];
  if(gate.hostFreeBytes()>=gate.gateBytes)return Object.freeze(removed);
  for(const id of planSpaceEvictionV1(readPoolV1(root,nowMs),gate.requested)){
   gate.signal?.throwIfAborted();
   if(!gate.eligible(id)||!removeIdleLaneV1(root,id,nowMs,report))continue;
   removed.push(id);
-  try{await gate.retire?.();}catch{}
+  try{await gate.retire?.(id);}catch{}
   if(gate.hostFreeBytes()>=gate.gateBytes)break;
  }
  if(removed.length>0)report?.("lanesEvictedForSpace",{freeGib:(gate.hostFreeBytes()/1073741824).toFixed(1),gateGib:(gate.gateBytes/1073741824).toFixed(1),count:removed.length,lanes:removed.join(", ")});
  return Object.freeze(removed);
+}
+
+/** 🧽️ Sheds the idle lanes of the unit cache `root` until `missingBytes` more are free on the image that holds it: oldest use first, a lane no process claims or holds, never one a live compile uses, each under its own claim after its receipts are published (`removeIdleLaneV1`), stopping as soon as the free bytes (`freeBytes`, measured after every lane) cover the missing bytes, with `onShed` after each lane and cancellation between lanes. A lane on another filesystem is never a candidate. Answers the lanes removed; the caller refuses only when the headroom is still missing.
+ * @see ../../🧹️gc/🧵️lanes/🟦️.ts */
+export function shedIdleLanesForHeadroomV1(root:string,gate:Readonly<{missingBytes:number;freeBytes():number;onShed?(id:string,freeBytes:number):void;signal?:AbortSignal}>,nowMs:number,report?:PoolReportV1):Promise<readonly string[]>{
+ const device=poolDeviceV1(root);
+ return evictIdleLanesForSpaceV1(root,{gateBytes:gate.freeBytes()+Math.max(0,gate.missingBytes),hostFreeBytes:gate.freeBytes,eligible:id=>samePoolFilesystemV1(device,poolDeviceV1(lanePathsV1(root,id).base)),retire:async id=>{gate.onShed?.(id,gate.freeBytes());},...gate.signal===undefined?{}:{signal:gate.signal}},nowMs,report);
 }
 
 /** 🗑️ Removes one idle lane the way every shedding does: under its own claim, never while a live marker exists, after its binding evidence and owned receipts are published (`retainRemovedLaneV1`); `false` when the lane is held, live or its custody is unresolved. */

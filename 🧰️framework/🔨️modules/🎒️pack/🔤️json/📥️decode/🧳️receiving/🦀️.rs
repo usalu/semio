@@ -254,7 +254,7 @@ impl<M:NativeReceive<DslValue>+Sync> OriginalJsonReceiving<M>{
   self.action.effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Value)
  }
  /// 🧾️ Releases the finished local reply before closing the underlying native owners.
- pub fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
+ pub fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let turn=control.finish_receiving(&mut self.action.effect);
   if !self.action.effect.has_pending_recovery(){self.action=Default::default();}
   turn

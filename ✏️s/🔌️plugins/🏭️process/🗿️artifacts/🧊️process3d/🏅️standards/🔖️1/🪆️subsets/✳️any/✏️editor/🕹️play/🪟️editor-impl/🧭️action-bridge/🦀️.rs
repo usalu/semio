@@ -247,7 +247,7 @@ pub(super) fn command_from_action(action: &str, args: &mut Option<DslValue>, ori
         "engagementSubmit" => Ok(Process3dCommand::EngagementSubmit(engagement_submit::EngagementSubmit {})),
         "placeCapability" => {
             let required = |field| string_field(field).filter(|value| !value.is_empty()).ok_or_else(|| process3d_action_fault(action, format!("requires {field}")));
-            Ok(Process3dCommand::PlaceCapability(place_capability::PlaceCapability { machine_id: required("machineId")?, capability_id: required("capabilityId")? }))
+            Ok(Process3dCommand::PlaceCapability(place_capability::PlaceCapability { machine_id: required("machineId")?, capability_id: required("capabilityId")?, piece_id: string_field("pieceId") }))
         }
         "worldPointerDown" => Ok(Process3dCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { position: position()? })),
         "worldPointerMove" => Ok(Process3dCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { position: position()? })),

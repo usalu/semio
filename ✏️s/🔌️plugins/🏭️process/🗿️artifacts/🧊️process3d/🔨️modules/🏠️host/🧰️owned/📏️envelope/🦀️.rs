@@ -1,7 +1,7 @@
 //! 📏️ Process3d document envelope: the fixed retained byte and item measures of a base and of one mutation, and the bounded cold preparation factory built on them.
 
 use super::*;
-use semio_s_artifact_process_process3d_model::snapshot::{Capability, CapabilityRule, MeasureRecipe, ProcessMeasure, ProcessStep, StepOrigin, Stock, WorkingSolid, WorkshopMachine};
+use semio_s_artifact_process_process3d_model::snapshot::{Capability, CapabilityRule, CatalogText, MeasureRecipe, ProcessMeasure, RuleOperand, ProcessStep, StepOrigin, Stock, WorkingSolid, WorkshopMachine};
 use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText as _;
 use std::mem::size_of;
 
@@ -33,13 +33,18 @@ fn process3d_text_bytes(value: &str) -> Result<usize, semio_framework_value::Val
     Ok(value.len())
 }
 
+/// 🌐️ One catalog text's retained cost: its text in every language.
+fn process3d_catalog_text_bytes(value: &CatalogText) -> Result<usize, semio_framework_value::ValueError> {
+    Ok(process3d_text_bytes(&value.en)?.saturating_add(process3d_text_bytes(&value.de)?))
+}
+
 fn process3d_child_bytes<S>(child: &store::os_store::artifact_child::ArtifactChild<S>) -> Result<usize, semio_framework_value::ValueError> {
     Ok(process3d_text_bytes(&child.child_id)?.saturating_add(process3d_text_bytes(&child.target.to_uri())?))
 }
 
 fn process3d_solid_bytes(solid: &WorkingSolid) -> Result<usize, semio_framework_value::ValueError> {
     match solid {
-        WorkingSolid::Box { .. } | WorkingSolid::Cylinder { .. } | WorkingSolid::Sphere { .. } => Ok(0),
+        WorkingSolid::Box { .. } | WorkingSolid::Cylinder { .. } | WorkingSolid::Frustum { .. } | WorkingSolid::Sphere { .. } => Ok(0),
         WorkingSolid::ImportedMesh { mesh_url } if mesh_url.starts_with("data:") => {
             if mesh_url.len() > semio_s_artifact_process_process3d_io::PROCESS3D_MODEL_DATA_URL_BYTES {
                 return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "Imported mesh exceeds the document geometry budget"));
@@ -61,7 +66,7 @@ fn process3d_measure_bytes(measure: &ProcessMeasure) -> Result<usize, semio_fram
     match measure {
         ProcessMeasure::Cut { tool, .. } => process3d_solid_bytes(tool),
         ProcessMeasure::Attach { component, .. } => process3d_solid_bytes(component),
-        ProcessMeasure::Drill { .. } => Ok(0),
+        _ => Ok(0),
     }
 }
 
@@ -77,25 +82,26 @@ fn process3d_step_bytes(step: &ProcessStep) -> Result<usize, semio_framework_val
 }
 
 fn process3d_recipe_bytes(recipe: &MeasureRecipe) -> Result<usize, semio_framework_value::ValueError> {
-    let parts: [&str; 3] = match recipe {
-        MeasureRecipe::DiscCut { diameter, kerf } => [diameter, kerf, ""],
-        MeasureRecipe::BladeCut { kerf, length, depth } => [kerf, length, depth],
-        MeasureRecipe::PocketCut { diameter, depth } => [diameter, depth, ""],
-        MeasureRecipe::BoreDrill { radius, depth } => [radius, depth, ""],
-        MeasureRecipe::CylinderAttach { radius, length } => [radius, length, ""],
-        MeasureRecipe::BoxAttach { width, depth, height } => [width, depth, height],
-    };
-    parts.iter().try_fold(0usize, |bytes, part| -> Result<usize, semio_framework_value::ValueError> { Ok(bytes.saturating_add(process3d_text_bytes(part)?)) })
+    recipe.parameter_requirements().iter().try_fold(size_of::<MeasureRecipe>(), |bytes, (name, _)| -> Result<usize, semio_framework_value::ValueError> { Ok(bytes.saturating_add(process3d_text_bytes(name)?)) })
+}
+
+fn process3d_operand_bytes(operand: &RuleOperand) -> Result<usize, semio_framework_value::ValueError> {
+    match operand {
+        RuleOperand::Parameter { id } => process3d_text_bytes(id),
+        RuleOperand::Stock { .. } | RuleOperand::Placement { .. } | RuleOperand::Constant { .. } => Ok(0),
+    }
+}
+
+fn process3d_rule_bytes(rule: &CapabilityRule) -> Result<usize, semio_framework_value::ValueError> {
+    Ok(process3d_text_bytes(&rule.id)?.saturating_add(process3d_operand_bytes(&rule.left)?).saturating_add(process3d_operand_bytes(&rule.right)?).saturating_add(process3d_catalog_text_bytes(&rule.message)?))
 }
 
 fn process3d_capability_bytes(capability: &Capability) -> Result<usize, semio_framework_value::ValueError> {
-    let parameters = capability.parameters.iter().try_fold(0usize, |bytes, parameter| -> Result<usize, semio_framework_value::ValueError> { Ok(bytes.saturating_add(process3d_text_bytes(&parameter.id)?).saturating_add(process3d_text_bytes(&parameter.label)?)) })?;
-    let rules = capability.rules.iter().try_fold(0usize, |bytes, rule| -> Result<usize, semio_framework_value::ValueError> {
-        let (CapabilityRule::Min { parameter, .. } | CapabilityRule::Max { parameter, .. }) = rule;
-        Ok(bytes.saturating_add(process3d_text_bytes(parameter)?))
-    })?;
+    let parameters = capability.parameters.iter().try_fold(0usize, |bytes, parameter| -> Result<usize, semio_framework_value::ValueError> { Ok(bytes.saturating_add(process3d_text_bytes(&parameter.id)?).saturating_add(process3d_catalog_text_bytes(&parameter.label)?)) })?;
+    let rules = capability.rules.iter().try_fold(0usize, |bytes, rule| -> Result<usize, semio_framework_value::ValueError> { Ok(bytes.saturating_add(process3d_rule_bytes(rule)?)) })?;
     Ok(process3d_text_bytes(&capability.id)?
-        .saturating_add(process3d_text_bytes(&capability.label)?)
+        .saturating_add(process3d_catalog_text_bytes(&capability.label)?)
+        .saturating_add(process3d_catalog_text_bytes(&capability.description)?)
         .saturating_add(process3d_text_bytes(&capability.icon_id)?)
         .saturating_add(process3d_recipe_bytes(&capability.recipe)?)
         .saturating_add(parameters)
@@ -118,7 +124,8 @@ fn process3d_capabilities_bytes(capabilities: &[Capability]) -> Result<usize, se
 
 fn process3d_machine_bytes(machine: &WorkshopMachine) -> Result<usize, semio_framework_value::ValueError> {
     Ok(process3d_text_bytes(&machine.id)?
-        .saturating_add(process3d_text_bytes(&machine.label)?)
+        .saturating_add(process3d_catalog_text_bytes(&machine.label)?)
+        .saturating_add(process3d_catalog_text_bytes(&machine.description)?)
         .saturating_add(process3d_text_bytes(&machine.icon_id)?)
         .saturating_add(machine.catalog_id.as_deref().map_or(Ok(0), process3d_text_bytes)?)
         .saturating_add(process3d_capabilities_bytes(&machine.capabilities)?)
@@ -167,12 +174,13 @@ pub fn process3d_mutation_retained_bytes(mutation: &Process3dMutation) -> Result
         Process3dMutation::DeleteStep(payload) => (1, process3d_text_bytes(&payload.id)?),
         Process3dMutation::RenameStep(payload) => (1, process3d_text_bytes(&payload.id)?.saturating_add(process3d_text_bytes(&payload.new_label)?)),
         Process3dMutation::ChangeStepEnabled(payload) => (1, process3d_text_bytes(&payload.id)?),
+        Process3dMutation::ChangeStepInput(payload) => (1, process3d_text_bytes(&payload.id)?.saturating_add(process3d_text_bytes(&payload.new_input)?)),
         Process3dMutation::ChangeStepOrigin(payload) => (1, process3d_text_bytes(&payload.id)?.saturating_add(process3d_origin_bytes(payload.new_origin.as_ref())?)),
         Process3dMutation::ReplaceStepMeasure(payload) => (1, process3d_text_bytes(&payload.id)?.saturating_add(process3d_measure_bytes(&payload.new_measure)?)),
         Process3dMutation::ReorderSteps(payload) => (1, process3d_text_bytes(&payload.id)?),
         Process3dMutation::CreateMachine(payload) => (process3d_machine_items(&payload.machine), process3d_machine_bytes(&payload.machine)?),
         Process3dMutation::DeleteMachine(payload) => (1, process3d_text_bytes(&payload.id)?),
-        Process3dMutation::RenameMachine(payload) => (1, process3d_text_bytes(&payload.id)?.saturating_add(process3d_text_bytes(&payload.new_label)?)),
+        Process3dMutation::RenameMachine(payload) => (1, process3d_text_bytes(&payload.id)?.saturating_add(process3d_catalog_text_bytes(&payload.new_label)?)),
         Process3dMutation::ChangeMachineIcon(payload) => (1, process3d_text_bytes(&payload.id)?.saturating_add(process3d_text_bytes(&payload.new_icon_id)?)),
         Process3dMutation::ReplaceMachineCapabilities(payload) => (process3d_capabilities_items(&payload.new_capabilities), process3d_text_bytes(&payload.id)?.saturating_add(process3d_capabilities_bytes(&payload.new_capabilities)?)),
         Process3dMutation::MoveStock(_) => (1, 0),

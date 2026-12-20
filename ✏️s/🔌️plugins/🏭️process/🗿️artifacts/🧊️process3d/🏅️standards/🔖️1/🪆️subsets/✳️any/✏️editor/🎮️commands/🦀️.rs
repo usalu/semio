@@ -17,6 +17,8 @@ pub mod engagement;
 pub mod inspector;
 #[path = "📤️media/🦀️.rs"]
 pub mod media;
+#[path = "🌳️pieces/🦀️.rs"]
+pub mod pieces;
 #[path = "🪜️step/🦀️.rs"]
 pub mod step;
 #[path = "🪵️stock/🦀️.rs"]

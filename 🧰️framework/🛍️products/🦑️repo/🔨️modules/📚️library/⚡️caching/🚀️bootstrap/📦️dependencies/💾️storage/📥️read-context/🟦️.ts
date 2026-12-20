@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { requireIssuedResourceControlInvocationV1, requireIssuedResourceControlRefinementV1, type ScriptInvocation } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { checkResourceLeaseControl, requireMaterializedPathV1, type ResourceLeaseControl } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { relative, join, resolve } from "node:path";
-import { lstatSync, realpathSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { danglingDependencyEntryV1 } from "../../♻️collection/🟦️.ts";
 import { type RepositoryCacheStoreV1, requireRepositoryCacheStoreReadCustodyV1 } from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import { requireNativeStorageReservationV1 } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
@@ -52,3 +52,33 @@ export async function javascriptDependencyReadContextV1(workspace:string,store:R
 export function javascriptDependencyCheckedReadContextV1(workspace:string,store:RepositoryCacheStoreV1):JavascriptDependencyReadContextV1{const root=resolve(workspace),check=(control:ResourceLeaseControl)=>{requireRepositoryCacheStoreReadCustodyV1(store,root,"dependencies");requireIssuedResourceControlInvocationV1(control,store.invocation);requireIssuedResourceControlRefinementV1(store.control,control);checkResourceLeaseControl(control);};check(store.control);return Object.freeze({root:store.root,invocation:store.invocation,control:store.control,check,recheck:async(control:ResourceLeaseControl)=>{check(control);await store.recheck();check(control);}});}
 /** 🎟️ Refuses invented dependency stores before any path binding or installer child. */
 export async function requireJavascriptDependencyStorageV1(workspace:string,store:RepositoryCacheStoreV1):Promise<void>{if(store?.invocation===undefined||!sameCallerCheckoutV1(store.invocation.capabilities,workspace))throw refuseCachingV1("invalid","bootstrap.original-javascript-repository-required");requireNativeStorageReservationV1(store.storage,store.control);await store.recheck();if(store.root!==repositoryCacheStorePartitionRootV1(store,workspace,"dependencies"))throw refuseCachingV1("invalid","bootstrap.original-dependencies-partition-required");}
+
+/** 🔗️ The packages of the workspace members a generation was planned for whose provider link (`node_modules/<name>` of the generation root, followed to its target) is absent or dangling: the installer links every member by name, so a generation lacking one never got its cross-tree workspace provider and must be produced again instead of resumed.
+ * @see ../🧪️tests/🔗️member-providers */
+export function javascriptDependencyMissingMemberProvidersV1(directory:string,files:readonly Readonly<{path:string;bytes:Uint8Array}>[]):readonly string[]{
+ const missing:string[]=[];
+ for(const file of files){
+  const parts=relative(directory,file.path).split(/[\\/]/u);
+  if(parts.length!==3||parts[0]!=="w"||!/^[0-9]+$/u.test(parts[1]!)||parts[2]!=="package.json")continue;
+  let name:unknown;try{name=JSON.parse(Buffer.from(file.bytes).toString()).name;}catch{continue;}
+  if(typeof name!=="string"||!name)continue;
+  if(statSync(join(directory,"node_modules",...name.split("/")),{throwIfNoEntry:false})===undefined)missing.push(name);
+ }
+ return Object.freeze(missing.sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right))));
+}
+
+/** 🔬️ What a generation root holds for a provider name, in words that tell a missing link from a link whose target is gone (a source directory absent on this machine): `absent`, `directory`, `link` or `dangling link to <target>`; bounded, never throws.
+ * @see ../🧪️tests/🔗️member-providers */
+export function javascriptDependencyProviderStateV1(directory:string,name:string):string{
+ const path=join(directory,"node_modules",...name.split("/"));
+ try{const facts=lstatSync(path,{throwIfNoEntry:false});if(facts===undefined)return"absent";if(!facts.isSymbolicLink())return facts.isDirectory()?"directory":"file";const target=readlinkSync(path);return statSync(path,{throwIfNoEntry:false})===undefined?"dangling link to "+target.slice(0,200):"link";}catch(error){return"unreadable: "+String((error as NodeJS.ErrnoException)?.code??error).slice(0,40);}
+}
+
+/** 🔗️ The members of a generation directory on disk (`w/<n>/package.json`) without a usable provider link in its root `node_modules`: the same judgement as for a plan, read from the produced files so a gate that trusts receipts can also refuse an incomplete generation.
+ * @see ../🧪️tests/🔗️member-providers */
+export function javascriptDependencyMissingMemberProvidersOfDirectoryV1(directory:string):readonly string[]{
+ const files:{path:string;bytes:Buffer}[]=[];
+ let slots:string[];try{slots=readdirSync(join(directory,"w"));}catch{return Object.freeze([]);}
+ for(const slot of slots){const path=join(directory,"w",slot,"package.json");try{files.push({path,bytes:readFileSync(path)});}catch{}}
+ return javascriptDependencyMissingMemberProvidersV1(directory,files);
+}

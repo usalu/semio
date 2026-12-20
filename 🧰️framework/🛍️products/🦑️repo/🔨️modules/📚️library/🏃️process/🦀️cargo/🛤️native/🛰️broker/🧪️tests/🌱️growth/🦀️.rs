@@ -90,14 +90,14 @@ fn start(name: &str, fake: Arc<Fake>, parent: Option<u64>, peak: u64, policy: gr
 
 fn quick() -> growth::Policy { growth::Policy { wait: Duration::from_secs(10), progress: Duration::from_millis(100), grace: Duration::from_secs(1), ..growth::Policy::default() } }
 
-struct Unit { stream: UnixStream, reader: BufReader<UnixStream>, queued: usize }
+struct Unit { stream: UnixStream, reader: BufReader<UnixStream>, queued: usize, growing: usize }
 
 fn connect(rig: &Rig) -> Unit {
     let mut stream = UnixStream::connect(&rig.endpoint).unwrap();
     stream.set_read_timeout(Some(Duration::from_millis(200))).unwrap();
     writeln!(stream, "{}", request("big")).unwrap();
     let reader = BufReader::new(stream.try_clone().unwrap());
-    Unit { stream, reader, queued: 0 }
+    Unit { stream, reader, queued: 0, growing: 0 }
 }
 
 impl Unit {
@@ -107,7 +107,7 @@ impl Unit {
             let mut line = String::new();
             if self.reader.read_line(&mut line).unwrap_or(0) == 0 { continue; }
             let row: Value = serde_json::from_str(&line).unwrap();
-            if row["admitted"] == false { self.queued += 1; continue; }
+            if row["admitted"] == false { self.queued += 1; self.growing += (row["growing"] == true) as usize; assert!(row["growing"] == true || row["progress"].is_u64(), "a queue line names the progress of the broker: {row}"); continue; }
             return Some(row);
         }
         None
@@ -127,6 +127,7 @@ fn a_unit_above_the_grant_is_granted_growth_runs_and_gives_it_back() {
     let rig = start("grown", Fake::new(Mode::Grant, Some(vec![])), Some(GIB), 3 * GIB, quick(), true);
     let mut unit = connect(&rig);
     assert_eq!(unit.answer(10).map(|row| row["admitted"].clone()), Some(Value::Bool(true)));
+    assert!(unit.growing >= 1, "the wrapper learns from the line that the unit waits for growth: {} of {}", unit.growing, unit.queued);
     let asks = rig.fake.asks.lock().unwrap().clone();
     assert_eq!(asks.len(), 1);
     assert!(asks[0] >= 2048 && asks[0] <= 3072, "{asks:?}");

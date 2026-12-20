@@ -9,10 +9,14 @@
   },
   {
     "kind": "mismatch",
-    "result": "miss"
+    "result": "error"
   },
   {
     "kind": "invalid",
+    "result": "error"
+  },
+  {
+    "kind": "reader-missing",
     "result": "error"
   },
   {

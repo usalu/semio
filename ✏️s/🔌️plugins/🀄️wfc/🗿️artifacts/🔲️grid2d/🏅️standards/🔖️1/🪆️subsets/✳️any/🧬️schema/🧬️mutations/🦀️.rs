@@ -89,6 +89,11 @@ pub fn ordered_cell_index<T>(cells: &[T], x: u32, y: u32, key: impl Fn(&T) -> (u
 
 //#region 🔖️Builders
 pub use crate::standards::v1::subsets::any::schema::mutations::change_tile_media::change_tile_media;
+
+/// 🪞️ Builds a tile symmetry mutation for the aggregate.
+pub fn change_tile_symmetry(id: String, symmetry: crate::schema::snapshot::WfcTileSymmetry2d) -> Grid2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::change_tile_symmetry::change_tile_symmetry(id, symmetry)
+}
 //#endregion 🔖️Builders
 
 pub type Grid2dEnvelope = store::os_store::store_schema::ArtifactEnvelope<Grid2dSnapshot, Grid2dMutation>;

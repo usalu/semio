@@ -71,6 +71,21 @@ fn observes_only_the_declared_directory_and_publication_facts() {
                 file.set_modified(stamp).unwrap();
             }
         }
+        if let Some(receipt) = case.g("imageReceipt").as_str() {
+            let workspace = semio_framework_filesystem_workspace::Workspace::new(&directory).unwrap();
+            let backing = workspace.entry_facts("fixed.dmg", &|| false).unwrap().unwrap();
+            let (dev, ino) = backing.physical_identity();
+            let size = backing.byte_length();
+            let mut record = serde_json::json!({"version": 1, "dev": dev, "ino": ino, "size": size});
+            match receipt {
+                "exact" => (),
+                "malformed" => record["dev"] = serde_json::json!(dev.to_string()),
+                "ino" => record["ino"] = serde_json::json!(ino ^ 1),
+                "size" => record["size"] = serde_json::json!(size + 1),
+                _ => panic!("unknown image receipt fixture"),
+            }
+            fs::write(directory.join("image.json"), record.to_string()).unwrap();
+        }
         let expected = Json::obj().with("id", Json::str("products")).with("state", case.g("state").clone())
             .with("publication", case.g("publication").clone()).with("publicationAgeSeconds", case.g("age").clone());
         assert_eq!(row("products", &directory, now).compact(), expected.compact(), "{}", case.g("name").s());

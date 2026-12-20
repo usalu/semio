@@ -1,6 +1,8 @@
 syntax = "proto3";
 package semio.s.wfc.wfc2d;
 
+import "📸️snapshot/🛰️.proto";
+
 // 🔺️ wfc2d diff — scalars are optional absolutes; every list is a positional list delta (`protocol::list_delta`): removed ids at their base index, inserted rows at their after index, moved ids, id-keyed modifications.
 
 message Wfc2dSlotPatch {

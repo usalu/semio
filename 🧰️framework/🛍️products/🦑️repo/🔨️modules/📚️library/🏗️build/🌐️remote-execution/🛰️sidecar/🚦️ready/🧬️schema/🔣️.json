@@ -46,10 +46,11 @@
         "beatByState": {"running": 30000, "backoff": 30000, "waiting": 120000, "observing": 60000, "server": 120000, "ready": 120000},
         "heartbeatNames": ["pool.json", "attest.json", "head.json"],
         "leaseRenewMilliseconds": 10000,
-        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "source-transient", "source-in-flux", "promotion-deferred", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
+        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "standingRefreshMilliseconds": 3600000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "host-room", "source-transient", "source-in-flux", "promotion-deferred", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
         "humanFreshMilliseconds": 90000,
         "humanMaximumMilliseconds": 7200000,
         "graceMilliseconds": 10000,
+        "wrapperCrashExit": 70,
         "samplerMilliseconds": 5000,
         "pollMilliseconds": 250,
         "progressMilliseconds": 2000,
@@ -105,6 +106,7 @@
         "supervisorReload": {"quietMilliseconds": 60000, "maximumDeferralMilliseconds": 300000, "minimumIntervalMilliseconds": 300000},
         "sqliteOpenPattern": "unable to open database file",
         "providerMissingPattern": "Required declared runtime provider missing", "providerMissingPatternDe": "Erforderlicher deklarierter Laufzeit-Provider fehlt",
+        "providerMissingKey": "bootstrap.declared-runtime-provider-missing",
         "staleLauncherPatterns": ["Source binding required", "registry handoff refused", "Übergabe der Repo-Laufzeitregistratur verweigert", "this is the launcher only"],
         "launcherResend": {"baseMilliseconds": 120000, "maximumMilliseconds": 3600000, "factor": 2},
         "providerRepeatLimit": 3,
@@ -114,7 +116,8 @@
         "diskDerivation": {"stage": "dependencies", "lockfile": "bun.lock", "entriesPerLockfileLine": 3.6},
         "diskGrowth": {"keptRuns": 5, "floorMegabytes": 1024, "consumerCount": 5, "ceilingPercent": 25, "measuredCeilingMegabytes": 16384},
         "diskGuard": {"floorMegabytes": 2048, "floorBasisPoints": 100, "floorInodes": 15000, "floorInodeBasisPoints": 25, "checkMilliseconds": 5000},
-        "noSpacePatterns": ["No space left on device", "os error 28", "ENOSPC", "There is not enough space on the disk"],
+        "hostRoomPattern": "APFS host commitment would exceed free space above its reserve: \\{.*?\"reason\":\"(insufficient-free-after-floor|held-commitments)\".*?\"availableBytes\":([0-9]+),\"floorBytes\":([0-9]+),\"heldBytes\":([0-9]+)",
+        "noSpacePatterns": ["No space left on device", "os error 28", "ENOSPC", "There is not enough space on the disk", "APFS host commitment would exceed free space above its reserve"],
         "diskRequirements": {
           "native": {"megabytes": 1024, "inodes": 20000},
           "repo-mcp": {"megabytes": 1024, "inodes": 50000},
@@ -139,14 +142,14 @@
         "storeFullPattern": "No space left \\((EDQUOT|ENOSPC)\\) in (.+?): the disk",
         "imageNeedPattern": "The \"[a-z0-9-]+\" cache image needs ([0-9]+) MiB but the host volume has only ([0-9]+) MiB free",
         "sourceTransientPatterns": ["ENOENT: no such file or directory, \\w+ '{root}[^']*'", "EACCES: permission denied, \\w+ '{root}[^']*'", "Private Nx engine import missing: ", "(?:refused|invalid|missing) process\\.source\\.", "BUILD_SOURCE_CONFLICT\\]: Conflicting inference observations", "(?:Cannot find module|Could not resolve)[: ]+[\"']?(?:\\.|{root})", "(?:SyntaxError|Unexpected|Expected|Unterminated|Invalid)\\b[^\\n]*{root}", "plan cannot continue[^\\n]*same text: [^\\n]*{root}", "^error: failed to write [`']{root}[^`']*[`']\\s*$", "unexpected failure \\(reference [0-9a-f]+\\): Error: Complete retained closure publication required", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?Closure (?:reference (?:proof leaf|absence) changed|proof ancestor changed)", "unexpected failure \\(reference [0-9a-f]+\\): Error: Slice worker exited with code null", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?(?:Closure index descriptor changed|Closure proof descriptor changed|Original retiring closure (?:descriptor|identity) changed|Original group retirement descriptor changed|Original terminal retirement intent changed)", "file changed while it was open / [^\\n]*Datei hat sich geändert, während sie offen war", "append-only file was replaced, linked again or shortened while it was open / [^\\n]*anhängbare Datei wurde ersetzt", "file was replaced again while it was opened by name / [^\\n]*Datei wurde beim Öffnen über den Namen erneut ersetzt", "Closure proof (?:leaf|authority|pack index) descriptor stamp mismatch", "Authorizer sources changed while the \\w+ bundle was built", "^ReferenceError: \\w+ is not defined", "Bundle failed: No matching export in \"semio-captured-source:", "^\\s*error(?:\\[E0\\d+\\])?: cannot find (?:type|value|function|struct|trait|macro|module|crate|item)\\b", "\\[green\\] the live tree could not be promoted and no green generation of [^\\n]* could be adopted \\((?:incompatible|none|notAfter|tooOld|noNewer|badSignature|notGreen|unrestorable)\\)", "\\[green\\] der Live-Baum ließ sich nicht befördern und keine grüne Generation von [^\\n]* ließ sich übernehmen \\((?:incompatible|none|notAfter|tooOld|noNewer|badSignature|notGreen|unrestorable)\\)", "The lock file of dependency scope [^\\n]* is out of date: Bun would refuse its frozen installation", "Bun refused the frozen installation of dependency scope [^\\n]*: its lock file no longer matches its manifests", "Die Lock-Datei des Abhängigkeits-Scopes [^\\n]* ist veraltet: Bun würde ihre eingefrorene Installation verweigern", "Bun hat die eingefrorene Installation des Abhängigkeits-Scopes [^\\n]* verweigert: Die Lock-Datei passt nicht mehr zu den Manifesten", "The repo graph service ends \\([^)]*\\) before this graph read finished", "Der Repo-Graphdienst endet \\([^)]*\\), bevor dieses Lesen des Graphen fertig war"],
-        "externalStopPatterns": ["SIGTERM reached this run while", "^Cancelled \\((?:SIGTERM|SIGHUP|SIGINT)\\)", "^SIGTERM received: the running work is cancelled", "the stage process was ended by signal (?:SIGTERM|SIGHUP|SIGINT)"],
+        "externalStopPatterns": ["SIGTERM reached this run while", "^Cancelled \\((?:SIGTERM|SIGHUP|SIGINT)\\)", "^SIGTERM received: the running work is cancelled", "the stage process was ended by signal (?:SIGTERM|SIGHUP|SIGINT)", "^The repo install failed \\(exit status: (?:129|130|143)\\)", "^Die Installation von repo ist fehlgeschlagen \\(exit status: (?:129|130|143)\\)"],
         "externalStopSignals": ["SIGTERM", "SIGHUP", "SIGINT"],
         "externalStopExits": [129, 130, 143],
         "sourceTransientDebounceMilliseconds": 15000,
         "sourceTransientPollMilliseconds": 5000,
         "sourceChangeRetryFloorMilliseconds": 120000,
         "sourceChangeRetryCodes": ["stage-failed", "stale-launcher"],
-        "resourceBackoffCodes": ["memory-cancelled", "disk-guard", "image-full", "store-full", "case-capability"],
+        "resourceBackoffCodes": ["memory-cancelled", "disk-guard", "image-full", "store-full", "host-room", "case-capability"],
         "capabilityRetryMilliseconds": 1800000,
         "treeStampDirectory": "heads",
         "tailCharacters": 300,
@@ -273,7 +276,7 @@
         {"name": "repo-mcp", "kind": "repo", "arguments": ["run", "repo-mcp:install"], "timeoutMilliseconds": 3600000, "inputs": [], "bootstrapInput": false, "nativeSourceInputs": true, "installsBinary": true, "greenSource": true},
         {"name": "dependencies", "kind": "repo", "arguments": ["dependencies", "sync", "--all"], "timeoutMilliseconds": 3600000, "inputs": ["bun.lock", "package.json"], "bootstrapInput": false, "dependencyInputs": true},
         {"name": "worker-status", "kind": "repo", "arguments": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/📜️script.ts", "install"], "timeoutMilliseconds": 3600000, "inputs": [], "bootstrapInput": false, "sourceRoots": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status"]},
-        {"name": "tools", "kind": "repo", "arguments": ["tools", "setup", "all"], "timeoutMilliseconds": 3600000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧬️schema/🔣️.json", "package.json"], "bootstrapInput": false},
+        {"name": "tools", "kind": "repo", "arguments": ["tools", "setup", "all"], "timeoutMilliseconds": 3600000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧬️schema/🔣️.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json", "package.json"], "bootstrapInput": false},
         {"name": "workspace", "kind": "repo", "arguments": ["run-many", "--projects=@semio-tech/norm-din4108,@semio-tech/norm-din4108-rs,repo-mcp", "--targets=build"], "timeoutMilliseconds": 3600000, "capacityPriority": "speculative", "inputs": [
           "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📥️caller/🟦️.ts",
           "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎚️mode/🟦️.ts",
@@ -358,6 +361,7 @@
           "promotion-deferred": "Stage {stage} ended with exit 75 because its tooling promotion did not get its memory and was deferred ({ending}); this is no failed attempt: the worker keeps its newest green generation and the stage starts again {seconds} seconds later, in the next memory window of this machine; a deferral that lasts {minutes} minutes is reported once as a friction blocker.",
           "disk-warden-hard": "Stage {stage} is background work and the host volume {partition} is below its hard disk watermark ({free} MB free, {lookahead} MB needed ahead); the worker stays ready on its installed generation and starts the stage when the watermark clears, looking again every minute.",
           "store-full": "Stage {stage} cannot create files in {path}: the disk or the quota of the user is full ({errno}); free space there. Retrying with back-off.",
+          "host-room": "Stage {stage} was refused a new APFS image: the host volume has {available} MB free, its floor is {floor} MB and running births hold {held} MB ({reason}). The worker collects every build-owned cache once and retries with back-off; no code is at fault, free space on the volume.",
           "disk-short": "Stage {stage} needs {needed} {unit} free in {path} but only {available} {unit} are free ({resource}); free at least {missing} {unit} more there; the stage does not start until space is free there, checking again every minute.",
           "disk-collecting": "Stage {stage} needs {needed} {unit} free in {path} but only {available} {unit} are free: freeing space by priority now (derivable caches first, the image slack last), progress is in the log; {missing} {unit} are still missing; the stage starts as soon as the need is free.",
           "disk-unfit": "Worker is unfit (disk): stage {stage} needs {needed} {unit} free in {path} but only {available} {unit} are free after every derivable cache was collected, {missing} {unit} are missing. It is said once and not retried in a loop: the machine is checked again when {growth} MB more are free or after {hours} h. Disk consumers and their collection commands: {consumers}.",
@@ -407,6 +411,7 @@
           "promotion-deferred": "Stufe {stage} endete mit Exit 75, weil ihre Beförderung der Werkzeuge ihren Speicher nicht erhielt und zurückgestellt wurde ({ending}); das ist kein fehlgeschlagener Versuch: der Worker behält seine neueste grüne Generation und die Stufe startet {seconds} Sekunden später im nächsten Speicherfenster dieser Maschine neu; eine Zurückstellung, die {minutes} Minuten dauert, wird einmal als Blocker der Schwere friction gemeldet.",
           "disk-warden-hard": "Stufe {stage} ist Hintergrundarbeit und das Wirtsvolumen {partition} liegt unter seiner harten Plattenmarke ({free} MB frei, {lookahead} MB Vorlauf nötig); der Worker bleibt mit seiner installierten Generation bereit und startet die Stufe, sobald die Marke wieder frei ist, und schaut jede Minute neu nach.",
           "store-full": "Stufe {stage} kann in {path} keine Dateien anlegen: der Datenträger oder die Quote des Benutzers ist voll ({errno}); dort Platz freigeben. Neuer Versuch mit Wartezeit.",
+          "host-room": "Stufe {stage} bekam kein neues APFS-Image: die Wirtsplatte hat {available} MB frei, ihre Untergrenze liegt bei {floor} MB und laufende Geburten halten {held} MB ({reason}). Der Worker bereinigt einmal alle vom Build besessenen Caches und versucht es mit Wartezeit erneut; kein Code ist schuld, auf der Platte Platz schaffen.",
           "disk-short": "Stufe {stage} braucht {needed} {unit} frei in {path}, aber nur {available} {unit} sind frei ({resource}); gib dort mindestens {missing} {unit} mehr frei; die Stufe startet erst, wenn dort Platz frei ist, und prüft jede Minute neu.",
           "disk-collecting": "Stufe {stage} braucht {needed} {unit} frei in {path}, aber nur {available} {unit} sind frei: Platz wird jetzt nach Priorität freigegeben (zuerst ableitbare Caches, der Image-Überhang zuletzt), der Fortschritt steht im Protokoll; es fehlen noch {missing} {unit}; die Stufe startet, sobald der Bedarf frei ist.",
           "disk-unfit": "Arbeiter ist ungeeignet (Platte): Stufe {stage} braucht {needed} {unit} frei in {path}, aber nur {available} {unit} sind frei, nachdem jeder ableitbare Cache gesammelt wurde, {missing} {unit} fehlen. Das wird einmal gesagt und nicht in einer Schleife wiederholt: die Maschine wird erneut geprüft, wenn {growth} MB mehr frei sind oder nach {hours} h. Plattenverbraucher und ihre Sammelbefehle: {consumers}.",
@@ -437,7 +442,7 @@
     },
     "Refusal": {
       "type": "object", "additionalProperties": false, "required": ["code", "en", "de"],
-      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
+      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "host-room", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
     },
     "Timings": {
       "description": "Per-stage timings of one worker in the store under `v1/origins/<origin>/ready-timings.json`: newest last. A drained physical stage has no attempt count in this supervisor. A null digest means no verified launch digest was available. An observed end bounds the duration when the wrapper receipt is unavailable.",
@@ -473,16 +478,16 @@
       "const": {
         "version": 1,
         "attemptsBeforeDegraded": 3,
-        "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean"],
+        "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "run"],
         "codes": ["stage-failed", "source-transient", "stage-timeout", "stage-stall-exhausted", "spawn-failed", "case-capability"],
         "immediateCodes": ["case-capability"],
         "stages": {
-          "native": {"skips": ["repo-mcp", "tools", "workspace"], "withholds": ["cargo", "tools"]},
-          "repo-mcp": {"skips": ["tools", "workspace"], "withholds": ["cargo", "tools"]},
-          "dependencies": {"skips": ["workspace"], "withholds": ["graph", "typecheck", "test"]},
+          "native": {"skips": ["repo-mcp", "tools", "workspace"], "withholds": ["cargo", "tools", "run"]},
+          "repo-mcp": {"skips": ["tools", "workspace"], "withholds": ["cargo", "tools", "run"]},
+          "dependencies": {"skips": ["workspace"], "withholds": ["graph", "typecheck", "test", "run"]},
           "worker-status": {"skips": [], "withholds": []},
           "tools": {"skips": ["workspace"], "withholds": ["tools"]},
-          "workspace": {"skips": [], "withholds": ["cargo"]}
+          "workspace": {"skips": [], "withholds": ["cargo", "run"]}
         },
         "texts": {
           "en": {"degraded": "Stage {stage} failed {attempts} times ({fault}); this worker stays ready with its installed repo, withholds {withheld} and retries the stage in the background.", "none": "no capability"},
@@ -498,7 +503,7 @@
         "stage": {"type": "string"},
         "fault": {"type": ["string", "null"]},
         "attempts": {"type": "integer", "minimum": 0},
-        "capabilitiesWithheld": {"type": "array", "items": {"enum": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean"]}},
+        "capabilitiesWithheld": {"type": "array", "items": {"enum": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "run"]}},
         "skippedStages": {"type": "array", "items": {"type": "string"}},
         "nextAttemptMs": {"type": ["integer", "null"]},
         "en": {"type": "string"},
@@ -530,6 +535,8 @@
         "probeMilliseconds": 30000,
         "probeTimeoutMilliseconds": 90000,
         "maximumReasonCharacters": 300,
+        "reasonPattern": "\\berror\\b|\\w+Error:|export named|cannot find|not found|unexpected",
+        "excerptPattern": "^(?:\\d+\\s*\\||\\^+$)",
         "texts": {
           "en": {
             "fallback": "The live code does not import ({reason}); the readiness role runs from the newest sealed code snapshot {digest} until the live tree imports cleanly again.",

@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "silenceMilliseconds": 1500,
+ "attachMilliseconds": 600,
+ "rideMilliseconds": 2500,
+ "cases": [
+  {"name": "the re-attach answers at once", "silentAttaches": 0, "retrySilentAttach": false},
+  {"name": "a one-unit offload gives up at the first silent attach", "silentAttaches": 1, "retrySilentAttach": false},
+  {"name": "a remote operation tries the attach again after one silent attach", "silentAttaches": 1, "retrySilentAttach": true},
+  {"name": "a remote operation rides through three silent attaches", "silentAttaches": 3, "retrySilentAttach": true},
+  {"name": "a remote operation gives up when the silence outlasts the ride-through", "silentAttaches": 9, "retrySilentAttach": true}
+ ]
+}

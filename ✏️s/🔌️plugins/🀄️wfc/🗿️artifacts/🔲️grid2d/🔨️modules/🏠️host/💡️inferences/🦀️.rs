@@ -117,6 +117,7 @@ pub struct Grid2dInferenceJob {
     pub(crate) stage: Grid2dInferenceStage,
     pub(crate) cursor: usize,
     pub(crate) tile_of: BTreeMap<String, usize>,
+    pub(crate) rule_scan: usize,
     pub(crate) tile_ids: Vec<String>,
     pub(crate) builder: Option<wfc::tiled::TiledModelBuilder>,
     pub(crate) tiles: Vec<wfc::ids::TileId>,
@@ -152,7 +153,6 @@ impl Grid2dInferenceJob {
         if snapshot.rules.len() > MAX_GRID2D_RULES {
             return Err("grid2d-inference-admission-exceeded".into());
         }
-        let snapshot = snapshot.with_derived_rules();
         let cells = (snapshot.width as usize).saturating_mul(snapshot.height as usize);
         if snapshot.width == 0
             || snapshot.height == 0
@@ -173,6 +173,7 @@ impl Grid2dInferenceJob {
             stage: Grid2dInferenceStage::Tiles,
             cursor: 0,
             tile_of: BTreeMap::new(),
+            rule_scan: 0,
             tile_ids: Vec::new(),
             builder: Some(wfc::tiled::TiledModelBuilder::new()),
             tiles: Vec::new(),
@@ -222,7 +223,7 @@ impl Grid2dInferenceJob {
     pub(crate) fn progress(&self) -> (usize, usize) {
         match self.stage {
             Grid2dInferenceStage::Tiles => (self.cursor, self.snapshot.tiles.len()),
-            Grid2dInferenceStage::Rules => (self.cursor, self.snapshot.rules.len()),
+            Grid2dInferenceStage::Rules => (self.cursor / wfc::symmetry::Transform2d::ALL.len(), self.snapshot.rules.len()),
             Grid2dInferenceStage::Model | Grid2dInferenceStage::Topology => (0, 1),
             Grid2dInferenceStage::Fixed => (self.cursor, self.snapshot.pinned.len() + self.snapshot.masked.len()),
             Grid2dInferenceStage::Restore | Grid2dInferenceStage::Solve => (0, 1),
@@ -291,16 +292,30 @@ impl Grid2dInferenceJob {
                 }
             }
             Grid2dInferenceStage::Rules => {
-                if let Some(rule) = self.snapshot.rules.get(self.cursor) {
+                let transforms = wfc::symmetry::Transform2d::ALL;
+                if let Some(rule) = self.snapshot.rules.get(self.cursor / transforms.len()) {
                     Self::validate_id(&rule.tile_a_id)?;
                     Self::validate_id(&rule.tile_b_id)?;
                     if rule.allowed {
                         if let (Some(&a), Some(&b)) = (self.tile_of.get(&rule.tile_a_id), self.tile_of.get(&rule.tile_b_id)) {
-                            let relation = self.relations[relation_slot(rule.direction)];
-                            let builder = self.builder.as_mut().expect("tiled model builder");
-                            builder.allow_mirrored(relation, self.tiles[a], self.tiles[b]);
+                            if let Some(direction) = crate::schema::snapshot::unique_symmetry_direction(self.snapshot.tiles[a].symmetry, self.snapshot.tiles[b].symmetry, rule.direction, self.cursor % transforms.len()) {
+                                if direction != rule.direction {
+                                    if let Some(explicit) = self.snapshot.rules.get(self.rule_scan) {
+                                        if crate::schema::snapshot::blocks_derived_rule(rule, direction, self.cursor / transforms.len(), explicit, self.rule_scan, self.snapshot.tiles[a].symmetry, self.snapshot.tiles[b].symmetry) {
+                                            self.rule_scan = 0;
+                                            self.cursor += 1;
+                                        } else {
+                                            self.rule_scan += 1;
+                                        }
+                                        return Ok(());
+                                    }
+                                }
+                                let relation = self.relations[relation_slot(direction)];
+                                self.builder.as_mut().expect("tiled model builder").allow_mirrored(relation, self.tiles[a], self.tiles[b]);
+                            }
                         }
                     }
+                    self.rule_scan = 0;
                     self.cursor += 1;
                 } else {
                     self.cursor = 0;

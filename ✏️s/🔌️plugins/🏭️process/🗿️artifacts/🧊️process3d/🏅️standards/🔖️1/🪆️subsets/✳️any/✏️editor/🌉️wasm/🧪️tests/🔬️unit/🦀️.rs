@@ -10,11 +10,11 @@ use semio_s_artifact_process_process3d_model::{snapshot::brep_child_handle, snap
 use store::{os_store::document_materialize::create_document_envelope, os_store::store_schema::ArtifactCommand, Author};
 
 fn cut_step(id: &str) -> ProcessStep {
-    ProcessStep { id: id.into(), label: "Cut".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Pose::default() } }
+    ProcessStep { input: "stock".into(), id: id.into(), label: "Cut".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.1, depth: 0.1, height: 0.1 }, pose: Pose::default() } }
 }
 
 fn drill_step(id: &str) -> ProcessStep {
-    ProcessStep {
+    ProcessStep { input: "stock".into(),
         id: id.into(),
         label: "Drill".into(),
         enabled: true,

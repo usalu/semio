@@ -1,0 +1,120 @@
+{
+ "files": {
+  "📋️build-owners.json": "{\"version\": 1, \"owners\": [{\"name\": \"@s/play\", \"root\": \"p\", \"manifest\": \"p/project.json\", \"packages\": [\"@s/play\"]}, {\"name\": \"@s/a:b\", \"root\": \"a\", \"manifest\": \"a/project.json\", \"packages\": []}, {\"name\": \"@s/play-extra\", \"root\": \"e\", \"manifest\": \"e/project.json\", \"packages\": []}], \"catalogProviders\": []}",
+  "p/project.json": "{\"name\":\"@s/play\",\"targets\":{\"t\":{}}}",
+  "a/project.json": "{\"name\":\"@s/a:b\"}",
+  "e/project.json": "{\"name\":\"@s/play-extra\"}",
+  "ws/leaf/Cargo.toml": "[workspace]\nmembers = [\"a\"]\n",
+  "ws/leaf/Cargo.lock": "version = 4\n[[package]]\nname = \"a\"\n"
+ },
+ "cases": [
+  {
+   "name": "one task pins its manifest and the registry",
+   "operation": "run",
+   "task": [
+    "@s/play:component-pass-x"
+   ],
+   "paths": [
+    "📋️build-owners.json",
+    "p/project.json"
+   ]
+  },
+  {
+   "name": "a configuration suffix does not hide the owner",
+   "operation": "run",
+   "task": [
+    "@s/play:build:release"
+   ],
+   "paths": [
+    "📋️build-owners.json",
+    "p/project.json"
+   ]
+  },
+  {
+   "name": "a colon in the owner name resolves to the longest owner",
+   "operation": "run",
+   "task": [
+    "@s/a:b:test"
+   ],
+   "paths": [
+    "📋️build-owners.json",
+    "a/project.json"
+   ]
+  },
+  {
+   "name": "a similar owner name is not a prefix match",
+   "operation": "run",
+   "task": [
+    "@s/play-extra:t"
+   ],
+   "paths": [
+    "📋️build-owners.json",
+    "e/project.json"
+   ]
+  },
+  {
+   "name": "an unknown owner pins nothing",
+   "operation": "run",
+   "task": [
+    "@s/none:t"
+   ],
+   "paths": []
+  },
+  {
+   "name": "an operation outside the policy pins nothing",
+   "operation": "tools setup",
+   "task": [
+    "@s/play:t"
+   ],
+   "paths": []
+  },
+  {
+   "name": "no task pins nothing",
+   "operation": "run",
+   "paths": []
+  },
+  {
+   "name": "a build pins the manifest and the lock of its workspace",
+   "operation": "cargo build",
+   "workspace": [
+    "ws/leaf"
+   ],
+   "paths": [
+    "ws/leaf/Cargo.toml",
+    "ws/leaf/Cargo.lock"
+   ]
+  },
+  {
+   "name": "a trailing slash names the same workspace",
+   "operation": "cargo build",
+   "workspace": [
+    "ws/leaf/"
+   ],
+   "paths": [
+    "ws/leaf/Cargo.toml",
+    "ws/leaf/Cargo.lock"
+   ]
+  },
+  {
+   "name": "a workspace outside the checkout pins nothing",
+   "operation": "cargo build",
+   "workspace": [
+    "../ws"
+   ],
+   "paths": []
+  },
+  {
+   "name": "a workspace without a lock pins nothing",
+   "operation": "cargo build",
+   "workspace": [
+    "ws/none"
+   ],
+   "paths": []
+  },
+  {
+   "name": "a build without a workspace pins nothing",
+   "operation": "cargo build",
+   "paths": []
+  }
+ ]
+}

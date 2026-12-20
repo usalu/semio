@@ -352,6 +352,7 @@ pub struct Grid2dFillRunJob {
     prep: PrepStage,
     cursor: usize,
     tile_of: BTreeMap<String, usize>,
+    rule_scan: usize,
     tile_ids: Vec<String>,
     builder: Option<wfc::tiled::TiledModelBuilder>,
     tiles: Vec<wfc::ids::TileId>,
@@ -386,6 +387,7 @@ impl Grid2dFillRunJob {
             prep: PrepStage::Tiles,
             cursor: 0,
             tile_of: BTreeMap::new(),
+            rule_scan: 0,
             tile_ids: Vec::new(),
             builder: Some(wfc::tiled::TiledModelBuilder::new()),
             tiles: Vec::new(),
@@ -667,14 +669,28 @@ impl Grid2dFillRunJob {
                 }
             }
             PrepStage::Rules => {
-                if let Some(rule) = self.snapshot.rules.get(self.cursor) {
+                let transforms = wfc::symmetry::Transform2d::ALL;
+                if let Some(rule) = self.snapshot.rules.get(self.cursor / transforms.len()) {
                     if rule.allowed {
                         if let (Some(&a), Some(&b)) = (self.tile_of.get(&rule.tile_a_id), self.tile_of.get(&rule.tile_b_id)) {
-                            let relation = self.relations[Self::relation_slot(rule.direction)];
-                            let builder = self.builder.as_mut().expect("tiled model builder");
-                            builder.allow_mirrored(relation, self.tiles[a], self.tiles[b]);
+                            if let Some(direction) = crate::schema::snapshot::unique_symmetry_direction(self.snapshot.tiles[a].symmetry, self.snapshot.tiles[b].symmetry, rule.direction, self.cursor % transforms.len()) {
+                                if direction != rule.direction {
+                                    if let Some(explicit) = self.snapshot.rules.get(self.rule_scan) {
+                                        if crate::schema::snapshot::blocks_derived_rule(rule, direction, self.cursor / transforms.len(), explicit, self.rule_scan, self.snapshot.tiles[a].symmetry, self.snapshot.tiles[b].symmetry) {
+                                            self.rule_scan = 0;
+                                            self.cursor += 1;
+                                        } else {
+                                            self.rule_scan += 1;
+                                        }
+                                        return Ok(());
+                                    }
+                                }
+                                let relation = self.relations[Self::relation_slot(direction)];
+                                self.builder.as_mut().expect("tiled model builder").allow_mirrored(relation, self.tiles[a], self.tiles[b]);
+                            }
                         }
                     }
+                    self.rule_scan = 0;
                     self.cursor += 1;
                 } else {
                     self.cursor = 0;
@@ -730,7 +746,7 @@ impl Grid2dFillRunJob {
                     let model = self.model.take().expect("compiled model");
                     let topology = self.topology.take().expect("compiled topology");
                     let fixed = std::mem::take(&mut self.fixed);
-                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, wfc::job::WfcJobConfig::default(), None, fixed));
+                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
                     self.prep = PrepStage::Solve;
                 }
             }

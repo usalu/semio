@@ -1,0 +1,12 @@
+{
+  "default": 3072,
+  "cases": [
+    {"name": "nothing measured keeps the declared default", "paths": ["a.ts"], "peaks": {}, "expected": 3072},
+    {"name": "a measured file is budgeted by its peak and the margin", "paths": ["a.ts"], "peaks": {"a.ts": 1000}, "expected": 1150},
+    {"name": "a small peak is lifted to the minimum", "paths": ["a.ts"], "peaks": {"a.ts": 100}, "expected": 512},
+    {"name": "a huge peak is cut at the maximum", "paths": ["a.ts"], "peaks": {"a.ts": 9000}, "expected": 8192},
+    {"name": "an unmeasured file among measured ones keeps the default", "paths": ["a.ts", "b.ts"], "peaks": {"a.ts": 1000}, "expected": 3072},
+    {"name": "the biggest measured file decides", "paths": ["a.ts", "b.ts"], "peaks": {"a.ts": 1000, "b.ts": 2000}, "expected": 2300},
+    {"name": "no path keeps the declared default", "paths": [], "peaks": {}, "expected": 3072}
+  ]
+}

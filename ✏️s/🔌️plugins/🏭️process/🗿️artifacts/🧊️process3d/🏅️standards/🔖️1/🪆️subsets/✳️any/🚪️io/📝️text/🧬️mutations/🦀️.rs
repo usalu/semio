@@ -9,9 +9,9 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 
 use crate::Process3dMutation;
 use semio_s_artifact_process_process3d_mut_machines::{change_machine_icon, create_machine, delete_machine, rename_machine, replace_machine_capabilities};
-use semio_s_artifact_process_process3d_mut_steps::{change_step_enabled, change_step_origin, create_step, delete_step, rename_step, reorder_steps, replace_step_measure};
+use semio_s_artifact_process_process3d_mut_steps::{change_step_enabled, change_step_input, change_step_origin, create_step, delete_step, rename_step, reorder_steps, replace_step_measure};
 use semio_s_artifact_process_process3d_mut_stock::{change_stock_label, move_stock, replace_stock_solid, resize_stock};
-use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::Pose, snapshot::StepOrigin, snapshot::WorkshopMachine};
+use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CatalogText, snapshot::Pose, snapshot::StepOrigin, snapshot::WorkshopMachine};
 use protocol::OpText;
 
 //#region 🔖️OpText
@@ -45,6 +45,10 @@ pub(crate) enum Process3dMutationDsl {
         id: String,
         new_enabled: bool,
     },
+    ChangeStepInput {
+        id: String,
+        new_input: String,
+    },
     ChangeStepOrigin {
         id: String,
         #[dsl(block)]
@@ -68,7 +72,8 @@ pub(crate) enum Process3dMutationDsl {
     },
     RenameMachine {
         id: String,
-        new_label: String,
+        #[dsl(block)]
+        new_label: CatalogText,
     },
     ChangeMachineIcon {
         id: String,
@@ -114,6 +119,7 @@ fn process3d_mutation_to_dsl(mutation: &Process3dMutation) -> Process3dMutationD
         Process3dMutation::DeleteStep(payload) => Process3dMutationDsl::DeleteStep { id: payload.id.clone() },
         Process3dMutation::RenameStep(payload) => Process3dMutationDsl::RenameStep { id: payload.id.clone(), new_label: payload.new_label.clone() },
         Process3dMutation::ChangeStepEnabled(payload) => Process3dMutationDsl::ChangeStepEnabled { id: payload.id.clone(), new_enabled: payload.new_enabled },
+        Process3dMutation::ChangeStepInput(payload) => Process3dMutationDsl::ChangeStepInput { id: payload.id.clone(), new_input: payload.new_input.clone() },
         Process3dMutation::ChangeStepOrigin(payload) => Process3dMutationDsl::ChangeStepOrigin { id: payload.id.clone(), new_origin: payload.new_origin.clone() },
         Process3dMutation::ReplaceStepMeasure(payload) => Process3dMutationDsl::ReplaceStepMeasure { id: payload.id.clone(), new_measure_json: semio_framework_pack_json::to_json_string(&payload.new_measure) },
         Process3dMutation::ReorderSteps(payload) => Process3dMutationDsl::ReorderSteps { id: payload.id.clone(), to_index: payload.to_index },
@@ -139,6 +145,7 @@ fn process3d_mutation_from_dsl(mutation: Process3dMutationDsl) -> Result<Process
         Process3dMutationDsl::DeleteStep { id } => Process3dMutation::DeleteStep(delete_step::DeleteStep { id }),
         Process3dMutationDsl::RenameStep { id, new_label } => Process3dMutation::RenameStep(rename_step::RenameStep { id, new_label }),
         Process3dMutationDsl::ChangeStepEnabled { id, new_enabled } => Process3dMutation::ChangeStepEnabled(change_step_enabled::ChangeStepEnabled { id, new_enabled }),
+        Process3dMutationDsl::ChangeStepInput { id, new_input } => Process3dMutation::ChangeStepInput(change_step_input::ChangeStepInput { id, new_input }),
         Process3dMutationDsl::ChangeStepOrigin { id, new_origin } => Process3dMutation::ChangeStepOrigin(change_step_origin::ChangeStepOrigin { id, new_origin }),
         Process3dMutationDsl::ReplaceStepMeasure { id, new_measure_json } => {
             Process3dMutation::ReplaceStepMeasure(replace_step_measure::ReplaceStepMeasure { id, new_measure: embedded_json(&new_measure_json)? })

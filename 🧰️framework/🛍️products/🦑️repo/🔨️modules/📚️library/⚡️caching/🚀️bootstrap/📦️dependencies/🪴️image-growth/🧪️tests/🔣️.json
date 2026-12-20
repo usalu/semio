@@ -1,0 +1,133 @@
+{
+ "cases": [
+  {
+   "id": "direct",
+   "error": {
+    "purpose": "dependency-admission-refusal",
+    "scope": ".",
+    "neededBytes": 2200642356,
+    "freeBytes": 1464520704
+   },
+   "expected": {
+    "scope": ".",
+    "neededBytes": 2200642356,
+    "freeBytes": 1464520704
+   }
+  },
+  {
+   "id": "as-cause",
+   "error": {
+    "message": "Internal error",
+    "cause": {
+     "purpose": "dependency-admission-refusal",
+     "scope": ".",
+     "neededBytes": 2200642356,
+     "freeBytes": 1464520704
+    }
+   },
+   "expected": {
+    "scope": ".",
+    "neededBytes": 2200642356,
+    "freeBytes": 1464520704
+   }
+  },
+  {
+   "id": "nested-cause-and-aggregate",
+   "error": {
+    "message": "wrapped",
+    "cause": {
+     "message": "fence",
+     "errors": [
+      {
+       "message": "other"
+      },
+      {
+       "cause": {
+        "purpose": "dependency-admission-refusal",
+        "scope": ".",
+        "neededBytes": 2200642356,
+        "freeBytes": 1464520704
+       }
+      }
+     ]
+    }
+   },
+   "expected": {
+    "scope": ".",
+    "neededBytes": 2200642356,
+    "freeBytes": 1464520704
+   }
+  },
+  {
+   "id": "other-failure",
+   "error": {
+    "message": "The dependencies budget is too small",
+    "cause": {
+     "purpose": "dependency-budget-refusal",
+     "neededBytes": 1,
+     "declaredBytes": 0
+    }
+   },
+   "expected": null
+  },
+  {
+   "id": "fractional-bytes-are-no-refusal",
+   "error": {
+    "purpose": "dependency-admission-refusal",
+    "scope": ".",
+    "neededBytes": 1.5,
+    "freeBytes": 1464520704
+   },
+   "expected": null
+  },
+  {
+   "id": "scope-missing",
+   "error": {
+    "purpose": "dependency-admission-refusal",
+    "neededBytes": 1,
+    "freeBytes": 0
+   },
+   "expected": null
+  },
+  {
+   "id": "not-an-object",
+   "error": "text",
+   "expected": null
+  },
+  {
+   "id": "meter-capacity-refusal",
+   "error": {
+    "name": "NativeDirectoryCapacityExceeded",
+    "partition": "/w/.cache/b/d/m",
+    "capacityBytes": 38654705664,
+    "measuredBytes": 38653657088,
+    "requestBytes": 3145728
+   },
+   "expected": {
+    "scope": ".",
+    "neededBytes": 3145728,
+    "freeBytes": 1048576,
+    "partition": "/w/.cache/b/d/m"
+   }
+  },
+  {
+   "id": "meter-refusal-as-cause-of-wrapper",
+   "error": {
+    "message": "wrapped",
+    "cause": {
+     "name": "NativeDirectoryCapacityExceeded",
+     "partition": "/w/.cache/b/d/m",
+     "capacityBytes": 100,
+     "measuredBytes": 150,
+     "requestBytes": 0
+    }
+   },
+   "expected": {
+    "scope": ".",
+    "neededBytes": 50,
+    "freeBytes": 0,
+    "partition": "/w/.cache/b/d/m"
+   }
+  }
+ ]
+}

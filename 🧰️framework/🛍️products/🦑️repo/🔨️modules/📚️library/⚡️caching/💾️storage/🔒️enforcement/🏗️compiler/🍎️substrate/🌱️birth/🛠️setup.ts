@@ -21,11 +21,12 @@ export async function provisionDarwinCompilerSubstrateV1(invocation:ScriptInvoca
  checkResourceLeaseControl(control);
  let lane:ReturnType<typeof repositoryFundedDarwinCompilerPlacementV1>|undefined;
  try{const quoted=repositoryFundedDarwinCompilerPlacementV1(workspace);if(repositoryCommittedDarwinCompilerLaneV1(quoted))lane=quoted;}catch{}
- if(lane){
-  await reregisterDarwinCompilerLaneCustodyV1(lane,control);
-  await withAdoptedDarwinCompilerChildV1(lane,invocation,control,async()=>{});
-  return;
- }
+ const verifyCommitted=async(placement:ReturnType<typeof repositoryFundedDarwinCompilerPlacementV1>)=>{
+  if(!repositoryCommittedDarwinCompilerLaneV1(placement))throw Error("Committed Darwin compiler lane required after setup");
+  await reregisterDarwinCompilerLaneCustodyV1(placement,control);
+  await withAdoptedDarwinCompilerChildV1(placement,invocation,control,async()=>{});
+ };
+ if(lane){await verifyCommitted(lane);return;}
  const existing=await observeExistingRepositoryCompilerV1(workspace,invocation,control);
  if(existing==="sensitive")return;
  if(existing===undefined&&probeNativeDirectoryCaseSensitivityV1(dirname(original)))return;
@@ -42,7 +43,7 @@ export async function provisionDarwinCompilerSubstrateV1(invocation:ScriptInvoca
     await mounted.recheck();
    }));
  });
- if(repositoryCommittedDarwinCompilerLaneV1(placement))await reregisterDarwinCompilerLaneCustodyV1(placement,control);
+ await verifyCommitted(placement);
 }
 
 /** 🌅️ Births the funded case-sensitive compiler lane for the command that demands it, so the stage needing the lane never waits for `tools setup all`; a command without birth authority, a born and committed lane (an interrupted birth directory is no lane and is retired by the birth) or a host that is no Darwin leaves everything to the ordinary case check. @see ../../../🔠️case.ts */

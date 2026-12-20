@@ -38,6 +38,7 @@ semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true }
 semio-framework-tool-machine = { workspace = true }
+semio-framework-tool-run = { workspace = true }
 semio-ui-locale = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-s-artifact-procedural-2d-editor-commands = { workspace = true }
@@ -56,12 +57,15 @@ semio-s-artifact-procedural-2d-mutations = { workspace = true }
 semio-s-artifact-procedural-2d-node-graph-edit = { workspace = true }
 semio-s-artifact-procedural-2d-preview-eval = { workspace = true }
 semio-s-artifact-procedural-2d-store-preparation = { workspace = true }
+semio-s-artifact-procedural-2d-svg-publication = { workspace = true }
 semio-s-artifact-procedural-2d-terminology = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-framework-schema-registry = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-trace = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
@@ -70,7 +74,6 @@ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 fnv = "1.0.7"
 semio-framework-async-macros = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
-semio-framework-tool-run = { workspace = true }
 semio-ui-contract = { workspace = true }
 serde_json = { workspace = true }
 semio-s-artifact-procedural-2d-io-binary = { workspace = true }

@@ -6,13 +6,9 @@ use semio_s_artifact_process_process3d_model::snapshot::{attachment_id, piece_id
 pub const VERB_SELECT_PIECE: &str = "selectPiece";
 pub const VERB_ISOLATE_PIECE: &str = "isolatePiece";
 pub const VERB_SHOW_ALL_PIECES: &str = "showAllPieces";
-pub const VERB_CUT_PIECE: &str = "cutPiece";
-pub const VERB_DRILL_PIECE: &str = "drillPiece";
-pub const VERB_ATTACH_PIECE: &str = "attachPiece";
 pub const VERB_RENAME_STEP: &str = "renameStep";
 pub const VERB_SET_STEP_ENABLED: &str = "setStepEnabled";
 pub const VERB_SHOW_STATE_AFTER_STEP: &str = "showStateAfterStep";
-pub const VERB_INSERT_STEP_BEFORE: &str = "insertStepBefore";
 pub const VERB_DELETE_STEP: &str = "removeStep";
 pub const VERB_DELETE_BRANCH: &str = "deleteBranch";
 //#endregion 🔖️Verbs
@@ -21,7 +17,7 @@ pub const VERB_DELETE_BRANCH: &str = "deleteBranch";
 /// 🎯️ The piece (or step, or attachment) a pick target names: a face pick `{piece}.face.{n}` addresses its piece.
 pub fn target_object(id: &str) -> &str {
     match id.rsplit_once(".face.") {
-        Some((head, face)) if !head.is_empty() && !face.is_empty() && face.bytes().all(|byte| byte.is_ascii_digit()) => head,
+        Some((head, face)) if !head.is_empty() && crate::is_canonical_face_index(face) => head,
         _ => id,
     }
 }
@@ -58,14 +54,15 @@ pub struct DeletePlan {
 
 fn children_of<'a>(snapshot: &'a Process3dSnapshot, step_id: &str) -> impl Iterator<Item = &'a ProcessStep> + 'a {
     let step_id = step_id.to_owned();
-    snapshot.step_payloads.iter().filter(move |step| piece_producer(&step.input).is_some_and(|(producer, _)| producer == step_id))
+    snapshot.step_payloads.iter().filter(move |step| std::iter::once(step.input.as_str()).chain(step.measure.lower_input()).filter_map(piece_producer).any(|(producer, _)| producer == step_id))
 }
 
 fn subtree_leaf_first(snapshot: &Process3dSnapshot, step_id: &str, into: &mut Vec<String>) {
+    if into.iter().any(|id| id == step_id) { return; }
     for child in children_of(snapshot, step_id) {
         subtree_leaf_first(snapshot, &child.id, into);
     }
-    into.push(step_id.to_owned());
+    if !into.iter().any(|id| id == step_id) { into.push(step_id.to_owned()); }
 }
 
 /// 🪓️ Deleting step `id` and everything below it, leaf-first; `None` when the step does not exist.
@@ -83,7 +80,7 @@ pub fn delete_step_plan(snapshot: &Process3dSnapshot, id: &str) -> Option<Delete
     let mut delete = Vec::new();
     let mut rebind = None;
     for child in children_of(snapshot, &step.id) {
-        if child.input == first {
+        if child.input == first && !child.measure.lower_input().and_then(piece_producer).is_some_and(|(producer, _)| producer == step.id) {
             rebind = Some((child.id.clone(), step.input.clone()));
         } else {
             subtree_leaf_first(snapshot, &child.id, &mut delete);
@@ -94,7 +91,7 @@ pub fn delete_step_plan(snapshot: &Process3dSnapshot, id: &str) -> Option<Delete
 }
 //#endregion 🔖️Cascade
 
-/// 🌳️ Declares the tree verbs (select, isolate, show-all, cut/drill/attach here, rename, show-state-after, insert-before, delete-branch) with their labels, arguments and descriptions.
+/// 🌳️ Declares the tree verbs (select, isolate, show-all, rename, show-state-after, delete-branch) with their labels, arguments and descriptions.
 #[macro_export]
 macro_rules! declare_piece_actions {
     ($builder:expr) => {
@@ -102,39 +99,20 @@ macro_rules! declare_piece_actions {
         .action_with($crate::internal_action("selectPiece", ::semio_ui_locale::LocalizedLabel::native("Select", "Auswählen"), ::semio_plugin::ActionKind::View))
         .action_with($crate::internal_action("isolatePiece", ::semio_ui_locale::LocalizedLabel::native("Isolate", "Isolieren"), ::semio_plugin::ActionKind::View))
         .action_with($crate::internal_action("showAllPieces", ::semio_ui_locale::LocalizedLabel::native("Show all", "Alle zeigen"), ::semio_plugin::ActionKind::View))
-        .command($crate::internal_command("cutPiece", ::semio_ui_locale::LocalizedLabel::native("Cut here", "Hier schneiden"), "document", ::semio_plugin::ActionKind::Mutation))
-        .command($crate::internal_command("drillPiece", ::semio_ui_locale::LocalizedLabel::native("Drill here", "Hier bohren"), "document", ::semio_plugin::ActionKind::Mutation))
-        .command($crate::internal_command("attachPiece", ::semio_ui_locale::LocalizedLabel::native("Attach here", "Hier anbauen"), "document", ::semio_plugin::ActionKind::Mutation))
         .command($crate::internal_command("renameStep", ::semio_ui_locale::LocalizedLabel::native("Rename", "Umbenennen"), "document", ::semio_plugin::ActionKind::Mutation))
         .action_with($crate::internal_action("showStateAfterStep", ::semio_ui_locale::LocalizedLabel::native("Show state after this step", "Zustand nach diesem Schritt zeigen"), ::semio_plugin::ActionKind::View))
-        .command($crate::internal_command("insertStepBefore", ::semio_ui_locale::LocalizedLabel::native("Insert step before", "Schritt davor einfügen"), "document", ::semio_plugin::ActionKind::Mutation))
         .command($crate::internal_command("deleteBranch", ::semio_ui_locale::LocalizedLabel::native("Delete branch", "Zweig löschen"), "document", ::semio_plugin::ActionKind::Mutation))
         .action_destructive("deleteBranch")
         .action_args("selectPiece", vec![::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Piece", "Teil")).required()])
         .action_args("isolatePiece", vec![::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Piece", "Teil")).required()])
-        .command_args("cutPiece", vec![::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Piece", "Teil")).required()])
-        .command_args("drillPiece", vec![::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Piece", "Teil")).required()])
-        .command_args("attachPiece", vec![::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Piece", "Teil")).required()])
         .command_args("renameStep", vec![::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Step", "Schritt")).required(), ::semio_plugin::ActionArgDef::text("label", ::semio_ui_locale::LocalizedLabel::native("Label", "Bezeichnung")).required()])
         .action_args("showStateAfterStep", vec![::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Step", "Schritt")).required()])
-        .command_args("insertStepBefore", vec![
-                ::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Step", "Schritt")).required(),
-                ::semio_plugin::ActionArgDef::select("measure", ::semio_ui_locale::LocalizedLabel::native("Measure", "Maßnahme"), vec![
-                    ::semio_plugin::ActionArgOption::new("cut", ::semio_ui_locale::LocalizedLabel::native("Cut", "Schnitt")),
-                    ::semio_plugin::ActionArgOption::new("drill", ::semio_ui_locale::LocalizedLabel::native("Drill", "Bohrung")),
-                    ::semio_plugin::ActionArgOption::new("attach", ::semio_ui_locale::LocalizedLabel::native("Attach", "Anbau")),
-                ]).default_value(&"cut"),
-            ])
         .command_args("deleteBranch", vec![::semio_plugin::ActionArgDef::text("id", ::semio_ui_locale::LocalizedLabel::native("Step", "Schritt")).required()])
         .action_describe("selectPiece", ::semio_ui_locale::LocalizedLabel::native("Selects a piece, step or attachment.", "Wählt ein Teil, einen Schritt oder einen Anbau."))
         .action_describe("isolatePiece", ::semio_ui_locale::LocalizedLabel::native("Shows only this piece in the 3D view (view setting).", "Zeigt nur dieses Teil in der 3D-Ansicht (Ansichtseinstellung)."))
         .action_describe("showAllPieces", ::semio_ui_locale::LocalizedLabel::native("Shows every piece again after an isolate.", "Zeigt nach einem Isolieren wieder alle Teile."))
-        .action_describe("cutPiece", ::semio_ui_locale::LocalizedLabel::native("Adds a cut step on the piece.", "Fügt einen Schnittschritt am Teil hinzu."))
-        .action_describe("drillPiece", ::semio_ui_locale::LocalizedLabel::native("Adds a drill step on the piece.", "Fügt einen Bohrschritt am Teil hinzu."))
-        .action_describe("attachPiece", ::semio_ui_locale::LocalizedLabel::native("Adds an attach step on the piece.", "Fügt einen Anbauschritt am Teil hinzu."))
         .action_describe("renameStep", ::semio_ui_locale::LocalizedLabel::native("Renames a step.", "Benennt einen Schritt um."))
         .action_describe("showStateAfterStep", ::semio_ui_locale::LocalizedLabel::native("Moves the replay cursor just past the step.", "Setzt den Cursor direkt hinter den Schritt."))
-        .action_describe("insertStepBefore", ::semio_ui_locale::LocalizedLabel::native("Inserts a new step in front of the step.", "Fügt vor dem Schritt einen neuen ein."))
         .action_describe("deleteBranch", ::semio_ui_locale::LocalizedLabel::native("Deletes a step and everything below it as ONE history entry.", "Löscht einen Schritt samt allem darunter als EINEN Verlaufseintrag."))
     };
 }

@@ -36,6 +36,7 @@ semio-framework-job-outcome-borrow = { path = "../../../../📬️outcome/🤝�
 semio-framework-job-work-grant = { path = "../../../../🏃️work/🎟️grant/📦️packages/🦀️rust" }
 semio-framework-job-return-escrow-publication = { path = "../../../../📬️outcome/📤️publication/🪙️escrow/📦️packages/🦀️rust" }
 semio-framework-job-return-budget = { path = "../../../../📬️outcome/🪙️budget/📦️packages/🦀️rust" }
+semio-framework-job-context-ledger = { workspace = true }
 semio-framework-job-failure = { workspace = true }
 semio-framework-value-derive = { path = "../../../../../🌱️value/✨️derive/📦️packages/🦀️rust" }
 semio-framework-job-receiving = { workspace = true }
@@ -51,6 +52,8 @@ semio-framework-value-shared-issuance = { path = "../../../../../🌱️value/�
 semio-framework-dsl-record = { path = "../../../../../🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
+
+semio-framework-value-native-decoding-loan = { path = "../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-value-testing-effect-bank = { path = "../../../../../🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }

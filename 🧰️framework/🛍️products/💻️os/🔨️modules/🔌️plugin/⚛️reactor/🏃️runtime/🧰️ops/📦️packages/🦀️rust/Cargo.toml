@@ -71,6 +71,8 @@ semio_ui_contract = { path = "../../../../../../../../../🔨️modules/🖱️u
 semio-ui-layout = { path = "../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📐️layout/📦️packages/🦀️rust" }
 semio_ui_runtime = { path = "../../../../../../../../../🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust", package = "semio-ui-runtime" }
 
+semio-ui-contract-values-original = { path = "../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-actor = { workspace = true }
 semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }

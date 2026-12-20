@@ -67,6 +67,10 @@ const KEY_UNRENAMABLE: &str = "stdio.xlsx.snapshot-edit.key-unrenamable";
 pub const ARRAY_RANGE_REQUIRED: &str = "stdio.xlsx.array-partial";
 pub const ARRAY_RANGE_REQUIRED_EN: &str = "Select the whole range and edit its first cell to change the array formula.";
 pub const ARRAY_RANGE_REQUIRED_DE: &str = "Wählen Sie den ganzen Bereich aus und bearbeiten Sie seine erste Zelle, um die Matrixformel zu ändern.";
+pub(super) const ARRAY_CREATE_RANGE: (&str, &str, &str) = ("stdio.xlsx.array-create-range", "Enter a valid array range such as B2:B4.", "Geben Sie einen gültigen Matrixbereich wie B2:B4 ein.");
+pub(super) const ARRAY_CREATE_FORMULA: (&str, &str, &str) = ("stdio.xlsx.array-create-formula", "Enter a formula beginning with =.", "Geben Sie eine Formel ein, die mit = beginnt.");
+pub(super) const ARRAY_CREATE_UNAVAILABLE: (&str, &str, &str) = ("stdio.xlsx.array-create-unavailable", "Choose a range of vacant, unmerged cells outside any existing array.", "Wählen Sie freie, nicht verbundene Zellen außerhalb vorhandener Matrixbereiche.");
+pub(super) const ARRAY_CREATE_SHEET: (&str, &str, &str) = ("stdio.xlsx.array-create-sheet", "Enter the name of an existing worksheet.", "Geben Sie den Namen eines vorhandenen Arbeitsblatts ein.");
 pub const ARRAY_COPY_RANGE_REQUIRED: &str = "stdio.xlsx.clipboard.array-partial";
 pub const ARRAY_COPY_RANGE_REQUIRED_EN: &str = "Select the whole array formula range to copy it.";
 pub(super) const CLIPBOARD_DISJOINT_SELECTION: &str = "stdio.xlsx.clipboard.disjoint-selection";
@@ -77,6 +81,10 @@ pub fn xlsx_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
         let own = [
             (ARRAY_RANGE_REQUIRED, ARRAY_RANGE_REQUIRED_EN, ARRAY_RANGE_REQUIRED_DE),
+            ARRAY_CREATE_RANGE,
+            ARRAY_CREATE_FORMULA,
+            ARRAY_CREATE_UNAVAILABLE,
+            ARRAY_CREATE_SHEET,
             (ARRAY_COPY_RANGE_REQUIRED, ARRAY_COPY_RANGE_REQUIRED_EN, "Wählen Sie zum Kopieren den ganzen Matrixformelbereich aus."),
             (CLIPBOARD_DISJOINT_SELECTION, CLIPBOARD_DISJOINT_SELECTION_EN, "Wählen Sie zum Kopieren oder Ausschneiden einen zusammenhängenden Zellbereich aus."),
             (SHARED_STRING_UNMOVABLE, "A shared string cannot be moved: cells refer to it by its position in the table.", "Eine gemeinsame Zeichenfolge kann nicht verschoben werden: Zellen verweisen über ihre Position in der Tabelle darauf."),

@@ -61,7 +61,7 @@ fn act(app: &mut Process3dApp, view: &ViewModel, verb: &str, values: serde_json:
     let started = Instant::now();
     let admitted = ::semio_framework_async::poll::resolve_ready(dispatch_fixture_action(&mut app.0, verb, Some(args), &metadata, &mut fixture_identity(), app.1.cx(), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch");
     let admitted_at = Instant::now();
-    ::semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("reserved");
+    ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("reserved");
     let reserved_at = Instant::now();
     let (receipt, turns) = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, meta("local").instance_id, MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut fixture_identity(), app.1.cx(), OriginalFixtureCaller::maximum_turns())).expect("settle");
     LEDGER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(Command { lanes: receipt.lanes.clone(), times: [admitted_at - started, reserved_at - admitted_at, reserved_at.elapsed()], turns, work_units: app.1.cx().original_work_units_spent().saturating_sub(work_before), census: semio_plugin::app::typed_operation_unit_census() - census_before });
@@ -71,7 +71,7 @@ fn act(app: &mut Process3dApp, view: &ViewModel, verb: &str, values: serde_json:
 fn armed_demo() -> (Process3dApp, ViewModel) {
     let mut app = unseeded_app_with_registry();
     load_demo(&mut app);
-    context::install_contributions(&mut app, context::shipped_extensions_pack());
+    context::install_contributions(&mut app, context::demonstrator_contributions_pack());
     let install = Process3dCommand::AddWorkshopMachine(semio_s_artifact_process_process3d_commands::workshop::add_workshop_machine::AddWorkshopMachine { catalog_id: "robotic".into(), machine_id: "sixAxisMill".into() });
     context::settled_dispatch(&mut app, install);
     let mut view = context::main_window_view();

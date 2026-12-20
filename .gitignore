@@ -461,6 +461,8 @@ _TeamCity*
 *.dotCover
 .axoCover/*
 coverage*.json
+!**/🧬️schema/coverage*.json
+!**/🧪️tests/coverage*.json
 coverage*.xml
 coverage*.info
 *.coverage

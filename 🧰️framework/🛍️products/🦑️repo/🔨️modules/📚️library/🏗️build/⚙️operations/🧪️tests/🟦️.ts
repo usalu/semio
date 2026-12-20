@@ -252,7 +252,7 @@ test("the documented flags are exactly the flags the task validator and the othe
  for(const flag of help.flags)if(flag.operations===undefined?flag.name==="--help":flag.operations.some(operation=>taskOperations.includes(operation)))for(const spelled of [flag.name,...(flag.aliases??[])].filter(candidate=>candidate!=="-h"))documented.add(spelled.replace(/^--?/u,""));
  expect([...accepted].sort()).toEqual([...documented].sort());
  for(const row of help.operations.filter(candidate=>taskOperations.includes(candidate.name)))for(const name of row.flags){
-  const flag=help.flags.find(candidate=>candidate.name===name)!,sample=({"stream|stream-without-prefixes|static":"static","prototype|release":"prototype"} as Record<string,string>)[flag.valueName??""]??"x",
+  const flag=help.flags.find(candidate=>candidate.name===name&&(candidate.operations===undefined||candidate.operations.includes(row.name)))!,sample=({"stream|stream-without-prefixes|static":"static","prototype|release":"prototype"} as Record<string,string>)[flag.valueName??""]??"x",
    argument=flag.value==="none"?name:`${name}=${sample}`,head=row.name==="run"?["run","app:build"]:[row.name],tail=["exec","watch"].includes(row.name)?["--","echo"]:[];
   expect(()=>validateBuildTaskArgumentsV1([...head,argument,...tail]),row.name+" "+argument).not.toThrow();
  }

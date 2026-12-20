@@ -350,3 +350,19 @@ fn a_retirement_is_stamped_with_the_digest_of_the_injected_code_probe() {
     assert_eq!(calls.get(), 2);
     assert_eq!(read_retirement_audit(&store, "m03").iter().map(|row| row["code"].as_str().unwrap().to_owned()).collect::<Vec<_>>(), vec![digest.clone(), digest]);
 }
+
+#[test]
+fn the_heads_record_is_written_closed_beside_the_attestation_and_read_back_only_for_its_own_origin() {
+    let store = scratch("heads");
+    let record = json!({"version": 1, "originId": "g1-m02", "wallMs": 5, "cursors": {"g1-m01": {"segment": 1, "bytes": 2}}, "rows": 1, "root": "0123456789abcdef", "buckets": "0".repeat(2048), "floor": "", "sample": [{"path": "a.ts", "hlc": "1797564000000-000000-g1-m01"}]});
+    write_heads(&store, &record).unwrap();
+    assert_eq!(read_heads(&store, "g1-m02"), Some(record.clone()));
+    assert!(heads_path(&store, "g1-m02").ends_with("origins/g1-m02/heads.json"));
+    assert_eq!(read_heads(&store, "g1-m03"), None);
+    for damaged in [json!({"extra": 1}), json!({"root": "xyz"}), json!({"floor": "now"}), json!({"sample": [{"path": "", "hlc": "1"}]})] {
+        let mut broken = record.clone();
+        for (key, value) in damaged.as_object().unwrap() { broken[key] = value.clone(); }
+        assert!(write_heads(&store, &broken).is_err(), "{damaged}");
+    }
+    assert_eq!(read_heads(&store, "g1-m02"), Some(record), "a refused record leaves the file as it was");
+}

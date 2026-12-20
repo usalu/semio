@@ -1,5 +1,6 @@
 
 use super::*;
+use super::super::source_mirror::{MUTATION_MIRROR_MARKER, MUTATION_MIRROR_SCHEMA};
 use semio_framework_test_fixtures::fixture_path;
 
 pub(super) fn fixture() -> serde_json::Value {
@@ -24,6 +25,14 @@ fn fixture_workspace() -> PathBuf {
     let base = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     fs::create_dir_all(&base).unwrap();
     fs::canonicalize(base).unwrap().join(format!("msa-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()))
+}
+
+fn mirror_view(workspace: &Path, declared_root: &Path, links: &[(&str, &Path)]) -> PathBuf {
+    let view = workspace.join(".cache/w/0123456789");
+    fs::create_dir_all(view.join("consumer")).unwrap();
+    fs::write(view.join(MUTATION_MIRROR_MARKER), serde_json::to_vec(&serde_json::json!({ "schema": MUTATION_MIRROR_SCHEMA, "root": declared_root })).unwrap()).unwrap();
+    for (name, target) in links { link_dir(target, &view.join(name)); }
+    view
 }
 
 pub(super) fn materialize(case: &str, fixture: &serde_json::Value) -> (PathBuf, PathBuf, PathBuf) {
@@ -142,6 +151,58 @@ pub(super) fn materialize(case: &str, fixture: &serde_json::Value) -> (PathBuf, 
                 use std::os::windows::ffi::OsStringExt;
                 return (workspace.clone(), workspace, PathBuf::from(std::ffi::OsString::from_wide(&[0xD800])));
             }
+        }
+        "mirror-view" => {
+            let view = mirror_view(&workspace, &workspace, &[("domain", &workspace.join("domain"))]);
+            return (workspace, view, PathBuf::from("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
+        }
+        "mirror-view-workspace-directory" => {
+            let view = mirror_view(&workspace, &workspace, &[("domain", &workspace.join("domain"))]);
+            return (workspace, view.join("consumer"), PathBuf::from("../domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
+        }
+        "mirror-absolute-source-physical-cwd" => {
+            let view = mirror_view(&workspace, &workspace, &[("domain", &workspace.join("domain"))]);
+            let source = view.join("domain/🧬️mutations/🆕️insert-page/../🆕️insert-page/🦀️.rs");
+            return (workspace.clone(), workspace.join("domain"), source);
+        }
+        "mirror-declaration-planted-in-checkout" => {
+            let view = mirror_view(&workspace, &workspace.join("foreign"), &[("domain", &workspace.join("domain"))]);
+            fs::remove_file(view.join(MUTATION_MIRROR_MARKER)).unwrap();
+            fs::write(workspace.join("domain/🧬️mutations").join(MUTATION_MIRROR_MARKER), serde_json::to_vec(&serde_json::json!({ "schema": MUTATION_MIRROR_SCHEMA, "root": workspace })).unwrap()).unwrap();
+            return (workspace.clone(), workspace.join("domain"), view.join("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
+        }
+        "mirror-undeclared" => {
+            let view = mirror_view(&workspace, &workspace, &[("domain", &workspace.join("domain"))]);
+            fs::remove_file(view.join(MUTATION_MIRROR_MARKER)).unwrap();
+            return (workspace, view, PathBuf::from("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
+        }
+        "mirror-link-escape" => {
+            let foreign = workspace.join("foreign");
+            fs::create_dir_all(&foreign).unwrap();
+            fs::rename(workspace.join("domain"), foreign.join("domain")).unwrap();
+            let view = mirror_view(&workspace, &workspace, &[("domain", &foreign.join("domain"))]);
+            return (workspace, view, PathBuf::from("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
+        }
+        "mirror-link-displaced" => {
+            let view = mirror_view(&workspace, &workspace, &[("alias", &workspace.join("domain"))]);
+            return (workspace, view, PathBuf::from("alias/🧬️mutations/🆕️insert-page/🦀️.rs"));
+        }
+        "mirror-foreign-root" => {
+            let view = mirror_view(&workspace, &workspace.join("foreign"), &[("domain", &workspace.join("domain"))]);
+            return (workspace, view, PathBuf::from("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
+        }
+        "mirror-marker-symlink" => {
+            let view = mirror_view(&workspace, &workspace, &[("domain", &workspace.join("domain"))]);
+            let declaration = view.join(MUTATION_MIRROR_MARKER);
+            let actual = view.join("declaration.json");
+            fs::rename(&declaration, &actual).unwrap();
+            link_file(&actual, &declaration);
+            return (workspace, view, PathBuf::from("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
+        }
+        "mirror-marker-malformed" => {
+            let view = mirror_view(&workspace, &workspace, &[("domain", &workspace.join("domain"))]);
+            fs::write(view.join(MUTATION_MIRROR_MARKER), "{}").unwrap();
+            return (workspace, view, PathBuf::from("domain/🧬️mutations/🆕️insert-page/🦀️.rs"));
         }
         "valid-relative-parent" => {
             fs::create_dir_all(workspace.join("consumer")).unwrap();

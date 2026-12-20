@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:repository-cargo-build-route:v1",
+  "title": "The declared workspace build of `repo cargo build`: the shorthand the fleet operation `cargo build` runs on a worker",
+  "const": {
+    "version": 1,
+    "verb": "build",
+    "store": "shared",
+    "configurationFlag": "--configuration",
+    "configurations": ["prototype", "release"],
+    "targetFlag": "--target",
+    "targets": ["wasm32-wasip2", "wasm32-unknown-unknown"],
+    "packagesFlag": "--packages",
+    "packageSeparator": ",",
+    "packagePattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$",
+    "maximumPackages": 64,
+    "delimiter": "--",
+    "cargo": ["build", "--locked"],
+    "report": "--message-format=json-render-diagnostics",
+    "packageFlag": "-p",
+    "manifestFlag": "--manifest-path",
+    "manifest": "Cargo.toml"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "verb", "store", "configurationFlag", "configurations", "targetFlag", "targets", "packagesFlag", "packageSeparator", "packagePattern", "maximumPackages", "delimiter", "cargo", "report", "packageFlag", "manifestFlag", "manifest"]
+}

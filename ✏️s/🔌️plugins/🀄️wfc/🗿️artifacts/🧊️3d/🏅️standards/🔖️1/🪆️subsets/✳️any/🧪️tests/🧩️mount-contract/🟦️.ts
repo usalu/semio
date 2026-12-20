@@ -3,8 +3,14 @@
 // drift shows up in three languages at once instead of in one.
 
 import { describe, expect, it } from "bun:test";
+import Ajv from "ajv";
 
 import contract from "../🧫️fixtures/🧩️mount-contract/🔣️.json";
+import retunes from "../🧫️fixtures/🧬️mutations/⚙️change-solver/⚙️retunes/🦠️mutation/🔣️.json";
+import rejection from "../🧫️fixtures/🧬️mutations/⚙️change-solver/⛔️rejects-zero-attempts/🦠️mutation/🔣️.json";
+import solverSchema from "../../🧬️schema/🧬️mutations/⚙️change-solver/🧬️schema/🔣️.json";
+import mutationSchema from "../../🧬️schema/🧬️mutations/🔣️.json";
+import { WFC3D_MUTATION_KINDS } from "../../🧬️schema/🧬️mutations/🟦️.ts";
 
 const SURFACE = /^(?<kind>[a-z0-9.]+)@(?<standard>[^/]+)\/(?<subset>[^#]+)#(?<role>editor|viewer)$/u;
 
@@ -26,9 +32,18 @@ describe("wfc3d mount contract", () => {
     expect(contract.viewerWindowKinds).toEqual(["wfc-3d-view"]);
   });
 
-  it("declares seventeen distinct mutation kinds", () => {
-    expect(contract.mutations).toHaveLength(17);
-    expect(new Set(contract.mutations).size).toBe(17);
+  it("declares the typed mutation roster, including persisted solver settings", () => {
+    expect(contract.mutations).toEqual([...WFC3D_MUTATION_KINDS]);
+    expect(contract.mutations).toContain("change-solver");
+    expect(new Set(contract.mutations).size).toBe(contract.mutations.length);
+  });
+
+  it("binds the persisted solver command to its accepted and rejected wire shapes", () => {
+    const solverVariant = mutationSchema.oneOf.find((variant) => variant.required.includes("ChangeSolver"));
+    expect(solverVariant).toBeDefined();
+    const validate = new Ajv({ strict: false }).addSchema(solverSchema).compile(solverVariant!);
+    expect(validate(retunes), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate(rejection)).toBe(false);
   });
 
   it("answers its solve on the semio.infer cold-job route", () => {

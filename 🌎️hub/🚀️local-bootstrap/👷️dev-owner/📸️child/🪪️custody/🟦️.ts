@@ -3,7 +3,7 @@ import {createReadStream,lstatSync} from "node:fs";
 import {realpath} from "node:fs/promises";
 import {isAbsolute,join,resolve} from "node:path";
 import {receiveScriptProcessInvocation,requireIssuedScriptInvocationDescendantV1,type ScriptInvocation} from "@semio-tech/process/routing";
-import {checkoutSnapshotBaseOfV1,checkoutSnapshotIdV1,withExistingCheckoutSnapshotV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,withExistingCheckoutSnapshotV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {admitHubChildFrameV1,admitRetainedProcessMatrixFrameV1,type HubChildFrameV1} from "../🟦️.ts";
 import schema from "./🔣️.json" with {type:"json"};
@@ -57,7 +57,7 @@ export async function withRetainedHubChildCustodyV1<T>(consume:(frame:HubChildFr
  return receiveScriptProcessInvocation(process.env,async invocation=>{
   if(!frame.matrix)return consume(frame,invocation,undefined);
   admitRetainedProcessMatrixFrameV1(frame,invocation);
-  const id=checkoutSnapshotIdV1(frame.digest),sourceRoot=join(checkoutSnapshotBaseOfV1(workspace,id),id);
+  const id=checkoutSnapshotIdV1(frame.digest),sourceRoot=join(checkoutSnapshotBaseV1(workspace),id);
   return withExistingCheckoutSnapshotV1(workspace,sourceRoot,invocation.control.signal,async snapshot=>{
    const facts={workspace:resolve(workspace),overlay,sourceRoot:snapshot.root,digest:snapshot.digest};
    if(snapshot.digest!==frame.digest||validateJsonSchemaSubset(schema,facts).length||![facts.workspace,facts.overlay,facts.sourceRoot].every(isAbsolute)||facts.overlay===facts.sourceRoot)throw Error("Exact retained child source and overlay required");

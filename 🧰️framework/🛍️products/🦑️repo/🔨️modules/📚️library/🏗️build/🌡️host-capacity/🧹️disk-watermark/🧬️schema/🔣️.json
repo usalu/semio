@@ -180,6 +180,11 @@
           "type": "integer",
           "minimum": 1000,
           "maximum": 86400000
+        },
+        "hostEmergencyBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The host free bytes below which even a command whose writes go into an already allocated image waits: the host still needs room for its own temporary files, logs and the growth of sparse images."
         }
       }
     },
@@ -297,6 +302,126 @@
         },
         "usefulFiles": {
           "$ref": "#/$defs/files"
+        }
+      }
+    },
+    "floor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engageBelow",
+        "lookaheadSharePercent",
+        "lookaheadMaximum",
+        "compactBeforeEvict",
+        "sparseImages"
+      ],
+      "properties": {
+        "engageBelow": {
+          "$ref": "#/$defs/volumeScaledBytes"
+        },
+        "lookaheadSharePercent": {
+          "$ref": "#/$defs/percent"
+        },
+        "lookaheadMaximum": {
+          "$ref": "#/$defs/volumeScaledBytes"
+        },
+        "compactBeforeEvict": {
+          "type": "boolean"
+        },
+        "sparseImages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partitions",
+        "soft",
+        "hard",
+        "hysteresis",
+        "areas",
+        "compactMinimumBytes",
+        "compactMinimumPercent",
+        "compactArguments",
+        "compactRunMaximumMilliseconds",
+        "growTargets",
+        "growEnvironment"
+      ],
+      "properties": {
+        "partitions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "uniqueItems": true
+        },
+        "soft": {
+          "$ref": "#/$defs/Rule"
+        },
+        "hard": {
+          "$ref": "#/$defs/Rule"
+        },
+        "hysteresis": {
+          "$ref": "#/$defs/Rule"
+        },
+        "areas": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            }
+          }
+        },
+        "compactMinimumBytes": {
+          "$ref": "#/$defs/bytes"
+        },
+        "compactMinimumPercent": {
+          "$ref": "#/$defs/percent"
+        },
+        "compactArguments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "compactRunMaximumMilliseconds": {
+          "type": "integer",
+          "minimum": 60000,
+          "maximum": 3600000,
+          "$comment": "EN: The longest an image compaction (the detach/attach cycle that returns freed host blocks) may run; the warden ends it with SIGTERM beyond, so a compaction never holds the cache lease longer than this. DE: Die längste Laufzeit einer Abbild-Verdichtung; danach beendet sie der Wächter mit SIGTERM."
+        },
+        "growTargets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$"
+          }
+        },
+        "growEnvironment": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
         }
       }
     }

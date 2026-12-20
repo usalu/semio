@@ -153,35 +153,6 @@ pub mod owned_abi {
         pub ops: String,
     }
 
-    /// 🔎️ A canonical candidate and exact link for the owned original query.
-    #[derive(Deserialize, Serialize)]
-    #[serde(deny_unknown_fields)]
-    pub struct CodecOriginalQueryInput {
-        pub artifact_schema: String,
-        pub pack: Vec<u8>,
-        pub spr: Vec<u8>,
-        pub document_id: String,
-        pub link_id: String,
-    }
-
-    /// 📦️ The semantic outcome of an original query.
-    #[derive(Deserialize, Serialize)]
-    #[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
-    pub enum CodecOriginalQueryResult { Absent, Missing, Available { blake3: [u8; 32] }, Pending { job: u64, operation: u64, generation: u64 } }
-
-    #[cfg(test)]
-    mod original_query_tests {
-        use super::*;
-        #[test]
-        fn owned_query_uses_the_neutral_input_and_result_fixture() {
-            let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️original-query.json")).unwrap();
-            let input: CodecOriginalQueryInput = serde_json::from_value(fixture["input"].clone()).unwrap();
-            assert_eq!(serde_json::to_value(input).unwrap(), fixture["input"]);
-            for row in fixture["results"].as_array().unwrap() { let result: CodecOriginalQueryResult = serde_json::from_value(row.clone()).unwrap(); assert_eq!(&serde_json::to_value(result).unwrap(), row); }
-            for row in fixture["invalid"].as_array().unwrap() { assert!(serde_json::from_value::<CodecOriginalQueryResult>(row.clone()).is_err()); }
-        }
-    }
-
     #[derive(Deserialize, FromValue, Serialize, ToValue)]
     #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
     #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]

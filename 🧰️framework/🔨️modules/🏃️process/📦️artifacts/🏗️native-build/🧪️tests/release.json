@@ -1,0 +1,1 @@
+{"cases":[{"platform":"win32","executable":"example.exe"},{"platform":"linux","executable":"example"},{"platform":"darwin","executable":"example"}],"files":["host-driver-policy.json","host-operation-policy.json"]}

@@ -100,11 +100,20 @@
           "reclaiming",
           "refused",
           "holder-gone",
-          "holder-stuck"
+          "holder-stuck",
+          "growing",
+          "grown",
+          "retained"
         ],
         "admission": {
           "marginPercent": 115,
-          "defaultGenerationBytes": 1610612736
+          "defaultGenerationBytes": 1610612736,
+          "growth": {
+            "stepBytes": 4294967296,
+            "maximumBytes": 51539607552,
+            "alignBytes": 1048576,
+            "maximumRetainedRows": 24
+          }
         },
         "budget": {
           "scopes": 6,
@@ -245,7 +254,10 @@
             "reclaiming",
             "refused",
             "holder-gone",
-            "holder-stuck"
+            "holder-stuck",
+            "growing",
+            "grown",
+            "retained"
           ]
         },
         "resource": {
@@ -281,6 +293,14 @@
           "minimum": 0
         },
         "freeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capacityBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "toBytes": {
           "type": "integer",
           "minimum": 0
         },
@@ -323,6 +343,13 @@
           "collected": "Removed {count} superseded dependency generation(s).",
           "kept": "Kept {count} superseded dependency generation(s) that are pinned, recent or the rollback target.",
           "reclaiming": "Making room for one more dependency generation ({needed} MiB needed, {free} MiB free): removing superseded generations that no reader pins.",
+          "receiptReconciled": "The receipt of the dependencies partition disagreed with its anchor in {reason} while both describe the same partition; the anchor stands ({from} MiB) and the receipt was rewritten from it.",
+          "growing": "The dependencies image is full ({needed} MiB needed, {free} MiB free after releasing everything unpinned): growing it from {from} MiB to {to} MiB because the host keeps enough free disk.",
+          "grown": "The dependencies image now holds {to} MiB (was {from} MiB); installing the generation again.",
+          "retained": "Generations that still hold the dependencies image ({count}): {reason}",
+          "growthRefusedMaximum": "The dependencies image cannot grow further: it holds {from} MiB and the declared maximum is {to} MiB, yet {needed} MiB are needed and {free} MiB free. Generations held by consumers or readers (see the retained list above) must be released first.",
+          "growthRefusedHost": "The dependencies image cannot grow: the host would keep less than its {to} MiB free-disk floor ({free} MiB free now, {needed} MiB needed in the image). Free disk space on the host, then run the command again.",
+          "growthRefusedUnsupported": "The dependencies image is not a directory partition and cannot grow in place ({needed} MiB needed, {free} MiB free). Recreate it larger while no command is running.",
           "admissionRefused": "The dependencies image cannot hold one more generation: {needed} MiB needed, {free} MiB free after removing every unpinned superseded generation. Free space or raise the dependencies budget, then run the command again; the published generations are untouched.",
           "budgetTooSmall": "The declared dependencies image budget ({free} MiB) cannot hold the package cache, scratch space and the installed generations plus one building generation set on this platform ({needed} MiB needed). Raise the dependencies partition in the cache policy and recreate the image while no command is running, then run the command again; nothing was changed."
         },
@@ -344,6 +371,13 @@
           "collected": "{count} ersetzte Abhängigkeits-Generation(en) entfernt.",
           "kept": "{count} ersetzte Abhängigkeits-Generation(en) behalten, weil sie gepinnt, jung oder das Rollback-Ziel sind.",
           "reclaiming": "Es wird Platz für eine weitere Abhängigkeits-Generation geschaffen ({needed} MiB nötig, {free} MiB frei): ersetzte Generationen, die kein Leser gepinnt hat, werden entfernt.",
+          "receiptReconciled": "Der Beleg der Abhängigkeits-Partition wich in {reason} von ihrem Anker ab, obwohl beide dieselbe Partition beschreiben; der Anker gilt ({from} MiB) und der Beleg wurde aus ihm neu geschrieben.",
+          "growing": "Das Abhängigkeits-Image ist voll ({needed} MiB nötig, {free} MiB frei, nachdem alles Ungepinnte freigegeben wurde): es wächst von {from} MiB auf {to} MiB, weil der Host genug freien Plattenplatz behält.",
+          "grown": "Das Abhängigkeits-Image fasst jetzt {to} MiB (vorher {from} MiB); die Generation wird erneut installiert.",
+          "retained": "Generationen, die das Abhängigkeits-Image noch belegen ({count}): {reason}",
+          "growthRefusedMaximum": "Das Abhängigkeits-Image kann nicht weiter wachsen: es fasst {from} MiB und das deklarierte Maximum ist {to} MiB, doch {needed} MiB sind nötig und {free} MiB frei. Von Verbrauchern oder Lesern gehaltene Generationen (siehe die Liste oben) müssen zuerst freigegeben werden.",
+          "growthRefusedHost": "Das Abhängigkeits-Image kann nicht wachsen: der Host behielte weniger als seine Untergrenze von {to} MiB freiem Plattenplatz ({free} MiB jetzt frei, {needed} MiB im Image nötig). Plattenplatz auf dem Host schaffen und den Befehl erneut ausführen.",
+          "growthRefusedUnsupported": "Das Abhängigkeits-Image ist keine Verzeichnis-Partition und kann nicht an Ort und Stelle wachsen ({needed} MiB nötig, {free} MiB frei). Es muss größer neu erzeugt werden, während kein Befehl läuft.",
           "admissionRefused": "Das Abhängigkeits-Image kann keine weitere Generation aufnehmen: {needed} MiB nötig, {free} MiB frei, nachdem jede nicht gepinnte ersetzte Generation entfernt wurde. Platz schaffen oder das Abhängigkeits-Budget erhöhen und den Befehl erneut ausführen; die veröffentlichten Generationen bleiben unberührt.",
           "budgetTooSmall": "Das deklarierte Abhängigkeits-Image-Budget ({free} MiB) kann auf dieser Plattform Paket-Cache, Arbeitsfläche und die installierten Generationen plus einen Satz im Bau nicht aufnehmen ({needed} MiB nötig). Die Abhängigkeits-Partition in der Cache-Richtlinie erhöhen und das Image neu erzeugen, solange kein Befehl läuft, dann den Befehl erneut ausführen; es wurde nichts verändert."
         }

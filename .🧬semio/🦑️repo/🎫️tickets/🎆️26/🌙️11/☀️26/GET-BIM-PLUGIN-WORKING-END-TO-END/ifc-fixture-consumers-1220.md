@@ -1,0 +1,5 @@
+# IFC Fixture Consumers
+
+All 20 checked-in BIM IFC files found under the plugin are in test fixture directories. A scan of `.rs`, `.ts`, `.json`, `.mjs`, `.py` and `.md` files under `✏️s`, `🌎️hub` and `🧰️framework` found literal names for these fixtures only in BIM test code. The IFC4 example-house and example-office paths are constructed dynamically by the schema4 tests and their Python oracle. No runtime or example source consumer was found by this scan; dynamically constructed consumers outside those names are not ruled out.
+
+Across BIM text files, a comparison against 5,605 distinct GUIDs extracted from checked-in IFC roots found no literal matches. A broader quoted 22-character IFC GUID scan found one synthetic relationship ID in the foreign IFC import test `a_holder_with_two_codes_of_one_system_keeps_the_first_and_notes_the_other`; it is not an authored product ID and need not change with the product namespace. No such quoted literal was found in BIM JSON, TypeScript or Python reports. This does not inspect compressed archives; the BCF archive is separately owned by the audit work.

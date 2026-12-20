@@ -3,6 +3,7 @@
 @see ../🟦️.ts"""
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -10,16 +11,27 @@ with open(os.path.join(HERE, "..", "🧬️schema", "🔣️.json"), encoding="u
     POLICY = json.load(handle)["definitions"]["Policy"]["const"]
 
 
+def listed(entry, command):
+    if "executable" in entry:
+        return command == entry["executable"] or command.startswith(entry["executable"] + " ")
+    return re.search(entry["commandPattern"], command) is not None
+
+
 def run(case):
     given = case["input"]
-    if given["platform"] not in POLICY["platforms"] or given["level"] not in POLICY["levels"]:
+    if given["platform"] not in POLICY["platforms"]:
         return []
+    guarded = given["level"] in POLICY["levels"]
     found = []
     for row in given["rows"]:
-        entry = next((e for e in POLICY["services"] if row["command"] == e["executable"] or row["command"].startswith(e["executable"] + " ")), None)
+        entry = next((e for e in POLICY["services"] if listed(e, row["command"])), None)
         if entry is None or row["uid"] != given["selfUid"] or row["start"] <= 0 or row["pid"] < 2:
             continue
         threshold = max(entry["thresholdMinimumMegabytes"], given["totalMegabytes"] * entry["thresholdBasisPoints"] // 10000)
+        if not guarded:
+            if "calmThresholdMegabytes" not in entry:
+                continue
+            threshold = max(threshold, entry["calmThresholdMegabytes"])
         ended = given["last"].get(entry["name"])
         if row["megabytes"] < threshold or (ended is not None and given["nowMs"] - ended < POLICY["minimumIntervalMilliseconds"]):
             continue

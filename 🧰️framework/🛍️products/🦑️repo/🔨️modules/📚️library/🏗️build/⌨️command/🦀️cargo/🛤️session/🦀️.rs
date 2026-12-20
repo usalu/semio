@@ -7,6 +7,7 @@ use semio_framework_repo_cargo_base::{message, process_alive};
 use semio_framework_repo_cargo_broker as broker;
 use semio_framework_repo_cargo_capture as capture;
 use semio_framework_repo_cargo_lanes as lanes;
+use semio_framework_repo_cargo_image_shards::lane_growth as images;
 use semio_framework_repo_cargo_jobserver::Jobserver;
 use semio_framework_repo_cargo_ledger::Ledger;
 use semio_framework_repo_cargo_receipts as receipts;
@@ -36,6 +37,9 @@ fn cargo_home_lies_in_the_rust_backing() {
         assert_eq!(cargo_home(Path::new(row["store"].as_str().unwrap())), Path::new(row["expected"].as_str().unwrap()), "{}", row["name"]);
     }
 }
+
+/// 🏠️ The platform name of the lane image protocol (`darwin` is the only platform with images).
+pub(super) const PLATFORM: &str = if cfg!(target_os = "macos") { "darwin" } else { std::env::consts::OS };
 
 #[path = "🪝️hooks/🦀️.rs"]
 pub(super) mod hooks;
@@ -360,7 +364,8 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
     let crates = semio_framework_repo_cargo_base::focus(cargo);
     let share = lanes::incremental_environment(cargo.first().map(String::as_str)).1 == "0";
     let observe_host = || host_disk(root, cancelled);
-    let request = lanes::Acquire { share, workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh, host: &observe_host };
+    let capacity = lanes::capacity_of(&cache) + images::lane_shard_bytes(store);
+    let request = lanes::Acquire { share, workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(capacity, None), capacity_bytes: capacity, ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh, host: &observe_host };
     let mut report = |fact: lanes::Report<'_>| match fact {
         lanes::Report::Chose { lane, choice, live, maximum } => eprintln!("{}", message("lane", &[("lane", lane.to_owned()), ("choice", choice.to_owned()), ("live", live.to_string()), ("maximum", maximum.to_string())])),
         lanes::Report::Waiting { holders } => eprintln!("{}", message("laneWaiting", &[("holders", holders.to_owned())])),
@@ -368,7 +373,16 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
     };
     let (mut waited, mut reported): (Option<Instant>, Option<Instant>) = (None, None);
     loop {
-        match lanes::acquire_pooled_lane(&cache, &request, cancelled, &mut report) {
+        let mut prepare = |id: &str| -> std::io::Result<()> {
+            let outcome = images::prepare_lane_image(&cache, id, PLATFORM, 5_000, &mut images::Host { cancelled });
+            let text = images::report_text(id, &outcome);
+            if let Some(text) = text.as_deref() { eprintln!("{text}"); }
+            match outcome {
+                images::Outcome::Refused { .. } => Err(std::io::Error::new(std::io::ErrorKind::StorageFull, text.unwrap_or_default())),
+                _ => Ok(()),
+            }
+        };
+        match lanes::acquire_pooled_lane_prepared(&cache, &request, &mut prepare, cancelled, &mut report) {
             Ok(Some(lane)) => return Some(LaneHold { lane, root: cache, fresh }),
             Ok(None) => return None,
             Err(error) if error.kind() == std::io::ErrorKind::StorageFull => {
@@ -398,11 +412,18 @@ pub(super) fn with_compiler_custody(root: &Path, body: impl FnOnce(CompilerCusto
     {
         let budget = machine_state_placement::path(root, [".cache", "b"], &|key| std::env::var(key).ok());
         let mut pending = Some(body);
+        let ended = std::cell::Cell::new(None);
         let held = semio_framework_repo_cache_custody::with_mounted_compiler_partition(&budget, None, &stop, &|_| {}, |mount, _| {
-            Ok(pending.take().map_or(2, |body| body(CompilerCustody { root: Some(mount.root()), native: false, stop: &stop })))
+            let code = pending.take().map_or(2, |body| body(CompilerCustody { root: Some(mount.root()), native: false, stop: &stop }));
+            ended.set(Some(code));
+            Ok(code)
         });
         match (held, pending.take()) {
             (Ok(code), _) => code,
+            (Err(semio_framework_repo_cache_custody::GraphReservationError::Unavailable(semio_framework_repo_cache_custody::UnavailableCheck::LeaseTransaction)), None) if ended.get().is_some() => {
+                eprintln!("{}", message("custodyReleaseContended", &[]));
+                ended.get().unwrap_or(2)
+            }
             (Err(error), Some(body)) if !stop() && native_fallback::applies(true, &error.reason(), &|key| std::env::var(key).ok()) => {
                 if let Some(refusal) = native_fallback::root_refusal(root).filter(|_| machine_state_placement::path(root, [".cache", "b", "r"], &|key| std::env::var(key).ok()).starts_with(root)) { eprintln!("{refusal}"); return 2; }
                 eprintln!("{}", native_fallback::notice());

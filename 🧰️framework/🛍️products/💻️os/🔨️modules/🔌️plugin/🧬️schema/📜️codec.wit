@@ -70,12 +70,6 @@ interface codec {
   /// host-authoritative edit apply for a package whose codec the host does not link.
   apply-ops: async func() -> result<document-pair, plugin-error>;
 
-  /// 🧷️ A snapshot-owned original; an available result carries exactly 32 BLAKE3 bytes.
-  record original-query-pending { job: u64, operation: u64, generation: u64 }
-  variant original-query-result { absent, missing, available(list<u8>), pending(original-query-pending) }
-  /// 🔎️ Resolves the admitted canonical candidate and exact link; the host retains session and frontier authority.
-  query-original: async func() -> result<original-query-result, plugin-error>;
-
   /// 📜️ Folds one `encode-envelopes` ledger stream onto a pair through the replica merge gate and
   /// returns the next pair. A hub materializes a Check In with it: edit identity and history
   /// transitions (undo, redo, checkpoints) stay the replicas' own, which `apply-ops` cannot keep.

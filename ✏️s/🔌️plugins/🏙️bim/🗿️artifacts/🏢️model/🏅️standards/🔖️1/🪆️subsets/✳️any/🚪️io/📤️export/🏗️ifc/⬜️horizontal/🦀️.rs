@@ -111,7 +111,7 @@ pub fn roof(x: &mut Export<'_>, id: &str, row: &semio_s_artifact_bim_model_snaps
         let Some(shape) = brep_definition(&mut x.ifc, &mesh) else { continue };
         let part_id = format!("{id}:layer{index}");
         let part_place = x.ifc.place(Some(storey.placement), x.ifc.origin);
-        let part = x.product("IFCSLAB", &part_id, &row.name, part_place, Some(shape), vec![en("ROOF")]);
+        let part = x.generated_product("IFCSLAB", &part_id, &row.name, part_place, Some(shape), vec![en("ROOF")]);
         if let Some(definition) = x.links.material_defs.get(&group.material).copied() {
             x.links.materials.entry(definition).or_default().push(part);
         }

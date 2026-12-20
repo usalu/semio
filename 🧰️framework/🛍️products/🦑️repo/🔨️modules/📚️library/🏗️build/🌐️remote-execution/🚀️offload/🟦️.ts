@@ -28,6 +28,7 @@ import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modul
 
 export {offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextsV1,OFFLOAD_POLICY_V1} from "./📐️policy/🟦️.ts";
 export {localUnitPeakMegabytesV1,localUnitAdmissionV1,sharedUnitAdmissionV1,slotQueueMillisecondsV1,worthARoundTripV1,offloadOverheadSampleV1,readOffloadOverheadV1,writeOffloadOverheadV1,readUnitCostV1,writeUnitCostV1,offloadDeclaredThreadsV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1,readFamilyPeakV1,readFamilyCostV1,readUnitExpenseV1,awaitFleetFitV1,fleetIdleSlotsV1,fleetIdleMemoV1,offloadFanOutJobsV1,offloadGateV1,finalPreviewMegabytesV1,fleetQueueV1} from "./🚦️admission/🟦️.ts";
+export {beginFleetFirstUnitV1,fleetFirstUnitV1} from "./🥇️fleet-first/🟦️.ts";
 export {unitPeakKeyV1,unitProfileArgumentsV1,unitProfileIdentityV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
 export {detectWorkerRustcV1} from "./🧰️toolchain/🟦️.ts";
 export {COMMAND_POLICY_V1,commandProgramV1,commandToolKeyV1,commandToolPropertyV1} from "./🧰️command/📐️policy/🟦️.ts";
@@ -37,7 +38,7 @@ type Environment=Readonly<Record<string,string|undefined>>;
 /** 🏁️ How an offload attempt ended: the compiler's answer, or the reason the unit compiles here. */
 export type OffloadOutcomeV1=Readonly<{kind:"done";status:number;stdout:string;stderr:string;origin:string;milliseconds:number;cached:boolean}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string;memoised?:true;worker?:string;exitCode?:number}>;
 /** 🔌️ Seams for tests: the content store and the endpoint a test cluster runs on, and a shorter upload time limit. */
-export type OffloadPortsV1=Readonly<{content?:RemoteExecutionContentV1;endpoint?:string;token?:string;instance?:string;cacheEndpoint?:string;uploadMilliseconds?:number;workers?:Readonly<{own:string;workers:readonly FleetWorkerV1[];queueWait?:FleetQueueWaitV1}>}>;
+export type OffloadPortsV1=Readonly<{content?:RemoteExecutionContentV1;endpoint?:string;token?:string;instance?:string;cacheEndpoint?:string;uploadMilliseconds?:number;probeMilliseconds?:number;workers?:Readonly<{own:string;workers:readonly FleetWorkerV1[];queueWait?:FleetQueueWaitV1}>}>;
 
 /** 📒️ Appends one decision to the machine's offload log (`x/offload.jsonl` of the unit cache) and its human progress lines (`x/offload.progress`, English and German). */
 export function emitOffloadEventV1(root:string,event:Readonly<{lane?:string;kind:"offload-run"|"offload-declined"|"offload-failed"|"offload-local-fallback"|"offload-reuploaded"|"offload-retried";crate:string;key:string|null;origin?:string;reason?:OffloadReasonV1;detail?:string;milliseconds:number;phaseMilliseconds?:Readonly<{plan:number;upload?:number;execute?:number;download?:number}>;waitedMs?:number;bytesShipped?:number;bytesUploaded?:number;bytesReturned?:number;progress?:string}>):void{
@@ -135,21 +136,27 @@ export function cacheHealthTextV1(language:"en"|"de",refusal:CacheHealthRefusalV
 }
 
 /** 🩺️ Probes the physical cache health route without buffering its body; a 503 means the cache answers but is busy, so the probe asks again after the retry-after it names (else `cacheHealthRetryMilliseconds`) until its deadline, and only then reports it. With `retryUnreachable` (the cache answered lately, so a refused or silent connection is a restart in progress and not a dead host) it asks again the same way after a refused connection or a silent one, until the deadline. */
-export async function probeCacheHealthV1(endpoint:string,signal:AbortSignal,milliseconds:number,transport:typeof fetch=fetch,options:Readonly<{retryUnreachable?:boolean;retryMilliseconds?:number}>={}):Promise<"healthy"|"cancelled"|CacheHealthRefusalV1>{
+export async function probeCacheHealthV1(endpoint:string,signal:AbortSignal,milliseconds:number,transport:typeof fetch=fetch,options:Readonly<{retryUnreachable?:boolean;retryMilliseconds?:number;attemptMilliseconds?:number}>={}):Promise<"healthy"|"cancelled"|CacheHealthRefusalV1>{
  const deadline=performance.now()+milliseconds;
+ let busy:{status:number;retryAfterSeconds?:number;sealedFailure?:SealedFetchFailureV1}|undefined;
  const checked=await runBoundedOffloadPhaseV1(async probe=>{
-  const request=async()=>{
+  const attemptMilliseconds=options.attemptMilliseconds??policy.limits.cacheHealthAttemptMilliseconds;
+  type Attempt={status:number;retryAfterSeconds?:number;sealedFailure?:SealedFetchFailureV1;silent?:true}|undefined;
+  const request=async():Promise<Attempt>=>{
+   const attempt=AbortSignal.any([probe,AbortSignal.timeout(attemptMilliseconds)]);
    try{
-    const response=await transport(endpoint.replace(/\/+$/u,"")+"/healthz",{signal:probe});
+    const response=await transport(endpoint.replace(/\/+$/u,"")+"/healthz",{signal:attempt});
     void response.body?.cancel().catch(()=>{});
     const raw=response.headers.get("retry-after"),seconds=raw!==null&&/^[0-9]{1,9}$/u.test(raw)?Number(raw):0,sealedFailure=sealedFetchFailureOfV1(response);
     return {status:response.status,...seconds>=1&&seconds*1000<=policy.limits.contentRetryAfterCapMilliseconds?{retryAfterSeconds:seconds}:{},...sealedFailure===undefined?{}:{sealedFailure}};
-   }catch{return undefined;}
+   }catch{return probe.aborted?undefined:attempt.aborted?{status:0,silent:true}:undefined;}
   };
-  let last=await request();
+  let last:Attempt=await request();
   for(;;){
-   if(last?.status!==503&&!(last===undefined&&options.retryUnreachable===true))return last;
-   const delay=last?.retryAfterSeconds===undefined?options.retryMilliseconds??policy.limits.cacheHealthRetryMilliseconds:last.retryAfterSeconds*1000;
+   const silent=last?.silent===true;
+   if(last!==undefined&&!silent&&last.status===503)busy=last;
+   if(!silent&&last?.status!==503&&!(last===undefined&&options.retryUnreachable===true))return last;
+   const delay=silent?0:last?.retryAfterSeconds===undefined?options.retryMilliseconds??policy.limits.cacheHealthRetryMilliseconds:last.retryAfterSeconds*1000;
    if(probe.aborted||performance.now()+delay>=deadline)return last;
    await sleepUnlessAborted(delay,probe);
    if(probe.aborted||performance.now()>=deadline)return last;
@@ -157,7 +164,8 @@ export async function probeCacheHealthV1(endpoint:string,signal:AbortSignal,mill
   }
  },{cancelled:signal,milliseconds});
  if(signal.aborted||checked.kind==="cancelled")return "cancelled";
- if(checked.kind==="timeout")return {kind:"timeout"};
+ if(checked.kind==="timeout")return busy===undefined?{kind:"timeout"}:{kind:"http",...busy};
+ if(checked.value?.silent===true)return busy===undefined?{kind:"timeout"}:{kind:"http",...busy};
  if(checked.value?.status===200)return "healthy";
  return checked.value&&cacheHealthStatusV1(checked.value.status)?{kind:"http",...checked.value}:{kind:"connection"};
 }
@@ -184,9 +192,9 @@ export async function openOffloadSessionV1(input:Readonly<{root:string;workspace
   const health=cacheHealthMemoV1(declined.health);
   if(health&&!ports?.content&&declined.cache===cacheKey())return{decline:"infrastructure",detail:"memo "+cacheHealthTextV1("en",health),health};
  }else if(declined)return{decline:declined.reason??"no-idle-machine",detail:`memo${declined.detail?` ${declined.detail}`:""}`};
- const transport=cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},workspace===undefined?{}:{root:workspace});
+ const transport=cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},{shortLived:true,...workspace===undefined?{}:{root:workspace}});
  if(!ports?.content&&readOffloadMemoV1<{atMs:number;endpoint:string}>(input.root,"reachable",Date.now(),policy.limits.reachableMemoMilliseconds)?.endpoint!==cacheEndpoint){
-  const probe=()=>probeCacheHealthV1(cacheEndpoint!,signal??new AbortController().signal,offloadProbeMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},{retryRefused:false,maximumResponseBytes:policy.limits.cacheHealthMaximumBytes,...workspace===undefined?{}:{root:workspace}}),{retryUnreachable:readOffloadMemoV1<{atMs:number;endpoint:string}>(input.root,"reachable",Date.now(),policy.limits.cacheRestartKnownMilliseconds)?.endpoint===cacheEndpoint});
+  const probe=()=>probeCacheHealthV1(cacheEndpoint!,signal??new AbortController().signal,ports?.probeMilliseconds??offloadProbeMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},{retryRefused:false,shortLived:true,maximumResponseBytes:policy.limits.cacheHealthMaximumBytes,...workspace===undefined?{}:{root:workspace}}),{retryUnreachable:readOffloadMemoV1<{atMs:number;endpoint:string}>(input.root,"reachable",Date.now(),policy.limits.cacheRestartKnownMilliseconds)?.endpoint===cacheEndpoint});
   let health=await probe();
   if(typeof health==="object"&&health.kind==="http"&&health.status===401&&workspace!==undefined&&!ports?.content){
    await refreshFleetCacheFactsV1({root:workspace,force:true});({cache,token,cacheEndpoint,instance}=readCache());
@@ -200,7 +208,7 @@ export async function openOffloadSessionV1(input:Readonly<{root:string;workspace
   }
   writeOffloadMemoV1(input.root,"reachable",{atMs:Date.now(),endpoint:cacheEndpoint!});
  }
- const content=ports?.content??httpRemoteExecutionContentV1({endpoint:cacheEndpoint!,onWriteRefused:namespace=>rememberFleetStoreRefusalV1(input.root,cacheEndpoint!,namespace),token,fetch:transport,timeoutSeconds:Math.ceil(policy.timeouts.requestMilliseconds/1000),retries:policy.limits.contentRetries,retryAfterCapMilliseconds:policy.limits.contentRetryAfterCapMilliseconds});
+ const content=ports?.content??httpRemoteExecutionContentV1({endpoint:cacheEndpoint!,onWriteRefused:namespace=>rememberFleetStoreRefusalV1(input.root,cacheEndpoint!,namespace),token,fetch:transport,timeoutSeconds:Math.ceil(policy.timeouts.requestMilliseconds/1000),retries:policy.limits.contentRetries,retryAfterCapMilliseconds:policy.limits.contentRetryAfterCapMilliseconds,retryWindowMilliseconds:policy.limits.contentRetryWindowMilliseconds});
  const signs=ports?.token===undefined&&resolved?.endpointFrom==="fleet-facts"&&workspace!==undefined&&loadFleetSignerV1(workspace,"submit")!==undefined;
  return{endpoint,content,instance:instance!,token,executionToken:signs?undefined:token,workspace};
 }

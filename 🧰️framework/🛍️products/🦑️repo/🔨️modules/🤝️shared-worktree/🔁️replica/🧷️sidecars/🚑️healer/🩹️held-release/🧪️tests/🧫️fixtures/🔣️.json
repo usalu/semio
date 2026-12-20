@@ -5924,5 +5924,727 @@
    "ignored": false,
    "expected": "no-newer"
   }
+ ],
+ "blindCases": [
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "republish"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": true,
+   "expected": "ignored"
+  },
+  {
+   "path": "Cargo.lock",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "excluded"
+  },
+  {
+   "path": "a/x.lock",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "excluded"
+  },
+  {
+   "path": ".git/x",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "excluded"
+  },
+  {
+   "path": ".cache/f/x",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "excluded"
+  },
+  {
+   "path": "../x",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "excluded"
+  },
+  {
+   "path": "/x",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "excluded"
+  },
+  {
+   "path": "a//b",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "excluded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": true,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": true,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": true,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": true,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": false,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": false,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "republish"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "not-older"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "no-newer"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "no-newer"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "republish"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "not-older"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": false,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": false,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": true,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "republish"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": true,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "not-older"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": true,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "no-newer"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": true,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "no-newer"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "republish"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "not-older"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": false,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": false,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "superseded"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": true,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": true,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": true,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": true,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": false,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": false,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": false,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": false,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": null,
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": true,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": true,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": true,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": true,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": true,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": false,
+   "newerPut": "ok",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": false,
+   "newerPut": "missing",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": false,
+   "newerPut": "missing",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "ok",
+   "ignored": false,
+   "expected": "applied"
+  },
+  {
+   "path": "🧰️framework/🔨️x/🟦️.ts",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "current": "other",
+   "latest": false,
+   "newerPut": "coordinator",
+   "older": "missing",
+   "ignored": false,
+   "expected": "applied"
+  }
  ]
 }

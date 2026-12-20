@@ -12,7 +12,10 @@ export const CLOSED_WORKSPACE_POLICY_V1=schema.definitions.Policy.const;
 const policy=CLOSED_WORKSPACE_POLICY_V1;
 type Table=Record<string,any>;
 /** 🚫️ Why a closed workspace cannot stand for the whole one; the caller falls back to the whole workspace and says why. */
-export class ClosedWorkspaceRefusalV1 extends Error{constructor(readonly reason:string,detail:string=""){super(reason+(detail?": "+detail:""));}}
+export class ClosedWorkspaceRefusalV1 extends Error{
+ readonly reason:string;
+ constructor(reason:string,detail:string=""){super(reason+(detail?": "+detail:""));this.reason=reason;}
+}
 /** 🧊️ One generated workspace: the checkout root, the workspace directory below it, the closure and its members, the generated manifest and lock, the directory listings it mirrors and the digest that names it. */
 export type ClosedWorkspaceV1=Readonly<{root:string;workspace:string;crates:readonly string[];members:readonly string[];manifest:string;lock:string;chain:readonly (readonly string[])[];digest:string}>;
 
@@ -111,7 +114,7 @@ export function workspaceDirectoryV1(root:string,manifest:string,read:(file:stri
 function listing(root:string,parts:readonly string[]):string[][]{
  const rows:string[][]=[];let at=root;
  for(let level=0;level<=parts.length;level++){
-  rows.push(readdirSync(at).filter(name=>!(level===0&&(policy.skip as readonly string[]).includes(name))&&!(level===parts.length&&(name===policy.manifest||name===policy.lock))).sort(order));
+  rows.push(readdirSync(at).filter(name=>!(level===0&&((policy.skip as readonly string[]).includes(name)||name===policy.mirror.file))&&!(level===parts.length&&(name===policy.manifest||name===policy.lock))).sort(order));
   if(level<parts.length)at=join(at,parts[level]!);
  }
  return rows;
@@ -152,15 +155,36 @@ function collect(directory:string,keep:string):void{
  }catch{}
 }
 
+/** 🏷️ The declaration written into the root of every mirror: the checkout root all of its links alias, so a compiler that reaches a source through the links can vouch for the path and expand it as the checkout path (the dsl derive reads it, see `mutation-source-mirror` of its taxonomy).
+ * @see ./🧬️schema/🔣️.json */
+export function mirrorDeclarationV1(workspace:ClosedWorkspaceV1):string{return JSON.stringify({schema:policy.mirror.schema,root:workspace.root})+"\n";}
+
+/** 🩹️ Whether a mirror a completion marker names still holds what was written into it: the generated manifest and lock and every directory entry of the chain; a cache sweep that removed the directory but not its marker leaves a marker that names nothing, and a mirror trusted by its marker alone makes Cargo refuse a manifest path that does not exist.
+ * @see ./🧬️schema/🔣️.json */
+export function mirrorIntactV1(workspace:ClosedWorkspaceV1,final:string,parts:readonly string[]):boolean{
+ try{
+  let at=final;
+  for(let level=0;level<=parts.length;level++){
+   for(const entry of workspace.chain[level]!)if(!(level<parts.length&&entry===parts[level])){try{lstatSync(join(at,entry));}catch{return false;}}
+   if(level<parts.length)at=join(at,parts[level]!);
+  }
+  return lstatSync(join(at,policy.manifest)).isFile()&&lstatSync(join(at,policy.lock)).isFile()&&readFileSync(join(final,policy.mirror.file),"utf8")===mirrorDeclarationV1(workspace);
+ }catch{return false;}
+}
+
 /** 🪞️ Writes the generated manifest and lock and mirrors the checkout beside them: every entry of the checkout root, and of each directory down to the workspace, is a directory link (a junction on Windows, no privilege needed; a copy for a file there), except the generated files and the machine-local directories of the policy, so each crate keeps the path below the workspace root that Cargo hashes into its unit identity, and an ancestor workspace manifest of a crate outside the workspace is found where it always was. `settle` is handed the generated manifest while the directory is still private and lets Cargo write the lock it would write for the closed manifest (the reachable lock still holds the edges that only members outside the closure ask for, such as a feature of a dependency that no member of the closure enables, and `--locked` compares the text), which must only drop from the seeded one ({@link lockWithinV1}). The directory is named by the digest and written once through a temporary one; returns the checkout mirror root and the generated manifest.
  * @see ./🧬️schema/🔣️.json */
 export function materializeClosedWorkspaceV1(workspace:ClosedWorkspaceV1,directory:string,settle:(manifest:string)=>void=()=>{}):Readonly<{root:string;manifest:string}>{
  const name=workspace.digest.slice(0,policy.nameCharacters),final=join(directory,name),marker=final+".complete",parts=workspace.workspace==="."?[]:workspace.workspace.split("/"),manifest=join(final,...parts,policy.manifest);
- if(existsSync(marker)){try{const now=new Date();utimesSync(marker,now,now);}catch{}return {root:final,manifest};}
+ if(existsSync(marker)){
+  if(mirrorIntactV1(workspace,final,parts)){try{const now=new Date();utimesSync(marker,now,now);utimesSync(final,now,now);}catch{}return {root:final,manifest};}
+  rmSync(marker,{force:true});rmSync(final,{recursive:true,force:true});
+ }
  mkdirSync(directory,{recursive:true,mode:0o700});
  const temporary=join(directory,`.tmp-${process.pid}-${randomBytes(4).toString("hex")}`);
  try{
   let from=workspace.root,to=temporary;
+  mkdirSync(to,{recursive:true});writeFileSync(join(to,policy.mirror.file),mirrorDeclarationV1(workspace));
   for(let level=0;level<=parts.length;level++){
    mkdirSync(to,{recursive:true});
    for(const entry of workspace.chain[level]!)if(!(level<parts.length&&entry===parts[level]))try{link(join(from,entry),join(to,entry));}catch{}

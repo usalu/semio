@@ -92,7 +92,7 @@ for (const row of treeProjection.cases) {
   else assert.deepEqual(JSON.parse(stableStringify(project(row.input, 0))), row.expected);
 }
 
-const treeFixtureSource = readModuleTreeSource(fileURLToPath(frameworkSourceUrl("🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs")));
+const treeFixtureSource = readModuleTreeSource(fileURLToPath(frameworkSourceUrl("🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🦀️.rs")));
 assert(treeFixtureSource.includes("pub fn project_and_retire_fixture_tree("), "shared retained tree fixture observer is not implemented");
 assert(treeFixtureSource.includes("FIXTURE_TREE_MAX_NODES * (semio_ui_contract::UI_BUILT_CHILDREN_MAX + 1)"), "retirement must cover every retained page, including unobserved rejected descendants");
 
@@ -101,7 +101,8 @@ const hostWire = await Bun.file(new URL("../🧫️fixtures/📡️host-wire/�
 
 
 const hostCommandSource = readModuleTreeSource(fileURLToPath(new URL("../../🦀️.rs", import.meta.url)));
-const hostCommandRows = [...hostCommandSource.slice(hostCommandSource.indexOf("pub enum FlowCommand"), hostCommandSource.indexOf("// 🧷️ `app_commands!")).matchAll(/"([^"]+)" as "[^"]+" =>/g)].map(match => match[1]);
+const commandSource = await Bun.file(new URL("../../🕹️flow-command/🦀️.rs", import.meta.url)).text();
+const hostCommandRows = [...commandSource.slice(commandSource.indexOf("pub enum FlowCommand")).matchAll(/"([^"]+)" as "[^"]+" =>/g)].map(match => match[1]);
 assert.equal(new Set(hostWire.cases.map((row: any) => row.id)).size, 6);
 for (const row of hostWire.cases) {
   assert.equal(hostCommandRows.indexOf(row.id), row.ordinal);
@@ -193,7 +194,7 @@ for (const row of labels.cases) {
   assert.equal(Buffer.from(new TextEncoder().encode(row.widget.label)).toString("utf8"), row.expectedDagName);
 }
 
-const artifactSource = await Bun.file(frameworkSourceUrl("🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🦀️.rs")).text();
+const artifactSource = readModuleTreeSource(fileURLToPath(frameworkSourceUrl("🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🦀️.rs")));
 assert.match(artifactSource, /InputSlider\s*\{\s*id: String,\s*label: String,/);
 assert.match(artifactSource, /Widget::InputSlider \{ label, \.\. \} => \(label\.clone\(\), label\.clone\(\)/);
 //#endregion 🏷️AuthoredSliderLabels
@@ -228,7 +229,7 @@ assert.equal(new Set(identity.cases.map((row: any) => row.id)).size, 5);
 const digests = identity.cases.map((row: any) => createHash("sha256").update(identity.domain, "utf8").update(row.canonicalJson, "utf8").digest("hex"));
 assert.deepEqual(identity.cases.map((row: any) => row.expectedSha256), digests);
 assert.equal(new Set(digests).size, 5);
-const contentSource = await Bun.file(new URL("../../../../../../../🦀️.rs", import.meta.url)).text();
+const contentSource = await Bun.file(new URL("../../../🧬️schema/🦀️.rs", import.meta.url)).text();
 const snapshotSource = await Bun.file(new URL("../../../🧬️schema/📸️snapshot/🦀️.rs", import.meta.url)).text();
 assert(contentSource.includes("artifact_id: child_id.clone()"), "Flow content target must name its exact content-addressed child");
 assert(snapshotSource.includes('#[child(kind = "s.stdio.semio")]'), "Flow child kind must be the canonical artifact kind, separate from its subset");
@@ -255,9 +256,10 @@ for (const row of storeOwners.cases) {
 }
 const editorOwnerSource = hostCommandSource.slice(hostCommandSource.indexOf("impl ArtifactEditor for FlowPlayApp"));
 for (const lane of ["document", "config", "draft"]) {
-  assert(editorOwnerSource.includes(`fn build_${lane}_store_owners(`), `Flow ${lane} must supply its typed store retirement catalog`);
   assert(editorOwnerSource.includes(`fn build_${lane}_store_disposer(`), `Flow ${lane} must supply its bounded store close adapter`);
 }
+assert(editorOwnerSource.includes("fn build_document_store_owners("));
+for (const lane of ["config", "draft"]) assert(editorOwnerSource.includes(`no_${lane}_store_disposer()`));
 //#endregion 🧹️StoreOwnerOracle
 //#region 👥️PresenceOwnerOracle
 const presenceOwners = await Bun.file(new URL("../🧫️fixtures/👥️presence-owners/🔣️.json", import.meta.url)).json();
@@ -296,7 +298,7 @@ assert(await documentOwnerFile.exists(), "Flow document owner catalog must live 
 const documentOwnerSource = await documentOwnerFile.text();
 assert(!documentOwnerSource.includes("crate::editor"), "Flow document ownership must not import an editor");
 assert(documentOwnerSource.includes("pub fn store_owners("), "the domain declares its exact reusable document catalog");
-assert(editorOwnerSource.includes("crate::retirement::store_owners(grant)"), "the editor must use the same domain catalog as viewers");
+assert(editorOwnerSource.includes("crate::schema::retirement::store_owners(grant)"), "the editor must use the same domain catalog as viewers");
 //#endregion 🗃️SharedDocumentOwnerAuthority
 //#region 👁️ViewerOwnerAuthority
 const viewerOwners = await Bun.file(new URL("../../../👁️viewer/🧪️tests/🧫️fixtures/🧹️owners/🔣️.json", import.meta.url)).json();
@@ -305,10 +307,10 @@ const viewerOwners = await Bun.file(new URL("../../../👁️viewer/🧪️tests
 
 const viewerOwnerSource = await Bun.file(new URL("../../../👁️viewer/🦀️.rs", import.meta.url)).text();
 assert(!viewerOwnerSource.includes("crate::editor"), "the viewer must not import the editing surface");
-for (const hook of ["build_document_store_owners", "build_config_store_owners", "build_document_store_disposer", "build_config_store_disposer", "build_presence_store_disposer", "build_transient_store_disposer"]) {
+for (const hook of ["build_document_store_owners", "build_document_store_disposer", "build_config_store_disposer", "build_presence_store_disposer", "build_transient_store_disposer"]) {
   assert(viewerOwnerSource.includes(`fn ${hook}(`), `Flow viewer must explicitly supply ${hook}`);
 }
-assert(viewerOwnerSource.includes("crate::retirement::store_owners(grant)"));
+assert(viewerOwnerSource.includes("crate::schema::retirement::store_owners(grant)"));
 const flowPluginSource = await Bun.file(new URL("../../../../../../../../../../../../🌎️hub/🧩️compositions/🌊️flow/🦀️.rs", import.meta.url)).text();
 assert(flowPluginSource.includes(".viewer::<crate::viewer::flow::FlowViewer>"));
 assert(viewerOwnerSource.includes("type Members = semio_s_artifact_stdio_semio::SemioMembers;"), "the viewer itself must declare the roster its composed children open through");
@@ -335,7 +337,7 @@ assert(flowSurfaceTestSource.includes("async fn flow_actual_surface_factories_cl
 //#region 🧮️InteractiveJobCatalog
 /**
  * ⚖️ Language-neutral oracle for the interactive-job catalog: this TS pass derives the manifest
- * classifications and the four retained tool-id lists straight from the Rust source and must land on
+ * classifications and the retained tool-id lists straight from the Rust source and must land on
  * exactly the fixture the Rust law (`🧪️tests/🔬️interactive-job/🦀️.rs`) is measured against. A
  * `BatchOnlyPendingRewrite` row here is what faulted `FlowPlayApp` at construction with
  * `interactive-job.catalog-authority` on every host that instantiates the flow editor
@@ -349,7 +351,7 @@ assert.equal(classified.size, classifiedRows.length, "an action may carry at mos
 assert.deepEqual([...classified.keys()].sort(), [...interactiveJob.migrated].sort(), "every declared action must appear in the fixture");
 assert.deepEqual([...classified.entries()].filter(([, job]) => job !== "Migrated").map(([id]) => id), interactiveJob.batchOnlyPendingRewrite, "no action may stay batch-only");
 const toolIdList = (name: string) => {
-  const block = editorSource.match(new RegExp(`const ${name}: &\\[&str\\] = &\\[([^\\]]*)\\];`));
+  const block = editorSource.match(new RegExp(`const ${name}\\s*:\\s*&\\[&str\\]\\s*=\\s*&\\[([^\\]]*)\\];`));
   assert(block, `${name} must be a declared tool-id list`);
   const contents=block[1];assert(contents!==undefined,`${name} contents required`);
   return [...contents.matchAll(/"([A-Za-z0-9]+)"/g)].map((row) => row[1]);
@@ -358,6 +360,7 @@ const factoryToolIds = {
   FlowDirectStoreJobFactory: toolIdList("FLOW_DIRECT_STORE_TOOL_IDS"),
   FlowChildGroupJobFactory: toolIdList("FLOW_CHILD_GROUP_TOOL_IDS"),
   FlowHostEffectJobFactory: toolIdList("FLOW_HOST_ONLY_TOOL_IDS"),
+  FlowEvaluationJobFactory: toolIdList("FLOW_EVALUATION_TOOL_IDS"),
   FlowGraphOperationJobFactory: toolIdList("FLOW_GRAPH_OPERATION_TOOL_IDS"),
   FlowContributionsJobFactory: toolIdList("FLOW_CONTRIBUTIONS_TOOL_IDS"),
 };
@@ -369,7 +372,7 @@ for (const row of interactiveJob.factories) {
     owned.set(tool, row.factory);
   }
 }
-assert.deepEqual([...owned.keys()].sort(), [...interactiveJob.migrated].sort(), "the five factories must partition every migrated id exactly");
+assert.deepEqual([...owned.keys()].sort(), [...interactiveJob.migrated].sort(), "the six factories must partition every migrated id exactly");
 for (const hostile of [
   { ...interactiveJob, migrated: interactiveJob.migrated.slice(1) },
   { ...interactiveJob, batchOnlyPendingRewrite: ["addGeneration"] },

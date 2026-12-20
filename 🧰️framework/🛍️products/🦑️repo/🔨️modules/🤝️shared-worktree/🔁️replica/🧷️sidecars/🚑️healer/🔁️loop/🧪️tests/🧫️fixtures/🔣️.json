@@ -1,0 +1,1405 @@
+{
+ "verdict": [
+  {
+   "name": "healthy machine with a fresh record",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 300000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "live replica, dead loop, first sight (m01, m04)",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "restart-ready",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "a record younger than the bound is no stop",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 1740000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "no record at all with an old replica is a stop",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "restart-ready",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "no record with a young replica is left alone",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 600000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": null,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a young replica is never judged",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 600000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a stale attestation is the old healer's matter, not a loop stop",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 2400000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a retired peer is left alone",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": true,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "second attempt after the cool-down",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "loop-stopped",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 1,
+     "firstAttemptMs": 1799997600000,
+     "lastAttemptMs": 1799998140000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "restart-ready",
+    "report": false,
+    "attempts": 2
+   }
+  },
+  {
+   "name": "inside the cool-down the action is to wait",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "loop-stopped",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 1,
+     "firstAttemptMs": 1799998800000,
+     "lastAttemptMs": 1799999400000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "wait",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "third attempt is the last",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "loop-stopped",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 2,
+     "firstAttemptMs": 1799994000000,
+     "lastAttemptMs": 1799997600000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "restart-ready",
+    "report": false,
+    "attempts": 3
+   }
+  },
+  {
+   "name": "after three restarts the loop is operator only and reported",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "loop-stopped",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 3,
+     "firstAttemptMs": 1799988000000,
+     "lastAttemptMs": 1799997600000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "restart-ineffective",
+    "action": "operator",
+    "report": true,
+    "attempts": 3
+   }
+  },
+  {
+   "name": "an operator state reported recently is not reported again",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "restart-ineffective",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 3,
+     "firstAttemptMs": 1799988000000,
+     "lastAttemptMs": 1799997600000,
+     "reportedMs": 1799999400000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "restart-ineffective",
+    "action": "operator",
+    "report": false,
+    "attempts": 3
+   }
+  },
+  {
+   "name": "an operator state is reported again after the hold",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "restart-ineffective",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 3,
+     "firstAttemptMs": 1799979000000,
+     "lastAttemptMs": 1799982000000,
+     "reportedMs": 1799974800000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "restart-ineffective",
+    "action": "operator",
+    "report": true,
+    "attempts": 3
+   }
+  },
+  {
+   "name": "attempts resume once the window ran out",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "restart-ineffective",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 3,
+     "firstAttemptMs": 1799974800000,
+     "lastAttemptMs": 1799978340000,
+     "reportedMs": 1799974800000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "restart-ready",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "a restart that started no role holds as roles-off, reported once",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "roles-off",
+     "atMs": 1799994000000,
+     "sinceMs": 1799992800000,
+     "attempts": 1,
+     "firstAttemptMs": 1799994000000,
+     "lastAttemptMs": 1799994000000,
+     "reportedMs": 1799994000000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "roles-off",
+    "action": "operator",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "roles-off asked again after a day, not before",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "roles-off",
+     "atMs": 1799910000000,
+     "sinceMs": 1799992800000,
+     "attempts": 1,
+     "firstAttemptMs": 1799910000000,
+     "lastAttemptMs": 1799910000000,
+     "reportedMs": 1799910000000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "restart-ready",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "roles-off without a report yet is reported",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 2205,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 5000000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "roles-off",
+     "atMs": 1799999400000,
+     "sinceMs": 1799992800000,
+     "attempts": 1,
+     "firstAttemptMs": 1799999400000,
+     "lastAttemptMs": 1799999400000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "roles-off",
+    "action": "operator",
+    "report": true,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "exhausted replica (m05) is restarted first",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "exhausted",
+       "ageMs": 1590,
+       "startedAgeMs": 3120386,
+       "reason": "exit 70"
+      }
+     }
+    },
+    "readyAgeMs": 140400000,
+    "beatAgeMs": 10320000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "replica-exhausted",
+    "action": "restart-replica",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "exhausted replica after three restarts is operator only",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": null,
+     "boot": {
+      "state": {
+       "phase": "exhausted",
+       "ageMs": 1590,
+       "startedAgeMs": 3120386,
+       "reason": "exit 70"
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "replica-exhausted",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 3,
+     "firstAttemptMs": 1799988000000,
+     "lastAttemptMs": 1799997600000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "recovery-failed",
+    "action": "operator",
+    "report": true,
+    "attempts": 3
+   }
+  },
+  {
+   "name": "replica in starting past the bound (m18) is restarted",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 61703,
+     "boot": {
+      "state": {
+       "phase": "starting",
+       "ageMs": 49314589,
+       "startedAgeMs": 49816570,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 50400000,
+    "beatAgeMs": 50400000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "replica-stuck-starting",
+    "action": "restart-replica",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "replica in starting with a young state is waited for",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 61703,
+     "boot": {
+      "state": {
+       "phase": "starting",
+       "ageMs": 300000,
+       "startedAgeMs": 360000,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "stuck replica inside the cool-down waits",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 61703,
+     "boot": {
+      "state": {
+       "phase": "starting",
+       "ageMs": 49314589,
+       "startedAgeMs": 49816570,
+       "reason": ""
+      }
+     }
+    },
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "replica-stuck-starting",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 1,
+     "firstAttemptMs": 1799998800000,
+     "lastAttemptMs": 1799999400000,
+     "reportedMs": null,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "replica-stuck-starting",
+    "action": "wait",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "a refused connection is a running host with a dead gate (m08)",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": false,
+    "failure": "ssh: connect to host 192.168.178.88 port 22977: Connection refused",
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 16200000,
+    "lastHeardMs": 16080000,
+    "memory": null
+   },
+   "expected": {
+    "state": "silent-gate-down",
+    "action": "operator",
+    "report": true,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "no answer at all is a host that is off (m12)",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": false,
+    "failure": "ssh: connect to host 192.168.178.92 port 22977: Operation timed out",
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 18000000,
+    "lastHeardMs": 17820000,
+    "memory": null
+   },
+   "expected": {
+    "state": "silent-host-off",
+    "action": "operator",
+    "report": true,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "no usable mesh entry",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": true,
+    "failure": null,
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": null,
+    "memory": null
+   },
+   "expected": {
+    "state": "silent-unmeshed",
+    "action": "operator",
+    "report": true,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "any other failure is unknown",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": false,
+    "failure": "Permission denied (publickey)",
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 16080000,
+    "lastHeardMs": 16080000,
+    "memory": null
+   },
+   "expected": {
+    "state": "silent-unknown",
+    "action": "operator",
+    "report": true,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a silent state reported inside the hold is not reported again",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": false,
+    "failure": "Connection refused",
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 16080000,
+    "lastHeardMs": 16080000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "silent-gate-down",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 0,
+     "firstAttemptMs": null,
+     "lastAttemptMs": null,
+     "reportedMs": 1799996400000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "silent-gate-down",
+    "action": "operator",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a silent peer that was reported as another state is reported anew",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": false,
+    "failure": "Operation timed out",
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 16080000,
+    "lastHeardMs": 16080000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m01",
+     "state": "silent-gate-down",
+     "atMs": 1799996400000,
+     "sinceMs": 1799992800000,
+     "attempts": 0,
+     "firstAttemptMs": null,
+     "lastAttemptMs": null,
+     "reportedMs": 1799996400000,
+     "healer": "g1-m02"
+    }
+   },
+   "expected": {
+    "state": "silent-host-off",
+    "action": "operator",
+    "report": true,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a retired silent peer is left alone",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": true,
+    "reachable": false,
+    "unmeshed": false,
+    "failure": "Connection refused",
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 16080000,
+    "lastHeardMs": 16080000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a machine that showed life within the bound is only busy, not silent",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": false,
+    "failure": "ssh: connect to host 192.168.178.88 port 22977: Connection refused",
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 60000,
+    "lastHeardMs": 60000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a machine without any sign of life is silent with no age",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": false,
+    "failure": "ssh: connect to host 192.168.178.88 port 22977: Connection refused",
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": null,
+    "lastHeardMs": null,
+    "memory": null
+   },
+   "expected": {
+    "state": "silent-gate-down",
+    "action": "operator",
+    "report": true,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "no usable mesh entry but a fresh sign of life is only busy",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": true,
+    "failure": null,
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 5000,
+    "memory": null
+   },
+   "expected": {
+    "state": "ok",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "no usable mesh entry and a long silence is named with its age",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": false,
+    "unmeshed": true,
+    "failure": null,
+    "status": null,
+    "readyAgeMs": 230400000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 17820000,
+    "memory": null
+   },
+   "expected": {
+    "state": "silent-unmeshed",
+    "action": "operator",
+    "report": true,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "sync paused for hours switches synchronisation on",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 36000000
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "sync-paused",
+    "action": "sync-on",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "a sync pause younger than the bound is left alone and the loop rule applies",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 3600000
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "restart-ready",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "synchronisation on with an expired record is the loop rule",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": true,
+        "ageMs": 36000000
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "loop-stopped",
+    "action": "restart-ready",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "a switch-on inside the cool-down waits",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 36000000
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m04",
+     "state": "sync-paused",
+     "atMs": 1799999400000,
+     "sinceMs": 1799996400000,
+     "attempts": 1,
+     "firstAttemptMs": 1799996400000,
+     "lastAttemptMs": 1799999400000,
+     "reportedMs": null,
+     "healer": "g1-m20"
+    }
+   },
+   "expected": {
+    "state": "sync-paused",
+    "action": "wait",
+    "report": false,
+    "attempts": 1
+   }
+  },
+  {
+   "name": "a second switch-on after the cool-down",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 36000000
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m04",
+     "state": "sync-paused",
+     "atMs": 1799996400000,
+     "sinceMs": 1799985600000,
+     "attempts": 1,
+     "firstAttemptMs": 1799985600000,
+     "lastAttemptMs": 1799996400000,
+     "reportedMs": null,
+     "healer": "g1-m20"
+    }
+   },
+   "expected": {
+    "state": "sync-paused",
+    "action": "sync-on",
+    "report": false,
+    "attempts": 2
+   }
+  },
+  {
+   "name": "three switch-ons that did not hold are reported to the operator",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 36000000
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m04",
+     "state": "sync-paused",
+     "atMs": 1799996400000,
+     "sinceMs": 1799982000000,
+     "attempts": 3,
+     "firstAttemptMs": 1799982000000,
+     "lastAttemptMs": 1799996400000,
+     "reportedMs": null,
+     "healer": "g1-m20"
+    }
+   },
+   "expected": {
+    "state": "sync-ineffective",
+    "action": "operator",
+    "report": true,
+    "attempts": 3
+   }
+  },
+  {
+   "name": "a reported sync-ineffective is not repeated inside the hold",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 36000000
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m04",
+     "state": "sync-ineffective",
+     "atMs": 1799996400000,
+     "sinceMs": 1799982000000,
+     "attempts": 3,
+     "firstAttemptMs": 1799982000000,
+     "lastAttemptMs": 1799996400000,
+     "reportedMs": 1799999000000,
+     "healer": "g1-m20"
+    }
+   },
+   "expected": {
+    "state": "sync-ineffective",
+    "action": "operator",
+    "report": false,
+    "attempts": 3
+   }
+  }
+ ]
+}

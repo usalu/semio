@@ -13,7 +13,7 @@ import{partitionRootOfV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀�
 import{childPinEnvironmentV1,scopedPinEnvironmentV1}from"../🪪️pin-scope/🟦️.ts";
 import{holdInheritedPartitionPinV1,partitionPinPortsV1,pinnedCommandEnvironmentV1,resolvePartitionPinV1}from"../📍️establish/🟦️.ts";
 export{implementationProcessEnvironmentV1}from"../../📥️source/🔏️closure/🚪️command/🟦️.ts";
-import{implementationProcessEnvironmentV1}from"../../📥️source/🔏️closure/🚪️command/🟦️.ts";
+import{implementationProcessEnvironmentV1,withRecapturedSnapshotV1}from"../../📥️source/🔏️closure/🚪️command/🟦️.ts";
 
 /** 🚦️ Runs one command of the build tool from the snapshot of the partition its front door pinned (the same snapshot, digest and loader the front door itself runs from): the live tree is never captured for a command, so a peer's edit during the run reaches no command, task or child that inherits the pin. A pin is resolved in the store that holds it (`SEMIO_SEALED_PARTITION_ROOT`, else the checkout), never in the store of the checkout the command works for, which on a source snapshot is another one. A pin that vanished while the command waited is pinned again from the exact group digest it inherited (the same snapshots, never a moving pointer); a process that no sealed front door started (the workspace route, the script route, a direct run of the build script) inherited neither and pins the promoted group itself, as a front door does for its children; a command that cannot obtain a pin is refused with an actionable bilingual text.
  * @see ../🚦️trampoline/🟦️.ts who promotes, ../📍️establish/🟦️.ts where the pin comes from, ../🟦️.ts the policy and the store */
@@ -35,8 +35,8 @@ async function runPinnedImplementationV1(workspace:string,entry:string,args:read
  if(Buffer.byteLength(text)>closureSchema.definitions.Policy.const.maximumSnapshotBytes||!capturedCommandLineFitsV1(process.execPath,argv,sealedPolicyV1.maximumCommandLineCharacters))throw Error(sealedTextV1(languages,"commandPublicationBounded"));
  requireIssuedResourceControlInvocationV1(control,original);
  const childEnvironment=implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,childPinEnvironmentV1(args,environment)),environment),caller=original.capabilities as {workspaceRoot?:unknown;codeRoot?:unknown};
- const held=typeof caller.codeRoot==="string"&&caller.codeRoot!==caller.workspaceRoot?await(await import("../../⌨️command/📥️entry/🤝️runtime-exec/🟦️.ts")).withHeldExecKernelV1(original,control,argv,childEnvironment,text):false;
- if(!held)await withIssuedResourceOperationV1(control,()=>runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{control,signal:control.signal,env:childEnvironment,auxiliaryInput:{version:1,text},outputStyle:"stream-without-prefixes",onProgress:line=>writeOwnedCommandOutputV1(process.stderr,line+"\n",control)}));
+ const held=typeof caller.codeRoot==="string"&&caller.codeRoot!==caller.workspaceRoot?await(await import("../../⌨️command/📥️entry/🤝️runtime-exec/📤️holder/🟦️.ts")).withHeldExecKernelV1(original,control,argv,childEnvironment,text):false;
+ if(!held)await withIssuedResourceOperationV1(control,()=>withRecapturedSnapshotV1(tap=>runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{control,signal:control.signal,env:childEnvironment,auxiliaryInput:{version:1,text},outputStyle:"stream-without-prefixes",onProgress:line=>{tap(line);return writeOwnedCommandOutputV1(process.stderr,line+"\n",control);}}),line=>writeOwnedCommandOutputV1(process.stderr,line,control),undefined,environment));
  requireIssuedResourceControlInvocationV1(control,original);
 }
 

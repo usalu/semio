@@ -3,9 +3,16 @@
  "crate": "semio-plugin-composition-publication",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "ok",
- "revision": "OPS1c-20261208T120747-79edd9",
- "origin": "g1-m01",
- "atMs": 1796778587652,
- "digest": ""
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m03",
+ "atMs": 1797715549132,
+ "digest": "8ac9945f6949f685",
+ "firstError": {
+  "code": "E0046",
+  "target": "lib:semio_plugin_composition_publication",
+  "message": "not all trait items implemented, missing: `prepared_operation_envelope_actor`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🧪️tests/🦀️.rs",
+  "line": 5
+ }
 }

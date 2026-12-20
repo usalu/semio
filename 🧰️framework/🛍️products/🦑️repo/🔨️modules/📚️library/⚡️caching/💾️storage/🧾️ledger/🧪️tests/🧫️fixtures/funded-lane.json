@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "area": "unit-cache",
+  "cases": [
+    {
+      "id": "darwin-checkout",
+      "platform": "darwin",
+      "workspace": "/Users/ueli/Documents/semio",
+      "live": null,
+      "chosen": "/Volumes/short"
+    },
+    {
+      "id": "darwin-snapshot-lane-names-the-live-checkout",
+      "platform": "darwin",
+      "workspace": "/Users/ueli/.l/3f08/s/repo-1",
+      "live": "/Users/ueli/Documents/semio",
+      "chosen": "/Volumes/short"
+    },
+    {
+      "id": "darwin-relative-live-root-is-no-declaration",
+      "platform": "darwin",
+      "workspace": "/Users/ueli/Documents/semio",
+      "live": "semio",
+      "chosen": "/Volumes/short"
+    },
+    {
+      "id": "darwin-longest-account",
+      "platform": "darwin",
+      "workspace": "/Users/aaaaaaaaaaaaaaaa/Documents/a-checkout-with-a-very-long-folder-name-that-must-not-matter",
+      "live": null,
+      "chosen": "/Volumes/short"
+    },
+    {
+      "id": "linux-keeps-the-rust-partition",
+      "platform": "linux",
+      "workspace": "/home/builder/semio",
+      "live": null,
+      "chosen": "/Volumes/short"
+    },
+    {
+      "id": "win32-keeps-the-rust-partition",
+      "platform": "win32",
+      "workspace": "/semio",
+      "live": null,
+      "chosen": "/Volumes/short"
+    }
+  ],
+  "expected": [
+    "/Volumes/short/o/3f08/x/p-07801896/m/u",
+    "/Volumes/short/o/3f08/x/p-07801896/m/u",
+    "/Volumes/short/o/3f08/x/p-07801896/m/u",
+    "/Volumes/short/o/a222/x/p-0a2fb8f0/m/u",
+    "/home/builder/semio/.cache/b/r/m/u",
+    "/semio/.cache/b/r/m/u"
+  ]
+}

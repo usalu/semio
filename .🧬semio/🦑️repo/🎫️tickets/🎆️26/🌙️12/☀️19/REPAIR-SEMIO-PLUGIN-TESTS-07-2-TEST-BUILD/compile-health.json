@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-tests-07-2",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T1200",
+ "origin": "g1-m03",
+ "atMs": 1797719544949,
+ "digest": "c565bf48a6a91233",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_plugin_tests_07_2",
+  "message": "no method named `next` found for type `u64` in the current scope",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪡️tests-07-2/../../🪝️mounts/🧵️wp7-instance-tier2/🧪️test-hosts/⚖️testing-laws/🧱️unit-3/../../../../../🧪️tests/🧪️time-travel-part-1/🔄️opened-instance-edit-drafts-and-withdraw/🦀️.rs",
+  "line": 41
+ }
+}

@@ -1,0 +1,44 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-procedural-3d-editor-dispatch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Generation3d typed command schema and action dispatch"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+semio-framework-artifact-playbook-playbook = { workspace = true }
+semio-framework-tool-machine = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-os-flow = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-procedural-3d-add-widget = { workspace = true }
+semio-s-artifact-procedural-3d-delete-selection = { workspace = true }
+semio-s-artifact-procedural-3d-editor-commands = { workspace = true }
+semio-s-artifact-procedural-3d-editor-config = { workspace = true }
+semio-s-artifact-procedural-3d-export-document = { workspace = true }
+semio-s-artifact-procedural-3d-flow-eval-tick = { workspace = true }
+semio-s-artifact-procedural-3d-import-document = { workspace = true }
+semio-s-artifact-procedural-3d-model = { workspace = true }
+semio-s-artifact-procedural-3d-mutations = { workspace = true }
+semio-s-artifact-procedural-3d-navigate-graph = { workspace = true }
+semio-s-artifact-procedural-3d-node-graph-edit = { workspace = true }
+semio-s-artifact-procedural-3d-preview-eval = { workspace = true }
+semio-s-artifact-procedural-3d-rotate-selection = { workspace = true }
+semio-s-artifact-procedural-3d-scale-selection = { workspace = true }
+semio-s-artifact-procedural-3d-set-contributions = { workspace = true }
+semio-s-artifact-procedural-3d-set-widget-input = { workspace = true }

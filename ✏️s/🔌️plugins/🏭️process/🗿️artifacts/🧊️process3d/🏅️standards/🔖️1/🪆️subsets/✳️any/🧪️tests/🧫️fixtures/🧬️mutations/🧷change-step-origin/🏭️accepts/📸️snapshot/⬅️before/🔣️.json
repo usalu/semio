@@ -3,7 +3,14 @@
     "machines": [
       {
         "id": "saw",
-        "label": "Saw",
+        "label": {
+          "en": "Saw",
+          "de": "Säge"
+        },
+        "description": {
+          "en": "A saw for straight cuts.",
+          "de": "Eine Säge für gerade Schnitte."
+        },
         "iconId": "scissors",
         "capabilities": []
       }
@@ -59,9 +66,9 @@
     }
   },
   "steps": {
-    "childId": "steps-flow-8eec41ecd1c55b13",
+    "childId": "steps-flow-cff12ed812baabcf",
     "target": {
-      "artifactId": "steps-flow-8eec41ecd1c55b13",
+      "artifactId": "steps-flow-cff12ed812baabcf",
       "dialect": {
         "artifactKind": "s.stdio.semio",
         "standard": "v1",
@@ -72,6 +79,7 @@
   "stepPayloads": [
     {
       "id": "step-1",
+      "input": "stock",
       "label": "Rip Cut",
       "enabled": true,
       "measure": {

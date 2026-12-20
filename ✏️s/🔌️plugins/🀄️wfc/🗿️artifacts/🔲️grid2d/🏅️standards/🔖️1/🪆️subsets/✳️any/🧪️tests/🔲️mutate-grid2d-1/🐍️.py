@@ -162,6 +162,7 @@ def rows(removed=None, inserted=None, moved=None, modified=None) -> dict:
 EMPTY_DIFF = {
     "schema": None,
     "seed": None,
+    "solver": None,
     "width": None,
     "height": None,
     "cellWidth": None,
@@ -195,7 +196,7 @@ def insertion(index: int, row: dict) -> dict:
 
 def tile_patch(**fields: Any) -> dict:
     """🩹 A tile patch: every field present, the unset ones `None`, the label wrapped."""
-    return {"weight": fields.get("weight"), "media": fields.get("media"), "label": {"value": fields["label"]} if "label" in fields else None}
+    return {"weight": fields.get("weight"), "media": fields.get("media"), "symmetry": fields.get("symmetry"), "label": {"value": fields["label"]} if "label" in fields else None}
 #endregion
 
 
@@ -262,6 +263,20 @@ def build(base: dict, mutation: dict) -> Outcome:
         if base["seed"] == payload["seed"]:
             return no_op()
         return applied(diff(seed=payload["seed"]))
+    if variant == "ChangeSolver":
+        restart = payload["restart"]
+        kind, base_budget, factor = restart["kind"], restart.get("base"), restart.get("factor")
+        valid = payload["maxAttempts"] > 0 and ((kind == "never" and base_budget is None and factor is None) or (kind in ("fixed", "luby") and base_budget is not None and base_budget > 0 and factor is None) or (kind == "geometric" and base_budget is not None and base_budget > 0 and factor is not None and factor > 1 and factor < float("inf")))
+        if not valid:
+            return fatal("mutation.invariant")
+        return no_op() if base["solver"] == payload else applied(diff(solver=copy.deepcopy(payload)))
+    if variant == "ChangeTileSymmetry":
+        found = _find(base["tiles"], "id", payload["id"])
+        if not found:
+            return rejected("mutation.target-missing")
+        if found.get("symmetry", "none") == payload["symmetry"]:
+            return no_op()
+        return applied(diff(tiles=rows(modified=[{"id": found["id"], "patch": tile_patch(symmetry=payload["symmetry"])}])))
     if variant == "ResizeGrid":
         if payload["width"] == 0 or payload["height"] == 0 or payload["width"] > 128 or payload["height"] > 128:
             return fatal("mutation.invariant")
@@ -412,7 +427,10 @@ def _apply_collection(base: list[dict], delta: dict, key: Callable[[dict], str],
         row = dict(items[at])
         for name in plain:
             if entry["patch"].get(name) is not None:
-                row[name] = copy.deepcopy(entry["patch"][name])
+                if name == "symmetry" and entry["patch"][name] == "none":
+                    row.pop(name, None)
+                else:
+                    row[name] = copy.deepcopy(entry["patch"][name])
         for name in optional:
             if entry["patch"].get(name) is not None:
                 if entry["patch"][name]["value"] is None:
@@ -425,10 +443,10 @@ def _apply_collection(base: list[dict], delta: dict, key: Callable[[dict], str],
 
 def apply(base: dict, delta: dict) -> dict:
     out = copy.deepcopy(base)
-    for scalar in ("schema", "seed", "width", "height", "cellWidth", "cellHeight", "periodicX", "periodicY"):
+    for scalar in ("schema", "seed", "solver", "width", "height", "cellWidth", "cellHeight", "periodicX", "periodicY"):
         if delta[scalar] is not None:
             out[scalar] = delta[scalar]
-    out["tiles"] = _apply_collection(out["tiles"], delta["tiles"], lambda row: row["id"], ("weight", "media"), ("label",))
+    out["tiles"] = _apply_collection(out["tiles"], delta["tiles"], lambda row: row["id"], ("weight", "media", "symmetry"), ("label",))
     out["rules"] = _apply_collection(out["rules"], delta["rules"], lambda row: row["id"], ("tileAId", "tileBId", "direction", "allowed"), ())
     out["pinned"] = _apply_collection(out["pinned"], delta["pinned"], lambda row: cell_id(row["x"], row["y"]), ("tileId",), ())
     out["masked"] = _apply_collection(out["masked"], delta["masked"], lambda row: cell_id(row["x"], row["y"]), (), ())
@@ -440,6 +458,11 @@ def inverse(base: dict, mutation: dict) -> list[dict]:
     (variant, payload), = mutation.items()
     if variant == "ChangeSeed":
         return [{"ChangeSeed": {"seed": base["seed"]}}]
+    if variant == "ChangeSolver":
+        return [{"ChangeSolver": copy.deepcopy(base["solver"])}]
+    if variant == "ChangeTileSymmetry":
+        found = _find(base["tiles"], "id", payload["id"])
+        return [{"ChangeTileSymmetry": {"id": payload["id"], "symmetry": found.get("symmetry", "none")}}] if found else []
     if variant == "ResizeGrid":
         if base["width"] == payload["width"] and base["height"] == payload["height"]:
             return []
@@ -567,7 +590,7 @@ def adapter() -> Any:
 
 
 #region 🔁️ replay
-FIXTURES = pathlib.Path(__file__).resolve().parents[2] / "🧫️fixtures/🧬️mutations"
+FIXTURES = pathlib.Path(__file__).resolve().parents[2] / "🧪️tests/🧫️fixtures/🧬️mutations"
 
 VECTORS = [
     ("change-seed", "🎲️change-seed", "🎲️reseeds"),
@@ -586,6 +609,8 @@ VECTORS = [
     ("unmask-cell", "🔳️unmask-cell", "🔳️puts"),
     ("change-tile-label", "📛️change-tile-label", "📛️relabels"),
     ("change-rule", "🔀️change-rule", "🔀️forbids"),
+    ("change-solver", "🎛️change-solver", "🎛️retunes-the-solve"),
+    ("change-tile-symmetry", "🪞️change-tile-symmetry", "🪞️classifies"),
 
 ]
 

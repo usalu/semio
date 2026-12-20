@@ -17,7 +17,7 @@ use semio_s_artifact_process_process3d_commands::{
     stock::set_stock,
     sun::toggle_sun,
     workshop::add_workshop_machine,
-    world::{world_face_drag_end, world_pointer_down},
+    world::world_pointer_down,
 };
 use semio_s_artifact_process_process3d_editor::{Process3dCommand, Process3dPlayApp, PROCESS_3D_PLAY_BODY_MAIN};
 use semio_s_artifact_process_process3d_kit::{
@@ -45,14 +45,15 @@ async fn labels_resolve_native_by_default_and_in_german() {
 async fn undo_after_add_step_restores_the_steps_handle() {
     let mut app = app();
     let before = app.snapshot().expect("snapshot").steps.clone();
-    artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None }), |app| app.snapshot().expect("snapshot").steps == before, true, false, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+    artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Process3dCommand::AddStep(add_step::AddStep { machine_id: "saw".into(), capability_id: "cut".into(), position: None }), |app| app.snapshot().expect("snapshot").steps == before, true, false, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
     .await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn undo_after_add_workshop_machine_restores_previous_machine_count() {
     let mut app = app();
-    artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Process3dCommand::AddWorkshopMachine(add_workshop_machine::AddWorkshopMachine { catalog_id: "metal".into(), machine_id: "chopSaw".into() }), |app| app.snapshot().expect("snapshot").workshop.machines.len(), 11, 12, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+    let before = app.snapshot().expect("snapshot").workshop.machines.len();
+    artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Process3dCommand::AddWorkshopMachine(add_workshop_machine::AddWorkshopMachine { catalog_id: "metal".into(), machine_id: "chopSaw".into() }), |app| app.snapshot().expect("snapshot").workshop.machines.len(), before, before + 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
     .await;
 }
 
@@ -62,7 +63,7 @@ async fn undo_after_add_workshop_machine_restores_previous_machine_count() {
 #[semio_framework_async_macros::async_test]
 async fn arg_form_set_stock_emits_ops_reading_kind_arg() {
     let mut app = app();
-    let result = dispatch(&mut app, Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into() }));
+    let result = dispatch(&mut app, Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into(), material: None }));
     assert!(result.mutations.is_empty(), "setStock replaces the whole document via an effect, not in-history mutations");
     let (pack, origin) = result.requested_effects.iter().find_map(|effect| match effect {
         Effect::LoadOperationDocument { pack, origin, .. } => Some((pack, origin)),
@@ -101,46 +102,6 @@ async fn repeated_world_pointer_down_each_dispatch_a_mutation() {
     let (_, first) = settled_dispatch_with_utility(&mut app, Process3dCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { position: [1.0, 0.0, 0.0] }), "cut");
     let (_, second) = settled_dispatch_with_utility(&mut app, Process3dCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { position: [2.0, 0.0, 0.0] }), "cut");
     assert!(published_a_document_mutation(&first) && published_a_document_mutation(&second), "each real click must dispatch its own mutation");
-}
-
-/// 🌉️ `WorldFaceDragEnd` dispatches `insert_step_mutations` → a real `CreateStep` mutation.
-/// The kernel-replay math (cut/attach volume deltas) is covered directly against a literal
-/// `ProcessWorkingScene` by `🧬️schema/💡️inferences`'s own
-/// `drill_reduces_volume_below_stock`/`attach_increases_volume_above_stock` tests; these two
-/// assert only that the command dispatches a mutation for a real face-drag gesture.
-#[semio_framework_async_macros::async_test]
-async fn world_face_drag_end_cut_dispatches_a_mutation() {
-    let mut app = app();
-    let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::WorldFaceDragEnd(world_face_drag_end::WorldFaceDragEnd { normal: [0.0, 0.0, 1.0], start_point: [0.5, 0.5, 1.0], distance: -0.5, face_extent: Some([1.0, 1.0]) }));
-    assert!(published_a_document_mutation(&receipt), "a cut face-drag must dispatch its CreateStep mutation");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn world_face_drag_end_attach_dispatches_a_mutation() {
-    let mut app = app();
-    let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::WorldFaceDragEnd(world_face_drag_end::WorldFaceDragEnd { normal: [0.0, 0.0, 1.0], start_point: [0.5, 0.5, 1.0], distance: 0.5, face_extent: Some([0.2, 0.2]) }));
-    assert!(published_a_document_mutation(&receipt), "an attach face-drag must dispatch its CreateStep mutation");
-}
-
-/// 🧭️ A cleared utility slot is the rendered Select default, while armed tools suppress face drag.
-#[semio_framework_async_macros::async_test]
-async fn face_drag_uses_the_rendered_utility_default() {
-    let cases: serde_json::Value = serde_json::from_str(include_str!("utility-ownership.json")).unwrap();
-    for case in cases.as_array().unwrap() {
-        let utility = case["utility"].as_str();
-        let mut app = app();
-        let (_, receipt) = context::settled_dispatch_with_optional_utility(&mut app, Process3dCommand::WorldFaceDragEnd(world_face_drag_end::WorldFaceDragEnd { normal: [0.0, 0.0, 1.0], start_point: [0.5, 0.5, 1.0], distance: -0.5, face_extent: Some([1.0, 1.0]) }), utility);
-        assert_eq!(published_a_document_mutation(&receipt), case["faceDrag"].as_bool().unwrap(), "utility {utility:?}");
-    }
-    let context = semio_s_artifact_process_process3d_kit::Process3dDispatchCtx { interaction: Default::default(), view_state: None };
-    assert!(context.active_utility().is_err(), "a missing host view must still be rejected");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn world_face_drag_end_ignored_while_a_placement_utility_is_active() {
-    let mut app = app();
-    let result = dispatch_with_utility(&mut app, Process3dCommand::WorldFaceDragEnd(world_face_drag_end::WorldFaceDragEnd { normal: [0.0, 0.0, 1.0], start_point: [0.5, 0.5, 1.0], distance: -0.5, face_extent: None }), "cut");
-    assert!(result.mutations.is_empty(), "worldFaceDragEnd should be a no-operation while a placement utility is active, not the select utility");
 }
 
 /// ⏱️ The replay cursor is view state: every cursor verb publishes the CONFIG lane only — never the document lane,
@@ -203,7 +164,9 @@ async fn window_body_accepts_the_framework_instance_suffix() {
     let mut app = app();
     let body_key = format!("{}:{}", PROCESS_3D_PLAY_BODY_MAIN, workpiece::PROCESS_3D_PLAY_WINDOW_MAIN);
     let rendered = render_body(&mut app, &body_key);
-    assert!(rendered.contains("processed"), "window-instance body key must render the Process world: {rendered}");
+    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::World3dScene>(&rendered).expect("window-instance body renders the process world");
+    let instances: serde_json::Value = serde_json::from_str(&scene.instances_json).unwrap();
+    assert!(!instances.as_array().unwrap().is_empty());
 }
 
 /// 🧪️ The registry-enforced app must accept every declared manifest action id without a kind-
@@ -212,7 +175,7 @@ async fn window_body_accepts_the_framework_instance_suffix() {
 #[semio_framework_async_macros::async_test]
 async fn registry_enforced_app_accepts_a_declared_operation_action() {
     let mut app = app_with_registry();
-    let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None }));
+    let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "saw".into(), capability_id: "cut".into(), position: None }));
     assert!(published_a_document_mutation(&receipt), "a declared operation action must reach the document lane");
 }
 
@@ -222,7 +185,7 @@ async fn registry_enforced_app_accepts_a_declared_operation_action() {
 #[semio_framework_async_macros::async_test]
 async fn set_step_enabled_is_idempotent_by_value_and_refuses_a_missing_value() {
     let mut app = app_with_registry();
-    settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None }));
+    settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "saw".into(), capability_id: "cut".into(), position: None }));
     let step = app.snapshot().expect("snapshot with the added step").step_payloads.last().cloned().expect("the added step");
     let bare = DslValue::object([("id".to_string(), DslValue::String(step.id.clone()))]);
     assert!(<Process3dPlayApp as ArtifactEditor>::command_from_action("setStepEnabled", &mut Some((bare).clone()), &mut None).is_err(), "setStepEnabled without its value must be refused");
@@ -310,6 +273,28 @@ fn browser_view(utility: &str) -> semio_plugin::ViewModel {
         "focusedWindowId": window,
         "windowInstances": [{ "id": window, "windowKindId": window }],
     })).expect("browser view")
+}
+
+/// 🎯️ A context capability action selects its hit piece before placement.
+#[semio_framework_async_macros::async_test]
+async fn contextual_capability_arms_on_the_hit_piece() {
+    let mut app = app_with_registry();
+    let snapshot = app.snapshot().unwrap();
+    let piece = semio_s_artifact_process_process3d_model::snapshot::process3d_append_input(&snapshot);
+    let args = DslValue::from(&serde_json::json!({"machineId": "saw", "capabilityId": "cut", "pieceId": piece}));
+    let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view("select"))), ..artifact_app_laws::meta("local") };
+    let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "placeCapability", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch");
+    let result = semio_framework_async::poll::resolve_ready(artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle");
+    assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { utility_id, .. } if utility_id == workpiece::placement::PLACE_CAPABILITY_UTILITY)));
+    context::settle(&mut app);
+    let rendered = context::render_with_view(&mut app, PROCESS_3D_PLAY_BODY_MAIN, &browser_view("select"));
+    let scene = artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::World3dScene>(&rendered).unwrap();
+    let selection: serde_json::Value = serde_json::from_str(&scene.selection_json).unwrap();
+    assert_eq!(selection["ids"], serde_json::json!([piece]));
+    let invalid = DslValue::from(&serde_json::json!({"machineId": "saw", "capabilityId": "cut", "pieceId": "missing#0"}));
+    let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "placeCapability", Some(invalid), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch invalid target");
+    let result = semio_framework_async::poll::resolve_ready(artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle invalid target");
+    assert!(result.requested_effects.is_empty());
 }
 
 /// 🧲️ Browser path: Catalogue "Place capability" arms the saw cut, then ONE viewport press commits exactly one enabled Cut
@@ -490,7 +475,7 @@ fn history_capability_selection_keeps_the_installed_machine_pair() {
         assert_eq!(semio_s_artifact_process_process3d_kit::process3d_capability_row_id(row["machine"].as_str().unwrap(), row["capability"].as_str().unwrap()), row["id"].as_str().unwrap());
     }
     let mut snapshot = app().snapshot().expect("snapshot").clone();
-    let mut cnc = semio_s_artifact_process_process3d_model::snapshot::generic_machines().remove(0);
+    let mut cnc = { use semio_s_artifact_process_process3d_model::snapshot::MachineCatalog; semio_s_artifact_process_process3d_model::GenericCatalog.machines().remove(0) };
     cnc.id = "cnc".into(); cnc.capabilities.truncate(1); cnc.capabilities[0].id = "pocket".into();
     let mut drill = cnc.clone(); drill.id = "drill".into(); drill.capabilities[0].id = "bore".into();
     cnc.capabilities.push(drill.capabilities[0].clone());
@@ -548,7 +533,7 @@ async fn public_cursor_actions_step_and_clamp_the_mounted_editor() {
     let mut app = app_with_registry();
     for _ in 0..3 {
         if app.snapshot().expect("snapshot").step_payloads.len() >= 3 { break; }
-        let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None }));
+        let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { machine_id: "saw".into(), capability_id: "cut".into(), position: None }));
         assert!(published_a_document_mutation(&receipt));
     }
     let before = app.snapshot().expect("snapshot");

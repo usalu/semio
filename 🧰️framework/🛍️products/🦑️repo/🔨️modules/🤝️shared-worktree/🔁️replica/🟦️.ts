@@ -23,8 +23,9 @@ import {createAttesterV1,reflogEntriesV1,readRestartV1,restartDueV1,fleetReportV
 import {gitPathAncestryV1,boundFsmonitorV1,fsmonitorPidsV1,fsmonitorRunsV1,fsmonitorWorktreeV1,stopFsmonitorV1,type FsmonitorPortsV1,observeTreeV1,sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,gitBrokenV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,checkoutPathV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1,clearInfoExcludeV1} from "../🌿️git/🟦️.ts";
 import {convergeJudgementOfV1,createConvergeV1,writeConvergeV1} from "./🧩️converge/🟦️.ts";
 import {createReplicaStatusPublisherV1} from "./🏮️status/🟦️.ts";
+import {createReplicaCutPublisherV1} from "./✂️live-cut/🟦️.ts";
 import {dryImportRefusalV1,supervisorEntryOfV1,swapRefusedMessageV1} from "./🧯️dry-import/🟦️.ts";
-import {unprovenRevertIsStaleV1,breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,staleWriterVerdictV1,STALE_WRITER_POLICY_V1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
+import {unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,staleWriterVerdictV1,STALE_WRITER_POLICY_V1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
 import {StateCorruptV1,appendWalV1,bytesOfV1,checkpointPartsV1,decodeRecordsV1,partWidthV1,payloadsV1,readCheckpointV1,readWalV1,syncDirectoryV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "./💾️state/🟦️.ts";
 import {clashKeyV1,clashV1,outranksV1,staleRepublishV1,type ContentEventV1} from "./⚖️clash/🟦️.ts";
 
@@ -79,7 +80,7 @@ import {followAbort,openDeadline,sleepUnlessAborted} from "../../../../../🔨�
 export type ReplicaOptionsV1=Readonly<{echoRevertSeconds?:number;stepScheduler?:StepSchedulerV1;applyMilliseconds?:number;roundMilliseconds?:number;resubscribeMilliseconds?:number;eventDaemon?:(signal:AbortSignal)=>Promise<string>;observeMilliseconds?:number;eventSource?:EventSourcePolicyV1;recentMilliseconds?:number;storageKit?:()=>Promise<StorageKitVerdictV1>;applyStall?:ApplyStallPolicyV1;newerCode?:boolean;editHealth?:EditHealthOptionsV1;moduleHold?:ModuleHoldOptionsV1;openStoreMilliseconds?:number;openNoticeMilliseconds?:number;concurrentEditMilliseconds?:number;catchUpProbeEvents?:number;catchUpMilliseconds?:number;storeStuckRestartMilliseconds?:number;rescueMilliseconds?:number;rescueAgeMilliseconds?:number;gitCheckMilliseconds?:number;gitHealMilliseconds?:number;worktree:string;storeRoot:string;originId:string;groupId:string;pollMilliseconds?:number;scanSeconds?:number;debounceMilliseconds?:number;retentionDays?:number;concurrency?:number;persistMilliseconds?:number;modeless?:boolean;symlinks?:boolean;caseInsensitive?:boolean;lock?:boolean;now?:()=>number;space?:(directory:string)=>Promise<ApplySpaceV1|undefined>;attestMilliseconds?:number;restartStableMilliseconds?:number;restartDeferLimitMilliseconds?:number;fullWalkAfterGapMilliseconds?:number;codeRoot?:string;gitState?:(worktree:string,signal?:AbortSignal)=>Promise<AttesterGitV1>;gitGuards?:(worktree:string,signal?:AbortSignal)=>Promise<FleetGuardsV1|null>;guardsMilliseconds?:number;guardsMinimumMilliseconds?:number;gitView?:(worktree:string,signal?:AbortSignal)=>Promise<AttesterViewV1|null>;viewMilliseconds?:number;viewDebounceMilliseconds?:number;deltaDebounceMilliseconds?:number;deltaLimit?:number;watch?:boolean;watchImpl?:typeof watch;bookCompaction?:BookCompactionRuleV1&Readonly<{checkMilliseconds:number}>;hintMilliseconds?:number;hotMilliseconds?:number;sweepMilliseconds?:number;walkSeconds?:number;watchRoot?:string;selfCheck?:(digest:string,signal?:AbortSignal)=>Promise<RestartCheckV1>;selfCheckMilliseconds?:number;restartJitterMilliseconds?:number;minimumUptimeMilliseconds?:number;storeDeadlineMilliseconds?:number;storeProbe?:(storeRoot:string)=>Promise<boolean>;storeGate?:()=>Promise<void>;logFiles?:readonly string[];compaction?:CompactionSettingsV1;fallback?:FleetFallbackV1;admit?:(digest:string,signal?:AbortSignal)=>Promise<Readonly<{ok:true}>|Readonly<{ok:false;reason:string}>>;publishCodeMilliseconds?:number;entryDirectory?:string;entryMilliseconds?:number;codeKeep?:number;returnMilliseconds?:number;driftMilliseconds?:number;opened?:(replica:ReplicaV1)=>void;sidecars?:SidecarSettingsV1;ancestry?:PathAncestryV1}>;
 
 /** 📡️ One NDJSON progress line, shaped by `ProgressEvent` of the schema. */
-export type ReplicaEventV1=Readonly<{version:1;event:"started"|"stopped"|"scan"|"progress"|"published"|"applied"|"overwritten"|"merged"|"held-back"|"fence-open"|"kept"|"linearised"|"repaired"|"state-rebuilt"|"state-missing"|"refused"|"skipped"|"blocked"|"unstable"|"store-unreachable"|"store-reachable"|"ignore-reloaded"|"clock-refused"|"clock-skew"|"blob-missing"|"rejoin-required"|"relayed"|"snapshot"|"compacted"|"sync"|"restarting"|"store-stuck"|"restart-refused"|"code-reverted"|"journal-repaired"|"retired"|"superseded"|"stale-republish"|"drift"|"blob-repaired"|"torn-restored"|"error"|"claimed"|"edit-health"|"memory"|"conflict"|"resubscribed"|"echo-revert"|"echo-restored"|"stale-base-write"|"stale-put-held"|"held-ancestor"|"publish-held"|"module-held"|"module-forced"|"set-abandoned"|"set-deferred"|"set-conflict"|"set-wait"|"set-escalate"|"set-veto"|"set-applied";stage?:string;path?:string;origin?:string;originId?:string;groupId?:string;hlc?:string;reason?:string;message?:string;lost?:string;winner?:string;loser?:string;result?:string;count?:number;done?:number;total?:number;bytes?:number;seconds?:number}>;
+export type ReplicaEventV1=Readonly<{version:1;event:"started"|"stopped"|"scan"|"progress"|"published"|"applied"|"overwritten"|"merged"|"held-back"|"fence-open"|"kept"|"linearised"|"repaired"|"state-rebuilt"|"state-missing"|"refused"|"skipped"|"blocked"|"unstable"|"store-unreachable"|"store-reachable"|"ignore-reloaded"|"clock-refused"|"clock-skew"|"blob-missing"|"rejoin-required"|"relayed"|"snapshot"|"compacted"|"sync"|"restarting"|"store-stuck"|"restart-refused"|"code-reverted"|"journal-repaired"|"retired"|"superseded"|"stale-republish"|"drift"|"blob-repaired"|"torn-restored"|"error"|"claimed"|"edit-health"|"memory"|"conflict"|"resubscribed"|"echo-revert"|"echo-restored"|"echo-refused"|"stale-base-write"|"stale-put-held"|"held-ancestor"|"publish-held"|"module-held"|"module-forced"|"set-abandoned"|"set-deferred"|"set-conflict"|"set-wait"|"set-escalate"|"set-veto"|"set-applied";stage?:string;path?:string;origin?:string;originId?:string;groupId?:string;hlc?:string;reason?:string;message?:string;lost?:string;winner?:string;loser?:string;result?:string;count?:number;done?:number;total?:number;bytes?:number;seconds?:number}>;
 
 /** 🚰️ Receives progress events; it must not throw. */
 export type ReplicaSinkV1=(event:ReplicaEventV1)=>void;
@@ -2377,7 +2378,40 @@ export async function reassertAuthorityV1(replica:ReplicaV1,requests:readonly Au
 export async function publishOnceV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false,onlyNewPaths=false):Promise<PublishResultV1>{
  const result=await publishRoundV1(replica,signal,paths,walked,flat,cold,large,durableHint,onlyNewPaths);
  if(result.published+result.deleted>0)publishRounds.set(replica,publishRoundsV1(replica)+1);
+ if(paths!==undefined)await watchUnpublishedV1(replica,paths,result);
  return result;
+}
+
+const unpublishedWaiting=new WeakMap<ReplicaV1,Map<string,Readonly<{first:number;stamp:number}>>>(),unpublishedLogged=new WeakMap<ReplicaV1,Map<string,Readonly<{sha256:string;at:number}>>>();
+
+/** 👀️ The self-check of the publish path (twin of `watch_unpublished` of the Rust engine): looks at the paths of one publish turn that stayed unpublished (`result.retry`, the apply queue, every path of a turn that scanned nothing), forgets the others, and logs the file that waited the bound and still differs from the winner of the manifest, once per digest and repeat interval, as a line of `.cache/f/unpublished-edits.jsonl` that the blocker reporter folds; a failing log never fails the publish.
+ * @see ./🎣️tiers/🧬️schema/🔣️.json `UnpublishedEditPolicy` */
+export async function watchUnpublishedV1(replica:ReplicaV1,paths:readonly string[],result:PublishResultV1):Promise<void>{
+ const policy=UNPUBLISHED_EDIT_POLICY_V1,waiting=unpublishedWaiting.get(replica)??new Map<string,Readonly<{first:number;stamp:number}>>(),logged=unpublishedLogged.get(replica)??new Map<string,Readonly<{sha256:string;at:number}>>();
+ unpublishedWaiting.set(replica,waiting);unpublishedLogged.set(replica,logged);
+ const now=replica.settings.now(),blocked=result.scanned===0&&paths.length>0,retry=new Set(result.retry);
+ for(const path of blocked?paths.slice(0,policy.maximumWatched):paths){
+  const reason=retry.has(path)||blocked?"held-back":replica.queue.has(path)?"waiting-apply":"";
+  let info:Stats|undefined;
+  if(reason!==""&&!path.startsWith(".git/")&&!path.startsWith(".cache/"))try{info=await lstat(absolute(replica.settings.worktree,path));}catch{}
+  if(info===undefined||!info.isFile()){waiting.delete(path);continue;}
+  const stamp=Math.floor(info.mtimeMs),known=waiting.get(path),first=known!==undefined&&known.stamp===stamp?known.first:now;
+  if(known===undefined&&waiting.size>=policy.maximumWatched)continue;
+  waiting.set(path,{first,stamp});
+  if(now-first<policy.boundMilliseconds)continue;
+  try{
+   const hashed=await hashFileV1(absolute(replica.settings.worktree,path)),entry=replica.manifest.get(path),winner=entry?.operation==="put"?entry.sha256??null:null,winnerMs=entry===undefined?null:parseHlcV1(entry.hlc).ms;
+   const verdict=unpublishedEditVerdictV1(hashed.sha256,winner,winnerMs,stamp,first,now,policy.boundMilliseconds);
+   if(verdict==="none"){waiting.delete(path);continue;}
+   const seen=logged.get(path);
+   if(verdict!=="report"||(seen!==undefined&&seen.sha256===hashed.sha256&&now-seen.at<policy.repeatMilliseconds))continue;
+   logged.set(path,{sha256:hashed.sha256,at:now});
+   const file=join(replica.settings.worktree,...policy.logPath.split("/"));
+   await mkdir(dirname(file),{recursive:true});
+   await appendFile(file,`${JSON.stringify({version:1,path,reason,local:{sha256:hashed.sha256,mtimeMs:stamp},winner:entry===undefined?null:{sha256:winner,origin:parseHlcV1(entry.hlc).originId,hlc:entry.hlc},sinceMs:first,atMs:now})}\n`);
+  }catch{}
+ }
+ if(logged.size>policy.maximumWatched)logged.clear();
 }
 
 async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false,onlyNewPaths=false):Promise<PublishResultV1>{
@@ -2615,7 +2649,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
    const unverified=current?.operation==="put"&&current.unverified===true,base=current?.operation==="put"&&!unverified?current.sha256!:null;
    if(!revert&&entry.kind!=="link"&&item.sha256!==undefined&&base!==null&&!sealed(entry.path)&&!entry.path.startsWith(".git/")&&!entry.path.startsWith(".cache/f/")){
     const id=replica.book.find(entry.path),head=replica.manifest.get(entry.path);
-    if(id!==undefined&&head?.operation==="put"&&replica.manifest.live(id)&&staleWriterVerdictV1(replacedContents(replica,id,ringOf(replica,entry.path,head.sha256).ring),shortSha(head.sha256)!,shortSha(item.sha256)!,shortSha(base),(seenMs-parseHlcV1(head.hlc).ms)/1000,STALE_WRITER_POLICY_V1.graceSeconds)==="hold"){
+    if(id!==undefined&&head?.operation==="put"&&replica.manifest.live(id)&&staleWriterVerdictV1(replacedContents(replica,id,ringOf(replica,entry.path,head.sha256??null).ring),shortSha(head.sha256)!,shortSha(item.sha256)!,shortSha(base),(seenMs-parseHlcV1(head.hlc).ms)/1000,STALE_WRITER_POLICY_V1.graceSeconds)==="hold"){
      updates.push([entry.path,{...plain(head),mtimeMs:entry.mtimeMs,seenMs},false]);touched++;
      staleActs.push([entry.path,item.sha256,head.hlc,head.sha256??""]);return;
     }
@@ -3253,16 +3287,16 @@ export function heldFoldV1(replica:ReplicaV1):HeldFoldV1{
 const HELD_LINE_DEPTH_V1=16,HELD_LINES_V1=100_000,heldLines=new WeakMap<ReplicaV1,Map<string,string[]>>();
 
 function partitionHeldV1(replica:ReplicaV1,origin:string,events:readonly FleetEventV1[]):Readonly<{release:FleetEventV1[];held:number}>{
- const release:FleetEventV1[]=[],lines=heldLines.get(replica)??new Map<string,string[]>();
+ const release:FleetEventV1[]=[],lines=heldLines.get(replica)??new Map<string,string[]>(),running=new Map<string,string>();
  heldLines.set(replica,lines);
  let held=0;
  for(const event of events){
   const plain=event.operation==="put"&&event.sha256!==undefined&&!sealed(event.path)&&!event.path.startsWith(".git/");
-  const id=plain?replica.book.find(event.path):undefined,head=id!==undefined&&replica.manifest.live(id)&&replica.manifest.operationAt(id)==="put"?replica.manifest.shaAt(id):null;
+  const id=plain?replica.book.find(event.path):undefined,released=plain?running.get(event.path):undefined,head=released!==undefined?released:id!==undefined&&replica.manifest.live(id)&&replica.manifest.operationAt(id)==="put"?replica.manifest.shaAt(id):null;
   const ring=plain&&head!==null?ringOf(replica,event.path,head).ring:[];
   const key=`${origin}\0${event.path}`,own=lines.get(key),chain=head!==null&&event.base!==undefined&&event.base!==null&&own!==undefined&&own.includes(event.base)&&own.includes(head);
   if(event.sha256!==undefined){if(lines.size>=HELD_LINES_V1)lines.clear();const line=[...own??[],event.sha256];lines.set(key,line.length>HELD_LINE_DEPTH_V1?line.slice(-HELD_LINE_DEPTH_V1):line);}
-  if(plain&&heldReleaseVerdictV1(ring,head,event.sha256!,event.base??null,chain)==="release"){release.push(event);continue;}
+  if(plain&&heldReleaseVerdictV1(ring,head,event.sha256!,event.base??null,chain)==="release"){if(head!==null&&head!==event.sha256){ringOf(replica,event.path,head);ringOf(replica,event.path,event.sha256!);}running.set(event.path,event.sha256!);release.push(event);continue;}
   held++;
   if(!event.path.startsWith(".git/"))auditHeld(replica,{origin,hlc:event.hlc,path:event.path,operation:event.operation,sha256:event.sha256??null,base:event.base??null,head,reason:"publish-held"});
  }
@@ -3628,7 +3662,7 @@ const escalating=new WeakSet<ReplicaV1>();
 function escalateExhausted(replica:ReplicaV1,entryDirectory:string):void{
  if(escalating.has(replica)||recovering.has(replica)||upgrading.has(replica)||!replica.settings.newerCode)return;
  escalating.add(replica);
- void import("./🆕️newer-code/🟦️.ts").then(module=>module.escalateExhaustedV1({worktree:replica.settings.worktree,entryDirectory},()=>module.exitForRestartV1(module.processExitPortsV1))).catch(()=>{}).finally(()=>{escalating.delete(replica);});
+ void import("./🆕️newer-code/🟦️.ts").then(module=>module.escalateExhaustedV1({worktree:replica.settings.worktree,entryDirectory,startedMs:replica.startedMs},()=>module.exitForRestartV1(module.processExitPortsV1))).catch(()=>{}).finally(()=>{escalating.delete(replica);});
 }
 
 const recovering=new WeakSet<ReplicaV1>();
@@ -4151,6 +4185,11 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
  };
  const converge=createConvergeV1({origin:settings.originId,now:settings.now,clear:()=>clearInfoExcludeV1(settings.worktree),publish:record=>writeConvergeV1(settings.storeRoot,settings.worktree,record),say:event=>{replica.say(event);}});
  const status=createReplicaStatusPublisherV1({worktree:settings.worktree,storeRoot:settings.storeRoot,origin:settings.originId,now:settings.now});
+ const statusRefusal=status.refusal();
+ if(statusRefusal!==undefined)noteOnce(replica,statusRefusal.code,{event:"blocked",path:"replica-status.json",reason:statusRefusal.code,message:`${statusRefusal.en} / ${statusRefusal.de}`});
+ const liveCut=createReplicaCutPublisherV1({worktree:settings.worktree,origin:settings.originId,now:settings.now});
+ const cutRefusal=liveCut.refusal();
+ if(cutRefusal!==undefined)noteOnce(replica,cutRefusal.code,{event:"blocked",path:"replica-cut.json",reason:cutRefusal.code,message:`${cutRefusal.en} / ${cutRefusal.de}`});
  const drifted=async(signal:AbortSignal):Promise<readonly string[]>=>{
   const now=settings.now();
   if(now<drift.at)return [];
@@ -4620,7 +4659,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
     else{failed++;noteOnce(replica,`round:${messageOf(error)}`,{event:"error",message:messageOf(error)});}
    }
    if(!signal.aborted){
-    eventProbe();attest();
+    eventProbe();attest();void liveCut.tick(replica.cursors);
     const stuckLimit=options.storeStuckRestartMilliseconds??storeStuckRestartMillisecondsV1,stuckAt=Date.now();
     const latchedAt=guard.latchedSince();
     if(!restart&&(latchedAt!==undefined&&stuckAt-latchedAt>=stuckLimit||busySince!==undefined&&stuckAt-busySince>=stuckLimit)){restart=true;replica.say({event:"store-stuck",reason:guard.state()==="ok"?"latched":guard.state(),seconds:Math.round(stuckLimit/1000)});}

@@ -1,5 +1,6 @@
 import {landBareResolverV1,landResolveSpecifierV1} from "../🧭️resolver/🟦️.ts";
 import {javascriptLockInputFilesV1} from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts";
+import {javascriptDependencyPatchInputFilesV1} from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🩹️patch-integrity/🟦️.ts";
 import {existsSync,realpathSync} from "node:fs";
 import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {landBaseProblemsV1,landHashV1,readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
@@ -41,7 +42,7 @@ export function landGateInputsV1(overlay:string,input:Readonly<{scripts:readonly
  if(input.law.length)inputs["suite-law"]=landClosureV1(overlay,input.law,live);
  for(const file of input.tests)inputs["test:"+file]=landClosureV1(overlay,[file],live);
  if(input.rust)inputs.rust=[EVERY];
- const locks=javascriptLockInputFilesV1(overlay);if(locks.length)inputs["lock-sync"]=locks;
+ const locks=[...new Set([...javascriptLockInputFilesV1(overlay),...javascriptDependencyPatchInputFilesV1(overlay)])].sort();if(locks.length)inputs["lock-sync"]=locks;
  return Object.freeze(inputs);
 }
 

@@ -513,3 +513,122 @@ fn a_lane_at_the_platform_cap_is_reported_and_a_lane_in_the_home_image_is_left_a
     assert!(world.commands.is_empty());
     let _ = std::fs::remove_dir_all(&directory);
 }
+
+struct BirthWorld { commands: Vec<String>, writes: Vec<(String, String)>, directories: Vec<String>, seeded: usize, removed: Vec<String>, attached: Vec<String>, home: String, partition: PathBuf, volume: i64, free: i64, occupied: bool, home_mounted: bool, fail: Option<&'static str> }
+
+impl BirthWorld {
+    fn new(partition: &Path, directory: &Path, volume: i64, free: i64) -> Self { BirthWorld { commands: Vec::new(), writes: Vec::new(), directories: Vec::new(), seeded: 0, removed: Vec::new(), attached: Vec::new(), home: directory.join("m").to_string_lossy().into_owned(), partition: partition.to_path_buf(), volume, free, occupied: false, home_mounted: true, fail: None } }
+}
+
+impl lane_growth::World for BirthWorld {
+    fn run(&mut self, program: &str, arguments: &[String]) -> Result<(), String> {
+        let name = format!("{} {}", program.rsplit('/').next().unwrap(), arguments.first().cloned().unwrap_or_default());
+        self.commands.push(name.clone());
+        if self.fail == Some("create") && name == "hdiutil create" { return Err("create refused".into()); }
+        if name.starts_with("diskutil") { self.attached.push(arguments.last().cloned().unwrap_or_default()); self.attached.push(arguments[arguments.len() - 2].clone()); }
+        Ok(())
+    }
+    fn detach(&mut self, _: &Layout) -> Result<(), String> { self.commands.push("detach".into()); Ok(()) }
+    fn holders(&mut self, _mount: &Path) -> Vec<String> { Vec::new() }
+    fn mounted(&mut self, path: &Path) -> bool { let text = path.to_string_lossy(); if text == self.home { self.home_mounted } else { self.attached.iter().any(|mount| mount == text.as_ref()) } }
+    fn measure(&mut self, path: &Path) -> Option<(i64, i64)> { (path == self.partition).then_some((self.volume, self.free)) }
+    fn sleep(&mut self, _: u64) {}
+    fn cancelled(&mut self) -> bool { false }
+    fn create_directory(&mut self, path: &Path) -> Result<(), String> { self.directories.push(path.to_string_lossy().into_owned()); Ok(()) }
+    fn write(&mut self, path: &Path, text: &str) -> Result<(), String> { self.writes.push((path.to_string_lossy().into_owned(), text.to_owned())); Ok(()) }
+    fn seed(&mut self, _: &Path) -> Result<(), String> { self.seeded += 1; Ok(()) }
+    fn remove_tree(&mut self, path: &Path) { self.removed.push(path.to_string_lossy().into_owned()); }
+    fn occupied(&mut self, _: &Path) -> bool { self.occupied }
+}
+
+fn birth_fixture() -> Value { read(native().join("🖼️image-shards/🧪️tests/🧫️fixtures/lane-birth.json")) }
+
+#[test]
+fn the_birth_of_a_lane_image_equals_the_independent_oracle() {
+    for case in birth_fixture()["cases"].as_array().unwrap() {
+        let input = &case["input"];
+        let directory = scratch("lane-birth").join("r");
+        let (partition, root) = (directory.parent().unwrap().to_path_buf(), directory.join("m").join("u"));
+        std::fs::create_dir_all(root.join("l")).unwrap();
+        let mut world = BirthWorld::new(&partition, &directory, input["volumeBytes"].as_i64().unwrap(), input["hostFreeBytes"].as_i64().unwrap());
+        world.occupied = input["occupied"].as_bool().unwrap();
+        world.home_mounted = input["homeMounted"].as_bool().unwrap();
+        if let Some(bytes) = input["measuredBytes"].as_i64() {
+            let paths = semio_framework_repo_cargo_lanes::lane_paths(&root, "p000001").unwrap();
+            std::fs::create_dir_all(&paths.base).unwrap();
+            std::fs::write(paths.size, json!({"bytes": bytes}).to_string()).unwrap();
+        }
+        let outcome = lane_growth::birth_lane_image(&root, "p000001", "darwin", &mut world);
+        let want = &case["expected"];
+        match want["kind"].as_str().unwrap() {
+            "born" => {
+                assert_eq!(outcome, lane_growth::Outcome::Born { capacity_bytes: want["capacityBytes"].as_i64().unwrap() }, "{}", case["name"]);
+                assert_eq!(world.commands, ["hdiutil create", "hdiutil resize", "diskutil image"], "{}", case["name"]);
+                assert_eq!(world.seeded, 1);
+                let live = fold(&read_ledger(&directory).unwrap()).unwrap();
+                assert_eq!(live["p000001"].capacity_bytes, want["capacityBytes"].as_i64().unwrap());
+                assert_eq!(live["p000001"].path, "u/l/p000001");
+                let (receipt, text) = &world.writes[0];
+                assert!(receipt.ends_with("s/p000001/shard.json"), "{receipt}");
+                assert_eq!(serde_json::from_str::<Value>(text).unwrap(), json!({"version": 1, "id": "p000001", "key": "p000001", "capacityBytes": want["capacityBytes"]}));
+                assert!(world.directories.iter().any(|path| path.ends_with("m/u/l/p000001")), "{:?}", world.directories);
+            }
+            "refused" => {
+                assert_eq!(outcome, lane_growth::Outcome::Refused { reason: want["reason"].as_str().unwrap().to_owned() }, "{}", case["name"]);
+                assert!(world.commands.is_empty() && read_ledger(&directory).unwrap().is_empty(), "{}", case["name"]);
+            }
+            _ => {
+                assert_eq!(outcome, lane_growth::Outcome::Home, "{}", case["name"]);
+                assert!(world.commands.is_empty() && read_ledger(&directory).unwrap().is_empty(), "{}", case["name"]);
+            }
+        }
+        let _ = std::fs::remove_dir_all(directory.parent().unwrap());
+    }
+}
+
+#[test]
+fn a_failed_birth_removes_what_it_made_records_the_retirement_and_leaves_the_lane_home() {
+    let directory = scratch("lane-birth-failed").join("r");
+    let (partition, root) = (directory.parent().unwrap().to_path_buf(), directory.join("m").join("u"));
+    let mut world = BirthWorld::new(&partition, &directory, 926 << 30, 98 << 30);
+    world.fail = Some("create");
+    let outcome = lane_growth::prepare_lane_image(&root, "p000002", "darwin", 0, &mut world);
+    assert!(matches!(&outcome, lane_growth::Outcome::Failed { reason } if reason.contains("create refused")), "{outcome:?}");
+    assert!(world.removed.iter().any(|path| path.ends_with("s/p000002")));
+    let events = read_ledger(&directory).unwrap();
+    assert!(matches!(events.as_slice(), [Event::Born { .. }, Event::Retired { id, .. }] if id == "p000002"), "{events:?}");
+    assert!(fold(&events).unwrap().is_empty());
+    let _ = std::fs::remove_dir_all(directory.parent().unwrap());
+}
+
+#[test]
+fn the_birth_capacity_equals_the_placement_vectors_of_the_typescript_twin() {
+    let rows = read(native().join("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🧪️tests/🧫️fixtures/🔣️.json"));
+    for row in rows["capacity"].as_array().unwrap() {
+        let input = &row["input"];
+        let got = lane_growth::lane_birth_capacity(input["wantedBytes"].as_i64().unwrap(), input["hostFreeBytes"].as_i64().unwrap(), input["hostKeepBytes"].as_i64().unwrap(), input["reservePercent"].as_i64().unwrap(), input["alignBytes"].as_i64().unwrap(), input["requiredBytes"].as_i64().unwrap_or(0));
+        match (row["expected"]["kind"].as_str().unwrap(), got) {
+            ("fit", Ok(bytes)) => assert_eq!(bytes, row["expected"]["capacityBytes"].as_i64().unwrap(), "{}", row["name"]),
+            ("short", Err(_)) => {}
+            (kind, got) => panic!("{}: {kind} against {got:?}", row["name"]),
+        }
+    }
+}
+
+#[test]
+fn the_host_volume_holds_new_lanes_only_while_lanes_get_images_of_their_own() {
+    let store = Path::new("/p/.cache/b/r/m");
+    assert!(lane_growth::lane_images_enabled("darwin") && !lane_growth::lane_images_enabled("linux") && !lane_growth::lane_images_enabled("win32"));
+    assert_eq!(lane_growth::lane_host_volume(store, "darwin"), Some(PathBuf::from("/p/.cache/b/r")));
+    assert_eq!(lane_growth::lane_host_volume(store, "linux"), None);
+    assert_eq!(lane_growth::lane_host_volume(Path::new("/p/.cache/b/r/other"), "darwin"), None);
+    assert_eq!(lane_growth::lane_shard_bytes(Path::new("/does/not/exist/m")), 0);
+}
+
+#[test]
+fn the_enabled_budget_policy_is_a_closed_shard_rule_of_the_lane_root() {
+    let rule = rule_of(&lane_growth::lane_rule("darwin", 926 << 30));
+    assert!(rule.enabled && rule.host_free_reserve_percent == Some(50) && rule.roots.len() == 1 && rule.roots[0].prefix == "u/l" && rule.roots[0].need_bytes == 8 << 30);
+    assert_eq!(key_of(&rule.roots, "u/l/p1f1f8").map(|hit| hit.id), Some("p1f1f8".to_owned()));
+    assert!(key_of(&rule.roots, "u/sealed").is_none() && key_of(&rule.roots, "cargo").is_none());
+}

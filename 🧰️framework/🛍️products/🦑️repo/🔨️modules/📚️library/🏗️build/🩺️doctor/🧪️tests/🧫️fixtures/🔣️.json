@@ -4783,6 +4783,45 @@
       }
     },
     {
+      "name": "published Products image backing is unverified",
+      "ordered": false,
+      "facts": {
+        "version": 1,
+        "atMs": 1792545600000,
+        "platform": "darwin",
+        "probes": [],
+        "storage": {
+          "hostFreeBytes": 107374182400,
+          "hostTotalBytes": 536870912000,
+          "partitions": [
+            {
+              "id": "products",
+              "state": "published-backing-unverified",
+              "publication": "none",
+              "publicationAgeSeconds": null
+            }
+          ]
+        }
+      },
+      "expect": {
+        "findings": [
+          [
+            "storage.published-backing-unverified",
+            "error",
+            "products"
+          ]
+        ],
+        "waits": [],
+        "processes": [],
+        "verdict": "blocked",
+        "counts": {
+          "error": 1,
+          "warn": 0,
+          "info": 0
+        }
+      }
+    },
+    {
       "name": "published lease partition backing is missing",
       "ordered": false,
       "facts": {

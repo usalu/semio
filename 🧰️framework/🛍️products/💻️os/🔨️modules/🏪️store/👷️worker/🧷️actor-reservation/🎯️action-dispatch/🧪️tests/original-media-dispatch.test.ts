@@ -11,9 +11,7 @@ import { ClaimedDownloadRegistry } from "../../📤️turn-effects/download-clai
 import { ReservationUiPatches } from "../../🩹️ui-patch-reconciliation/🟦️.ts";
 import type { BrowserActorActionPublication } from "../../../🧩️actor-wire-helpers/🟦️.ts";
 import { ReservationPollLanes } from "../../🛤️poll-lanes/🟦️.ts";
-import { SignedOriginalMediaOwner } from "../../📥️original-media/🟦️.ts";
-import { SignedOriginalMediaTransfer } from "../../📥️original-media/crossing.ts";
-import { PickerActionRegistry } from "../../📥️original-media/action-owner.ts";
+import { ReservationSession } from "../../🗃️state/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 import schema from "../../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with { type: "json" };
 import type { SignedOriginalMediaInput, SignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
@@ -142,18 +140,16 @@ test("the signed Store dispatcher binds the issued loan, stages the exact page a
       return ingress();
     },
   };
-  const session = {
-    scope: owner.scope, pendingUiPatch: null, viewRefresh: null, child, closed: false,
-    pollTail: Promise.resolve(), turnTail: Promise.resolve(), documentBinding: {}, documentBindingGeneration: 1n,
-    documentBackboneReady: true, coldApplied: {}, coldTransfer: null,
-    artifact: { docAbort, artifactBootstrap: null, artifactRebootstrapRequired: null, requiredTailFrontier: null, actorRecovery: DOCUMENT_ACTOR_RECOVERY_FRESH_V1 },
-    lease: { fields: () => ({ scope: owner.scope, surface: { surfaceId: owner.verifiedSurfaceId, windowKindId: "terrain", appId: "terrain-app" }, package: { pluginId: "terrain-plugin" } }), browserActorPickerCustodyNegotiated: (candidate: object, app: string, window: string, action: string) => candidate === child && app === "terrain-app" && window === "terrain" && action === "issueHourlySource" },
-    windowKeys: new Set(["terrain"]),
-    renderedSurfaceRevisions: new Map([["terrain", owner.surfaceRevision]]), generation: BigInt(owner.activationGeneration), lastActionSequence: 0,
+  const artifact = { docAbort, artifactBootstrap: null, artifactRebootstrapRequired: null, requiredTailFrontier: null, actorRecovery: DOCUMENT_ACTOR_RECOVERY_FRESH_V1 };
+  const lease = {
+    fields: () => ({ scope: owner.scope, surface: { surfaceId: owner.verifiedSurfaceId, windowKindId: "terrain", appId: "terrain-app" }, package: { pluginId: "terrain-plugin" } }),
+    renderSurfaces: () => ({ windows: [{ key: "terrain" }], panels: [] }),
+    assertBrowserActorCurrent() {},
+    browserActorPickerCustodyNegotiated: (candidate: object, app: string, window: string, action: string) => candidate === child && app === "terrain-app" && window === "terrain" && action === "issueHourlySource",
   };
-  const pickerActions = new PickerActionRegistry(() => ({ child: session.child, activationGeneration: session.generation, closed: session.closed }), (candidate, action) => session.lease.browserActorPickerCustodyNegotiated(candidate, action.appId, action.windowKindId, action.actionId));
-  const originalMedia = new SignedOriginalMediaOwner(owner.scope.documentId, () => ({ child: session.child, bindingGeneration: session.documentBindingGeneration, closed: session.closed }));
-  Object.assign(session, { pickerActions, originalMedia, originalMediaTransfer: new SignedOriginalMediaTransfer(originalMedia) });
+  const session = new ReservationSession(artifact as never, lease as never, {} as never, () => docAbort.abort(), () => BigInt(owner.activationGeneration));
+  Object.assign(session, { child, documentBinding: {}, documentBindingGeneration: 1n, documentBackboneReady: true, coldApplied: {} });
+  session.renderedSurfaceRevisions.set("terrain", owner.surfaceRevision);
   const hub = {
     session, backbone: { assertDocumentOwnerCurrent() {} }, retirement: { close() { ++retirement; docAbort.abort(); } },
     surfaces: { async refreshDocumentSurfaces() {} },

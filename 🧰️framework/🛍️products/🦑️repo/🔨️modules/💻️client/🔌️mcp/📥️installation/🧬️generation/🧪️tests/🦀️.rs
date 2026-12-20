@@ -310,3 +310,68 @@ fn concurrent_installers_and_a_reader_only_observe_complete_pairs() {
     verified(&pinned);
     verified(&selected);
 }
+
+fn receipt_vectors() -> Value { serde_json::from_str(include_str!("receipt-state.json")).unwrap() }
+
+fn mutated_receipt(source: &Source, mutation: &str) -> Option<Vec<u8>> {
+    let bytes = release_receipt(source, "a");
+    let mut row: Value = serde_json::from_slice(&bytes).unwrap();
+    match mutation {
+        "remove" => return None,
+        "truncate" => return Some(bytes[..bytes.len() / 2].to_vec()),
+        "invalid-utf8" => return Some(vec![b'{', 0xff, 0xfe, b'}']),
+        "add-key" => { row["unexpected"] = json!(true); }
+        "drop-key" => { row.as_object_mut().unwrap().remove("toolchainIdentity"); }
+        _ => {}
+    }
+    let mut out = serde_json::to_vec(&row).unwrap();
+    out.push(b'\n');
+    Some(out)
+}
+
+#[test]
+fn a_receipt_refusal_names_the_file_and_its_state_in_both_languages() {
+    for row in receipt_vectors()["states"].as_array().unwrap() {
+        let root = root("receipt-state");
+        let source = Source::new(&root.path, "stage", "native");
+        let path = source.path.with_file_name(release_filename());
+        let bytes = mutated_receipt(&source, row["mutation"].as_str().unwrap());
+        if let Some(bytes) = &bytes { fs::write(&path, bytes).unwrap(); }
+        let digest = if row["digest"] == "other" { "0".repeat(64) } else { bytes.as_deref().map(sha256_hex).unwrap_or_else(|| "0".repeat(64)) };
+        let size = fs::metadata(&source.path).unwrap().len();
+        let result = release_evidence(&path, Platform::host(), &source.frontend, size, &digest);
+        if row["english"] == "" { assert!(result.is_ok(), "{row}"); continue; }
+        let error = result.err().unwrap_or_else(|| panic!("{row}"));
+        let text = error.to_string();
+        assert_eq!(unreadable(&error), true, "{row}");
+        assert!(text.contains(&path.display().to_string()), "{text}");
+        assert!(text.contains(row["english"].as_str().unwrap()), "{text}");
+        assert!(text.contains(row["german"].as_str().unwrap()), "{text}");
+    }
+}
+
+#[test]
+fn a_damaged_receipt_of_the_active_generation_is_replaced_by_the_next_publication() {
+    for mutation in receipt_vectors()["recoveries"].as_array().unwrap() {
+        let root = root("receipt-recovery");
+        let store = Store::open(&root.path, Platform::host()).unwrap();
+        let old = Source::new(&root.path, "old", "old native");
+        let bytes = release_receipt(&old, "a");
+        fs::write(old.path.with_file_name(release_filename()), &bytes).unwrap();
+        let digest = sha256_hex(&bytes);
+        let installed = store.publish(InstallSource { mode: "release", release_digest: Some(&digest), ..old.input() }, |_| Ok(())).unwrap();
+        let retained = installed.frontend.with_file_name(release_filename());
+        match mutation.as_str().unwrap() {
+            "remove" => fs::remove_file(&retained).unwrap(),
+            "truncate" => fs::write(&retained, &bytes[..bytes.len() / 2]).unwrap(),
+            _ => fs::write(&retained, release_receipt(&old, "b")).unwrap(),
+        }
+        assert!(store.active().is_err(), "{mutation}");
+        let next = Source::new(&root.path, "next", "next native");
+        let next_bytes = release_receipt(&next, "c");
+        fs::write(next.path.with_file_name(release_filename()), &next_bytes).unwrap();
+        let next_digest = sha256_hex(&next_bytes);
+        let published = store.publish(InstallSource { mode: "release", release_digest: Some(&next_digest), ..next.input() }, |_| Ok(())).unwrap();
+        assert_eq!(store.active().unwrap(), Some(published), "{mutation}");
+    }
+}

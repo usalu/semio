@@ -11,8 +11,8 @@ role = "framework"
 id = "io-base64"
 
 [package.metadata.semio.rust-source-boundary]
-maxSourceBytes = 32768
-maxSourceFiles = 4
+maxSourceBytes = 65536
+maxSourceFiles = 8
 maxActiveLines = 1024
 
 [lints]

@@ -3,7 +3,7 @@
  * `#[derive(dsl::Mutations)]` — no `#[value(tag = …)]` — so it serializes EXTERNALLY TAGGED:
  * `{ "<PascalCaseVariantName>": { ...leaf-struct-fields } }`. None of the 17 leaf structs carry a
  * `rename_all`, so every leaf's field names are its literal Rust snake_case names. */
-import type { GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d } from "../📸️snapshot/🟦️";
+import type { GraphRule, Slot3d, SlotEdge, Tile, TileMedia3d, Wfc3dSolver } from "../📸️snapshot/🟦️";
 
 export interface CreateSlot { index: number; slot: Slot3d; }
 export interface DeleteSlot { id: string; }
@@ -26,6 +26,7 @@ export interface SetSlotPositions { positions: Wfc3dSlotPosition[]; }
 export interface ChangeTileLabel { id: string; label?: string; }
 export interface ChangeRule { id: string; relation?: string; allowed: boolean; }
 export interface ChangeEdge { id: string; fromSlotId: string; toSlotId: string; relation: string; }
+export interface ChangeSolver { solver: Wfc3dSolver; }
 
 export type Wfc3dMutation =
   | { CreateSlot: CreateSlot }
@@ -47,7 +48,8 @@ export type Wfc3dMutation =
   | { SetSlotPositions: SetSlotPositions }
   | { ChangeTileLabel: ChangeTileLabel }
   | { ChangeRule: ChangeRule }
-  | { ChangeEdge: ChangeEdge };
+  | { ChangeEdge: ChangeEdge }
+  | { ChangeSolver: ChangeSolver };
 
 /** 🏷️ The kebab-case spelling of every variant, in the Rust enum's declaration order. */
 export const WFC3D_MUTATION_KINDS = [
@@ -71,6 +73,7 @@ export const WFC3D_MUTATION_KINDS = [
   "change-tile-label",
   "change-rule",
   "change-edge",
+  "change-solver",
 ] as const;
 
 /** 🧾️ The payload record of one object row: refuses a non-object, a missing key or any key outside `keys`. */

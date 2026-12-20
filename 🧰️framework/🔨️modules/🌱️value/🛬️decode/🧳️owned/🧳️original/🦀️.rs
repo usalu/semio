@@ -104,7 +104,7 @@ impl<I:Sync+'static,T:NativeReceive<I>,A:RetireOwned+Sync> NativeReceivingOrigin
  /// ⏳️ Whether the receiver itself, rather than this owner, has a pending action.
  pub fn pending_nested_action(&self)->bool{self.nested.is_some()||self.receiver.get().is_some_and(NativeReceiver::advance_pending)}
  /// 🛟️ Settles only this owner's existing original action without starting another receiver step.
- pub fn recover_pending_own(&mut self,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
+ pub fn recover_pending_own(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
   use RetainedWorkPoll::Complete;
   let result=(||->Result<RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>,ValueError>{
    if !self.action.pending(){return Ok(Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}))}
@@ -123,7 +123,7 @@ impl<I:Sync+'static,T:NativeReceive<I>,A:RetireOwned+Sync> NativeReceivingOrigin
   result.unwrap_or_else(|error|Complete(RetainedWorkOutcome{result:Err(error.into()),work:0}))
  }
  /// 🛟️ Routes only an already-pending receiver action, then pays to release its saved grant header.
- pub fn recover_pending_nested(&mut self,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
+ pub fn recover_pending_nested(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
   use RetainedWorkPoll::Complete;
   let result=(||->Result<RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>,ValueError>{
    if self.action.pending(){return Err(invalid())}

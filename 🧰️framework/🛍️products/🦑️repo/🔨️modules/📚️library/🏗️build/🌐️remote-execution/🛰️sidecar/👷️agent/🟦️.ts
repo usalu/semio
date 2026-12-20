@@ -4,7 +4,8 @@ import {existsSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {availableParallelism,homedir,hostname,networkInterfaces} from "node:os";
 import {delimiter,join} from "node:path";
-import {refreshFleetCacheFactsV1,remoteCacheFetchV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
+import {readLocalFleetCacheFactsV1,refreshFleetCacheFactsV1,remoteCacheFetchV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
+import {cacheRelaySocketPathV1,markCacheRelayHostV1,startCacheRelayV1} from "../../../🌐️remote-cache/🔌️keep-alive/🚇️relay/🟦️.ts";
 import {readFleetMachineV1,syncFleetIdentityV1} from "../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {advertiseFleetServiceV1,fleetServiceRecordV1,readFleetAddressSetV1,watchFleetAddressSetV1} from "../../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
 import {fleetGroupViewV1} from "../../../🌐️remote-cache/🛰️fleet/📣️publication/🟦️.ts";
@@ -26,6 +27,7 @@ import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,read
 import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1} from "../🚦️ready/💓️beat/🟦️.ts";
 import {createReadyWatchStatusV1,publishReadyCrashV1,publishReadyWedgeV1} from "../🚦️ready/💓️beat/📖️watch-status/🟦️.ts";
 import {READY_DRAIN_V1} from "../🤝️ready-drain/🟦️.ts";
+import {RELEASE_YIELD_POLICY_V1,writeWorkerExecutingV1} from "../⏸️release-yield/🟦️.ts";
 import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1} from "../🚦️ready/🪂️sealed-fallback/🟦️.ts";
 import {readHostWardenStateV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -46,7 +48,8 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
  const settleDrain=():void=>{drainingChild=undefined;if(context.work!==undefined)context.work.childDraining=false;finishDrain?.();finishDrain=undefined;};
  const requestDrain=():void=>{if(role!=="ready"||child===undefined||signal.aborted||drained!==undefined)return;drainingChild=child;drained=new Promise(done=>{finishDrain=done;});if(context.work!==undefined)context.work.childDraining=true;try{child.send({type:READY_DRAIN_V1.request});}catch{}};
  const finished=(async():Promise<void>=>{
-  if(context.environment[role==="graph"?"SEMIO_GRAPH_SERVER":role==="pool"?"SEMIO_OWNER_POOL":role==="spool"?"SEMIO_SPOOL":"SEMIO_READY"]==="off")return;
+  const switchName=role==="graph"?"SEMIO_GRAPH_SERVER":role==="pool"?"SEMIO_OWNER_POOL":role==="spool"?"SEMIO_SPOOL":"SEMIO_READY";
+  if(context.environment[switchName]==="off"){context.write(`${role} role switched off by ${switchName}=off in the service environment; a restart cannot start it / Rolle ${role} durch ${switchName}=off in der Dienstumgebung abgeschaltet; ein Neustart kann sie nicht starten`);return;}
   const store=context.environment.SEMIO_FLEET_STORE_ROOT;
   if(role==="ready"&&store!==undefined&&store!=="")await storeGateV1.settle(store);
   let delay=1000,startedMs=Date.now(),crashes=0;
@@ -125,9 +128,14 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
  const ready=superviseGraphChildV1(context,join(import.meta.dir,"..","🟦️.ts"),"ready");
  context.drain?.addEventListener("abort",()=>{void Promise.all([graph.stop(),pool.stop(),spool.stop()]);},{once:true});
  await syncFleetIdentityV1({root:context.root}).then(result=>{if(result.error!==undefined)say(`fleet identity: ${result.error}`);},()=>undefined);
+ markCacheRelayHostV1();
+ const relay=await startCacheRelayV1({path:cacheRelaySocketPathV1(context.root),upstreams:()=>{const copy=readLocalFleetCacheFactsV1(context.root);return copy===undefined?[]:[...copy.candidates,...copy.selectedEndpoint===null?[]:[copy.selectedEndpoint],...copy.selectedExecution===null?[]:[copy.selectedExecution]];}}).then(started=>{say(`cache relay: serving the wrappers of this machine on ${started.path} / Cache-Relay: bedient die Wrapper dieses Rechners auf ${started.path}`);return started;},error=>{say(`cache relay: not started (${error instanceof Error?error.message:String(error)}), the wrappers connect directly / Cache-Relay: nicht gestartet, die Wrapper verbinden direkt`);return undefined;});
  const own=readFleetMachineV1(context.root),addressStop=new AbortController(),addressWatch=own?.storeRoot===undefined?Promise.resolve():watchFleetAddressSetV1({storeRoot:own.storeRoot,origin:own.originId,hostname:hostname(),interfaces:networkInterfaces,signal:AbortSignal.any([context.signal,addressStop.signal]),language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],context.environment).language,report:say});
  const language=context.environment.SEMIO_LANGUAGE==="de"?"de" as const:"en" as const;
- const startedAt=Date.now(),advertised=own?.storeRoot===undefined?Promise.resolve():(async():Promise<void>=>{const ports=(await fleetGroupViewV1(context.root,context.environment))?.ports,store=own.storeRoot!;const roles=own.originId===`${own.group}-server`&&ports!==undefined?{cache:ports.cache,relay:0,scheduler:ports.scheduler,store:2049}:{member:0};return advertiseFleetServiceV1({record:async()=>fleetServiceRecordV1({origin:own.originId,group:own.group,roles,addresses:(await readFleetAddressSetV1(store,own.originId))?.set.addresses.map(row=>row.address)??[]}),signal:AbortSignal.any([context.signal,addressStop.signal]),language,report:say,enabled:async()=>{const published=await readFleetAddressSetV1(store,own.originId);return Date.now()-startedAt>30_000&&published!==undefined&&published.set.advertise.enabled;}});})();
+ let executing=0;const executingTimer=setInterval(()=>{if(executing>0)writeWorkerExecutingV1(context.root,executing);},RELEASE_YIELD_POLICY_V1.workerExecuting.rewriteMilliseconds);executingTimer.unref();
+ const announceExecuting=(running:number):void=>{executing=running;writeWorkerExecutingV1(context.root,running);};
+ context.signal.addEventListener("abort",()=>{clearInterval(executingTimer);writeWorkerExecutingV1(context.root,0);},{once:true});
+ const startedAt=Date.now(),advertised=own?.storeRoot===undefined?Promise.resolve():(async():Promise<void>=>{const ports=(await fleetGroupViewV1(context.root,context.environment))?.ports,store=own.storeRoot!;const roles:Readonly<Record<string,number>>=own.originId===`${own.group}-server`&&ports!==undefined?{cache:ports.cache,relay:0,scheduler:ports.scheduler,store:2049}:{member:0};return advertiseFleetServiceV1({record:async()=>fleetServiceRecordV1({origin:own.originId,group:own.group,roles,addresses:(await readFleetAddressSetV1(store,own.originId))?.set.addresses.map(row=>row.address)??[]}),signal:AbortSignal.any([context.signal,addressStop.signal]),language,report:say,enabled:async()=>{const published=await readFleetAddressSetV1(store,own.originId);return Date.now()-startedAt>30_000&&published!==undefined&&published.set.advertise.enabled;}});})();
  while(!context.signal.aborted){
   let endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
   while(endpoint===undefined&&!context.signal.aborted){
@@ -163,12 +171,12 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
    await runRemoteExecutionAgentV1({
     root:context.root,code,environment,scheduler,token,cacheToken:token,fetch:schedulerCall,cacheFetch:cacheCall,actions:policy.worker.actions as "rustc"|"any"|"none",concurrency:policy.worker.concurrency===0?availableParallelism():policy.worker.concurrency,
     directory,sandbox:policy.worker.sandbox as "auto"|RemoteExecutionSandboxV1,materialize:policy.worker.materialize as "clone"|"copy",maximumBlobBytes:policy.worker.maximumBlobBytes,inlineOutputBytes:policy.worker.inlineOutputBytes,
-    network:policy.worker.network as "deny"|"allow",confinement:policy.worker.confinement as "required"|"best-effort",loadIntervalSeconds:policy.worker.loadIntervalSeconds,extraProperties:[...rustc?.properties??[],...commands.properties,...checkoutTests?.properties??[]],...rustc?{tools:rustc.tools}:{},commands:commands.tools,...checkoutTests?{checkoutTests}:{},worker:why===undefined,ready:compilerReady,disk:policy.worker.disk,...why===undefined?{retryWorkerSeconds:30}:{why},signal:controller.signal,...context.drain?{drain:context.drain}:{},...context.work?{onRunning:running=>{context.work!.busy=running>0;context.work!.running=running;}}:{},
+    network:policy.worker.network as "deny"|"allow",confinement:policy.worker.confinement as "required"|"best-effort",loadIntervalSeconds:policy.worker.loadIntervalSeconds,extraProperties:[...rustc?.properties??[],...commands.properties,...checkoutTests?.properties??[]],...rustc?{tools:rustc.tools}:{},commands:commands.tools,...checkoutTests?{checkoutTests}:{},worker:why===undefined,ready:compilerReady,disk:policy.worker.disk,...why===undefined?{retryWorkerSeconds:30}:{why},signal:controller.signal,...context.drain?{drain:context.drain}:{},onRunning:running=>{if(context.work!==undefined){context.work.busy=running>0;context.work.running=running;}announceExecuting(running);},
     onEvent:event=>{say(`worker ${event.stage}: ${event.detail}`);if(event.stage==="registered")serving();},onReport:event=>{say(`load report ${event.stage}: ${event.detail}`);},
    });
   }finally{clearInterval(watch);if(recheck!==undefined)clearTimeout(recheck);context.signal.removeEventListener("abort",stop);}
   if(context.drain?.aborted)break;
  }
  addressStop.abort();
- await Promise.all([graph.stop(),pool.stop(),ready?.stop(),spool.stop(),addressWatch,advertised]);
+ await Promise.all([graph.stop(),pool.stop(),ready?.stop(),spool.stop(),relay?.stop(),addressWatch,advertised]);
 }

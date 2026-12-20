@@ -8,7 +8,7 @@ import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../../../
 import {casObjectPathV1,casRootV1} from "../../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1} from "../../📡️client/🟦️.ts";
 import {downloadBlobsV1,installFleetUnitV1,type InstallTargetV1} from "../../📥️adopt/🟦️.ts";
-import {awaitFleetSettlesV1,fetchFleetUnitV1,type FleetUnitV1} from "../../🟦️.ts";
+import {awaitFleetSettlesV1,endFleetHitV1,fetchFleetUnitV1,type FleetUnitV1} from "../../🟦️.ts";
 import {encodeActionResultV1,packUnitV1,wireDigestOfV1,type RemoteUnitV1} from "../../📦️wire/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../🪪️identity/🟦️.ts";
 

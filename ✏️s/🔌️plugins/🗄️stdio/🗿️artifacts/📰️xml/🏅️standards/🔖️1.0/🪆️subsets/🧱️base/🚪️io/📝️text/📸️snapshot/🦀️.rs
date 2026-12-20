@@ -803,3 +803,4 @@ pub mod validation;
 #[path = "🧵️document-cursor/🦀️.rs"]
 pub mod document_cursor;
 pub use document_cursor::{XmlCursorStep, XmlDocumentCursor};
+pub use semio_s_artifact_stdio_xml_snapshot_writer::{XmlWriteCursor, XmlWriteTurn};

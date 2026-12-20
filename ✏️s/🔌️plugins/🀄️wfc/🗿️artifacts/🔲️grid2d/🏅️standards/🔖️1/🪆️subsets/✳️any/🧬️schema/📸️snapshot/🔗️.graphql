@@ -44,11 +44,22 @@ type WfcTileMedia2d {
   child: String
 }
 
+enum WfcTileSymmetry2d {
+  NONE
+  X
+  I
+  DIAGONAL
+  T
+  L
+  F
+}
+
 type WfcTile2d {
   id: String!
   label: String
   weight: Float!
   media: WfcTileMedia2d!
+  symmetry: WfcTileSymmetry2d
 }
 
 type WfcAdjacencyRule2d {

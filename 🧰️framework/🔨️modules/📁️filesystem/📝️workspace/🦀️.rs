@@ -4,6 +4,10 @@
 #[path = "../🛡️durability/📂️open/🦀️.rs"]
 mod posix_open;
 
+#[cfg(windows)]
+#[path = "../🛡️durability/🔀️rename/📌️publication/🦀️.rs"]
+mod native_publication;
+
 #[cfg(unix)]
 #[path = "📖️read/🦀️.rs"]
 mod anchored_read;
@@ -90,6 +94,22 @@ struct Stamp { identity: (u64, u64), length: u64, modified: Option<SystemTime>, 
 #[derive(Clone, Copy)]
 pub struct IndexedFile { pub index: u64, pub bytes: u64, pub modified_ns: i128 }
 
+/// 📖️ A regular file selected under a physical directory, retaining its open identity.
+pub struct OpenedFile(File);
+
+impl OpenedFile {
+    /// 📏️ Reads the current byte length from the same open handle.
+    pub fn byte_len(&self) -> std::io::Result<u64> { Ok(self.0.metadata()?.len()) }
+}
+
+impl Read for OpenedFile {
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> { self.0.read(out) }
+}
+
+impl std::io::Seek for OpenedFile {
+    fn seek(&mut self, position: std::io::SeekFrom) -> std::io::Result<u64> { std::io::Seek::seek(&mut self.0, position) }
+}
+
 /// 📌️ Retains a physical directory identity while another owner may rename its pathname.
 pub struct ObservedDirectory(Workspace);
 
@@ -114,18 +134,29 @@ impl ObservedDirectory {
     }
     /// 📖️ Streams a stable file below this held directory while its public name may be replaced.
     pub fn observe_bytes(&self, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<(), Error> {
+        self.with_workspace(path, |pinned| pinned.observe_bytes(path, maximum, cancelled, visitor))
+    }
+
+    /// 📎️ Opens a regular file below the originally observed directory.
+    pub fn open_file(&self, path: &str) -> Result<Option<OpenedFile>, Error> {
+        self.with_workspace(path, |pinned| pinned.open_file(path, &|| false).map(|file| file.map(|(file, _)| file)))
+    }
+
+    fn with_workspace<T>(&self, path: &str, read: impl FnOnce(&Workspace) -> Result<T, Error>) -> Result<T, Error> {
         #[cfg(windows)]
-        let pinned = {
+        {
             let actual = native::actual(&self.0.anchor).map_err(|failure| io(path, failure))?;
             let pinned = Workspace::new(actual)?;
             if pinned.root_identity()? != self.identity()? {
                 return Err(error(ErrorKind::Conflict, path, "Observed directory name changed before reading"));
             }
-            pinned
-        };
+            read(&pinned)
+        }
         #[cfg(not(windows))]
-        let pinned = &self.0;
-        pinned.observe_bytes(path, maximum, cancelled, visitor)
+        {
+            let _ = path;
+            read(&self.0)
+        }
     }
 
 }
@@ -393,27 +424,32 @@ impl Workspace {
         }
     }
 
-    /// 📬️ Reads the physical record selected at open under a held directory, allowing its publisher to replace the name.
-    pub fn read_opened_record(&self, path: &str, maximum: usize, cancelled: &dyn Fn() -> bool) -> Result<Option<Vec<u8>>, Error> {
+    fn open_file(&self, path: &str, cancelled: &dyn Fn() -> bool) -> Result<Option<(OpenedFile, u64)>, Error> {
         validate_relative(path)?;
         bounded(&self.root.join(path))?;
-        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Record observation cancelled")) } else { Ok(()) };
-        check()?;
+        if cancelled() { return Err(error(ErrorKind::Cancelled, path, "Record observation cancelled")); }
         #[cfg(windows)]
         let opened = native::open_in_with_sharing(&self.anchor, path, 7);
         #[cfg(not(windows))]
         let opened = native::open_in(&self.root, &self.anchor, path);
-        let mut file = match opened {
+        let file = match opened {
             Ok(file) => file,
             Err(failure) if failure.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(failure) => return Err(io(path, failure)),
         };
-        check()?;
         let facts = file.metadata().map_err(|failure| io(path, failure))?;
         if !facts.is_file() {
             return Err(error(ErrorKind::NotFile, path, "Physical regular record required"));
         }
-        let length = usize::try_from(facts.len()).ok().filter(|length| *length <= maximum)
+        Ok(Some((OpenedFile(file), facts.len())))
+    }
+
+    /// 📬️ Reads the physical record selected at open under a held directory, allowing its publisher to replace the name.
+    pub fn read_opened_record(&self, path: &str, maximum: usize, cancelled: &dyn Fn() -> bool) -> Result<Option<Vec<u8>>, Error> {
+        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Record observation cancelled")) } else { Ok(()) };
+        let Some((mut file, size)) = self.open_file(path, cancelled)? else { return Ok(None); };
+        check()?;
+        let length = usize::try_from(size).ok().filter(|length| *length <= maximum)
             .ok_or_else(|| error(ErrorKind::TooLarge, path, "Record exceeds its byte bound"))?;
         let mut bytes = vec![0; length];
         let mut used = 0;
@@ -425,7 +461,7 @@ impl Workspace {
             used += count;
         }
         check()?;
-        if used != length || file.metadata().map_err(|failure| io(path, failure))?.len() != facts.len() {
+        if used != length || file.byte_len().map_err(|failure| io(path, failure))? != size {
             return Err(error(ErrorKind::Conflict, path, "Opened record length changed during observation"));
         }
         Ok(Some(bytes))
@@ -892,25 +928,7 @@ mod native {
 
     pub(super) fn rename_owned_stage(anchor:&File,file:&File,name:&str,replace:bool) -> std::io::Result<()> {
         let destination=pin(anchor,name)?;
-        rename_by_handle(file,&destination.path,replace)
-    }
-
-    fn rename_by_handle(file:&File,destination:&Path,replace:bool) -> std::io::Result<()> {
-        const FILE_RENAME_INFO:u32=3;
-        #[repr(C)]
-        struct Rename { replace:u32, root:*mut std::ffi::c_void, bytes:u32, name:[u16;super::MAXIMUM_PATH_UNITS+1] }
-        let mut info=Rename { replace:u32::from(replace), root:std::ptr::null_mut(), bytes:0, name:[0;super::MAXIMUM_PATH_UNITS+1] };
-        let mut count=0;
-        for unit in destination.as_os_str().encode_wide() {
-            if count>=super::MAXIMUM_PATH_UNITS { return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput,"Bounded native name required")); }
-            info.name[count]=unit;
-            count+=1;
-        }
-        info.bytes=(count*2) as u32;
-        let length=std::mem::offset_of!(Rename,name) as u32 + info.bytes + 2;
-        if unsafe { SetFileInformationByHandle(file.as_raw_handle(),FILE_RENAME_INFO,std::ptr::from_ref(&info).cast(),length) }==0 {
-            Err(std::io::Error::last_os_error())
-        } else { Ok(()) }
+        super::native_publication::rename_by_handle(file,&destination.path,replace)
     }
 
     pub fn create_artifact(root:&Path,anchor:&File,path:&str)->std::io::Result<File>{create_in(root,anchor,path,true)}
@@ -920,7 +938,7 @@ mod native {
         let source=pin(anchor,path)?;let destination=pin(target,destination)?;
         let file=OpenOptions::new().access_mode(0x10000|0x80).share_mode(3).custom_flags(0x82200000).open(&source.path)?;
         if reparse(&file.metadata()?){return Err(std::io::Error::other("Physical rename source required"));}
-        rename_by_handle(&file,&destination.path,false)
+        super::native_publication::rename_by_handle(&file,&destination.path,false)
     }
     pub fn sync_parents(_root:&Path,_anchor:&File,_path:&str,_target:&Path,_target_anchor:&File,_destination:&str)->std::io::Result<()>{Ok(())}
 }

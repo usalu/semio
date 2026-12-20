@@ -304,7 +304,7 @@ test("refresh mechanism: only macOS has a volume that can go stale",()=>{
  expect(nativeImageRefreshMechanismV1("darwin")).toEqual({escalation:"volume-unmount"});
  for(const platform of["linux","win32","windows","freebsd"])expect(nativeImageRefreshMechanismV1(platform)).toBeNull();
 });
-const ladderPlist=(attached:boolean)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array>${attached?"<dict><key>image-path</key><string>/i/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk7</string><key>mount-point</key><string>/m</string></dict></array></dict>":""}</array></dict></plist>`;
+const ladderPlist=(attached:boolean)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array>${attached?"<dict><key>image-path</key><string>/i/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk7</string></dict><dict><key>dev-entry</key><string>/dev/disk7s1</string><key>mount-point</key><string>/m</string></dict></array></dict>":""}</array></dict></plist>`;
 for(const row of fixture.ladder)test("refresh ladder corpus: "+row.name,async()=>{
  const seen:string[]=[],runs=new Map<string,number>(),failures=row.failures as Record<string,string>;let gone=false;
  const port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",quiescent:row.quiescent,latched:()=>row.latched,holders:async()=>(row as{holders?:number}).holders??0,run:async(program,args)=>{

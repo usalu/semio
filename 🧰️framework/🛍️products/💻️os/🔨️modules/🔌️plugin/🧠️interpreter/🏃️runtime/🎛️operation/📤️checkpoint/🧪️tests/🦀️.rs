@@ -1,4 +1,4 @@
-use semio_framework_value_native_decoding::NativeDecodeContinuationWithRetirement;
+use semio_framework_value_native_decoding_continuation::NativeDecodeContinuationWithRetirement;
 use semio_framework_value::{NativeEncodeControl,native_encoding::NativeEncodeProgress,ValueRefusalKind};
 #[test]
 fn projected_checkpoint_serializes_actual_postcharge_receipt_and_keeps_every_canceled_buffer(){

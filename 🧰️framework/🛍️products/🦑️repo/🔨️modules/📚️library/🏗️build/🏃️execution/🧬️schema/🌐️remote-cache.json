@@ -503,6 +503,19 @@
               "properties": {
                 "origins": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
                 "denied": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+                "signatures": {
+                  "description": "The signature checks of this run (`fleet/identity/signature-pool`): `workers` threads that answer now (0: every check runs on the event loop), `batches` and `items` they took, `inline` checks that the event loop made itself (a queue beyond the bound, workers still starting or gone) and the `largestBatch`.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["workers", "batches", "items", "inline", "largestBatch"],
+                  "properties": {
+                    "workers": { "type": "integer", "minimum": 0 },
+                    "batches": { "type": "integer", "minimum": 0 },
+                    "items": { "type": "integer", "minimum": 0 },
+                    "inline": { "type": "integer", "minimum": 0 },
+                    "largestBatch": { "type": "integer", "minimum": 0 }
+                  }
+                },
                 "transport": {
                   "description": "How this server takes requests of its own group and of other groups.",
                   "type": "object",

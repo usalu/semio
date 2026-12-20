@@ -1,0 +1,5 @@
+[
+  {"name":"live checkout","snapshotRoot":null,"retry":true},
+  {"name":"pinned source root","snapshotRoot":"workspace","retry":false},
+  {"name":"another root's receipt","snapshotRoot":"elsewhere","retry":true}
+]

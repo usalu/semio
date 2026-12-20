@@ -40,6 +40,8 @@ semio-framework-value-native-owned = { path = "../../../../../../../../../🔨�
 semio-os-store-codec-registry = { path = "../../../../../../🏪️store/📦️codec/📦️packages/🦀️rust" }
 semio-os-store-operation-wire = { path = "../../../../../../🏪️store/🧵️operation-wire/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-value-derive = { path = "../../../../../../../../../🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }

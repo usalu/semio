@@ -1,0 +1,4 @@
+{
+  "description": "EN: Bounded retry of a queued lease step that the lease transaction refused as transient (`Unavailable(lease-transaction)`): a peer Cargo session of the same host created, rewrote or withdrew its ticket or claim file between two looks. DE: Begrenzte Wiederholung eines Warteschlangenschritts, den die Lease-Transaktion als vorübergehend abgelehnt hat.",
+  "transientRetry": {"initialMilliseconds": 10, "maximumMilliseconds": 500, "budgetMilliseconds": 120000, "noticeMilliseconds": 1000}
+}

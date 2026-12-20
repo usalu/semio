@@ -22,7 +22,7 @@ impl<T:NativeReceive<dyn NativeValueSource>> RecordSlot<T> for NativeReceiveSlot
  fn slot_nested(&mut self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>{
   let source=match source.ok_or_else(invalid){Ok(s)=>s,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
   self.advance(source,control,witness,body,maximum,grant).map(|s|Step::Progress(s.progress()))}
- fn slot_recover(&mut self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<Step,NativeReceivingFailure>{
+ fn slot_recover(&mut self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<Step,NativeReceivingFailure>{
   match source{Some(source)=>self.recover_pending_advance(source,control),None=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid().into()),work:0})}}
  fn slot_retire(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Close{native_close_settle(effect,|effect,reply|self.close_into(body,effect,reply)).map(progress)}
  fn slot_begin(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Close{native_close_settle(effect,|effect,reply|self.begin_close_into(effect,reply)).map(progress)}

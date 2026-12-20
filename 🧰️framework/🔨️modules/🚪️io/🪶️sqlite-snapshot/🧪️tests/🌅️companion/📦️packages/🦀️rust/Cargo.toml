@@ -26,10 +26,13 @@ path = "../../🦀️.rs"
 semio-framework-value-native-decoding = { path = "../../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-io-control = { path = "../../../../../⏱️control/📦️packages/🦀️rust" }
 semio-framework-io-sqlite-snapshot = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-io-sqlite-snapshot-physical = { path = "../../../../🔁️transfer/🫴️receiving/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-io-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust" }
 semio-framework-trace-memory-testing = { path = "../../../../../../⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
 serde_json = "1.0.140"
+
+semio-framework-value-native-decoding-loan = { path = "../../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-value-native-owned = { path = "../../../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }

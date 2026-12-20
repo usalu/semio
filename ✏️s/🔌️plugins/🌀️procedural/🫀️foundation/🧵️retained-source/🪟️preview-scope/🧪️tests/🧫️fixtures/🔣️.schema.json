@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Funded Preview Scope Fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "windowBodies",
+    "panelBodies",
+    "cancellationCuts"
+  ],
+  "properties": {
+    "windowBodies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "panelBodies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 2
+    },
+    "cancellationCuts": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 1
+    }
+  }
+}

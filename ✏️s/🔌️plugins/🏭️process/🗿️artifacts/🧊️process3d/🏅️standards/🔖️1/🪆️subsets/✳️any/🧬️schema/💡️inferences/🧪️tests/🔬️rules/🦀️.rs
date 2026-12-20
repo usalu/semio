@@ -43,6 +43,12 @@ fn unit_name(unit: ParameterUnit) -> &'static str {
         ParameterUnit::Count => "count",
         ParameterUnit::Ratio => "ratio",
         ParameterUnit::Duration => "duration",
+        ParameterUnit::Speed => "speed",
+        ParameterUnit::Frequency => "frequency",
+        ParameterUnit::Pressure => "pressure",
+        ParameterUnit::Force => "force",
+        ParameterUnit::Mass => "mass",
+        ParameterUnit::VolumeFlow => "volumeFlow",
     }
 }
 
@@ -201,7 +207,7 @@ fn the_case_table_is_reproduced_by_an_independent_serde_json_recomputation() {
         let volume = match row["recipe"].as_str().unwrap() {
             "discCut" => pi * (value("diameter") / 2.0).powi(2) * value("kerf"),
             "bladeCut" => value("kerf") * value("length") * value("depth"),
-            "pocketCut" => value("diameter") * value("diameter") * value("depth"),
+            "pocketCut" => pi * (value("diameter") / 2.0).powi(2) * value("depth"),
             "slotCut" => value("width") * value("length") * value("depth"),
             "sphereCut" | "sphereAttach" => 4.0 / 3.0 * pi * value("radius").powi(3),
             "boreDrill" => pi * value("radius").powi(2) * value("depth"),
@@ -300,7 +306,7 @@ fn parameter_range_outcomes_flag_values_outside_min_and_max() {
     low.min = 0.1;
     let mut high = parameter("high", 2.0);
     high.max = 1.0;
-    let outcomes = parameter_range_outcomes(&capability(vec![low, high, parameter("fine", 0.5)], vec![]));
+    let outcomes = parameter_range_outcomes(&capability(vec![low, high, parameter("fine", 0.5), parameter("radius", 0.1)], vec![]));
     assert_eq!(outcomes.iter().map(|outcome| (outcome.rule_id.as_str(), outcome.comparison)).collect::<Vec<_>>(), [("low", Comparison::AtLeast), ("high", Comparison::AtMost)]);
     assert!(blocks(&outcomes));
 }
@@ -317,9 +323,9 @@ fn edge_distance_is_the_nearest_side_face_and_negative_outside() {
 fn tool_volume_covers_every_recipe_by_hand() {
     let pi = std::f64::consts::PI;
     let cases: Vec<(MeasureRecipe, Vec<(&str, f64)>, f64)> = vec![
-        (MeasureRecipe::DiscCut { diameter: "d".into(), kerf: "k".into() }, vec![("d", 0.2), ("k", 0.01)], pi * 0.01 * 0.01),
+        (MeasureRecipe::DiscCut { diameter: "d".into(), kerf: "k".into(), orientation: Default::default() }, vec![("d", 0.2), ("k", 0.01)], pi * 0.01 * 0.01),
         (MeasureRecipe::BladeCut { kerf: "k".into(), length: "l".into(), depth: "p".into() }, vec![("k", 0.1), ("l", 0.2), ("p", 0.3)], 0.006),
-        (MeasureRecipe::PocketCut { diameter: "d".into(), depth: "p".into() }, vec![("d", 0.1), ("p", 0.2)], 0.002),
+        (MeasureRecipe::PocketCut { diameter: "d".into(), depth: "p".into() }, vec![("d", 0.1), ("p", 0.2)], pi * 0.05_f64.powi(2) * 0.2),
         (MeasureRecipe::SlotCut { width: "w".into(), length: "l".into(), depth: "p".into() }, vec![("w", 0.1), ("l", 0.2), ("p", 0.5)], 0.01),
         (MeasureRecipe::SphereCut { radius: "r".into() }, vec![("r", 0.1)], 4.0 / 3.0 * pi * 0.001),
         (MeasureRecipe::BoreDrill { radius: "r".into(), depth: "p".into() }, vec![("r", 0.1), ("p", 0.5)], pi * 0.01 * 0.5),
@@ -358,4 +364,50 @@ fn unit_values_format_in_display_units() {
     assert_eq!(format_unit_value(1.5, ParameterUnit::Ratio), "1.5");
     assert_eq!(format_unit_value(3.0, ParameterUnit::Count), "3");
     assert_eq!(format_unit_value(2.5, ParameterUnit::Duration), "2.5s");
+    assert_eq!(format_unit_value(2.5, ParameterUnit::Speed), "2.5m/s");
+    assert_eq!(format_unit_value(2.5, ParameterUnit::Frequency), "2.5Hz");
+    assert_eq!(format_unit_value(2.5, ParameterUnit::Pressure), "2.5Pa");
+    assert_eq!(format_unit_value(2.5, ParameterUnit::Force), "2.5N");
+    assert_eq!(format_unit_value(2.5, ParameterUnit::Mass), "2.5kg");
+    assert_eq!(format_unit_value(0.00005, ParameterUnit::VolumeFlow), "50mL/s");
+}
+
+#[test]
+fn disc_orientation_matches_independent_axis_oracle() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/disc-orientation.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let recipe = serde_json::json!({"recipe":"discCut","diameter":"d","kerf":"k","orientation":case["orientation"]});
+        let mut cap = capability(vec![parameter("d", 0.7), parameter("k", 0.04), parameter("setting", case["angle"].as_f64().unwrap())], vec![]);
+        cap.recipe = semio_framework_pack_json::from_json_str(&recipe.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let ProcessMeasure::Cut { pose, .. } = measure_for_capability(&cap, None) else { panic!("expected disc cut") };
+        let [x, y, z] = pose.axis;
+        let (sin, cos) = pose.angle.sin_cos();
+        let normal = [y * sin + x * z * (1.0 - cos), -x * sin + y * z * (1.0 - cos), cos + z * z * (1.0 - cos)];
+        for (actual, expected) in normal.into_iter().zip(case["normal"].as_array().unwrap()) { near(actual, expected.as_f64().unwrap(), "disc normal"); }
+    }
+}
+
+#[test]
+fn countersink_cases_define_frustum_and_validation() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️cases/countersink-geometry.json")).unwrap();
+    for case in cases["cases"].as_array().unwrap() {
+        let value = |key| case[key].as_f64().unwrap();
+        let mut angle = parameter("angle", value("includedAngle"));
+        angle.unit = ParameterUnit::Angle;
+        angle.max = std::f64::consts::PI;
+        let mut cap = capability(vec![parameter("bore", value("holeDiameter")), parameter("cutter", value("cutterDiameter")), parameter("depth", value("depth")), angle], vec![]);
+        cap.recipe = MeasureRecipe::CountersinkCut { bore: "bore".into(), cutter: "cutter".into(), depth: "depth".into(), angle: "angle".into() };
+        let valid = case["valid"].as_bool().unwrap_or(true);
+        let outcomes = parameter_range_outcomes(&cap);
+        assert!(blocks(&outcomes), "bore proof is required for every countersink");
+        assert_eq!(outcomes.iter().any(|outcome| outcome.rule_id == "countersinkGeometry"), !valid, "{}", case["id"]);
+        if valid {
+            let measure = measure_for_capability(&cap, None);
+            let ProcessMeasure::Countersink { bore_radius, top_radius, depth, .. } = &measure else { panic!("expected a countersink") };
+            near(*bore_radius, value("bottomRadius"), "bottom radius");
+            near(*top_radius, value("topRadius"), "top radius");
+            near(*depth, value("depth"), "height");
+            near(tool_volume(&measure), value("removedVolume"), "volume");
+        }
+    }
 }

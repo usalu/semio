@@ -38,7 +38,7 @@ const resultOf=(exit=0,extra:object={}):RemoteExecutionTaskResultV1=>({version:1
 
 function harness(extra:Partial<RemoteExecutionSchedulerOptionsV1>={}){
  let now=1_000_000;const memory=new Memory(),events:string[]=[];
- const scheduler=new RemoteExecutionSchedulerV1({content:memory,unmatchedSeconds:30,lingerSeconds:0.05,leaseSeconds:10,maximumAttempts:3,defaultActionSeconds:60,maximumActionSeconds:600,maximumQueued:100,heartbeatSeconds:2,pollSeconds:5,loadExpireSeconds:15,refusalCooldownSeconds:2,cache:{url:"http://c",relative:false},language:"none",sweepMilliseconds:0,now:()=>now,onEvent:event=>events.push(`${event.stage} ${event.detail}`),...extra});
+ const scheduler=new RemoteExecutionSchedulerV1({content:memory,unmatchedSeconds:30,lingerSeconds:0.05,busyLeaseFactor:1,leaseSeconds:10,maximumAttempts:3,defaultActionSeconds:60,maximumActionSeconds:600,maximumQueued:100,heartbeatSeconds:2,pollSeconds:5,loadExpireSeconds:15,refusalCooldownSeconds:2,cache:{url:"http://c",relative:false},language:"none",sweepMilliseconds:0,now:()=>now,onEvent:event=>events.push(`${event.stage} ${event.detail}`),...extra});
  return {memory,scheduler,events,advance:(seconds:number)=>{now+=seconds*1000;scheduler.sweep();},elapse:(seconds:number)=>{now+=seconds*1000;}};
 }
 const drain=async(stream:AsyncGenerator<RemoteExecutionSnapshotV1>)=>{const rows:RemoteExecutionSnapshotV1[]=[];for await(const row of stream)rows.push(row);return rows;};
@@ -694,11 +694,11 @@ test("closing the scheduler ends every open operation stream at once, queued or 
  expect(queued.rows.at(-1)!.outcome,"no outcome is invented: the client re-attaches by name").toBeUndefined();expect(running.rows.at(-1)!.stage).toBe("EXECUTING");
 });
 
-test("a restarted worker of one origin replaces the registration of its older process: the old id is dropped, its task is queued again without costing an attempt and runs on the new id, and an older process never replaces a younger one",async()=>{
- const {memory,scheduler,events}=harness({maximumAttempts:1}),run=submit(scheduler,memory.action([],"restart"));
+test("a restarted worker of one origin replaces the registration of its older process that went silent past the hand-over grace: the old id is dropped, its task is queued again without costing an attempt and runs on the new id, and an older process never replaces a younger one",async()=>{
+ const {memory,scheduler,events,elapse}=harness({maximumAttempts:1}),run=submit(scheduler,memory.action([],"restart"));
  const old=scheduler.register({...profile("h-100"),origin:"m1",startedMs:1000});await Bun.sleep(20);
  const task=(await polled(scheduler,old.id)).task!;expect(task.attempt).toBe(1);
- const fresh=scheduler.register({...profile("h-200"),origin:"m1",startedMs:2000});
+ elapse(31);const fresh=scheduler.register({...profile("h-200"),origin:"m1",startedMs:2000});
  expect(fresh.id).not.toBe(old.id);expect(scheduler.status().workers.map(row=>row.id)).toEqual([fresh.id]);
  expect(events.filter(row=>row.startsWith("worker-replaced"))).toHaveLength(1);expect(events.filter(row=>row.startsWith("worker-lost"))).toHaveLength(0);
  const retry=(await polled(scheduler,fresh.id)).task!;expect(retry.attempt).toBe(2);
@@ -708,6 +708,35 @@ test("a restarted worker of one origin replaces the registration of its older pr
  expect(scheduler.status().workers.map(row=>row.id).sort()).toEqual([fresh.id,stale.id].sort());
  scheduler.register({...profile("x"),origin:"m2",startedMs:3000});expect(scheduler.status().workers).toHaveLength(3);
  scheduler.register({...profile("h-300"),origin:"m1"});expect(scheduler.status().workers).toHaveLength(4);
+});
+
+test("a restarted worker of one origin lets an older process that still runs and was heard from drain: it keeps its task, takes no new one and is not replaced",async()=>{
+ const {memory,scheduler,events}=harness({maximumAttempts:1}),run=submit(scheduler,memory.action([],"handover"));
+ const old=scheduler.register({...profile("h-100"),origin:"m1",startedMs:1000});await Bun.sleep(20);
+ const task=(await polled(scheduler,old.id)).task!;
+ const fresh=scheduler.register({...profile("h-200"),origin:"m1",startedMs:2000});
+ const rows=scheduler.status().workers;expect(rows.map(row=>row.id).sort()).toEqual([old.id,fresh.id].sort());
+ expect(rows.find(row=>row.id===old.id)!.draining).toBe(true);expect(rows.find(row=>row.id===fresh.id)!.draining).toBe(false);
+ expect(events.filter(row=>row.startsWith("worker-replaced"))).toHaveLength(0);
+ scheduler.report(old.id,task.id,resultOf());await run.done;expect(run.rows.at(-1)!.outcome!.status.code).toBe(0);
+ expect(scheduler.status().workers.map(row=>row.id),"the drain ends in retirement: one registration per origin").toEqual([fresh.id]);
+ expect(events.filter(row=>row.startsWith("worker-replaced"))).toHaveLength(1);
+ expect((await polled(scheduler,old.id,10)).known).toBe(false);
+});
+
+test("a restart of an idle worker leaves one registration at once, and every later restart keeps exactly one live registration per origin",async()=>{
+ const {memory,scheduler,events,elapse}=harness({maximumAttempts:1}),live=(origin:string)=>scheduler.status().workers.filter(row=>row.origin===origin);
+ const old=scheduler.register({...profile("h-100"),origin:"m1",startedMs:1000});await polled(scheduler,old.id,10);
+ const idle=scheduler.register({...profile("h-200"),origin:"m1",startedMs:2000});
+ expect(live("m1").map(row=>row.id),"an idle restart drops the older registration immediately").toEqual([idle.id]);
+ expect(live("m1")[0]!.draining).toBe(false);
+ const run=submit(scheduler,memory.action([],"busy-restart")),task=(await polled(scheduler,idle.id)).task!;
+ const busy=scheduler.register({...profile("h-300"),origin:"m1",startedMs:3000});
+ expect(live("m1").map(row=>row.draining).sort()).toEqual([false,true]);
+ elapse(1);scheduler.sweep();expect(live("m1")).toHaveLength(2);
+ scheduler.report(idle.id,task.id,resultOf());await run.done;
+ expect(live("m1").map(row=>row.id)).toEqual([busy.id]);
+ expect(events.filter(row=>row.startsWith("worker-replaced"))).toHaveLength(2);
 });
 
 test("a worker that leaves or abandons a task while it stops does not cost the task an attempt, a worker that is lost does",async()=>{

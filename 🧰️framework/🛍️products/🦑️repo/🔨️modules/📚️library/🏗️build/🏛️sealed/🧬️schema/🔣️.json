@@ -217,6 +217,7 @@
         "verdictKeep",
         "agedMilliseconds",
         "settleMilliseconds",
+        "deferMaximumMilliseconds",
         "noticeMilliseconds",
         "current",
         "stage",
@@ -241,6 +242,11 @@
           "type": "integer",
           "minimum": 1
         },
+        "deferMaximumMilliseconds": {
+          "description": "⏳️ EN: The longest a drifted, unblocked tree may wait for quiet (`settleMilliseconds`) before a command promotes it anyway: with dozens of writers the newest change is never `settleMilliseconds` old, so a worker would run the same snapshot for ever; counted from the first check that saw the drift against the running snapshot (`driftedSinceMs` of the check record), so a drift that began a moment ago is not promoted early. The promotion captures the moving tree in consistent rounds and commits one coherent cut. DE: Die längste Zeit, die ein veränderter, nicht blockierter Baum auf Ruhe (`settleMilliseconds`) warten darf, bevor ein Befehl ihn trotzdem befördert: bei vielen Schreibern ist die neueste Änderung nie `settleMilliseconds` alt, ein Worker liefe sonst ewig denselben Schnappschuss; gezählt ab der ersten Prüfung, die die Abweichung gegen den laufenden Schnappschuss sah (`driftedSinceMs` des Prüfsatzes), eine eben begonnene Abweichung wird also nicht vorzeitig befördert. Die Beförderung erfasst den bewegten Baum in konsistenten Runden und übernimmt genau einen kohärenten Schnitt.",
+          "type": "integer",
+          "minimum": 1
+        },
         "noticeMilliseconds": {
           "type": "integer",
           "minimum": 0
@@ -262,11 +268,12 @@
           "description": "🌱️ EN: The commands a readiness stage of a worker runs (the ready role sets `environment` to `value` for every stage of kind `repo`) run the newest settled tree instead of a snapshot up to `agedMilliseconds` behind it: such a command promotes a drifted tree before it runs, synchronously, once the tree was quiet for `settleMilliseconds` (the quiet window of the source-in-flux gate of the ready role, which `ready/source-in-flux` repeats and a test pins equal); a tree still moving, a tree known to be blocked and a promotion that fails to import or compile (the half-landed edit of a peer: source in flux) run the previous snapshot with a notice, never a refusal, and the failure is classified source-in-flux by the ready role. Unlike `current` it neither waits for a promotion in flight nor refuses. A snapshot younger than `reuseMilliseconds` is reused without a look at the tree: a promotion costs minutes and several gigabytes on a worker (the tooling publication waits for memory up to 300 s and is deferred on a busy host), so the stages of one readiness round share one promotion instead of each starting a starved one; a restart of the command and a snapshot older than the window promote as before. DE: Die Befehle einer Bereitschaftsstufe eines Workers (die Bereitschaftsrolle setzt `environment` auf `value` für jede Stufe der Art `repo`) laufen auf dem neuesten ruhigen Baum statt auf einem Schnappschuss, der bis zu `agedMilliseconds` zurückliegt: ein solcher Befehl befördert einen veränderten Baum vor dem Lauf synchron, sobald der Baum `settleMilliseconds` ruhig war (das Ruhefenster des Quelle-im-Fluss-Tors der Bereitschaftsrolle, das `ready/source-in-flux` wiederholt und ein Test gleich festlegt); ein noch bewegter Baum, ein bekanntermaßen blockierter Baum und eine Beförderung, die sich nicht importieren oder übersetzen lässt (halb gelandete Änderung eines Peers: Quelle im Fluss), führen den vorherigen Schnappschuss mit Hinweis aus, nie eine Verweigerung, und die Bereitschaftsrolle stuft den Fehler als Quelle im Fluss ein. Anders als `current` wartet er nicht auf eine laufende Beförderung und verweigert nie. Ein Schnappschuss, der jünger als `reuseMilliseconds` ist, wird ohne Blick auf den Baum wiederverwendet: eine Beförderung kostet auf einem Worker Minuten und mehrere Gigabyte (die Veröffentlichung der Werkzeuge wartet bis zu 300 s auf Speicher und wird auf einem ausgelasteten Rechner zurückgestellt), daher teilen sich die Stufen einer Bereitschaftsrunde eine Beförderung, statt dass jede eine ausgehungerte startet; ein Neustart des Befehls und ein Schnappschuss, der älter als das Fenster ist, befördern wie bisher.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["environment", "value", "settleMilliseconds", "reuseMilliseconds"],
+          "required": ["environment", "value", "settleMilliseconds", "deferMaximumMilliseconds", "reuseMilliseconds"],
           "properties": {
             "environment": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
             "value": {"type": "string", "minLength": 1},
             "settleMilliseconds": {"type": "integer", "minimum": 1},
+            "deferMaximumMilliseconds": {"description": "⏳️ Like `promotion.deferMaximumMilliseconds` for a readiness stage of a worker: the longest a moving tree keeps the previous snapshot before the stage promotes the coherent cut anyway. / Wie `promotion.deferMaximumMilliseconds` für eine Bereitschaftsstufe eines Workers.", "type": "integer", "minimum": 1},
             "reuseMilliseconds": {"type": "integer", "minimum": 1}
           }
         },
@@ -529,6 +536,9 @@
       "additionalProperties": false,
       "required": [
         "promoter",
+        "noneWaiting",
+        "blockedEmpty",
+        "kernelFailed",
         "promoteDone",
         "rebased",
         "adopted",
@@ -601,6 +611,15 @@
       ],
       "properties": {
         "promoter": {
+          "$ref": "#/definitions/Text"
+        },
+        "noneWaiting": {
+          "$ref": "#/definitions/Text"
+        },
+        "blockedEmpty": {
+          "$ref": "#/definitions/Text"
+        },
+        "kernelFailed": {
           "$ref": "#/definitions/Text"
         },
         "promoteDone": {

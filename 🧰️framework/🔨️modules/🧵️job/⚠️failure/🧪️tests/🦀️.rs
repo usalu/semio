@@ -1,6 +1,7 @@
 //! 🧪️ Complete original refusal owners obey independent corpus accounting and physical close laws.
 use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value::ValueError;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_framework_diagnostic::Fault;
 use semio_framework_job::{Generation,OperationId,StepBudget,RetainedCloneGrant,RetainedCloneProgress,root_cancel_token};
 use semio_framework_value::{ValueRefusalKind,retirement::controlled::ControlledRetirement};

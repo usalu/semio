@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Replica head divergence blocker reports",
+  "description": "EN: Every replica publishes the summary of the heads of its manifest (`origins/<origin>/heads.json`, `HeadsPolicy` of the heads module of the tiers). The supervisor of a machine compares the records at their cuts (`headsFindingsV1`): the coordinator judges every worker (against the authority record, or against the majority of the records at the cut of the worker), every other machine only itself against the authority record. A divergence that lasts `persistMilliseconds` becomes a fleet blocker of the blockers domain, one per worker and path (one per worker and bucket set when no path could be placed), with both head hlcs and their digests from the journal and the fix suggestion; it is reported again after `repeatMilliseconds` only while it lasts, next to the replica work and never blocking it. DE: Jede Replikation veröffentlicht die Zusammenfassung der Köpfe ihres Manifests. Der Supervisor einer Maschine vergleicht die Datensätze an ihren Schnitten: der Koordinator beurteilt jeden Worker (gegen den Datensatz der Autorität oder gegen die Mehrheit der Datensätze am Schnitt des Workers), jede andere Maschine nur sich selbst gegen die Autorität. Eine Abweichung, die `persistMilliseconds` dauert, wird ein Flotten-Blocker der Blocker-Domäne, einer je Worker und Pfad, mit beiden Kopf-hlc, ihren Digests aus dem Journal und dem Lösungsvorschlag.",
+  "definitions": {
+    "ReportPolicy": {
+      "const": {
+        "version": 1,
+        "agent": "fleet-replica-divergence",
+        "category": "replica",
+        "scope": "fleet",
+        "severity": "degrading",
+        "suggestionKind": "fix",
+        "area": "fleet replica head divergence",
+        "texts": {
+          "summary": "Head of {path} on {worker} differs from the fleet",
+          "summaryBucket": "Heads on {worker} differ from the fleet in buckets {buckets}",
+          "headline": {
+            "en": "{worker} holds another head of {path} than the {against} {reference} at the same cut (path {path}; records {worker} and {reference}, {relation} cut).",
+            "de": "{worker} hält einen anderen Kopf von {path} als {against} {reference} am selben Schnitt (Pfad {path}; Datensätze {worker} und {reference}, Schnitt {relation})."
+          },
+          "headlineBucket": {
+            "en": "{worker} differs from the {against} {reference} at the same cut in the buckets {buckets}; no path could be placed because the samples of both records do not list it ({relation} cut).",
+            "de": "{worker} weicht am selben Schnitt von {against} {reference} in den Eimern {buckets} ab; kein Pfad ließ sich zuordnen, weil die Stichproben beider Datensätze ihn nicht nennen (Schnitt {relation})."
+          },
+          "line": {
+            "en": "{path}: {worker} holds {other} ({otherSha}), the fleet holds {reference} ({referenceSha}){bound}",
+            "de": "{path}: {worker} hält {other} ({otherSha}), die Flotte hält {reference} ({referenceSha}){bound}"
+          },
+          "boundReference": {"en": "; the head of the fleet is at most as new as its floor", "de": "; der Kopf der Flotte ist höchstens so neu wie die Untergrenze"},
+          "boundOther": {"en": "; the head of the worker is at most as new as its floor", "de": "; der Kopf des Workers ist höchstens so neu wie die Untergrenze"},
+          "suggestion": {
+            "en": "Compare origins/{worker}/heads.json with origins/{reference}/heads.json of the fleet store. The healer of the coordinator repairs a worker that holds an older link of a chain whose final link the publisher attested by the existing authority republish (`reassert-authority`, rows `heads.republish` in the heal audit of the store, at most 3 per path and day). If the divergence stays: run `repo replica quarantine --reassert` for the path on the machine whose file holds the fleet head (it republishes the head over the stale content), or restore the file on the worker.",
+            "de": "origins/{worker}/heads.json mit origins/{reference}/heads.json des Flotten-Stores vergleichen. Der Heiler des Koordinators repariert einen Worker, der ein älteres Glied einer Kette hält, deren letztes Glied der Publisher bestätigt hat, mit der bestehenden Autoritäts-Neuveröffentlichung (`reassert-authority`, Zeilen `heads.republish` im Heil-Protokoll des Stores, höchstens 3 je Pfad und Tag). Bleibt die Abweichung: `repo replica quarantine --reassert` für den Pfad auf der Maschine ausführen, deren Datei den Flottenkopf hält (es veröffentlicht den Kopf über den veralteten Inhalt neu), oder die Datei auf dem Worker wiederherstellen."
+          },
+          "failed": {
+            "en": "The blocker report of a head divergence failed ({reason}); the replica is not affected.",
+            "de": "Die Blocker-Meldung einer Kopf-Abweichung ist fehlgeschlagen ({reason}); die Replikation ist nicht betroffen."
+          }
+        }
+      }
+    }
+  }
+}

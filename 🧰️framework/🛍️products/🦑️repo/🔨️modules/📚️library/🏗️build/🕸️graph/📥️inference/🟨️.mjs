@@ -1,5 +1,6 @@
 /** 🕸️ Assembles the build inference plugin from its revisioned components and loads a complete new component graph whenever any authored Source of the module changes. */
 import { createBoundedCacheV1 } from "../../🧊️bounded/🟨️.mjs";
+import "../🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🔌️port/🟨️.mjs";
 import managersV1 from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟨️.cjs";
 const javascriptManagerV1 = managersV1.selectedManagerV1("javascript");
 import { registerSourceAnalysisV1, registerLoadedImplementationRowsV1, prepareGlobalFactsV1 } from "../../../🏗️build/👁️observation/🟨️.mjs";

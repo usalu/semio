@@ -21,16 +21,31 @@ pub fn collect_below_free_bytes(volume: u64) -> u64 {
     high.max(number("collectAboveFreeBytes").min(room.saturating_sub(number("watchMinimumGapBytes"))))
 }
 
-/// 🌊️ The bytes a collection must free: nothing while the image has at least `collect_below_free_bytes` free, everything above the low-water mark once it is crossed.
+/// 📏️ The unit cache bound of an image: `(start, target)` free bytes, the lane minimum plus headroom and the high watermark, both cut to `boundMaximumShare` of the volume; `None` below `boundMinimumVolumeBytes`. Twin of `gcBoundV1`.
+pub fn bound(volume: u64) -> Option<(u64, u64)> {
+    if volume < number("boundMinimumVolumeBytes") { return None; }
+    let cap = floor_of(volume, share("boundMaximumShare"));
+    let start = (number("laneMinimumFreeBytes") + number("boundHeadroomBytes")).min(cap);
+    Some((start, start.max(number("boundTargetFreeBytes").min(cap))))
+}
+
+/// 🌊️ The bytes the bound frees: nothing at or above its start, else what lifts the image to its target free bytes. Twin of `gcBoundNeedBytesV1`.
+pub fn bound_need_bytes(volume: u64, free: u64) -> u64 {
+    match bound(volume) { Some((start, target)) if free < start => target - free, _ => 0 }
+}
+
+/// 🌊️ The bytes a collection must free: the bound's need, and nothing more while the image has at least `collect_below_free_bytes` free, everything above the low-water mark once it is crossed.
 pub fn need_bytes(volume: u64, free: u64) -> u64 {
     let used = volume.saturating_sub(free);
-    if free < collect_below_free_bytes(volume) { used.saturating_sub(floor_of(volume, share("lowWaterShare"))) } else { 0 }
+    let water = if free < collect_below_free_bytes(volume) { used.saturating_sub(floor_of(volume, share("lowWaterShare"))) } else { 0 };
+    water.max(bound_need_bytes(volume, free))
 }
 
 /// ⚖️ How urgent a collection of an image is: `enough`, `maintain`, `watch`, `launch`, `throttled` or `collect-now`.
 pub fn pressure(volume: u64, free: u64, emergency: u64, now_ms: u64, last_launch_ms: Option<u64>) -> &'static str {
     let age = last_launch_ms.map(|last| now_ms as i128 - last as i128);
     let recent = age.is_some_and(|age| age < number("collectorIntervalMilliseconds") as i128);
+    if let Some((start, _)) = bound(volume) { if free < start && free >= emergency { return if recent { "throttled" } else { "launch" }; } }
     if volume.saturating_sub(free) <= floor_of(volume, share("lowWaterShare")) { return if age.is_none_or(|age| age >= number("maintenanceIntervalMilliseconds") as i128) { "maintain" } else { "enough" }; }
     if free >= collect_below_free_bytes(volume) { return if recent { "throttled" } else { "watch" }; }
     if free < emergency { return "collect-now"; }

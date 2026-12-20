@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mode",
+          "previews",
+          "exports",
+          "wires",
+          "port",
+          "schema",
+          "handle",
+          "expected",
+          "sameInput"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "preview",
+              "export"
+            ]
+          },
+          "previews": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exports": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wires": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "port": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "expected": {
+            "enum": [
+              "selected",
+              "fallback"
+            ]
+          },
+          "sameInput": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

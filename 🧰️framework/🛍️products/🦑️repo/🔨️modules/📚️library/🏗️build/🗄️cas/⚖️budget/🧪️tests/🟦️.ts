@@ -2,18 +2,24 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import {CAS_ADMISSION_V1,casAdmitVerdictV1,casEvictableBytesV1,casStoreMarginV1,casUsageStaleV1,unitRetirementBackoffV1,unitRetirementDueV1,unitRetirementPressureV1} from "../🟦️.ts";
+import {CAS_ADMISSION_V1,casAdmitVerdictV1,casControlWriteV1,casEvictableBytesV1,casStoreMarginV1,casUsageStaleV1,unitRetirementBackoffV1,unitRetirementDueV1,unitRetirementPressureV1} from "../🟦️.ts";
 
 type Case<T>={name:string}&T;
-const path=join(import.meta.dir,"🧫️fixtures","🔣️.json"),fixture=JSON.parse(readFileSync(path,"utf8")) as {policy:typeof CAS_ADMISSION_V1;admit:Case<{input:Parameters<typeof casAdmitVerdictV1>[0]}>[];evictable:Case<{census:{atMs:number;unreferenced:number;expired:number}|null;nowMs:number;sweptAtMs:number|null}>[];stale:Case<{atMs:number|null;nowMs:number}>[];margin:Case<{input:Parameters<typeof casStoreMarginV1>[0]}>[];due:Case<{input:Record<string,number|boolean|null>}>[]};
+const path=join(import.meta.dir,"🧫️fixtures","🔣️.json"),fixture=JSON.parse(readFileSync(path,"utf8")) as {policy:typeof CAS_ADMISSION_V1;admit:Case<{input:Parameters<typeof casAdmitVerdictV1>[0]}>[];control:Case<{input:Parameters<typeof casControlWriteV1>[0]}>[];evictable:Case<{census:{atMs:number;unreferenced:number;expired:number}|null;nowMs:number;sweptAtMs:number|null}>[];stale:Case<{atMs:number|null;nowMs:number}>[];margin:Case<{input:Parameters<typeof casStoreMarginV1>[0]}>[];due:Case<{input:Record<string,number|boolean|null>}>[]};
 const oracle=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),path],{encoding:"utf8"}).stdout) as Record<string,never>;
 const policy=fixture.policy,undef=<T>(value:T|null):T|undefined=>value===null?undefined:value;
 
-test("the declared admission policy of the schema is the fixture policy",()=>{expect(JSON.parse(JSON.stringify(CAS_ADMISSION_V1))).toMatchObject({hardFloorShare:policy.hardFloorShare,censusMaximumMilliseconds:policy.censusMaximumMilliseconds,usageMaximumMilliseconds:policy.usageMaximumMilliseconds,evictWaitMilliseconds:policy.evictWaitMilliseconds,marginBasisPoints:policy.marginBasisPoints,retirement:policy.retirement});});
+test("the declared admission policy of the schema is the fixture policy",()=>{expect(JSON.parse(JSON.stringify(CAS_ADMISSION_V1))).toMatchObject({hardFloorShare:policy.hardFloorShare,controlBytes:policy.controlBytes,censusMaximumMilliseconds:policy.censusMaximumMilliseconds,usageMaximumMilliseconds:policy.usageMaximumMilliseconds,evictWaitMilliseconds:policy.evictWaitMilliseconds,marginBasisPoints:policy.marginBasisPoints,retirement:policy.retirement});});
 
 test("admission verdicts equal an independent python rendering of the fixture (evict before refuse, hard floor, nothing collectable)",()=>{
  expect(fixture.admit.map(row=>{const v=casAdmitVerdictV1(row.input,policy);return[v.action,v.reason,v.needBytes];})).toEqual(oracle.admit);
  const incident=casAdmitVerdictV1(fixture.admit[1]!.input,policy);expect(incident.action).toBe("admit-evict");
+});
+
+test("control writes (request, action, command, directory blobs) are taken over the cap down to the hard floor, equal to an independent python rendering",()=>{
+ const taken=fixture.control.map(row=>casControlWriteV1(row.input,policy));
+ expect(taken).toEqual(oracle.control);
+ expect(taken).toEqual([true,true,false,false,true,true,true]);
 });
 
 test("collectable bytes come only from a census that is young enough and not yet swept",()=>{expect(fixture.evictable.map(row=>casEvictableBytesV1(row.census===null?undefined:{atMs:row.census.atMs,classes:{unreferenced:{bytes:row.census.unreferenced},expired:{bytes:row.census.expired}}},row.nowMs,undef(row.sweptAtMs),policy))).toEqual(oracle.evictable);});

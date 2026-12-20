@@ -6,7 +6,7 @@ use semio_framework_value::{ValueError,ValueRefusalKind,RetainedWorkOutcome,reta
 use semio_framework_value::{RetainedAllocationEffect,RetainedWorkPoll};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_framework_value_native_owned::{NativeReceive,NativeReceiver,OriginalReceivingPrimary};
-use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
+use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
 use semio_framework_value_native_decoding_retirement::NativePreparedDecodeControl;
 use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeReceivingEffect,NativeReceivingEffectError,NativeReceivingEffectPoll,OriginalEffectReply,OriginalEffectReplyComplete};
 use semio_framework_value_native_owned::owned::NativeAdvanceSelection;

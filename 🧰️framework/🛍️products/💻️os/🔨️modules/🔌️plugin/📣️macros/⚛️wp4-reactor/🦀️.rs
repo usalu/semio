@@ -273,19 +273,6 @@ macro_rules! __semio_actor_exports {
                 $runtime
                     .with(|runtime| $crate::operation_authority::with_wit_operation_authority(|identity| $crate::__async::poll::resolve_ready($crate::plugin_runtime::plugin_artifact_apply_ops(runtime, &artifact_schema, &pair.pack, &pair.spr, &ops , identity)).map(|files| $crate::component::wasip2::exports::semio::framework::codec::DocumentPair { pack: files.pack, spr: files.spr }),$crate::operation_authority::return_walk::walk_document_pair))
             }
-            async fn query_original() -> Result<$crate::component::wasip2::exports::semio::framework::codec::OriginalQueryResult, $crate::component::wasip2::semio::framework::types::PluginError> {let _call=$crate::guest_fault::enter("codec.query-original");
-                let budget = $crate::reactor::original_actor_context::exports::staged_actor_context_budget();
-                use $crate::reactor::original_actor_context::exports as wire;
-                use $crate::actor_input_wire::ActorInputWire;
-                let ActorInputWire::QueryOriginal { artifact_schema, pair, document_id, link_id } = wire::codec_input_plugin(&budget)? else { return Err(wire::wrong_codec_operation()) };
-                $ensure();
-                $runtime.with(|runtime| $crate::__async::poll::resolve_ready($crate::plugin_runtime::plugin_artifact_query_original(runtime, &artifact_schema, &pair.pack, &pair.spr, &document_id, &link_id)))
-                    .map(|result| match result {
-                        None => $crate::component::wasip2::exports::semio::framework::codec::OriginalQueryResult::Absent,
-                        Some($crate::ArtifactOriginalQueryResult::Missing) => $crate::component::wasip2::exports::semio::framework::codec::OriginalQueryResult::Missing,
-                        Some($crate::ArtifactOriginalQueryResult::Available(hash)) => $crate::component::wasip2::exports::semio::framework::codec::OriginalQueryResult::Available(hash.to_vec()),
-                    }).map_err(|fault| $crate::component::wasip2::plugin_error(&fault))
-            }
             async fn replay_envelopes() -> Result<$crate::component::wasip2::exports::semio::framework::codec::DocumentPair, $crate::component::wasip2::semio::framework::types::PluginError> {let _call=$crate::guest_fault::enter("codec.replay-envelopes");
                 let budget = $crate::reactor::original_actor_context::exports::staged_actor_context_budget();
                 use $crate::reactor::original_actor_context::exports as wire;
@@ -538,22 +525,6 @@ macro_rules! __semio_owned_core_exports {
                     {Ok(result)=>result,Err(error)=>return $crate::operation_authority::owned_result::encode_refusal(error.kind)}
                     .map(|files| $crate::owned_abi::CodecPair { pack: files.pack, spr: files.spr })
                     .map_err(|fault| $crate::encode_fault_bytes(&fault)),
-                Err(error) => Err(error),
-            };
-            $crate::owned_abi::return_json(&result)
-        }
-        #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
-        #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn semio_owned_query_original_v1(pointer: u32, length: u32) -> u64 {let _call=$crate::guest_fault::enter("owned.query-original");
-            let input = unsafe { $crate::owned_abi::take_json::<$crate::owned_abi::CodecOriginalQueryInput>(pointer, length) };
-            $ensure();
-            let result = match input {
-                Ok(input) => $runtime.with(|runtime| $crate::__async::poll::resolve_ready($crate::plugin_runtime::plugin_artifact_query_original(runtime, &input.artifact_schema, &input.pack, &input.spr, &input.document_id, &input.link_id)))
-                    .map(|result| match result {
-                        None => $crate::owned_abi::CodecOriginalQueryResult::Absent,
-                        Some($crate::ArtifactOriginalQueryResult::Missing) => $crate::owned_abi::CodecOriginalQueryResult::Missing,
-                        Some($crate::ArtifactOriginalQueryResult::Available(blake3)) => $crate::owned_abi::CodecOriginalQueryResult::Available { blake3 },
-                    }).map_err(|fault| $crate::encode_fault_bytes(&fault)),
                 Err(error) => Err(error),
             };
             $crate::owned_abi::return_json(&result)

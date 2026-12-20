@@ -132,16 +132,7 @@ impl ArtifactEditor for Generation2dPlayApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(Generation2dBoundedCommandJobFactory::new(&controller))?;
-        registry.register(Generation2dContributionsJobFactory::new(&controller))?;
-        registry.register(super::svg_file::SvgFileFactory::new(&controller))
-    }
-
-    fn build_media_export_job(
-        request: &mut Option<semio_plugin::ArtifactMediaExportJobRequest<EditorApp<Self>>>,
-        body: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>,
-        construction: &mut semio_plugin::MediaConstruction, cx: &mut StepContext<'_>,
-    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        super::svg_file::admit(request, body, construction, cx)
+        registry.register(Generation2dContributionsJobFactory::new(&controller))
     }
 
     /// 🎞️ `import-media` is the only reserved route generation2d owns. The framework registers the
@@ -180,6 +171,8 @@ impl ArtifactEditor for Generation2dPlayApp {
             Box::new(text_preview::TextPreviewReplyWork::new(request.instance_operation_owner.clone()))
         } else if tool_id == "flowDrawTextScan" {
             Box::new(text_preview::scan::TextPreviewScanWork::new(request.instance_operation_owner.clone()))
+        } else if GENERATION2D_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
+            Box::new(svg_file::Generation2dDocumentIoWork::new(tool_id, request.instance_operation_owner.clone()))
         } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) {
             Box::new(Generation2dFlowEvalWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false,proof_captured:false,proof_token:None,receiver:None,closing:false })
         } else if GENERATION2D_PREVIEW_TOOL_IDS.contains(&tool_id) {
@@ -306,6 +299,7 @@ impl ArtifactEditor for Generation2dPlayApp {
                 let window_id=original_reply_text(&mut args,"windowId",true).unwrap();let window_kind_id=original_reply_text(&mut args,"windowKindId",true).unwrap();let extension_id=original_reply_text(&mut args,"extensionId",false).unwrap();let output=original_reply_output(&mut args).unwrap();
                 Ok(Generation2dCommand::FlowEvalResolve(semio_s_artifact_procedural_2d_preview_eval::FlowEvalResolve{window_id,window_kind_id,node_hash,extension_id,output,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))
             },
+            "exportDocument" => Ok(Generation2dCommand::ExportDocument(export_document::ExportDocument { format: str_arg(&["format", "value"]).unwrap_or_else(|| GENERATION2D_SVG_FORMAT.into()) })),
             "setContributions" => Ok(Generation2dCommand::SetContributions(set_contributions::SetContributions {
                 json: str_arg(&["json"]).unwrap_or_default(),
                 page: u64_arg(&["page"]).unwrap_or_default(),

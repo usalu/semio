@@ -55,9 +55,13 @@ test("optional refresh launches only through new native custody", async () => {
   }
 });
 
-test("a detached worker declines a lightweight tool query before consulting the host gate", async () => {
+test.each([
+  ["repo","tools","exec","--light","python3"],
+  ["repo","fleet","status","--section=hosts","--state=free"],
+  ["repo","fleet","why-not-ready","g1-m21"],
+].map(argv=>({argv,command:argv.slice(1).join(" ")})))("a detached worker declines $command before consulting the host gate", async ({argv}) => {
   let sampled=0;
-  const result=await refreshWithCapacityV1("repo-door.ts",["repo","tools","exec","--light","python3"],"en",{
+  const result=await refreshWithCapacityV1("repo-door.ts",argv,"en",{
     SEMIO_TOOL_REPO:resolve("repo"),SEMIO_HOST_CAPACITY_DIRECTORY:resolve("fixture"),
   },new AbortController().signal,{idle:()=>{sampled++;return true;}});
   expect(result).toBe(75);

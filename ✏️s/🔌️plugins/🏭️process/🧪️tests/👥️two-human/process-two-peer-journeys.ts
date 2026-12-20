@@ -1,6 +1,7 @@
 /** 🤝️ Two authors concurrently process distinct outputs of one shared split.
  * @see ./process-two-peer.json
  */
+import cutContract from "./cut-contract.json";
 import { JOURNEYS } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🧭️journeys/🟦️.ts";
 import { waitForHubAdvanceV1 } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🧭️journeys/🗄️head.ts";
 import { docText, hubHead } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🏠️space-creation-and-edits/🟦️.ts";
@@ -78,12 +79,12 @@ async function stage(session: Session, verb: string, args: Readonly<Record<strin
 }
 
 /** 📍️ Stages a saw cut with an explicit world position. */
-export async function stageCut(session: Session, x: number, liveId: string): Promise<void> {
-  await stage(session, "addStep", { machineId: "saw", capabilityId: "cut" }, liveId);
+export async function stageCut(session: Session, station: number, liveId: string): Promise<void> {
+  await stage(session, "addStep", { machineId: cutContract.machineId, capabilityId: cutContract.capabilityId }, liveId);
   const vector = session.page.locator('[data-staged-control="vector"][id$=".arg.position"]').first();
   for (const [index, axis] of ["x", "y", "z"].entries()) {
     const input = vector.locator(`input[id$=".${axis}"]`);
-    const value = [x, 0, 0.02][index]!;
+    const value = [station, 0, cutContract.cutZ][index]!;
     await input.fill(String(value));
     await input.blur();
     if (Number(await input.inputValue()) !== value) throw Error(`Add Step position ${axis} was not staged exactly`);

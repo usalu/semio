@@ -3,9 +3,11 @@
 
 use semio_framework_replica_apply::guard::Guard as DiskGuard;
 use semio_framework_replica_boundary::scan::Walker;
-use semio_framework_replica_engine::{authority, rules::walk_yield, Replica};
+use semio_framework_replica_engine::{rules::walk_yield, Replica};
+use semio_framework_replica_engine_authority as authority;
 use semio_framework_replica_engine_base::{Error as EngineError, Settings};
 use semio_framework_replica_engine_follow::Budget;
+use semio_framework_replica_engine_refresh::{drift::Drift, follow::Follow, publish::Publish, reassert::Reassert};
 use semio_framework_replica_tiers::Tier;
 use semio_framework_replica_lock::{acquire, hand_over, paths, wall_ms, Paths, Refusal};
 use serde_json::{json, Value};
@@ -304,7 +306,7 @@ fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, fai
     Ok(changed)
 }
 
-struct Clock { git: u64, follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64, duties: u64 }
+struct Clock { drift: u64, git: u64, follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64, duties: u64 }
 
 fn flush_deadline(queued: usize, added: usize, now: u64, deadline: u64, delay: u64) -> u64 {
     if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
@@ -324,7 +326,7 @@ fn record_pending_paths(paths: impl IntoIterator<Item = String>, pending: &mut B
 fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
-    let mut clock = Clock { git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
+    let mut clock = Clock { drift: 0, git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
     let mut retired: Option<bool> = None;
     let mut retirement_latched = false;
@@ -344,6 +346,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let mut over: Vec<(String, u64)> = Vec::new();
     let mut modes = Value::Null;
     let mut changes = report::ChangeMeter::default();
+    let mut live_cut = report::LiveCut::default();
     let mut git = git_glue::Glue::new(wall_ms());
     let (mut watched, opened) = tiers::Tiers::open(replica);
     for line in opened { emit(line); }
@@ -506,8 +509,10 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 }
                 if git.take_full() { clock.walk = 0; }
                 laps.mark("git");
-                if !busy && !draining && !holding && walk.is_none() && touched.is_empty() {
+                if !draining && !holding && ((!busy && walk.is_none() && touched.is_empty()) || semio_framework_replica_tiers::drift_audit_starved((clock.drift > 0).then_some(clock.drift), wall_ms(), semio_framework_replica_tiers::drift_audit_bound("starveSeconds"))) {
+                    clock.drift = wall_ms();
                     let audited = replica.drift_step(&|path| touched.contains(path) || hot.contains_key(path), cancelled);
+                    if audited.released > 0 { dirty = true; busy = true; tree.bump(); emit(notice("drift", "daemon.drift.released", &[("released", audited.released.to_string())])); }
                     if audited.restored > 0 { dirty = true; busy = true; tree.bump(); emit(notice("drift", "daemon.drift.restored", &[("restored", audited.restored.to_string()), ("looked", audited.looked.to_string())])); }
                 }
                 Ok(())
@@ -538,6 +543,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         laps.mark("health");
         if now >= clock.modes + report::dir_modes_refresh() { clock.modes = now; modes = report::dir_modes(&worktree); }
         if now >= clock.status + pace("statusMilliseconds") { clock.status = now; let sample = changes.sample(now, replica.stats.folded_events); let _ = report::write_status(&worktree, &origin, now, &over, &modes, &sample); }
+        { let cut: std::collections::BTreeMap<String, (u64, u64)> = replica.cursors.iter().map(|(name, cursor)| (name.clone(), (cursor.segment, cursor.bytes))).collect(); live_cut.tick(&worktree, &origin, now, &cut); }
         laps.mark("status");
         if store_ok && now >= clock.attest + attest_gap { clock.attest = now; let spent = Instant::now(); fleet.conditions(store_ok, busy || !touched.is_empty()); fleet.failures(&failures.list(), now); let complete = replica.sync_complete(); for line in fleet.tick(replica, now, synced && complete, tree.epoch()) { emit(line); } attest_gap = attest_gap_of(spent.elapsed().as_millis() as u64); if fleet.restarting() { break; } }
         laps.mark("fleet");

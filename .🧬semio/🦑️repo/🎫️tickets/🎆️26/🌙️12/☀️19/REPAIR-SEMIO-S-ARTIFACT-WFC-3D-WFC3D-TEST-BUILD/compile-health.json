@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-artifact-wfc-3d-wfc3d",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261219T0000",
+ "origin": "g1-m13",
+ "atMs": 1797668192866,
+ "digest": "8a18e2e4f9f36f4f",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_s_artifact_wfc_3d_wfc3d",
+  "message": "unresolved import `crate::mutations::change_solver`",
+  "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs",
+  "line": 22
+ }
+}

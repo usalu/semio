@@ -10,7 +10,7 @@ import {lstatEachV1} from "../../⚡️concurrent-stat/🟦️.ts";
 import {createNativeDirectorySharedReaderV1,type NativeDirectorySharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import ticket from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🧬️schema/📜️ticket/🔣️json/🟦️.ts";
 import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
-import {CACHE_ROOT_IDS_V1,cacheRootIdsV1,CACHE_RUNTIME_V1,CACHE_SIZE_FILE_V1,cacheAreaBudgetBytesV1,cacheAreaDirectoryV1,cacheRootDirectoryV1,cacheStrayNamesV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,cacheRecencyMsV1,formatCacheReasonV1,planCacheCollectionV1,readCacheSizeLedgerV1,type CacheAreaRowV1,type CacheEntryRowV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CachePartitionRowV1,type CacheRemovalV1,type CacheReportV1,type CacheRootIdV1,type CacheSizeLedgerV1,type CacheSizeRecordV1,type CacheSourceV1,type CacheTargetPlanV1,type CacheTargetV1,type CacheUnitV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {CACHE_ROOT_IDS_V1,cacheRootIdsV1,CACHE_RUNTIME_V1,CACHE_SIZE_FILE_V1,cacheAreaBudgetBytesV1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheRootDirectoryV1,cacheStrayNamesV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,cacheRecencyMsV1,formatCacheReasonV1,planCacheCollectionV1,readCacheSizeLedgerV1,type CacheAreaRowV1,type CacheEntryRowV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CachePartitionRowV1,type CacheRemovalV1,type CacheReportV1,type CacheRootIdV1,type CacheSizeLedgerV1,type CacheSizeRecordV1,type CacheSourceV1,type CacheTargetPlanV1,type CacheTargetV1,type CacheUnitV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {formatMachinePlanV1,planMachineBudgetV1,splitMachineBudgetV1,type MachinePlanV1,type MachinePolicyV1,type MachineSourceV1,type MachineUseV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import { SqliteDatabaseV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -46,9 +46,9 @@ const direct:CacheImageReaderV1=Object.freeze({run:async<T>(body:()=>T|Promise<T
 /** 🔎️ The reader of the image a path lies in; without readers, or for a path outside every image, the step runs as it is. */
 export function cacheImageReaderOfV1(images:CacheImagesV1|undefined,path:string):CacheImageReaderV1{return images?.reader(path)??direct;}
 
-/** 🏭️ Makes the readers of the images of the declared partitions: a step holds the shared lease of its image only while it runs, a hold ends after the idle release or the hold limit of the reader, and a wait behind a waiting exclusive writer ends after `timeoutMs`. The partition that holds the lease directory has no reader (a lease cannot guard its own directory). */
-export function createCacheImagesV1(input:Readonly<{workspace:string;partitions:CachePartitionBudgetsV1;leaseDirectory:string;signal:AbortSignal;timeoutMs:number}>):CacheImagesV1{
- const leases=resolve(input.leaseDirectory),directories=Object.values(input.partitions).map(partition=>join(input.workspace,partition.directory)).filter(directory=>!insideBase(resolve(directory),leases)),readers=new Map<string,NativeDirectorySharedReaderV1>();
+/** 🏭️ Makes the readers of the images of the declared partitions and of the funded images (`funded`, the compiler lanes of the areas that live in one, see `cacheFundedImageDirectoriesV1`): a step holds the shared lease of its image only while it runs, a hold ends after the idle release or the hold limit of the reader, and a wait behind a waiting exclusive writer ends after `timeoutMs`. The partition that holds the lease directory has no reader (a lease cannot guard its own directory). */
+export function createCacheImagesV1(input:Readonly<{workspace:string;partitions:CachePartitionBudgetsV1;funded?:readonly string[];leaseDirectory:string;signal:AbortSignal;timeoutMs:number}>):CacheImagesV1{
+ const leases=resolve(input.leaseDirectory),directories=[...Object.values(input.partitions).map(partition=>join(input.workspace,partition.directory)),...input.funded??[]].filter(directory=>!insideBase(resolve(directory),leases)),readers=new Map<string,NativeDirectorySharedReaderV1>();
  return Object.freeze({
   reader(path:string):CacheImageReaderV1{
    const target=resolve(path),image=directories.find(directory=>target===resolve(directory)||insideBase(resolve(directory),target));
@@ -253,7 +253,7 @@ export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,
   await ports.progress("status:"+area.id);ports.signal.throwIfAborted();
   const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions)!,budgetBytes=cacheAreaBudgetBytesV1(ledger,area,partitions);
   if(area.kind==="partition"){
-   const state=await(ahead.get(area.id)??partitionStateV1(directory,ports,deep));states.set(area.partition!,state);
+   const state=await(ahead.get(area.id)??partitionStateV1(directory,ports,deep));states.set(directory,state);
    const envelope=await readImageEnvelopeV1(directory,ports.images);
    rows.push({id:area.id,kind:"partition",directory,state:state.state,usedBytes:state.usedBytes,budgetBytes,capacityBytes:state.capacityBytes,partial:state.partial,owner:area.managed!.owner,source:state.usedBytes===null?"unknown":state.walked?"walked":"statfs",recordedAtMs:null,envelopeBytes:envelope,declaredBytes:partitions[area.partition!]!.capacityBytes,recreate:false});
   }else{
@@ -265,11 +265,11 @@ export async function reportCacheLedgerV1(workspace:string,ledger:CacheLedgerV1,
  const nested=ledger.areas.filter(area=>area.kind==="nested"&&selected(area.id)).sort((left,right)=>Number("remainder" in (left.budget??{}))-Number("remainder" in (right.budget??{})));
  for(const area of nested){
   await ports.progress("status:"+area.id);ports.signal.throwIfAborted();
-  const state=states.get(area.partition!)??await partitionStateV1(join(workspace,partitions[area.partition!]!.directory),ports,deep),directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions)!,budget=cacheAreaBudgetBytesV1(ledger,area,partitions),remainder=area.budget&&"remainder" in area.budget,owner=area.managed?.owner??null;
+  const platform=ports.platform??process.platform,image=cacheAreaImageDirectoryV1(workspace,area,partitions,platform),state=states.get(image)??await partitionStateV1(image,ports,deep),directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions,platform)!,budget=cacheAreaBudgetBytesV1(ledger,area,partitions),remainder=area.budget&&"remainder" in area.budget,owner=area.managed?.owner??null;
   let row:CacheAreaRowV1;
   if(state.state==="detached"||state.state==="absent")row={id:area.id,root:area.root,partition:area.partition!,directory,present:false,measurable:false,usedBytes:null,budgetBytes:budget,entries:0,partial:false,over:false,owner,source:"unknown",recordedAtMs:null};
   else if(remainder){
-   const siblings=nested.filter(other=>other.partition===area.partition&&other.id!==area.id).map(other=>used.get(other.id)),known=siblings.every(row=>row!==undefined&&row.usedBytes!==null),total=state.usedBytes;
+   const siblings=nested.filter(other=>other.id!==area.id&&cacheAreaImageDirectoryV1(workspace,other,partitions,platform)===image).map(other=>used.get(other.id)),known=siblings.every(row=>row!==undefined&&row.usedBytes!==null),total=state.usedBytes;
    if(total===null||!known)row={id:area.id,root:area.root,partition:area.partition!,directory,present:true,measurable:total!==null,usedBytes:null,budgetBytes:budget,entries:0,partial:false,over:false,owner,source:"unknown",recordedAtMs:null};
    else{
     const own=Math.max(0,total-siblings.reduce((sum,row)=>sum+row!.usedBytes!,0)),stamps=siblings.map(row=>row!.recordedAtMs).filter((value):value is number=>value!==null),recorded=stamps.length>0;

@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:remote-cache:server:load-profile:v1",
+  "title": "The request rate and latency profile of the cache server, one line per window in the server log",
+  "description": "The fleet said 'the cache answers 503 under load' and nobody could say which route, at what rate and how slowly, because the server logged only refusals. The profile counts every request of a window of `windowMilliseconds` by class (`health`, `read` for GET and HEAD, `write` for PUT, POST and DELETE), the time from arrival to the answer (admission wait included, streaming of the body not), the share of that time spent waiting in the admission queue, the status codes, and the peak of running and queued requests, and says it in the log once per window (a window without requests says nothing). Latencies are read from a histogram with the upper edges `latencyEdgesMilliseconds` (the last bucket is open): a percentile is the upper edge of the bucket that holds the nearest rank ceil(p/100 * n), or the largest observed value when that is the open bucket, so a profile is a few numbers and costs a counter increment per request. Language-agnostic vectors: `../🧪️tests/🔣️.json`; independent oracle: `../🧪️tests/🐍️.py`.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "windowMilliseconds": 60000,
+        "latencyEdgesMilliseconds": [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 30000],
+        "percentiles": [50, 95, 99]
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {"line": "load profile of {seconds} s: {count} request(s), {rate} per second; {classes}; refused {refused}; peak {active} running, {queued} queued; wait in the queue p95 {wait} ms; statuses {statuses}"},
+        "de": {"line": "Lastprofil von {seconds} s: {count} Anfrage(n), {rate} pro Sekunde; {classes}; abgelehnt {refused}; Spitze {active} laufend, {queued} wartend; Wartezeit in der Warteschlange p95 {wait} ms; Status {statuses}"}
+      }
+    }
+  }
+}

@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 testkit = ["semio-plugin/artifact-app-testing"]
 
 [dependencies]
+semio-s-artifact-layout-layout-import-work = { path = "../../🎞️reserved-import-job/⚙️work/📦️packages/🦀️rust" }
 semio-s-artifact-draw-drawing-editor = { workspace = true }
 semio-s-artifact-draw-drawing-mutations = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }

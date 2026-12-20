@@ -37,9 +37,37 @@ function publishedCargoSourceOwnerV1(sourceRoot:string,manifest:string):string{c
 
 /** 🔏️ Hashes one executable in bounded cancellable reads and refuses bytes that grow or shrink while read. */
 async function publishedExecutableDigestV1(path:string,size:number,control:ResourceLeaseControl):Promise<string>{
- const file=await open(path,"r"),hash=createHash("sha256"),buffer=Buffer.alloc(65536);let bytes=0;
- try{for(;;){checkResourceLeaseControl(control);const row=await file.read(buffer,0,buffer.length,null);if(!row.bytesRead)break;bytes+=row.bytesRead;if(bytes>size)throw Error("Published Cargo executable changed while acquiring");hash.update(buffer.subarray(0,row.bytesRead));if(bytes%4194304===0){await control.publish({resource:"cargo:published-reader",mode:"shared",elapsedMs:0});await control.yieldContinuation();}}if(bytes!==size)throw Error("Published Cargo executable changed while acquiring");return hash.digest("hex");}
- finally{await file.close();}
+ const file = await open(path, "r");
+ const hash = createHash("sha256");
+ const buffer = Buffer.alloc(65536);
+ const checkpointBytes = 4 * 1024 * 1024;
+ const started = performance.now();
+ let bytes = 0;
+ let nextCheckpoint = checkpointBytes;
+ let lastReport = Number.NEGATIVE_INFINITY;
+ try {
+  for (;;) {
+   checkResourceLeaseControl(control);
+   const { bytesRead } = await file.read(buffer, 0, buffer.length, null);
+   if (!bytesRead) break;
+   bytes += bytesRead;
+   if (bytes > size) throw Error("Published Cargo executable changed while acquiring");
+   hash.update(buffer.subarray(0, bytesRead));
+   if (bytes >= nextCheckpoint) {
+    nextCheckpoint = bytes + checkpointBytes;
+    const now = performance.now();
+    if (now - lastReport >= 1000) {
+     await control.publish({ resource: "cargo:published-reader", mode: "shared", elapsedMs: Math.floor(now - started) });
+     lastReport = now;
+    }
+    await control.yieldContinuation();
+   }
+  }
+  if (bytes !== size) throw Error("Published Cargo executable changed while acquiring");
+  return hash.digest("hex");
+ } finally {
+  await file.close();
+ }
 }
 
 /** 🪝️ Binds the held executable of the `repo` owner for nested commands: `SEMIO_REPO_BINARY` names it and its directory leads `PATH` (case variants and equivalent aliases merged on Windows); every other owner or name keeps the environment unchanged. */

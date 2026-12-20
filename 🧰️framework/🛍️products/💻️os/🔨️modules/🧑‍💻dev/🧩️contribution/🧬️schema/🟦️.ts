@@ -31,16 +31,26 @@ export function parseDevPrototypeComponentV1(value: unknown): DevPrototypeCompon
   const row = value as Record<string, unknown>;
   if (Object.keys(row).some((key) => !["version", "pluginId", "componentPackageId", "productionPackage", "alternatePackage", "manifest", "outputName", "variants", "apps"].includes(key))) throw new Error("Unknown prototype component field");
   if (row.version !== 1) throw new Error("Invalid prototype component version");
-  if (row.productionPackage === row.alternatePackage) throw new Error("Distinct prototype component packages required");
   const manifest = ownedDevPath(row.manifest);
   if (!/(?:^|\/)Cargo\.toml$/.test(manifest)) throw new Error("Invalid prototype component manifest");
-  return Object.freeze({ version: 1, pluginId: text(row, "pluginId", /^[a-z][a-z0-9-]*$/), componentPackageId: text(row, "componentPackageId", /^semio:[a-z][a-z0-9-]*$/), productionPackage: text(row, "productionPackage", /^[a-z][a-z0-9_-]*$/), alternatePackage: text(row, "alternatePackage", /^[a-z][a-z0-9_-]*$/), manifest, outputName: text(row, "outputName", /^[a-z][a-z0-9_]*\.wasm$/), variants: names(row, "variants"), apps: names(row, "apps") });
+  const pluginId = text(row, "pluginId", /^[a-z][a-z0-9-]*$/);
+  const componentPackageId = text(row, "componentPackageId", /^semio:[a-z][a-z0-9-]*$/);
+  if (componentPackageId !== `semio:${pluginId}`) throw new Error("Prototype package ID must match its plugin ID");
+  const productionPackage = text(row, "productionPackage", /^[a-z][a-z0-9_-]*$/);
+  const alternatePackage = text(row, "alternatePackage", /^[a-z][a-z0-9_-]*$/);
+  if (productionPackage === alternatePackage) throw new Error("Distinct prototype component packages required");
+  const outputName = text(row, "outputName", /^[a-z][a-z0-9_]*\.wasm$/);
+  if (outputName !== `${alternatePackage.replaceAll("-", "_")}.wasm`) throw new Error("Prototype output name must match its alternate Cargo package");
+  const variants = names(row, "variants"), apps = names(row, "apps");
+  if (variants.length !== apps.length) throw new Error("Each prototype variant requires an exact application");
+  return Object.freeze({ version: 1, pluginId, componentPackageId, productionPackage, alternatePackage, manifest, outputName, variants, apps });
 }
 
 /** 🎯️ Selects only the declared prototype app, variant, and plugin. */
 export function selectPrototypeComponentV1(value: unknown, request: Readonly<{mode:string;scope:string;plugin:string;variant:string;app:string}>): PrototypeComponentV1 | undefined {
   const component = parsePrototypeComponentV1(value);
-  return request.mode === "prototype" && request.scope === "app" && request.plugin === component.pluginId && component.variants.includes(request.variant) && component.apps.includes(request.app) ? component : undefined;
+  const variant = component.variants.indexOf(request.variant);
+  return request.mode === "prototype" && request.scope === "app" && request.plugin === component.pluginId && variant >= 0 && component.apps[variant] === request.app ? component : undefined;
 }
 
 /** 📋️ Validates the retained declaration before applying a component plan. */

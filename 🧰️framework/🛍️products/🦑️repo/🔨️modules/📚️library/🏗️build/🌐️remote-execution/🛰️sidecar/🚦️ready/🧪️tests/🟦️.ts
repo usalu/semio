@@ -528,7 +528,7 @@ test("a stage in flight that installs the binary is superseded once when a newer
  const ports=await createReadyPortsV1({root,home,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",verify:check,say:()=>undefined}),cancel=join(root,...P.directory,P.cancelName);
  expect(ports.supersede!("repo-mcp"),"no receipt, nothing to install instead").toBe(false);
  const directory=join(store,...G.directory,triple);mkdirSync(directory,{recursive:true});
- const row={version:1,triple,kind:"native-repo",name:"repo-release",sourceClosure:"a".repeat(64),identity:"i",toolchain:"t",generation:"d".repeat(64),binary:{name:"repo",sha256:"b".repeat(64),bytes:9},release:{name:"release-source.json",sha256:"c".repeat(64),bytes:5},smoke:{help:true,toolDispatch:true},contracts,publishedAtMs:Date.now(),publisher:"g1-server"};
+ const row:import("../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts").GreenReceiptBodyV1={version:1,triple,kind:"native-repo",name:"repo-release",sourceClosure:"a".repeat(64),identity:"i",toolchain:"t",generation:"d".repeat(64),binary:{name:"repo",sha256:"b".repeat(64),bytes:9},release:{name:"release-source.json",sha256:"c".repeat(64),bytes:5},smoke:{help:true,toolDispatch:true},contracts,publishedAtMs:Date.now(),publisher:"g1-server"};
  const signed={...row,signature:{origin:"g1-server",value:sign(null,Buffer.from(greenReceiptTextV1(row)),keys.privateKey).toString("base64")}};
  writeFileSync(join(directory,"000000000000001-bbbb.json"),JSON.stringify(signed));
  expect(ports.supersede!("repo-mcp"),"the first sight only starts the verification").toBe(false);await settle();
@@ -800,6 +800,16 @@ posix("the move failure probe of a failed installer stays whole in the mirror, l
   expect(result.exit).toBe(1);
   expect(result.failure??[]).toContain(probe);
  }finally{home.restore();}
+});
+
+test("a stage refused by the host commitment below the host floor is a host-room refusal that sweeps once, backs off without counting a code fault and names the megabytes in both languages",async()=>{
+ const refusal='Internal error: APFS host commitment would exceed free space above its reserve: {"version":1,"reason":"insufficient-free-after-floor","availableBytes":22788431872,"floorBytes":24510719591,"heldBytes":0,"requestedBytes":4294967296,"shortfallBytes":"2796029543"} (reference ba74d75d)';
+ const w=world({store:await settledTemp("store"),outcomes:[{},{},{},{},{exit:1,tail:[refusal,"repository:command failed with exit code 1"]},{exit:1,tail:[refusal,"repository:command failed with exit code 1"]}],stopAfterSleeps:1});
+ await runReadyV1(w.ports,w.controller.signal);
+ const refused=w.updates.find(update=>update.state==="backoff")!;
+ expect(refused.refusal!.code).toBe("host-room");expect(w.shared.state.failure!.code).toBe("host-room");
+ expect(refused.refusal!.en).toContain("21732 MB free");expect(refused.refusal!.en).toContain("23375 MB");expect(refused.refusal!.en).toContain("insufficient-free-after-floor");
+ expect(refused.refusal!.de).toContain("21732 MB frei");expect(refused.refusal!.de).toContain("Stufe tools");
 });
 
 test("a stage that failed because the disk or the quota is full is a store-full refusal naming the path in English and German, a plain failure stays stage-failed",async()=>{

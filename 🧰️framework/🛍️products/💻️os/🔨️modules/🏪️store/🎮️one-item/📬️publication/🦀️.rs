@@ -463,7 +463,7 @@ pub trait ArtifactStoreOneItemPreparation<P, Mutation>: Send {
     fn pending_receiving_demand(&self)->Option<RetirementDemand>;
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>;
     /// 🧾️ Settles the actual receiving frame through the same original decoder before close.
-    fn finish_receiving_recovery(&mut self,_body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>;
+    fn finish_receiving_recovery(&mut self,_body:usize,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>;
     fn begin_close(&mut self);
     /// 🧷️ Native wire owners retain this exact original decoder cleanup capability across cancellation.
     fn close_original_step(&mut self,original:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{

@@ -146,11 +146,12 @@ export function ensureLauncherConsentV1({root,probeScript,platform=process.platf
  }catch(error){return{state:"failed",reason:String(error?.message??error)};}
 }
 
-/** ⏱️ Watches a service that launchd started: a launcher blocked in `open()` on a macOS consent prompt nobody answers stays alive, writes no log line and never answers, so a job that has neither written its log nor published its descriptor within `boundMilliseconds` is booted out and the service is started directly through `fallback` (the handle of the direct start replaces the job's), with one bilingual line; whatever else happens the answer of `alive()` stays bounded by the job or by the direct process.
+/** ⏱️ Watches a service that launchd started: a launcher blocked in `open()` on a macOS consent prompt nobody answers stays alive, writes no log line and never answers, so a job that has neither written its log nor published its descriptor within `boundMilliseconds` is booted out and the service is started directly through `fallback` (the handle of the direct start replaces the job's), with one bilingual line; whatever else happens the answer of `alive()` stays bounded by the job or by the direct process. The handle names the pid the job had at the last `alive()` (the launcher at the root of the service's process tree), which the start wait of the client watches for processor time.
  * @see ../../../🧪️tests/🍎️launchd/🟦️.ts */
 export function launchdBootGuardV1(route,{run,runtime,fallback,boundMilliseconds,nowMs=Date.now,sizeOf=path=>{try{return statSync(path).size;}catch{return 0;}},exists=path=>{try{return statSync(path).isFile();}catch{return false;}},say=text=>process.stderr.write(text)}){
- const began=nowMs(),baseline=sizeOf(runtime.log);let direct;
+ const began=nowMs(),baseline=sizeOf(runtime.log);let direct,known;
  return{
+  get pid(){return direct!==undefined?direct.pid:known;},
   alive:()=>{
    if(direct!==undefined)return direct.alive?.()??true;
    const booted=exists(runtime.descriptor)||sizeOf(runtime.log)>baseline;
@@ -159,7 +160,8 @@ export function launchdBootGuardV1(route,{run,runtime,fallback,boundMilliseconds
     try{run("launchctl",["bootout",route.target]);}catch{}
     direct=fallback()??{alive:()=>false};return direct.alive?.()??true;
    }
-   return listServiceJobsV1(run).some(job=>job.label===route.label&&job.pid!==undefined);
+   known=listServiceJobsV1(run).find(job=>job.label===route.label&&job.pid!==undefined)?.pid;
+   return known!==undefined;
   },
   abandon:()=>{if(direct!==undefined)return direct.abandon?.();try{run("launchctl",["bootout",route.target]);}catch{}}
  };

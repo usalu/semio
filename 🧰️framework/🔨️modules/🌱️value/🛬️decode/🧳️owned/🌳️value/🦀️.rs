@@ -18,7 +18,7 @@ impl<I:NativeValueSource+?Sized,T:NativeReceive<I>,F:semio_framework_value_nativ
  pub fn original_record_subset()->Self{let mut slot=Self::default();slot.subset=true;slot}
  pub fn advance_pending(&self)->bool{self.checkpoint_unresolved||self.action.frame_pending()||self.receiver.get().is_some_and(|receiver|receiver.advance_pending())}
  /// 🛟️ Recovers only this slot's already-pending original action or its pending nested receiver.
- pub fn recover_pending_advance(&mut self,input:RetainedCloneRef<'_,I>,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->crate::RetainedWorkPoll<RetainedCloneStep,crate::native_decoding::NativeReceivingFailure>{
+ pub fn recover_pending_advance(&mut self,input:RetainedCloneRef<'_,I>,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->crate::RetainedWorkPoll<RetainedCloneStep,crate::native_decoding::NativeReceivingFailure>{
   use crate::RetainedWorkPoll::Complete;
   let result=(||->Result<crate::RetainedWorkPoll<RetainedCloneStep,crate::native_decoding::NativeReceivingFailure>,ValueError>{
    if self.checkpoint_unresolved{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native slot checkpoint needs its original recovery"))}

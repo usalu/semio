@@ -33,7 +33,7 @@ test("a named fleet task attributes a CAS preparation outage to the scheduler in
     const output:string[]=[],progress:string[]=[],stages:string[]=[];
     const code=await runFleetRunCliV1(root,["run","--on",fixture.worker,"--platform=linux-x64","--language="+language,"leases","status"],wire?{SEMIO_FLEET_RUN_WIRE:"1"}:{},line=>output.push(line),{
      scratch:root,registry:join(root,"registry"),progress:line=>progress.push(line),ports:{
-      replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>[fixture.worker]},
+      replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"",peers:async()=>[fixture.worker]},
       openSession:async()=>({endpoint:cluster.server.grpcUrl,content,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),
       ship:async()=>({digest,files:1,bytes:1,uploaded:0,repair:async()=>undefined,release:async()=>{}}),
       execute:call=>executeOffloadV1({...call,onStage:stage=>{stages.push(stage);call.onStage?.(stage);}})

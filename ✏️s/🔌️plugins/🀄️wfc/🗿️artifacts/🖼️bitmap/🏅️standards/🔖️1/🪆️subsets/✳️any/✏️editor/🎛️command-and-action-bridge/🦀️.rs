@@ -152,15 +152,15 @@ pub fn bitmap_command_id(command: &BitmapEditorCommand) -> &'static str {
     }
 }
 
-/// 🎛️ The solver settings a `change-solver` command carries: the action bridge validates select tokens and the mutation validates all solver rules.
-pub fn command_solver(heuristic: &str, max_backtracks: Option<u64>, restart: &str, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32) -> crate::schema::snapshot::BitmapSolver {
-    use crate::schema::snapshot::{BitmapRestart, BitmapSolver};
-    BitmapSolver {
-        heuristic: heuristic.into(),
+/// 🎛️ Converts the solver command's selection tokens into the document's typed settings.
+pub fn command_solver(heuristic: &str, max_backtracks: Option<u64>, restart: &str, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u32) -> Option<crate::schema::snapshot::BitmapSolver> {
+    use crate::schema::snapshot::{BitmapHeuristic, BitmapRestart, BitmapRestartKind, BitmapSolver};
+    Some(BitmapSolver {
+        heuristic: BitmapHeuristic::parse(heuristic)?,
         max_backtracks,
-        restart: BitmapRestart { kind: restart.into(), base: restart_base, factor: restart_factor },
+        restart: BitmapRestart { kind: BitmapRestartKind::parse(restart)?, base: restart_base, factor: restart_factor },
         max_attempts,
-    }
+    })
 }
 
 impl BitmapEditorCommand {
@@ -304,9 +304,9 @@ pub(super) mod args_bridge {
         Ok(match action {
             "change-seed" => BitmapEditorCommand::ChangeSeed { seed: whole(args, "seed")? },
             "change-solver" => BitmapEditorCommand::ChangeSolver {
-                heuristic: token(args, "heuristic", |value| crate::schema::snapshot::BITMAP_HEURISTICS.contains(&value))?,
+                heuristic: token(args, "heuristic", |value| crate::schema::snapshot::BitmapHeuristic::parse(value).is_some())?,
                 max_backtracks: optional_whole(args, "maxBacktracks")?,
-                restart: token(args, "restart", |value| crate::schema::snapshot::BITMAP_RESTART_KINDS.contains(&value))?,
+                restart: token(args, "restart", |value| crate::schema::snapshot::BitmapRestartKind::parse(value).is_some())?,
                 restart_base: optional_whole(args, "restartBase")?,
                 restart_factor: optional_decimal(args, "restartFactor")?,
                 max_attempts: whole(args, "maxAttempts")?,

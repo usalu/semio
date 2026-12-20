@@ -12,7 +12,7 @@ import{READY_DEFERRED_POLICY_V1}from"../../🛌️promotion-deferred/🟦️.ts"
  * @see ../../🟦️.ts */
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`refresh-${label}-`));scratch.push(path);return path;};
-const oracle=(mode:string,payload:unknown)=>{const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),mode,JSON.stringify(payload)],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
+const oracle=(mode:string,payload:unknown)=>{const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),mode],{encoding:"utf8",input:JSON.stringify(payload),maxBuffer:1<<28});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
 const names=STAGES.map(stage=>stage.name);
 const allPaths=[...new Set(STAGES.flatMap(stage=>stage.inputs))];
 const hashesOf=(salt:Record<string,string>)=>Object.fromEntries(allPaths.map(path=>[path,salt[path]??"1".repeat(64)]));
@@ -21,15 +21,16 @@ const shared=(path:string)=>STAGES.filter(stage=>stage.inputs.includes(path)).ma
 
 test("the stages to refresh equal an independent Python implementation on a grid of states",()=>{
  const stages:[string,string][]=names.map((name,index)=>[name,`d${index}`]);
- const rows=[];
+ const rows=[],blocked={tools:["tools","workspace"],workspace:["workspace"],"repo-mcp":["repo-mcp","tools","workspace"]};
  const maximum=P.refreshMaximumAgeMilliseconds,now=10*maximum;
- for(const marker of[true,false])for(const repo of[true,false])for(const readyMs of[null,5])for(const failure of[null,{code:"stage-failed"},{code:"tooling-compiler"},{code:"stage-timeout"},{code:"store-full"},{code:"source-in-flux"}])for(const stale of[[],[0],[3],[1,4],[0,1,2,3,4]])for(const age of[0,maximum,maximum+1])for(const unverified of[false,true]){
+ for(const marker of[true,false])for(const repo of[true,false])for(const readyMs of[null,5])for(const failure of[null,{code:"stage-failed"},{code:"tooling-compiler"},{code:"stage-timeout"},{code:"store-full"},{code:"source-in-flux"}])for(const stale of[[],[0],[3],[1,4],[0,1,2,3,4]])for(const age of[0,maximum,maximum+1])for(const unverified of[false,true])for(const standing of[null,{stage:"tools",atMs:now},{stage:"tools",atMs:now-maximum-1},{stage:"repo-mcp",atMs:now-maximum}]){
   const done=Object.fromEntries(stages.filter(([,,],index)=>!(unverified&&stale.includes(index))).map(([name,digest],index)=>[name,stale.includes(index)?"old":digest]));
-  const doneMs=Object.fromEntries(stages.map(([name],index)=>[name,stale.includes(index)?now-age:now]));
-  rows.push({stages,done,doneMs,now,maximum,marker,repo,readyMs,failure});
+  const doneMs=Object.fromEntries(stages.filter(([,,],index)=>!(unverified&&stale.includes(index))).map(([name],index)=>[name,stale.includes(index)?now-age:now]));
+  rows.push({stages,done,doneMs,now,maximum,marker,repo,readyMs,failure,standing,blocked});
  }
  const expected=oracle("refresh",rows) as (string[]|null)[];
- rows.forEach((row,index)=>expect(readyRefreshV1({stages:row.stages.map(([name,digest])=>({name,digest})),done:row.done,doneMs:row.doneMs,now:row.now,marker:row.marker,repo:row.repo,readyMs:row.readyMs,failure:row.failure}),JSON.stringify(row)).toEqual(expected[index]));
+ rows.forEach((row,index)=>expect(readyRefreshV1({stages:row.stages.map(([name,digest])=>({name,digest})),done:row.done,doneMs:row.doneMs,now:row.now,marker:row.marker,repo:row.repo,readyMs:row.readyMs,failure:row.failure,standing:row.standing}),JSON.stringify(row)).toEqual(expected[index]));
+ expect(rows.some((row,index)=>row.standing!==null&&expected[index]!==null&&row.stages.some(([name])=>row.done[name]===undefined&&row.standing!.stage===name))).toBe(true);
  expect(expected.some(row=>row===null)&&expected.some(row=>row!==null)).toBe(true);
  expect(rows.some((row,index)=>row.failure?.code==="stage-timeout"&&expected[index]!==null)).toBe(true);
  expect(rows.some((row,index)=>row.failure?.code==="stage-failed"&&expected[index]!==null)).toBe(true);
@@ -120,6 +121,30 @@ test("a refresh that fails again and again never flaps: ready in every status wr
  expect(w.last().refreshing).toBe(false);expect(w.last().refusal).toBeNull();expect(w.store.state.failure).toBeNull();
 });
 
+test("g1-m13: a worker that stood degraded on tools stays ready while an earlier stage re-verifies after a changed digest, though tools and workspace have no success in a week; without the standing it leaves Ready",async()=>{
+ const path=landingOn("native"),before=digestsOf(hashesOf({})),old=-20*86_400_000;
+ const aged=(standing:boolean)=>({...readyState(before),stages:Object.fromEntries(Object.entries(readyState(before).stages).map(([name,row])=>[name,name==="tools"||name==="workspace"?{digest:"older",doneMs:old}:row])),...standing?{standing:{stage:"tools",atMs:1_000_000-1}}:{}});
+ const stood=world({state:aged(true),landing:{[path]:"2".repeat(64)}});
+ await runReadyV1(stood.ports,stood.controller.signal);
+ expect(stood.store.calls[0]).toBe("native");
+ expect(stood.updates.some(update=>update.ready===false)).toBe(false);
+ expect(stood.store.seen[0]!.ready).toBe(true);expect(stood.store.seen[0]!.refreshing).toBe(true);
+ const bare=world({state:aged(false),landing:{[path]:"2".repeat(64)}});
+ await runReadyV1(bare.ports,bare.controller.signal);
+ expect(bare.store.seen[0]!.ready).toBe(false);
+});
+
+test("the standing of a degraded worker is recorded from the verdict and dropped when the failed stage passes",async()=>{
+ const path=landingOn("tools"),before=digestsOf(hashesOf({}));
+ const failing={...readyState(before),failure:{digest:digestsOf(hashesOf({[path]:"2".repeat(64)})).digest,stage:"tools",attempts:3,exit:1,code:"stage-failed" as const,nextAttemptMs:1_000_000+3_600_000,atMs:1_000_000,tail:[]},attempts:3};
+ const w=world({state:failing,landing:{[path]:"2".repeat(64)}});
+ await runReadyV1(w.ports,w.controller.signal);
+ expect(w.store.state.standing?.stage).toBe("tools");
+ const passing=world({state:{...readyState(before),standing:{stage:"tools",atMs:1_000_000}},landing:{[path]:"2".repeat(64)}});
+ await runReadyV1(passing.ports,passing.controller.signal);
+ expect(passing.store.calls).toEqual(["tools"]);expect(passing.store.state.standing).toBeNull();
+});
+
 test("a recorded failure that is evidence about the machine itself (wrong tooling compiler) still leaves Ready",async()=>{
  const path=landingOn("tools"),before=digestsOf(hashesOf({}));
  const state={...readyState(before),failure:{digest:"x",stage:"dependencies",attempts:1,exit:null,code:"tooling-compiler" as const,nextAttemptMs:1_000_000+60_000,atMs:1_000_000,tail:[]}};
@@ -188,7 +213,7 @@ const replayRow=(row:Captured)=>{
  const stage=row.stage,last=row.runs.at(-1),ok=row.runs.filter(run=>run.stage===stage&&run.outcome==="ok").at(-1);
  const stages:[string,string][]=names.map((name,index)=>[name,`d${index}`]);
  const done=Object.fromEntries(stages.map(([name,digest])=>[name,name===stage?"old":digest])),doneMs=Object.fromEntries(stages.map(([name])=>[name,name===stage&&ok!==undefined?ok.endedMs:captured.capturedMs]));
- if(ok===undefined&&stage!==null)delete (done as Record<string,string>)[stage];
+ if(ok===undefined&&stage!==null){delete (done as Record<string,string>)[stage];delete (doneMs as Record<string,number>)[stage];}
  const failure=last!==undefined&&last.outcome!=="ok"&&codeOfOutcome[last.outcome]!==undefined?{code:codeOfOutcome[last.outcome]!}:null;
  return{stages,done,doneMs,now:captured.capturedMs,maximum:P.refreshMaximumAgeMilliseconds,marker:true,repo:true,readyMs:row.readyMs,failure};
 };

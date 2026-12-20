@@ -54,7 +54,7 @@ pub trait ErasedMemberStoreOneItemPublication: Send {
     fn requires_receiving_close(&self)->bool;
     fn receiving_close_demand(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>;
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>;
-    fn close_receiving_native(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>;
+    fn close_receiving_native(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>;
     fn receiving_preparation_refusal(&self) -> Option<&semio_framework_value::OriginalReceivingPrimary>;
     fn retry(&mut self) -> bool;
     fn acknowledge(&mut self) -> bool;
@@ -138,7 +138,7 @@ impl<P: Send + Sync + 'static, Mutation: semio_os_spr::Mutation<P> + Send + 'sta
         if self.publication.receiving_fault_effect.has_pending_recovery(){return self.publication.receiving_fault_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)}
         self.publication.preparation.as_mut().and_then(|owner|owner.pending_receiving_recovery())
     }
-    fn close_receiving_native(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+    fn close_receiving_native(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
         if self.publication.preparation.as_mut().is_some_and(|owner|owner.has_pending_receiving_recovery()){return self.publication.preparation.as_mut().expect("checked original preparation").finish_receiving_recovery(body,control)}
         self.publication.close_receiving_fault_native(control,body,grant)
     }
@@ -403,7 +403,7 @@ pub struct ArtifactStoreBatchPublication<P, Mutation> {
 
 impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
     /// 🧾️ Pays and settles the actual failure owner through the same original decoder.
-    pub fn close_receiving_fault_native(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+    pub fn close_receiving_fault_native(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
         if self.receiving_fault_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return control.finish_retirement_receiving(&mut self.receiving_fault_effect)}
         let demand=match self.receiving_fault_demands(body){Ok(demand)=>demand,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};
         let work=match self.receiving_fault_work(body){Ok(work)=>work,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};

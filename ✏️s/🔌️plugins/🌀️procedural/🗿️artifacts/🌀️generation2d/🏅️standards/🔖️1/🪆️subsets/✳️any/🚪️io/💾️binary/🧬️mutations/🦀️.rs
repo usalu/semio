@@ -334,7 +334,7 @@ pub fn generation2d_all_retained_mutation_fixtures_for_test() -> Vec<Generation2
         Generation2dMutation::CreateGeneration(semio_s_artifact_procedural_2d_mut_generations::create_generation::CreateGeneration { generation: semio_framework_artifact_playbook_playbook::FormGeneration { id: "retained-generation".into(), name: "Retained Generation".into(), values }, index: Some(0) }),
         delete_generation("retained-generation".into()),
         rename_generation("retained-generation".into(), "Renamed Generation".into()),
-        change_generation_value("retained-generation".into(), "deep-answer".into(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"object": {"array": [1.0, false, "value"]}}))),
+        change_generation_value("retained-generation".into(), "deep-answer".into(), semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"object": {"array": [1, false, "value"]}}))),
         change_slider_value("retained-slider", 7.25),
         move_nodes(vec!["retained-a".into(), "retained-b".into()], 12.5, -4.0),
         semio_s_artifact_procedural_2d_mut_generations::select_generation("retained-generation".to_string().into()),

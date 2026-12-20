@@ -64,10 +64,7 @@
       "variant": "s",
       "sourceCutComponent": "norm"
     },
-    {
-      "variant": "s",
-      "sourceCutComponent": "xlsx"
-    }
+    {"variant":"s","sourceCutComponent":"xlsx"}
   ],
   "serialOwners": [
     {

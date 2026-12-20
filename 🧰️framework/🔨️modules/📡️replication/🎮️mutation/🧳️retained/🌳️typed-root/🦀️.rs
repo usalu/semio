@@ -5,7 +5,7 @@ use semio_framework_mutation_diff::ApplyCapability;
 use semio_framework_value::retained_clone::{SharedTypedRoot,RetainedCloneRef,RetainedCloneGrant,RetainedCloneProgress};
 use semio_framework_value::{OriginalRetirementCloseLoan,OriginalRetirementOutcome,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetirementDemand,ValueError};
 use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,OriginalConstructionPostProof};
-use semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl;
+use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
 
 /// 🪞️ The typed record the wrapper `W` shares, projected with a stable identity.
 pub type Typed<W>=<W as SharedTypedRoot>::Typed;

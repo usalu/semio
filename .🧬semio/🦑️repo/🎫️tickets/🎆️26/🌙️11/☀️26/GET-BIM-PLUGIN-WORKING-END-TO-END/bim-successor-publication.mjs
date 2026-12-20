@@ -3,7 +3,23 @@ import { createReadStream } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { publicationModuleV1, verifyBimCompilerArtifactV1 } from "./bim-acceptance-runner.mjs";
+import { pathToFileURL } from "node:url";
+import { provenanceInputsV1, publicationModuleV1, verifyBimCompilerArtifactV1, verifySourceDigestsV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
+
+const modelIo = "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io";
+export const SUCCESSOR_INPUTS_V1 = [
+  modelIo + "/💬️bcf/🦀️.rs",
+  modelIo + "/📤️export/🏗️ifc/🧰️writer/🦀️.rs",
+];
+
+export async function verifySuccessorSourceV1(workspace, sourceRoot, cut, compiler, sha256, signal, hold) {
+  return withAcceptanceSourceCutV1(workspace, sourceRoot, cut, signal, hold, async () => {
+    assert.equal(compiler.cancelled, false);
+    const inputs = provenanceInputsV1(compiler, sourceRoot, SUCCESSOR_INPUTS_V1);
+    verifyBimCompilerArtifactV1(compiler, sha256);
+    return verifySourceDigestsV1(sourceRoot, inputs, []);
+  });
+}
 
 export async function matchingCompilerReceiptV1(log, componentRuns, sourceRoot, sha256) {
   const ids = new Set();
@@ -34,6 +50,12 @@ export async function matchingCompilerReceiptV1(log, componentRuns, sourceRoot, 
   }
   assert.equal(matches.length, 1, `Expected one matching BIM compiler receipt from ${log}, found ${matches.length} among lanes ${[...ids].join(", ")}`);
   return matches[0];
+}
+
+export async function componentRunsV1(workspace, environment = process.env) {
+  const api = resolve(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts");
+  const { machineStateDirectoryV1 } = await import(pathToFileURL(api).href);
+  return join(machineStateDirectoryV1(environment) ?? resolve(workspace, ".cache"), "b", "r", "m", "components", "runs");
 }
 
 async function main(args) {
@@ -67,10 +89,23 @@ async function main(args) {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), local);
 
-  const componentRuns = resolve(cwd, ".cache/b/r/m/components/runs");
+  const componentRuns = await componentRunsV1(cwd);
   const log = resolve(cwd, ".cache/f/runs", run, "output.log");
   const provenance = await matchingCompilerReceiptV1(log, componentRuns, sourceRoot, local.wasmSha256);
-  console.log(JSON.stringify({ state: "ready", run, cut, provenance, sha256: local.wasmSha256 }));
+  const compiler = JSON.parse(await readFile(provenance, "utf8"));
+  const snapshot = resolve(cwd, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts");
+  const { withExistingCheckoutSnapshotV1 } = await import(pathToFileURL(snapshot).href);
+  const controller = new AbortController();
+  const interrupt = () => controller.abort(new Error("Publication probe interrupted"));
+  process.once("SIGINT", interrupt);
+  process.once("SIGTERM", interrupt);
+  try {
+    const inputs = await verifySuccessorSourceV1(cwd, sourceRoot, cut, compiler, local.wasmSha256, controller.signal, withExistingCheckoutSnapshotV1);
+    console.log(JSON.stringify({ state: "ready", run, cut, provenance, sha256: local.wasmSha256, sources: Object.fromEntries(inputs) }));
+  } finally {
+    process.removeListener("SIGINT", interrupt);
+    process.removeListener("SIGTERM", interrupt);
+  }
 }
 
 if (import.meta.main) await main(process.argv.slice(2));

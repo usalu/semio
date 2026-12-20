@@ -88,6 +88,26 @@ export async function missingStaticImportsV1(root:string,entries:readonly string
  return missing;
 }
 
+/** 🧮️ The files that the code a daemon starts from (`entries`, `/` paths relative to `root`) imports statically, the entries included, as sorted `/` paths relative to `root` (outside the module they start with `..`): TypeScript and JavaScript sources and the JSON files they import. The rule is that of `missingStaticImportsV1`; a file that is not there is left out.
+ * @see ../../🔁️replica/🧪️tests/🔒️boot-schema-reads.test.ts the law that walks it */
+export async function staticImportClosureV1(root:string,entries:readonly string[]):Promise<string[]>{
+ const seen=new Set<string>(),queue=entries.map(path=>resolve(root,...path.split("/")));
+ while(queue.length>0){
+  const file=queue.pop()!;
+  if(seen.has(file))continue;
+  if(!(await stat(file).catch(()=>undefined))?.isFile())continue;
+  seen.add(file);
+  if(!file.endsWith(".ts")&&!file.endsWith(".js")&&!file.endsWith(".mjs"))continue;
+  const text=await readFile(file,"utf8").catch(()=>undefined);
+  if(text===undefined)continue;
+  for(const match of text.matchAll(staticSpecifier)){
+   const name=match[1]??match[2]!;
+   if(name.startsWith("."))queue.push(resolve(dirname(file),name));
+  }
+ }
+ return [...seen].map(file=>posix(relative(root,file))).sort(bytewise);
+}
+
 /** 🎲️ The deterministic restart delay of one origin for one code digest in `[0, span)` milliseconds: the first four bytes of `sha256(originId \0 digest)` as an unsigned big-endian integer modulo `span`, so that a whole fleet never restarts in the same seconds and a machine always waits the same time for the same change. */
 export function restartJitterMillisecondsV1(originId:string,digest:string,span:number=60_000):number{
  if(span<=0)return 0;

@@ -1,5 +1,6 @@
 import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 import{appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{mkdir as mkdirAsync,rename as renameAsync,rm as rmAsync,writeFile as writeFileAsync}from"node:fs/promises";
 import{basename,dirname,join}from"node:path";
 import{processPidExistsV1}from"../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -73,7 +74,7 @@ export interface CounterLedgerV1{
  close():void;
 }
 
-/** 📒️ Opens the ledger at `path` (a missing or broken file is an empty ledger), counts the open as a restart and writes the file at once, then again at most every `flushMilliseconds` while a count changed; `bind` names where the counts of this run are read from. The cumulative count never falls below the ledger, whatever the run reports. Never throws: a file that cannot be written costs the persistence and nothing else.
+/** 📒️ Opens the ledger at `path` (a missing or broken file is an empty ledger), counts the open as a restart and writes the file at once, then again at most every `flushMilliseconds` while a count changed (the timer writes with the asynchronous file calls, so a contended volume never holds the event loop of a serving process; `flush` and `close` write at once and synchronously); `bind` names where the counts of this run are read from. The cumulative count never falls below the ledger, whatever the run reports. Never throws: a file that cannot be written costs the persistence and nothing else.
  * @see ./🧪️tests/🟦️.ts */
 export function openCounterLedgerV1(input:Readonly<{path:string;name:string;now?:()=>number;flushMilliseconds?:number}>):CounterLedgerV1{
  if(!NAME.test(input.name))throw refuseBuildV1("invalid","counter-ledger.counter-ledger-name-required");
@@ -91,7 +92,16 @@ export function openCounterLedgerV1(input:Readonly<{path:string;name:string;now?
   try{mkdirSync(dirname(input.path),{recursive:true});writeFileSync(temporary,JSON.stringify(document)+"\n");renameSync(temporary,input.path);written=text;}
   catch{try{rmSync(temporary,{force:true});}catch{}}
  };
- const timer=setInterval(()=>flush(),input.flushMilliseconds??P.flushMilliseconds);timer.unref?.();
+  let writing=false;
+ const flushLater=():void=>{
+  if(writing)return;
+  const groups=total(),text=JSON.stringify(groups);
+  if(text===written)return;
+  const temporary=input.path+"."+process.pid+".tmp",document:CounterLedgerDocumentV1={version:1,name:input.name,sinceMs,updatedMs:now(),restarts,groups};
+  writing=true;
+  void(async()=>{try{await mkdirAsync(dirname(input.path),{recursive:true});await writeFileAsync(temporary,JSON.stringify(document)+"\n");await renameAsync(temporary,input.path);written=text;}catch{try{await rmAsync(temporary,{force:true});}catch{}}finally{writing=false;}})();
+ };
+ const timer=setInterval(flushLater,input.flushMilliseconds??P.flushMilliseconds);timer.unref?.();
  flush(true);
  return Object.freeze({path:input.path,sinceMs,restarts,bind(source:()=>CounterGroupsV1){read=source;},total,flush,close(){clearInterval(timer);flush(true);}});
 }

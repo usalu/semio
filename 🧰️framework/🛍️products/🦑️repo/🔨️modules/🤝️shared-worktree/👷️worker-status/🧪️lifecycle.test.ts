@@ -49,8 +49,9 @@ test("the rendered agent is a valid property list of the graphical session that 
   const lint = spawnSync("plutil", ["-lint", "-"], {input: text, encoding: "utf8"});
   if (lint.error === undefined) expect(lint.stdout).toContain("OK");
   expect(text).toContain("<key>LimitLoadToSessionType</key><array><string>Aqua</string></array>");
-  expect(text).toContain("<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>");
+  expect(text).toContain("<key>KeepAlive</key><true/>"); expect(text).not.toContain("SuccessfulExit");
   expect(text).toContain("<key>SEMIO_LANGUAGE</key><string>de</string>");
+  expect(text).toContain("<key>SEMIO_HOST_CAPACITY</key><string>off</string>");
   expect(text).toContain("<string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>serve</string><string>--client</string><string>/Users/worker &amp; co/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus</string>");
   expect(text).toContain("<key>WorkingDirectory</key><string>/Users/worker &amp; co/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status</string>");
   expect(text).not.toContain("__WORKER_");

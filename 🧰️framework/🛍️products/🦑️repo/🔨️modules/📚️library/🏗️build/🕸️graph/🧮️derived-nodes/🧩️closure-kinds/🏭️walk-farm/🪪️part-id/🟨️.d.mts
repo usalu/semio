@@ -1,0 +1,2 @@
+/** 🪪️ The identity of one part of a closure's support (the rows one module node observed, or the rows of one shared computation): the digest of its row keys, kept per array, so a part shared by thousands of closures is identified once. The settler and the walk children use this one function, so a child names a part the parent already holds by its id alone. */
+export function partIdOfV1(rows: any): any;

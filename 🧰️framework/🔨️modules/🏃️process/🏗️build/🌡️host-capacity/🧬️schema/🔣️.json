@@ -1893,7 +1893,8 @@
         "priority": {
           "enum": [
             "batch",
-            "interactive"
+            "interactive",
+            "lent"
           ],
           "description": "The class the request was admitted in. A retained reservation of a `batch` grant that is idle (it held less than `memory.rampIdleObservedBasisPoints` of what it reserved for `Protocol.idleLendAfterMilliseconds`) is lent to the interactive requests of the queue for as long as they wait, down to the larger of `Protocol.idleLendKeepMegabytes` and `Protocol.idleLendKeepBasisPoints` of what the grant holds. A grant without the field counts as batch when its operation is `command`."
         },

@@ -300,6 +300,11 @@
           "eventLogMaximumBytes": 4194304,
           "emergencyFreeBytes": 4294967296,
           "collectAboveFreeBytes": 8589934592,
+      "laneMinimumFreeBytes": 8589934592,
+      "boundHeadroomBytes": 2147483648,
+      "boundTargetFreeBytes": 15032385536,
+      "boundMinimumVolumeBytes": 17179869184,
+      "boundMaximumShare": 0.45,
           "watchMinimumGapBytes": 1073741824,
           "ballastFile": "ballast",
           "ballastBytes": 33554432,
@@ -468,6 +473,10 @@
         "lanesEvictedForSpace": {
           "en": "[repo cargo] the host volume has {freeGib} GiB free, below {gateGib} GiB: removed {count} idle lane(s) ({lanes}), oldest use first, never a lane a live process holds",
           "de": "[repo cargo] Das Hostvolume hat {freeGib} GiB frei, weniger als {gateGib} GiB: {count} ruhende Lane(s) ({lanes}) entfernt, zuletzt benutzte zuletzt, nie eine Lane, die ein lebender Prozess hält"
+        },
+        "laneShedForHeadroom": {
+          "en": "[repo cargo] compiler image: {freeGib} GiB free, a compile needs {needGib} GiB: removed the idle lane {lane} (oldest use first, never a lane a live process holds)",
+          "de": "[repo cargo] Compiler-Image: {freeGib} GiB frei, ein Compile braucht {needGib} GiB: ruhende Lane {lane} entfernt (zuletzt benutzte zuletzt, nie eine Lane, die ein lebender Prozess hält)"
         },
         "poolCannotHold": {
           "en": "[repo cargo] the lanes of build flavour {flavour} need {needMib} MiB but the compiler image holds {imageMib} MiB below its high-water mark; no lane was removed, the build continues and refills from the shared unit cache (enlarge the image or build a smaller flavour)",

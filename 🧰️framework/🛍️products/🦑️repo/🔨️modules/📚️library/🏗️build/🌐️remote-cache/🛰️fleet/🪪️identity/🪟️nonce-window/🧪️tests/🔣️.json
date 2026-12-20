@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Nonce window: (time, key) steps in, verdicts out (language-agnostic)",
+  "cases": [
+    {"name": "a key is fresh once and a replay afterwards", "lifetimeMilliseconds": 121000, "steps": [{"at": 0, "key": "a"}, {"at": 10, "key": "a"}, {"at": 20, "key": "b"}], "expected": ["fresh", "replay", "fresh"]},
+    {"name": "an entry lives to the end of the bucket of its expiry, never shorter than the window", "lifetimeMilliseconds": 121000, "steps": [{"at": 500, "key": "a"}, {"at": 121499, "key": "a"}, {"at": 121999, "key": "a"}, {"at": 122000, "key": "a"}], "expected": ["fresh", "replay", "replay", "fresh"]},
+    {"name": "a full table refuses a new key at once and still answers replay for a held key", "lifetimeMilliseconds": 10000, "maximumNonces": 3, "steps": [{"at": 0, "key": "a"}, {"at": 1, "key": "b"}, {"at": 2, "key": "c"}, {"at": 3, "key": "d"}, {"at": 4, "key": "b"}], "expected": ["fresh", "fresh", "fresh", "full", "replay"]},
+    {"name": "a full table takes new keys again when a bucket has expired", "lifetimeMilliseconds": 2000, "maximumNonces": 2, "steps": [{"at": 0, "key": "a"}, {"at": 1500, "key": "b"}, {"at": 1600, "key": "c"}, {"at": 3000, "key": "c"}, {"at": 3000, "key": "d"}, {"at": 3500, "key": "e"}], "expected": ["fresh", "fresh", "full", "fresh", "full", "full"]},
+    {"name": "buckets of other widths", "lifetimeMilliseconds": 100, "bucketMilliseconds": 10, "steps": [{"at": 0, "key": "a"}, {"at": 109, "key": "a"}, {"at": 110, "key": "a"}, {"at": 119, "key": "a"}], "expected": ["fresh", "replay", "fresh", "replay"]},
+    {"name": "a burst of 5 000 distinct keys in one second is all fresh with the authored table", "lifetimeMilliseconds": 121000, "generate": {"count": 5000, "from": 0, "step": 0}, "expected": ["fresh"]}
+  ]
+}

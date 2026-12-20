@@ -182,11 +182,11 @@ fn the_solver_maps_to_the_engine_job_config_field_for_field() {
     assert_eq!(BitmapSolver::default().job_config(), WfcJobConfig::default());
     let restart = |kind, base, factor| BitmapRestart { kind, base, factor };
     let solver = |heuristic, max_backtracks, restart, max_attempts| BitmapSolver { heuristic, max_backtracks, restart, max_attempts };
-    let config = solver("mrv".into(), Some(0), restart("fixed".into(), Some(9), None), 4).job_config();
+    let config = solver(crate::schema::snapshot::BitmapHeuristic::Mrv, Some(0), restart(crate::schema::snapshot::BitmapRestartKind::Fixed, Some(9), None), 4).job_config();
     assert_eq!((config.heuristic, config.max_backtracks, config.restart, config.max_attempts), (ObserveHeuristic::Mrv, Some(0), RestartSchedule::Fixed(9), 4));
-    let config = solver("scanline".into(), None, restart("luby".into(), Some(3), None), 1).job_config();
+    let config = solver(crate::schema::snapshot::BitmapHeuristic::Scanline, None, restart(crate::schema::snapshot::BitmapRestartKind::Luby, Some(3), None), 1).job_config();
     assert_eq!((config.heuristic, config.restart), (ObserveHeuristic::Scanline, RestartSchedule::Luby(3)));
-    let config = solver("weighted-entropy".into(), Some(u64::MAX), restart("geometric".into(), Some(4), Some(1.5)), u32::MAX).job_config();
+    let config = solver(crate::schema::snapshot::BitmapHeuristic::WeightedEntropy, Some(u64::MAX), restart(crate::schema::snapshot::BitmapRestartKind::Geometric, Some(4), Some(1.5)), u32::MAX).job_config();
     assert_eq!((config.heuristic, config.max_backtracks, config.restart, config.max_attempts), (ObserveHeuristic::WeightedEntropy, Some(u64::MAX), RestartSchedule::Geometric { base: 4, factor: 1.5 }, u32::MAX));
 }
 
@@ -195,18 +195,18 @@ fn the_solver_maps_to_the_engine_job_config_field_for_field() {
 fn the_solver_mutation_validates_applies_inverts_and_reports_a_no_op() {
     use crate::schema::snapshot::{BitmapRestart, BitmapSolver};
     let base = scene();
-    let never = BitmapRestart { kind: "never".into(), base: None, factor: None };
-    let accepted = BitmapSolver { heuristic: "mrv".into(), max_backtracks: Some(50), restart: BitmapRestart { kind: "geometric".into(), base: Some(4), factor: Some(1.5) }, max_attempts: 3 };
+    let never = BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Never, base: None, factor: None };
+    let accepted = BitmapSolver { heuristic: crate::schema::snapshot::BitmapHeuristic::Mrv, max_backtracks: Some(50), restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Geometric, base: Some(4), factor: Some(1.5) }, max_attempts: 3 };
     let refused = [
         BitmapSolver { max_attempts: 0, ..BitmapSolver::default() },
         BitmapSolver { restart: BitmapRestart { base: Some(2), ..never }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: "fixed".into(), base: None, factor: None }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: "fixed".into(), base: Some(0), factor: None }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: "luby".into(), base: Some(2), factor: Some(2.0) }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: "geometric".into(), base: Some(2), factor: None }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: "geometric".into(), base: Some(2), factor: Some(1.0) }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: "geometric".into(), base: Some(2), factor: Some(f64::INFINITY) }, ..BitmapSolver::default() },
-        BitmapSolver { restart: BitmapRestart { kind: "geometric".into(), base: Some(2), factor: Some(f64::NAN) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Fixed, base: None, factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Fixed, base: Some(0), factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Luby, base: Some(2), factor: Some(2.0) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Geometric, base: Some(2), factor: None }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Geometric, base: Some(2), factor: Some(1.0) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Geometric, base: Some(2), factor: Some(f64::INFINITY) }, ..BitmapSolver::default() },
+        BitmapSolver { restart: BitmapRestart { kind: crate::schema::snapshot::BitmapRestartKind::Geometric, base: Some(2), factor: Some(f64::NAN) }, ..BitmapSolver::default() },
     ];
     for solver in refused {
         let outcome = <BitmapMutation as ColdMutation<BitmapSnapshot>>::diff(&change_solver(solver.clone()), &base);

@@ -67,7 +67,7 @@ pub fn emit_with_levels(x: &mut Export<'_>, level_of: impl Fn(&str) -> Option<(f
         };
         let axis = x.ifc.axis3([0.0, 0.0, elevation], None, None);
         let placement = x.ifc.place(Some(building.placement), axis);
-        let entity = x.ifc.rooted("IFCBUILDINGSTOREY", id, &storey.name, "", vec![opt_text(id), rf(placement), unset(), unset(), en("ELEMENT"), real(elevation)]);
+        let entity = x.ifc.rooted_product("IFCBUILDINGSTOREY", id, &storey.name, "", vec![opt_text(id), rf(placement), unset(), unset(), en("ELEMENT"), real(elevation)]);
         x.storeys.insert(id.clone(), StoreyRef { ifc: entity, placement, elevation });
         x.links.aggregated.entry(building.ifc).or_default().push(entity);
         x.links.elements.insert(id.clone(), entity);

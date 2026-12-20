@@ -46,5 +46,9 @@
       "category": "refused",
       "expected": "execution: no-idle-machine"
     }
+  ],
+  "excluded": [
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by memory: 2531 of 3072 MB)",
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m05), 3 with headroom, 0 eligible; g1-m05 excluded by generation)"
   ]
 }

@@ -36,7 +36,7 @@ function withDirectoryPartitionStorageV1<T>(options:NativeFixedPlatformOptionsV1
 export const directoryPartitionStorageOperationsV1:NativeStorageOperationsV1=Object.freeze({
  publication:directoryPartitionPublicationOperationsV1,
  open:openDirectoryPartitionStorageV1,
- openExisting:(options,mode)=>{if(mode!=="mounted"&&mode!=="maintenance")throw Error("Declared existing directory scope required");if(!directoryPartitionHostV1())throw Error("Directory partition backend unavailable on this platform");return openExistingNativeFixedPlatformV1(options);},
+ openExisting:(options,mode)=>{if(mode!=="mounted"&&mode!=="maintenance"&&mode!=="remounting")throw Error("Declared existing directory scope required");if(!directoryPartitionHostV1())throw Error("Directory partition backend unavailable on this platform");return openExistingNativeFixedPlatformV1(options);},
  withStorage:withDirectoryPartitionStorageV1,
  retire:retireDirectoryPartitionStorageV1,
  retireWithWriter:retireNativeFixedPlatformWithWriterV1,

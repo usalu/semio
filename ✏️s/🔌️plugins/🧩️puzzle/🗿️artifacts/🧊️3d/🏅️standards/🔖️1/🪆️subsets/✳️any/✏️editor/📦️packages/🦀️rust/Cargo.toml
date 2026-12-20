@@ -58,6 +58,8 @@ semio-plugin-retained-command = { path = "../../../../../../../../../../../../�
 semio-s-artifact-procedural-3d-delete-selection = { path = "../../../../../../../../../../🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❌️delete-selection/📦️packages/🦀️rust" }
 semio-s-artifact-puzzle-3d-precompute = { workspace = true }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
 pack = { workspace = true }
 js-sys = { workspace = true }

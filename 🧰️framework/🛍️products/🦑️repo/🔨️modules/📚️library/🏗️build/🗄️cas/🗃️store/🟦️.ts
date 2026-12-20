@@ -6,7 +6,7 @@ import {homedir} from "node:os";
 import {dirname,join} from "node:path";
 import {countEventBatchedV1} from "../../📈️counter-ledger/🟦️.ts";
 import {appendCasAccessV1} from "../📒️ledger/🟦️.ts";
-import {createCasGuardV1,type CasGuardV1} from "../🚦️guard/🟦️.ts";
+import {createCasGuardV1,type CasGuardPortsV1,type CasGuardV1} from "../🚦️guard/🟦️.ts";
 import type {CasSlicerV1} from "../⏳️slices/🟦️.ts";
 import {leaseCasTransientV1,pinCasV1,releaseCasPinsV1,releaseCasTransientV1} from "../📌️pins/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
@@ -40,8 +40,8 @@ export type CasStoreV1=Readonly<{
 export type CasExpectationV1=Readonly<{hash?:string;size?:number;maxBytes?:number;transient?:boolean}>;
 /** 🛂️ How a checked put ended; nothing is published unless it is `created` or `exists`. */
 export type CasPutOutcomeV1=Readonly<{outcome:"created"|"exists"|"too-large"|"length-mismatch"|"digest-mismatch"|"aborted";digest?:CasDigestV1}>;
-/** 🧰️ Ports of a store: clock (tests), process id and writer identity, the admission guard (by default the guard of the root, which keeps the cap and the partition watermarks before a write adds to the disk) and `refuseOverCap`: a store of a cache server refuses a write that stays over the cap after a bounded synchronous collection (its callers carry on without the cache), every other store admits it. */
-export type CasStoreOptionsV1=Readonly<{root?:string;policy?:CasPolicyV1;now?():number;pid?:number;writer?:string;guard?:CasGuardV1;refuseOverCap?:boolean;evicting?(line:string):void}>;
+/** 🧰️ Ports of a store: clock (tests), process id and writer identity, the admission guard (by default the guard of the root, which keeps the cap and the partition watermarks before a write adds to the disk) and `offload` (runs every collection of the host store in a maintenance child instead of this process) and `refuseOverCap`: a store of a cache server refuses a write that stays over the cap after a bounded synchronous collection (its callers carry on without the cache), every other store admits it. */
+export type CasStoreOptionsV1=Readonly<{root?:string;policy?:CasPolicyV1;now?():number;pid?:number;writer?:string;guard?:CasGuardV1;refuseOverCap?:boolean;evicting?(line:string):void;offload?:NonNullable<CasGuardPortsV1["offload"]>}>;
 
 const HASH=/^[0-9a-f]{64}$/u;
 const sha=(hash:string):void=>{if(!HASH.test(hash))throw refuseBuildV1("invalid","cas.valid-sha256-digest-required");};
@@ -65,7 +65,7 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
  const root=options.root??casRootV1();
  if(observeCasVolumeV1(root).root==="other")throw Error(casVolumeTextV1("unsafe-root",{root}));
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,writer=options.writer??`${pid}-${randomUUID().slice(0,8)}`;
- const guard=options.guard??createCasGuardV1({root,policy,now,...options.refuseOverCap?{refuseOverCap:true}:{},...options.evicting?{evicting:options.evicting}:{}});
+ const guard=options.guard??createCasGuardV1({root,policy,now,...options.refuseOverCap?{refuseOverCap:true}:{},...options.evicting?{evicting:options.evicting}:{},...options.offload?{offload:options.offload}:{}});
  const fan=policy.fanOutHexLength,objectPath=(hash:string):string=>casObjectPathV1(root,hash,fan),shard=(hash:string):string=>hash.slice(0,fan),touched=new Map<string,number>(),counted=casCounterDirectoryV1(root),hit=():void=>countEventBatchedV1(counted,"localHit"),miss=():void=>countEventBatchedV1(counted,"localMiss");
  const touch=async(hash:string):Promise<void>=>{
   const at=now(),last=touched.get(hash);

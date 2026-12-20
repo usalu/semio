@@ -102,7 +102,7 @@ impl ArtifactEditor for Process3dPlayApp {
 
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
-        vec![semio_s_artifact_process_process3d_examples::source(), semio_plugin::ExampleSource::new(PROCESS3D_EXAMPLE_PLATE, LocalizedLabel::native("Drilled Plate", "Gebohrte Platte"), semio_s_artifact_process_process3d_examples::texts::PROCESS_3D_PLATE_EXAMPLE_TEXT, "file"), semio_s_artifact_process_process3d_examples::examples::concrete_forest::source()]
+        vec![semio_s_artifact_process_process3d_examples::source(), semio_plugin::ExampleSource::new(PROCESS3D_EXAMPLE_PLATE, LocalizedLabel::native("Drilled Plate", "Gebohrte Platte"), semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::PROCESS_3D_PLATE_EXAMPLE_TEXT, "file"), semio_s_artifact_process_process3d_examples::examples::concrete_forest::source()]
     }
     /// 🧩️ The roster the three composed `s.stdio.semio` members (`stockSolid`/`steps`/`toolSolids`)
     /// open through — a `NoMembers` editor cannot materialise the children `genesis_child_pack`

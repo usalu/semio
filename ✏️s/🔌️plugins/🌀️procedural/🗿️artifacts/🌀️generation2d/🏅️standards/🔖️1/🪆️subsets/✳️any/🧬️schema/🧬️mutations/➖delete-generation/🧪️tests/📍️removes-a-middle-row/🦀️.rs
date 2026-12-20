@@ -24,8 +24,22 @@ fn before() -> Generation2dSnapshotRead {
 fn expected_after() -> Generation2dSnapshotRead {
     Generation2dSnapshotRead::new(semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes"))
 }
-fn mutation() -> Generation2dMutation {
-    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
+struct Retired(Option<Generation2dMutation>);
+impl std::ops::Deref for Retired {
+    type Target = Generation2dMutation;
+    fn deref(&self) -> &Generation2dMutation {
+        self.0.as_ref().expect("retired mutation guard holds its mutation until drop")
+    }
+}
+impl Drop for Retired {
+    fn drop(&mut self) {
+        if let Some(mutation) = self.0.take() {
+            mutation.retire_cold();
+        }
+    }
+}
+fn mutation() -> Retired {
+    Retired(Some(semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")))
 }
 fn raised_diff(base: &Generation2dSnapshot) -> (Generation2dDiffRead, Vec<protocol::MutationMessage>) {
     let (diff, messages) = <Generation2dMutation as protocol::ColdMutation<Generation2dSnapshot>>::diff(&mutation(), base).into_parts();
@@ -48,8 +62,11 @@ fn inverse_restores_before() {
     let inverse = inverse_generation2d_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
     let mut snapshot = Generation2dSnapshotRead::new((*base).clone());
     apply_generation2d_mutation(&mut snapshot, &mutation).expect("forward applies");
-    for step in &inverse {
+    for step in inverse.iter().rev() {
         apply_generation2d_mutation(&mut snapshot, step).expect("inverse step applies");
+    }
+    for step in inverse {
+        step.retire_cold();
     }
     assert_eq!(snapshot, base, "delete-generation/removes-a-middle-row: inverse did not restore the before-snapshot");
 }
@@ -63,7 +80,7 @@ fn committed_json_is_canonical() {
         let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
         assert_eq!(reencoded, original, "delete-generation/removes-a-middle-row: committed {side} JSON is not canonical");
     }
-    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
+    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&*mutation())).expect("mutation encodes");
     let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
     assert_eq!(reencoded, original, "delete-generation/removes-a-middle-row: committed mutation JSON is not canonical");
 }
@@ -135,5 +152,5 @@ fn committed_diff_applies_to_after() {
 /// ⚖️ The inverse steps' diffs sum, by `absorb`, to the negative of the forward diff and carry the after-state back to `before`.
 #[semio_framework_async_macros::async_test]
 async fn inverse_diffs_sum_to_negative_diff() {
-    protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation(), &before()).await;
+    protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&*mutation(), &before()).await;
 }

@@ -407,30 +407,9 @@ pub fn generation2d_copy_generation(source: &semio_framework_artifact_playbook_p
     Ok(semio_framework_artifact_playbook_playbook::FormGeneration { id: generation2d_copy_string(&source.id)?, name: generation2d_copy_string(&source.name)?, values: source.values.clone() })
 }
 
-/// 🌀️ Cold-only disposal of a detached mutation — `CreateWidget`/`ReplaceWidget` carry an owned
-/// `Widget` whose `Dictionary`/`Tree`/`OrderedSet` payloads reject a bare drop
-/// (`🧠️neural/⚙️engine/🦀️.rs`'s `Dictionary::drop`, `🌱️value/🗂️ordered/🦀️.rs`'s roots). Every other
-/// variant is plain owned text/floats and closes on drop.
+/// 🌀️ Cold-only disposal of a detached mutation: its derived owned retirement closes every owned `Widget`, `Dictionary` and generation `OrderedMap` it carries, which reject a bare drop.
 pub fn generation2d_retire_mutation_cold(mutation: Generation2dMutation) {
-    match mutation {
-        Generation2dMutation::CreateWidget(payload) => payload.widget.retire_cold(),
-        Generation2dMutation::ReplaceWidget(payload) => payload.widget.retire_cold(),
-        Generation2dMutation::DeleteWidget(_)
-        | Generation2dMutation::ConnectSynapse(_)
-        | Generation2dMutation::ReplaceSynapse(_)
-        | Generation2dMutation::DisconnectSynapse(_)
-        | Generation2dMutation::MoveWidget(_)
-        | Generation2dMutation::ClearWidgetLayout(_)
-        | Generation2dMutation::UpdateCamera(_)
-        | Generation2dMutation::ChangeSchema(_)
-        | Generation2dMutation::CreateGeneration(_)
-        | Generation2dMutation::DeleteGeneration(_)
-        | Generation2dMutation::RenameGeneration(_)
-        | Generation2dMutation::SelectGeneration(_)
-        | Generation2dMutation::ChangeGenerationValue(_)
-        | Generation2dMutation::ChangeSliderValue(_)
-        | Generation2dMutation::MoveNodes(_) => {}
-    }
+    mutation.retire_cold();
 }
 
 /// 🛌️ The plural twin of [`generation2d_retire_mutation_cold`].

@@ -26,6 +26,8 @@ semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-os = { path = "../../../../../../🧰️framework/🛍️products/💻️os/🖥️host/📦️packages/🦀️rust" }
 
+semio-framework-value-native-decoding-loan = { path = "../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }
 serde_json = { workspace = true }

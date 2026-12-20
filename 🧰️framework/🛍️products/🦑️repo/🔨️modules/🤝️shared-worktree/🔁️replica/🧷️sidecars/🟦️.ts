@@ -107,6 +107,16 @@ export function sidecarLeaseExpiredV1(file:string,now:number,expireMilliseconds:
 /** 🫀️ Whether the launcher named by a record still lives (pid with creation time; a reused pid is another process). */
 export function sidecarRecordLivesV1(record:Readonly<{pid:number;startMs:number}>):boolean{return processHolderAliveV1(record);}
 
+/** 🛟️ The launchers of the children that outlive their daemon (`outlives`) and live now, by their records below `worktree`: the processes a termination of the daemon tree must spare, because the next daemon adopts them and their roles keep serving (a build agent that is ended with the daemon leaves the roster of the scheduler until the next daemon has started it again).
+ * @see ../../🗺️topology/🧬️schema/🔣️.json */
+export function outlivingLaunchersV1(worktree:string,children:readonly Readonly<{name:string;outlives:boolean}>[]):readonly Readonly<{pid:number;startMs:number}>[]{
+ return children.flatMap(child=>{
+  if(!child.outlives)return [];
+  const record=readSidecarRecordV1(sidecarFilesV1(worktree,child.name).record);
+  return record!==undefined&&sidecarRecordLivesV1(record)?[{pid:record.pid,startMs:record.startMs}]:[];
+ });
+}
+
 /** ⏱️ The restart delay after `failures` consecutive failed runs: the first delay doubled per failure up to the ceiling. */
 export function sidecarBackoffMillisecondsV1(restart:SidecarSettingsV1["restart"],failures:number):number{
  return Math.min(restart.maximumMilliseconds,restart.initialMilliseconds*2**Math.max(0,Math.min(failures-1,30)));

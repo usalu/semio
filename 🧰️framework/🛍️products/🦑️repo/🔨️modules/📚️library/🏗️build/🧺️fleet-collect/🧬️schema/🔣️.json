@@ -23,6 +23,7 @@
     ],
     "explicitClasses": [
      "implementation",
+     "implementation-refresh",
      "stale-daemon",
      "repository-partitions"
     ],
@@ -32,6 +33,9 @@
      "arguments": ["fleet", "status"],
      "maximumMilliseconds": 3600000,
      "reasonCharacters": 1200
+    },
+    "implementationRefresh": {
+     "retireTimeoutMilliseconds": 30000
     },
     "unreferencedPreviewClass": "content-store-unreferenced",
      "unreferencedPreviewLockMilliseconds": 10000,

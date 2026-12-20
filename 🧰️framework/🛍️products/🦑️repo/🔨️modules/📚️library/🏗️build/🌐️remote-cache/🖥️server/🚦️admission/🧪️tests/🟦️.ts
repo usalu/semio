@@ -41,16 +41,16 @@ test.skipIf(!python)("the admission equals an independent Python model on the ve
   events.push({at:at+5000,op:"advance"});
   scenarios.push({name:"seeded "+count,ceiling,random:Array.from({length:7},next),events});
  }
- const answer=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({policy,scenarios:scenarios.map(({name,ceiling,random,events})=>({name,ceiling,random,events}))})),stdout:"pipe",stderr:"pipe"});
+ const answer=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({policy,scenarios:scenarios.map(({name,ceiling,random,events,policy:own})=>({name,ceiling,random,events,...own===undefined?{}:{policy:own}}))})),stdout:"pipe",stderr:"pipe"});
  expect(new TextDecoder().decode(answer.stderr)).toBe("");
  const model=JSON.parse(new TextDecoder().decode(answer.stdout)).results as RowV1[][];
  for(const [index,scenario] of scenarios.entries()){const own=await play(scenario);expect({name:scenario.name,rows:own}).toEqual({name:scenario.name,rows:model[index]});}
 });
 
-test("the limits follow the ceiling: a peer holds a quarter but at least eight, bulk 40 %, the queue as many places as the ceiling",()=>{
- expect(remoteCacheAdmissionLimitsV1(614)).toEqual({peer:154,bulk:245,background:307,queue:614});
- expect(remoteCacheAdmissionLimitsV1(16)).toEqual({peer:8,bulk:6,background:8,queue:16});
- expect(remoteCacheAdmissionLimitsV1(1)).toEqual({peer:1,bulk:1,background:1,queue:1});
+test("the limits follow the ceiling: a peer holds a quarter but at least eight (enforced from three quarters of the ceiling running), bulk 40 %, the queue three times the ceiling",()=>{
+ expect(remoteCacheAdmissionLimitsV1(614)).toEqual({peer:154,peerContention:461,bulk:245,background:307,queue:1842});
+ expect(remoteCacheAdmissionLimitsV1(16)).toEqual({peer:8,peerContention:12,bulk:6,background:8,queue:48});
+ expect(remoteCacheAdmissionLimitsV1(1)).toEqual({peer:1,peerContention:1,bulk:1,background:1,queue:3});
 });
 
 test("a crowd refused together comes back spread over the retry-after span (one and two seconds), never all in the same second, and the span never exceeds what the offload client honours",async()=>{

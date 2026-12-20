@@ -10,7 +10,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { isDeepStrictEqual } from "node:util";
 import { NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts";
 import { BundleScript } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { DESCRIPTOR_JSON_REL_PATH, findPluginCargoFiles, parseComponentSourceOwnerV1, type ComponentSourceOwnerV1 } from "../../📇️registry/🔎️discovery/🟦️.ts";
+import { DESCRIPTOR_JSON_REL_PATH, findPluginCargoFiles, parseComponentSourceOwnerV1, parsePrototypeComponentSourceOwnerV1, type ComponentSourceOwnerV1 } from "../../📇️registry/🔎️discovery/🟦️.ts";
 import { COMPONENT_PROFILE_POLICIES, COMPONENT_RECEIPT_SCHEMA_ID, COMPONENT_TARGET, SHIPPED_COMPONENT_PROFILE, componentDeliverableV1, componentProfileV1, componentProvenanceDigestsV1, rustToolchainIdentityV1, writeComponentReceiptV1, type ComponentDeliverableV1, type ComponentProfileV1, type ComponentReceiptV1 } from "../🏷️component-receipt/🟦️.ts";
 import { decodeCargoProvenanceV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import { fileSha256V1, STAGE_CACHE_POLICY_V1, stageCacheV1, type StageCacheV1, type StageRemoteV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
@@ -27,11 +27,10 @@ import describeArgumentsSchema from "./🧬️schema/🔣️arguments.json" with
  * crate root its deliverables live under and the owner root its committed semantic descriptor pair lives at. */
 export type ComponentStageTargetV1 = ComponentSourceOwnerV1 & Readonly<{ manifestPath: string; crateRoot: string; ownerRoot: string }>;
 
-/** 🔍️ Admits one component manifest through registry discovery, the single source of component identity. A prototype declaration substitutes its alternate crate for the production manifest and must keep the plugin identity, the declared package and the declared wasm output. */
+/** 🔍️ Admits the selected manifest through registry discovery, including the exact alternate manifest for a prepared prototype. */
 export function componentStageTargetV1(repoRoot: string, manifest: string, prototype?: DevPrototypeComponentV1): ComponentStageTargetV1 {
-  const manifestPath = resolve(repoRoot, prototype ? prototype.manifest : manifest);
-  const source = parseComponentSourceOwnerV1(manifestPath, repoRoot);
-  if (prototype && (source.pluginId !== prototype.pluginId || source.packageId !== prototype.componentPackageId || source.packageName !== prototype.alternatePackage || source.wasmOut !== prototype.outputName)) throw new Error(`${prototype.pluginId}: the alternate crate ${source.packageName} differs from its prototype component declaration`);
+  const manifestPath = resolve(repoRoot, manifest);
+  const source = prototype ? parsePrototypeComponentSourceOwnerV1(manifestPath, repoRoot, prototype) : parseComponentSourceOwnerV1(manifestPath, repoRoot);
   const crateRoot = dirname(manifestPath);
   return Object.freeze({ ...source, manifestPath, crateRoot, ownerRoot: dirname(resolve(repoRoot, source.cratePath, ...DESCRIPTOR_JSON_REL_PATH)) });
 }

@@ -1,4 +1,4 @@
-//! 📁️ Reads directory partition and publication facts without opening the stores.
+//! 📁️ Observes partition backing and publication facts without admitting stores for use.
 
 use super::entry;
 use semio_framework_repo_doctor::{Json, Q};
@@ -33,7 +33,14 @@ fn publication(directory: &Path) -> Option<(&'static str, std::fs::Metadata)> {
     ["intent", "receipt"].into_iter().find_map(|name| file(&publication.join(format!("{name}.json"))).map(|facts| (name, facts)))
 }
 
-fn published_backing_missing(directory: &Path) -> bool {
+fn mounted_backing_name() -> &'static str {
+    BACKENDS.g("definitions").g("Protocol").g("const").g("backends").as_array().iter()
+        .find(|row| row.g("id").s() == "mounted-image")
+        .and_then(|row| row.g("backingFilename").as_str())
+        .expect("authored mounted image backing name")
+}
+
+fn published_without_directory_anchor(directory: &Path) -> bool {
     matches!(std::fs::symlink_metadata(directory.join(protocol().g("anchor").s())), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
         && entry(directory).is_some_and(|outer| outer.is_dir())
         && entry(&directory.join(protocol().g("receipt").s())).is_some_and(|receipt| receipt.is_file())
@@ -41,18 +48,21 @@ fn published_backing_missing(directory: &Path) -> bool {
 
 /// ⛔️ Detects a published store whose backing is absent, whose owner is not publishing a replacement and whose data root a mount of another volume still holds; without such a mount the receipt is an unowned leftover of a retirement that stopped half way, which the opening reborn on its own (the verdict `rebirth` of the fixed partition).
 pub(super) fn blocks_opening(directory: &Path) -> bool {
-    let mounted = BACKENDS.g("definitions").g("Protocol").g("const").g("backends").as_array().iter()
-        .find(|row| row.g("id").s() == "mounted-image")
-        .is_some_and(|row| entry(&directory.join(row.g("backingFilename").s())).is_some_and(|facts| facts.is_file()));
-    published_backing_missing(directory) && !mounted && publication(directory).is_none() && identity::root_on_other_volume(directory, protocol().g("root").s())
+    let backed = entry(&directory.join(mounted_backing_name())).is_some_and(|facts| facts.is_file());
+    published_without_directory_anchor(directory) && !backed && publication(directory).is_none() && identity::root_on_other_volume(directory, protocol().g("root").s())
 }
 
-/// 🧾️ Reports the closed directory partition record and age of any pending publication.
+/// 🧾️ Reports the partition backing observation and age of any pending publication.
 pub(super) fn row(id: &str, directory: &Path, observed_at: SystemTime) -> Json {
     let state = if root(directory).is_some() {
         "directory"
-    } else if published_backing_missing(directory) {
-        "published-backing-missing"
+    } else if published_without_directory_anchor(directory) {
+        let backing = mounted_backing_name();
+        match std::fs::symlink_metadata(directory.join(backing)) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => "published-backing-missing",
+            Ok(facts) if facts.is_file() && identity::matches_image_receipt(directory, backing, protocol().g("receipt").s()) => "image-backed",
+            _ => "published-backing-unverified",
+        }
     } else {
         "absent"
     };

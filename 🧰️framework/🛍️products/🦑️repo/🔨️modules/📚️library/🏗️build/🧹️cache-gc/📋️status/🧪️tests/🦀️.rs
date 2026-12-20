@@ -98,10 +98,52 @@ fn deep_loose_records_physical_bytes_once_and_never_publishes_after_cancellation
 }
 
 #[test]
-fn an_elastic_image_inside_its_rule_is_no_recreate_pending() {
-    const GIB: u64 = 1 << 30;
-    let graph = ELASTIC.get("graph").expect("the graph partition is elastic");
-    for (partition, bytes, expected) in [("graph", Some(8 * GIB), true), ("graph", Some(graph.minimum_bytes), true), ("graph", Some(graph.maximum_bytes), true), ("graph", Some(graph.minimum_bytes - 1), false), ("graph", Some(graph.maximum_bytes + 1), false), ("graph", None, false), ("tools", Some(8 * GIB), false)] {
-        assert_eq!(elastic_size_admitted(partition, bytes), expected, "{partition} {bytes:?}");
+fn a_host_sized_image_below_its_declaration_is_no_recreate_pending() {
+    let protocol:Value=serde_json::from_str::<Value>(DIRECTORY_PARTITION_SCHEMA).unwrap()["definitions"]["Protocol"]["const"].clone();
+    let parent=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    fs::create_dir_all(&parent).unwrap();
+    let scratch=Scratch(parent.join(format!("cache-sized-{}-{}",std::process::id(),now_ms())));
+    let declared=PARTITIONS["graph"].capacity_bytes;
+    let image=scratch.0.join(&PARTITIONS["graph"].directory);
+    fs::create_dir_all(image.join(protocol["root"].as_str().unwrap())).unwrap();
+    for (actual,expected) in [(declared/2,declared/2),(declared,declared)] {
+        fs::write(image.join(protocol["receipt"].as_str().unwrap()),json!({"version":1,"maximumPhysicalBytes":actual}).to_string()).unwrap();
+        let request=parse(&["status".to_owned(),"--area=graph".to_owned()]).unwrap().unwrap();
+        let report=build_report(&scratch.0,&scratch.0.join("home"),&request,&||false,&|_,_|{}).unwrap();
+        let row=report.partitions.iter().find(|row|row.id=="graph").unwrap();
+        assert_eq!((row.envelope_bytes,row.declared_bytes,row.recreate),(Some(expected),Some(declared),false));
+        for language in ["en","de"] {
+            let note=render::text(language,"note.recreate",&[("actual",render::bytes(actual)),("declared",render::bytes(declared))]);
+            assert!(!render::format(language,&report).contains(&note),"{language} {actual}");
+        }
     }
+}
+
+#[test]
+fn the_unit_cache_lives_in_the_funded_lane_on_darwin_and_in_the_rust_partition_elsewhere() {
+    let input:Value=serde_json::from_str(include_str!("../../../../⚡️caching/💾️storage/🧾️ledger/🧪️tests/🧫️fixtures/funded-lane.json")).unwrap();
+    let area=LEDGER.areas.iter().find(|area|area.id==input["area"].as_str().unwrap()).expect("the unit cache is a declared area");
+    let funded=area.funded.as_ref().expect("the unit cache declares a funded layout");
+    assert_eq!((funded.platforms.as_slice(),funded.parent.as_str(),area.partition.as_deref()),(&["darwin".to_owned()][..],"darwinCompilerParent",Some("rust")));
+    let mount=observe::mount_name();
+    let expected:Vec<&str>=input["expected"].as_array().unwrap().iter().map(|row|row.as_str().unwrap()).collect();
+    for (case,expected) in input["cases"].as_array().unwrap().iter().zip(expected) {
+        let live=case["live"].as_str().map(str::to_owned);
+        let chosen=case["chosen"].as_str().unwrap().to_owned();
+        let env=|name:&str|if name==short_base::override_name() {Some(chosen.clone())} else if name=="SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT" {live.clone()} else {None};
+        let image=funded::image_directory(Path::new(case["workspace"].as_str().unwrap()),Path::new("/home/nobody"),case["platform"].as_str().unwrap(),area,&PARTITIONS,&env).unwrap();
+        assert_eq!(image.join(mount).join(area.directory.as_ref().unwrap()),Path::new(expected),"{}",case["id"]);
+    }
+}
+
+#[test]
+fn a_funded_lane_is_observed_as_its_own_image_and_the_rust_partition_is_not_asked_for_the_unit_cache() {
+    let area=LEDGER.areas.iter().find(|area|area.id=="unit-cache").unwrap();
+    let workspace=Path::new("/work/semio");
+    let env=|name:&str|if name==short_base::override_name() {Some("/Volumes/short".to_owned())} else {None};
+    let lane=funded::image_directory(workspace,Path::new("/home/nobody"),"darwin",area,&PARTITIONS,&env).unwrap();
+    let rust=funded::image_directory(workspace,Path::new("/home/nobody"),"linux",area,&PARTITIONS,&env).unwrap();
+    assert!(lane.starts_with("/Volumes/short/o") && lane.to_str().unwrap().contains("/x/p-"));
+    assert_eq!(rust,workspace.join(&PARTITIONS["rust"].directory));
+    assert_ne!(lane,rust);
 }

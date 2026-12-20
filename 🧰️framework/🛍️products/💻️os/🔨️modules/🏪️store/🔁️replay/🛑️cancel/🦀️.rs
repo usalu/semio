@@ -22,7 +22,7 @@ impl<P, M: Mutation<P>> EditReplay<P, M> {
     /// 📏️ Quotes the original receiving frame before any replacement Work is opened.
     pub fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.original.operation_preparation.as_ref().and_then(|owner|owner.pending_receiving_demand()).or_else(||self.original.operation_retirement.as_ref().and_then(|owner|owner.pending_receiving_demand()))}
     /// 🔁️ Resumes the original semantic receiver on its original native decoder.
-    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
         let original=&mut *self.original;
         if let Some(owner)=original.operation_preparation.as_mut().filter(|owner|owner.pending_receiving_recovery()){return owner.recover_receiving(body,control)}
         if let Some(owner)=original.operation_retirement.as_mut().filter(|owner|owner.pending_receiving_recovery()){return owner.recover_receiving(body,control)}

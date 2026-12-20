@@ -16,7 +16,7 @@ const spawned = options.includes("--spawned");
 const addressed = options.includes("--addressed-array");
 assert(!strict || !base, "Choose one workbook editor.");
 const dialect = base ? "base" : strict ? "strict" : "transitional";
-const out = join(import.meta.dir, "🗑️generated", `worksheet-windows-${dialect}-${locale}${addressed ? "-addressed" : ""}`);
+const out = join(process.env.XLSX_JOURNEY_OUTPUT_ROOT ?? join(import.meta.dir, "🗑️generated"), `worksheet-windows-${dialect}-${locale}${addressed ? "-addressed" : ""}`);
 const s = await session(locale, url, out);
 const { page, waitFor } = s;
 const bootDiagnostics: Promise<string>[] = [];
@@ -95,6 +95,13 @@ async function worksheetJourney() {
   assert(await programOwnsWindows(editorId, opened), `Opening selected the ${dialect} editor.`);
   assert(await showsOnly(sourceSheet), "Opening the workbook displays only its first worksheet grid.");
   if (base) {
+    await page.locator('[id="playground.navbar.roles.viewer"]').click({ timeout: 15_000 });
+    assert(await programOwnsWindows("s.stdio.xlsx@ecma-376/*#viewer", opened), "The new workbook opens in the Base viewer.");
+    assert(await showsOnly(sourceSheet), "The Base viewer displays the first worksheet.");
+    assert.equal(await grid(sourceSheet).locator('input:not([readonly]), textarea:not([readonly]), [contenteditable="true"]').count(), 0);
+    await page.locator('[id="playground.navbar.roles.editor"]').click({ timeout: 15_000 });
+    assert(await programOwnsWindows(editorId, opened), "The new workbook returns to the Base editor.");
+    assert(await showsOnly(sourceSheet), "The Base editor restores the first worksheet.");
     assert(await setCell(sourceSheet, "B1", sourceHeader), "The new workbook accepts text.");
     assert(await setCell(sourceSheet, "B3", String(expectedValue)), "The new workbook accepts numbers.");
     await command("add-worksheet", { name: targetSheet });

@@ -40,6 +40,10 @@ semio-framework-value-testing-effect-bank = { path = "../../../🧪️testing/�
 semio-framework-value-testing-allocator = { path = "../../../🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 
+semio-framework-value-native-decoding-continuation = { path = "../../../🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+
+semio-framework-value-native-decoding-loan = { path = "../../../🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+
 [[test]]
 name = "value-read"
 required-features = ["testkit"]

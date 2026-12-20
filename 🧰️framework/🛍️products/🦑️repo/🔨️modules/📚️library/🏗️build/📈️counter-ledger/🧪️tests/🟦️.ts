@@ -101,3 +101,15 @@ test("event counters append one byte per event, count across names and ignore a 
  expect(statSync(join(root,"localHit")).size).toBe(3);expect(existsSync(join(root,"..","escape"))).toBe(false);
  expect(readEventCountsV1(join(root,"none"),["localHit"])).toEqual({counts:{localHit:0}});
 });
+
+/** 🧾️ Contract: the periodic write of the ledger runs on the asynchronous file calls, so a serving process is never held by a contended volume (measured: 300 to 600 ms of `renameSync` every 5 s at load 60 on the coordinator), and the file still follows a changed count without anybody calling `flush`.
+ * @see ../🟦️.ts */
+test("the timer writes a changed count on its own and leaves no temporary file behind",async()=>{
+ const root=directory(),path=join(root,"counters.json");let hits=1;
+ const ledger=openCounterLedgerV1({path,name:"cache",flushMilliseconds:20});ledger.bind(()=>({ac:{hits}}));
+ hits=7;
+ for(let waited=0;waited<2000&&JSON.parse(readFileSync(path,"utf8")).groups.ac?.hits!==7;waited+=25)await new Promise(done=>setTimeout(done,25));
+ expect(JSON.parse(readFileSync(path,"utf8")).groups.ac.hits).toBe(7);
+ ledger.close();
+ expect(readdirSync(root)).toEqual(["counters.json"]);
+});

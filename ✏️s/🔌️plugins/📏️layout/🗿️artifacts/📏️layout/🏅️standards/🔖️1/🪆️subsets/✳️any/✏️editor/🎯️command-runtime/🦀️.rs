@@ -15,6 +15,8 @@ mod stream_rotate { pub type StreamRotateSelection = super::gumball::RotateSelec
 mod stream_scale { pub type StreamScaleSelection = super::gumball::ScaleSelection; pub(super) use super::local_transform_without_window as handle; }
 mod abort_transform { pub type AbortTransform = super::gumball::TranslateSelection; pub(super) use super::local_transform_without_window as handle; }
 
+use semio_s_artifact_layout_layout_editor_commands::pick_image;
+
 //#region 🔖️Commands
 semio_plugin::app_commands! {
     /// 🎯️ `LayoutPlayApp::Command` — the SOLE dispatch surface for layout's own behavior, assembled from
@@ -56,6 +58,7 @@ semio_plugin::app_commands! {
         "setWindowOption" as "set-window-option" => set_window_option::SetWindowOption,
         "setTransformHandle" as "set-transform-handle" => set_transform_handle::SetTransformHandle,
         "clearPageDrawing" as "clear-page-drawing" => clear_page_drawing::ClearPageDrawing,
+        "pickImage" as "pick-image" => pick_image::PickImage,
         "createPageDrawing" as "create-page-drawing" => create_page_drawing::CreatePageDrawing,
     }
 }

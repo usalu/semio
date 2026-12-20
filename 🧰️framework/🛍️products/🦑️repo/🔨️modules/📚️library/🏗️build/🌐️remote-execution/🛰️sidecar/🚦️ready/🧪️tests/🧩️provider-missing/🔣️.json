@@ -42,6 +42,19 @@
    }
   },
   {
+   "name": "the machine line of g1-m13 (12/19 03:52), the refusal key with its nested fault",
+   "stage": "tools",
+   "lines": [
+    "Internal error: Original physical body, drain and cleanup settlement failed: Protected maintenance and accepted drainage failed: Producer reader and completed input validation failed: invalid caching.bootstrap.declared-runtime-provider-missing {\"fault\":\"{\\\"package\\\":\\\"@semio-tech/print\\\",\\\"range\\\":\\\"workspace:*\\\",\\\"from\\\":\\\"j/07c216e0176dc54f1c7e\\\",\\\"manifest\\\":\\\"♻️mit-bestand/package.json\\\"}\",\"package\":\"@semio-tech/print\",\"range\":\"workspace:*\",\"from\":\"j/07c216e0176dc54f1c7e\",\"manifest\":\"♻️mit-bestand/package.json\"}"
+   ],
+   "lacking": true,
+   "fault": {
+    "package": "@semio-tech/print",
+    "range": "workspace:*",
+    "manifest": "♻️mit-bestand/package.json"
+   }
+  },
+  {
    "name": "another failure of tools",
    "stage": "tools",
    "lines": [

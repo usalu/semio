@@ -1,0 +1,71 @@
+/** 🏗️ Contract: the fleet operation `cargo build` is declared by the catalogue (a subcommand next to `cargo check`), refuses what it does not declare, builds the command line of `repo cargo build` from typed arguments, keeps the output folder on the requester, pins the manifest and lock of the workspace, and a worker answers the `.wasm` files of the named packages as digests of the content store.
+ * @see ../📦️artifacts/🟦️.ts */
+import{createHash}from"node:crypto";
+import{mkdtempSync,rmSync,writeFileSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{join}from"node:path";
+import{expect,test}from"bun:test";
+import type{RemoteExecutionContentV1}from"../../../🗄️content/🟦️.ts";
+import{remoteRunArgumentsV1}from"../⌨️command/🟦️.ts";
+import{remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1}from"../📐️policy/🟦️.ts";
+import{createRemoteOperationsV1}from"../👷️worker/🟦️.ts";
+
+const table=remoteOperationTableV1(),cut={"g1-m01":{segment:2,bytes:50}},signal=new AbortController().signal;
+const arguments_={configuration:"release",target:"wasm32-wasip2",packages:"semio-a-component,semio-b-component",workspace:["ws/leaf"]};
+const request=(operation:Record<string,unknown>={})=>({version:1 as const,kind:"operation" as const,nonce:"2".repeat(32),operation:{id:"cargo build",arguments:arguments_,...operation},target:{kind:"worker" as const,name:"g1-m04"},cut,language:"en" as const,budget:{seconds:600,memoryMegabytes:6144}});
+const worker=(extra:object={})=>createRemoteOperationsV1({root:"/checkout",replica:{origin:"g1-m04",cut:async()=>cut,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>undefined},repo:"/bin/repo",environment:{PATH:"/bin"},capabilities:["cargo"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory:"/nonexistent-remote-operations",...extra});
+
+test("the catalogue declares cargo check and cargo build as two remote operations of one operation",()=>{
+ expect(table.get("cargo check")?.spec.capability).toBe("cargo");
+ const row=table.get("cargo build")!;
+ expect(row.prefix).toEqual(["cargo","build"]);
+ expect(row.spec.arguments.map(item=>item.kind)).toEqual(["choice","choice","token","output","paths"]);
+});
+
+test("the command line of a build is built from typed arguments and the output folder never leaves the requester",()=>{
+ const resolved=resolveRemoteOperationV1(table,"cargo build",{...arguments_,output:"/somewhere/out"});
+ expect(resolved.ok&&resolved.argv).toEqual(["cargo","build","--configuration=release","--target=wasm32-wasip2","--packages=semio-a-component,semio-b-component","--","ws/leaf"]);
+ for(const [name,value] of Object.entries({configuration:"debug",target:"x86_64-unknown-linux-gnu",packages:"a;rm",workspace:["../x"],output:["a"]}))expect(resolveRemoteOperationV1(table,"cargo build",{...arguments_,[name]:value}).ok,name).toBe(false);
+ expect(resolveRemoteOperationV1(table,"cargo build",{...arguments_,extra:true}).ok).toBe(false);
+});
+
+test("the command line of the fleet reads the build and its output folder",()=>{
+ const parsed=remoteRunArgumentsV1(["run","--on=any","cargo","build","--configuration=release","--target=wasm32-wasip2","--packages=semio-a-component","--output=/tmp/o","ws/leaf"]);
+ expect(parsed.id).toBe("cargo build");
+ expect(parsed.arguments).toEqual({configuration:"release",target:"wasm32-wasip2",packages:"semio-a-component",output:"/tmp/o",workspace:["ws/leaf"]});
+ expect(parsed.target).toMatchObject({kind:"any",capability:"cargo"});
+});
+
+test("a worker refuses a request that carries an output folder and runs `repo cargo build` for one that does not",async()=>{
+ const refused=await worker().begin(request({arguments:{...arguments_,output:"/x"}}) as never,signal);
+ expect(refused).toMatchObject({kind:"fail"});
+ const run=await worker().begin(request() as never,signal);
+ expect(run.kind).toBe("run");
+ if(run.kind==="run")expect(run.argv).toEqual(["/bin/repo","cargo","build","--configuration=release","--target=wasm32-wasip2","--packages=semio-a-component,semio-b-component","--","ws/leaf"]);
+});
+
+const report=(files:Record<string,string[]>)=>Object.entries(files).map(([name,filenames])=>JSON.stringify({reason:"compiler-artifact",package_id:`path+file:///r/${name}#${name}@0.1.0`,filenames})).join("\n");
+
+test("a finished build answers the wasm files of the named packages as digests of the content store, a build without one fails with the artifact fault",async()=>{
+ const staging=mkdtempSync(join(tmpdir(),"semio-build-"));
+ try{
+  const bytes=new TextEncoder().encode("\0asm component"),file=join(staging,"semio_a_component.wasm");writeFileSync(file,bytes);
+  const blobs=new Map<string,Uint8Array>(),content={write:async(_i:string,digest:{hash:string},source:Uint8Array)=>{blobs.set(digest.hash,source);}} as unknown as RemoteExecutionContentV1;
+  const run=await worker({artifacts:async()=>({content,instance:"i"})}).begin(request() as never,signal);
+  if(run.kind!=="run")throw Error("run expected");
+  const done=await run.finish({exitCode:0,stdout:new TextEncoder().encode(report({"semio-a-component":[file],"serde":[join(staging,"libserde.rlib")]})),stderr:new Uint8Array()});
+  const answer=JSON.parse(new TextDecoder().decode(done.stdout));
+  const sha=createHash("sha256").update(bytes).digest("hex");
+  expect(done.exitCode).toBe(0);
+  expect(answer.artifacts).toEqual([{path:"wasm32-wasip2/release/semio_a_component.wasm",sha256:sha,bytes:bytes.length}]);
+  expect(blobs.has(sha)).toBe(true);
+  expect(remoteOperationProblemV1("Result",answer)).toBeUndefined();
+  const bare=await(await worker({artifacts:async()=>({content,instance:"i"})}).begin(request() as never,signal) as {finish:Function}).finish({exitCode:0,stdout:new TextEncoder().encode(report({serde:["libserde.rlib"]})),stderr:new Uint8Array()});
+  expect(bare.exitCode).toBe(1);
+  expect(JSON.parse(new TextDecoder().decode(bare.stdout)).fault.code).toBe("artifact");
+  const nostore=await(await worker().begin(request() as never,signal) as {finish:Function}).finish({exitCode:0,stdout:new TextEncoder().encode(report({"semio-a-component":[file]})),stderr:new Uint8Array()});
+  expect(JSON.parse(new TextDecoder().decode(nostore.stdout)).fault.code).toBe("artifact");
+  const failed=await run.finish({exitCode:101,stdout:new Uint8Array(),stderr:new TextEncoder().encode("error[E0432]")});
+  expect(JSON.parse(new TextDecoder().decode(failed.stdout))).toMatchObject({status:"failed",fault:{code:"failed"}});
+ }finally{rmSync(staging,{recursive:true,force:true});}
+});

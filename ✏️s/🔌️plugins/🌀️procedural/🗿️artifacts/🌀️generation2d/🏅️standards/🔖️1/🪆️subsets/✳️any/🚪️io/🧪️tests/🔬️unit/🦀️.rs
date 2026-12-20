@@ -7,7 +7,7 @@ const SCENE: &str = r#"{"width":100,"height":100,"nodes":[
   {"transform":[2,0,0,2,10,20],"node":{"kind":"rect","x":0,"y":0,"width":10,"height":10},"fill":{"kind":"solid","color":[1,0,0,1]},"opacity":1},
   {"transform":[1,0,0,1,0,0],"node":{"kind":"path","segments":[{"kind":"move","to":[0,0]},{"kind":"cubic","ctrl1":[5,-5],"ctrl2":[15,5],"to":[20,0]}]},"stroke":{"color":[0,0,1,1],"width":2,"cap":"butt","join":"miter","dash":[]},"opacity":0.5},
   {"transform":[1,0,0,1,0,0],"node":{"kind":"circle","cx":30,"cy":30,"r":5},"fill":{"kind":"solid","color":[0,1,0,1]},"opacity":1},
-  {"transform":[1,0,0,1,0,0],"node":{"kind":"text","x":0,"y":45,"content":"hi","size":12},"opacity":1}
+  {"transform":[1,0,0,1,0,0],"node":{"kind":"text","x":0,"y":45,"family":"Anta","content":"hi","size":12},"opacity":1}
 ]}"#;
 
 #[test]

@@ -51,6 +51,11 @@ pub async fn app_with_registry() -> Generation2dApp {
 /// `OrderedMap` root — the bundled 2d default document carries layout entries, so a bare
 /// `app.snapshot().expect(..)` temporary panics on drop. Every read goes through this closing read.
 pub fn snapshot_read(app: &Generation2dApp) -> semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead {
+    snapshot_read_of(&app.0)
+}
+
+/// 📸️ The same closing read over the bare registered app a framework law probes.
+pub fn snapshot_read_of(app: &VcsArtifactApp<EditorApp<Generation2dPlayApp>>) -> semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead {
     semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshotRead::new(app.snapshot().expect("Generation2d fixture app snapshot"))
 }
 
@@ -99,7 +104,7 @@ pub fn generation2d_manifest_for_tests() -> App {
     App { definition: create_generation2d_app(), examples: Vec::new() }
 }
 
-semio_plugin::history_edit_acceptance_law!("procedural", Generation2dPlayApp, generation2d_manifest_for_tests, "../..");
+semio_plugin::history_edit_acceptance_law!("procedural", Generation2dPlayApp, generation2d_manifest_for_tests, "../../..");
 
 /// 🧹️ `FlowEvalSession` rejects a live drop, so a test that owns one must walk it across the close
 /// boundary itself — the same `begin_close` + granted `close_step` loop

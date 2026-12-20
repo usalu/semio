@@ -1,21 +1,310 @@
 //! 🧩️ Process concrete machine catalog extension — contributes concrete-shop machines to `process3d-play`.
 
 use semio_plugin::ExtensionBundle;
-use semio_s_artifact_process_process3d_model::{snapshot::Capability, snapshot::CapabilityParameter, snapshot::CapabilityRule, snapshot::MachineCatalog, snapshot::MeasureRecipe, snapshot::StockQuantity, snapshot::WorkshopMachine};
+use semio_s_artifact_process_process3d_model::snapshot::{Capability, CapabilityDuration, CapabilityParameter, CapabilityRule, CatalogText, Comparison, MachineCatalog, MeasureRecipe, ChainBarFamily, ParameterUnit, PlacementQuantity, RuleOperand, RuleSeverity, StockMaterial, StockQuantity, WorkshopMachine};
+use Comparison::{AtLeast, AtMost};
+use StockQuantity::{Depth, Height, MaxDimension, MinDimension, Width};
 
 //#region 🔖️Catalog
 pub struct ConcreteCatalog;
 
-fn parameter(id: &str, label: &str, value: f64) -> CapabilityParameter {
-    CapabilityParameter { id: id.into(), label: label.into(), value }
+type Text = (&'static str, &'static str);
+
+/// 🔤️ Builds the bilingual catalog text from an `(en, de)` pair.
+fn text(label: Text) -> CatalogText {
+    CatalogText { en: label.0.into(), de: label.1.into() }
 }
 
-fn max_rule(quantity: StockQuantity, parameter: &str, margin: f64) -> CapabilityRule {
-    CapabilityRule::Max { quantity, parameter: parameter.into(), margin }
+/// 📏️ Builds a catalog parameter with unit, range and step.
+fn parameter(id: &str, label: Text, value: f64, unit: ParameterUnit, min: f64, max: f64, step: f64) -> CapabilityParameter {
+    CapabilityParameter { id: id.into(), label: text(label), value, unit, min, max, step }
 }
 
-fn min_rule(quantity: StockQuantity, parameter: &str, margin: f64) -> CapabilityRule {
-    CapabilityRule::Min { quantity, parameter: parameter.into(), margin }
+/// 📐️ Builds a length parameter in metres.
+fn length(id: &str, label: Text, value: f64, min: f64, max: f64, step: f64) -> CapabilityParameter {
+    parameter(id, label, value, ParameterUnit::Length, min, max, step)
+}
+
+/// 🧱️ Rule operand reading a stock dimension.
+fn stock(quantity: StockQuantity) -> RuleOperand {
+    RuleOperand::Stock { quantity }
+}
+
+/// 🎛️ Rule operand reading a capability parameter.
+fn param(id: &str) -> RuleOperand {
+    RuleOperand::Parameter { id: id.into() }
+}
+
+/// 📍️ Rule operand reading the placement edge distance.
+fn edge() -> RuleOperand {
+    RuleOperand::Placement { quantity: PlacementQuantity::EdgeDistance }
+}
+
+/// 🔢️ Rule operand holding a constant in SI units.
+fn constant(value: f64) -> RuleOperand {
+    RuleOperand::Constant { value }
+}
+
+/// ⚖️ Builds a rule holding when `left ⋚ factor·right` (margin zero).
+fn rule(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, severity: RuleSeverity, message: Text) -> CapabilityRule {
+    CapabilityRule { id: id.into(), left, comparison, right, factor, margin: 0.0, severity, message: text(message) }
+}
+
+/// 🛑️ Blocking rule.
+fn error(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, message: Text) -> CapabilityRule {
+    rule(id, left, comparison, right, factor, RuleSeverity::Error, message)
+}
+
+/// ⚠️ Advisory rule.
+fn warning(id: &str, left: RuleOperand, comparison: Comparison, right: RuleOperand, factor: f64, message: Text) -> CapabilityRule {
+    rule(id, left, comparison, right, factor, RuleSeverity::Warning, message)
+}
+
+/// ➕️ Adds a constant margin to a rule.
+fn with_margin(rule: CapabilityRule, margin: f64) -> CapabilityRule {
+    CapabilityRule { margin, ..rule }
+}
+
+/// 🪡️ Drill slenderness: depth ≤ `warn`·radius advises, depth ≤ `fail`·radius blocks (10 and 20 diameters ⇒ 20 and 40).
+fn slenderness(depth: &str, radius: &str, warn: f64, fail: f64) -> Vec<CapabilityRule> {
+    vec![
+        warning("slenderness", param(depth), AtMost, param(radius), warn, ("Hole depth exceeds the recommended diameter ratio; the tool may wander.", "Die Bohrtiefe überschreitet das empfohlene Durchmesserverhältnis; das Werkzeug kann verlaufen.")),
+        error("slendernessLimit", param(depth), AtMost, param(radius), fail, ("Hole depth exceeds the maximum diameter ratio; the tool would deflect or break.", "Die Bohrtiefe überschreitet das maximale Durchmesserverhältnis; das Werkzeug würde ablenken oder brechen.")),
+    ]
+}
+
+/// 📍️ Edge clearance of a placement relative to a parameter: blocking below `fail`·parameter, advisory below `warn`·parameter.
+fn edge_clearance(reference: &str, fail: f64, warn: f64) -> Vec<CapabilityRule> {
+    vec![
+        error("edgeDistance", edge(), AtLeast, param(reference), fail, ("The position is too close to the stock edge and would break out.", "Die Position liegt zu nah am Werkstückrand und würde ausbrechen.")),
+        warning("edgeDistanceRecommended", edge(), AtLeast, param(reference), warn, ("The position is closer to the edge than recommended.", "Die Position liegt näher am Rand als empfohlen.")),
+    ]
+}
+
+/// 🛠️ Builds a capability; the machine assigns its icon.
+fn capability(id: &str, label: Text, description: Text, recipe: MeasureRecipe, parameters: Vec<CapabilityParameter>, rules: Vec<CapabilityRule>, duration: (f64, f64)) -> Capability {
+    Capability { id: id.into(), label: text(label), description: text(description), icon_id: String::new(), recipe, parameters, rules, duration: CapabilityDuration { setup_seconds: duration.0, seconds_per_cubic_meter: duration.1 } }
+}
+
+/// 🏭️ Builds a machine and propagates its icon to every capability.
+fn machine(id: &str, label: Text, description: Text, icon: &str, capabilities: Vec<Capability>) -> WorkshopMachine {
+    let capabilities = capabilities.into_iter().map(|capability| Capability { icon_id: icon.into(), ..capability }).collect();
+    WorkshopMachine { id: id.into(), label: text(label), description: text(description), icon_id: icon.into(), catalog_id: None, capabilities }
+}
+
+fn s(id: &str) -> String {
+    id.into()
+}
+
+
+const TOO_TALL: Text = ("The stock is taller than the maximum cutting depth.", "Das Werkstück ist höher als die maximale Schnitttiefe.");
+const TOO_WIDE: Text = ("The stock is wider than the machine capacity.", "Das Werkstück ist breiter als die Maschinenkapazität.");
+const TOO_THIN: Text = ("The stock is too thin for this operation.", "Das Werkstück ist für diesen Vorgang zu dünn.");
+const SMALL_PART: Text = ("The stock is too small to be handled safely.", "Das Werkstück ist zu klein, um sicher gehandhabt zu werden.");
+const WEB: Text = ("The remaining thickness below the tool is too small.", "Die verbleibende Restdicke unter dem Werkzeug ist zu gering.");
+const BLIND: Text = ("The tool would break through the underside of the stock.", "Das Werkzeug würde die Unterseite des Werkstücks durchbrechen.");
+
+fn deep_cut(maximum: &str) -> Vec<CapabilityRule> {
+    vec![error("stockHeight", stock(Height), AtMost, param(maximum), 1.0, TOO_TALL), warning("deepCut", stock(Height), AtMost, param(maximum), 0.8, ("A cut near the full blade depth is slow and loads the blade heavily.", "Ein Schnitt nahe der vollen Blatttiefe ist langsam und belastet das Blatt stark."))]
+}
+
+fn blade_reach(maximum: &str, diameter: &str) -> CapabilityRule {
+    error("bladeReach", param(maximum), AtMost, param(diameter), 0.4, ("The cutting depth exceeds what the blade diameter can reach.", "Die Schnitttiefe übersteigt, was der Blattdurchmesser erreicht."))
+}
+
+fn anchor_hold(embedment: &str, length: &str) -> Vec<CapabilityRule> {
+    vec![
+        error("embedmentWithinLength", param(embedment), AtMost, param(length), 1.0, ("The embedment depth exceeds the anchor length.", "Die Verankerungstiefe überschreitet die Ankerlänge.")),
+        with_margin(error("slabThickness", stock(Height), AtLeast, param(embedment), 1.0, ("The slab must be at least the embedment depth plus 30 mm thick.", "Die Platte muss mindestens Verankerungstiefe plus 30 mm dick sein.")), 0.03),
+        warning("slabThicknessRecommended", stock(Height), AtLeast, param(embedment), 2.0, ("The slab is thinner than twice the embedment depth; the cone capacity is reduced.", "Die Platte ist dünner als die doppelte Verankerungstiefe; die Betonausbruchlast ist reduziert.")),
+    ]
+}
+
+fn machines() -> Vec<WorkshopMachine> {
+    vec![
+        machine("diamondSaw", ("Diamond Saw", "Diamant-Trennschleifer"), ("Handheld petrol or hydraulic cut-off saw with a diamond blade.", "Handgeführter Benzin- oder Hydraulik-Trennschleifer mit Diamantscheibe."), "scissors", vec![capability(
+            "crosscut", ("Crosscut", "Trennschnitt"), ("Models a complete handheld diamond cut through a supported concrete rectangle with separate blade, cover, head and handle.", "Modelliert einen vollständigen handgeführten Diamanttrennschnitt durch einen gelagerten Betonquader mit Scheibe, Schutz, Kopf und Griff."),
+            MeasureRecipe::DiamondPowerCrosscut { radius: s("bladeRadius"), kerf: s("kerf"), exposure: s("exposure"), max_depth: s("maxCutDepth"), max_travel: s("maxTravel"), min_side: s("minSide"), guard_half_width: s("guardHalfWidth"), guard_thickness: s("guardThickness"), guard_start_z: s("guardStartZ"), head_size: [s("headSizeX"), s("headSizeY"), s("headSizeZ")], head_offset: [s("headOffsetX"), s("headOffsetY"), s("headOffsetZ")], handle_size: [s("handleSizeX"), s("handleSizeY"), s("handleSizeZ")], handle_offset: [s("handleOffsetX"), s("handleOffsetY"), s("handleOffsetZ")], support_clearance: s("supportClearance"), min_support: s("minSupport") },
+            vec![length("bladeRadius", ("Blade Radius", "Scheibenradius"), 0.175, 0.1, 0.25, 0.005), length("kerf", ("Kerf", "Schnittfuge"), 0.004, 0.002, 0.006, 0.0005), length("exposure", ("Blade Exposure", "Scheibenüberstand"), 0.125, 0.05, 0.17, 0.005), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.125, 0.05, 0.2, 0.005), length("maxTravel", ("Maximum Feed Travel", "Maximaler Vorschubweg"), 0.7, 0.2, 2.0, 0.01), length("minSide", ("Minimum Side Length", "Minimale Seitenlänge"), 0.04, 0.01, 0.2, 0.005), length("guardHalfWidth", ("Cover Half Width", "Halbe Schutzhaubenbreite"), 0.008, 0.004, 0.04, 0.001), length("guardThickness", ("Cover Thickness", "Schutzhaubendicke"), 0.004, 0.001, 0.02, 0.001), length("guardStartZ", ("Cover Start Height", "Schutzhaubenanfangshöhe"), 0.02, 0.005, 0.08, 0.005), length("headSizeX", ("Head Size X", "KopfGröße X"), 0.14, 0.005, 0.5, 0.005), length("headSizeY", ("Head Size Y", "KopfGröße Y"), 0.16, 0.005, 0.5, 0.005), length("headSizeZ", ("Head Size Z", "KopfGröße Z"), 0.12, 0.005, 0.5, 0.005), length("headOffsetX", ("Head Offset X", "KopfVersatz X"), -0.13, -0.5, 0.5, 0.005), length("headOffsetY", ("Head Offset Y", "KopfVersatz Y"), -0.02, -0.5, 0.5, 0.005), length("headOffsetZ", ("Head Offset Z", "KopfVersatz Z"), 0.1, -0.5, 0.5, 0.005), length("handleSizeX", ("Handle Size X", "GriffGröße X"), 0.05, 0.005, 0.5, 0.005), length("handleSizeY", ("Handle Size Y", "GriffGröße Y"), 0.12, 0.005, 0.5, 0.005), length("handleSizeZ", ("Handle Size Z", "GriffGröße Z"), 0.04, 0.005, 0.5, 0.005), length("handleOffsetX", ("Handle Offset X", "GriffVersatz X"), -0.13, -0.5, 0.5, 0.005), length("handleOffsetY", ("Handle Offset Y", "GriffVersatz Y"), -0.02, -0.5, 0.5, 0.005), length("handleOffsetZ", ("Handle Offset Z", "GriffVersatz Z"), 0.2, -0.5, 0.5, 0.005), length("supportClearance", ("Support Clearance", "Auflagenabstand"), 0.01, 0.002, 0.08, 0.002), length("minSupport", ("Minimum Bearing Width", "Minimale Auflagenbreite"), 0.06, 0.02, 0.2, 0.005)],
+            [deep_cut("maxCutDepth"), vec![error("bladeReach", param("maxCutDepth"), AtMost, param("bladeRadius"), 0.8, ("The cutting depth exceeds what the blade diameter can reach.", "Die Schnitttiefe übersteigt, was der Blattdurchmesser erreicht.")), warning("smallPart", stock(MinDimension), AtLeast, constant(0.04), 1.0, SMALL_PART)]].concat(),
+            (30.0, 1.0e5))]),
+        machine("wallSaw", ("Wall Saw", "Wandsäge"), ("Rail-guided hydraulic wall saw for openings in walls and slabs.", "Schienengeführte Hydraulik-Wandsäge für Öffnungen in Wänden und Decken."), "scissors", vec![capability(
+            "wallCut", ("Wall Cut", "Wandschnitt"), ("Sizes independently supported certified concrete panels with a rail-guided vertical cut.", "Trennt einzeln abgestützte geprüfte Betonplatten mit einem senkrechten Schienensägeschnitt."),
+            MeasureRecipe::WallSawPanel { blade_radius:s("bladeRadius"),kerf:s("kerf"),max_cut_depth:s("maxCutDepth"),exposure:s("exposure"),rail_length:s("railLength"),rail_offset:s("railOffset"),rail_width:s("railWidth"),rail_stand_off:s("railStandOff"),carriage_width:s("carriageWidth"),carriage_depth:s("carriageDepth"),carriage_height:s("carriageHeight"),guard_width:s("guardWidth"),guard_clearance:s("guardClearance"),guard_thickness:s("guardThickness"),spindle_radius:s("spindleRadius"),minimum_side:s("minimumSide"),bracket_offset:s("bracketOffset"),bracket_width:s("bracketWidth"),bracket_height:s("bracketHeight"),minimum_support_width:s("minimumSupportWidth"),minimum_support_height:s("minimumSupportHeight") },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.0045, 0.003, 0.008, 0.0005), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.3, 0.1, 0.8, 0.01), length("railLength", ("Rail Length", "Schienenlänge"), 3.0, 1.0, 8.0, 0.5), length("bladeRadius", ("Blade Radius", "Scheibenradius"), 0.4, 0.2, 0.8, 0.025), length("exposure", ("Blade Exposure", "Blattüberstand"), 0.25, 0.125, 0.5, 0.0025), length("railOffset", ("Rail Offset", "Schienenabstand"), 0.25, 0.125, 0.5, 0.0025), length("railWidth", ("Rail Width", "Schienenbreite"), 0.08, 0.04, 0.16, 0.0008), length("railStandOff", ("Rail Standoff", "Schienenwandabstand"), 0.3, 0.15, 0.6, 0.003), length("carriageWidth", ("Carriage Width", "Schlittenbreite"), 0.06, 0.03, 0.12, 0.0006), length("carriageDepth", ("Carriage Depth", "Schlittentiefe"), 0.22, 0.11, 0.44, 0.0022), length("carriageHeight", ("Carriage Height", "Schlittenhöhe"), 0.08, 0.04, 0.16, 0.0008), length("guardWidth", ("Guard Width", "Schutzhaubenbreite"), 0.025, 0.0125, 0.05, 0.00025), length("guardClearance", ("Guard Clearance", "Schutzhaubenabstand"), 0.01, 0.005, 0.02, 0.0001), length("guardThickness", ("Guard Thickness", "Schutzhaubendicke"), 0.01, 0.005, 0.02, 0.0001), length("spindleRadius", ("Spindle Radius", "Spindelradius"), 0.03, 0.015, 0.06, 0.0003), length("minimumSide", ("Minimum Side", "Minimale Seitenbreite"), 0.2, 0.1, 0.4, 0.002), length("bracketOffset", ("Bracket Offset", "Halterabstand"), 0.08, 0.04, 0.16, 0.0008), length("bracketWidth", ("Bracket Width", "Halterbreite"), 0.04, 0.02, 0.08, 0.0004), length("bracketHeight", ("Bracket Height", "Halterhöhe"), 0.05, 0.025, 0.1, 0.0005), length("minimumSupportWidth", ("Minimum Support Width", "Minimale Auflagebreite"), 0.08, 0.04, 0.16, 0.0008), length("minimumSupportHeight", ("Minimum Support Height", "Minimale Auflagehöhe"), 0.08, 0.04, 0.16, 0.0008)],
+            [vec![error("stockHeight", stock(Depth), AtMost, param("maxCutDepth"), 1.0, ("The stock is taller than the maximum cutting depth.", "Das Werkstück ist höher als die maximale Schnitttiefe.")), warning("deepCut", stock(Depth), AtMost, param("maxCutDepth"), 0.8, ("A cut near the full blade depth is slow and loads the blade heavily.", "Ein Schnitt nahe der vollen Blatttiefe ist langsam und belastet das Blatt stark."))], vec![error("bladeReach", param("maxCutDepth"), AtMost, param("bladeRadius"), 0.8, ("The cutting depth exceeds what the blade diameter can reach.", "Die Schnitttiefe übersteigt, was der Blattdurchmesser erreicht.")), error("railTravel", stock(Height), AtMost, param("railLength"), 1.0, TOO_WIDE), warning("wallStiffness", stock(MinDimension), AtLeast, constant(0.08), 1.0, ("Thin walls vibrate under the blade; brace the section.", "Dünne Wände schwingen unter der Scheibe; den Ausschnitt abstützen."))]].concat(),
+            (240.0, 2.0e4))]),
+        machine("floorSaw", ("Floor Saw", "Fugenschneider"), ("Walk-behind saw for slabs, pavements and control joints.", "Fahrbare Säge für Platten, Fahrbahnen und Dehnungsfugen."), "layers", vec![
+            capability("floorCut", ("Full-Depth Cut", "Trennschnitt"), ("Crosscuts a supported concrete slab with a guided wheeled saw.", "Trennt eine aufgelagerte Betonplatte mit einem geführten Fugenschneider."),
+                MeasureRecipe::FloorSawCrosscut { radius: s("bladeRadius"), kerf: s("kerf"), max_depth: s("maxCutDepth"), exposure: s("exposure"), exit_clearance: s("exitClearance"), feed_travel: s("feedTravel"), minimum_side: s("minimumSide"), guard_width: s("guardWidth"), guard_height: s("guardHeight"), axle_radius: s("axleRadius"), axle_reach: s("axleReach"), wheel_radius: s("wheelRadius"), wheel_width: s("wheelWidth"), wheel_track: s("wheelTrack"), wheelbase: s("wheelbase"), motor_size: [s("motorSizeX"), s("motorSizeY"), s("motorSizeZ")], motor_offset: [s("motorOffsetX"), s("motorOffsetY"), s("motorOffsetZ")] },
+                vec![length("bladeRadius", ("Blade radius", "Blattradius"), 0.35, 0.15, 0.5, 0.025), length("kerf", ("Kerf", "Schnittfuge"), 0.005, 0.003, 0.008, 0.0005), length("maxCutDepth", ("Maximum depth", "Maximale Schnitttiefe"), 0.27, 0.05, 0.4, 0.01), length("exposure", ("Blade exposure", "Blattüberstand"), 0.15, 0.001, 0.3, 0.001), length("exitClearance", ("Exit clearance", "Austrittsabstand"), 0.02, 0.001, 0.04, 0.001), length("feedTravel", ("Feed travel", "Vorschubweg"), 2.0, 0.001, 4.0, 0.001), length("minimumSide", ("Minimum side width", "Minimale Seitenbreite"), 0.25, 0.001, 0.5, 0.001), length("guardWidth", ("Guard width", "Schutzhaubenbreite"), 0.04, 0.001, 0.08, 0.001), length("guardHeight", ("Guard height", "Schutzhaubenhöhe"), 0.56, 0.001, 1.12, 0.001), length("axleRadius", ("Axle radius", "Achsradius"), 0.04, 0.001, 0.08, 0.001), length("axleReach", ("Axle reach", "Achslänge"), 0.06, 0.001, 0.12, 0.001), length("wheelRadius", ("Wheel radius", "Radradius"), 0.08, 0.001, 0.16, 0.001), length("wheelWidth", ("Wheel width", "Radbreite"), 0.04, 0.001, 0.08, 0.001), length("wheelTrack", ("Half track", "Halbe Spurweite"), 0.3, 0.001, 0.6, 0.001), length("wheelbase", ("Wheelbase", "Radstand"), 0.5, 0.001, 1.0, 0.001), length("motorSizeX", ("Motor size X", "Motorgröße X"), 0.45, 0.001, 0.9, 0.001), length("motorSizeY", ("Motor size Y", "Motorgröße Y"), 0.24, 0.001, 0.48, 0.001), length("motorSizeZ", ("Motor size Z", "Motorgröße Z"), 0.25, 0.001, 0.5, 0.001), length("motorOffsetX", ("Motor offset X", "Motorversatz X"), 0.0, -0.5, 0.5, 0.001), length("motorOffsetY", ("Motor offset Y", "Motorversatz Y"), -0.18, -0.5, 0.5, 0.001), length("motorOffsetZ", ("Motor offset Z", "Motorversatz Z"), 0.3, -0.5, 0.5, 0.001)],
+                [deep_cut("maxCutDepth"), vec![error("bladeReach", param("maxCutDepth"), AtMost, param("bladeRadius"), 0.8, ("The cutting depth exceeds what the blade diameter can reach.", "Die Schnitttiefe übersteigt, was der Blattdurchmesser erreicht.")), warning("guideSupport", stock(Width), AtLeast, constant(0.3), 1.0, ("The slab is too narrow to carry the saw frame.", "Die Platte ist zu schmal, um den Sägerahmen zu tragen."))]].concat(),
+                (120.0, 2.0e4)),
+            capability("jointCut", ("Control Joint", "Scheinfuge"), ("Saws a narrow control joint that guides shrinkage cracks.", "Sägt eine schmale Scheinfuge, die Schwindrisse lenkt."),
+                MeasureRecipe::SlotCut { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth") },
+                vec![length("slotWidth", ("Joint Width", "Fugenbreite"), 0.004, 0.003, 0.01, 0.001), length("slotLength", ("Joint Length", "Fugenlänge"), 3.0, 0.5, 10.0, 0.5), length("slotDepth", ("Joint Depth", "Fugentiefe"), 0.06, 0.02, 0.15, 0.005)],
+                vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 1.25, WEB), warning("crackControl", stock(Height), AtMost, param("slotDepth"), 4.0, ("The joint is shallower than a quarter of the slab thickness and may not control cracking.", "Die Fuge ist flacher als ein Viertel der Plattendicke und lenkt Risse möglicherweise nicht.")), warning("slenderness", param("slotDepth"), AtMost, param("slotWidth"), 20.0, ("The joint is deeper than twenty times its width; the blade may bind.", "Die Fuge ist tiefer als das Zwanzigfache ihrer Breite; das Blatt kann klemmen."))],
+                (120.0, 2.0e5)),
+        ]),
+        machine("wireSaw", ("Wire Saw", "Seilsäge"), ("Diamond wire saw for massive structures, foundations and piers.", "Diamant-Seilsäge für massive Bauteile, Fundamente und Pfeiler."), "scissors", vec![capability(
+            "wireCut", ("Wire Cut", "Seilschnitt"), ("Crosscuts cured concrete with a descending four-sheave diamond wire loop.", "Trennt ausgehärteten Beton mit einer absenkbaren Diamantseilschlaufe und vier Seilrollen."),
+            MeasureRecipe::DiamondWireCrosscut { wire_diameter: s("wireDiameter"), wire_span: s("wireSpan"), max_section: s("maxSection"), guide_offset: s("guideOffset"), return_offset: s("returnOffset"), approach_clearance: s("approachClearance"), exit_clearance: s("exitClearance"), guide_pitch_radius: s("guidePitchRadius"), drive_pitch_radius: s("drivePitchRadius"), guide_width: s("guideWidth"), drive_width: s("driveWidth"), side_clearance: s("sideClearance"), rail_half_width: s("railHalfWidth"), drive_housing: [s("driveHousingX"), s("driveHousingY"), s("driveHousingZ")] },
+            vec![length("wireDiameter", ("Wire Diameter", "Seildurchmesser"), 0.011, 0.008, 0.015, 0.001), length("wireSpan", ("Wire Span", "Seilspannweite"), 3.0, 1.0, 10.0, 0.5), length("maxSection", ("Max Section", "Maximaler Querschnitt"), 2.5, 0.5, 6.0, 0.5), length("guideOffset", ("Guide Offset", "Führungsabstand"), 0.11, 0.06, 0.3, 0.005), length("returnOffset", ("Return Offset", "Rücklaufabstand"), 0.2, 0.12, 0.6, 0.01), length("approachClearance", ("Approach Clearance", "Anfahrfreiraum"), 0.02, 0.01, 0.08, 0.001), length("exitClearance", ("Exit Clearance", "Auslauffreiraum"), 0.02, 0.01, 0.08, 0.001), length("guidePitchRadius", ("Guide Pitch Radius", "Führungs-Teilkreisradius"), 0.05, 0.03, 0.15, 0.002), length("drivePitchRadius", ("Drive Pitch Radius", "Antriebs-Teilkreisradius"), 0.08, 0.04, 0.2, 0.002), length("guideWidth", ("Guide Width", "Führungsbreite"), 0.04, 0.02, 0.08, 0.001), length("driveWidth", ("Drive Width", "Antriebsbreite"), 0.06, 0.025, 0.12, 0.001), length("sideClearance", ("Guide Side Clearance", "Seitlicher Führungsfreiraum"), 0.05, 0.015, 0.12, 0.005), length("railHalfWidth", ("Rail Half Width", "Halbe Schienenbreite"), 0.025, 0.011, 0.08, 0.002), length("driveHousingX", ("Drive Housing X", "Antriebsgehäuse X"), 0.12, 0.04, 0.3, 0.005), length("driveHousingY", ("Drive Housing Y", "Antriebsgehäuse Y"), 0.12, 0.04, 0.3, 0.005), length("driveHousingZ", ("Drive Housing Z", "Antriebsgehäuse Z"), 0.1, 0.04, 0.3, 0.005)],
+            vec![error("sectionLimit", stock(MaxDimension), AtMost, param("maxSection"), 1.0, ("The section exceeds the wire saw capacity.", "Der Querschnitt überschreitet die Kapazität der Seilsäge.")), warning("sectionRecommended", stock(MaxDimension), AtMost, param("maxSection"), 0.8, ("The section is close to the wire saw capacity; cutting will be slow.", "Der Querschnitt liegt nahe an der Kapazität der Seilsäge; der Schnitt wird langsam.")), error("wireLoop", stock(Depth), AtMost, param("wireSpan"), 1.0, TOO_WIDE), warning("massiveSection", stock(MinDimension), AtLeast, constant(0.3), 1.0, ("Wire sawing is uneconomic for sections under 300 mm.", "Seilsägen ist für Querschnitte unter 300 mm unwirtschaftlich."))],
+            (900.0, 2.0e3))]),
+        machine("diamondChainSaw", ("Diamond Chain Saw", "Diamant-Kettensäge"), ("Hydraulic chain saw with diamond segments for square corners and deep plunge cuts.", "Hydraulische Kettensäge mit Diamantsegmenten für Innenecken und tiefe Tauchschnitte."), "scissors", vec![capability(
+            "chainCut", ("Chain Cut", "Kettenschnitt"), ("Crosscuts a certified concrete blank with a full-length diamond chain and guide bar.", "Trennt einen geprüften Betonrohling mit vollständiger Diamantkette und Schwertlänge."),
+            MeasureRecipe::ChainBarCrosscut { family: ChainBarFamily::DiamondConcrete, kerf: s("kerf"), bar_length: s("barLength"), max_cut_depth: s("maxCutDepth"), bar_width: s("barWidth"), nose_radius: s("noseRadius"), upper_clearance: s("upperClearance"), lower_clearance: s("lowerClearance"), housing: [s("housingX"), s("housingY"), s("housingZ")], handle: [s("handleX"), s("handleY"), s("handleZ")] },
+            vec![length("kerf", ("Kerf", "Schnittfuge"), 0.01, 0.006, 0.015, 0.001), length("barLength", ("Bar Length", "Schwertlänge"), 0.4, 0.2, 0.6, 0.05), length("maxCutDepth", ("Max Cut Depth", "Maximale Schnitttiefe"), 0.38, 0.1, 0.5, 0.01), length("barWidth", ("Bar Width", "Schwertbreite"), 0.05, 0.02, 0.1, 0.001), length("noseRadius", ("Nose Radius", "Spitzenradius"), 0.025, 0.01, 0.05, 0.0005), length("upperClearance", ("Upper Clearance", "Oberer Freiraum"), 0.02, 0.005, 0.1, 0.001), length("lowerClearance", ("Lower Clearance", "Unterer Freiraum"), 0.02, 0.005, 0.1, 0.001), length("housingX", ("Housing X", "Gehäuse X"), 0.1, 0.01, 0.5, 0.005), length("housingY", ("Housing Y", "Gehäuse Y"), 0.09, 0.01, 0.5, 0.005), length("housingZ", ("Housing Z", "Gehäuse Z"), 0.08, 0.01, 0.5, 0.005), length("handleX", ("Handle X", "Griff X"), 0.08, 0.01, 0.5, 0.005), length("handleY", ("Handle Y", "Griff Y"), 0.04, 0.01, 0.5, 0.005), length("handleZ", ("Handle Z", "Griff Z"), 0.04, 0.01, 0.5, 0.005)],
+            [deep_cut("maxCutDepth"), vec![error("plungeReach", param("maxCutDepth"), AtMost, param("barLength"), 1.0, ("The cutting depth exceeds the guide bar length.", "Die Schnitttiefe überschreitet die Schwertlänge.")), warning("wallStiffness", stock(MinDimension), AtLeast, constant(0.1), 1.0, ("Thin sections vibrate under the chain.", "Dünne Querschnitte schwingen unter der Kette."))]].concat(),
+            (180.0, 1.0e5))]),
+        machine("coreDrill", ("Core Drill", "Kernbohrgerät"), ("Diamond core drilling rig on a stand for large clean holes.", "Diamant-Kernbohrgerät auf Bohrständer für große, saubere Bohrungen."), "circle-dot", vec![capability(
+            "core", ("Core Drill", "Kernbohren"), ("Cuts a cylindrical core with a water-cooled diamond bit.", "Schneidet einen zylindrischen Kern mit einer wassergekühlten Diamantbohrkrone."),
+            MeasureRecipe::AnnularDrill { diameter: s("bitDiameter"), wall_thickness: s("wallThickness"), stroke_depth: s("coreLength"), required_material: StockMaterial::Concrete },
+            vec![length("bitDiameter", ("Bit Diameter", "Bohrkronendurchmesser"), 0.102, 0.025, 0.5, 0.001), length("wallThickness", ("Cutter Wall", "Schneidenwand"), 0.003, 0.0015, 0.008, 0.0005), length("coreLength", ("Core Length", "Kernlänge"), 0.45, 0.1, 1.2, 0.05)],
+            [vec![error("cutterWall", param("wallThickness"), AtMost, param("bitDiameter"), 0.49, ("The cutter wall must leave room for a retained core.", "Die Schneidenwand muss Platz für einen Kern lassen.")), error("stockHeight", stock(Height), AtMost, param("coreLength"), 1.0, TOO_TALL)], slenderness("coreLength", "bitDiameter", 10.0, 20.0), edge_clearance("bitDiameter", 1.0, 1.5)].concat(),
+            (300.0, 4.0e4))]),
+        machine("rotaryHammer", ("Rotary Hammer", "Bohrhammer"), ("Electro-pneumatic hammer drill and chiseller for anchor holes and chases.", "Elektropneumatischer Bohr- und Meißelhammer für Dübellöcher und Schlitze."), "hammer", vec![
+            capability("anchorHole", ("Anchor Hole", "Dübelloch"), ("Simulates a stopped percussion anchor bore in supported concrete with declared extraction.", "Simuliert eine anschlagbegrenzte Schlagbohrung in abgestütztem Beton mit angegebener Absaugung."),
+                MeasureRecipe::RotaryHammerAnchorBore { radius: s("bitRadius"), depth: s("boreDepth"), tip_length: s("tipLength"), max_drill_depth: s("maxDrillDepth"), usable_bit_length: s("usableBitLength"), stop_depth: s("stopDepth"), approach: s("approach"), minimum_web: s("minimumWeb"), minimum_edge: s("minimumEdge"), collar_radius: s("collarRadius"), collar_height: s("collarHeight"), guard_radius: s("guardRadius"), guard_height: s("guardHeight"), body_size: [s("bodySizeX"), s("bodySizeY"), s("bodySizeZ")], body_offset: [s("bodyOffsetX"), s("bodyOffsetY"), s("bodyOffsetZ")] },
+                vec![length("bitRadius", ("Bit Radius", "Bohrerradius"), 0.006, 0.002, 0.02, 0.0005), length("boreDepth", ("Blind hole depth (assumed)", "Sacklochtiefe (angenommen)"), 0.08, 0.0001, 0.16, 0.0001), length("tipLength", ("Bit tip length (assumed)", "Bohrerspitzenlänge (angenommen)"), 0.004, 0.0001, 0.01, 0.0001), length("maxDrillDepth", ("Max Drill Depth", "Maximale Bohrtiefe"), 0.16, 0.04, 0.5, 0.01), length("usableBitLength", ("Usable bit length (assumed)", "Nutzbare Bohrerlänge (angenommen)"), 0.12, 0.0001, 0.24, 0.0001), length("stopDepth", ("Depth stop setting (assumed)", "Tiefenanschlageinstellung (angenommen)"), 0.08, 0.0001, 0.16, 0.0001), length("approach", ("Withdrawal distance (assumed)", "Rückzugsweg (angenommen)"), 0.1, 0.0001, 0.2, 0.0001), length("minimumWeb", ("Minimum bottom web (assumed)", "Mindestreststeg (angenommen)"), 0.04, 0.0001, 0.08, 0.0001), length("minimumEdge", ("Minimum edge distance (assumed)", "Mindestrandabstand (angenommen)"), 0.05, 0.0001, 0.1, 0.0001), length("collarRadius", ("Depth-stop collar radius (assumed)", "Tiefenanschlagradius (angenommen)"), 0.025, 0.0001, 0.05, 0.0001), length("collarHeight", ("Depth-stop collar height (assumed)", "Tiefenanschlaghöhe (angenommen)"), 0.035, 0.0001, 0.07, 0.0001), length("guardRadius", ("Guard radius (assumed)", "Schutzradius (angenommen)"), 0.04, 0.0001, 0.08, 0.0001), length("guardHeight", ("Guard height (assumed)", "Schutzhöhe (angenommen)"), 0.045, 0.0001, 0.09, 0.0001), length("bodySizeX", ("Body size X (assumed)", "Gehäusegröße X (angenommen)"), 0.14, 0.0001, 0.28, 0.0001), length("bodySizeY", ("Body size Y (assumed)", "Gehäusegröße Y (angenommen)"), 0.08, 0.0001, 0.16, 0.0001), length("bodySizeZ", ("Body size Z (assumed)", "Gehäusegröße Z (angenommen)"), 0.12, 0.0001, 0.24, 0.0001), length("bodyOffsetX", ("Body offset X (assumed)", "Gehäuseversatz X (angenommen)"), 0.03, -0.5, 0.5, 0.0001), length("bodyOffsetY", ("Body offset Y (assumed)", "Gehäuseversatz Y (angenommen)"), 0.0, -0.5, 0.5, 0.0001), length("bodyOffsetZ", ("Body offset Z (assumed)", "Gehäuseversatz Z (angenommen)"), 0.095, -0.5, 0.5, 0.0001)],
+                [vec![error("minimumThickness", stock(Height), AtLeast, constant(0.01), 1.0, TOO_THIN), warning("breakThrough", stock(Height), AtLeast, param("boreDepth"), 1.0, BLIND)], slenderness("boreDepth", "bitRadius", 40.0, 60.0), edge_clearance("bitRadius", 5.0, 8.0)].concat(),
+                (45.0, 2.0e6)),
+            capability("chiselChannel", ("Chiselled Channel", "Meißelschlitz"), ("Chisels a channel for cables or pipes.", "Meißelt einen Schlitz für Kabel oder Rohre."),
+                MeasureRecipe::SlotCut { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth") },
+                vec![length("slotWidth", ("Channel Width", "Schlitzbreite"), 0.03, 0.01, 0.1, 0.005), length("slotLength", ("Channel Length", "Schlitzlänge"), 0.3, 0.05, 2.0, 0.05), length("slotDepth", ("Channel Depth", "Schlitztiefe"), 0.03, 0.01, 0.1, 0.005)],
+                [vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("slotDepth"), 3.0, WEB)], edge_clearance("slotWidth", 2.0, 4.0)].concat(),
+                (60.0, 2.0e5)),
+        ]),
+        machine("anchorSetter", ("Anchor Setter", "Dübelsetzgerät"), ("Setting tool for mechanical expansion anchors and injected bonded anchors.", "Setzwerkzeug für mechanische Spreizdübel und Injektions-Verbundanker."), "plus", vec![
+            capability("anchor", ("Expansion Anchor", "Spreizanker"), ("Sets a torque-controlled expansion anchor.", "Setzt einen drehmomentkontrollierten Spreizanker."),
+                MeasureRecipe::CylinderAttach { radius: s("anchorRadius"), length: s("anchorLength") },
+                vec![length("anchorRadius", ("Anchor Radius", "Ankerradius"), 0.008, 0.003, 0.02, 0.0005), length("anchorLength", ("Anchor Length", "Ankerlänge"), 0.11, 0.04, 0.3, 0.01), length("embedmentDepth", ("Embedment Depth", "Verankerungstiefe"), 0.07, 0.04, 0.2, 0.005)],
+                [anchor_hold("embedmentDepth", "anchorLength"), vec![error("edgeDistance", edge(), AtLeast, param("embedmentDepth"), 1.5, ("The anchor is closer to the edge than 1.5 times its embedment and would spall the concrete.", "Der Anker liegt näher am Rand als das 1,5-fache der Verankerungstiefe und würde den Beton absprengen.")), warning("edgeDistanceRecommended", edge(), AtLeast, param("embedmentDepth"), 2.0, ("The anchor is closer to the edge than twice its embedment; the load capacity drops.", "Der Anker liegt näher am Rand als die doppelte Verankerungstiefe; die Tragfähigkeit sinkt."))]].concat(),
+                (60.0, 2.0e6)),
+            capability("chemicalAnchor", ("Bonded Anchor", "Verbundanker"), ("Injects mortar and sets a threaded rod; the mortar needs cure time.", "Injiziert Mörtel und setzt eine Gewindestange; der Mörtel benötigt Aushärtezeit."),
+                MeasureRecipe::CylinderAttach { radius: s("rodRadius"), length: s("rodLength") },
+                vec![length("rodRadius", ("Rod Radius", "Ankerstangenradius"), 0.006, 0.003, 0.02, 0.0005), length("rodLength", ("Rod Length", "Ankerstangenlänge"), 0.16, 0.06, 0.4, 0.01), length("embedmentDepth", ("Embedment Depth", "Verankerungstiefe"), 0.12, 0.04, 0.3, 0.005), parameter("cureTime", ("Cure Time", "Aushärtezeit"), 3600.0, ParameterUnit::Duration, 600.0, 86400.0, 60.0)],
+                [anchor_hold("embedmentDepth", "rodLength"), vec![error("edgeDistance", edge(), AtLeast, param("embedmentDepth"), 1.0, ("The anchor is closer to the edge than its embedment depth and would spall the concrete.", "Der Anker liegt näher am Rand als seine Verankerungstiefe und würde den Beton absprengen.")), warning("edgeDistanceRecommended", edge(), AtLeast, param("embedmentDepth"), 1.5, ("The anchor is closer to the edge than 1.5 times its embedment; the load capacity drops.", "Der Anker liegt näher am Rand als das 1,5-fache der Verankerungstiefe; die Tragfähigkeit sinkt."))]].concat(),
+                (240.0, 2.0e6)),
+        ]),
+        machine("powderActuatedTool", ("Powder-Actuated Tool", "Bolzensetzgerät"), ("Cartridge-driven tool that shoots hardened pins into concrete and steel.", "Kartuschenbetriebenes Gerät, das gehärtete Nägel in Beton und Stahl schießt."), "hammer", vec![capability(
+            "drivePin", ("Drive Pin", "Nagel setzen"), ("Fires a hardened pin to fix battens and brackets.", "Schießt einen gehärteten Nagel zur Befestigung von Latten und Konsolen."),
+            MeasureRecipe::CylinderAttach { radius: s("pinRadius"), length: s("pinLength") },
+            vec![length("pinRadius", ("Pin Radius", "Nagelradius"), 0.0015, 0.001, 0.003, 0.0005), length("pinLength", ("Pin Length", "Nagellänge"), 0.05, 0.02, 0.1, 0.005), length("embedmentDepth", ("Embedment Depth", "Eindringtiefe"), 0.025, 0.015, 0.04, 0.005)],
+            vec![error("embedmentWithinLength", param("embedmentDepth"), AtMost, param("pinLength"), 1.0, ("The embedment depth exceeds the pin length.", "Die Eindringtiefe überschreitet die Nagellänge.")), error("slabThickness", stock(Height), AtLeast, param("embedmentDepth"), 3.0, ("The base must be at least three times the embedment depth thick.", "Der Untergrund muss mindestens dreimal so dick wie die Eindringtiefe sein.")), error("edgeDistance", edge(), AtLeast, constant(0.07), 1.0, ("The pin is closer than 70 mm to the edge and would spall the concrete.", "Der Nagel liegt weniger als 70 mm vom Rand entfernt und würde den Beton absprengen.")), warning("edgeDistanceRecommended", edge(), AtLeast, constant(0.1), 1.0, ("The pin is closer than 100 mm to the edge; the holding force drops.", "Der Nagel liegt weniger als 100 mm vom Rand entfernt; die Haltekraft sinkt."))],
+            (20.0, 2.0e7))]),
+        machine("surfaceGrinder", ("Surface Grinder", "Betonschleifer"), ("Planetary floor grinder with diamond pads for levelling and polishing.", "Planetenschleifer mit Diamantwerkzeugen zum Nivellieren und Polieren."), "layers", vec![capability(
+            "grind", ("Grind", "Schleifen"), ("Removes a thin layer of the surface to level or polish it.", "Trägt eine dünne Oberflächenschicht zum Nivellieren oder Polieren ab."),
+            MeasureRecipe::DiscCut { diameter: s("padDiameter"), kerf: s("grindDepth"), orientation: semio_s_artifact_process_process3d_model::snapshot::DiscOrientation::Axial {} },
+            vec![length("padDiameter", ("Pad Diameter", "Schleiftellerdurchmesser"), 0.25, 0.1, 0.5, 0.01), length("grindDepth", ("Grind Depth", "Schleiftiefe"), 0.005, 0.001, 0.02, 0.001)],
+            vec![error("minimumSize", stock(MinDimension), AtLeast, constant(0.02), 1.0, TOO_THIN), warning("minimumSizeRecommended", stock(MinDimension), AtLeast, constant(0.05), 1.0, SMALL_PART), warning("padOverhang", stock(Width), AtLeast, param("padDiameter"), 0.5, ("The stock is narrower than half the pad; the machine will tilt.", "Das Werkstück ist schmaler als der halbe Schleifteller; die Maschine kippt.")), warning("depthRatio", param("grindDepth"), AtMost, param("padDiameter"), 0.03, ("The grinding depth is aggressive for this pad.", "Die Schleiftiefe ist für diesen Teller aggressiv."))],
+            (60.0, 1.0e5))]),
+        machine("demolitionHammer", ("Demolition Hammer", "Abbruchhammer"), ("Heavy breaker with a moil point for spalling and local demolition.", "Schwerer Aufbruchhammer mit Spitzmeißel für Abplatzungen und Teilabbruch."), "hammer", vec![capability(
+            "spall", ("Spall Crater", "Abplatzkrater"), ("Breaks out a roughly spherical crater of concrete.", "Bricht einen annähernd kugelförmigen Betonkrater aus."),
+            MeasureRecipe::SphereCut { radius: s("craterRadius") },
+            vec![length("craterRadius", ("Crater Radius", "Kraterradius"), 0.05, 0.02, 0.15, 0.005)],
+            [vec![error("remainingThickness", stock(Height), AtLeast, param("craterRadius"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("craterRadius"), 3.0, WEB)], edge_clearance("craterRadius", 2.0, 3.0)].concat(),
+            (30.0, 6.0e4))]),
+        machine("wallChaser", ("Wall Chaser", "Mauernutfräse"), ("Twin-disc chaser with dust extraction for cable and pipe chases.", "Doppelscheiben-Nutfräse mit Absaugung für Kabel- und Rohrschlitze."), "layers", vec![capability(
+            "chase", ("Chase", "Schlitz fräsen"), ("Cuts two parallel stopped kerfs in concrete; the central rib remains.", "Schneidet zwei parallele begrenzte Schnittfugen in Beton; der Mittelsteg bleibt stehen."),
+            MeasureRecipe::WallChaserTwinKerf { width: s("slotWidth"), length: s("slotLength"), depth: s("slotDepth"), radius: s("radius"), kerf: s("kerf"), max_depth: s("maxDepth"), feed_travel: s("feedTravel"), edge_web: s("edgeWeb"), bottom_web: s("bottomWeb"), shoe_length: s("shoeLength"), shoe_width: s("shoeWidth"), shoe_offset: s("shoeOffset"), guard_width: s("guardWidth"), guard_height: s("guardHeight"), motor_size: [s("motorSizeX"), s("motorSizeY"), s("motorSizeZ")], motor_offset: [s("motorOffsetX"), s("motorOffsetY"), s("motorOffsetZ")], dust_size: [s("dustSizeX"), s("dustSizeY"), s("dustSizeZ")], dust_offset: [s("dustOffsetX"), s("dustOffsetY"), s("dustOffsetZ")] },
+            vec![length("slotWidth", ("Chase width", "Schlitzbreite"), 0.03, 0.01, 0.08, 0.005), length("slotLength", ("Feed length", "Vorschublänge"), 1.0, 0.1, 5.0, 0.1), length("slotDepth", ("Chase depth", "Schlitztiefe"), 0.03, 0.01, 0.08, 0.005), length("radius", ("Disc radius", "Scheibenradius"), 0.065, 0.001, 0.13, 0.001), length("kerf", ("Disc kerf", "Scheibenschnittbreite"), 0.003, 0.001, 0.01, 0.001), length("maxDepth", ("Maximum depth", "Maximale Tiefe"), 0.04, 0.001, 0.08, 0.001), length("feedTravel", ("Available feed", "Verfügbarer Vorschub"), 1.05, 0.001, 2.1, 0.001), length("edgeWeb", ("Edge clearance", "Randabstand"), 0.02, 0.001, 0.04, 0.001), length("bottomWeb", ("Remaining web", "Reststeg"), 0.06, 0.001, 0.12, 0.001), length("shoeLength", ("Shoe length", "Auflagenlänge"), 0.09, 0.001, 0.18, 0.001), length("shoeWidth", ("Shoe width", "Auflagenbreite"), 0.025, 0.001, 0.05, 0.001), length("shoeOffset", ("Shoe offset", "Auflagenversatz"), 0.035, 0.001, 0.07, 0.001), length("guardWidth", ("Guard width", "Schutzhaubenbreite"), 0.045, 0.001, 0.09, 0.001), length("guardHeight", ("Guard height", "Schutzhaubenhöhe"), 0.13, 0.001, 0.26, 0.001), length("motorSizeX", ("Motor size X", "Motorgröße X"), 0.12, 0.001, 0.24, 0.001), length("motorSizeY", ("Motor size Y", "Motorgröße Y"), 0.08, 0.001, 0.16, 0.001), length("motorSizeZ", ("Motor size Z", "Motorgröße Z"), 0.07, 0.001, 0.14, 0.001), length("motorOffsetX", ("Motor offset X", "Motorversatz X"), 0.0, -0.5, 0.5, 0.001), length("motorOffsetY", ("Motor offset Y", "Motorversatz Y"), 0.09, -0.5, 0.5, 0.001), length("motorOffsetZ", ("Motor offset Z", "Motorversatz Z"), 0.06, -0.5, 0.5, 0.001), length("dustSizeX", ("Dust housing size X", "Absauggehäusegröße X"), 0.06, 0.001, 0.12, 0.001), length("dustSizeY", ("Dust housing size Y", "Absauggehäusegröße Y"), 0.05, 0.001, 0.1, 0.001), length("dustSizeZ", ("Dust housing size Z", "Absauggehäusegröße Z"), 0.04, 0.001, 0.08, 0.001), length("dustOffsetX", ("Dust housing offset X", "Absauggehäuseversatz X"), 0.0, -0.5, 0.5, 0.001), length("dustOffsetY", ("Dust housing offset Y", "Absauggehäuseversatz Y"), -0.09, -0.5, 0.5, 0.001), length("dustOffsetZ", ("Dust housing offset Z", "Absauggehäuseversatz Z"), 0.05, -0.5, 0.5, 0.001)],
+            [vec![error("remainingThickness", stock(Height), AtLeast, param("slotDepth"), 2.0, WEB), warning("remainingThicknessRecommended", stock(Height), AtLeast, param("slotDepth"), 3.0, WEB)], edge_clearance("slotWidth", 2.0, 4.0)].concat(),
+            (45.0, 2.0e5))]),
+        machine("formworkSystem", ("Formwork System", "Schalungssystem"), ("Modular panel formwork with ties and walers that shapes the fresh concrete of walls and columns.", "Modulare Rahmenschalung mit Ankern und Gurten, die den Frischbeton von Wänden und Stützen formt."), "layers", vec![capability(
+            "formworkPanel", ("Set Formwork Panel", "Schalungstafel stellen"), ("Erects a wall form on the footing; the panel height may not exceed the hydrostatic head the system is rated for.", "Stellt eine Wandschalung auf das Fundament; die Tafelhöhe darf den Frischbetondruck-Bemessungswert des Systems nicht überschreiten."),
+            MeasureRecipe::BoxAttach { width: s("panelWidth"), depth: s("wallThickness"), height: s("panelHeight") },
+            vec![length("panelWidth", ("Panel Width", "Tafelbreite"), 0.9, 0.3, 3.0, 0.05), length("wallThickness", ("Wall Thickness", "Wanddicke"), 0.25, 0.1, 1.0, 0.05), length("panelHeight", ("Panel Height", "Tafelhöhe"), 2.0, 0.3, 6.0, 0.1), length("tieSpacing", ("Tie Spacing", "Ankerabstand"), 0.75, 0.3, 1.5, 0.05), length("maxPressureHeight", ("Rated Pressure Head", "Bemessungs-Betondruckhöhe"), 3.0, 1.0, 6.0, 0.5)],
+            vec![error("pressureHead", param("panelHeight"), AtMost, param("maxPressureHeight"), 1.0, ("The panel is taller than the fresh-concrete head it is rated for; the form would burst.", "Die Tafel ist höher als der Frischbetondruck, für den sie bemessen ist; die Schalung würde aufplatzen.")), warning("pressureHeadRecommended", param("panelHeight"), AtMost, param("maxPressureHeight"), 0.8, ("The panel uses more than 80 % of its pressure rating; pour in lifts and slow the rate.", "Die Tafel nutzt mehr als 80 % ihrer Druckbemessung; lagenweise und langsamer betonieren.")),
+                error("tieSpacingLimit", param("tieSpacing"), AtMost, constant(1.2), 1.0, ("The tie spacing exceeds 1.2 m; the panels would bulge between the ties.", "Der Ankerabstand überschreitet 1,2 m; die Tafeln würden zwischen den Ankern ausbauchen.")), warning("tieSpacingRecommended", param("tieSpacing"), AtMost, constant(0.9), 1.0, ("The tie spacing exceeds 0.9 m; check the panel deflection for fair-faced concrete.", "Der Ankerabstand überschreitet 0,9 m; bei Sichtbeton die Tafeldurchbiegung prüfen.")),
+                warning("thinWall", param("wallThickness"), AtLeast, constant(0.15), 1.0, ("Walls below 150 mm are hard to compact around the reinforcement.", "Wände unter 150 mm lassen sich um die Bewehrung schwer verdichten.")),
+                error("footingWidth", stock(Width), AtLeast, param("wallThickness"), 1.0, ("The footing is narrower than the wall.", "Das Fundament ist schmaler als die Wand.")), error("footingLength", stock(Depth), AtLeast, param("panelWidth"), 1.0, ("The footing is shorter than the panel.", "Das Fundament ist kürzer als die Tafel.")), error("footingThickness", stock(Height), AtLeast, constant(0.1), 1.0, ("The base slab is too thin to carry the formwork loads.", "Die Bodenplatte ist zu dünn, um die Schalungslasten zu tragen."))],
+            (600.0, 1.0e3))]),
+        machine("rebarRig", ("Reinforcement Rig", "Bewehrungsstation"), ("Tying and spacing station that places reinforcing bars and cover spacers before the pour.", "Binde- und Abstandsstation, die vor dem Betonieren Bewehrungsstäbe und Abstandhalter platziert."), "plus", vec![
+            capability("rebarPlace", ("Place Rebar", "Bewehrungsstab verlegen"), ("Lays a bar; the bar axis needs the specified cover and the bars need a minimum clear spacing.", "Verlegt einen Stab; die Stabachse braucht die vorgegebene Betondeckung und die Stäbe brauchen einen Mindestabstand."),
+                MeasureRecipe::CylinderAttach { radius: s("barRadius"), length: s("barLength") },
+                vec![length("barRadius", ("Bar Radius", "Stabradius"), 0.008, 0.003, 0.02, 0.001), length("barLength", ("Bar Length", "Stablänge"), 1.0, 0.3, 12.0, 0.1), length("coverToAxis", ("Cover to Bar Axis", "Überdeckung bis Stabachse"), 0.04, 0.015, 0.1, 0.005), length("barSpacing", ("Bar Spacing", "Stababstand"), 0.15, 0.05, 0.3, 0.01)],
+                vec![error("cover", edge(), AtLeast, param("coverToAxis"), 1.0, ("The bar axis is closer to the surface than the specified cover; the steel would corrode.", "Die Stabachse liegt näher an der Oberfläche als die vorgegebene Überdeckung; der Stahl würde korrodieren.")), warning("coverRecommended", edge(), AtLeast, param("coverToAxis"), 1.5, ("The bar is close to the surface; check the cover for the exposure class.", "Der Stab liegt nahe an der Oberfläche; die Überdeckung für die Expositionsklasse prüfen.")),
+                    error("coverMinimum", param("coverToAxis"), AtLeast, param("barRadius"), 3.0, ("The cover to the bar axis is below 1.5 times the bar diameter; the bond fails.", "Die Überdeckung bis zur Stabachse liegt unter dem 1,5-fachen des Stabdurchmessers; der Verbund versagt.")),
+                    error("clearSpacing", param("barSpacing"), AtLeast, param("barRadius"), 4.0, ("The bars are closer than twice their diameter; the concrete cannot flow between them.", "Die Stäbe liegen enger als der doppelte Durchmesser; der Beton kann nicht dazwischen fließen.")), warning("clearSpacingRecommended", param("barSpacing"), AtLeast, param("barRadius"), 6.0, ("The bars are closer than three diameters; the aggregate may bridge.", "Die Stäbe liegen enger als drei Durchmesser; das Korn kann sich verspannen.")),
+                    error("maxSpacing", param("barSpacing"), AtMost, stock(Height), 3.0, ("The bar spacing exceeds three times the slab thickness; cracks are not controlled.", "Der Stababstand überschreitet das Dreifache der Plattendicke; Risse werden nicht begrenzt.")), warning("maxSpacingRecommended", param("barSpacing"), AtMost, stock(Height), 2.0, ("The bar spacing exceeds twice the slab thickness.", "Der Stababstand überschreitet das Doppelte der Plattendicke.")),
+                    error("sectionDepth", stock(MinDimension), AtLeast, param("barRadius"), 10.0, ("The section is thinner than five bar diameters; the bar cannot be anchored.", "Der Querschnitt ist dünner als fünf Stabdurchmesser; der Stab kann nicht verankert werden.")), warning("sectionDepthRecommended", stock(MinDimension), AtLeast, param("barRadius"), 20.0, ("The section is thinner than ten bar diameters; use a smaller bar.", "Der Querschnitt ist dünner als zehn Stabdurchmesser; einen kleineren Stab verwenden.")),
+                    warning("barProtrudes", param("barLength"), AtMost, stock(MaxDimension), 1.0, ("The bar is longer than the element; it protrudes and needs a lap or cut.", "Der Stab ist länger als das Bauteil; er ragt heraus und braucht einen Stoß oder Zuschnitt."))],
+                (30.0, 1.0e5)),
+            capability("coverSpacer", ("Set Cover Spacer", "Abstandhalter setzen"), ("Places a concrete spacer block that holds the cage at the specified cover.", "Setzt einen Betonabstandhalter, der den Korb auf der vorgegebenen Betondeckung hält."),
+                MeasureRecipe::BoxAttach { width: s("spacerWidth"), depth: s("spacerDepth"), height: s("spacerHeight") },
+                vec![length("spacerWidth", ("Spacer Width", "Abstandhalterbreite"), 0.03, 0.02, 0.06, 0.005), length("spacerDepth", ("Spacer Depth", "Abstandhaltertiefe"), 0.03, 0.02, 0.06, 0.005), length("spacerHeight", ("Cover Height", "Deckungshöhe"), 0.03, 0.015, 0.08, 0.005), length("spacerPitch", ("Spacer Pitch", "Abstandhalterraster"), 0.8, 0.3, 1.5, 0.1)],
+                vec![error("coverMinimum", param("spacerHeight"), AtLeast, constant(0.02), 1.0, ("The spacer gives less than 20 mm of cover; even dry interiors need that.", "Der Abstandhalter ergibt weniger als 20 mm Überdeckung; selbst trockene Innenräume brauchen das.")), warning("coverRecommended", param("spacerHeight"), AtLeast, constant(0.03), 1.0, ("The spacer gives less than 30 mm of cover; exposed faces need 35 to 55 mm.", "Der Abstandhalter ergibt weniger als 30 mm Überdeckung; bewitterte Flächen brauchen 35 bis 55 mm.")), error("pitch", param("spacerPitch"), AtMost, constant(1.0), 1.0, ("The spacers are further than 1 m apart; the cage sags between them.", "Die Abstandhalter sind weiter als 1 m auseinander; der Korb hängt dazwischen durch.")), warning("pitchRecommended", param("spacerPitch"), AtMost, constant(0.8), 1.0, ("Use at least four spacers per square metre.", "Mindestens vier Abstandhalter pro Quadratmeter verwenden.")), error("minimumArea", stock(Width), AtLeast, constant(0.1), 1.0, SMALL_PART)],
+                (15.0, 1.0e6)),
+        ]),
+        machine("concretePump", ("Concrete Pump", "Betonpumpe"), ("Boom pump that delivers ready-mix concrete into the formwork in layers.", "Autobetonpumpe, die Transportbeton lagenweise in die Schalung fördert."), "plug", vec![capability(
+            "pourLayer", ("Pour Layer", "Betonlage einbringen"), ("Places a lift of fresh concrete; keep the free fall short and the interval between lifts below the initial set.", "Bringt eine Lage Frischbeton ein; die freie Fallhöhe kurz halten und den Abstand zwischen den Lagen unter dem Erstarrungsbeginn."),
+            MeasureRecipe::BoxAttach { width: s("layerWidth"), depth: s("layerDepth"), height: s("layerHeight") },
+            vec![length("layerWidth", ("Layer Width", "Lagenbreite"), 0.5, 0.1, 6.0, 0.1), length("layerDepth", ("Layer Depth", "Lagentiefe"), 0.5, 0.1, 6.0, 0.1), length("layerHeight", ("Layer Height", "Lagenhöhe"), 0.3, 0.1, 1.0, 0.05), length("dropHeight", ("Free Fall Height", "Freie Fallhöhe"), 0.5, 0.0, 3.0, 0.1), parameter("layerInterval", ("Time Since Previous Layer", "Zeit seit vorheriger Lage"), 1800.0, ParameterUnit::Duration, 0.0, 21600.0, 300.0), parameter("waterCementRatio", ("Water-Cement Ratio", "Wasserzementwert"), 0.5, ParameterUnit::Ratio, 0.35, 0.7, 0.01)],
+            vec![error("layerWidth", param("layerWidth"), AtMost, stock(Width), 1.0, ("The layer is wider than the form cavity.", "Die Lage ist breiter als der Schalungshohlraum.")), error("layerDepth", param("layerDepth"), AtMost, stock(Depth), 1.0, ("The layer is deeper than the form cavity.", "Die Lage ist tiefer als der Schalungshohlraum.")),
+                error("freeFall", param("dropHeight"), AtMost, constant(2.0), 1.0, ("The free fall exceeds 2 m; the aggregate segregates from the paste.", "Die freie Fallhöhe überschreitet 2 m; das Korn entmischt sich vom Leim.")), warning("freeFallRecommended", param("dropHeight"), AtMost, constant(1.5), 1.0, ("The free fall exceeds 1.5 m; use a tremie or elephant trunk.", "Die freie Fallhöhe überschreitet 1,5 m; Fallrohr oder Schüttrohr verwenden.")),
+                error("layerLimit", param("layerHeight"), AtMost, constant(0.6), 1.0, ("The layer is higher than 600 mm; it cannot be compacted through its full depth.", "Die Lage ist höher als 600 mm; sie lässt sich nicht über die ganze Tiefe verdichten.")), warning("layerRecommended", param("layerHeight"), AtMost, constant(0.5), 1.0, ("The layer is higher than 500 mm; it exceeds the reach of a standard poker.", "Die Lage ist höher als 500 mm; sie übersteigt die Reichweite eines Standard-Rüttlers.")),
+                error("coldJoint", param("layerInterval"), AtMost, constant(10800.0), 1.0, ("More than 3 hours passed since the previous layer; the joint is cold and the layers do not bond.", "Seit der vorherigen Lage sind mehr als 3 Stunden vergangen; die Fuge ist kalt und die Lagen verbinden sich nicht.")), warning("coldJointRisk", param("layerInterval"), AtMost, constant(5400.0), 1.0, ("More than 90 minutes passed since the previous layer; vibrate into the lower layer to avoid a cold joint.", "Seit der vorherigen Lage sind mehr als 90 Minuten vergangen; in die untere Lage rütteln, um eine kalte Fuge zu vermeiden.")),
+                error("waterCementLimit", param("waterCementRatio"), AtMost, constant(0.65), 1.0, ("The water-cement ratio exceeds 0.65; the concrete is too porous for any exposure class.", "Der Wasserzementwert überschreitet 0,65; der Beton ist für jede Expositionsklasse zu porös.")), warning("waterCementRecommended", param("waterCementRatio"), AtMost, constant(0.55), 1.0, ("The water-cement ratio exceeds 0.55; exposed concrete needs a lower value.", "Der Wasserzementwert überschreitet 0,55; bewitterter Beton braucht einen niedrigeren Wert."))],
+            (300.0, 1.0e3))]),
+        machine("pokerVibrator", ("Poker Vibrator", "Innenrüttler"), ("Immersion vibrator that compacts fresh concrete and drives out entrapped air.", "Innenrüttler, der Frischbeton verdichtet und eingeschlossene Luft austreibt."), "sparkles", vec![capability(
+            "vibrate", ("Vibrate", "Rütteln"), ("Immerses the needle and compacts fresh concrete in its region of influence.", "Taucht die Flasche ein und verdichtet Frischbeton im Wirkungsbereich."),
+            MeasureRecipe::VibrateConcrete { needle_radius: s("needleRadius"), needle_length: s("needleLength"), immersion_depth: s("immersionDepth"), action_radius: s("actionRadius"), duration: s("vibrationTime") },
+            vec![length("needleRadius", ("Needle Radius", "Flaschenradius"), 0.03, 0.02, 0.07, 0.005), length("immersionDepth", ("Immersion Depth", "Eintauchtiefe"), 0.4, 0.1, 1.0, 0.05), length("needleLength", ("Needle Length", "Flaschenlänge"), 0.6, 0.3, 1.5, 0.05), length("actionRadius", ("Radius of Action", "Wirkungsradius"), 0.4, 0.2, 0.7, 0.05), length("insertSpacing", ("Insertion Spacing", "Einstichabstand"), 0.5, 0.2, 1.5, 0.05), parameter("vibrationTime", ("Vibration Time", "Rüttelzeit"), 15.0, ParameterUnit::Duration, 5.0, 60.0, 5.0)],
+            vec![error("immersion", param("immersionDepth"), AtMost, param("needleLength"), 1.0, ("The immersion depth exceeds the needle length.", "Die Eintauchtiefe überschreitet die Flaschenlänge.")), error("immersionStock", stock(Height), AtLeast, param("immersionDepth"), 1.0, ("The needle would reach through the fresh layer.", "Die Flasche würde durch die frische Lage reichen.")), error("layerReach", stock(Height), AtMost, param("needleLength"), 1.0, ("The layer is deeper than the needle; the lower concrete is not compacted.", "Die Lage ist tiefer als die Flasche; der untere Beton wird nicht verdichtet.")), warning("layerReachRecommended", stock(Height), AtMost, param("needleLength"), 0.85, ("The layer leaves no room to reach into the layer below; the joint stays visible.", "Die Lage lässt keinen Spielraum, in die untere Lage zu reichen; die Fuge bleibt sichtbar.")),
+                error("overVibration", param("vibrationTime"), AtMost, constant(45.0), 1.0, ("The vibration time exceeds 45 seconds; the aggregate segregates.", "Die Rüttelzeit überschreitet 45 Sekunden; das Korn entmischt sich.")), warning("overVibrationRisk", param("vibrationTime"), AtMost, constant(30.0), 1.0, ("The vibration time exceeds 30 seconds; stop when the surface shines.", "Die Rüttelzeit überschreitet 30 Sekunden; aufhören, sobald die Oberfläche glänzt.")), warning("underVibration", param("vibrationTime"), AtLeast, constant(10.0), 1.0, ("The vibration time is below 10 seconds; air pockets remain.", "Die Rüttelzeit liegt unter 10 Sekunden; Lufteinschlüsse bleiben.")),
+                error("formworkContact", edge(), AtLeast, param("needleRadius"), 1.0, ("The needle would touch the formwork and mark the surface.", "Die Flasche würde die Schalung berühren und die Oberfläche zeichnen.")), error("overlap", param("insertSpacing"), AtMost, param("actionRadius"), 1.5, ("The insertion spacing exceeds 1.5 times the radius of action; the zones of influence do not overlap and leave uncompacted gaps.", "Der Einstichabstand überschreitet das 1,5-fache des Wirkungsradius; die Wirkungsbereiche überlappen nicht und lassen unverdichtete Lücken."))],
+            (10.0, 1.0e6))]),
+        machine("curingSystem", ("Curing System", "Nachbehandlungssystem"), ("Wet blankets and curing compound that keep the surface moist while the concrete gains strength.", "Nasse Abdeckungen und Nachbehandlungsmittel, die die Oberfläche feucht halten, während der Beton an Festigkeit gewinnt."), "layers", vec![
+            capability("wetCure", ("Wet Curing Cover", "Feuchthalteabdeckung"), ("Covers the surface with a wet blanket for the curing period; early drying cuts the strength.", "Deckt die Oberfläche für die Nachbehandlungsdauer mit einer nassen Matte ab; frühes Austrocknen mindert die Festigkeit."),
+                MeasureRecipe::WetCure { duration: s("curingDuration"), width: s("blanketWidth"), depth: s("blanketDepth") },
+                vec![length("blanketWidth", ("Blanket Width", "Mattenbreite"), 2.0, 0.5, 8.0, 0.5), length("blanketDepth", ("Blanket Depth", "Mattentiefe"), 2.0, 0.5, 8.0, 0.5), length("blanketThickness", ("Blanket Thickness", "Mattendicke"), 0.01, 0.002, 0.05, 0.002), parameter("curingDuration", ("Curing Duration", "Nachbehandlungsdauer"), 604800.0, ParameterUnit::Duration, 86400.0, 2419200.0, 21600.0)],
+                vec![error("curingMinimum", param("curingDuration"), AtLeast, constant(259200.0), 1.0, ("The curing lasts less than 3 days; the surface layer stays weak and dusty.", "Die Nachbehandlung dauert weniger als 3 Tage; die Randzone bleibt schwach und staubig.")), warning("curingRecommended", param("curingDuration"), AtLeast, constant(604800.0), 1.0, ("The curing lasts less than 7 days; slow-hardening cements and cold weather need longer.", "Die Nachbehandlung dauert weniger als 7 Tage; langsam erhärtende Zemente und kaltes Wetter brauchen länger.")), error("coverWidth", param("blanketWidth"), AtLeast, stock(Width), 1.0, ("The blanket is narrower than the element; the edges dry out.", "Die Matte ist schmaler als das Bauteil; die Kanten trocknen aus.")), error("coverDepth", param("blanketDepth"), AtLeast, stock(Depth), 1.0, ("The blanket is shorter than the element; the ends dry out.", "Die Matte ist kürzer als das Bauteil; die Enden trocknen aus.")), warning("thinBlanket", param("blanketThickness"), AtLeast, constant(0.005), 1.0, ("A blanket thinner than 5 mm dries out quickly in wind.", "Eine Matte unter 5 mm trocknet im Wind schnell aus."))],
+                (120.0, 1.0e3)),
+            capability("curingCompound", ("Curing Compound", "Nachbehandlungsmittel"), ("Applies a metered membrane with a nozzle fan after bleeding ends and before the fresh surface dries.", "Trägt nach dem Bluten und vor dem Austrocknen mit einem Düsenfächer einen dosierten Film auf."),
+                MeasureRecipe::CuringCompoundSpray { width: s("sprayWidth"), length: s("sprayDepth"), film: s("filmThickness"), delay: s("applyDelay"), standoff: s("standoff"), fan: s("fan"), flow: s("flow"), speed: s("speed"), efficiency: s("efficiency"), nozzle_radius: s("nozzleRadius"), chassis_size: [s("chassisSizeX"), s("chassisSizeY"), s("chassisSizeZ")], traverse: s("traverse") },
+                vec![length("sprayWidth", ("Sprayed Width", "Gespritzte Breite"), 1.0, 0.2, 8.0, 0.2), length("sprayDepth", ("Sprayed Depth", "Gespritzte Tiefe"), 1.0, 0.2, 8.0, 0.2), length("filmThickness", ("Film Thickness", "Schichtdicke"), 0.0002, 0.0001, 0.001, 0.0001), parameter("applyDelay", ("Delay After Finishing", "Wartezeit nach dem Glätten"), 1800.0, ParameterUnit::Duration, 0.0, 14400.0, 300.0), length("standoff", ("Nozzle standoff", "Düsenabstand"), 0.5, 0.2, 1.0, 0.05), parameter("fan", ("Spray fan angle", "Spritzfächerwinkel"), 1.5707963267948966, ParameterUnit::Angle, 0.5235987755982988, 2.0943951023931953, 0.08726646259971647), parameter("flow", ("Pump delivery", "Förderstrom"), 0.00005, ParameterUnit::VolumeFlow, 0.00001, 0.0002, 0.000005), parameter("speed", ("Traverse speed", "Vorschubgeschwindigkeit"), 0.2, ParameterUnit::Speed, 0.05, 0.6, 0.01), parameter("efficiency", ("Transfer efficiency", "Übertragungswirkungsgrad"), 0.8, ParameterUnit::Ratio, 0.3, 1.0, 0.05), length("nozzleRadius", ("Nozzle radius", "Düsenradius"), 0.035, 0.01, 0.1, 0.005), length("chassisSizeX", ("Sprayer head X", "Sprühkopf X"), 0.12, 0.05, 0.3, 0.01), length("chassisSizeY", ("Sprayer head Y", "Sprühkopf Y"), 0.15, 0.05, 0.3, 0.01), length("chassisSizeZ", ("Sprayer head Z", "Sprühkopf Z"), 0.09, 0.05, 0.3, 0.01), length("traverse", ("Maximum travel", "Maximaler Verfahrweg"), 1.2, 0.2, 4.0, 0.1)],
+                vec![error("bleedWater", param("applyDelay"), AtLeast, constant(600.0), 1.0, ("The compound goes on within 10 minutes of finishing; it mixes with the bleed water and fails.", "Das Mittel wird weniger als 10 Minuten nach dem Glätten aufgetragen; es vermischt sich mit dem Blutewasser und versagt.")), warning("bleedWaterRecommended", param("applyDelay"), AtLeast, constant(1200.0), 1.0, ("Wait until the sheen of the bleed water has gone.", "Warten, bis der Glanz des Blutewassers verschwunden ist.")), error("surfaceDry", param("applyDelay"), AtMost, constant(7200.0), 1.0, ("The surface has dried for over 2 hours; the compound no longer retains the water.", "Die Oberfläche ist länger als 2 Stunden trocken; das Mittel hält das Wasser nicht mehr zurück.")), warning("surfaceDryRisk", param("applyDelay"), AtMost, constant(3600.0), 1.0, ("More than an hour passed; plastic shrinkage cracks may have formed.", "Es ist mehr als eine Stunde vergangen; plastische Schwindrisse können entstanden sein.")), error("minimumSurface", stock(Width), AtLeast, constant(0.1), 1.0, SMALL_PART)],
+                (60.0, 1.0e5)),
+        ]),
+        machine("demouldingRig", ("Demoulding Rig", "Ausschalgerät"), ("Crane-assisted stripping gear that releases wall forms and lowers slab soffit props.", "Kranunterstütztes Ausschalgerät, das Wandschalungen löst und Deckenstützen absenkt."), "hammer", vec![
+            capability("stripWall", ("Strip Wall Form", "Wand ausschalen"), ("Removes the wall form and the ties; the concrete needs about 5 N/mm² before vertical forms may come off.", "Entfernt die Wandschalung und die Anker; der Beton braucht etwa 5 N/mm², bevor senkrechte Schalungen entfernt werden dürfen."),
+                MeasureRecipe::BoreDrill { radius: s("tieHoleRadius"), depth: s("wallThickness") },
+                vec![length("tieHoleRadius", ("Tie Hole Radius", "Ankerlochradius"), 0.01, 0.005, 0.02, 0.001), length("wallThickness", ("Wall Thickness", "Wanddicke"), 0.25, 0.1, 1.0, 0.05), parameter("curedFor", ("Time Since Pour", "Zeit seit dem Betonieren"), 86400.0, ParameterUnit::Duration, 21600.0, 1209600.0, 3600.0)],
+                [vec![error("earlyStripping", param("curedFor"), AtLeast, constant(43200.0), 1.0, ("The form comes off before 12 hours; the concrete has under 5 N/mm² and the edges spall.", "Die Schalung wird vor 12 Stunden entfernt; der Beton hat unter 5 N/mm² und die Kanten brechen aus.")), warning("earlyStrippingRecommended", param("curedFor"), AtLeast, constant(86400.0), 1.0, ("The form comes off before 24 hours; stripping in cold weather needs longer.", "Die Schalung wird vor 24 Stunden entfernt; bei kalter Witterung ist längeres Warten nötig.")), error("tieHoleSize", param("tieHoleRadius"), AtMost, param("wallThickness"), 0.1, ("The tie hole is too large for the wall thickness.", "Das Ankerloch ist für die Wanddicke zu groß.")), error("wallWithinElement", param("wallThickness"), AtMost, stock(Width), 1.0, ("The wall is thicker than the element it is cut into.", "Die Wand ist dicker als das Bauteil, in dem sie liegt."))], edge_clearance("tieHoleRadius", 3.0, 4.0)].concat(),
+                (90.0, 1.0e5)),
+            capability("stripSlab", ("Strip Slab Soffit", "Decke ausschalen"), ("Lowers the props and removes the soffit form; slabs need strength in proportion to their span.", "Senkt die Stützen und entfernt die Deckenschalung; Decken brauchen Festigkeit im Verhältnis zu ihrer Spannweite."),
+                MeasureRecipe::PocketCut { diameter: s("propHeadDiameter"), depth: s("imprintDepth") },
+                vec![length("propHeadDiameter", ("Prop Head Diameter", "Stützenkopfdurchmesser"), 0.15, 0.08, 0.3, 0.01), length("imprintDepth", ("Imprint Depth", "Abdrucktiefe"), 0.001, 0.0005, 0.005, 0.0005), parameter("curedFor", ("Time Since Pour", "Zeit seit dem Betonieren"), 604800.0, ParameterUnit::Duration, 172800.0, 2419200.0, 21600.0), length("spanLength", ("Span", "Spannweite"), 4.0, 1.0, 10.0, 0.5)],
+                vec![error("earlyStripping", param("curedFor"), AtLeast, constant(259200.0), 1.0, ("The props come out before 3 days; the slab is under 70 % strength and would sag or crack.", "Die Stützen werden vor 3 Tagen entfernt; die Decke hat unter 70 % Festigkeit und würde durchhängen oder reißen.")), warning("earlyStrippingRecommended", param("curedFor"), AtLeast, constant(604800.0), 1.0, ("The props come out before 7 days; cold weather and slow cements need more time.", "Die Stützen werden vor 7 Tagen entfernt; kaltes Wetter und langsame Zemente brauchen mehr Zeit.")), error("spanScaled", param("curedFor"), AtLeast, param("spanLength"), 43200.0, ("The soffit stays less than 12 hours per metre of span; the slab is not strong enough.", "Die Deckenschalung bleibt weniger als 12 Stunden pro Meter Spannweite; die Decke ist nicht tragfähig genug.")), warning("spanScaledRecommended", param("curedFor"), AtLeast, param("spanLength"), 86400.0, ("The soffit stays less than 24 hours per metre of span.", "Die Deckenschalung bleibt weniger als 24 Stunden pro Meter Spannweite.")), error("slabThickness", stock(Height), AtLeast, constant(0.1), 1.0, TOO_THIN), warning("slenderness", param("spanLength"), AtMost, stock(Height), 30.0, ("The span exceeds 30 times the slab thickness; the slab deflects when the props are lowered.", "Die Spannweite überschreitet das 30-fache der Deckendicke; die Decke biegt sich beim Absenken der Stützen durch."))],
+                (90.0, 1.0e5)),
+        ]),
+        machine("powerTrowel", ("Power Trowel", "Glättmaschine"), ("Walk-behind rotary trowel that floats and burnishes the fresh slab surface.", "Handgeführte Rotationsglättmaschine, die die frische Plattenoberfläche abreibt und glättet."), "layers", vec![
+            capability("troweling", ("Trowel Surface", "Oberfläche glätten"), ("Closes and burnishes the surface; start when a thumb leaves only a light print and finish before the slab hardens.", "Schließt und glättet die Oberfläche; beginnen, wenn der Daumen nur noch einen leichten Abdruck hinterlässt, und fertig sein, bevor die Platte erhärtet."),
+                MeasureRecipe::PocketCut { diameter: s("bladeDiameter"), depth: s("finishDepth") },
+                vec![length("bladeDiameter", ("Blade Diameter", "Flügeldurchmesser"), 0.9, 0.6, 1.2, 0.05), length("finishDepth", ("Finish Depth", "Glättungstiefe"), 0.0005, 0.0001, 0.002, 0.0001), parameter("setTime", ("Time Since Screeding", "Zeit seit dem Abziehen"), 5400.0, ParameterUnit::Duration, 1800.0, 28800.0, 900.0)],
+                vec![error("tooEarly", param("setTime"), AtLeast, constant(2700.0), 1.0, ("The slab is still too wet for troweling; the blades pull up laitance and water.", "Die Platte ist für das Glätten noch zu nass; die Flügel ziehen Zementschlämme und Wasser nach oben.")), warning("tooEarlyRecommended", param("setTime"), AtLeast, constant(3600.0), 1.0, ("The slab may still be too wet; wait for the thumb-print test.", "Die Platte ist möglicherweise noch zu nass; den Daumenabdrucktest abwarten.")), error("tooLate", param("setTime"), AtMost, constant(21600.0), 1.0, ("The slab has set for over 6 hours; it is too hard to trowel.", "Die Platte bindet seit über 6 Stunden ab; sie ist zu hart zum Glätten.")), warning("tooLateRisk", param("setTime"), AtMost, constant(14400.0), 1.0, ("The slab has set for over 4 hours; the surface may burn dark.", "Die Platte bindet seit über 4 Stunden ab; die Oberfläche kann dunkel brennen.")), error("slabWidth", stock(Width), AtLeast, param("bladeDiameter"), 1.0, ("The slab is narrower than the trowel.", "Die Platte ist schmaler als die Glättmaschine.")), error("slabDepth", stock(Depth), AtLeast, param("bladeDiameter"), 1.0, ("The slab is shorter than the trowel.", "Die Platte ist kürzer als die Glättmaschine.")), warning("edgeZone", edge(), AtLeast, param("bladeDiameter"), 0.5, ("The machine cannot reach the edge zone; finish it by hand trowel.", "Die Maschine erreicht die Randzone nicht; sie von Hand mit der Kelle glätten."))],
+                (60.0, 1.0e6)),
+            capability("exposeAggregate", ("Expose Aggregate", "Zuschlag freilegen"), ("Bush-hammers or blasts the hardened surface to expose the aggregate; the concrete must have gained strength first.", "Stockt oder strahlt die erhärtete Oberfläche, um den Zuschlag freizulegen; der Beton muss vorher Festigkeit erreicht haben."),
+                MeasureRecipe::PocketCut { diameter: s("headDiameter"), depth: s("removalDepth") },
+                vec![length("headDiameter", ("Head Diameter", "Kopfdurchmesser"), 0.2, 0.1, 0.4, 0.01), length("removalDepth", ("Removal Depth", "Abtragstiefe"), 0.005, 0.002, 0.02, 0.001), parameter("concreteAge", ("Concrete Age", "Betonalter"), 604800.0, ParameterUnit::Duration, 259200.0, 2419200.0, 86400.0)],
+                [vec![error("spalling", param("concreteAge"), AtLeast, constant(432000.0), 1.0, ("The concrete is younger than 5 days; the aggregate would be torn out instead of exposed.", "Der Beton ist jünger als 5 Tage; der Zuschlag würde herausgerissen statt freigelegt.")), warning("spallingRecommended", param("concreteAge"), AtLeast, constant(604800.0), 1.0, ("The concrete is younger than 7 days; the paste may be too soft.", "Der Beton ist jünger als 7 Tage; der Zementleim kann zu weich sein.")), error("remainingThickness", stock(Height), AtLeast, param("removalDepth"), 6.0, WEB), warning("coverLoss", param("removalDepth"), AtMost, constant(0.01), 1.0, ("The removal exceeds 10 mm; it eats into the reinforcement cover.", "Der Abtrag überschreitet 10 mm; er geht in die Betondeckung der Bewehrung."))], edge_clearance("headDiameter", 0.25, 0.5)].concat(),
+                (45.0, 2.0e5)),
+        ]),
+        machine("liftingSystem", ("Precast Lifting System", "Fertigteil-Transportankersystem"), ("Cast-in lifting sockets and loops with crane slings for handling precast elements.", "Einbetonierte Transportanker und Schlaufen mit Kranschlingen für den Transport von Fertigteilen."), "magnet", vec![
+            capability("liftingSocket", ("Lifting Socket", "Transportankerhülse"), ("Sets a threaded lifting socket; the element needs lifting strength and the sling angle is limited.", "Setzt eine Transportankerhülse mit Gewinde; das Bauteil braucht Hebefestigkeit und der Schlingenwinkel ist begrenzt."),
+                MeasureRecipe::BoreDrill { radius: s("socketRadius"), depth: s("embedment") },
+                vec![length("socketRadius", ("Socket Radius", "Hülsenradius"), 0.015, 0.008, 0.04, 0.001), length("embedment", ("Embedment Depth", "Einbindetiefe"), 0.12, 0.05, 0.4, 0.01), parameter("curedFor", ("Time Since Pour", "Zeit seit dem Betonieren"), 259200.0, ParameterUnit::Duration, 43200.0, 1209600.0, 21600.0), parameter("slingAngle", ("Sling Angle to Vertical", "Schlingenwinkel zur Senkrechten"), 0.5235987755982988, ParameterUnit::Angle, 0.0, 1.2217304763960306, 0.017453292519943295), parameter("anchorUtilisation", ("Anchor Utilization", "Ankerauslastung"), 0.5, ParameterUnit::Ratio, 0.05, 1.5, 0.05)],
+                [vec![error("liftingStrength", param("curedFor"), AtLeast, constant(129600.0), 1.0, ("The element is lifted before 36 hours; the concrete has under 15 N/mm² and the anchor pulls out.", "Das Bauteil wird vor 36 Stunden angehoben; der Beton hat unter 15 N/mm² und der Anker reißt aus.")), warning("liftingStrengthRecommended", param("curedFor"), AtLeast, constant(259200.0), 1.0, ("The element is lifted before 3 days; check the cube strength first.", "Das Bauteil wird vor 3 Tagen angehoben; zuerst die Würfeldruckfestigkeit prüfen.")), error("slingAngleLimit", param("slingAngle"), AtMost, constant(1.0471975511965976), 1.0, ("The sling angle exceeds 60 degrees; the anchor load more than doubles.", "Der Schlingenwinkel überschreitet 60 Grad; die Ankerlast verdoppelt sich mehr als.")), warning("slingAngleRecommended", param("slingAngle"), AtMost, constant(0.7853981633974483), 1.0, ("The sling angle exceeds 45 degrees; use a spreader beam.", "Der Schlingenwinkel überschreitet 45 Grad; eine Traverse verwenden.")), error("anchorOverload", param("anchorUtilisation"), AtMost, constant(1.0), 1.0, ("The anchor is loaded beyond its rated capacity.", "Der Anker ist über seine Bemessungslast hinaus belastet.")), warning("anchorOverloadRecommended", param("anchorUtilisation"), AtMost, constant(0.8), 1.0, ("The anchor is loaded above 80 % of its capacity; allow for dynamic effects.", "Der Anker ist zu über 80 % seiner Tragfähigkeit belastet; dynamische Einflüsse berücksichtigen.")), error("elementThickness", stock(Height), AtLeast, param("embedment"), 1.5, ("The element is thinner than 1.5 times the embedment; the anchor would pull out a concrete cone.", "Das Bauteil ist dünner als das 1,5-fache der Einbindetiefe; der Anker würde einen Betonkegel ausreißen.")), error("socketSize", param("socketRadius"), AtMost, param("embedment"), 0.5, ("The socket is too wide for its embedment depth.", "Die Hülse ist für ihre Einbindetiefe zu breit."))], edge_clearance("embedment", 1.5, 2.0)].concat(),
+                (60.0, 1.0e5)),
+            capability("liftingLoop", ("Lifting Loop", "Transportschlaufe"), ("Casts in a rope loop for slabs and thin precast walls; the loop legs must be anchored deeply.", "Betoniert eine Seilschlaufe für Platten und dünne Fertigteilwände ein; die Schlaufenschenkel müssen tief verankert sein."),
+                MeasureRecipe::CylinderAttach { radius: s("loopRadius"), length: s("loopLength") },
+                vec![length("loopRadius", ("Loop Rope Radius", "Schlaufenseilradius"), 0.008, 0.005, 0.02, 0.001), length("loopLength", ("Loop Length", "Schlaufenlänge"), 0.3, 0.15, 0.6, 0.05), length("embedment", ("Embedment Depth", "Einbindetiefe"), 0.25, 0.15, 0.5, 0.05), parameter("curedFor", ("Time Since Pour", "Zeit seit dem Betonieren"), 259200.0, ParameterUnit::Duration, 43200.0, 1209600.0, 21600.0), parameter("slingAngle", ("Sling Angle to Vertical", "Schlingenwinkel zur Senkrechten"), 0.5235987755982988, ParameterUnit::Angle, 0.0, 1.2217304763960306, 0.017453292519943295)],
+                [vec![error("liftingStrength", param("curedFor"), AtLeast, constant(129600.0), 1.0, ("The element is lifted before 36 hours; the concrete has under 15 N/mm² and the loop pulls out.", "Das Bauteil wird vor 36 Stunden angehoben; der Beton hat unter 15 N/mm² und die Schlaufe reißt aus.")), warning("liftingStrengthRecommended", param("curedFor"), AtLeast, constant(259200.0), 1.0, ("The element is lifted before 3 days; check the cube strength first.", "Das Bauteil wird vor 3 Tagen angehoben; zuerst die Würfeldruckfestigkeit prüfen.")), error("slingAngleLimit", param("slingAngle"), AtMost, constant(1.0471975511965976), 1.0, ("The sling angle exceeds 60 degrees; the loop is overloaded.", "Der Schlingenwinkel überschreitet 60 Grad; die Schlaufe ist überlastet.")), error("embedmentWithinLength", param("embedment"), AtMost, param("loopLength"), 1.0, ("The embedment exceeds the loop length.", "Die Einbindetiefe überschreitet die Schlaufenlänge.")), error("elementThickness", stock(Height), AtLeast, param("embedment"), 1.2, ("The element is thinner than 1.2 times the embedment; the loop legs would break out.", "Das Bauteil ist dünner als das 1,2-fache der Einbindetiefe; die Schlaufenschenkel würden ausbrechen.")), warning("thinElement", stock(Height), AtLeast, constant(0.12), 1.0, ("Elements below 120 mm need a spreader beam and a second set of loops.", "Bauteile unter 120 mm brauchen eine Traverse und einen zweiten Schlaufensatz."))], edge_clearance("embedment", 1.0, 1.5)].concat(),
+                (45.0, 5.0e5)),
+        ]),
+    ]
 }
 
 impl MachineCatalog for ConcreteCatalog {
@@ -23,8 +312,9 @@ impl MachineCatalog for ConcreteCatalog {
         "concrete"
     }
 
-    fn label(&self) -> &str {
-        "Concrete"
+    fn label(&self) -> &CatalogText {
+        static LABEL: std::sync::OnceLock<CatalogText> = std::sync::OnceLock::new();
+        LABEL.get_or_init(|| text(("Concrete", "Beton")))
     }
 
     fn icon_id(&self) -> &str {
@@ -32,106 +322,7 @@ impl MachineCatalog for ConcreteCatalog {
     }
 
     fn machines(&self) -> Vec<WorkshopMachine> {
-        vec![
-            WorkshopMachine {
-                id: "diamondSaw".into(),
-                label: "Diamond Saw".into(),
-                icon_id: "scissors".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "crosscut".into(),
-                    label: "Crosscut".into(),
-                    icon_id: "scissors".into(),
-                    recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-                    parameters: vec![parameter("bladeDiameter", "Blade Diameter", 0.35), parameter("kerf", "Kerf", 0.004), parameter("maxCutDepth", "Max Cut Depth", 0.125)],
-                    rules: vec![max_rule(StockQuantity::Height, "maxCutDepth", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "wallSaw".into(),
-                label: "Wall Saw".into(),
-                icon_id: "scissors".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "wallCut".into(),
-                    label: "Wall Cut".into(),
-                    icon_id: "scissors".into(),
-                    recipe: MeasureRecipe::DiscCut { diameter: "bladeDiameter".into(), kerf: "kerf".into() },
-                    parameters: vec![parameter("bladeDiameter", "Blade Diameter", 0.8), parameter("kerf", "Kerf", 0.0045), parameter("maxCutDepth", "Max Cut Depth", 0.32)],
-                    rules: vec![max_rule(StockQuantity::Height, "maxCutDepth", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "wireSaw".into(),
-                label: "Wire Saw".into(),
-                icon_id: "scissors".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "wireCut".into(),
-                    label: "Wire Cut".into(),
-                    icon_id: "scissors".into(),
-                    recipe: MeasureRecipe::BladeCut { kerf: "kerf".into(), length: "wireSpan".into(), depth: "maxSection".into() },
-                    parameters: vec![parameter("kerf", "Kerf", 0.011), parameter("wireSpan", "Wire Span", 3.0), parameter("maxSection", "Max Section", 2.5)],
-                    rules: vec![max_rule(StockQuantity::MaxDimension, "maxSection", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "coreDrill".into(),
-                label: "Core Drill".into(),
-                icon_id: "circle-dot".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "core".into(),
-                    label: "Core".into(),
-                    icon_id: "circle-dot".into(),
-                    recipe: MeasureRecipe::BoreDrill { radius: "bitRadius".into(), depth: "coreLength".into() },
-                    parameters: vec![parameter("bitRadius", "Bit Radius", 0.051), parameter("coreLength", "Core Length", 0.45)],
-                    rules: vec![max_rule(StockQuantity::Height, "coreLength", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "rotaryHammer".into(),
-                label: "Rotary Hammer".into(),
-                icon_id: "hammer".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "anchorHole".into(),
-                    label: "Anchor Hole".into(),
-                    icon_id: "hammer".into(),
-                    recipe: MeasureRecipe::BoreDrill { radius: "bitRadius".into(), depth: "maxDrillDepth".into() },
-                    parameters: vec![parameter("bitRadius", "Bit Radius", 0.006), parameter("maxDrillDepth", "Max Drill Depth", 0.16), parameter("minStockThickness", "Min Stock Thickness", 0.01)],
-                    rules: vec![min_rule(StockQuantity::Height, "minStockThickness", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "anchorSetter".into(),
-                label: "Anchor Setter".into(),
-                icon_id: "plus".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "anchor".into(),
-                    label: "Anchor".into(),
-                    icon_id: "plus".into(),
-                    recipe: MeasureRecipe::CylinderAttach { radius: "anchorRadius".into(), length: "anchorLength".into() },
-                    parameters: vec![parameter("anchorRadius", "Anchor Radius", 0.008), parameter("anchorLength", "Anchor Length", 0.11), parameter("minEmbedment", "Min Embedment", 0.07)],
-                    rules: vec![min_rule(StockQuantity::Height, "minEmbedment", 0.0)],
-                }],
-            },
-            WorkshopMachine {
-                id: "surfaceGrinder".into(),
-                label: "Surface Grinder".into(),
-                icon_id: "layers".into(),
-                catalog_id: None,
-                capabilities: vec![Capability {
-                    id: "grind".into(),
-                    label: "Grind".into(),
-                    icon_id: "layers".into(),
-                    recipe: MeasureRecipe::DiscCut { diameter: "padDiameter".into(), kerf: "grindDepth".into() },
-                    parameters: vec![parameter("padDiameter", "Pad Diameter", 0.25), parameter("grindDepth", "Grind Depth", 0.005), parameter("minGrindDimension", "Min Grind Dimension", 0.02)],
-                    rules: vec![min_rule(StockQuantity::MinDimension, "minGrindDimension", 0.0)],
-                }],
-            },
-        ]
+        machines()
     }
 }
 
@@ -143,6 +334,13 @@ pub fn catalog() -> ConcreteCatalog {
 //#region 🔖️Bundle
 const EXTENSION_ID: &str = "process-extension-concrete";
 const HOST_APP_ID: &str = "process3d-play";
+
+fn catalog_text_value(label: &CatalogText) -> semio_framework_value::DslValue {
+    semio_framework_value::DslValue::object([
+        ("en".to_string(), semio_framework_value::DslValue::String(label.en.clone())),
+        ("de".to_string(), semio_framework_value::DslValue::String(label.de.clone())),
+    ])
+}
 
 // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires a
 // plain sync fn). `.mode`/`.contributes_topic` are still `fn` in
@@ -159,7 +357,7 @@ pub fn bundle() -> ExtensionBundle {
         semio_framework_value::DslValue::object([
             ("appId".to_string(), semio_framework_value::DslValue::String(HOST_APP_ID.to_string())),
             ("moduleId".to_string(), semio_framework_value::DslValue::String(catalog.catalog_id().to_string())),
-            ("label".to_string(), semio_framework_value::DslValue::String(catalog.label().to_string())),
+            ("label".to_string(), catalog_text_value(catalog.label())),
             ("iconId".to_string(), semio_framework_value::DslValue::String(catalog.icon_id().to_string())),
             ("machinesJson".to_string(), semio_framework_value::DslValue::String(semio_framework_pack_json::to_json_string(&catalog.machines()))),
         ]),

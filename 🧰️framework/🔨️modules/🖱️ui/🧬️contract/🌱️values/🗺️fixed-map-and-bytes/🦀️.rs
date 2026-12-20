@@ -6,7 +6,7 @@ use super::*;
 
 #[derive(Debug, PartialEq)]
 pub struct UiFixedMap<V> {
-    pub(super) entries: UiFixedList<(UiText, V)>,
+    #[doc(hidden)] pub entries: UiFixedList<(UiText, V)>,
 }
 
 impl<V> Default for UiFixedMap<V> {
@@ -171,8 +171,8 @@ impl<V: ::semio_framework_value::FromValue> ::semio_framework_value::FromValue f
 
 #[derive(Clone, Eq, PartialEq)]
 pub struct UiFixedBytes {
-    pub(super) bytes: Box<[u8]>,
-    pub(super) len: u16,
+    #[doc(hidden)] pub bytes: Box<[u8]>,
+    #[doc(hidden)] pub len: u16,
 }
 
 impl Default for UiFixedBytes {
