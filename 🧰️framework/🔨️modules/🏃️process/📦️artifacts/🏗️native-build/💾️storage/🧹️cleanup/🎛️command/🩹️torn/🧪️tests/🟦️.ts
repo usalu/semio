@@ -9,7 +9,7 @@ import schema from"../🧬️schema/🔣️.json";
 import{decideNativeTornReceiverV1,observeNativeTornReceiverV1,retireNativeTornReceiverV1}from"../🟦️.ts";
 
 test("torn receiver verdict vectors match the schema, an independent SQL oracle and the implementation",()=>{
- const validate=new Ajv({strict:true}).compile(schema.definitions.Case),db=new Database(":memory:"),oracle=db.query(`SELECT CASE WHEN (?1='valid' AND ?2='file') OR (?1='absent' AND ?2='absent') THEN 'intact' WHEN ?3 OR ?4 OR ?5 OR ?2='other' THEN 'refuse' WHEN ?6 THEN 'retire' ELSE 'defer' END AS verdict`);
+ const validate=new Ajv({strict:true}).compile(schema.definitions.Case),db=new Database(":memory:"),oracle=db.query(`SELECT CASE WHEN ?1='valid' AND ?2='file' THEN 'intact' WHEN ?3 OR ?4 OR ?5 OR ?2='other' THEN 'refuse' WHEN ?1='absent' AND ?2='absent' THEN 'intact' WHEN ?6 THEN 'retire' ELSE 'defer' END AS verdict`);
  try{for(const row of corpus.cases){expect(validate(row)).toBe(true);expect((oracle.get(row.receipt,row.backing,row.alternate?1:0,row.attached?1:0,row.mounted?1:0,row.exclusive?1:0)as{verdict:string}).verdict).toBe(row.verdict);expect(decideNativeTornReceiverV1(row)).toBe(row.verdict);}}finally{db.close();}
  expect(new Set(corpus.cases.map(row=>row.verdict))).toEqual(new Set(["intact","defer","retire","refuse"]));
 });
@@ -29,6 +29,7 @@ test("physical receivers observe into the verdict and an unowned torn one is ret
   writeFileSync(big.image,"x");writeFileSync(big.receipt,"x".repeat(5000));
   expect(observe(bare)).toEqual({receipt:"absent",backing:"absent",alternate:false,attached:false,mounted:false,exclusive:true});
   expect(decideNativeTornReceiverV1(observe(bare))).toBe("intact");
+  expect(decideNativeTornReceiverV1(observe(bare,true,true))).toBe("refuse");
   expect(decideNativeTornReceiverV1(observe(pair))).toBe("intact");
   expect(decideNativeTornReceiverV1(observe(torn))).toBe("retire");expect(decideNativeTornReceiverV1(observe(torn,false))).toBe("defer");
   expect(observe(old).receipt).toBe("invalid");expect(decideNativeTornReceiverV1(observe(old))).toBe("retire");

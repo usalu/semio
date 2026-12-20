@@ -1,0 +1,5 @@
+# Cache charge healer export
+
+The Store opened through a missing `healRepositoryCacheChargeV1` export. The current charge implementation requires explicit released-State authorization for Products, unlike an older recovered auto-heal design. The restored wrapper therefore leaves Products untouched and does not fabricate authorization. For an ordinary partition with stale charge it calls the existing exclusive-custody re-quote path and reports the image consumed even when custody is busy, so the caller reopens it. Current or absent charges leave the image unconsumed.
+
+Direct Bun import resolves the restored runtime export. Three focused current proof tests pass (53 assertions): release authorization at each Products effect, forged owner rejection, and stale ordinary image consumption including busy custody. The older `heal.test.ts` still refers to missing `repositoryCacheChargeVerdictV1` and `reconcileRepositoryCacheChargeV1` and asserts automatic Products behavior; those older paths were not restored or claimed passing. Full activation and an actual stale ordinary image re-quote have not been verified here.

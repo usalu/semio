@@ -11,6 +11,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[dsl(keyword = "clear-geo-products")]
 pub struct ClearGeoProducts {}
 
-pub fn handle(_payload: &ClearGeoProducts, _doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+pub fn handle(_payload: &ClearGeoProducts, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+    if doc.snapshot.results.geo.is_none() { return Ok(Emit::default()); }
     Ok(Emit::mutations(vec![replace_geo_products(None)]))
 }

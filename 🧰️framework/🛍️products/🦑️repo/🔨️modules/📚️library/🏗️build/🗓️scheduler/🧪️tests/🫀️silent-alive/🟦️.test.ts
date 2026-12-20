@@ -10,7 +10,7 @@ import {fileURLToPath} from "node:url";
 import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {HOST_LIVENESS_POLICY_V1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🫀️liveness/🟦️.ts";
 import {SCHEDULER_POLICY_V1,applySchedulerEventV1,decideSubmitV1,decideTickV1,emptySchedulerStateV1,liveSilenceBoundMsV1,type JobRequestV1,type SchedulerOwnerStateV1,type SchedulerStateV1} from "../../🟦️.ts";
-import {defaultSchedulerHostV1,schedulerOwnerStateV1} from "../../💾️store/🟦️.ts";
+import {defaultSchedulerHostV1,schedulerOwnerStateV1,schedulerPidNamespaceV1} from "../../💾️store/🟦️.ts";
 
 /** 🫀️ Contract: a runner whose process is alive is never declared lost for being silent before the load-scaled silence bound, a runner whose process is gone is lost within the dead-owner grace, whatever the load; the verdict equals an independent Python model.
  * @see ./🐍️.py */
@@ -66,17 +66,34 @@ test("a real child process is alive for the store while it runs and gone once it
  try{
   const pid=child.pid!,owner=schedulerOwnerStateV1(directory,()=>"");
   expect(alive(pid)).toBe(true);
-  expect(owner({pid})).toBe("alive");
-  expect(lost(300_000,owner({pid}),4.5)).toBe(false);
+  expect(owner({pid,pidNamespace:schedulerPidNamespaceV1()})).toBe("alive");
+  expect(lost(300_000,owner({pid,pidNamespace:schedulerPidNamespaceV1()}),4.5)).toBe(false);
   const ended=new Promise<void>(resolve=>child.once("exit",()=>resolve()));
   child.kill("SIGKILL");await ended;
-  expect(owner({pid})).toBe("gone");
-  expect(lost(grace,owner({pid}),4.5)).toBe(true);
+  expect(owner({pid,pidNamespace:schedulerPidNamespaceV1()})).toBe("gone");
+  expect(lost(grace,owner({pid,pidNamespace:schedulerPidNamespaceV1()}),4.5)).toBe(true);
   const load=defaultSchedulerHostV1().loadPerCore?.();
   if(process.platform==="win32")expect(load).toBeUndefined();else expect(Number.isFinite(load)&&load!>=0).toBe(true);
  }finally{child.kill("SIGKILL");rmSync(directory,{recursive:true,force:true});}
 });
 
+
+test("foreign and unproven Linux PIDs expire by heartbeat without impersonating a local process",()=>{
+ if(process.platform!=="linux")return;
+ const directory=mkdtempSync(join(tmpdir(),"silent-foreign-"));
+ try{
+  const local=schedulerPidNamespaceV1();
+  expect(local).toBeDefined();
+  const foreign=local==="1"?"2":"1";
+  const owner=schedulerOwnerStateV1(directory);
+  expect(owner({pid:process.pid,pidNamespace:local})).toBe("alive");
+  expect(owner({pid:process.pid,pidNamespace:foreign})).toBeUndefined();
+  expect(owner({pid:process.pid})).toBeUndefined();
+  expect(owner({pid:4294967295,pidNamespace:foreign})).toBeUndefined();
+  expect(lost(grace,owner({pid:process.pid,pidNamespace:foreign}),0)).toBe(false);
+  expect(lost(policy.heartbeatTimeoutMs,owner({pid:process.pid,pidNamespace:foreign}),0)).toBe(true);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
 
 test("shared native and TypeScript liveness scenarios match the Python oracle",()=>{
  expect(new Ajv().validate(scenarioSchema,cases)).toBe(true);
@@ -107,11 +124,11 @@ test("a runner the kernel reports as stopped is never lost for its silence witho
  const directory=mkdtempSync(join(tmpdir(),"silent-stopped-")),child=spawn(process.execPath,["-e","setTimeout(()=>{},60000)"],{stdio:"ignore"});
  try{
   const pid=child.pid!,owner=schedulerOwnerStateV1(directory,()=>"",Date.now,0);
-  expect(owner({pid})).toBe("alive");
+  expect(owner({pid,pidNamespace:schedulerPidNamespaceV1()})).toBe("alive");
   process.kill(pid,"SIGSTOP");
-  const until=Date.now()+5000;while(owner({pid})!=="stopped"&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,50));
-  expect(owner({pid})).toBe("stopped");
-  expect(lost(policy.liveSilenceMs*2,owner({pid}),4.5)).toBe(false);
+  const until=Date.now()+5000;while(owner({pid,pidNamespace:schedulerPidNamespaceV1()})!=="stopped"&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,50));
+  expect(owner({pid,pidNamespace:schedulerPidNamespaceV1()})).toBe("stopped");
+  expect(lost(policy.liveSilenceMs*2,owner({pid,pidNamespace:schedulerPidNamespaceV1()}),4.5)).toBe(false);
   process.kill(pid,"SIGCONT");
  }finally{child.kill("SIGKILL");rmSync(directory,{recursive:true,force:true});}
 });

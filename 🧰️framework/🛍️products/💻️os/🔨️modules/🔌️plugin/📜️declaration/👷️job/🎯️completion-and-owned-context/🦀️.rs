@@ -83,6 +83,26 @@ impl<A: ArtifactApp> ArtifactToolCompletion<A> {
         Ok(true)
     }
 
+    /// 📦️ Transfers one original archive media owner to its mounted completion.
+    pub fn complete_archive_media_original(&self, source: &mut Option<(String, semio_framework::Media)>, published: &mut bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
+        cx.original_source_parent()?.validate_borrowed_context(cx)?;
+        if !self.inner.original_source_matches(cx) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "archive media completion changed its original source").into()); }
+        if *published { return if source.is_none() { Ok(true) } else { Err(ValueError::invariant("published archive media was overwritten").into()) }; }
+        if source.is_none() { return Ok(false); }
+        let copied = std::mem::size_of_val(source) + std::mem::size_of::<Option<ArtifactToolCompletionValue<A>>>() + std::mem::size_of::<bool>();
+        let grant = cx.retained_grant();
+        if cx.should_yield() || cx.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copied || cx.fuel_remaining() == 0 { return Ok(false); }
+        let Ok(mut value) = self.inner.try_lock() else { return Ok(false) };
+        if value.is_some() || self.inner.publication_sealed() { return Err(ValueError::invariant("archive media completion receiver is occupied").into()); }
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })?;
+        cx.consume_fuel(1);
+        self.inner.seal_genesis();
+        *value = Some(ArtifactToolCompletionValue::ArchiveMedia(source.take(), None, None));
+        *published = true;
+        Ok(true)
+    }
+
     /// 🌱️ Transfers the original paged genesis to its exact mounted completion once.
     pub fn complete_genesis_original(&self, source: &mut Option<semio_os_kernel::os_vcs::io::binary::genesis::AdmittedArtifactGenesis<A::Snapshot>>, published: &mut bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};

@@ -1,0 +1,4 @@
+{
+  "root": "/x",
+  "stale": "error: cannot update the lock file /x/Cargo.lock because --locked was passed to prevent this"
+}

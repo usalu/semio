@@ -35,7 +35,10 @@ test("every argument vector selects what the corpus and the Python reading say, 
   expect<unknown>(plan?.kind??null,row.name).toBe(row.kind);expect<unknown>(plan?.target??null,row.name).toBe(row.target);
   expect(expected?.kind??null,row.name).toBe(row.kind);expect(expected?.target??null,row.name).toBe(row.target);
   if(plan){expect(plan.owner,row.name).toBe(join(root,...expected.owner.split("/")));expect(Object.isFrozen(plan),row.name).toBe(true);}
-  expect(nativeRepoRecoveryBuildDescendantsV1(root,row.args),row.name).toEqual(row.kind==="frontend"&&row.target==="install"?[protocol.buildChild]:[]);
+  const skipBuild="skipBuild" in row&&row.skipBuild===true;
+  expect(plan?.kind==="frontend"&&plan.skipBuild===true,row.name).toBe(skipBuild);
+  expect(expected?.skipBuild===true,row.name).toBe(skipBuild);
+  expect(nativeRepoRecoveryBuildDescendantsV1(root,row.args),row.name).toEqual(row.kind==="frontend"&&row.target==="install"&&!skipBuild?[protocol.buildChild]:[]);
  }
  expect(new Set(corpus.cases.map(row=>row.kind)).size).toBe(4);
 });

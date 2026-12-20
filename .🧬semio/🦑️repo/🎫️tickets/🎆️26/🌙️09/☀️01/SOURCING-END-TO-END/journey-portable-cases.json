@@ -24,6 +24,7 @@
     ],
     "steps": "focused",
     "planCpu": null,
+    "repoBinary": "/managed/repo",
     "expectedCpu": 2
   },
   {

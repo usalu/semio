@@ -2,56 +2,232 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio:shared-worktree-replica-conflicts:v1",
   "title": "Shared Worktree Conflict Ledger",
-  "description": "📣️ What a replica records when an incoming change overwrites a local edit: the ledger `origins/<origin>/conflicts.json` of the origin that lost, newest last, and the fixture of the ledger rules (dedupe by path, winner hlc and loser content; cap keeps the newest records).",
+  "description": "📣️ What a replica records when an incoming change overwrites a local edit: the ledger `origins/<origin>/conflicts.json` of the origin that lost, newest last, and the fixture of the ledger rules (dedupe by path, winner hlc and loser content; acknowledged records leave first once the soft limit is passed, unacknowledged records are never dropped and the hard limit refuses the next one). `reason` names why the edit lost (clash, stale file, replayed history); `ackedMs` publishes the acknowledgement (records with atMs up to it are acknowledged); `pressure` appears while the unacknowledged records pass the soft limit and says whether the hard limit refuses new ones.",
   "$ref": "#/definitions/Ledger",
   "definitions": {
-    "Origin": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
-    "Hlc": { "type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$" },
-    "Sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "Origin": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "Hlc": {
+      "type": "string",
+      "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "Record": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "loserOrigin", "loserSha256", "loserBytes", "retrievable", "winnerOrigin", "winnerHlc", "winnerOperation", "winnerSha256", "atMs"],
+      "required": [
+        "path",
+        "loserOrigin",
+        "loserSha256",
+        "loserBytes",
+        "retrievable",
+        "winnerOrigin",
+        "winnerHlc",
+        "winnerOperation",
+        "winnerSha256",
+        "atMs"
+      ],
       "properties": {
-        "path": { "type": "string", "minLength": 1 },
-        "loserOrigin": { "$ref": "#/definitions/Origin" },
-        "loserSha256": { "$ref": "#/definitions/Sha256" },
-        "loserBytes": { "type": "integer", "minimum": 0 },
-        "retrievable": { "type": "boolean" },
-        "winnerOrigin": { "$ref": "#/definitions/Origin" },
-        "winnerHlc": { "$ref": "#/definitions/Hlc" },
-        "winnerOperation": { "enum": ["put", "delete", "link", "structure"] },
-        "winnerSha256": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Sha256" }] },
-        "baseSha256": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Sha256" }] },
-        "atMs": { "type": "integer", "minimum": 0 }
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "loserOrigin": {
+          "$ref": "#/definitions/Origin"
+        },
+        "loserSha256": {
+          "$ref": "#/definitions/Sha256"
+        },
+        "loserBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retrievable": {
+          "type": "boolean"
+        },
+        "winnerOrigin": {
+          "$ref": "#/definitions/Origin"
+        },
+        "winnerHlc": {
+          "$ref": "#/definitions/Hlc"
+        },
+        "winnerOperation": {
+          "enum": [
+            "put",
+            "delete",
+            "link",
+            "structure"
+          ]
+        },
+        "winnerSha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Sha256"
+            }
+          ]
+        },
+        "baseSha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/Sha256"
+            }
+          ]
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "$ref": "#/definitions/Reason"
+        }
       }
     },
     "Ledger": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "originId", "conflicts"],
+      "required": [
+        "version",
+        "originId",
+        "conflicts"
+      ],
       "properties": {
-        "version": { "const": 1 },
-        "originId": { "$ref": "#/definitions/Origin" },
-        "conflicts": { "type": "array", "items": { "$ref": "#/definitions/Record" } }
+        "version": {
+          "const": 1
+        },
+        "originId": {
+          "$ref": "#/definitions/Origin"
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Record"
+          }
+        },
+        "ackedMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pressure": {
+          "$ref": "#/definitions/Pressure"
+        }
       }
     },
     "Vector": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "cap", "appends", "kept"],
+      "required": [
+        "name",
+        "soft",
+        "hard",
+        "ackedMs",
+        "appends",
+        "kept",
+        "refused"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "cap": { "type": "integer", "minimum": 1 },
-        "appends": { "type": "array", "items": { "$ref": "#/definitions/Record" } },
-        "kept": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "soft": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hard": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ackedMs": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "appends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Record"
+          }
+        },
+        "kept": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "refused": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       }
     },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["vectors"],
-      "properties": { "vectors": { "type": "array", "items": { "$ref": "#/definitions/Vector" } } }
+      "required": [
+        "vectors"
+      ],
+      "properties": {
+        "vectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Vector"
+          }
+        }
+      }
+    },
+    "Reason": {
+      "enum": [
+        "clash",
+        "stale-file",
+        "replayed-history"
+      ]
+    },
+    "Pressure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unacknowledged",
+        "soft",
+        "hard",
+        "full"
+      ],
+      "properties": {
+        "unacknowledged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "soft": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hard": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "full": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Limits": {
+      "const": {
+        "soft": 1000,
+        "hard": 5000
+      }
     }
   }
 }

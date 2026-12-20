@@ -124,17 +124,13 @@ pub(crate) mod context {
             RemodelingCommand::ImportFramePayload(_) | RemodelingCommand::ImportVideoFramePayload(_) | RemodelingCommand::ImportVideoDone(_) | RemodelingCommand::ImportAbort(_) => Some(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES),
             _ => None,
         };
-        let view_state = window_kind.map(test_window);
+        let view_state = window_kind.map(|kind| std::sync::Arc::new(test_window(kind)));
         let command_id = command.command_id();
         let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &semio_plugin::ActionMeta { view_state, ..meta("local") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{command_id}: {fault:?}"));
         let settled = settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{command_id}: settle: {fault:?}"));
         result.requested_effects.extend(settled.effects);
-        for effect in &result.requested_effects {
-            if let Effect::LoadDocument { pack, spr } = effect {
-                let files = store::os_store::serialization::ArtifactPackFiles { pack: pack.clone(), spr: spr.clone(), ops: String::new() };
-                semio_plugin::artifact_app_laws::load_document(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("test host applies load-document effect");
-            }
-        }
+        semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+            .await.expect("test host applies published document loads");
         Dispatched { result, lanes: settled.lanes }
     }
 
@@ -197,11 +193,13 @@ pub(crate) mod context {
         let meta = meta("local");
         app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("maintenance grant");
         app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("driver turn faulted: {fault:?}"));
-        while let Some(page) = app.take_typed_operation_result_page(meta.instance_id) {
+        let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, meta.instance_id, policy.preparation, app.1.cx()).expect("result page") {
             assert!(page.lane != TypedOperationResultLane::Fault, "typed operation fault: {}", String::from_utf8_lossy(page.bytes()));
-            assert!(app.acknowledge_typed_operation_result(page.token).expect("result ACK"), "the exact result ACK is admitted");
+            let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close result page");
+            assert!(app.acknowledge_typed_operation_result(token).expect("result ACK"), "the exact result ACK is admitted");
         }
-        let mut effects = app.pending_effects(None).await;
+        let mut effects = app.0.pending_effects(None, app.1.cx()).await.expect("pending effects").unwrap_or_default();
         while let Some(effect) = app.take_typed_operation_effect() {
             effects.push(effect);
         }
@@ -256,10 +254,10 @@ pub(crate) mod context {
 }
 
 use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::*;
-use crate::editor::remodeling::unit_tests::context::{app, app_with_registry, remodeling_app_manifest_for_tests, render};
+use crate::editor::remodeling::unit_tests::context::{app, app_with_registry, dispatch, remodeling_app_manifest_for_tests, render};
 use protocol::{OpBinary, OpText};
 use semio_plugin::artifact_app_laws;
-use semio_plugin::{ConfigView, EditorApp, HistoryView, Media, MediaPortDirection, MediaType, NoConfig};
+use semio_plugin::{ConfigView, EditorApp, Effect, HistoryView, Media, MediaPortDirection, MediaType, NoConfig, ViewModel};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingSnapshot, REMODELING_DOCUMENT_SCHEMA};
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model;
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::*;
@@ -290,11 +288,12 @@ fn remodeling_retained_tool_ids() -> Vec<&'static str> {
     <RemodelingPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().iter().map(|proof| proof.tool_id).collect()
 }
 
-fn remodeling_tool_registrations() -> std::collections::BTreeMap<String, semio_plugin::ArtifactToolRegistration> {
+fn remodeling_tool_registrations() -> std::collections::BTreeMap<String, &'static [semio_plugin::ArtifactToolPublicationLane]> {
     let bus = semio_framework::ActionBus::new();
     let mut registry = semio_plugin::ArtifactToolFactoryRegistry::<EditorApp<RemodelingPlayApp>>::new(&bus, "s.remodel.remodeling@1/*#editor");
     <RemodelingPlayApp as ArtifactEditor>::register_tool_job_factories(&mut registry).expect("registered production tool factories");
-    registry.finish()
+    let commands = every_command().iter().map(RemodelingCommand::command_id).collect::<std::collections::BTreeSet<_>>();
+    registry.finish().into_iter().filter(|(id, _)| commands.contains(id.as_str())).map(|(id, registration)| (id, registration.publication_lanes)).collect()
 }
 
 //#region 🧪️RetainedCatalogOracle
@@ -344,10 +343,9 @@ async fn retained_command_catalog_matches_the_serde_json_oracle() {
     let command_ids: std::collections::BTreeSet<&str> = every_command().iter().map(RemodelingCommand::command_id).collect();
     let bounded_ids: std::collections::BTreeSet<&str> = remodeling_retained_tool_ids().iter().copied().collect();
     let bounded_owned = bounded_ids.iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
-    let host_only_ids = <RemodelingRetainedCommandJobFactory as semio_plugin::ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS
-        .iter()
-        .filter(|contract| contract.lanes == [semio_plugin::ArtifactToolPublicationLane::HostOnly])
-        .map(|contract| contract.tool_id.to_string())
+    let host_only_ids = remodeling_tool_registrations().into_iter()
+        .filter(|(_, lanes)| *lanes == [semio_plugin::ArtifactToolPublicationLane::HostOnly])
+        .map(|(id, _)| id)
         .collect::<std::collections::BTreeSet<_>>();
     let subject = RemodelingRetainedCatalogSummary {
         routes: command_ids.len(),
@@ -458,19 +456,19 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
 
     assert_eq!(<RemodelingPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), remodeling_retained_tool_ids().len());
 
-    let contracts = <RemodelingRetainedCommandJobFactory as semio_plugin::ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS;
-    assert_eq!(contracts.len(), REMODELING_RETAINED_TOOL_IDS.len());
-    assert_eq!(contracts.iter().map(|contract| contract.tool_id).collect::<std::collections::BTreeSet<_>>(), retained);
+    let contracts = remodeling_tool_registrations();
+    assert_eq!(contracts.len(), retained.len());
+    assert_eq!(contracts.keys().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), retained);
     let import_routes = ["importFramePayload", "importVideoFramePayload", "importVideoDone", "importAbort"];
-    for contract in contracts {
-        match import_routes.contains(&contract.tool_id) {
-            true => assert_eq!(contract.lanes, [semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::WindowTransient], "import route '{}' also writes its window's tool state", contract.tool_id),
-            false => assert_eq!(contract.lanes.len(), 1, "route '{}' declares exactly one publication lane", contract.tool_id),
+    for (id, lanes) in &contracts {
+        match import_routes.contains(&id.as_str()) {
+            true => assert_eq!(*lanes, [semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::WindowTransient], "import route '{}' also writes its window's tool state", id),
+            false => assert_eq!(lanes.len(), 1, "route '{}' declares exactly one publication lane", id),
         }
     }
 
     assert!(<RemodelingPlayApp as ArtifactEditor>::build_artifact_store_one_item_preparation_factory().is_some(), "the Artifact lane is rejected outright without a document one-item preparation factory");
-    assert!(!contracts.iter().any(|contract| contract.lanes.contains(&semio_plugin::ArtifactToolPublicationLane::Config)), "a Config-lane route would need a config one-item preparation factory");
+    assert!(!contracts.values().any(|lanes| lanes.contains(&semio_plugin::ArtifactToolPublicationLane::Config)), "a Config-lane route would need a config one-item preparation factory");
 
     let definition = create_remodeling_app();
     let declared: std::collections::BTreeMap<&str, InteractiveJobClassification> = definition
@@ -509,17 +507,6 @@ async fn remodel_window_ownership_one_item_preparation_transfers_its_candidate_o
             Ok(matches!(step, RetainedCloneStep::Complete(_)))
         }).expect("Remodel original caller pays quoted close")
     }
-    fn close(cx: &mut semio_framework_job::StepContext<'_>, demand: RetirementDemand, advance: impl FnOnce(RetainedCloneGrant) -> Result<RetainedCloneStep, ValueError>) -> bool {
-        cx.with_original_retirement(|cx| {
-            let grant = offered(cx);
-            assert!(cx.retained_work_can_enter(demand));
-            assert!(semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand));
-            let step = advance(grant)?;
-            cx.consume_retained(step.progress())?;
-            cx.consume_fuel(1);
-            Ok(matches!(step, RetainedCloneStep::Complete(_)))
-        }).expect("Remodel original caller pays quoted close")
-    }
     let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
     let envelope = store::os_store::document_materialize::create_document_envelope(REMODELING_DOCUMENT_SCHEMA, "remodel-window-preparation-law", RemodelingSnapshot::default(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let mut document = store::ArtifactStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("Remodel window preparation-law Store opens");
@@ -528,7 +515,7 @@ async fn remodel_window_ownership_one_item_preparation_transfers_its_candidate_o
         .map_err(|(error, _)| error)
         .expect("Remodel document Store owners install");
     let factory = <RemodelingPlayApp as ArtifactEditor>::build_artifact_store_one_item_preparation_factory().expect("Remodel document one-item preparation factory");
-    let mutation = RemodelingMutation::ReplaceQc(semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_qc::ReplaceQc { qc: None });
+    let mutation = RemodelingMutation::ReplaceQc(semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::replace_qc::ReplaceQc { qc: Some(Default::default()) });
     let mut publication = document
         .begin_apply_batch(
             semio_framework_job::OperationId(992),
@@ -543,15 +530,20 @@ async fn remodel_window_ownership_one_item_preparation_transfers_its_candidate_o
         .expect("Remodel one-item publication admits its exact factory");
     let mut published = false;
     let mut receiving_identity = None;
-    for _ in 0..64 {
+    for _ in 0..semio_plugin::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
         let cx = scope.cx();
         let retained = offered(cx);
         let grant = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: retained.maximum_items, maximum_copy_bytes: retained.maximum_copy_bytes, maximum_capacity_bytes: retained.maximum_capacity_bytes, maximum_release_bytes: retained.maximum_release_bytes, maximum_depth: retained.maximum_depth };
-        let result = cx.with_native_receiving(|receiving| {
+        let mut scope = None;
+        let mut result = None;
+        if !cx.with_native_receiving(&mut scope, |receiving, _| {
             let identity = (receiving.ledger_identity(), receiving.retirement_recipient_identity());
             if let Some(original) = receiving_identity { assert_eq!(identity, original); } else { receiving_identity = Some(identity); }
-            document.advance_apply_batch(&mut publication, retained.maximum_copy_bytes, grant, receiving)
-        });
+            result = Some(document.advance_apply_batch(&mut publication, retained.maximum_copy_bytes, grant, receiving));
+            Ok(())
+        }).expect("Remodel native receiving turn") { continue; }
+        scope.expect("Remodel receiving scope").into_result().expect("Remodel receiving scope settles");
+        let result = result.expect("Remodel one-item advance ran");
         if matches!(&result, Ok(Advance::Progress(_))) { assert_eq!(cx.receiving_child_progress(), Default::default(), "checkpoint-only progress cannot omit native ownership spend"); }
         let progress = match &result { Ok(Advance::Published(_, progress) | Advance::PreparationProgress(_, progress)) => *progress, Err(store::os_vcs::VcsError::InverseRefused(error)) => error.retained_progress(), _ => Default::default() };
         cx.consume_receiving_retained(cx.receiving_issued_grant().expect("original receiving grant"), progress).expect("Remodel receiving receipt");
@@ -571,9 +563,12 @@ async fn remodel_window_ownership_one_item_preparation_transfers_its_candidate_o
     scope.cx().consume_retained(acknowledgement).expect("Remodel paid acknowledgement");
     scope.cx().consume_fuel(1);
     assert!(publication.acknowledge_granted(offered(scope.cx())).is_none());
-    for _ in 0..64 {
+    for _ in 0..semio_plugin::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
         let demand = publication.retirement_demands(offered(scope.cx()).maximum_copy_bytes).expect("Remodel publication close quote");
-        if close(scope.cx(), demand, |grant| publication.close_step(grant)) { break; }
+        if close_effect(scope.cx(), demand, |effect| {
+            let result = publication.close_step(effect);
+            semio_framework_value::RetirementPollExit::settle(effect, result)
+        }) { break; }
     }
     assert!(publication.terminal_is_empty());
     drop(publication);
@@ -767,7 +762,7 @@ async fn view_rows_dispatch_cleanly_against_the_real_registry() {
         window_instances: vec![semio_plugin::ViewWindowInstance { id: "report-test".into(), window_kind_id: analyze::windows::report::REMODELING_PLAY_WINDOW_REPORT.into() }],
         ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
     };
-    let result = semio_plugin::ActionMeta { view_state: Some(view), ..artifact_app_laws::meta("local") };
+    let result = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..artifact_app_laws::meta("local") };
     semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &RemodelingCommand::SetReportTable(set_report_table::SetReportTable { table: "tracks".into() }), &result, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("view dispatch");
     let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app.0, artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("view publication settles");
     assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::WindowConfig) && !receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Artifact), "a view row publishes its window-config lane and never the document lane: {:?}", receipt.lanes);
@@ -979,7 +974,7 @@ fn photo_import_rejects_undecodable_sources_atomically() {
         let media = Media { media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Raster }, payload: MediaPayload::Structured { schema: "2d.image".into(), json: encoded.into() } };
         assert!(RemodelingPlayApp::import_media("photos:in", &media, &doc).is_err(), "{}", case["id"]);
         let payload = semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload::ImportFramePayload { payload: format!("data:{};base64,{}", case["mime"].as_str().expect("mime"), encoded), name: "invalid.png".into(), index: 0, total: 1 };
-        let emit = semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload::handle(&payload, &doc, &ConfigView { snapshot: &NoConfig, window: None }).expect("undecodable files are skipped");
+        let emit = semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload::handle(&payload, &doc, &ConfigView { snapshot: &NoConfig {}, window: None }).expect("undecodable files are skipped");
         assert_eq!(emit.artifact_mutations.len(), case["frames"].as_u64().expect("frames") as usize, "{}", case["id"]);
     }
 }
@@ -992,11 +987,11 @@ fn invalid_media_notifies_each_locale_without_editing_or_leaving_a_pending_batch
     let scene = RemodelingSnapshot::default();
     let history = HistoryView::empty();
     let document = ArtifactView::new(&scene, &history);
-    let config = ConfigView { snapshot: &NoConfig, window: None };
+    let config = ConfigView { snapshot: &NoConfig {}, window: None };
     for terminology in semio_ui_locale::Terminology::ALL {
         for row in fixture["notice"]["locales"].as_array().unwrap() {
             let locale = match row["locale"].as_str().unwrap() { "en" => semio_ui_locale::Locale::En, "de" => semio_ui_locale::Locale::De, _ => unreachable!() };
-            let view = ViewModel { locale, terminology, ..ViewModel::default() };
+            let view = ViewModel::new(locale, terminology);
             for case in fixture["cases"].as_array().unwrap() {
                 let mut window = RemodelingWindowTransient::default();
                 for index in 0..fixture["notice"]["batchTotal"].as_u64().unwrap() as u32 {
@@ -1041,11 +1036,15 @@ fn photo_import_appends_after_reserved_indices() {
         if case["existingStream"].as_bool().unwrap_or(true) {
             scene.streams.push(MediaStream { id: "workflow-photos".into(), name: "Photos".into(), kind: MediaKind::ImageSequence, camera_id: None, sync_offset_ms: 0.0, fps_hint: 30.0, frames, source: None });
         }
+        let mut assets = std::collections::BTreeMap::new();
         for index in case["assetIndices"].as_array().expect("asset indices") {
             let id = format!("workflow-photos-frame-{}", index.as_u64().expect("asset index"));
             let asset = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ImageAsset { mime: "image/png".into(), data: encoded.clone(), width: 2, height: 3 };
-            scene.assets.insert(id.clone(), semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::store_remodeling_asset(&id, &asset));
+            let handle = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::store_remodeling_asset(&id, &asset);
+            assets.insert(id, handle);
         }
+        let assets = semio_framework_pack_json::to_json_string(&assets);
+        scene.assets = semio_framework_pack_json::from_json_str(&assets, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture asset map");
         let history = HistoryView::empty();
         let doc = ArtifactView::new(&scene, &history);
         let result = RemodelingPlayApp::import_media("photos:in", &media, &doc);

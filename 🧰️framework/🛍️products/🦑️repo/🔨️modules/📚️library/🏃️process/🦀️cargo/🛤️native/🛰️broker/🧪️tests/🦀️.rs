@@ -351,23 +351,132 @@ fn the_module_closure_reads_inline_modules_path_mounts_and_ignores_comments_and_
 }
 
 #[test]
-fn a_missing_or_stale_warden_is_calm_so_an_idle_unit_can_wait_out_its_bound() {
-    let (level, trigger, shedding) = broker::effective_warden(None);
-    assert_eq!((level.as_str(), trigger, shedding), ("calm", None, false));
-    assert_eq!(broker::effective_warden(Some(("guard".into(), Some("grant".into()), true))).0, "guard");
-    let input = broker::Availability { predicted_bytes: 8 << 30, available_bytes: Some(2 << 30), total_bytes: 16 << 30, require_physical_room: false, waited_milliseconds: 181_000, warden_level: Some(level), ..Default::default() };
-    assert_eq!(broker::available_admission(&input), (true, "waited-out"));
-    assert_eq!(broker::available_admission(&broker::Availability { warden_level: None, ..input }), (false, "available"));
+fn scheduling_holds_a_lost_preexisting_warden_feed_and_recovers() {
+    let directory = scratch("warden-recovery");
+    let policy = broker::warden_policy();
+    let warden = directory.join("warden");
+    std::fs::create_dir_all(&warden).unwrap();
+    let state = warden.join(policy["stateFile"].as_str().unwrap());
+    let initial = broker::wall_ms().saturating_sub(100);
+    let shared = broker::Shared::new(broker::Config {
+        endpoint: directory.join("unused.sock"), physical_bytes: 16 << 30, parent_allowance_bytes: Some(1 << 30),
+        store: directory, profile: "dev".into(), warden_directory: Some(warden), holds: true, growth: None, hint_directory: None,
+    });
+    let mut book = shared.lock();
+    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
+    book.entries.insert(0, broker::Entry {
+        waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false,
+        request_ms: 0, strict: false, require_room: false, held: None, grown: None, owned_extra: None,
+    });
+    let rows = json(include_str!("🔣️stall.json"));
+    for row in rows["pressure"].as_array().unwrap() {
+        let version = broker::WARDEN["definitions"]["State"]["properties"]["version"]["const"].clone();
+        if row["level"].is_null() {
+            std::fs::remove_file(&state).unwrap();
+        } else {
+            let at = if row["beforeBroker"] == true { initial } else { broker::wall_ms() };
+            let publication = serde_json::json!({
+                "version": version, "atMs": at, "level": row["level"], "trigger": row["trigger"],
+                "suspended": row["suspended"], "host":{"swapOutMegabytesPerSecond": row["swapOutMegabytesPerSecond"]},
+            });
+            std::fs::write(&state, publication.to_string()).unwrap();
+        }
+        shared.schedule(book);
+        book = shared.lock();
+        let entry = &book.entries[&0];
+        assert_eq!(entry.running, row["running"].as_bool().unwrap(), "{row}");
+        assert_eq!(entry.held, row["held"].as_str(), "{row}");
+    }
 }
 
 #[test]
-fn scheduling_wakes_the_waiters_only_when_it_started_a_unit() {
+fn only_schedulable_candidates_ask_for_a_warden_read() {
+    let directory = scratch("warden-candidates");
+    let shared = broker::Shared::new(broker::Config {
+        endpoint: directory.join("unused.sock"), physical_bytes: 16 << 30, parent_allowance_bytes: Some(1 << 30),
+        store: directory.clone(), profile: "dev".into(), warden_directory: Some(directory.join("warden")), holds: true, growth: None, hint_directory: None,
+    });
+    let mut book = shared.lock();
+    assert!(matches!(shared.reschedule_locked(&mut book, None), broker::Schedule::Settled(false)));
+    let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
+    book.entries.insert(0, broker::Entry {
+        waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false,
+        request_ms: 0, strict: false, require_room: false, held: None, grown: None, owned_extra: None,
+    });
+    assert!(matches!(shared.reschedule_locked(&mut book, None), broker::Schedule::ObserveWarden));
+    book.entries.remove(&0);
+    assert!(matches!(shared.reschedule_locked(&mut book, Some((broker::warden::Signal::Observed, None))), broker::Schedule::Settled(false)));
+}
+
+#[test]
+fn scheduling_reports_only_actual_starts() {
     let directory = scratch("schedule-wake");
     let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None });
+    assert!(!shared.schedule(shared.lock()));
     let mut book = shared.lock();
-    assert!(!shared.schedule(&mut book));
     let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
-    book.entries.insert(0, broker::Entry { waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, grown: None });
-    assert!(shared.schedule(&mut book));
-    assert!(!shared.schedule(&mut book));
+    book.entries.insert(0, broker::Entry { waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, grown: None, owned_extra: None });
+    assert!(shared.schedule(book));
+    assert!(!shared.schedule(shared.lock()));
+}
+
+#[test]
+fn the_owned_supplement_does_not_increase_another_units_allowance() {
+    let directory = scratch("private-supplement");
+    let base = 1 << 30;
+    let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 4 << 30, parent_allowance_bytes: Some(base), store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None });
+    let entry = |id, predicted_bytes, running, owned_extra| broker::Entry {
+        waiter: Waiter { arrival: id, predicted_bytes, expected_wall_ms: None, remaining_ms: 0, serial: false, heavy: false },
+        predicted_bytes, charged_bytes: 0, expected_end_ms: None, running, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, grown: None, owned_extra,
+    };
+    let mut book = shared.lock();
+    book.entries.insert(0, entry(0, 400 << 20, true, None));
+    book.entries.insert(1, entry(1, 1500 << 20, false, None));
+    book.entries.insert(2, entry(2, 500 << 20, false, None));
+    book.entries.insert(3, entry(3, 1500 << 20, false, Some(600 << 20)));
+    assert!(!shared.schedule(book));
+    let mut book = shared.lock();
+    book.entries.remove(&0);
+    assert!(shared.schedule(book));
+    let book = shared.lock();
+    assert!(book.entries[&3].running);
+    assert!(!book.entries[&1].running);
+    assert!(!book.entries[&2].running);
+    assert_eq!(shared.allowance(), Some(base));
+    assert!(!shared.schedule(book));
+    let mut book = shared.lock();
+    book.entries.remove(&3);
+    assert!(shared.schedule(book));
+    let book = shared.lock();
+    assert!(book.entries[&2].running);
+    assert!(!book.entries[&1].running);
+}
+
+#[test]
+fn broker_frame_respects_wire_size_and_delimiter() {
+    let rows = json(include_str!("broker-frames.json"));
+    for row in rows.as_array().unwrap() {
+        let bytes = row["bytes"].as_u64().unwrap() as usize;
+        let mut frame = vec![b'x'; bytes];
+        if row["terminated"] == true { frame[bytes - 1] = b'\n'; }
+        if row["utf8"] == false { frame[0] = 0xff; }
+        let mut reader = std::io::Cursor::new(frame);
+        let got = broker::read_frame(&mut reader, broker::broker_rule("maximumFrameBytes"));
+        assert_eq!(got.is_some(), row["accepted"].as_bool().unwrap(), "{}", row["name"]);
+        assert!(reader.position() <= broker::broker_rule("maximumFrameBytes"));
+    }
+    let mut reader = std::io::Cursor::new(b"first\nsecond\n");
+    assert_eq!(broker::read_frame(&mut reader, 7).as_deref(), Some("first\n"));
+    assert_eq!(broker::read_frame(&mut reader, 7).as_deref(), Some("second\n"));
+}
+
+#[test]
+fn owned_growth_wire_is_closed() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🔖️attempt/🧪️tests/wire.json")).unwrap();
+    for row in rows {
+        let wire = serde_json::to_string(&row["frame"]).unwrap();
+        assert_eq!(super::read_owned_growth_frame(&wire).is_some(), row["accepted"].as_bool().unwrap(), "{}", row["name"]);
+    }
+    let duplicate = format!(r#"{{"v":1,"op":"growth-detach","attempt":1,"attempt":2,"sourceDigest":"{0}","localInputKey":"{0}"}}"#, "a".repeat(64));
+    assert!(super::read_owned_growth_frame(&duplicate).is_none());
 }

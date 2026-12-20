@@ -13,12 +13,11 @@ import {captureOwnedCommandV1,captureOwnedCommandResultV1} from "../../../../../
 import {callerOriginalRootV1} from "../../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../🟦️.ts";
 import {repositoryCacheBudgetV1,type RepositoryCachePartitionIdV1} from "../../../🟦️.ts";
-import {repositoryPartitionReclaimRuleV1,repositoryPartitionReclaimDueV1} from "../../../♻️reclaim/🟦️.ts";
+import {RUST_RECLAIM_PRESSURE_FREE_BYTES_V1,repositoryPartitionReclaimRuleV1,repositoryPartitionReclaimDueV1} from "../../../♻️reclaim/🟦️.ts";
 import {createNativeImageReclaimPortV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1,type NativeImageReclaimOutcomeV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
 import {formatDiskBytesV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
 import {NATIVE_IMAGE_KICK_V1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickDueV1,nativeImageKickBackoffUntilV1,nativeImageKickIneffectiveTextV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
 import {NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,type NativeImageShardLayoutV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
-import cachePolicy from "../../../🔣️policy.json" with {type:"json"};
 import {existsSync,lstatSync,statSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join} from "node:path";
@@ -125,7 +124,6 @@ export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,cont
   requireIssuedResourceControlInvocationV1(control,invocation);const workspace=requireNativeStorageRootCapabilityV1(callerOriginalRootV1(invocation.capabilities),"reset-partition").root,directory=repositoryCacheBudgetV1(workspace).partitions[partition].directory;
   checkResourceLeaseControl(control);
   if(nativeRecomputableRetirementPendingV1(directory))return skip("retirement-pending");
-  if(options?.onlineOnly!==true&&!recovery&&repositoryCacheBudgetV1(workspace).partitions[partition].imageShards?.enabled)try{await relayoutRepositoryPartitionIfQuiescentV1(invocation,control,partition);}catch{checkResourceLeaseControl(control);}
   if(recovery?!imageSlack.reclaimProfiles.includes(partition):!repositoryPartitionReclaimDueV1(workspace,partition))return skip(recovery?"recovery-profile":"not-due");
   const leaseDirectory=repositoryLeaseDirectoryV1(workspace),resource="native-fixed-image:"+directory;
   const shards=repositoryCacheBudgetV1(workspace).partitions[partition].imageShards;
@@ -179,6 +177,6 @@ export async function deferUsableRustTaskRegrowV1(invocation:ScriptInvocation,co
  if(nativeRecomputableRetirementPendingV1(directory))return false;
  let image:Awaited<ReturnType<typeof openExistingNativePlatformImageV1>>;
  try{image=await openExistingNativePlatformImageV1({directory,leaseDirectory:repositoryLeaseDirectoryV1(workspace),filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control},"mounted");}catch{return false;}
- try{await image.recheck();const host=nativeStatfsSyncV1(image.root);return deferAutomaticRustRetirementV1({pending:false,mounted:true,free:host.bavail*host.bsize,floor:cachePolicy.elastic.rust.pressureFreeBytes});}
+ try{await image.recheck();const host=nativeStatfsSyncV1(image.root);return deferAutomaticRustRetirementV1({pending:false,mounted:true,free:host.bavail*host.bsize,floor:RUST_RECLAIM_PRESSURE_FREE_BYTES_V1});}
  finally{await image.close();}
 }

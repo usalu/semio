@@ -4,7 +4,7 @@
   "useClass": null,
   "method": null,
   "netFloorAreaM2": null,
-  "heatedVolumeM3": 420.0,
+  "heatedVolumeM3": 420,
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
@@ -17,5 +17,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

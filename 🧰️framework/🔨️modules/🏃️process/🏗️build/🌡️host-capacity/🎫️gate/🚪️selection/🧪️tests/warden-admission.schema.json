@@ -1,0 +1,118 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "need",
+      "operation",
+      "now",
+      "warden",
+      "hold",
+      "held"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "need": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "operation": {
+        "type": "string"
+      },
+      "now": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "pressure": {
+        "enum": [
+          "normal",
+          "warn",
+          "critical"
+        ]
+      },
+      "hold": {
+        "type": "boolean"
+      },
+      "held": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "warden": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "atMs",
+          "hold"
+        ],
+        "properties": {
+          "atMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hold": {
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "observe",
+              "enforce"
+            ]
+          },
+          "level": {
+            "enum": [
+              "calm",
+              "guard",
+              "danger"
+            ]
+          },
+          "guardMegabytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "host": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "availableMegabytes"
+            ],
+            "properties": {
+              "availableMegabytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "suspended": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pid"
+              ],
+              "properties": {
+                "pid": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "flapped": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

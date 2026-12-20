@@ -1,0 +1,8 @@
+{
+  "program": "@semio:retained-rust-worker-v1",
+  "property": "semio-retained-rust-worker",
+  "value": "1",
+  "requestFile": "retained-rust.json",
+  "role": "--semio-role=retained-rust-worker",
+  "maximumReceiptBytes": 65536
+}

@@ -2,7 +2,7 @@ import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} 
 import {dirname, join} from "node:path";
 import {meshUserBusEnvironmentV1} from "../../🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
 import {settleWorkerStatusV1, workerStatusAdmissionV1, workerStatusFreshV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
-import type {WorkerStatusIdentityV1, WorkerStatusPortsV1, WorkerStatusResultV1} from "../🍎️macos/🟦️.ts";
+import type {WorkerStatusIdentityV1, WorkerStatusInstallReadinessV1, WorkerStatusPortsV1, WorkerStatusResultV1} from "../🍎️macos/🟦️.ts";
 import {FLEET_WORKER_HOME_PLACEHOLDER_V1, FLEET_WORKER_USER_PLACEHOLDER_V1, workerPartsV1, worktreePathV1, type FleetTopologyV1} from "../../🗺️topology/🟦️.ts";
 export type {WorkerStatusIdentityV1, WorkerStatusPortsV1, WorkerStatusResultV1} from "../🍎️macos/🟦️.ts";
 
@@ -31,10 +31,14 @@ const result = (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv | undefined, 
   return {action, label, loaded: /^LoadState=loaded$/mu.test(out?.stdout ?? ""), jobPid: pid || null, identity: identity ?? null, client: null, previous: existsSync(paths(ports).previous), notice: text};
 };
 const unavailable = (ports: WorkerStatusPortsV1) => result(ports, undefined, "failed", undefined, notice("The systemd user manager is unavailable; enable linger and start the user manager", "Der systemd-Benutzerdienst ist nicht verfügbar; Linger und den Benutzerdienst aktivieren"));
+const requestStart = (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv, deferred: boolean): boolean =>
+  run(ports, env, ["daemon-reload"]).status === 0 &&
+  run(ports, env, [...deferred ? ["--no-block"] : [], "enable", "--now", label]).status === 0;
+const pendingStart = (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv) =>
+  result(ports, env, "pending", undefined, notice("The service start was accepted and readiness is pending", "Der Dienststart wurde angenommen, die Betriebsbereitschaft steht noch aus"));
 const boot = async (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv) => {
   const sinceMs = Date.now();
-  if (run(ports, env, ["daemon-reload"]).status !== 0) return undefined;
-  if (run(ports, env, ["enable", "--now", label]).status !== 0) return undefined;
+  if (!requestStart(ports, env, false)) return undefined;
   const identity = await settleWorkerStatusV1(ports, {sinceMs});
   const job = run(ports, env, ["show", label, "--property=MainPID"]);
   return identity !== undefined && workerStatusFreshV1(identity, sinceMs) && job.status === 0 && new RegExp(`^MainPID=${identity.pid}$`, "mu").test(job.stdout) ? identity : undefined;
@@ -46,7 +50,7 @@ const stop = async (ports: WorkerStatusPortsV1, env: NodeJS.ProcessEnv): Promise
 const place = (path: string, value: string) => {mkdirSync(dirname(path), {recursive: true}); const next = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.next`; writeFileSync(next, value, {mode: 0o644, flag: "wx"}); renameSync(next, path);};
 
 /** 📥 Installs the user unit and restores its previous definition if startup fails. */
-export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, unit: string, _language: "en" | "de"): Promise<WorkerStatusResultV1> {
+export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, unit: string, _language: "en" | "de", readiness: WorkerStatusInstallReadinessV1 = "wait"): Promise<WorkerStatusResultV1> {
   const linger = ports.run("loginctl", ["--no-ask-password", "enable-linger", ports.user]);
   if (linger.status !== 0) return result(ports, undefined, "failed", undefined, notice(`Could not enable linger: ${linger.stderr.trim()}`, `Linger konnte nicht aktiviert werden: ${linger.stderr.trim()}`));
   const env = await bus(ports, true); if (!env) return unavailable(ports);
@@ -55,18 +59,29 @@ export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, unit: st
     const unchanged = result(ports, env, "unchanged", running, notice("The worker status service is current and running", "Der Worker-Status-Dienst ist aktuell und läuft"));
     if (unchanged.loaded && unchanged.jobPid === running.pid && run(ports, env, ["is-enabled", "--quiet", label]).status === 0) return unchanged;
   }
-  const sameUnit = current === unit;
-  if ((!sameUnit && current !== undefined || running !== undefined) && !await stop(ports, env)) return result(ports, env, "failed", await ports.identity(), notice("Could not stop the service", "Der Dienst konnte nicht beendet werden"));
+  const sameUnit = current === unit, deferred = readiness === "defer";
+  const replaceRunning = running !== undefined && (!deferred || running.implementation !== workerStatusImplementationV1());
+  if ((!sameUnit && current !== undefined || replaceRunning) && !await stop(ports, env)) return result(ports, env, "failed", await ports.identity(), notice("Could not stop the service", "Der Dienst konnte nicht beendet werden"));
+  if (deferred && sameUnit) return requestStart(ports, env, true) ? pendingStart(ports, env)
+    : result(ports, env, "failed", undefined, notice("The service start was refused", "Der Dienststart wurde abgelehnt"));
   if (sameUnit) {const identity = await boot(ports, env); return result(ports, env, identity ? "started" : "failed", identity, identity ? notice("The service started", "Der Dienst wurde gestartet") : notice("The service did not answer", "Der Dienst antwortete nicht"));}
   const previous = read(at.previous);
   if (current !== undefined) place(at.previous, current);
   place(at.target, unit);
-  const identity = await boot(ports, env);
+  if (deferred && requestStart(ports, env, true)) return pendingStart(ports, env);
+  const identity = deferred ? undefined : await boot(ports, env);
   if (identity) return result(ports, env, "installed", identity, notice("The worker status service is running", "Der Worker-Status-Dienst läuft"));
-  await stop(ports, env);
+  if (!deferred) await stop(ports, env);
   if (previous === undefined) rmSync(at.previous, {force: true}); else place(at.previous, previous);
   if (current === undefined) {run(ports, env, ["disable", label]); rmSync(at.target, {force: true}); run(ports, env, ["daemon-reload"]); return result(ports, env, "failed", undefined, notice("The service failed and its unit was removed", "Der Dienst ist fehlgeschlagen und seine Unit wurde entfernt"));}
-  place(at.target, current); run(ports, env, ["daemon-reload"]); run(ports, env, ["start", label]);
+  place(at.target, current); run(ports, env, ["daemon-reload"]);
+  if (deferred) {
+    const restored = run(ports, env, ["--no-block", "start", label]).status === 0;
+    return result(ports, env, restored ? "restored" : "failed", undefined, restored
+      ? notice("The previous unit was restored and its start requested", "Die vorherige Unit wurde wiederhergestellt und ihr Start angefordert")
+      : notice("The previous unit was restored but its start was refused", "Die vorherige Unit wurde wiederhergestellt, ihr Start wurde jedoch abgelehnt"));
+  }
+  run(ports, env, ["start", label]);
   const restored = await settleWorkerStatusV1(ports);
   return result(ports, env, restored ? "restored" : "failed", restored, restored ? notice("The previous service was restored after startup failed", "Der vorherige Dienst wurde nach dem fehlgeschlagenen Start wiederhergestellt") : notice("The previous unit was restored but its service did not answer", "Die vorherige Unit wurde wiederhergestellt, aber ihr Dienst antwortete nicht"));
 }

@@ -19,6 +19,7 @@ import type { TimeTravelScenarioV1 } from "@semio-tech/framework-time-travel-ts/
 import { configure, routeUrl, flagValue } from "../../../../../../🔨️modules/⏪️time-travel/📦️packages/🟦️typescript/🧪️testing/🧭️arguments/🟦️.ts";
 import { serveOrigin, universalRoute, renderer, setUniversalRoute, OUT, base, locales, chordLocales, ndjsonPath } from "../../../../../../🔨️modules/⏪️time-travel/📦️packages/🟦️typescript/🧪️testing/🧠️state/🟦️.ts";
 import { runProbe } from "./🎪️run/🟦️.ts";
+import { timeTravelAcceptanceStatusV1 } from "./✅️outcome/🟦️.ts";
 
 //#region 🔖️Arguments
 
@@ -40,7 +41,7 @@ async function loadScenario(repoRoot: string, modulePath: string): Promise<TimeT
  * [--folder-at 1|5] [--long-history <mutations>] [--out <dir>] [--scenario <module>] [--universal] [--variant <declared variant>] [--explore]` — reuses the serve answering at `--serve` (the
  * scenario's default per renderer) or starts the catalog-admitted variant there for the run ({@link ensureDevServe}; stopped
  * after it), drives every locale, writes the report under `--out`, publishes the `time-travel` acceptance record (pass only
- * when every verdict passes with no uncaught page error and no hard guest fault) and exits non-zero otherwise. Ctrl-C stops
+ * when every verdict passes with no uncaught page error, hard guest fault or invalidating navigation) and exits non-zero otherwise. Ctrl-C stops
  * after the running step and still writes the report. */
 export async function runTimeTravelCli(invocation: ScriptInvocation, repoRoot: string, defaultOutDir: string, segments: readonly string[]): Promise<void> {
   checkScriptInvocation(invocation);
@@ -76,18 +77,20 @@ export async function runTimeTravelCli(invocation: ScriptInvocation, repoRoot: s
       }
       try {
         const run = await runProbe(repoRoot);
-        const status = run.verdicts > 0 && run.failed === 0 && run.uncaught === 0 && run.hard === 0 && !invocation.control.signal.aborted ? "pass" : "fail";
+        const cancelled = invocation.control.signal.aborted;
+        const status = timeTravelAcceptanceStatusV1({ ...run, cancelled });
         const failing = run.failing.slice(0, 8).join(", ");
+        const invalidated = run.invalidatedBy !== null;
         publishAcceptanceCheckResult(
           repoRoot,
           acceptanceCheckResult({
             check: CHECK_ID,
             status,
             startedAt,
-            measured: { renderer, variant: variant ?? "none", serve: routeUrl(), locales: locales.join(","), chords: [...chordLocales].join(","), verdicts: run.verdicts, passed: run.passed, failed: run.failed, uncaught: run.uncaught, hard: run.hard, cancelled: invocation.control.signal.aborted },
+            measured: { renderer, variant: variant ?? "none", serve: routeUrl(), locales: locales.join(","), chords: [...chordLocales].join(","), verdicts: run.verdicts, passed: run.passed, failed: run.failed, uncaught: run.uncaught, hard: run.hard, cancelled, invalidated },
             summary: {
-              en: `${run.passed}/${run.verdicts} time-travel verdicts pass on ${renderer} (${locales.join(", ")}); ${run.uncaught} uncaught page errors, ${run.hard} hard faults${failing ? `; failing: ${failing}` : ""}`.slice(0, 1900),
-              de: `${run.passed}/${run.verdicts} Zeitreise-Prüfungen bestehen auf ${renderer} (${locales.join(", ")}); ${run.uncaught} unbehandelte Seitenfehler, ${run.hard} harte Fehler${failing ? `; fehlgeschlagen: ${failing}` : ""}`.slice(0, 1900),
+              en: `${invalidated ? `Unexpected navigation invalidated the run (${run.invalidatedBy}). ` : ""}${run.passed}/${run.verdicts} time-travel verdicts pass on ${renderer} (${locales.join(", ")}). There were ${run.uncaught} uncaught page errors and ${run.hard} hard faults.${failing ? ` Failed checks include ${failing}.` : ""}`.slice(0, 1900),
+              de: `${invalidated ? `Eine unerwartete Navigation hat den Lauf ungültig gemacht (${run.invalidatedBy}). ` : ""}${run.passed}/${run.verdicts} Zeitreise-Prüfungen bestehen auf ${renderer} (${locales.join(", ")}). Es gab ${run.uncaught} unbehandelte Seitenfehler und ${run.hard} harte Fehler.${failing ? ` Zu den fehlgeschlagenen Prüfungen gehören ${failing}.` : ""}`.slice(0, 1900),
             },
             evidence: [run.mdPath, ndjsonPath],
           }),

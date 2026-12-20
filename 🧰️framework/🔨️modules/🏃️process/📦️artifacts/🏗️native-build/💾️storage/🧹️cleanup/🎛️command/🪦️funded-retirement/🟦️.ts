@@ -1,0 +1,47 @@
+import {constants,closeSync,fstatSync,lstatSync,openSync,readdirSync} from "node:fs";
+import {isAbsolute,join,resolve} from "node:path";
+import schema from "./🔣️schema.json" with {type:"json"};
+
+export type PersistentFundedRetirementRosterV1=readonly Readonly<{name:string;kind:"file"|"directory";device:string;inode:string;mode:number}>[];
+const protocol=schema.definitions.Protocol.const,order=["fixed.dmg","image.json","substrate-birth.json","m",""] as const;
+
+/** 📏️ Checks every original and quarantine path before any retirement transition. */
+export function requirePersistentFundedRetirementProjectedPathsV1(directory:string,names:readonly string[]):void{
+ if(!isAbsolute(directory)||resolve(directory)!==directory||names.some(name=>!order.includes(name as typeof order[number]))||new Set(names).size!==names.length)throw Error("Exact funded retirement paths required");
+ for(const path of [directory,directory+protocol.recordSuffix,directory+protocol.pendingSuffix,directory+protocol.quarantineSuffix,...names.map(name=>name?join(directory+protocol.quarantineSuffix,name):directory+protocol.quarantineSuffix)])if(path.length>256)throw Error("Funded retirement path exceeds limit");
+}
+
+/** 🔎️ Routes only actual funded-retirement sidecars to their authoritative recovery owner. */
+export function persistentFundedRetirementPendingV1(directory:string):boolean{
+ requirePersistentFundedRetirementProjectedPathsV1(directory,[]);
+ return [protocol.recordSuffix,protocol.pendingSuffix,protocol.quarantineSuffix].some(suffix=>lstatSync(directory+suffix,{throwIfNoEntry:false})!==undefined);
+}
+
+/** 🔒️ Refuses opening an image with an unfinished funded retirement. */
+export function requirePersistentFundedRetirementSettledV1(directory:string):void{
+ if(persistentFundedRetirementPendingV1(directory))throw Error("Unsettled funded retirement retained");
+}
+
+/** 📋️ Captures only the exact physical detached capsule and its empty mount. */
+export function capturePersistentFundedRetirementRosterV1(directory:string):PersistentFundedRetirementRosterV1{
+ if(!isAbsolute(directory)||resolve(directory)!==directory)throw Error("Canonical funded capsule required");
+ const names=readdirSync(directory).sort(),allowed=new Set(order.filter(Boolean));if(names.some(name=>!allowed.has(name as typeof order[number])))throw Error("Unknown funded capsule entry");
+ const rows:PersistentFundedRetirementRosterV1[number][]=[];
+ for(const name of ["",...names]){
+  const path=name?join(directory,name):directory,expected=name===""||name==="m"?"directory":"file",before=lstatSync(path,{bigint:true});if(before.isSymbolicLink()||(expected==="file"?!before.isFile()||before.nlink!==1n:!before.isDirectory()))throw Error("Exact physical funded entry required");
+  const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));try{const held=fstatSync(fd,{bigint:true}),after=lstatSync(path,{bigint:true});if(held.dev!==before.dev||held.ino!==before.ino||held.mode!==before.mode||after.dev!==before.dev||after.ino!==before.ino||after.mode!==before.mode)throw Error("Funded entry changed");if(name==="m"&&readdirSync(path).length)throw Error("Funded mount is not empty");}finally{closeSync(fd);}
+  rows.push(Object.freeze({name,kind:expected,device:String(before.dev),inode:String(before.ino),mode:Number(before.mode)}));
+ }
+ if(JSON.stringify(readdirSync(directory).sort())!==JSON.stringify(names)||rows.some(row=>row.device!==rows[0]!.device))throw Error("Funded capsule changed or crosses devices");return Object.freeze(rows);
+}
+
+/** 🧭️ Selects the next entry only for an exact previously captured deletion prefix. */
+export function classifyPersistentFundedRetirementRosterV1(original:PersistentFundedRetirementRosterV1,actual:PersistentFundedRetirementRosterV1,_claim=false):string{
+ const byName=new Map(original.map(row=>[row.name,row]));if(byName.size!==original.length||!["","m","fixed.dmg","image.json"].every(name=>byName.has(name))||original.some(row=>!order.includes(row.name as typeof order[number])||row.kind!==(row.name===""||row.name==="m"?"directory":"file")))return "refuse";
+ const sequence=order.filter(name=>byName.has(name)),current=new Map(actual.map(row=>[row.name,row]));if(current.size!==actual.length)return "refuse";
+ for(let removed=0;removed<=sequence.length;removed++){
+  const left=sequence.slice(removed);if(left.length!==actual.length||left.some(name=>{const a=current.get(name),b=byName.get(name)!;return !a||a.name!==b.name||a.kind!==b.kind||a.device!==b.device||a.inode!==b.inode||a.mode!==b.mode;}))continue;
+  return left[0]??"done";
+ }
+ return "refuse";
+}

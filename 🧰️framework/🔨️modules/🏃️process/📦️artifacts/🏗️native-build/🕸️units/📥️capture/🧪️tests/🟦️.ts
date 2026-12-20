@@ -63,3 +63,12 @@ test("Projection refusal reports bounded facts without argument values",()=>{
  const oracle=new Ajv({strict:true}).compile(fixture.projectionArgumentsSchema);expect(oracle(["build","--locked"])).toBe(true);
  for(const row of fixture.projectionRefusals){const args:unknown[]=row.kind==="empty"?[]:row.kind==="count"?Array(513).fill("build"):row.kind==="length"?["build","x".repeat(4097)]:row.kind==="nul"?["build","a\0b"]:["build",null];expect(oracle(args),row.name).toBe(false);let message="";try{projectCargoCompilerPlanningArgumentsV1(args as string[],{});}catch(error){message=(error as Error).message;}expect(message,row.name).toContain(`reason=${row.kind}`);expect(message).toContain(`count=${row.count}`);expect(message).toContain(`maxLength=${row.max}`);expect(message).not.toContain("xxx");}
 });
+
+test("Frozen authored planning never closes or repairs a stale lock",async()=>{
+ const fixture=await Bun.file(join(import.meta.dirname,"authored.json")).json();expect(new Ajv().validate({type:"object",required:["root","stale"],properties:{root:{type:"string"},stale:{type:"string"}},additionalProperties:false},fixture)).toBe(true);
+ const calls:boolean[]=[],seen:string[][]=[];registerCargoLockEnsurerV1(async request=>{calls.push(request.force);return"refreshed";});
+ const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}};
+ try{const failure=await captureCargoCompilationGraphV1({workspaceRoot:fixture.root,cwd:fixture.root,program:"cargo",prefix:[],args:["build","--manifest-path",fixture.root+"/Cargo.toml"],environment:{CARGO_NET_OFFLINE:"true"},maximumOutputBytes:1024,lockCustody:{leaseDirectory:"/lease",receiptWorkspace:"/owner",immutable:true},purpose:"authored-inspect"},control,{capture:async(_program:string,argv:readonly string[])=>{seen.push([...argv]);if(argv[0]==="metadata")throw new Error(fixture.stale);return{};}} as unknown as CargoCompilerPlanningPortV1).then(()=>null,error=>error);
+ expect(String(failure)).toContain(fixture.stale);expect(calls).toEqual([]);expect(seen.filter(argv=>argv[0]==="metadata")).toEqual([["metadata","--format-version=1","--locked","--offline","--manifest-path",fixture.root+"/Cargo.toml"]]);
+ }finally{registerCargoLockEnsurerV1(async()=>"current");}
+});

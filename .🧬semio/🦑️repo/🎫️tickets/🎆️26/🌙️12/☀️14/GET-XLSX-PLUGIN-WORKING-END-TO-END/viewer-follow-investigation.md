@@ -1,0 +1,7 @@
+# Viewer Follow Navigator Investigation
+
+In `browser-matrix-refreshed/base-en.log`, the workbook and save/reopen journey passed with no faults; the final viewer Follow Navigator assertion timed out. The same build passed that assertion in the full Strict English journey.
+
+The worksheet option parses Follow to a null relationship, emits a mutation addressed to the concrete grid window, and requests table and measure refresh. The displayed grid resolves a valid pin first, then the first worksheet selected in the shared navigator interaction, then the first sheet. The inline reservation repair only changes post-dispatch permit/slot retirement and does not change worksheet selection or projection.
+
+The journey's `chooseWorksheet` clicks the option but does not wait for the controlled option value or its config publication. After clicking Sheet1, its check that Journal remains visible is already true from the previous pinned or navigator state, so it does not prove either the Journal pin or the Sheet1 navigator selection settled before the Follow click. In particular Follow could be clicked while the controlled dropdown still reports its old Follow value and the Journal pin could publish later. This is a plausible ordering gap, not an established root cause: await the acknowledged Journal option and selected Sheet1 state, then Follow; if the dropdown acknowledges Follow and the grid still shows Journal, inspect the window config publication and subsequent projection. No production source changed during this audit.

@@ -1,0 +1,3 @@
+# Stock Note Settled Status
+
+The configured Note run admitted and served native publication `5681e243c16f024642a3ef6fa5452f22bbfac75aca280fcbc3822fa6ddad4026` (592,653,696 bytes, native PID 47156). `context_resolve` succeeded and the gateway announced that it was building the Note component model. The declared catalog stage then waited for 1,792 MB, with 23 MB spare and a reported 1,769 MB shortfall. No Note model receipt or successful artifact creation was observed at this checkpoint. The served publication is the retained earlier executable; this does not establish that the separate current native compilation has published.

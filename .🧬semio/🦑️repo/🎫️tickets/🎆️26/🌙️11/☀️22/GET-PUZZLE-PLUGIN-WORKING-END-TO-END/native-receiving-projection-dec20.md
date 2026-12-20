@@ -1,0 +1,7 @@
+# Native receiving failure projection
+
+The live receiving outcome retains separate source, scope, observation and settlement refusals. The borrowed structured failure projection previously exposed only source in native source, native retirement source, typed decoder source and typed frame source. It now exposes all four independent slots in key order and object counts. The new combined retirement/native receiving primary also has a two-field borrowed projection for both original owners. The decoder and frame schema definitions now allow `scopeRefusal` beside their existing observation and settlement fields.
+
+The existing native-source fixture now includes simultaneous scope, observation and settlement failures for ordinary, retirement-child and typed-frame outcomes; the typed frame test constructs these fields. The combined-owner test imports its new type from its defining failure crate because the job context does not re-export it. The typed decoder and frame projections share the same field helper.
+
+No Cargo process was started for this change. `rustfmt --emit stdout --config skip_children=true` parsed both touched Rust files successfully. Both JSON documents parsed, and an independent Python oracle checked key order for all six ordinary and retirement cases and the two schema definitions. These are syntax and fixture checks, not a compiled Rust test or a Puzzle build result. A concurrent native build may have captured an earlier revision.

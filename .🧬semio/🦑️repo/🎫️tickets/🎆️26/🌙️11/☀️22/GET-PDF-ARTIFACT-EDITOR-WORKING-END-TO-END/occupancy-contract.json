@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "all-empty",
+      "release": [
+        0,
+        0
+      ],
+      "expected": null
+    },
+    {
+      "name": "occupied",
+      "release": [
+        0,
+        null
+      ],
+      "expected": "second"
+    },
+    {
+      "name": "allocated",
+      "release": [
+        0,
+        8
+      ],
+      "expected": "second"
+    },
+    {
+      "name": "first-priority",
+      "release": [
+        3,
+        null
+      ],
+      "expected": "first"
+    }
+  ]
+}

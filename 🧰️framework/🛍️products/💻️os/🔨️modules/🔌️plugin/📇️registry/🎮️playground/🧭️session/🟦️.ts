@@ -197,7 +197,7 @@ export function scopedPlaygroundProjectionV1(variant:string,projection:Generated
 }
 
 /** 📸️ Publishes a session only from the prepared cut's exact captured catalog and selected plan. */
-export async function stagePreparedCutPlaygroundSessionV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,catalogDirectory:string,selected:ReadonlySet<string>):Promise<Readonly<{path:string;session:PlaygroundSession;projection:GeneratedCatalogProjection}>>{
+export async function stagePreparedCutPlaygroundSessionV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,catalogDirectory:string,selected:ReadonlySet<string>):Promise<Readonly<{path:string;session:PlaygroundSession;projection:GeneratedCatalogProjection;sourceProjection:GeneratedCatalogProjection}>>{
  const selection=new Set(selected),cut=requirePreparedComponentCutV1(proof,invocation,control),local=relative(cut.sourceRoot,resolve(catalogDirectory));if(!local||isAbsolute(local)||local===".."||local.startsWith(".."+sep))throw Error("Captured playground catalog required");
  const names=[GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION],rows: [string,string][]=[],values:unknown[]=[];for(const name of names){control.signal.throwIfAborted();const file=join(catalogDirectory,name),bytes=readFileSync(file);if(bytes.length>publicationSchema.definitions.Protocol.const.maximumManifestBytes)throw Error("Bounded captured catalog required");rows.push([relative(cut.sourceRoot,file).split(sep).join("/"),createHash("sha256").update(bytes).digest("hex")]);values.push(JSON.parse(bytes.toString("utf8")));}
  const checked=await checkoutSnapshotProvesV1(cut.sourceRoot,rows);if(checked.proved!==rows.length||checked.missing.length||checked.differing.length)throw Error("Captured catalog differs from source cut");
@@ -206,7 +206,7 @@ export async function stagePreparedCutPlaygroundSessionV1(workspace:string,invoc
  const publish=async(view:GeneratedCatalogProjection)=>{
   const result=await stagePlaygroundSessionInternalV1(workspace,invocation,variant,view,{proof,control});
   requirePreparedComponentCutV1(proof,invocation,control);
-  return Object.freeze({...result,projection:view});
+  return Object.freeze({...result,projection:view,sourceProjection:projection});
  };
  const prototype=requirePreparedPrototypeComponentV1(proof,invocation,control);
  if(!prototype)return publish(projection);

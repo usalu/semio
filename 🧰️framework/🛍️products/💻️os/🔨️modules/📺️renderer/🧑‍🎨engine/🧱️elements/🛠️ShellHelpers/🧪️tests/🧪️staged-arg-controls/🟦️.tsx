@@ -64,6 +64,23 @@ describe("🎛️ staged mutation-input controls", () => {
     expect([quantity, angle, axis, note, offset, targets, pivot].map((def) => argControl(def as Parameters<typeof argControl>[0]).kind)).toEqual(["stepper", "dial", "segmented", "multiline", "vector", "reference", "reference"]);
   });
 
+  it("keeps an unset required integer blank until explicitly entered", () => {
+    const view = mount(quantity, undefined);
+    const field = view.getByRole("spinbutton") as HTMLInputElement;
+    expect([computeAccessibleName(field), field.value, field.required]).toEqual(["Quantity", "", true]);
+    fireEvent.focus(field); fireEvent.blur(field);
+    expect(view.changes).toEqual([]);
+    fireEvent.change(field, { target: { value: "1" } });
+    expect(view.changes).toEqual([1]);
+    Object.defineProperty(field, "validity", { configurable: true, value: { badInput: true } });
+    fireEvent.change(field, { target: { value: "" } });
+    expect(view.changes).toEqual([1]);
+    delete (field as unknown as { validity?: ValidityState }).validity;
+    fireEvent.change(field, { target: { value: "1" } });
+    fireEvent.change(field, { target: { value: "" } });
+    expect(view.changes).toEqual([1, 1, undefined]);
+  });
+
   it("renders an integer as a named stepper whose Increase and Decrease step the value, and disables it whole", () => {
     syncShellLabelLocale("en");
     const view = mount(quantity, 3);

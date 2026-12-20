@@ -87,7 +87,8 @@ fn debug_matches(root:&Path,file:&str,text:&str,cache:&mut HashMap<String,bool>,
 }
 
 fn measurement(kind:&str,subject:&str,value:f64,limit:u64)->Option<Value>{
-    let warning=number(&policy()["warnBasisPoints"][kind]);
+    let axis=if matches!(kind,"source-files"|"source-bytes"){"crate"}else{kind};
+    let warning=number(&policy()["warnBasisPoints"][axis]);
     if value*10_000.<limit as f64*warning as f64{return None;}
     Some(json!({"kind":kind,"subject":subject,"value":value as i64,"limit":limit,
         "basisPoints":peaks::round(value*10_000./limit as f64) as u64,"status":if value>limit as f64{"over"}else{"near"}}))
@@ -181,9 +182,14 @@ fn authored(crate_:&crates::Crate,closure:&crates::Closure,observations:&peaks::
     let rules=policy();
     let largest=closure.files.iter().take(number(&rules["crate"]["largestFiles"]) as usize)
         .map(|(path,lines)|format!("{path} ({lines})")).collect::<Vec<_>>().join(", ");
-    if let Some(mut row)=measurement("crate",&crate_.name,closure.lines as f64,crate_.limit){
-        row["detail"]=json!({"unit":closure.entry,"set":closure.set,"files":closure.files.len(),"largest":largest});
-        emit(row);
+    for peak in &closure.source{
+        if let Some(mut row)=measurement(peak.kind,&crate_.name,peak.value as f64,peak.limit){
+            let mut detail=json!({"unit":peak.entry,"set":peak.set});
+            if let Some(files)=peak.files{detail["files"]=json!(files);}
+            if let Some(largest)=&peak.largest{detail["largest"]=json!(largest);}
+            row["detail"]=detail;
+            emit(row);
+        }
     }
     let name=crate_.name.replace('-',"_");
     let estimate=|class:&str,wasm:bool|forecast(class,closure.lines,crate_.dependencies,observations.recent.get(&(name.clone(),wasm)).map_or(&[],Vec::as_slice));

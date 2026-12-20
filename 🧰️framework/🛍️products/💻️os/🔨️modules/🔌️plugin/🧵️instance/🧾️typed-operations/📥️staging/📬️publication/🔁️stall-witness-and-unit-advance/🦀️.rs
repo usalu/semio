@@ -142,7 +142,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         };
         let driver_result=self.revalidate_mounted_publication(&mut mounted,identity,cx).await;
         let after = publication_witness(&mounted);
-        let genesis = matches!(mounted.publication, Some(ArtifactToolCompletionValue::Genesis(_, Some(_))));
+        let genesis = matches!(mounted.publication, Some(ArtifactToolCompletionValue::Genesis(_, Some(_)) | ArtifactToolCompletionValue::ArchiveMedia(_, _, Some(_))));
         let streak = observe_publication_stall(
             &mut mounted.publication_stall_streak, attempted, before != after || settlement_before != self.settlement_witness(),
             after.0 == MountedTypedCommandFullOperationStage::Publishing, genesis,

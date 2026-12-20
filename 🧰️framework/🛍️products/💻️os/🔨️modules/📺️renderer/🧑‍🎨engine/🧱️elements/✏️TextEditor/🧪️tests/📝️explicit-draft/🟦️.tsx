@@ -1,5 +1,6 @@
 /** 🧾️ Actual Source host controls preserve refused and foreign drafts; Testing Library and accessible descriptions are the independent DOM oracle. */
 import { act, cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
+import { UiI18nProvider, createShellI18nInstance, disposeShellI18nInstance } from "@semio-tech/ui-react/source";
 import { createElement, useState } from "react";
 import { getByRole, queryByRole } from "@testing-library/dom";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -236,4 +237,49 @@ for (const chord of law.selectAllChords) test(`Source canvas Select All accepts 
   await waitFor(() => expect(attachCanvas).toHaveBeenCalledOnce());
   fireEvent.keyDown(view.getByRole("textbox"), chord);
   expect(selectAll).toHaveBeenCalledOnce();
+});
+
+test("large Source drafts stay editable without mounting the whole-document canvas", () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.mocked(nodeGraph.useClient).mockReturnValue(true);
+  const createSession = vi.spyOn(sessionLoader, "createEditorSession").mockImplementation(() => new Promise(() => {}));
+  const { prefix, suffix, repeat } = law.largeDocument;
+  const buffer = prefix + "x".repeat(repeat) + suffix;
+  const view = render(createElement(TextEditorHost, { node: node(fixture.cases[0]!.settings, buffer), onAction: vi.fn() }));
+  const control = view.getByRole("textbox") as HTMLTextAreaElement;
+  expect(control.value.length).toBeLessThan(buffer.length);
+  expect(control.value.startsWith(prefix)).toBe(true);
+  const page = view.getByRole("combobox") as HTMLSelectElement;
+  fireEvent.change(page, { target: { value: String(page.options.length - 1) } });
+  expect(control.value.endsWith(suffix)).toBe(true);
+  expect(control.readOnly).toBe(false);
+  expect(control.classList.contains("text-transparent")).toBe(false);
+  expect(control.getAttribute("spellcheck")).toBe("false");
+  expect(control.getAttribute("wrap")).toBe("off");
+  expect(Reflect.get(control.style, "fieldSizing")).toBe("fixed");
+  expect(view.container.querySelector("[data-text-editor-pointer-layer]")).toBeNull();
+  expect(createSession).not.toHaveBeenCalled();
+  const duplicate = [...view.container.querySelectorAll("span")].some(span => span.textContent?.includes(suffix));
+  expect(duplicate).toBe(false);
+});
+
+for (const locale of ["en", "de"] as const) test(`oversized Source Apply preserves the draft and explains the limit in ${locale}`, async () => {
+  const settings = fixture.cases[locale === "en" ? 0 : 1]!.settings;
+  const instance = createShellI18nInstance(locale);
+  const onAction = vi.fn(async () => ({
+    kind: "refused" as const, inputSeq: 1, reason: "mutation-rejected", retryable: false, draftDisposition: "retain",
+    diagnostic: { code: law.commandCapacity.code, message: "Internal capacity detail" },
+  }));
+  try {
+    const view = render(createElement(UiI18nProvider, { instance }, createElement(TextEditorHost, { node: node(settings), onAction })));
+    const control = view.getByRole("textbox") as HTMLTextAreaElement;
+    typeDraft(control);
+    await act(async () => { fireEvent.click(view.getByRole("button", { name: settings.applyLabel, exact: true })); });
+    expect(control.value).toBe(law.draft);
+    expect(view.getByRole("alert").textContent).toBe(law.commandCapacity[locale]);
+    expect(getByRole(view.container, "textbox", { description: law.commandCapacity[locale] })).toBe(control);
+    fireEvent.click(view.getByRole("button", { name: settings.discardLabel, exact: true }));
+    expect(control.value).toBe(law.base);
+    expect(queryByRole(view.container, "alert")).toBeNull();
+  } finally { disposeShellI18nInstance(instance); }
 });

@@ -66,6 +66,8 @@ pub enum ShellDocumentOpenAnswer {
     Instantiated(u32),
     #[cfg(not(target_arch = "wasm32"))]
     NativeFile(Option<NativeOpenedFile>),
+    #[cfg(not(target_arch = "wasm32"))]
+    FolderRestored { path: String, document_id: String, instance: u32, result: Result<bool, String>, custody_unresolved: bool },
     #[cfg(target_arch = "wasm32")]
     BrowserRouting(BrowserOpenRouting),
     #[cfg(target_arch = "wasm32")]

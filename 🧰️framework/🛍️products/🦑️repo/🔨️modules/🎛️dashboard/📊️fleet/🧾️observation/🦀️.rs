@@ -2,6 +2,7 @@
 
 use crate::model::{Freshness, Policy, Request, Snapshot, StoreState};
 use crate::store::read_record;
+use semio_framework_repo_fleet_readiness::read_record_until;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -26,12 +27,12 @@ pub fn recent(snapshot: &Snapshot, now: u64) -> bool {
 }
 
 /// 🔎️ Replays the local projection only for the same source, range, size and origin.
-pub fn load(directory: &Path, source: &Path, request: &Request, now: u64) -> Option<Snapshot> {
+pub fn load(directory: &Path, source: &Path, request: &Request, now: u64, cancelled: &dyn Fn() -> bool) -> Option<Snapshot> {
     let source = source.to_str()?;
-    let data = read_record(&directory.join(name(request)), Policy::get().maximum_observation_bytes)?;
+    let data = read_record_until(&directory.join(name(request)), Policy::get().maximum_observation_bytes, cancelled)?;
     let saved: Observation = serde_json::from_slice(&data).ok()?;
     let snapshot = saved.snapshot;
-    (saved.version == 1 && saved.source == source && snapshot.store == StoreState::Available
+    (!cancelled() && saved.version == 1 && saved.source == source && snapshot.store == StoreState::Available
         && snapshot.answers(request) && recent(&snapshot, now)).then_some(snapshot)
 }
 
@@ -97,13 +98,24 @@ mod tests {
         for case in cases["cases"].as_array().unwrap() {
             let when = snapshot.at_ms.checked_add_signed(case["ageMs"].as_i64().unwrap()).unwrap();
             let request = Request { columns: case["columns"].as_u64().unwrap() as u16, ..request.clone() };
-            let saved = load(&store, Path::new(case["source"].as_str().unwrap()), &request, when);
+            let saved = load(&store, Path::new(case["source"].as_str().unwrap()), &request, when, &|| false);
             assert_eq!(saved.is_some(), case["visible"].as_bool().unwrap(), "{case}");
             if let Some(saved) = saved {
                 let stale = replay(saved, StoreState::SavedRefreshing);
                 assert_eq!(stale.rows[0].freshness, Freshness::Stale);
                 assert_eq!(stale.at_ms, snapshot.at_ms);
             }
+        }
+        for case in cases["cancellation"].as_array().unwrap() {
+            let checks = std::cell::Cell::new(0);
+            let stop_on_check = case["stopOnCheck"].as_u64();
+            let cancelled = || {
+                checks.set(checks.get() + 1);
+                stop_on_check.is_some_and(|stop| checks.get() >= stop)
+            };
+            let saved = load(&store, Path::new(authored["source"].as_str().unwrap()), &request, snapshot.at_ms, &cancelled);
+            assert_eq!(saved.is_some(), case["visible"].as_bool().unwrap(), "{case}");
+            if let Some(stop) = stop_on_check { assert_eq!(checks.get(), stop, "{case}"); }
         }
         let _ = fs::remove_dir_all(store);
     }

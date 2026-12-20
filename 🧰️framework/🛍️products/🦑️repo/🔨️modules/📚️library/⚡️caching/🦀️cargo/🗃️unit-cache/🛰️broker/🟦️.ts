@@ -17,7 +17,7 @@ export function compilerBrokerOfV1(environment:Environment):Endpoint|undefined{
 
 /** 🎚️ The broker the build driver started for this compiler call, when replay is switched on. */
 export function brokerOfV1(environment:Environment):Endpoint|undefined{
- return environment.SEMIO_UNIT_CACHE_BROKER_REPLAY==="on"?compilerBrokerOfV1(environment):undefined;
+ return environment[policy.replay.environment]===policy.replay.modes.on?compilerBrokerOfV1(environment):undefined;
 }
 
 function attempt(endpoint:string,message:object,reply:"verdict"|"unit"|"headroom"|"queued",signal?:AbortSignal):Promise<Record<string,unknown>|undefined>{
@@ -53,11 +53,15 @@ export async function recallProvenanceV1(environment:Environment,facts:AdmitFact
  return undefined;
 }
 
-/** 📣️ Tells the broker that a unit was served from the cache, with the measurements recorded when it was built, so the build's unit list, critical path and provenance are complete. */
-export async function replayCachedUnitV1(environment:Environment,facts:AdmitFactsV1,cacheKey:string,provenance:UnitProvenanceV1|null|undefined):Promise<boolean>{
- const broker=brokerOfV1(environment);if(!broker)return false;
+export type BrokerReplayOutcomeV1="disabled"|"unsupported"|"recorded"|"refused"|"no-reply";
+
+/** 📣️ Reports a verified cache hit only to a replay-capable broker, with its previously recorded compile measurements. */
+export async function replayCachedUnitV1(environment:Environment,facts:AdmitFactsV1,cacheKey:string,provenance:UnitProvenanceV1|null|undefined):Promise<BrokerReplayOutcomeV1>{
+ if(environment[policy.replay.environment]===policy.replay.modes.unsupported)return "unsupported";
+ const broker=brokerOfV1(environment);if(!broker)return "disabled";
  const row=await exchange(broker.endpoint,{v:1,op:"cached",pass:broker.pass,pid:process.pid,...facts,cacheKey,provenance:provenance??null},"verdict");
- return row?.admitted===true;
+ if(row?.v!==1||typeof row.admitted!=="boolean"||Object.keys(row).length!==3)return "no-reply";
+ return row.admitted?"recorded":"refused";
 }
 
 export type BrokerHeadroomV1=Readonly<{wait:boolean;fleetOnly?:true;growthRequired?:true;predictedBytes?:number}>;

@@ -74,7 +74,7 @@ fn acceptance_record(wire: &DslValue) -> bool {
 fn acceptance_operation<A: ArtifactApp>(wire: &DslValue) -> Option<A::Mutation> {
     let value = if acceptance_record(wire) { wire.get("mutation").cloned().unwrap_or(DslValue::Null) } else { wire.clone() };
     let op = <A::Mutation as semio_framework_value::FromValue>::from_value(value).ok()?;
-    if ::protocol::Mutation::<A::Snapshot>::input_schema(&op).is_none_or(|schema| !time_travel::time_travel_schema_shows_inputs(schema)) || ::protocol::Mutation::<A::Snapshot>::may_emit_foreign_steps(&op) {
+    if ::protocol::Mutation::<A::Snapshot>::input_schema(&op).is_none_or(|schema| !time_travel::time_travel_schema_shows_inputs::<A::Snapshot, A::Mutation>(schema)) || ::protocol::Mutation::<A::Snapshot>::may_emit_foreign_steps(&op) {
         ::protocol::Mutation::<A::Snapshot>::retire_cold(op);
         return None;
     }

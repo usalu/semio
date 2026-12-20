@@ -1,0 +1,7 @@
+# Dashboard Fleet Notification Comparison
+
+The Fleet daemon previously compared a publication’s rows, chart histories, and detail against each watch’s previous snapshot before checking if the heartbeat already required a send. It now checks the heartbeat first. When consecutive watches need a comparison against the same prior snapshot, the publication reuses that result. Its single weak reference keeps the identity stable during the publication’s lifetime without retaining the prior snapshot payload. Different prior snapshots are compared separately, even if they happen to have identical contents.
+
+The neutral fixture covers a new watch, a heartbeat, consecutive watches with the same prior snapshot, and prior snapshots with distinct content or identity. SQLite matched all seven watch decisions and derived three full comparisons. The previous branch order modeled six comparisons for these inputs. The result is a count derived from the fixture, with production execution time and memory unmeasured. Verification ran in `20261220T034515303Z-72501-odj897`. The native fixture mount and scoped whitespace checks passed in `20261220T034515290Z-72502-vrp02f` and `20261220T034515290Z-72503-lw6sac`.
+
+The mounted Rust test `semio-framework-repo-dashboard-daemon::fleet::tests::fleet_publication_compares_only_needed_prior_snapshots` remains unrun. No additional compiler, installer, or Dashboard was started.

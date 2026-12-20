@@ -34,3 +34,31 @@ fn cancellation_blocks_new_hops_for_each_target() {
         close_flow_session(&mut generation);
     }
 }
+
+#[test]
+fn pending_cancellation_exposes_its_retirement_demand() {
+    for target in [PreviewEvalTarget::Document, PreviewEvalTarget::Generation] {
+        let mut document = FlowEvalSession::new();
+        let mut generation = FlowEvalSession::new();
+        let mut sessions = PreviewEvalSessions { document: &mut document, generation: &mut generation };
+        assert!(preview_cancellation_demand(&mut sessions, 0).unwrap().is_none());
+        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        sessions.get_mut(target).cancel_preview_evaluation("preview", grant).unwrap();
+        let demand = preview_cancellation_demand(&mut sessions, 0).unwrap().expect("cancellation must remain visible to the close scheduler");
+        assert_eq!(demand, sessions.get(target).next_preview_cancellation_demands(0).unwrap());
+        close_flow_session(&mut document);
+        close_flow_session(&mut generation);
+    }
+}
+
+#[test]
+fn neutral_owner_exposes_independent_sessions() {
+    let mut owner = PreviewEvalInstanceOwner::new();
+    let (mut sessions, _) = owner.parts().expect("live owner");
+    let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    sessions.document.cancel_preview_evaluation("preview", grant).unwrap();
+    assert!(!sessions.document.preview_cancellation_terminal_is_empty());
+    assert!(sessions.generation.preview_cancellation_terminal_is_empty());
+    close_flow_session(sessions.document);
+    close_flow_session(sessions.generation);
+}

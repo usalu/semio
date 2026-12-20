@@ -161,7 +161,7 @@ async fn mounted_vector_query_preserves_real_failure_after_candidate_retirement_
 #[semio_framework_async_macros::async_test]
 async fn mounted_vector_geometry_drives_real_source_and_exact_complete_canvas(){
  for row in rows(){let mut source=source(&row).await;let render=render(&source,700007,11);let read=source.snapshot_read().unwrap();assert!(prepare(render,read.get()));let(slot,job)=install(render,read);assert!(with_visual(Some(render),|plan,_,_|plan.is_none()));let mut worker=factory(job,&input(slot,identity(render),job),None).unwrap();assert!(drive(&mut worker));
- with_visual_raster(Some(render),|plan,revision,fresh,raster,frame|{let plan=plan.unwrap();assert!(fresh);assert_eq!(u64::from(revision),job&COUNTER_MAX);assert!(plan.plan.nodes.iter().all(|n|!matches!(n.content,DocumentSceneContent::Boolean{..}|DocumentSceneContent::Trace{..})));let views=semio_s_artifact_draw_drawing_scene::view::nodes(&plan.plan,None).unwrap();for view in &views{if let Some(node)=plan.plan.nodes.iter().find(|node|node.id==view.id){if let DocumentSceneContent::Path{segments,..}=&node.content{assert_eq!(view.segments.as_ptr(),segments.as_ptr(),"canvas borrows the actual completed geometry");}}}let mut view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);view.window_id=Some("editor".into());view.tree_windows.push(semio_framework::TreeWindowRequest{body_key:semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::DRAWING_PLAY_BODY_COMPOSITE.into(),node_key:semio_ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(),open:None,offset:0,rows:0});let has_raster=raster.is_some();if plan.plan.nodes.iter().any(|node|matches!(&node.content,DocumentSceneContent::Image{..})){assert!(semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],None,None,&view).is_err());}let tree=semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],raster,frame,&view).unwrap();let projection=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();let scene=semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&projection).unwrap();if has_raster{let sources:Value=serde_json::from_str(scene.raster_sources_json.as_deref().expect("mounted editor publishes raster sources")).unwrap();let expected:Vec<_>=plan.plan.assets.iter().enumerate().filter(|(index,asset)|!plan.plan.assets[..*index].iter().any(|prior|prior.id==asset.id)&&plan.plan.nodes.iter().any(|node|node.visible&&matches!(&node.content,DocumentSceneContent::Image{asset:reference,..} if reference==&asset.id))).map(|(_,asset)|asset).collect();assert_eq!(sources.as_array().unwrap().len(),expected.len());for(index,asset)in expected.iter().enumerate(){assert_eq!(sources[index][0],asset.id);assert!(sources[index][1].as_str().unwrap().starts_with("data:image/png;base64,"));}}});worker.finish();finish(render.app_instance_id,&mut source);
+ with_visual_raster(Some(render),|plan,revision,fresh,raster,frame|{let plan=plan.unwrap();assert!(fresh);assert_eq!(u64::from(revision),job&COUNTER_MAX);assert!(plan.plan.nodes.iter().all(|n|!matches!(n.content,DocumentSceneContent::Boolean{..}|DocumentSceneContent::Trace{..})));let views=semio_s_artifact_draw_drawing_scene::view::nodes(&plan.plan,None).unwrap();for view in &views{if let Some(node)=plan.plan.nodes.iter().find(|node|node.id==view.id){if let DocumentSceneContent::Path{segments,..}=&node.content{assert_eq!(view.segments.as_ptr(),segments.as_ptr(),"canvas borrows the actual completed geometry");}}}let mut view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);view.window_id=Some("editor".into());view.tree_windows.push(semio_framework::TreeWindowRequest{body_key:semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::DRAWING_PLAY_BODY_COMPOSITE.into(),node_key:semio_ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(),open:None,offset:0,rows:0});let has_raster=raster.is_some();if plan.plan.nodes.iter().any(|node|matches!(&node.content,DocumentSceneContent::Image{..})){assert!(semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render::<LaneSegment>(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],None,None,&view).is_err());}let tree=semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],raster.map(|lane|(lane.lane,lane.digest,lane.segments)),frame.map(|frame|(frame.dimensions,frame.bounds)),&view).unwrap();let projection=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();let scene=semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&projection).unwrap();if has_raster{let sources:Value=serde_json::from_str(scene.raster_sources_json.as_deref().expect("mounted editor publishes raster sources")).unwrap();let expected:Vec<_>=plan.plan.assets.iter().enumerate().filter(|(index,asset)|!plan.plan.assets[..*index].iter().any(|prior|prior.id==asset.id)&&plan.plan.nodes.iter().any(|node|node.visible&&matches!(&node.content,DocumentSceneContent::Image{asset:reference,..} if reference==&asset.id))).map(|(_,asset)|asset).collect();assert_eq!(sources.as_array().unwrap().len(),expected.len());for(index,asset)in expected.iter().enumerate(){assert_eq!(sources[index][0],asset.id);assert!(sources[index][1].as_str().unwrap().starts_with("data:image/png;base64,"));}}});worker.finish();finish(render.app_instance_id,&mut source);
  }
 }
 #[semio_framework_async_macros::async_test]
@@ -277,4 +277,100 @@ async fn mounted_cleanup_hands_the_source_read_back_within_bounded_steps_regardl
  }
  assert!(private_seen,"at least one scenario must hold private owners when the read is handed back");
  assert!(counts.iter().all(|taken|*taken==counts[0]),"the hand-back step count must not depend on the private owner count: {counts:?}");
+}
+
+#[test]
+fn mounted_raster_publication_matches_neutral_lifecycle() {
+    let fixture: Value = serde_json::from_str(include_str!("📋️publication.json")).unwrap();
+    let document: DrawingSnapshot = serde_json::from_value(rows().remove(0)["document"].clone()).unwrap();
+    let scene = PreparedScene {
+        plan: DocumentScenePlan::default(),
+        geometry: Vec::new(),
+        flatness: CANVAS_FLATNESS,
+        counts: Default::default(),
+    };
+    let stale = DocumentScenePlan::default();
+    let deny = |publication: &mut publication::Publication, caller: &mut OriginalJobFixtureCaller| {
+        let grant = RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: 0, ..TEST_GRANT };
+        caller.turn(TEST_GRANT, |cx| {
+            cx.with_retained_loan(grant, |cx| publication.advance(&scene.plan, &scene, &document, cx))
+        }).unwrap();
+        assert!(!publication.ready());
+    };
+    let close = |publication: &mut publication::Publication, caller: &mut OriginalJobFixtureCaller| {
+        let body = TEST_GRANT.maximum_copy_bytes;
+        for _ in 0..4096 {
+            if publication.terminal_is_empty() {
+                return;
+            }
+            caller.turn(TEST_GRANT, |cx| {
+                let demand = publication.close_demand(body)?;
+                let loan = cx.retained_grant();
+                original_lifecycle_effect_step(cx, loan, demand, |_, effect| {
+                    let step = publication.close_step(body, effect)?;
+                    let done = publication.terminal_is_empty();
+                    Ok((PluginLifecycleStep::retained(step, done), done))
+                }).map_err(OriginalTurnFailure::from)?;
+                Ok(())
+            }).unwrap();
+        }
+        panic!("publication did not retire within its bounded fixture");
+    };
+    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
+        let job = index as u64 + 1;
+        let identity = SceneIdentity { instance: 1, base: 1, generation: 1, revision: [0; 32] };
+        let mut publication = publication::Publication::new(identity, job, &scene.plan, &document);
+        let stock = RetainedCloneGrant {
+            maximum_items: 1 << 24,
+            maximum_copy_bytes: 1 << 30,
+            maximum_capacity_bytes: 1 << 30,
+            maximum_release_bytes: 1 << 30,
+            ..TEST_GRANT
+        };
+        let mut caller = OriginalJobFixtureCaller::admit(
+            OperationId(job), Generation(1), stock,
+            semio_framework_job::default_now_us, u64::MAX, 1 << 20,
+        );
+        let mut observed = Vec::new();
+        let mut expected = Vec::new();
+        let mut retiring = false;
+        for step in case["steps"].as_array().unwrap() {
+            match step["action"].as_str().unwrap() {
+                "poll" => caller.turn(TEST_GRANT, |cx| publication.advance(&scene.plan, &scene, &document, cx)).unwrap(),
+                "complete" => {
+                    for _ in 0..4096 {
+                        if publication.ready() {
+                            break;
+                        }
+                        deny(&mut publication, &mut caller);
+                        caller.turn(TEST_GRANT, |cx| publication.advance(&scene.plan, &scene, &document, cx)).unwrap();
+                    }
+                }
+                "deny" => deny(&mut publication, &mut caller),
+                "stale" => assert!(caller.turn(TEST_GRANT, |cx| publication.advance(&stale, &scene, &document, cx)).is_err()),
+                "cancel" => {
+                    publication.cancel();
+                    retiring = true;
+                }
+                "retire" => close(&mut publication, &mut caller),
+                action => panic!("unexpected publication action {action}"),
+            }
+            let actual = if publication.terminal_is_empty() {
+                "closed"
+            } else if retiring {
+                "retiring"
+            } else if publication.ready() {
+                "ready"
+            } else {
+                "pending"
+            };
+            observed.push((actual, actual != "retiring" && publication.view().is_some(), publication.frame().is_some()));
+            let state = step["state"].as_str().unwrap();
+            expected.push((state, state == "ready", state == "ready"));
+        }
+        publication.cancel();
+        close(&mut publication, &mut caller);
+        caller.retire(TEST_GRANT);
+        assert_eq!(observed, expected, "{}", case["id"].as_str().unwrap());
+    }
 }

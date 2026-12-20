@@ -1,0 +1,1 @@
+[{"target":"workspace:deps-cargo","program":"hub","args":["sync"],"minimum":true},{"target":"workspace:deps-cargo","program":"hub","args":["sync","cargo"],"minimum":false},{"target":"other","program":"hub","args":["sync"],"minimum":false},{"target":"workspace:deps-cargo","program":"other","args":["sync"],"minimum":false}]

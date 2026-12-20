@@ -247,10 +247,11 @@ pub enum FillCounter {
     Observations,
     Decided,
     Backtracks,
+    Total,
 }
 
 impl FillCounter {
-    pub const ALL: [Self; 3] = [Self::Observations, Self::Decided, Self::Backtracks];
+    pub const ALL: [Self; 4] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total];
 
     pub fn index(self) -> u16 {
         self as u16
@@ -261,6 +262,7 @@ impl FillCounter {
             Self::Observations => "observations",
             Self::Decided => "decided",
             Self::Backtracks => "backtracks",
+            Self::Total => "total",
         }
     }
 
@@ -269,6 +271,7 @@ impl FillCounter {
             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
             Self::Decided => LocalizedLabel::native("Decided", "Festgelegt"),
             Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
+            Self::Total => LocalizedLabel::native("Total", "Gesamt"),
         }
     }
 }
@@ -364,6 +367,7 @@ pub struct Grid2dFillRunJob {
     stage: FillStage,
     observations: u64,
     backtracks: u64,
+    visible_turns: u64,
     last_payload: Grid2dFillPayload,
     pending_tick: bool,
     pending_finish: Option<(bool, Grid2dFillPayload)>,
@@ -375,6 +379,11 @@ pub struct Grid2dFillRunJob {
 }
 
 impl Grid2dFillRunJob {
+    /// 👁️ Borrows the visible solver events in publication order.
+    pub fn observed_trace(&self) -> impl Iterator<Item = &Grid2dFillTraceEvent> {
+        self.trace.iter()
+    }
+
     pub fn new(identity: ToolRunIdentity, window_id: &str, snapshot: Arc<Grid2dSnapshot>, port: ToolRunJobPort) -> Self {
         Self {
             identity,
@@ -399,6 +408,7 @@ impl Grid2dFillRunJob {
             stage: FillStage::InitializeDomains,
             observations: 0,
             backtracks: 0,
+            visible_turns: 0,
             last_payload: Grid2dFillPayload::default(),
             pending_tick: false,
             pending_finish: None,
@@ -524,6 +534,7 @@ impl Grid2dFillRunJob {
             if context.fuel_exhausted() || context.deadline_exceeded() {
                 break;
             }
+            let previous_visible = fresh;
             let pulse = self.child.as_mut().expect("child").advance_one();
             context.consume_fuel(1);
             self.child.as_mut().expect("child").drain_visible(&mut flips);
@@ -536,6 +547,9 @@ impl Grid2dFillRunJob {
             let (observations, _, backtracks) = self.child.as_ref().expect("child").metrics();
             self.observations = observations;
             self.backtracks = backtracks;
+            if fresh > previous_visible {
+                self.visible_turns = self.visible_turns.saturating_add(1);
+            }
             match pulse {
                 wfc::job::SearchPulse::Solved => {
                     solved = true;
@@ -547,7 +561,7 @@ impl Grid2dFillRunJob {
                 }
                 wfc::job::SearchPulse::Collapsed { .. } | wfc::job::SearchPulse::Discarded { .. } | wfc::job::SearchPulse::Worked => {}
             }
-            if fresh >= 48 {
+            if fresh >= 48 || (fresh > 0 && context.semantic_step_limit().is_some_and(|limit| self.visible_turns >= limit)) {
                 break;
             }
         }
@@ -589,12 +603,13 @@ impl Grid2dFillRunJob {
             sequence: 0,
             state,
             stage: self.stage.index(),
-            completed: decided,
-            total: Some(self.last_payload.assignments.len() as u64),
+            completed: self.visible_turns,
+            total: None,
             counters: vec![
                 ToolRunCounter { counter: FillCounter::Observations.index(), value: self.observations },
                 ToolRunCounter { counter: FillCounter::Decided.index(), value: decided },
                 ToolRunCounter { counter: FillCounter::Backtracks.index(), value: self.backtracks },
+                ToolRunCounter { counter: FillCounter::Total.index(), value: self.last_payload.assignments.len() as u64 },
             ],
             units_per_second: 0.0,
             conflicts: 0,

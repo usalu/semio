@@ -7,17 +7,18 @@ use std::{mem::ManuallyDrop,sync::{Arc,LockResult,TryLockResult}};
 use semio_framework_value::{Slot,SlotGuard};
 static CLAIMED_CELL_GATE:std::sync::Mutex<()>=std::sync::Mutex::new(());
 pub(crate) fn claimed_cell_gate()->Option<std::sync::MutexGuard<'static,()>>{CLAIMED_CELL_GATE.try_lock().ok()}
-struct Cell<A:ArtifactApp>{genesis_sealed:std::sync::atomic::AtomicBool,claimed_sealed:std::sync::atomic::AtomicBool,genesis_source:Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>,value:Slot<Option<ArtifactToolCompletionValue<A>>>,authoring:Slot<Option<crate::tool_contract::OriginalAuthoringEffect>>,claimed:Slot<Option<semio_plugin_decl_media::OriginalDownloadCustody>>}
+struct Cell<A:ArtifactApp>{genesis_sealed:std::sync::atomic::AtomicBool,claimed_sealed:std::sync::atomic::AtomicBool,genesis_source:Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>,original_source:Option<semio_framework_job::OriginalSourceBinding>,value:Slot<Option<ArtifactToolCompletionValue<A>>>,authoring:Slot<Option<crate::tool_contract::OriginalAuthoringEffect>>,claimed:Slot<Option<semio_plugin_decl_media::OriginalDownloadCustody>>}
 #[path="🌱️birth/🦀️.rs"]
 mod birth;
 pub use birth::OriginalCompletionBirth;
 pub struct CompletionCell<A:ArtifactApp>{inner:ManuallyDrop<Arc<Cell<A>>>,returned:bool}
 impl<A:ArtifactApp> CompletionCell<A>{
-    pub fn new()->Self{Self{inner:ManuallyDrop::new(Arc::new(Cell{genesis_sealed:false.into(),claimed_sealed:false.into(),genesis_source:None,value:Slot::new(None),authoring:Slot::new(None),claimed:Slot::new(None)})),returned:false}}
+    pub fn new()->Self{Self{inner:ManuallyDrop::new(Arc::new(Cell{genesis_sealed:false.into(),claimed_sealed:false.into(),genesis_source:None,original_source:None,value:Slot::new(None),authoring:Slot::new(None),claimed:Slot::new(None)})),returned:false}}
     pub fn try_lock(&self)->TryLockResult<SlotGuard<'_,Option<ArtifactToolCompletionValue<A>>>>{self.inner.value.try_lock()}
     pub fn lock(&self)->LockResult<SlotGuard<'_,Option<ArtifactToolCompletionValue<A>>>>{self.inner.value.lock()}
     pub fn try_lock_authoring(&self)->TryLockResult<SlotGuard<'_,Option<crate::tool_contract::OriginalAuthoringEffect>>>{self.inner.authoring.try_lock()}
     pub(crate) fn genesis_source(&self)->Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>{self.inner.genesis_source}
+    pub(crate) fn original_source_matches(&self,cx:&semio_framework_job::StepContext<'_>)->bool{self.inner.original_source.is_some_and(|source|source.matches(cx))}
     pub(crate) fn genesis_sealed(&self)->bool{self.inner.genesis_sealed.load(std::sync::atomic::Ordering::Relaxed)}
     pub(crate) fn seal_genesis(&self){self.inner.genesis_sealed.store(true,std::sync::atomic::Ordering::Relaxed);}
     pub(crate) fn publication_sealed(&self)->bool{self.genesis_sealed()||self.claimed_sealed()}

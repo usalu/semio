@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "steps"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action", "state"],
+              "properties": {
+                "action": { "enum": ["poll", "complete", "deny", "stale", "cancel", "retire"] },
+                "state": { "enum": ["pending", "ready", "retiring", "closed"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

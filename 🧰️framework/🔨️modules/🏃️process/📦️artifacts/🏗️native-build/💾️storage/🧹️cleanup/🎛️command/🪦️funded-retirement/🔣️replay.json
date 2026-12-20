@@ -1,0 +1,30 @@
+[
+  {
+    "name": "complete",
+    "interrupt": 0
+  },
+  {
+    "name": "after quarantine",
+    "interrupt": 1
+  },
+  {
+    "name": "after backing",
+    "interrupt": 2
+  },
+  {
+    "name": "after mount",
+    "interrupt": 3
+  },
+  {
+    "name": "after stage",
+    "interrupt": 4
+  },
+  {
+    "name": "after receipt",
+    "interrupt": 5
+  },
+  {
+    "name": "after directory",
+    "interrupt": 6
+  }
+]

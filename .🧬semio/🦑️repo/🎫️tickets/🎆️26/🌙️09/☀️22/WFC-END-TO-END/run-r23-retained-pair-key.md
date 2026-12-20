@@ -1,0 +1,7 @@
+# Retained pair-key source recovery
+
+Grid2D browser run 20261220T183901484Z-41106-pak4pe failed building the descriptor emitter because the retained list-editor reexports four pair-key symbols absent from its older diff owner. The live owner 🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🦀️.rs had SHA-256 5d7c16b75259e974ce62274523746496deed35f77eb081763dd22622e0102eb7 (50,503 bytes).
+
+The latest exact-path put found across mounted origin segments is g1-m04 HLC 1797768197730-000073-g1-m04 in /Volumes/semio-store/v1/origins/g1-m04/segments/000000000126.jsonl, SHA-256 e6fc9d31a4e21cae3e082d2ee33150e845a8bad52f36f491393a1749e6973b57 (53,877 bytes). The stored blob hash and live old hash were rechecked immediately before restoring its exact bytes. This published source includes the cursor, length-framed pair byte operations, chunk-aware polling comparison and matching scan-size accounting. Its PagedUtf8 and Utf8Text imports exist live. No manifest or lock changed.
+
+The independent Python struct oracle failed on the missing source symbol before recovery (run 20261220T190156727Z-98076-f348td), then checked four symbol declarations and five length-framed UTF-8 examples (run 20261220T190216308Z-98984-qf7arf). This independently validates the framing examples and source presence; it does not execute Rust. Scoped repo limits reported 0 over, retained test crate 3791/4000 active lines. Native descriptor recompilation remains pending.

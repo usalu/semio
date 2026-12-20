@@ -10,7 +10,7 @@ import {emergencyCacheVerdictV1,emergencyCollectV1,emergencyHoldersV1,emergencyP
 import {reclaimCachesV1,reclaimLeftoversV1,reclaimOverlayVolumeV1,reclaimPortsV1,reclaimRustContentsV1,reclaimSnapshotsV1} from "./🚨️emergency/🧽️reclaim/🟨️.mjs";
 import {censusPortsV1,censusRunV1} from "./🔭️census/🟨️.mjs";
 import {holderAliveV1,holderOfLockV1} from "./🫀️holder/🟨️.mjs";
-import {lostListV1,lostReadJsonV1,lostReadV1,lostSweepV1} from "./🧺️lost/🟨️.mjs";
+import {lostEntriesV1,lostFilesReadV1,lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1,lostTreeV1} from "./🧺️lost/🟨️.mjs";
 import {gateClosureRowsV1,gateClosureV1,healGateClosureV1,installGateClosureV1} from "./🧩️gate-closure/🟨️.mjs";
 import {meshAddressUnionV1,meshBannerOkV1,meshClosureMissingPathsV1,meshConnectTimeoutV1,meshEnrolPlanV1,meshEntryAdmittedV1,meshEntryBodyV1,meshEntrySignV1,meshEntryVerifyV1,meshProbeNextV1,meshReachCauseV1,meshReachMatrixV1,meshSelfCheckStepV1,meshServicePriorityV1} from "./🧭️reach/🟨️.mjs";
 import {connect as netConnect} from "node:net";
@@ -185,7 +185,7 @@ const writeAtomic=(file,text,mode)=>{
  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
 };
 /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
-export const meshGateVersionV1=36;
+export const meshGateVersionV1=38;
 
 /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
 export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
@@ -726,7 +726,7 @@ export function meshSyncOffV1(platform=meshPlatformV1()){
  if(was==="off")return {was};
  mkdirSync(dirname(file),{recursive:true});
  const temporary=`${file}.${process.pid}.tmp`;
- writeFileSync(temporary,JSON.stringify({version:1,enabled:false}));renameSync(temporary,file);
+ writeFileSync(temporary,JSON.stringify({version:1,enabled:false,intent:"deliberate"}));renameSync(temporary,file);
  return {was};
 }
 
@@ -745,7 +745,7 @@ export function meshDaemonFactsV1(worktree,nowMs=Date.now(),alive=holderAliveV1)
   checkpoint:file("state.ckp"),
   journal:file("state.wal"),
   resync:{rebaseline:file(join("boot","rebaseline.json"))!==null,resynced:file(join("boot","resynced.json"))!==null},
-  sync:sync===undefined?null:{enabled:typeof sync.enabled==="boolean"?sync.enabled:null,ageMs:file("sync.json")?.ageMs??null},
+  sync:sync===undefined?null:{enabled:typeof sync.enabled==="boolean"?sync.enabled:null,intent:sync.intent==="deliberate"||sync.intent==="temporary"?sync.intent:null,ageMs:file("sync.json")?.ageMs??null},
   lost:meshLostFactsV1(worktree)
  };
 }
@@ -814,6 +814,34 @@ export async function meshReadV1(stream,platform=meshPlatformV1(),policy=meshPol
  if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
  const input=await lostReadJsonV1(stream,policy.maximumInputBytes),result=lostReadV1(worktree,Array.isArray(input.paths)?input.paths.filter(path=>typeof path==="string"):[],policy);
  return {...result,notice:meshNoticeV1("lost.read",{files:result.rows.filter(row=>row.error===undefined).length,bytes:result.bytes,refused:result.rows.filter(row=>row.error!==undefined).length,rest:result.rest.length})};
+}
+
+/** 🗃️ The answer of the read-only gate verb `lost`: what the replica and `sweep-lost` set aside under `.cache/f/lost` of the worktree of this machine, the one place below the protected `.cache` the gate looks into. `{op:"list",sinceMs,after,limit}` (the default) lists the rounds (`lostRoundsV1`), `{op:"read",rounds}` reads named rounds (`lostRoundReadV1`), `{op:"entries",sinceMs,after,limit}` lists the older children that are no rounds (`lostEntriesV1`), `{op:"tree",entry}` the files below one of them (`lostTreeV1`) and `{op:"fetch",files:[{entry,path}]}` reads named files of them (`lostFilesReadV1`), all within the limits of `read`; nothing is written and no link is followed.
+ * @see ./🧬️schema/🔣️.json `Policy.lost` */
+export async function meshLostV1(stream,platform=meshPlatformV1(),policy=meshPolicyV1.lost){
+ const worktree=entryManifest(platform)?.worktree;
+ if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
+ const input=await lostReadJsonV1(stream,policy.maximumInputBytes),op=input.op??"list";
+ if(!["list","read","entries","tree","fetch"].includes(op))throw Error(`op must be list, read, entries, tree or fetch / op muss list, read, entries, tree oder fetch sein: ${String(op).slice(0,40)}`);
+ const page={sinceMs:input.sinceMs,after:input.after,limit:input.limit},count=rows=>rows.filter(row=>row.error===undefined).length;
+ if(op==="read"){
+  const result=lostRoundReadV1(worktree,Array.isArray(input.rounds)?input.rounds.filter(round=>typeof round==="string"):[],policy);
+  return {...result,notice:meshNoticeV1("lost.rounds-read",{files:count(result.rows),bytes:result.bytes,refused:result.rows.length-count(result.rows),rest:result.rest.length})};
+ }
+ if(op==="entries"){
+  const result=lostEntriesV1(worktree,page,policy);
+  return {...result,notice:meshNoticeV1("lost.entries-listed",{entries:result.rows.length,directory:policy.directory})};
+ }
+ if(op==="tree"){
+  const result=lostTreeV1(worktree,input.entry,policy);
+  return {...result,notice:meshNoticeV1("lost.tree-listed",{files:result.rows.length,entry:result.entry,truncated:result.truncated?1:0})};
+ }
+ if(op==="fetch"){
+  const result=lostFilesReadV1(worktree,Array.isArray(input.files)?input.files.filter(row=>row!==null&&typeof row==="object"):[],policy);
+  return {...result,notice:meshNoticeV1("lost.files-read",{files:count(result.rows),bytes:result.bytes,refused:result.rows.length-count(result.rows),rest:result.rest.length})};
+ }
+ const result=lostRoundsV1(worktree,page,policy);
+ return {...result,notice:meshNoticeV1("lost.rounds-listed",{rounds:result.rows.length,directory:policy.directory})};
 }
 
 /** 🧱️ The `boot` and `disk` blocks of `status`, computed in a child process of this program (`parts`) that is killed after `partsMilliseconds` (or `SEMIO_FLEET_MESH_PARTS_MS`): a file call that blocks for ever (a wedged mounted image, a dead volume) can never be interrupted from inside the process, so it must not take the answer of the gate, or the check of a new gate that the boot program runs on the spot, with it. A block the child did not deliver is null and `blocked` names its step and why; the blocks it delivered stay. */
@@ -1632,7 +1660,7 @@ export async function meshGateV1(peer,command,directory=meshDirectoryV1(),platfo
  appendLine(join(directory,"gate-starts.jsonl"),{version:1,id,atMs,pid:process.pid,peer,verb:verdict.verb});
  try{
   const origin=verdict.verb==="ping"?readJson(join(directory,"origin.json"))?.originId:undefined;
-  const args=verdict.args,result=verdict.verb==="ping"?{atMs,originId:typeof origin==="string"&&new RegExp(meshSchemaV1.definitions.Origin.pattern,"u").test(origin)?origin:null}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="restart-ready"?meshRestartReadyV1(platform):verdict.verb==="rebaseline"?meshRebaselineV1(args.length===1,platform):verdict.verb==="sync-on"?meshSyncOnV1(platform):verdict.verb==="sync-off"?meshSyncOffV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="end-orphans"?await meshEndOrphansV1(platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):verdict.verb==="listing"?await meshListingV1(process.stdin,platform):verdict.verb==="sweep-lost"?await meshSweepLostV1(process.stdin,platform):verdict.verb==="read"?await meshReadV1(process.stdin,platform):undefined;
+  const args=verdict.args,result=verdict.verb==="ping"?{atMs,originId:typeof origin==="string"&&new RegExp(meshSchemaV1.definitions.Origin.pattern,"u").test(origin)?origin:null}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="restart-ready"?meshRestartReadyV1(platform):verdict.verb==="rebaseline"?meshRebaselineV1(args.length===1,platform):verdict.verb==="sync-on"?meshSyncOnV1(platform):verdict.verb==="sync-off"?meshSyncOffV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="end-orphans"?await meshEndOrphansV1(platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):verdict.verb==="listing"?await meshListingV1(process.stdin,platform):verdict.verb==="sweep-lost"?await meshSweepLostV1(process.stdin,platform):verdict.verb==="read"?await meshReadV1(process.stdin,platform):verdict.verb==="lost"?await meshLostV1(process.stdin,platform):undefined;
   if(verdict.verb==="collect"&&result.reached===false&&result.freedBytes===0){
    const gib=bytes=>bytes===null?"?":(bytes/1073741824).toFixed(1),blocked=result.blocked.slice(0,4).map(row=>`${row.name} ${gib(row.bytes)} GiB (${row.reason})`).join(", "),notice=meshNoticeV1("gate.failed",{verb:"collect",caller:peer,error:`freed nothing, free ${gib(result.freeBeforeBytes)} of floor ${gib(result.floorBytes)} GiB${result.steps.some(step=>step.note==="timed out")?", timed out":""}; blocked by: ${blocked===""?"nothing named":blocked}`});
    return finish(1,{ok:false,verb:"collect",result,notice},{peer,verb:"collect",ok:false,error:notice.en});

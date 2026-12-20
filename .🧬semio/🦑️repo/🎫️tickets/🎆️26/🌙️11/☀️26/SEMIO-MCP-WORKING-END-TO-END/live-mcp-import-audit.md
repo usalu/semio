@@ -1,0 +1,9 @@
+# Live MCP launcher import audit
+
+The focused registered light Bun import of `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🟦️.ts` reproduced `export 'leaseTimeoutHolderOfV1' not found` in its transitive order module. The loader stops at the first missing export, so this check cannot establish that the remaining transitive closure is clear. A separate owner is repairing that export.
+
+Current live source declares the other names found in the bounded prior native/Note error logs: `settledNativeNoAppendFundingRefusalV1`, `readNativeNoAppendFundingRefusalV1`, `createReleaseCompilerProgressV1`, `inspectSchedulerReceiptExecutablesV1`, and `parseBrowserActorOperationCompletionV1`. This is a static declaration check, not a successful load or proof of behavior. The exact subsequent loader result must be observed after the lease source repair. No production edit or compiler build was performed.
+
+After removal of the stale order-barrel exports, the same live MCP module import passed. Four further direct light imports passed for MCP staging, component-models, the plugin component driver and playground stage handlers. The real run then exposed a distinct lazy import: `⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🫳️holders.ts` directly imports `leaseTimeoutHolderOfV1` from the main leases facade. A focused import reproduced that exact missing export (run `20261220T160009026Z-60707-lhbd0j`). This module's independent repair and subsequent re-import remain pending; successful eager imports do not cover every lazy branch.
+
+After the separate lease owner repair, the exact `🫳️holders.ts` import passed in `20261220T160133305Z-63171-io9oe5`. A second direct import of both it and its enclosing `♻️retire/🟦️.ts` passed in `20261220T160146550Z-63655-57oo2k`. These are module-load checks; deeper conditional imports and actual native admission behavior remain for the genuine run to exercise.

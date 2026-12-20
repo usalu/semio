@@ -40,3 +40,13 @@ fn runtime_store_priority() {
     }
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn native_build_operation_matches_routing_fixture() {
+    let rows: Value = serde_json::from_str(include_str!("native-build-operation.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let args: Vec<String> = row["args"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect();
+        let expected = row["index"].as_u64().map(|value| value as usize);
+        assert_eq!(native_build_operation_index(&args), expected, "{args:?}");
+    }
+}

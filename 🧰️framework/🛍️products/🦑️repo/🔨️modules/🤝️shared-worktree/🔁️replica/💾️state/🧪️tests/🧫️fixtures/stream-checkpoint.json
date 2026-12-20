@@ -1,0 +1,7 @@
+{
+  "values": [0, 1, 256, 511, 65535],
+  "rows": 70001,
+  "cutAfter": 65738,
+  "sha256": "efae53778857f360a05d98b2794c0aa38e0b1a9740a640d3292242b5a6d9a2b5",
+  "cutSha256": "fa48ff6ae5195e4d4d7126bd8284e88d742be227049cdd0cba9b084acc83c16c"
+}

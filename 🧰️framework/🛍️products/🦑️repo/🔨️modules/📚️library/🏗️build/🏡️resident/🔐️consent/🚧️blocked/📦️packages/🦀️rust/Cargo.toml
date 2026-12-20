@@ -16,5 +16,8 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[dependencies]
+semio-framework-hash = { workspace = true }
+
 [dev-dependencies]
 serde_json = { workspace = true }

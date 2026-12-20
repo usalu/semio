@@ -1,0 +1,65 @@
+[
+  {
+    "name": "owned live Go run",
+    "source": "off",
+    "grant": true,
+    "authority": "exact",
+    "outcome": "pass",
+    "native": true,
+    "fallback": false
+  },
+  {
+    "name": "prelaunch unavailable uses ordinary Go",
+    "source": "off",
+    "grant": true,
+    "authority": "exact",
+    "outcome": "unavailable",
+    "native": true,
+    "fallback": true
+  },
+  {
+    "name": "failed process does not retry Go",
+    "source": "off",
+    "grant": true,
+    "authority": "exact",
+    "outcome": "failure",
+    "native": true,
+    "fallback": false
+  },
+  {
+    "name": "signalled unavailable does not retry Go",
+    "source": "off",
+    "grant": true,
+    "authority": "exact",
+    "outcome": "signal",
+    "native": true,
+    "fallback": false
+  },
+  {
+    "name": "retained source stays on owned runner",
+    "source": "root",
+    "grant": true,
+    "authority": "exact",
+    "outcome": "pass",
+    "native": false,
+    "fallback": true
+  },
+  {
+    "name": "missing parent grant stays on owned runner",
+    "source": "off",
+    "grant": false,
+    "authority": "exact",
+    "outcome": "pass",
+    "native": false,
+    "fallback": true
+  },
+  {
+    "name": "different granted cwd stays on owned runner",
+    "source": "off",
+    "grant": true,
+    "authority": "foreign",
+    "outcome": "pass",
+    "native": false,
+    "fallback": true
+  }
+]

@@ -5,6 +5,34 @@
     "de"
   ],
   "messages": {
+    "error.status.local-conflict": {
+      "en": "--local cannot be combined with --deep or --store.",
+      "de": "--local ist nicht mit --deep oder --store kombinierbar."
+    },
+    "status.local.daemon": {
+      "en": "Verified local replica daemon {pid}; heartbeat age {age} ms.",
+      "de": "Lokaler Replica-Daemon {pid} verifiziert; Herzschlag {age} ms alt."
+    },
+    "status.local.daemon.unavailable": {
+      "en": "No current local replica daemon could be verified.",
+      "de": "Der aktuelle lokale Replica-Daemon konnte nicht verifiziert werden."
+    },
+    "status.local.ready": {
+      "en": "The daemon is ready.",
+      "de": "Der Daemon ist bereit."
+    },
+    "status.local.waiting": {
+      "en": "The daemon is waiting.",
+      "de": "Der Daemon wartet."
+    },
+    "status.local.unavailable": {
+      "en": "No current readiness receipt could be verified.",
+      "de": "Der aktuelle Bereitschaftsbeleg konnte nicht verifiziert werden."
+    },
+    "status.local.staged": {
+      "en": "Staged native binary {sha}.",
+      "de": "Bereitgestellte native Binärdatei {sha}."
+    },
     "progress.fold": {
       "en": "Folded {done} of {total} origins.",
       "de": "{done} von {total} Ursprüngen gefaltet."

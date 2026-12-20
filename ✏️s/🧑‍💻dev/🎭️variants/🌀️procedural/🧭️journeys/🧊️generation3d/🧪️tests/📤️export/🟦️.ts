@@ -4,4 +4,5 @@ import { test } from "../../../../../../../../🧰️framework/🔨️modules/�
 import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
 import { verifyBoxFilletStlV1 } from "./📐️stl.ts";
 
-await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "export", test, verifyBoxFilletStlV1);
+const verifiers = { verifyDownload: verifyBoxFilletStlV1 };
+await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "export", test, verifiers);

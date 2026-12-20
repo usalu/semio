@@ -142,9 +142,9 @@ export function withRepositoryCacheStoreFundedChildStorageV1<T>(store:Repository
   return enrollConsumer(frame,options.control,actualControl=>{requireOwner(owner);return withRepositoryCachePartitionFundedChildStorageV1(store.image,Object.freeze({...options,control:actualControl}),funding,body,lifecycle);},owner);
 }
 /** ♻️ Retires one persisted funded child through an issued partition reader and its recovered parent charge. */
-export function retireRepositoryCacheStoreFundedChildStorageV1(store:RepositoryCacheStoreV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl):Promise<void>{
+export function retireRepositoryCacheStoreFundedChildStorageV1(store:RepositoryCacheStoreV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,mode:"ordinary"|"recoverable"="ordinary"):Promise<void>{
   const owner=issuedStores.get(store);if(!owner||owner.store!==store||owner.kind!=="reader"||!owner.partition)throw Error("Exact issued cache funded child retirement owner required");requireOwner(owner);requireIssuedResourceControlInvocationV1(control,store.invocation);requireIssuedResourceControlRefinementV1(store.control,control);const frame=consumerFrames.getStore();if(!frame||!retainedFrame(owner,frame))throw Error("Original cache funded child consumer frame required");
-  return enrollConsumer(frame,control,actualControl=>{requireOwner(owner);return retireRepositoryCachePartitionFundedChildStorageV1(store.image,reservation,reservationControl,actualControl,store.invocation);},owner);
+  return enrollConsumer(frame,control,actualControl=>{requireOwner(owner);return retireRepositoryCachePartitionFundedChildStorageV1(store.image,reservation,reservationControl,actualControl,store.invocation,mode);},owner);
 }
 
 type RepositoryCacheConsumerPhaseV1="preVerify"|"body"|"postVerify";
@@ -302,10 +302,15 @@ async function repositoryCacheStoreBodyV1<T>(workspace:string,id:RepositoryCache
 
 /** 🩹️ Opens the Store image like the plain opener and then settles a stale charge of that partition: a receipt that quotes another size than the recorded capacity gives, held by no owner, is re-quoted under exclusive custody (the image is consumed by it, so it is closed and opened again); a held charge, a busy image and a removal-only opening change nothing and leave the typed refusal to the reservation. */
 async function openHealedRepositoryCacheStoreImageV1(workspace:string,id:RepositoryCachePartitionIdV1,control:ResourceLeaseControl,invocation:ScriptInvocation,mode:RepositoryCacheOpenModeV1,commitment:DarwinHostCommitmentV1|undefined,removalOnly:boolean):Promise<NativeImageStorageV1>{
+ const started=performance.now(),progress=async(stage:string)=>{if(id==="darwinCompilerParent")await control.publish({resource:"compiler-parent:image-"+stage,mode:"shared",elapsedMs:performance.now()-started});};
+ await progress("opening");
  const image=await openRepositoryCacheStoreImageV1(workspace,id,control,invocation,mode,commitment);
- if(removalOnly)return image;
  try{
+  await progress("opened");
+  if(removalOnly)return image;
+  await progress("healing");
   if(!(await healRepositoryCacheChargeV1(workspace,id,image,control)).consumed)return image;
+  await progress("reopening");
   await image.close();
   return await openRepositoryCacheStoreImageV1(workspace,id,control,invocation,mode,commitment);
  }catch(error){try{await image.close();}catch{}throw error;}
@@ -327,9 +332,15 @@ export function withRemovalOnlyRepositoryCacheStoreV1<T>(workspace:string,id:Rep
 export function withExistingRepositoryCacheStoreV1<T>(workspace:string,id:RepositoryCachePartitionIdV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(store:RepositoryCacheStoreV1,actualControl:ResourceLeaseControl)=>Promise<T>):Promise<T|undefined>{return withRepositoryCacheStoreModeV1("existing",workspace,id,invocation,phaseControl,body);}
 function withRepositoryCacheStoreModeV1<T>(mode:RepositoryCacheOpenModeV1|"removal-only",caller:string,id:RepositoryCachePartitionIdV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(store:RepositoryCacheStoreV1,actualControl:ResourceLeaseControl)=>Promise<T>,commitment?:DarwinHostCommitmentV1):Promise<T|undefined>{
  requireCurrentRepositoryCacheStoreV1();requireIssuedResourceControlInvocationV1(phaseControl,invocation);const workspace=callerMachineWorkspaceV1(invocation.capabilities,caller);if(typeof body!=="function")throw Error("Original cache callback required");const key=requireRepositoryCachePartitionV1(repositoryCacheBudgetV1(workspace),id).directory,held=originalCacheStores.getStore()?.get(key),parent=consumerFrames.getStore();if(parent){if(parent.owner.store.invocation!==invocation)throw Error("Exact nested cache store invocation required");requireOwner(parent.owner);requireIssuedResourceControlRefinementV1(parent.control,phaseControl);}if(held){const owner=issuedStores.get(held.store);if(!owner||held.store.invocation!==invocation)throw Error("Exact cache store invocation required");requireOwner(owner);if(!parent||!retainedFrame(owner,parent))throw Error("Original cache consumer frame required");return enrollConsumer(parent,phaseControl,async actualControl=>{await held.store.verify();const value=await body(held.store,actualControl);await held.store.verify();return value;},owner);}
- const run=async(control:ResourceLeaseControl)=>{let image:NativeImageStorageV1|undefined,failed=false;const owners:StoreOwner[]=[];try{image=await profilePhaseV1("nx.store.image-open",()=>openHealedRepositoryCacheStoreImageV1(workspace,id,control,invocation,mode==="removal-only"?"existing":mode,commitment,mode==="removal-only")).then(v=>{return v;}).catch(error=>{if(mode!=="create"&&error instanceof RepositoryCacheImageAbsentErrorV1)return undefined;throw error;});if(image===undefined)return undefined;const opened=image;return await withRequestedIssuedResourceControlV1(control,0,async bodyControl=>{const storage=await profilePhaseV1("nx.store.reservation",()=>repositoryCacheStoreReservationV1(workspace,id,opened,bodyControl,false,mode==="removal-only"));return repositoryCacheStoreBodyV1(workspace,id,key,invocation,opened,storage,bodyControl,body,owners,true);});}catch(error){failed=true;throw error;}finally{try{await image?.close();}catch(error){if(!failed)throw error;}finally{for(const owner of owners)owner.live=false;}}};
+ const run=async(control:ResourceLeaseControl,began:()=>void=()=>{})=>{let image:NativeImageStorageV1|undefined,failed=false;const owners:StoreOwner[]=[];try{image=await profilePhaseV1("nx.store.image-open",()=>openHealedRepositoryCacheStoreImageV1(workspace,id,control,invocation,mode==="removal-only"?"existing":mode,commitment,mode==="removal-only")).then(v=>{return v;}).catch(error=>{if(mode!=="create"&&error instanceof RepositoryCacheImageAbsentErrorV1)return undefined;throw error;});if(image===undefined)return undefined;const opened=image;return await withRequestedIssuedResourceControlV1(control,0,async bodyControl=>{const storage=await profilePhaseV1("nx.store.reservation",()=>repositoryCacheStoreReservationV1(workspace,id,opened,bodyControl,false,mode==="removal-only"));began();return repositoryCacheStoreBodyV1(workspace,id,key,invocation,opened,storage,bodyControl,body,owners,true);});}catch(error){failed=true;throw error;}finally{try{await image?.close();}catch(error){if(!failed)throw error;}finally{for(const owner of owners)owner.live=false;}}};
  
- const open=()=>{return withRequestedIssuedResourceControlV1(phaseControl,0,run);};return parent?enrollConsumer(parent,phaseControl,open):open();
+ const open=async():Promise<T|undefined>=>{
+  for(let attempt=0;;attempt++){
+   let started=false;
+   try{return await withRequestedIssuedResourceControlV1(phaseControl,0,control=>run(control,()=>{started=true;}));}
+   catch(error){const remedy=parent===undefined&&attempt===0&&!started&&mode!=="removal-only"?overflowRemedies.get(id):undefined;if(remedy===undefined||!await remedy({workspace,id,invocation,control:phaseControl,error}).catch(()=>false))throw error;}
+  }
+ };return parent?enrollConsumer(parent,phaseControl,open):open();
 }
 
 /** 🪢️ Uses only the actual private diagnostic owner while its real parent consumer frame remains retained. */
@@ -370,5 +381,25 @@ async function repositoryCacheStoreMaintenanceOwnedV1<T>(caller:string,id:Reposi
 
 /** ❄️ Preserves nonwaiting admission for callers that may already own another cache lifetime. */
 export function withRepositoryCacheStoreMaintenanceV1<T>(workspace:string,id:RepositoryCachePartitionIdV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(store:RepositoryCacheStoreV1,actualControl:ResourceLeaseControl)=>Promise<T>):Promise<T>{return repositoryCacheStoreMaintenanceOwnedV1(workspace,id,invocation,phaseControl,body,false,0);}
+type RepositoryCacheOverflowRemedyV1=(input:Readonly<{workspace:string;id:RepositoryCachePartitionIdV1;invocation:ScriptInvocation;control:ResourceLeaseControl;error:unknown}>)=>Promise<boolean>;
+const overflowRemedies=new Map<RepositoryCachePartitionIdV1,RepositoryCacheOverflowRemedyV1>();
+/** 🪹️ Registers the one remedy of a partition for an opening its capacity refused, so every caller of every opening benefits and none repeats it. */
+export function registerRepositoryCacheOverflowRemedyV1(id:RepositoryCachePartitionIdV1,remedy:RepositoryCacheOverflowRemedyV1):void{overflowRemedies.set(id,remedy);}
+/** 🏛️ Holds the whole partition image exclusively and gives its caller the image itself, without the charge reservation of a store: a partition that is over its own cap refuses every reservation, yet must be openable to raise that cap; begins outside every store frame of the partition. */
+export async function withRepositoryCacheImageExclusiveV1<T>(caller:string,id:RepositoryCachePartitionIdV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,request:Readonly<{version:1;mode:"queued";maximumWaitMilliseconds:number}>,body:(image:NativeImageStorageV1,actualControl:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+ if(validateJsonSchemaSubset(schema.definitions.QueuedMaintenanceRequest,request,schema).length)throw refuseCachingV1("invalid","storage.closed-queued-cache-maintenance-request-required");
+ requireIssuedResourceControlInvocationV1(phaseControl,invocation);const workspace=callerMachineWorkspaceV1(invocation.capabilities,caller),key=requireRepositoryCachePartitionV1(repositoryCacheBudgetV1(workspace),id).directory;
+ if(originalCacheStores.getStore()?.get(key)?.live||consumerFrames.getStore())throw refuseCachingV1("invalid","storage.queued-cache-maintenance-must-begin-outside-its");
+ return withRequestedIssuedResourceControlV1(phaseControl,request.maximumWaitMilliseconds,async imageControl=>{
+  let image:NativeImageStorageV1|undefined,primaryFailed=false;
+  try{
+   const opened=image=await openRepositoryCachePartitionV1(workspace,id,imageControl);
+   const result=await opened.withExclusiveMaintenance({version:1,wait:true},(_port,custody)=>{if(custody.kind!=="kernel-ex")throw Error("Actual repository cache maintenance custody required");return withRequestedIssuedResourceControlV1(custody.control,0,control=>body(opened,control));});
+   if(!result.acquired)throw refuseCachingV1("invalid","storage.quiescent-pre-pin-cache-storage-admission-required");
+   return result.value;
+  }catch(error){primaryFailed=true;throw error;}
+  finally{try{await image?.close();}catch(error){if(!primaryFailed)throw error;}}
+ });
+}
 /** 🚦️ Queues exact whole-image EX under the same original finite grant after its owned readers have closed. With `access` `removal-only` the charge is recovered through the removal-only port (it reads, deletes and admits zero bytes and is never refused for an image whose measured tree is over its cap), which is what maintenance that raises the cap or empties the image needs: a growth that is itself refused for the overflow it cures can never run. */
 export async function withRepositoryCacheStoreQueuedMaintenanceV1<T>(caller:string,id:RepositoryCachePartitionIdV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,request:Readonly<{version:1;mode:"queued";maximumWaitMilliseconds:number}>,body:(store:RepositoryCacheStoreV1,actualControl:ResourceLeaseControl)=>Promise<T>,access:"standard"|"removal-only"="standard"):Promise<T>{if(validateJsonSchemaSubset(schema.definitions.QueuedMaintenanceRequest,request,schema).length)throw refuseCachingV1("invalid","storage.closed-queued-cache-maintenance-request-required");const partition=repositoryCacheBudgetV1(callerMachineWorkspaceV1(invocation.capabilities,caller)).partitions[id];if(partition===undefined)throw refuseCachingV1("invalid","storage.closed-queued-cache-maintenance-request-required");const key=partition.directory;if(originalCacheStores.getStore()?.get(key)?.live)throw refuseCachingV1("invalid","storage.queued-cache-maintenance-must-begin-outside-its");return repositoryCacheStoreMaintenanceOwnedV1(caller,id,invocation,phaseControl,body,true,request.maximumWaitMilliseconds,access==="removal-only");}

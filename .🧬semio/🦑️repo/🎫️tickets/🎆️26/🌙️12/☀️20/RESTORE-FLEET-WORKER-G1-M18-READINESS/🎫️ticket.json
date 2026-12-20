@@ -1,0 +1,18 @@
+{
+  "title": "Restore Fleet Worker G1 M18 Readiness",
+  "emoji": "🛠️",
+  "status": "open",
+  "description": "Investigate and restore g1-m18 readiness while preserving local and remote replica work, including native stage and status service.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 03:51:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Investigate and restore g1-m18 readiness while preserving local and remote replica work, including native stage and status service."
+    }
+  ]
+}

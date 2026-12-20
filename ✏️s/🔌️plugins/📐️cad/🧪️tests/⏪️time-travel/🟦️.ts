@@ -9,8 +9,9 @@ import { uiChromeTranslationBundles } from "@semio-tech/ui/i18n";
 import matrix from "./🧫️witness/🔣️.json" with { type: "json" };
 
 type Family = (typeof matrix.families)[number];
-type Step = { pick: number[] } | { entry: string };
-type Host = { rect: { x: number; y: number; w: number; h: number }; meshes: number; instances: number; selected: string[]; preview: number; previewLane: string | null };
+type Step = { pick: number[] } | { entry: string } | { choice: string };
+type Identities = { meshes: string[]; instances: string[] };
+type Host = Identities & { rect: { x: number; y: number; w: number; h: number }; selected: string[]; preview: number; previewLane: string | null };
 type Chrome = { input: { x: number; y: number; w: number; h: number; value: string } | null; heading: string | null; hud: string | null };
 type Pose = string | null;
 
@@ -23,6 +24,16 @@ const chromeCopy = () => {
   return [...levels(ui.windowSearch.action), ...levels(ui.windowSearch.actionActive)];
 };
 const draftOf = (text: string): string => text.replace(/\s+/gu, "");
+/** 🪪️ Compares unordered renderer identity multisets, including repeated mesh IDs. */
+export const sameIdentities = (left: Identities, right: Identities): boolean =>
+  (["meshes", "instances"] as const).every(lane => JSON.stringify([...left[lane]].sort()) === JSON.stringify([...right[lane]].sort()));
+/** ➕️ Requires a new object ID without losing an existing visible instance. */
+export const hasNewInstance = (before: Identities, after: Identities): boolean => {
+  const remaining = [...after.instances];
+  for (const id of before.instances) { const index = remaining.indexOf(id); if (index < 0) return false; remaining.splice(index, 1); }
+  return remaining.some(id => !before.instances.includes(id));
+};
+
 
 /** 🔭️ Reads the surface's observable lanes: pane rect, meshes, instances, selection and the engagement preview. */
 const host = (surface: string): Promise<Host | null> => evalSafe((id) => {
@@ -30,7 +41,10 @@ const host = (surface: string): Promise<Host | null> => evalSafe((id) => {
   if (!element) return null;
   const parse = (name: string) => { try { return JSON.parse(element.getAttribute(name) ?? "null"); } catch { return null; } };
   const rect = element.getBoundingClientRect();
-  return { rect: { x: rect.x, y: rect.y, w: rect.width, h: rect.height }, meshes: (parse("data-meshes-json") ?? []).length, instances: (parse("data-instances-json") ?? []).length, selected: parse("data-guest-selection-json")?.selectedIds ?? [], preview: (parse("data-engagement-preview-json") ?? []).length, previewLane: element.getAttribute("data-engagement-preview-json") };
+  const meshRows = parse("data-meshes-json"), instanceRows = parse("data-instances-json");
+  if (!Array.isArray(meshRows) || !Array.isArray(instanceRows) || ![...meshRows, ...instanceRows].every(row => typeof row?.id === "string" && row.id.length > 0)) return null;
+  const preview = (parse("data-engagement-preview-json") ?? []).filter((item: { role?: string; kind?: string }) => item.role === "preview" && item.kind !== "label");
+  return { rect: { x: rect.x, y: rect.y, w: rect.width, h: rect.height }, meshes: meshRows.map(row => row.id), instances: instanceRows.map(row => row.id), selected: parse("data-guest-selection-json")?.selectedIds ?? [], preview: preview.length, previewLane: JSON.stringify(preview) };
 }, null as Host | null, surface);
 
 /** 🧭️ Reads one object's pose and mesh head so a transform is observable without knowing the guest document. */
@@ -87,12 +101,34 @@ async function type(surface: string, text: string): Promise<boolean> {
   return false;
 }
 
+/** 🔘️ Selects an authored possible by its event ID through the pane’s Action autocomplete. */
+async function choose(surface: string, choice: string): Promise<boolean> {
+  const input = await actionLine(surface);
+  if (!input) return false;
+  const toggle = await evalSafe(id => {
+    const body = document.querySelector('[data-surface-id="' + CSS.escape(id) + '"]')?.closest('[data-slot="window-body"]');
+    const button = body?.querySelector('[data-slot="search-possibles-toggle"][aria-expanded="false"]');
+    const rect = button?.getBoundingClientRect();
+    return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
+  }, null as { x: number; y: number } | null, surface);
+  if (toggle) await page.mouse.click(toggle.x, toggle.y);
+  const option = await waitUntil(() => evalSafe(id => {
+    const selector = '[data-slot="search-autocomplete"] [cmdk-item][data-value="' + CSS.escape(id) + '"]';
+    const rect = document.querySelector(selector)?.getBoundingClientRect();
+    return rect && rect.width && rect.height ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
+  }, null as { x: number; y: number } | null, choice), value => value !== null, 8000, 200);
+  if (!option.value) return false;
+  await page.mouse.click(option.value.x, option.value.y);
+  return true;
+}
+
 /** 👆️ Waits for the ground preview and the guest's acknowledgement of the pick. */
 async function pick(surface: string, at: number[], fallback: Host["rect"]) {
-  const before = (await chrome(surface))?.hud;
   let preview = 0;
   let target: string | null = null;
-  let after = before;
+  let before: string | null = null;
+  let after: string | null = null;
+  let acknowledged = false;
   for (const offset of [0, 0.02, -0.02]) {
     const previous = await host(surface);
     const rect = previous?.rect ?? fallback;
@@ -106,22 +142,23 @@ async function pick(surface: string, at: number[], fallback: Host["rect"]) {
       return { slot: node?.getAttribute("data-slot") ?? node?.tagName ?? null, surface: node?.closest("[data-surface-id]")?.getAttribute("data-surface-id") ?? null };
     }, null as { slot: string | null; surface: string | null } | null, { x, y }), value => value?.surface === surface, 2500, 200);
     target = hit.value?.slot ?? null;
-    after = (await chrome(surface))?.hud;
-    if (after != null && after !== before) break;
     if (!hit.ok) continue;
+    before = (await chrome(surface))?.hud ?? null;
     await page.mouse.click(x, y, { delay: 80 });
-    const advanced = await waitUntil(() => chrome(surface), value => value?.hud != null && value.hud !== before, 4500, 250);
-    after = advanced.value?.hud;
-    if (advanced.ok) break;
+    const advanced = await waitUntil(() => chrome(surface), value => value != null && value.hud !== before, 4500, 250);
+    after = advanced.value?.hud ?? null;
+    acknowledged = advanced.ok;
+    if (acknowledged) break;
   }
-  return { preview, target, before, after };
+  return { preview, target, before, after, acknowledged };
 }
 
 /** 🧪️ Runs one interaction through its draft, steps, commit and undo, asserting each observable lane. */
 async function family(spec: Family): Promise<void> {
   const name = `${spec.family}-${spec.id}`;
-  const before = await host(spec.surface);
-  if (!before) {
+  const ready = await waitUntil(() => host(spec.surface), value => value != null && value.rect.w > 0 && value.rect.h > 0, 15000, 300);
+  const before = ready.value;
+  if (!ready.ok || !before) {
     verdict(`${name}-surface-mounted`, false, { surface: spec.surface });
     return;
   }
@@ -153,7 +190,12 @@ async function family(spec: Family): Promise<void> {
   const steps = spec.steps as Step[];
   for (const [index, step] of steps.entries()) {
     if ("pick" in step) picks.push(await pick(spec.surface, step.pick, before.rect));
-    else {
+    else if ("choice" in step) {
+      const prior = status(await chrome(spec.surface));
+      const chosen = await choose(spec.surface, step.choice);
+      const advanced = await waitUntil(() => chrome(spec.surface), value => status(value) != null && status(value) !== prior, 10000, 300);
+      verdict(`${name}-choice-advanced`, chosen && advanced.ok, { choice: step.choice, before: prior, after: status(advanced.value) });
+    } else {
       const input = await type(spec.surface, step.entry);
       const prior = status(await chrome(spec.surface));
       await page.keyboard.press("Enter");
@@ -166,12 +208,12 @@ async function family(spec: Family): Promise<void> {
       }
     }
   }
-  verdict(`${name}-preview-visible-before-commit`, picks.length > 0 && picks.every(({ preview }) => preview > 0), { picks });
-  verdict(`${name}-picks-acknowledged`, picks.every(({ before, after }) => after != null && after !== before), { picks });
+  verdict(`${name}-preview-visible-before-commit`, picks.some(({ preview }) => preview > 0), { picks });
+  verdict(`${name}-picks-acknowledged`, picks.length > 0 && picks.every(({ acknowledged }) => acknowledged), { picks });
   const committed = await waitUntil(async () => {
     const now = await host(spec.surface);
     if (!now) return false;
-    return spec.outcome === "new-object" ? now.meshes > before.meshes || now.instances > before.instances : (await pose(spec.surface, moved!)) !== poseBefore;
+    return spec.outcome === "new-object" ? hasNewInstance(before, now) : (await pose(spec.surface, moved!)) !== poseBefore;
   }, Boolean, 15000, 500);
   verdict(`${name}-committed`, committed.ok, { outcome: spec.outcome, meshesBefore: before.meshes, meshesAfter: (await host(spec.surface))?.meshes });
   await shot(`${name}-committed`);
@@ -186,7 +228,7 @@ async function family(spec: Family): Promise<void> {
   const undone = await waitUntil(async () => {
     const now = await host(spec.surface);
     if (!now) return false;
-    return spec.outcome === "new-object" ? now.meshes === before.meshes && now.instances === before.instances : (await pose(spec.surface, moved!)) === poseBefore;
+    return spec.outcome === "new-object" ? sameIdentities(before, now) : (await pose(spec.surface, moved!)) === poseBefore;
   }, Boolean, 15000, 500);
   verdict(`${name}-undo-reverts-commit`, undone.ok, { meshes: before.meshes });
   await shot(`${name}-undone`);

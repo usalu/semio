@@ -16,7 +16,7 @@ import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/�
 
 /** 🔒️ Resolves the compiler's manifest against the staged checkout for lock settlement. */
 export function releaseSnapshotLockScopeV1(manifest:string) {
- return {manifests:[manifest],workspaceManifest:(stage:string,path:string)=>cargoWorkspaceForManifest(stage,path).manifest};
+ return {manifests:[manifest],unresolved:"refuse" as const,workspaceManifest:(stage:string,path:string)=>cargoWorkspaceForManifest(stage,path).manifest};
 }
 
 type PriorRelease=NonNullable<ReturnType<typeof verifiedInstalledNativeReleaseV1>>;
@@ -24,6 +24,13 @@ type PriorRelease=NonNullable<ReturnType<typeof verifiedInstalledNativeReleaseV1
 /** 🔏️ Selects only a verified installed release as a source observation worker. */
 export function priorRepoReleaseForSourceVerificationV1():PriorRelease|undefined{
  try{return verifiedInstalledNativeReleaseV1(undefined);}catch{return;}
+}
+
+/** 🧷️ Refreshes the installed release only when it is still the previously held independent program. */
+export function retainedPriorRepoReleaseV1(held:PriorRelease|undefined):PriorRelease|undefined{
+ if(!held)return undefined;
+ const current=priorRepoReleaseForSourceVerificationV1();
+ return current&&current.executable===held.executable&&current.digest===held.digest&&current.releaseDigest===held.releaseDigest?current:undefined;
 }
 
 /** 📸️ Holds one verified checkout cut before the registered compiler reads its manifest. The capture is churn-tolerant: peers edit the shared tree for the whole minutes a 19 GB copy takes, so each file is kept as read and the cut is the listing, never restarted whole (the frozen cut is what the build and its receipt describe). */

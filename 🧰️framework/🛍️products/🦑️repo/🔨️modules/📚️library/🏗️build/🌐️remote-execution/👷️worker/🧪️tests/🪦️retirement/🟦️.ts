@@ -74,9 +74,9 @@ test("the collection of the ledger retires the dead workers' roots of the policy
  expect(await collectRemoteExecutionForLedgerV1(workspace,false,new AbortController().signal)).toBe("absent");
  const work=build(now,rows,home),before=readdirSync(work).length;
  expect(policy.ownerlessWorkSeconds).toBe(day);
- expect(await collectRemoteExecutionForLedgerV1(workspace,true,new AbortController().signal)).toBe("would remove 0 blobs and 11 input roots of 5 dead workers");
+ expect(await collectRemoteExecutionForLedgerV1(workspace,true,new AbortController().signal)).toBe("would remove 0 blobs (0 logical bytes, 0 observed allocated bytes across 0 of 0 blobs) and 11 input roots of 5 dead workers");
  expect(readdirSync(work).length).toBe(before);
- expect(await collectRemoteExecutionForLedgerV1(workspace,false,new AbortController().signal)).toBe("removed 0 blobs and 11 input roots of 5 dead workers");
+ expect(await collectRemoteExecutionForLedgerV1(workspace,false,new AbortController().signal)).toBe("removed 0 blobs (0 logical bytes, 0 observed allocated bytes across 0 of 0 blobs) and 11 input roots of 5 dead workers");
  expect(readdirSync(work).sort()).toEqual(["broken-young","live-old","none-young"]);
 });
 
@@ -118,7 +118,7 @@ test("the collection of the ledger asks the images for the reader of the home it
  const workspace=temporary(),policy=readRemoteExecutionPolicyV1().worker,home=join(workspace,policy.directory),asked:string[]=[];
  const images={reader:(path:string):RemoteExecutionImageReaderV1=>{asked.push(path);return{run:async body=>body()};}};
  build(Date.now(),rows,home);
- expect(await collectRemoteExecutionForLedgerV1(workspace,true,none,"remote-execution",images)).toBe("would remove 0 blobs and 11 input roots of 5 dead workers");
+ expect(await collectRemoteExecutionForLedgerV1(workspace,true,none,"remote-execution",images)).toBe("would remove 0 blobs (0 logical bytes, 0 observed allocated bytes across 0 of 0 blobs) and 11 input roots of 5 dead workers");
  expect(asked).toEqual([home]);
  const stopped=new AbortController();stopped.abort(Error("stop"));
  expect(await collectRemoteExecutionForLedgerV1(workspace,false,stopped.signal,"remote-execution",images)).toBe("cancelled");

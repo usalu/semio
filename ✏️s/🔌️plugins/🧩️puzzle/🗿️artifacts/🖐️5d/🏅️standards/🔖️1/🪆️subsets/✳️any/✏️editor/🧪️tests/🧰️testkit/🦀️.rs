@@ -141,7 +141,7 @@ fn take_page(app: &mut Puzzle5dTestApp) -> Result<Option<semio_plugin::app::Type
     let policy = artifact_app_laws::fixture_mounted_policy();
     artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut Vec::new())?;
     loop {
-        let (page, progress) = artifact_app_laws::take_fixture_result_turn(&mut app.0, 1, policy.preparation)?;
+        let (page, progress) = artifact_app_laws::take_fixture_result_turn(&mut app.0, 1, policy.preparation, app.1.cx()).expect("original page presentation");
         if page.is_some() || progress == Default::default() {
             return Ok(page);
         }
@@ -150,7 +150,7 @@ fn take_page(app: &mut Puzzle5dTestApp) -> Result<Option<semio_plugin::app::Type
 
 /// ♻️ Closes the fixture's projected page before acknowledging its original producer.
 fn acknowledge_page(app: &mut Puzzle5dTestApp, mut page: semio_plugin::app::TypedOperationResultPage) -> Result<(), Fault> {
-    let token = artifact_app_laws::close_fixture_result_page(&mut page, artifact_app_laws::fixture_mounted_policy().close);
+    let token = artifact_app_laws::close_fixture_result_page(&mut page, artifact_app_laws::fixture_mounted_policy().close, app.1.cx()).expect("original page closes");
     if !app.acknowledge_typed_operation_result(token)? {
         return Err(Fault::from("puzzle5d fixture rejected its result page acknowledgement"));
     }

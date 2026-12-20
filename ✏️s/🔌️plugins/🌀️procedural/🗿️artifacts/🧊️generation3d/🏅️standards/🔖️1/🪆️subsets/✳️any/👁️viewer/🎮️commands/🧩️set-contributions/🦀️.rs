@@ -44,8 +44,8 @@ pub fn register(payload: &SetContributions) -> Result<(), Fault> {
 }
 
 /// 🧩️ Invalidates the session's evaluations under the caller's original effect; `None` means the effect was not admitted and the session is unchanged.
-pub fn invalidate(session: &mut FlowEvalSession, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<bool>, Fault> {
-    Ok(session.invalidate_for_flow_extension_registry(semio_os_flow::flow_extension_registry_generation(), effect).map_err(|error| Fault::from(error.to_string()))?.map(|(changed, _)| changed))
+pub fn invalidate(session: &mut FlowEvalSession, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<(bool, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+    session.invalidate_for_flow_extension_registry(semio_os_flow::flow_extension_registry_generation(), effect)
 }
 
 /// 🧩️ The `view_commands!` row. Its `handle(payload, doc, cfg)` signature is framework-fixed and

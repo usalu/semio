@@ -1,0 +1,46 @@
+{
+  "schema": {
+    "type": "object",
+    "required": [
+      "former",
+      "current",
+      "script",
+      "expected",
+      "argument"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "former": {
+        "type": "string"
+      },
+      "current": {
+        "type": "string"
+      },
+      "script": {
+        "type": "string"
+      },
+      "expected": {
+        "type": "string"
+      },
+      "argument": {
+        "type": "string"
+      }
+    }
+  },
+  "cases": [
+    {
+      "former": "/tmp/repo",
+      "current": "/tmp/repo-2",
+      "script": "/tmp/repo/x/📜️script.ts",
+      "expected": "/tmp/repo-2/x/📜️script.ts",
+      "argument": "/tmp/repo/arg"
+    },
+    {
+      "former": "C:\\lane\\repo",
+      "current": "C:\\lane\\repo-2",
+      "script": "C:\\lane\\repo\\x\\📜️script.ts",
+      "expected": "C:/lane/repo-2/x/📜️script.ts",
+      "argument": "C:\\lane\\repo\\arg"
+    }
+  ]
+}

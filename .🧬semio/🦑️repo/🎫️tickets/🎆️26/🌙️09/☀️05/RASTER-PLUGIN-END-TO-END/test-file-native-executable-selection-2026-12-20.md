@@ -1,0 +1,5 @@
+# Test-File Native Executable Selection
+
+The tool registry at `🧰️framework/🔨️modules/🏃️process/🧰️tools/🔣️.json` locates `repo` first through `SEMIO_TOOL_REPO`. Set that variable to the verified promoted native executable's absolute canonical path and invoke that same executable for the subject's `test-file` command. The script-runtime binds its canonical current executable as the native Cargo provider. `test-file/🏃️run/🦀️cargo-phases/native.ts` requires the registry resolution to equal that binding exactly; the native worker checks canonical identity and the original admitted invocation. Guard-off mode, test shards, and test-report overrides disable this native route. This conclusion is source-derived and was not exercised in this audit.
+
+The build guide documents `SEMIO_REPO_SEAL=promote` for the sealed implementation; that is distinct from installing the native binary. Existing ticket evidence identifies `repo run repo-mcp:install` as the native installation route. No documented low-memory native installation path was established by this audit. Preserve normal admission and capacity checks.

@@ -4,7 +4,6 @@ import closeCases from "./original-close-cases.json";
 
 const h = vi.hoisted(() => ({ state: null as any, sent: [] as any[] }));
 vi.mock("../../../🧾️document-state/🟦️.ts", () => ({ artifactState: () => h.state, post: () => {} }));
-vi.mock("../../../🛰️hub-relay/🟦️.ts", () => ({ sendWireFrame: (_state: unknown, frame: unknown) => h.sent.push(frame) }));
 import { canvasOriginalFrame } from "../../../🖼️canvas-original/🟦️.ts";
 import { ReservationOriginalReads } from "../🟦️.ts";
 import { ReservationTurnEffects } from "../../📤️turn-effects/🟦️.ts";
@@ -19,7 +18,7 @@ describe("signed actor original close", () => {
   };
   beforeEach(() => {
     h.sent = [];
-    h.state = { config: { documentId: "doc" }, openClientInstanceId: "client", frontier: { document_id: "doc", head_edit_ordinal: 0, head_edit_id: null, last_commit_seq: 0, chain_hash: Array(32).fill(0) }, hubActorReady: true, status: { remote: { kind: "live" } }, socket: { readyState: WebSocket.OPEN } };
+    h.state = { config: { documentId: "doc" }, openClientInstanceId: "client", frontier: { document_id: "doc", head_edit_ordinal: 0, head_edit_id: "", last_commit_seq: 0, chain_hash: Array(32).fill(0) }, hubActorReady: true, status: { remote: { kind: "live" } }, socket: { readyState: WebSocket.OPEN, send: (text: string) => h.sent.push(JSON.parse(text)), close: () => {} } };
     const session = { artifact: h.state, abort: new AbortController(), closed: false, child: {}, documentBindingGeneration: 1n, documentBinding: {}, documentBackboneReady: true, scope: { spaceId: "space", documentId: "doc" } };
     beginRetirement = () => { session.closed = true; session.documentBackboneReady = false; };
     reader = new ReservationOriginalReads({ session, backbone: { assertDocumentOwnerCurrent() {} } } as never);

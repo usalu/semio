@@ -11,6 +11,7 @@ import policy from "../../🔣️.json" with {type:"json"};
 import cargoUncertainty from "./🧫️fixtures/cargo-uncertainty.json" with {type:"json"};
 import singleMember from "../🗂️workspace/🧪️tests/🧫️fixtures/single-member.json" with {type:"json"};
 import nativeIncludes from "./🧫️fixtures/native-includes.json" with {type:"json"};
+import workspaceFallback from "./🧫️fixtures/cargo-workspace-fallback.json" with {type:"json"};
 import nestedRust from "./🧫️fixtures/nested-rust.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,routeTestFilesV1,testFileSuiteMembershipV1,testFileNeedV1,validateTestFileDocumentV1} from "../../🟦️.ts";
@@ -150,6 +151,20 @@ test("native cfg and literal Rust includes identify owners without inventing con
  for(const file of nativeIncludes.excluded)expect(index.certain.has(file),file).toBe(false);
  const ambiguous=testFileCargoTargetManifestsV1(nativeIncludes.ambiguous,read),file="p/leaf.rs";
  expect(refusal(()=>testFileCargoSelectionV1(file,read,rules,()=>ambiguous.certain.get(file)??[]))).toBe("runner.cargo-ambiguous");
+});
+
+test("Cargo mirror fallback stays inside the explicitly declared component workspace",()=>{
+ const fixture=workspaceFallback,files:Record<string,string>={...fixture.files},read=(path:string)=>files[path]??null;
+ const index=testFileCargoTargetManifestsV1([fixture.owner],read),domains:string[]=[];
+ expect(index.certain.get(fixture.file)).toEqual([fixture.owner]);
+ const siblings=(_manifest:string,domain:string)=>{domains.push(domain);return domain===fixture.workspace?index.certain.get(fixture.file)??[]:[];};
+ expect(testFileCargoSelectionV1(fixture.file,read,rules,siblings).crate).toBe("mirror");
+ expect(domains).toEqual(["a/editor/tool","a/editor","a"]);
+ files["a/editor/tool/Cargo.toml"]=files["a/editor/tool/Cargo.toml"]!.replace("../..","../../..");
+ files["Cargo.toml"]="[workspace]\nmembers = []\n";
+ domains.length=0;
+ expect(refusal(()=>testFileCargoSelectionV1(fixture.file,read,rules,siblings))).toBe("runner.cargo-target");
+ expect(domains).not.toContain(".");
 });
 
 test("Cargo ownership refuses matches across bounded domains and plausible unknown cfg paths",()=>{

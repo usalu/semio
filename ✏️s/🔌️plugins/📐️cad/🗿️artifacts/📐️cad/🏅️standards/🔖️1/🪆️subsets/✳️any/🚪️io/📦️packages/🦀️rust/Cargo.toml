@@ -22,6 +22,7 @@ semio-framework-3d-brep-engine = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
+semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack = { workspace = true }
 semio-framework-pack-json = { workspace = true }
@@ -32,6 +33,7 @@ semio-s-artifact-cad-cad-model = { workspace = true }
 semio-s-artifact-cad-cad-model-diff = { workspace = true }
 semio-s-artifact-cad-cad-mutations = { workspace = true }
 semio-s-artifact-cad-cad-play = { workspace = true }
+semio-s-artifact-cad-cad-spatial-archive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-dwg-geometry = { workspace = true }
 semio-s-artifact-stdio-dwg-read = { workspace = true }
@@ -47,6 +49,7 @@ semio-s-artifact-stdio-step = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

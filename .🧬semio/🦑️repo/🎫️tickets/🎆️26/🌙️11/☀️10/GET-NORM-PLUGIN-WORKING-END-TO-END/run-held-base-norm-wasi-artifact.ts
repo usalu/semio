@@ -9,6 +9,7 @@ import {scriptCompilerAdmissionControlV1} from "../../../../../../../🧰️fram
 import {buildAdmittedCargoArtifactsV1,withAdmittedCompilerStoreV1,withAdmittedPublishedCargoExecutableV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import {withCapturedCargoArtifactsTaskV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import {withCheckoutSnapshotV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {withFrozenReleaseSourceLaneV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧊️release-lane/🟦️.ts";
 import {scopedSnapshotLockRootsV1,settleSnapshotCargoLocksV1,stagedCargoLockEnsurerV1,type CheckoutSettlerV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {cargoWorkspaceForManifest} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
 import {withCompilerWorkspaceSharedWriteV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
@@ -47,7 +48,7 @@ class HeldBaseNormWasiArtifact extends BundleScript{
   });
   await withCheckoutSnapshotV1({workspace,omitGeneratedOutputLinks:true,churn:"tolerant",settle,signal:control.signal,onProgress:event=>process.stderr.write(event.text+"\n")},async snapshot=>{
    console.log(JSON.stringify({sourceRoot:snapshot.root,sourceDigest:snapshot.digest,files:snapshot.files,bytes:snapshot.bytes,reused:snapshot.reused}));
-   await buildAdmittedCargoArtifactsV1(join(snapshot.root,component),["-p","semio-hub-norm-component","--lib","--target","wasm32-wasip2","--jobs","1"],workspace,{invocation,control,producer:"artifact",sourceRoot:snapshot.root,deliverables:[".wasm"],consume:token=>withCapturedCargoArtifactsTaskV1(token,async view=>{
+   await withFrozenReleaseSourceLaneV1(workspace,snapshot,invocation,control,releaseSourceCut=>buildAdmittedCargoArtifactsV1(join(snapshot.root,component),["-p","semio-hub-norm-component","--lib","--target","wasm32-wasip2","--jobs","1"],workspace,{invocation,control,producer:"artifact",sourceRoot:snapshot.root,releaseSourceCut,deliverables:[".wasm"],consume:token=>withCapturedCargoArtifactsTaskV1(token,async view=>{
     const matching=[...view.files.values()].filter(path=>basename(path)==="semio_hub_norm_component.wasm");assert.equal(matching.length,1);
     const path=matching[0]!,file=await open(path,"r"),hash=createHash("sha256"),header=Buffer.alloc(8);
     try{const size=(await file.stat()).size;assert.ok(size>8);assert.equal((await file.read(header,0,8,0)).bytesRead,8);assert.deepEqual([...header.slice(0,4)],[0,97,115,109]);for await(const chunk of file.createReadStream({start:0,autoClose:false})){view.control.signal.throwIfAborted();hash.update(chunk);}console.log(JSON.stringify({profile:"prototype",package:"semio-hub-norm-component",target:"wasm32-wasip2",sourceDigest:snapshot.digest,bytes:size,sha256:hash.digest("hex"),observationSha256:view.observationSha256,path}));}finally{await file.close();}
@@ -65,7 +66,7 @@ class HeldBaseNormWasiArtifact extends BundleScript{
       console.log(JSON.stringify({profile:"prototype",sourceDigest:snapshot.digest,stage:"guest-describe",descriptorSha256,observationSha256:view.observationSha256}));
      }finally{await rm(scratch,{force:true,recursive:true});}
     });
-   })});
+   })}));
   });
  }
 }

@@ -1,0 +1,7 @@
+# Catalog Physical Observation Retry
+
+The stock Note log reported a typed `FileObservationErrorV1` with code `changed` on the selected receipt after catalog refresh. The initial publisher refresh gate recognized only a stale receipt and treated that physical race as a structural failure. It also did not retry a physical race during its post-refresh inspection.
+
+The live initial-publisher gate now treats only the typed `changed` refusal as retryable, checks request and owner cancellation before retry, runs the existing coalesced authorized refresh once, and repeats the entire inspection up to the schema's three-observation bound. Subsequent observations must independently pass every publisher, receipt, path, digest and authority check. Non-change physical errors and pinned-generation mismatches remain refusals. Held checkout and already-pinned publisher paths remain fail-closed and are not changed.
+
+Changed `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/📦️component-models/⏳️catalog-stage/🟦️.ts` and `🧪️tests/🔁️refresh.test.ts` in that directory; added `🧬️schema/🔣️.json` and `🧪️tests/physical-refusals.json`. The fixture is checked against an independent SQLite classification. Test-first runs reproduced the initial and post-refresh failures. The focused gate and physical read tests passed 11 tests / 40 assertions, and the catalog staging selection passed 5 tests / 120 assertions through `repo tools exec --light bun -- test`. No heavy build or real Note probe was run for this change.

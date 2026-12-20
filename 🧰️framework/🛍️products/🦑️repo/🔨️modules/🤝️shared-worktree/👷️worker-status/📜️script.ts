@@ -5,8 +5,10 @@ import {appendFileSync, mkdirSync, readFileSync} from "node:fs";
 import {homedir, userInfo} from "node:os";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
+import {setTimeout as sleep} from "node:timers/promises";
 import {signStableIdentityV1} from "../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs";
 import {readTopologyV1 as readFleetTopologyV1} from "../🗺️topology/🟦️.ts";
+import {workerStatusProvisioningPhaseV1} from "./🚦️activation/🟦️.ts";
 import * as macos from "./🍎️macos/🟦️.ts";
 import * as linux from "./🐧️linux/🟦️.ts";
 import {runWorkerStatusWindowsV1} from "./🪟️windows/🟦️.ts";
@@ -16,9 +18,10 @@ import {readMachinesV1} from "./🟨️machines.mjs";
 import {clearV1, planClearV1, readStorageV1, storageTargetsV1} from "./💽️storage/🟨️.mjs";
 
 type WorkerStatusPortsV1 = macos.WorkerStatusPortsV1;
+type WorkerStatusLifecyclePortsV1 = Readonly<{platform: NodeJS.Platform; ports: WorkerStatusPortsV1}>;
 const WINDOWS_DIRECTORY = join(dirname(fileURLToPath(import.meta.url)), "🪟️windows");
 const WORKTREE = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
-const USAGE = "usage: 📜️script.ts snapshot [--limit <n>] [--peer <id>] [--verb <verb>] [--state <state>] [--since <ms>] [--until <ms>] [--text <text>] | transcript <id> | topology | machines | storage | clear-plan <target> [<scope>] | clear <target> [<scope>] | serve [--client <path>] | install | start | status | drain | stop | rollback (macOS launchd, Linux systemd user unit, Windows scheduled task: install and status only)";
+const USAGE = "usage: 📜️script.ts snapshot [--limit <n>] [--peer <id>] [--verb <verb>] [--state <state>] [--since <ms>] [--until <ms>] [--text <text>] | transcript <id> | topology | machines | storage | clear-plan <target> [<scope>] | clear <target> [<scope>] | serve [--client <path>] | install [--defer-ready] | start | status | drain | stop | rollback (macOS launchd, Linux systemd user unit, Windows scheduled task: install and status only)";
 const STATES = ["running", "succeeded", "failed", "refused", "interrupted"];
 
 const option = (args: readonly string[], name: string): string | undefined => {const index = args.indexOf(`--${name}`); return index >= 0 ? args[index + 1] : undefined;};
@@ -40,7 +43,7 @@ const realPorts = (environment: Readonly<Record<string, string | undefined>>): W
   return {
     uid: userInfo().uid, user: userInfo().username, home: environment.HOME ?? homedir(), directory: workerStatusDirectoryV1(environment),
     run: (command, args, extra) => {const out = spawnSync(command, [...args], {encoding: "utf8", timeout: 600_000, env: {...process.env, ...extra}}); return {status: out.status ?? 1, stdout: out.stdout ?? "", stderr: out.stderr ?? String(out.error ?? "")};},
-    identity: async () => {try {const [answer] = await workerStatusRequestV1(socket, {op: "identity"}, {timeoutMs: 1500}); return answer?.ok === true ? answer.value : undefined;} catch {return undefined;}},
+    identity: async signal => {try {const [answer] = await workerStatusRequestV1(socket, {op: "identity"}, {timeoutMs: 1500, signal}); return answer?.ok === true ? answer.value : undefined;} catch {return undefined;}},
     probe: async () => {
       try {
         const [answer] = await workerStatusRequestV1(socket, {op: "identity"}, {timeoutMs: 1500});
@@ -49,13 +52,14 @@ const realPorts = (environment: Readonly<Record<string, string | undefined>>): W
     },
     drain: async () => {try {const [answer] = await workerStatusRequestV1(socket, {op: "drain"}, {timeoutMs: 1500}); return answer?.ok === true;} catch {return false;}},
     sign: bundle => signStableIdentityV1(bundle, {kind: "status", home: environment.HOME ?? homedir()}),
-    sleep: milliseconds => new Promise(done => setTimeout(done, milliseconds)),
+    sleep: (milliseconds, signal) => sleep(milliseconds, undefined, {signal}),
   };
 };
 
-/** 📜️ Runs one worker status command with explicit sinks and returns its exit code: the reads (`snapshot`, `transcript`, `topology`) work on every platform without the service; `serve` runs the service; the lifecycle (`install`, `start`, `status`, `drain`, `stop`, `rollback`) manages the service of the account on the platform it runs on: the launchd agent on macOS (`🍎️macos`), the systemd user unit on Linux (`🐧️linux`) and, on Windows, the scheduled task through `🪟️windows/Install.ps1` (`install`, `status`; the other commands are refused). `install` is idempotent: a second run reports `unchanged` on macOS and Linux and ends with 0. */
-export async function runWorkerStatusScriptV1(args: readonly string[], signal: AbortSignal, write: (text: string) => void, notice: (line: string) => void, environment: Readonly<Record<string, string | undefined>> = process.env): Promise<number> {
+/** 📜️ Runs one worker status command with explicit sinks and returns its exit code: the reads (`snapshot`, `transcript`, `topology`) work on every platform without the service; `serve` runs the service; the lifecycle (`install`, `start`, `status`, `drain`, `stop`, `rollback`) manages the service of the account on the platform it runs on: the launchd agent on macOS (`🍎️macos`), the systemd user unit on Linux (`🐧️linux`) and, on Windows, the scheduled task through `🪟️windows/Install.ps1` (`install`, `status`; the other commands are refused). `install` is idempotent: a second run reports `unchanged` on macOS and Linux and ends with 0. With `--defer-ready` on macOS and Linux, success acknowledges the launch request and reports pending activation without waiting for readiness. */
+export async function runWorkerStatusScriptV1(args: readonly string[], signal: AbortSignal, write: (text: string) => void, notice: (line: string) => void, environment: Readonly<Record<string, string | undefined>> = process.env, lifecycle?: WorkerStatusLifecyclePortsV1): Promise<number> {
   const [command, ...rest] = args, worktree = workerStatusWorktreeV1(environment), meshDirectory = workerStatusMeshDirectoryV1(environment);
+  const deferred = command === "install" && rest.length === 1 && rest[0] === "--defer-ready", host = lifecycle?.platform ?? process.platform;
   const json = (value: unknown): void => write(`${JSON.stringify(value)}\n`);
   try {
     if (command === "snapshot") {const limit = option(rest, "limit"); json(readWorkerStatusV1({worktree, meshDirectory, limit: limit === undefined ? undefined : Number(limit), filter: workerStatusFilterV1(rest)})); return 0;}
@@ -77,19 +81,34 @@ export async function runWorkerStatusScriptV1(args: readonly string[], signal: A
     }
     if (command === "serve") return await serveWorkerStatusV1({socket: workerStatusSocketV1(environment), worktree, meshDirectory, signal, environment: environment as NodeJS.ProcessEnv, ...option(rest, "client") === undefined ? {} : {client: option(rest, "client")}});
     if (!["install", "start", "status", "drain", "stop", "rollback"].includes(command ?? "")) {notice(USAGE); return 2;}
-    const ports = realPorts(environment);
-    const platform = process.platform === "darwin" ? macos : process.platform === "linux" ? linux : undefined;
+    const platform = host === "darwin" ? macos : host === "linux" ? linux : undefined;
+    if (command === "install" && rest.length > 0 && (!deferred || platform === undefined)) {
+      notice("Use install --defer-ready on macOS or Linux / install --defer-ready unter macOS oder Linux verwenden");
+      return 2;
+    }
+    if (deferred) signal.throwIfAborted();
+    const ports = lifecycle?.ports ?? realPorts(environment);
+    const readiness = deferred ? "defer" : "wait";
     const outcome = platform === undefined ? await runWorkerStatusWindowsV1(command!, ports, {worktree, directory: WINDOWS_DIRECTORY}) : command === "install" ? await (async () => {
       const language = environment.SEMIO_LANGUAGE;
       if (language !== "en" && language !== "de") throw Error("Set SEMIO_LANGUAGE to en or de / SEMIO_LANGUAGE auf en oder de setzen");
       const machine = JSON.parse(readFileSync(join(worktree, ".cache", "f", "machine.json"), "utf8")) as {groupId?: unknown};
       if (typeof machine.groupId !== "string") throw Error("This machine has no fleet group in .cache/f/machine.json / Diese Maschine hat keine Fleet-Gruppe in .cache/f/machine.json");
-      return platform.installWorkerStatusV1(ports, platform.renderWorkerStatusAgentV1(readFleetTopologyV1(), machine.groupId, {home: ports.home, user: ports.user, worktree, language}), language);
+      const rendered = platform.renderWorkerStatusAgentV1(readFleetTopologyV1(), machine.groupId, {home: ports.home, user: ports.user, worktree, language});
+      return host === "darwin" ? macos.installWorkerStatusV1(ports, rendered, language, signal, readiness) : linux.installWorkerStatusV1(ports, rendered, language, readiness);
     })() : command === "start" ? await platform.startWorkerStatusV1(ports) : command === "status" ? await platform.workerStatusStateV1(ports) : command === "drain" ? await platform.drainWorkerStatusV1(ports) : command === "stop" ? await platform.stopWorkerStatusV1(ports) : await platform.rollbackWorkerStatusV1(ports);
+    if (command === "install" && (host === "darwin" || deferred)) signal.throwIfAborted();
     notice(`${outcome.notice.en} / ${outcome.notice.de}`);
-    json(outcome);
+    json(deferred ? {...outcome, activation: workerStatusProvisioningPhaseV1(outcome.action === "pending" || outcome.action === "unchanged")} : outcome);
     return ["failed", "refused", "restored"].includes(outcome.action) || command === "status" && outcome.action !== "running" ? 1 : 0;
-  } catch (error) {notice(error instanceof Error ? error.message : String(error)); return 1;}
+  } catch (error) {
+    if (command === "install" && (host === "darwin" || deferred) && signal.aborted) {
+      notice("Worker status installation interrupted / Installation des Worker-Status-Dienstes unterbrochen");
+      return 130;
+    }
+    notice(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
 }
 
 if (isMainModuleV1(import.meta.url)) {

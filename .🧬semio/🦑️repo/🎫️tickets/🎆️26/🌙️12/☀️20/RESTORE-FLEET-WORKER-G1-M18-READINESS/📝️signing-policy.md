@@ -1,0 +1,3 @@
+# Release Artifact Verification
+
+When signing is required, the release path reads this machine's published signing fingerprint and requires every executable in a candidate to verify against that same fingerprint; it also checks that the fingerprint did not change during verification. The observed `payload does not satisfy the machine signing requirement` means this check returned false, but its boolean result does not identify which file or condition failed. A locally produced release is signed and verified through the normal release path. Do not waive the check; after the replica converges, let the native stage build or adopt a candidate that satisfies it and capture the outcome.

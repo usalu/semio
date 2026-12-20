@@ -8,22 +8,17 @@ import { closePanels, waitForBoot } from "@semio-tech/framework/time-travel/test
 import { prepareChord } from "@semio-tech/framework/time-travel/testing/band";
 import { DESKTOP, onFreshPages, waitUntil } from "@semio-tech/framework/time-travel/testing/page";
 import { verdict } from "@semio-tech/framework/time-travel/testing/report";
+import { readPuzzle3dSelectedIdsV1 } from "./🎯️selection.ts";
+import { readPuzzle3dInstancesV1, type Puzzle3dInstanceV1 } from "./📐️instances.ts";
 
 const fixture = JSON.parse(readFileSync(new URL("./🔣️.json", import.meta.url), "utf8")) as { schema: string; variant: string; world: string; canvas: string; selection: string; palette: Record<"en" | "de", string>; grid: number[]; addedObjects: number; clipboardOffset: [number, number, number]; dragPixels: number; minMovement: number; pickTimeoutMs: number; clearTimeoutMs: number; clearExample: Record<"en" | "de", string>; clearPoints: [number, number][] };
-type Instance = { id: string; position?: number[]; rotation?: number[]; scale?: number[] };
-const instances = async (): Promise<Instance[]> => page.evaluate((selector) => {
-  const value = document.querySelector(selector)?.getAttribute("data-instances-json");
-  if (!value) return [];
-  const rows = JSON.parse(value) as Instance[];
-  return rows.map(({ id, position, rotation, scale }) => ({ id, position, rotation, scale })).sort((a, b) => a.id.localeCompare(b.id));
-}, fixture.world);
-const selection = async (): Promise<string[]> => page.evaluate((selector) => {
-  const value = document.querySelector(selector)?.getAttribute("data-selection-json");
-  if (!value) return [];
-  const parsed = JSON.parse(value) as { ids?: string[] };
-  return parsed.ids ?? [];
-}, fixture.selection);
-const same = (left: Instance[], right: Instance[]) => JSON.stringify(left) === JSON.stringify(right);
+const instances = async (): Promise<Puzzle3dInstanceV1[] | null> => readPuzzle3dInstancesV1(
+  await page.evaluate((selector) => document.querySelector(selector)?.getAttribute("data-instances-json") ?? null, fixture.world),
+);
+const selection = async (): Promise<string[] | null> => readPuzzle3dSelectedIdsV1(
+  await page.evaluate((selector) => document.querySelector(selector)?.getAttribute("data-selection-json") ?? null, fixture.selection),
+);
+const same = (left: Puzzle3dInstanceV1[] | null, right: Puzzle3dInstanceV1[]) => left !== null && JSON.stringify(left) === JSON.stringify(right);
 
 /** 💾️ Creates and selects a spatial object, then checks fresh-peer, reload and history. */
 const lifecycle = async () => {
@@ -36,8 +31,8 @@ const lifecycle = async () => {
   verdict("puzzle3d-archive-attached", attached.typed === folder && attached.attachButton, { attached });
   if (attached.typed !== folder || !attached.attachButton) return;
   await closePanels();
-  const boot = await waitUntil(instances, (rows) => rows.length > 0, 120000, 500);
-  verdict("puzzle3d-world-booted", boot.ok, { count: boot.value.length });
+  const boot = await waitUntil(instances, (rows) => rows !== null && rows.length > 0, 120000, 500);
+  verdict("puzzle3d-world-booted", boot.ok, { count: boot.value?.length });
   if (!boot.ok) return;
   await prepareChord();
   await page.keyboard.press(mod + "+p");
@@ -48,9 +43,10 @@ const lifecycle = async () => {
   const confirmation = page.locator("[role=alertdialog] button, [data-slot=dialog-content] button").filter({ hasText: /^(confirm|replace|bestätigen|ersetzen)$/i }).first();
   await confirmation.waitFor({ state: "visible", timeout: 3000 }).catch(() => undefined);
   if (await confirmation.isVisible()) await confirmation.click();
-  const blank = await waitUntil(instances, (rows) => rows.length === 0, 90000, 500);
-  verdict("puzzle3d-blank-document", blank.ok, { count: blank.value.length });
-  if (!blank.ok) return;
+  const blank = await waitUntil(instances, (rows) => rows?.length === 0, 90000, 500);
+  verdict("puzzle3d-blank-document", blank.ok, { count: blank.value?.length });
+  const blankRows = blank.value;
+  if (!blank.ok || blankRows === null) return;
   await prepareChord();
   await page.keyboard.press(mod + "+p");
   const input = page.locator("[role=dialog] [data-slot=command-input]").first();
@@ -65,12 +61,13 @@ const lifecycle = async () => {
   await select.click();
   await page.locator("[role=option]").first().click();
   await dialog.locator("button").filter({ hasText: /^(add|hinzufügen)/i }).first().click();
-  const created = await waitUntil(instances, (rows) => rows.length === blank.value.length + fixture.addedObjects, 90000, 500);
-  const priorIds = new Set(blank.value.map((row) => row.id));
-  const added = created.value.filter((row) => !priorIds.has(row.id));
+  const created = await waitUntil(instances, (rows) => rows?.length === blankRows.length + fixture.addedObjects, 90000, 500);
+  const createdRows = created.value;
+  const priorIds = new Set(blankRows.map((row) => row.id));
+  const added = createdRows?.filter((row) => !priorIds.has(row.id)) ?? [];
   const createdId = added.length === 1 ? added[0]?.id : undefined;
-  verdict("puzzle3d-created", created.ok && !!createdId, { before: blank.value.length, after: created.value.length, createdId });
-  if (!created.ok || !createdId) return;
+  verdict("puzzle3d-created", created.ok && !!createdId, { before: blankRows.length, after: createdRows?.length, createdId });
+  if (!created.ok || createdRows === null || !createdId) return;
   await closePanels();
   const canvas = page.locator(fixture.canvas).first(), box = await canvas.boundingBox();
   let pickedAt: { x: number; y: number } | undefined;
@@ -78,12 +75,12 @@ const lifecycle = async () => {
     let cleared = false;
     for (const [cx, cy] of fixture.clearPoints) {
       await page.mouse.click(box.x + box.width * cx, box.y + box.height * cy);
-      if ((await waitUntil(selection, (ids) => ids.length === 0, fixture.clearTimeoutMs, 200)).ok) { cleared = true; break; }
+      if ((await waitUntil(selection, (ids) => ids?.length === 0, fixture.clearTimeoutMs, 200)).ok) { cleared = true; break; }
     }
     if (!cleared) { verdict("puzzle3d-clear-selection", false, { selected: await selection() }); return; }
     const point = { x: box.x + box.width * x, y: box.y + box.height * y };
     await page.mouse.click(point.x, point.y);
-    const result = await waitUntil(selection, (ids) => ids.includes(createdId), fixture.pickTimeoutMs, 200);
+    const result = await waitUntil(selection, (ids) => ids?.includes(createdId) === true, fixture.pickTimeoutMs, 200);
     if (result.ok) { pickedAt = point; break; }
   } if (pickedAt) break; }
   verdict("puzzle3d-spatial-pick", pickedAt !== undefined, { createdId, selected: await selection() });
@@ -91,34 +88,34 @@ const lifecycle = async () => {
   await prepareChord();
   await page.keyboard.press(mod + "+c");
   await page.keyboard.press(mod + "+v");
-  const pasted = await waitUntil(instances, (rows) => rows.length === created.value.length + 1, 15000, 200);
-  const original = created.value.find((row) => row.id === createdId);
-  const clone = pasted.value.find((row) => row.id !== createdId);
+  const pasted = await waitUntil(instances, (rows) => rows?.length === createdRows.length + 1, 15000, 200);
+  const original = createdRows.find((row) => row.id === createdId);
+  const clone = pasted.value?.find((row) => row.id !== createdId);
   const expectedPosition = original?.position?.map((value, index) => value + fixture.clipboardOffset[index]!);
   verdict("puzzle3d-copy-paste-relative-position", pasted.ok && !!expectedPosition && clone?.position?.every((value, index) => Math.abs(value - expectedPosition[index]!) < fixture.minMovement) === true, { original, clone, expectedPosition });
   if (!pasted.ok) return;
-  const selectedClone = await waitUntil(selection, (ids) => clone !== undefined && ids.includes(clone.id), 10000, 200);
+  const selectedClone = await waitUntil(selection, (ids) => clone !== undefined && ids?.includes(clone.id) === true, 10000, 200);
   verdict("puzzle3d-pasted-object-selected", selectedClone.ok, { selected: selectedClone.value, clone: clone?.id });
   await prepareChord();
   await page.keyboard.press(mod + "+z");
-  const restoredClipboard = await waitUntil(instances, (rows) => same(rows, created.value), 15000, 200);
-  verdict("puzzle3d-paste-undo", restoredClipboard.ok, { count: restoredClipboard.value.length });
+  const restoredClipboard = await waitUntil(instances, (rows) => same(rows, createdRows), 15000, 200);
+  verdict("puzzle3d-paste-undo", restoredClipboard.ok, { count: restoredClipboard.value?.length });
   if (!restoredClipboard.ok) return;
   await page.mouse.click(pickedAt.x, pickedAt.y);
-  const selectedOriginal = await waitUntil(selection, (ids) => ids.includes(createdId), fixture.pickTimeoutMs, 200);
+  const selectedOriginal = await waitUntil(selection, (ids) => ids?.includes(createdId) === true, fixture.pickTimeoutMs, 200);
   if (!selectedOriginal.ok) { verdict("puzzle3d-reselect-after-paste-undo", false, { selected: selectedOriginal.value }); return; }
   await prepareChord();
   await page.keyboard.press(mod + "+x");
-  const cut = await waitUntil(instances, (rows) => rows.length === blank.value.length && rows.every((row) => row.id !== createdId), 15000, 200);
-  verdict("puzzle3d-cut-removes-object", cut.ok, { createdId, count: cut.value.length });
+  const cut = await waitUntil(instances, (rows) => rows?.length === blankRows.length && rows.every((row) => row.id !== createdId), 15000, 200);
+  verdict("puzzle3d-cut-removes-object", cut.ok, { createdId, count: cut.value?.length });
   if (!cut.ok) return;
   await prepareChord();
   await page.keyboard.press(mod + "+z");
-  const restoredCut = await waitUntil(instances, (rows) => same(rows, created.value), 15000, 200);
-  verdict("puzzle3d-cut-undo", restoredCut.ok, { count: restoredCut.value.length });
+  const restoredCut = await waitUntil(instances, (rows) => same(rows, createdRows), 15000, 200);
+  verdict("puzzle3d-cut-undo", restoredCut.ok, { count: restoredCut.value?.length });
   if (!restoredCut.ok) return;
   await page.mouse.click(pickedAt.x, pickedAt.y);
-  const selectedAfterCut = await waitUntil(selection, (ids) => ids.includes(createdId), fixture.pickTimeoutMs, 200);
+  const selectedAfterCut = await waitUntil(selection, (ids) => ids?.includes(createdId) === true, fixture.pickTimeoutMs, 200);
   if (!selectedAfterCut.ok) { verdict("puzzle3d-reselect-after-cut-undo", false, { selected: selectedAfterCut.value }); return; }
   const unfold = page.locator('[id="framework.window.puzzle3dMainPerspective.utilityBar.unfold"]').first();
   if (await unfold.isVisible()) await unfold.click();
@@ -143,26 +140,27 @@ const lifecycle = async () => {
   const committedDuringPreview = await instances();
   await page.mouse.up();
   const changedPixels = !beforePreview.equals(duringPreview);
-  const documentStable = same(committedDuringPreview, created.value);
+  const documentStable = same(committedDuringPreview, createdRows);
   verdict("puzzle3d-transform-preview-before-release", changedPixels && documentStable, { changedPixels, documentStable });
-  const prior = created.value.find((row) => row.id === createdId);
+  const prior = createdRows.find((row) => row.id === createdId);
   const edited = await waitUntil(instances, (rows) => {
     const from = prior?.position;
-    const to = rows.find((row) => row.id === createdId)?.position;
+    const to = rows?.find((row) => row.id === createdId)?.position;
     return !!from && !!to && to[0]! - from[0]! > fixture.minMovement
       && Math.abs(to[1]! - from[1]!) < fixture.minMovement && Math.abs(to[2]! - from[2]!) < fixture.minMovement;
   }, 90000, 500);
-  verdict("puzzle3d-edit", edited.ok, { createdId, before: prior?.position, after: edited.value.find((row) => row.id === createdId)?.position });
-  if (!edited.ok) return;
+  verdict("puzzle3d-edit", edited.ok, { createdId, before: prior?.position, after: edited.value?.find((row) => row.id === createdId)?.position });
+  const editedRows = edited.value;
+  if (!edited.ok || editedRows === null) return;
   let saved = false;
   await onFreshPages(async (open) => {
     const peer = await open(DESKTOP, "puzzle3d-archive-readback");
     if (!peer) { verdict("puzzle3d-fresh-peer", false, { booted: false }); return; }
     await closePanels();
     const peerAttachment = await attachFolder(folder);
-    const readback = await waitUntil(instances, (rows) => same(rows, edited.value), 90000, 1000);
+    const readback = await waitUntil(instances, (rows) => same(rows, editedRows), 90000, 1000);
     saved = peerAttachment.typed === folder && peerAttachment.attachButton && readback.ok;
-    verdict("puzzle3d-fresh-peer", saved, { attached: peerAttachment, count: readback.value.length });
+    verdict("puzzle3d-fresh-peer", saved, { attached: peerAttachment, count: readback.value?.length });
   });
   if (!saved) return;
   setExpectedReloads(expectedReloads + 1);
@@ -170,18 +168,18 @@ const lifecycle = async () => {
   await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
   const booted = await waitForBoot("puzzle3d-reload", 60);
   const reattached = await attachFolder(folder);
-  const restored = await waitUntil(instances, (rows) => same(rows, edited.value), 90000, 1000);
-  verdict("puzzle3d-reloaded", booted && reattached.typed === folder && reattached.attachButton && restored.ok, { reattached, count: restored.value.length });
+  const restored = await waitUntil(instances, (rows) => same(rows, editedRows), 90000, 1000);
+  verdict("puzzle3d-reloaded", booted && reattached.typed === folder && reattached.attachButton && restored.ok, { reattached, count: restored.value?.length });
   if (!restored.ok) return;
   await closePanels();
   await prepareChord();
   await page.keyboard.press(mod + "+z");
-  const undone = await waitUntil(instances, (rows) => same(rows, created.value), 60000, 500);
-  verdict("puzzle3d-undo-after-reload", undone.ok, { count: undone.value.length });
+  const undone = await waitUntil(instances, (rows) => same(rows, createdRows), 60000, 500);
+  verdict("puzzle3d-undo-after-reload", undone.ok, { count: undone.value?.length });
   await prepareChord();
   await page.keyboard.press(mod + "+Shift+z");
-  const redone = await waitUntil(instances, (rows) => same(rows, edited.value), 60000, 500);
-  verdict("puzzle3d-redo-after-reload", redone.ok, { count: redone.value.length });
+  const redone = await waitUntil(instances, (rows) => same(rows, editedRows), 60000, 500);
+  verdict("puzzle3d-redo-after-reload", redone.ok, { count: redone.value?.length });
 };
 
 /** 🎬️ One explicitly localized lifecycle for the real puzzle 3D app. */

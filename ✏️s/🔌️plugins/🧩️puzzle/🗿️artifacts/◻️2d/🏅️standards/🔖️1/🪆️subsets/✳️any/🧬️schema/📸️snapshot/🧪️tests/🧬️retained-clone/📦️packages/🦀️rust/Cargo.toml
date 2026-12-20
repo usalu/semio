@@ -108,3 +108,7 @@ testkit = ["semio-s-artifact-puzzle-2d-mut-any/testkit", "semio-s-artifact-puzzl
 [[test]]
 name = "typed-json"
 path = "../../../../../🧬️mutations/🧪️tests/📝️typed-json/🦀️.rs"
+
+[[test]]
+name = "snapshot-retained-clone"
+path = "🧪️retained-clone.rs"

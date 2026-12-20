@@ -53,15 +53,19 @@ export function testRemodelWindowOwnershipOracle(): void {
   ajv.addSchema(viewportSchema);
   const validate = Object.fromEntries(Object.entries(schemas).map(([owner, schema]) => [owner, ajv.compile(schema)])) as Record<Owner, ReturnType<Ajv["compile"]>>;
   for (const owner of Object.keys(fixture.base) as Owner[]) assert(validate[owner](fixture.base[owner]), JSON.stringify(validate[owner].errors));
+  const validateMutation = Object.fromEntries(Object.entries(schemas).map(([owner, schema]) => [owner, ajv.getSchema((schema as { $id: string }).$id + "#/$defs/Mutation")!])) as Record<Owner, ReturnType<Ajv["compile"]>>;
+  for (const owner of Object.keys(fixture.base) as Owner[]) assert.equal(validateMutation[owner]({ kind: "snapshot", config: fixture.base[owner] }), false);
   assert.deepEqual(parseRemodelingModelWindowConfig(fixture.base.model), fixture.base.model);
   const documentBytes = JSON.stringify(fixture.document);
   const actual: Record<string, OwnerConfig[Owner]> = {};
   const oracle: Record<string, OwnerConfig[Owner]> = {};
   for (const row of fixture.mutations) {
     target(fixture.windowInstances, row.windowId, kinds[row.owner]);
-    const base = structuredClone(fixture.base[row.owner]);
+    assert(validateMutation[row.owner](row.mutation), JSON.stringify(validateMutation[row.owner].errors));
+    const base = structuredClone(actual[row.windowId] ?? fixture.base[row.owner]);
     actual[row.windowId] = apply(row.owner, base, row.mutation);
-    oracle[row.windowId] = applyPatch(base, [{ op: "replace", path: "", value: row.mutation.config }], false, false).newDocument;
+    const patch = row.mutation.kind === "set-camera" ? { path: "/camera", value: row.mutation.camera } : row.mutation.kind === "set-layers" ? { path: "/layers", value: row.mutation.layers } : row.mutation.kind === "set-frame-cursor" ? { path: "/frameCursor", value: row.mutation.frame_cursor } : { path: "/reportTable", value: row.mutation.report_table };
+    oracle[row.windowId] = applyPatch(structuredClone(oracle[row.windowId] ?? fixture.base[row.owner]), [{ op: "replace", ...patch }], false, false).newDocument;
     assert(validate[row.owner](actual[row.windowId]), JSON.stringify(validate[row.owner].errors));
     if (row.owner === "model") assert.deepEqual(parseRemodelingModelWindowConfig(actual[row.windowId]), actual[row.windowId]);
   }

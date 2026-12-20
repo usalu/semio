@@ -77,31 +77,31 @@ export function textEditorExplicitDraftAction(settings: TextEditorExplicitDraftS
 }
 
 /** 🆕️ Starts a source draft at one canonical document publication. */
-export function createTextEditorExplicitDraft(surfaceId: string, buffer: string, revision: string): TextEditorExplicitDraftState {
-  return { surfaceId, base: buffer, revision, draft: buffer, changes: [], dirty: false, conflicted: false, failed: false, diagnostic: null, pending: null, operation: null, cancelling: false, cancellationAccepted: false };
+export function createTextEditorExplicitDraft(surfaceId: string, buffer: string, revision: string, publishesSplices: boolean): TextEditorExplicitDraftState {
+  return { surfaceId, publishesSplices, base: buffer, revision, draft: buffer, changes: [], dirty: false, conflicted: false, failed: false, diagnostic: null, pending: null, operation: null, cancelling: false, cancellationAccepted: false };
 }
 
 /** 🔄️ Only the exact native receipt acknowledges Apply; equal foreign text preserves a conflict. */
 export function reconcileTextEditorExplicitDraft(state: TextEditorExplicitDraftState, surfaceId: string, buffer: string, revision: string): TextEditorExplicitDraftState {
-  if (state.surfaceId !== surfaceId) return createTextEditorExplicitDraft(surfaceId, buffer, revision);
+  if (state.surfaceId !== surfaceId) return createTextEditorExplicitDraft(surfaceId, buffer, revision, state.publishesSplices);
   const pending = state.pending;
   if (pending) {
     if (!pending.settled) return state;
     if (pending.outcome && inputCommitReceiptMatchesPublicationV1(pending.outcome, revision)) {
       const draft = state.draft === pending.value ? buffer : state.draft;
-      return { ...createTextEditorExplicitDraft(surfaceId, buffer, revision), draft, changes: composeDraftStepV1([], buffer, draft), dirty: draft !== buffer };
+      return { ...createTextEditorExplicitDraft(surfaceId, buffer, revision, state.publishesSplices), draft, changes: state.publishesSplices ? composeDraftStepV1([], buffer, draft) : [], dirty: draft !== buffer };
     }
     if (pending.outcome?.kind === "applied" && pending.outcome.commit && revision === pending.revision) return state;
     return { ...state, pending: null, operation: null, cancelling: false, cancellationAccepted: false, failed: true, diagnostic: pending.outcome?.kind === "refused" ? pending.outcome.diagnostic ?? null : null, conflicted: revision !== state.revision || buffer !== state.base };
   }
-  if (!state.dirty) return createTextEditorExplicitDraft(surfaceId, buffer, revision);
+  if (!state.dirty) return createTextEditorExplicitDraft(surfaceId, buffer, revision, state.publishesSplices);
   return { ...state, conflicted: revision !== state.revision || buffer !== state.base };
 }
 
 /** ✍️ Editing while Apply is pending preserves the newer draft across its eventual publication. */
 export function changeTextEditorExplicitDraft(state: TextEditorExplicitDraftState, surfaceId: string, buffer: string, draft: string, revision: string): TextEditorExplicitDraftState {
-  if (state.surfaceId !== surfaceId || (!state.pending && draft === buffer)) return { ...createTextEditorExplicitDraft(surfaceId, buffer, revision), draft, changes: composeDraftStepV1([], buffer, draft), dirty: draft !== buffer };
-  return { ...state, draft, changes: composeDraftStepV1(state.changes, state.draft, draft), dirty: draft !== state.base || state.pending !== null, failed: false, diagnostic: null, conflicted: state.pending ? state.conflicted : revision !== state.revision || buffer !== state.base };
+  if (state.surfaceId !== surfaceId || (!state.pending && draft === buffer)) return { ...createTextEditorExplicitDraft(surfaceId, buffer, revision, state.publishesSplices), draft, changes: state.publishesSplices ? composeDraftStepV1([], buffer, draft) : [], dirty: draft !== buffer };
+  return { ...state, draft, changes: state.publishesSplices ? composeDraftStepV1(state.changes, state.draft, draft) : [], dirty: draft !== state.base || state.pending !== null, failed: false, diagnostic: null, conflicted: state.pending ? state.conflicted : revision !== state.revision || buffer !== state.base };
 }
 
 /** 📮️ Reserves a single Apply owner until both completion and its publication arrive. */

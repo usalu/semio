@@ -163,17 +163,17 @@ Feature: EN 1998 check outcome of committed documents
       | fail-v30-49 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.6.tw-1.overturning | fail | 1.72923076 | 1e-2 |
       | fail-v30-50 | shared://🚦️check-outcome/families-en-fail/🔣️.json | en1998.site.deNaConsistencyUnderEn | fail | 1 | 1e-2 |
       | pass-v30-51 | shared://🚦️check-outcome/families-zone0/🔣️.json | en1998.1.bldg-office.zone0 | notApplicable | 0 | 1e-2 |
-      | pass-v31-01 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.isolation.iso-1.displacement | pass | 0.0344556451 | 1e-2 |
-      | pass-v31-02 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.isolation.iso-1.period | unverifiedBasis | 0.713485494 | 1e-2 |
-      | pass-v31-03 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.isolation.iso-1.maxPeriod | unverifiedBasis | 0.350392548 | 1e-2 |
-      | pass-v31-04 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.isolation.iso-1.damping | unverifiedBasis | 0.478297731 | 1e-2 |
-      | pass-v31-05 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.isolation.iso-1.shear | pass | 0.279208669 | 1e-2 |
+      | pass-v31-01 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.displacement | pass | 0.0344556451 | 1e-2 |
+      | pass-v31-02 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.period | unverifiedBasis | 0.713485494 | 1e-2 |
+      | pass-v31-03 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.maxPeriod | unverifiedBasis | 0.350392548 | 1e-2 |
+      | pass-v31-04 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.damping | unverifiedBasis | 0.478297731 | 1e-2 |
+      | pass-v31-05 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.shear | pass | 0.279208669 | 1e-2 |
       | pass-v31-06 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.br-1.base.pb-1.springs | info | 0 | 1e-2 |
-      | pass-v31-07 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.isolation.iso-1.displacement | pass | 0.25076993 | 1e-2 |
-      | pass-v31-08 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.isolation.iso-1.period | unverifiedBasis | 0.279880011 | 1e-2 |
-      | pass-v31-09 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.isolation.iso-1.maxPeriod | unverifiedBasis | 0.893239925 | 1e-2 |
-      | fail-v31-10 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.isolation.iso-1.damping | fail | 1.02004824 | 1e-2 |
-      | pass-v31-11 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.isolation.iso-1.shear | pass | 0.0625384965 | 1e-2 |
+      | pass-v31-07 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.displacement | pass | 0.25076993 | 1e-2 |
+      | pass-v31-08 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.period | unverifiedBasis | 0.279880011 | 1e-2 |
+      | pass-v31-09 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.maxPeriod | unverifiedBasis | 0.893239925 | 1e-2 |
+      | fail-v31-10 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.damping | fail | 1.02004824 | 1e-2 |
+      | pass-v31-11 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.shear | pass | 0.0625384965 | 1e-2 |
       | pass-v31-12 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.br-1.base.pb-1.springs | info | 0 | 1e-2 |
       | pass-v31-13 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.5.fd-1.layer.l1.poreRatio | info | 0 | 1e-2 |
       | pass-v31-14 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.5.fd-1.layer.l2.poreRatio | info | 0 | 1e-2 |

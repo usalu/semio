@@ -1,0 +1,4 @@
+[
+  {"stage":"ac","requests":["ac"],"closed":1,"installed":false,"outcome":"fault"},
+  {"stage":"cas","requests":["ac","cas","cas"],"closed":2,"installed":false,"outcome":"fault"}
+]

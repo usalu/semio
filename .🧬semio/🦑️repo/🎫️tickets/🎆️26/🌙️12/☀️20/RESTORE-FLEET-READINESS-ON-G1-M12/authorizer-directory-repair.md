@@ -1,0 +1,11 @@
+# Authorizer Directory Guard
+
+The retained m18 version rejected absolute paths, backslashes, and parent traversal before collecting authorizer memo directory identities. The current version had lost that guard. Before repair the extracted actual function failed the existing traversal fixture against the SQLite expectation.
+
+Restored the guard while retaining the current sequential directory capture. It also rejects drive-relative paths for portable handling. Added nested traversal, backslash, and drive-relative cases to the existing language-independent fixture. The extracted actual function now agrees with SQLite on all eight cases, and Ajv validates the fixture. The repository Bun suite and a fresh readiness run have not completed; blocker g1-m12-1081 remains open pending those checks.
+
+A follow-up test built a saved memo with real root and parent directory identities. Before repair the replay verifier accepted its parent-traversal source; afterward it rejects it using the same path predicate as capture. The actual capture and replay functions agree with their SQLite fixture oracles. Added a repository regression for the forged replay case. Observation paths have not yet been audited, and the full Bun suite remains pending.
+
+The follow-up observation audit found that full and partial replay accepted parent traversal in absent and directory observations, and in the origin of package observations. The extracted replay functions failed the SQLite fixture before the change. Both now reject unsafe or unknown observation kinds before observation I/O; root-relative package origins remain accepted. The extracted functions agree with SQLite on eight fixture cases, and the capture and source-path replay checks still pass. The real Bun integration test and platform coverage remain pending.
+
+At 22:19 UTC a Node integration harness imported the full live memo module, used real filesystem identities and observations, and matched SQLite and the capture/replay fixtures. An initial harness run incorrectly expected an empty listing for a directory containing a child; after correcting that test setup, the full module passed. This is stronger than the earlier extracted-function checks but does not replace the pending Bun suite or cross-platform tests.

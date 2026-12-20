@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import cases from "./🔣️bounded.json";
-import {boundNativeFailedBirthSettlementV1,nativeImageCleanupProtocolV1} from "../🟦️.ts";
+import {boundNativeFailedBirthSettlementV1,nativeImageCleanupProtocolV1,readNativeNoAppendFundingRefusalV1} from "../🟦️.ts";
 
 test.each(cases.cases)("a failed funded birth retirement is bounded: $name",async row=>{
  using db=new Database(":memory:");
@@ -16,4 +16,8 @@ test("the declared bound of a failed birth retirement is finite and longer than 
  const protocol=nativeImageCleanupProtocolV1() as unknown as {failedBirthSettlementMilliseconds:number;disposableReserveMilliseconds:number};
  expect(Number.isSafeInteger(protocol.failedBirthSettlementMilliseconds)).toBe(true);
  expect(protocol.failedBirthSettlementMilliseconds).toBeGreaterThan(protocol.disposableReserveMilliseconds);
+});
+
+test("unissued errors cannot assert a settled no-append funding refusal",()=>{
+ for(const value of [undefined,null,Error("Original parent child allocation already held"),{cause:Error("contention"),leaseDirectory:"/leases",resource:"native-storage:x"}])expect(readNativeNoAppendFundingRefusalV1(value)).toBeUndefined();
 });

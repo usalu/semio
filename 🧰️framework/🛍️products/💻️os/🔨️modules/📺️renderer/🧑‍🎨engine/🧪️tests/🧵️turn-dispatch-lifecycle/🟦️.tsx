@@ -567,7 +567,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         const order: string[] = [];
         let turns = 0;
         const yieldToBrowser = vi.spyOn(continuationYield, "yieldPluginUiContinuation").mockImplementation(async () => {
-          const cancellation = runBesideCommandIngressV1(actorId, async () => { order.push("cancel"); });
+          const cancellation = runBesideCommandIngressV1(actorId, async () => { order.push("cancel"); }, () => { order.push("wake"); });
           expect(cancellation).not.toBeNull();
         });
         try {
@@ -579,7 +579,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
             await settlePluginTurn(actorId, running, "Interactive", new Set(), undefined, true);
           }));
           expect(yieldToBrowser).toHaveBeenCalledOnce();
-          expect(order).toEqual(["cancel", "guest continuation"]);
+          expect(order).toEqual(["wake", "cancel", "guest continuation"]);
         } finally {
           yieldToBrowser.mockRestore();
         }

@@ -12,6 +12,7 @@ import replicaSchema from "../../🔁️replica/🧬️schema/🔣️.json" with
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {codeDigestV1} from "../../🩺️attest/🟦️.ts";
 import {STORE_DEADLINE_POLICY_V1,storeDeadlineV1,healthPulseV1,codeDirectoryV1,sealCompanionsExecutableV1,sealCompanionsV1,codeSnapshotDirectoryV1,codeSnapshotKeyV1,blockedFailuresV1,progressV1,createFailuresV1,noteRefusedPathV1,NO_REFUSED_PATHS_V1,readRefusedPathsV1,refusedPathsPathV1,REFUSED_PATH_LIMIT_V1,writeRefusedPathsV1,createStoreGuardV1,healthPathV1,importClosureV1,listCodeSnapshotsV1,moduleSourcesV1,pruneCodeSnapshotsV1,pruneLostV1,readHealthV1,requireResilienceShapeV1,restartJitterMillisecondsV1,rotateLogV1,runSelfCheckV1,sealCodeV1,selfCheckV1,StoreStalledV1,textsProblemV1,verifyCodeSnapshotV1,writeHealthV1,type StoreStateV1,type TargetSharingCodeV1} from "../🟦️.ts";
+import {roleClosureV1,sealRoleClosureV1,sealRoleEntriesV1,sealRolesV1,snapshotRoleHolesV1} from "../🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 
 import { activityNamesV1, activityV1, installBootStageV1, listStoreCodeV1, publishCodeSnapshotV1, pruneStoreCodeV1, readBeatV1, readFallbackV1, storeCodeDirectoryV1, yieldingV1 } from "../🟦️.ts";
@@ -122,6 +123,13 @@ test("the self-check loads every module and validates schemas and texts, and nam
 
  const definition=temp("definition");goodModule(definition);put(definition,"c/🧬️schema/🔣️.json",JSON.stringify({definitions:{Bad:{$ref:"#/definitions/Nowhere"}}}));
  expect((await selfCheckV1(definition)).ok).toBe(false);
+});
+
+test("the self-check compiles the definitions of a schema whether they stand under definitions or $defs, and refuses one without either",async()=>{
+ const run=async(schema:unknown)=>{const root=temp("section");goodModule(root);put(root,"c/🧬️schema/🔣️.json",JSON.stringify(schema));return selfCheckV1(root);};
+ expect(await run({$defs:{One:{type:"string"},Two:{type:"object",properties:{one:{$ref:"#/$defs/One"}}}}})).toEqual({version:1,ok:true,digest:null,modules:2,schemas:1,texts:1,error:null});
+ expect((await run({$defs:{Bad:{$ref:"#/$defs/Nowhere"}}})).error).toContain("definition Bad does not compile");
+ for(const schema of [{type:"object"},{$defs:null},{$defs:[]},{definitions:null,$defs:{One:{type:"string"}}}])expect((await run(schema)).error).toContain("schema without definitions");
 });
 
 test("a self-check child process is bounded by a deadline, cancellable and judged by its exit code and report",async()=>{
@@ -318,13 +326,26 @@ test("recurring failures stay visible: announced first, again once per window, c
  for(const item of failures.summary())requireResilienceShapeV1("Failure",item,"failure");
 });
 
-test("old preserved overwritten files and oversized logs are bounded, and a rotation survives an appending writer",async()=>{
- const root=temp("lost"),now=Date.now();
+test("old preserved overwritten files are removed only when published, and oversized logs are bounded, and a rotation survives an appending writer",async()=>{
+ const root=temp("lost"),now=Date.now(),store=join(root,"store"),lost=join(root,".cache","f","lost"),age=(path:string,ms:number):void=>{const time=new Date(now-ms);utimesSync(path,time,time);};
+ put(root,".cache/f/machine.json",JSON.stringify({storeRoot:store}));
+ let segment=1;
+ const make=(name:string,content:string,ageMs:number,publish:boolean):void=>{
+  const sha=createHash("sha256").update(content).digest("hex");
+  put(lost,`${name}/a.txt`,content);put(lost,`${name}/.lost.json`,JSON.stringify({version:1,path:"a.txt",hlc:name,origin:"g1-m01",name:"a.txt",bytes:content.length,sha256:sha}));
+  if(publish)put(store,`v1/origins/g1-m01/segments/${String(segment++).padStart(12,"0")}.jsonl`,`${JSON.stringify({version:1,hlc:name,operation:"put",path:"a.txt",sha256:sha,bytes:content.length,executable:false,base:null})}\n`);
+  for(const file of [`${name}/a.txt`,`${name}/.lost.json`,name])age(join(lost,file),ageMs);
+ };
  const name=(ageMs:number,suffix:string):string=>`${String(now-ageMs).padStart(13,"0")}-000000-${suffix}`;
- for(const [age,suffix] of [[20*86_400_000,"old"],[3*86_400_000,"mid"],[1000,"new"],[500,"newer"]] as [number,string][])put(root,`${name(age,suffix)}/a.txt`,"x");
- expect(await pruneLostV1(root,{now,retainMs:14*86_400_000,maxEntries:10})).toBe(1);
- expect(await pruneLostV1(root,{now,retainMs:14*86_400_000,maxEntries:2})).toBe(1);
- expect(readdirSync(root).map(item=>item.split("-")[2]).sort()).toEqual(["new","newer"]);
+ make(name(20*86_400_000,"old"),"old",20*86_400_000,true);make(name(20*86_400_000,"lonely"),"lonely",20*86_400_000,false);
+ make(name(20*86_400_000,"fresh-write"),"fresh",1000,true);make(name(3*86_400_000,"mid"),"mid",3*86_400_000,true);make(name(1000,"new"),"new",1000,true);
+ expect(await pruneLostV1(lost,{now,retainMs:14*86_400_000,maxEntries:10})).toBe(1);
+ expect(readdirSync(lost).map(item=>item.split("-")[2]).sort()).toEqual(["fresh","lonely","mid","new"]);
+ expect(await pruneLostV1(lost,{now,retainMs:2*86_400_000,maxEntries:10})).toBe(1);
+ expect(readdirSync(lost).map(item=>item.split("-")[2]).sort()).toEqual(["fresh","lonely","new"]);
+ expect(await pruneLostV1(lost,{now,retainMs:0,maxEntries:1})).toBe(1);
+ rmSync(store,{recursive:true,force:true});
+ expect(await pruneLostV1(lost,{now,retainMs:0,maxEntries:10})).toBe(0);
  for(const item of fixture.rotate){
   const dir=temp("rotate"),file=join(dir,"service.log");
   writeFileSync(file,item.text);
@@ -576,4 +597,76 @@ test("a tree that lacks a file its sources import statically is not sealed (a se
  put(root,"mod/🔁️replica/⌨️command/🟦️.ts","import type {T} from \"./absent.ts\";\nexport const a=import(\"./optional.mjs\").catch(()=>undefined);\n");
  const second=await sealCodeV1({root,moduleRoot:module,digest:await digestOf(module),digestOf,now:()=>2});
  expect(second.created).toBe(true);
+});
+
+const sealRolesFixtureV1={sidecar:"sc/🟦️.ts",module:"🟦️.ts",roles:{ready:["r"],cache:["c"]},reads:{call:"new URL(",extensions:[".json",".mjs",".js",".ts"]}};
+const roleTreeV1=(root:string):string=>{
+ put(root,"mod/a/🟦️.ts","export const a=1;\n");
+ put(root,"sc/🟦️.ts","import \"./r/🟦️.ts\";\nexport const l=()=>import(\"./c/🟦️.ts\");\n");
+ put(root,"sc/r/🟦️.ts","import data from \"./🔣️.json\" with {type:\"json\"};\nexport const g=()=>[data,new URL(\"../🧪️fixture/🧫️x.json\",import.meta.url)];\n");
+ put(root,"sc/r/🔣️.json","{}");put(root,"sc/🧪️fixture/🧫️x.json","{}");
+ put(root,"sc/c/🟦️.ts","export const c=1;\n");
+ return join(root,"mod");
+};
+
+test("the role closure of every fixture tree equals the vector and the independent Python oracle's rule",async()=>{
+ for(const item of fixture.roleClosure){
+  const root=temp("role-closure");
+  for(const file of item.files)put(root,file.path,file.text);
+  expect(await roleClosureV1(root,item.entries,item.extensions),item.name).toEqual(item.expected as never);
+ }
+});
+
+test("the schema declares the roles of the sidecar and the entries are the launcher and the module of every role",()=>{
+ expect(sealRolesV1.roles.agent).toEqual(["👷️agent","🚦️ready","🕸️graph","🏊️pool","📮️spool"]);
+ for(const role of ["ready","agent","cache","health","graph"])expect(Object.keys(sealRolesV1.roles),role).toContain(role);
+ const entries=sealRoleEntriesV1();
+ expect(entries[0]).toBe(sealRolesV1.sidecar);
+ expect(entries).toContain(sealRolesV1.sidecar.replace("🟦️.ts","🚦️ready/🟦️.ts"));
+ expect(sealRoleEntriesV1(sealRolesFixtureV1,"ready")).toEqual(["sc/🟦️.ts","sc/r/🟦️.ts"]);
+});
+
+test("a seal of a tree with a role entry that imports JSON and reads a companion at run time carries both, and the snapshot has no hole for the role",async()=>{
+ const root=temp("role-seal"),module=roleTreeV1(root),digest=await digestOf(module);
+ const sealed=await sealCodeV1({root,moduleRoot:module,digest,digestOf,roles:sealRolesFixtureV1});
+ expect(sealed.created,sealed.reason??"").toBe(true);
+ for(const path of ["sc/🟦️.ts","sc/r/🟦️.ts","sc/r/🔣️.json","sc/🧪️fixture/🧫️x.json","sc/c/🟦️.ts"])expect(existsSync(join(sealed.directory!,"files",...path.split("/"))),path).toBe(true);
+ expect(await verifyCodeSnapshotV1(sealed.directory!)).toBeNull();
+ expect(await snapshotRoleHolesV1(sealed.directory!,sealRoleEntriesV1(sealRolesFixtureV1,"ready"),sealRolesFixtureV1)).toEqual([]);
+ rmSync(join(sealed.directory!,"files","sc","🧪️fixture","🧫️x.json"));
+ expect(await snapshotRoleHolesV1(sealed.directory!,sealRoleEntriesV1(sealRolesFixtureV1,"ready"),sealRolesFixtureV1)).toEqual([{kind:"read",path:"sc/r/🟦️.ts",target:"sc/🧪️fixture/🧫️x.json"}]);
+});
+
+test("a tree with a hole in the closure of a role is not sealed, whether a JSON import or a run-time read is missing, and heals once the file is there",async()=>{
+ const root=temp("role-hole"),module=roleTreeV1(root),digest=await digestOf(module);
+ rmSync(join(root,"sc","r","🔣️.json"));
+ expect(await sealCodeV1({root,moduleRoot:module,digest,digestOf,roles:sealRolesFixtureV1})).toEqual({created:false,directory:null,reason:"incomplete-tree:sc/r/🟦️.ts imports sc/r/🔣️.json"});
+ put(root,"sc/r/🔣️.json","{}");rmSync(join(root,"sc","🧪️fixture"),{recursive:true});
+ expect(await sealCodeV1({root,moduleRoot:module,digest,digestOf,roles:sealRolesFixtureV1})).toEqual({created:false,directory:null,reason:"incomplete-tree:sc/r/🟦️.ts reads sc/🧪️fixture/🧫️x.json"});
+ expect(existsSync(codeSnapshotDirectoryV1(root,digest))).toBe(false);
+ put(root,"sc/🧪️fixture/🧫️x.json","{}");
+ expect((await sealCodeV1({root,moduleRoot:module,digest,digestOf,roles:sealRolesFixtureV1})).created).toBe(true);
+ rmSync(join(root,"sc","🟦️.ts"));
+ expect((await sealCodeV1({root,moduleRoot:module,digest,digestOf,roles:sealRolesFixtureV1})).reason).toBe("incomplete-tree:entry imports sc/🟦️.ts");
+});
+
+test("an existing seal of the same digest that lacks files of the role closure is replaced, one that holds them is only refreshed",async()=>{
+ const root=temp("role-old"),module=roleTreeV1(root),digest=await digestOf(module),narrow={...sealRolesFixtureV1,sidecar:"sc/c/🟦️.ts",roles:{cache:[]}};
+ const old=await sealCodeV1({root,moduleRoot:module,digest,digestOf,roles:narrow,now:()=>1});
+ expect(old.created).toBe(true);
+ expect(existsSync(join(old.directory!,"files","sc","r","🔣️.json"))).toBe(false);
+ const fresh=await sealCodeV1({root,moduleRoot:module,digest,digestOf,roles:sealRolesFixtureV1,now:()=>2});
+ expect(fresh.created).toBe(true);
+ expect(existsSync(join(fresh.directory!,"files","sc","r","🔣️.json"))).toBe(true);
+ expect((await sealCodeV1({root,moduleRoot:module,digest,digestOf,roles:sealRolesFixtureV1,now:()=>3})).created).toBe(false);
+});
+
+test("a tree without a sidecar directory is sealed as before and the real worktree's role closure carries the graph schemas the custody reads and no test fixture",async()=>{
+ const root=temp("role-none");put(root,"mod/a/🟦️.ts","export const a=1;\n");
+ expect((await sealCodeV1({root,moduleRoot:join(root,"mod"),digest:await digestOf(join(root,"mod")),digestOf})).created).toBe(true);
+ const worktree=join(import.meta.dirname,"..","..","..","..","..","..",".."),closure=await sealRoleClosureV1(worktree);
+ expect(closure.files).toContain(sealRolesV1.sidecar);
+ expect(closure.files.some(path=>path.endsWith("💾️storage/🧬️schema/🕸️graph-fixture.json"))).toBe(true);
+ expect(closure.files.filter(path=>path.includes("💾️storage/🧪️fixture"))).toEqual([]);
+ for(const hole of closure.holes)expect(hole.target.length,"a hole names the missing file").toBeGreaterThan(0);
 });

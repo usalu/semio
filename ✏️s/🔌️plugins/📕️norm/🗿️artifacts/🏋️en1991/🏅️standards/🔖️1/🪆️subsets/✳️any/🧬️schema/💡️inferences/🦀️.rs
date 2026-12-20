@@ -77,7 +77,7 @@ mod tests;
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
 use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 #[cfg(test)] use semio_s_plugin_norm_compliance::AnnexChoice;
-use semio_s_artifact_norm_en1991_checks::{copy, force_n as force, pressure_pa as pressure, ratio, temp_k as temp, assess_covers, assess_covers_on, invalid_input, na_de, part_1_1, part_1_2, part_1_3, part_1_4, part_1_5, part_1_6, part_1_7, part_2, part_3, part_4, raise_energy_remedy, raise_force_remedy, raise_power_remedy, raise_pressure_remedy, raise_temp_remedy};
+use semio_s_artifact_norm_en1991_checks::{copy, force_n as force, pressure_pa as pressure, ratio, temp_k as temp, assess_covers, assess_covers_on, invalid_input, na_de, part_1_1, part_1_2, part_1_3, part_1_4, part_1_5, part_1_6, part_1_7, part_2, part_3, part_4, raise_fire_load_remedy, raise_force_remedy, raise_power_remedy, raise_pressure_remedy, raise_temp_remedy};
 
 const OPENING_TOLERANCE: f64 = 0.005;
 const CPE_TOLERANCE: f64 = 0.05;
@@ -417,11 +417,11 @@ fn push_h_net(document: &En1991Snapshot, annex: semio_s_plugin_norm_compliance::
 fn push_fire_load(document: &En1991Snapshot, annex: semio_s_plugin_norm_compliance::AnnexChoice, report: &mut CheckReport, qfd: f64, qt_d_mj: Option<f64>) {
     use semio_s_artifact_norm_en1991_model::FireLoadBasis;
     let path_q = "assumedQfD";
-    let remedy_q = if document.assumed_qf_d + 1e-9 < qfd { Some(raise_energy_remedy(path_q, "", "design fire load", "Bemessungsbrandlastdichte", document.assumed_qf_d, qfd)) } else { None };
+    let remedy_q = if document.assumed_qf_d + 1e-9 < qfd { Some(raise_fire_load_remedy(path_q, "", "design fire load", "Bemessungsbrandlastdichte", document.assumed_qf_d, qfd)) } else { None };
     let tail_en = qt_d_mj.map(|q| format!(" (q_t,d={q:.0} MJ/m²)")).unwrap_or_default();
     let (source_en, source_de) = part_1_2::fire_load_source(document.fire_load_basis, document.fire_load_density_qf, annex, document.fire_occupancy).unwrap_or_default();
     let (basis_en, basis_de) = match document.fire_load_basis { FireLoadBasis::OccupancyTable => ("occupancy table", "Nutzungstabelle"), FireLoadBasis::UserSpecified => ("user-specified", "vorgegeben") };
-    report.push(assess_covers_on("en1991.1-2.fire-load", "DIN EN 1991-1-2", ClauseId::new("EN 1991-1-2", "Annex E", "E.1"), SubjectRef::new("", path_q, copy("Design fire load", "Bemessungsbrandlastdichte")), copy("Design fire load density q_f,d", "Bemessungsbrandlastdichte q_f,d"), Quantity::new(QuantityKind::Energy, document.assumed_qf_d), Quantity::new(QuantityKind::Energy, qfd), copy(&format!("Basis {basis_en}: {source_en}. Required q_f,d = {:.0} MJ/m²{tail_en}; assumed {:.0} MJ/m².", qfd / 1e6, document.assumed_qf_d / 1e6), &format!("Grundlage {basis_de}: {source_de}. Erforderliches q_f,d = {:.0} MJ/m²{tail_en}; angenommen {:.0} MJ/m².", qfd / 1e6, document.assumed_qf_d / 1e6)), annex, remedy_q, &part_1_2::fire_load_ndp_ids(document.fire_load_basis, document.fire_occupancy).iter().map(String::as_str).collect::<Vec<_>>()));
+    report.push(assess_covers_on("en1991.1-2.fire-load", "DIN EN 1991-1-2", ClauseId::new("EN 1991-1-2", "Annex E", "E.1"), SubjectRef::new("", path_q, copy("Design fire load", "Bemessungsbrandlastdichte")), copy("Design fire load density q_f,d", "Bemessungsbrandlastdichte q_f,d"), Quantity::new(QuantityKind::EnergyPerArea, document.assumed_qf_d), Quantity::new(QuantityKind::EnergyPerArea, qfd), copy(&format!("Basis {basis_en}: {source_en}. Required q_f,d = {:.0} MJ/m²{tail_en}; assumed {:.0} MJ/m².", qfd / 1e6, document.assumed_qf_d / 1e6), &format!("Grundlage {basis_de}: {source_de}. Erforderliches q_f,d = {:.0} MJ/m²{tail_en}; angenommen {:.0} MJ/m².", qfd / 1e6, document.assumed_qf_d / 1e6)), annex, remedy_q, &part_1_2::fire_load_ndp_ids(document.fire_load_basis, document.fire_occupancy).iter().map(String::as_str).collect::<Vec<_>>()));
 }
 
 /// 🪵️ Checks the wind, thermal, construction and accidental actions of the full actions check.
@@ -630,13 +630,13 @@ fn check_bridge_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_co
         invalid(report, annex, "en1991.input.bridgeLoadGroup".into(), "DIN EN 1991-2", ClauseId::new("EN 1991-2", "Table 4.4a", "4.5"), "", "bridgeLoadGroup".into(), ("load group", "Lastgruppe"), selected, part_2::GROUPS.iter().map(|g| g.to_string()).collect());
         return;
     };
-    let mut scores: Vec<(&str, f64, &str, Vec<f64>)> = Vec::new();
+    let mut scores: Vec<(&str, f64, &str, Vec<(f64, &str)>)> = Vec::new();
     for group in part_2::GROUPS {
         let m = part_2::group_members(group).unwrap_or(part_2::GroupMembers { lm1: false, lm2: false, lm3: false, lm4: false, footway: false });
         let mut demand: f64 = 0.0;
         let mut worst_path = path_u;
-        let mut ratios: Vec<f64> = Vec::new();
-        let mut take = |r: f64, path: &'static str| { ratios.push(r); if r > demand { demand = r; worst_path = path; } };
+        let mut ratios: Vec<(f64, &str)> = Vec::new();
+        let mut take = |r: f64, path: &'static str| { ratios.push((r, path)); if r > demand { demand = r; worst_path = path; } };
         if m.lm1 { take(ratio(req_t, document.assumed_bridge_tandem), path_t); take(ratio(req_u, document.assumed_bridge_udl), path_u); }
         if m.lm2 { take(ratio(req_lm2, document.assumed_bridge_lm2), path_lm2); }
         if m.lm3 { take(ratio(req_lm3, document.assumed_bridge_lm3), path_lm3); }
@@ -647,11 +647,14 @@ fn check_bridge_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_co
     let max_d = scores.iter().map(|s| s.1).fold(0.0_f64, f64::max);
     let governors: Vec<&str> = scores.iter().filter(|s| (s.1 - max_d).abs() < 1e-6).map(|s| s.0).collect();
     let (_, selected_max, fail_path, selected_ratios) = scores.iter().find(|s| s.0 == selected).cloned().unwrap_or((selected, 0.0, path_u, Vec::new()));
-    let selected_demand = if selected_max > 1.0 { 1.0 + selected_ratios.iter().filter(|r| **r > 1.0).map(|r| r - 1.0).sum::<f64>() } else { selected_max };
+    let selected_demand = if selected_max > 1.0 { 1.0 + selected_ratios.iter().filter(|r| r.0 > 1.0).map(|r| r.0 - 1.0).sum::<f64>() } else { selected_max };
     let governs = governors.iter().any(|g| *g == selected);
     let governing = governors.first().copied().unwrap_or("gr1a");
     let covered = semio_s_plugin_norm_compliance::within_limit(selected_demand);
-    let remedy_g = if !covered {
+    let short: Vec<&str> = selected_ratios.iter().filter(|r| r.0 > 1.0).map(|r| r.1).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+    let remedy_g = if !covered && short.len() > 1 {
+        Some(Remedy::advisory(SubjectRef::new("", "bridgeLoadGroup", copy("Load group", "Lastgruppe")), copy(&format!("Several constituents of {selected} fall short ({}); raise each through its own check.", short.join(", ")), &format!("Mehrere Anteile von {selected} reichen nicht aus ({}); jeden über seinen eigenen Nachweis anheben.", short.join(", ")))))
+    } else if !covered {
         Some(match fail_path {
             "assumedBridgeTandem" => raise_force_remedy(path_t, "", "LM1 tandem", "LM1-Tandem", document.assumed_bridge_tandem, req_t),
             "assumedBridgeLm2" => raise_force_remedy(path_lm2, "", "LM2 axle", "LM2-Achse", document.assumed_bridge_lm2, req_lm2),

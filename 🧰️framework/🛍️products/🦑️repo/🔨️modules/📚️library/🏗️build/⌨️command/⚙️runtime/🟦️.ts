@@ -1,3 +1,4 @@
+import retainedRustTransport from "../../🦀️test-rust/📸️retained/🚚️transport/🔣️.json" with {type:"json"};
 import {raiseRemoteCacheFileLimitCommandV1} from "../../🌐️remote-cache/📏️fd-budget/🟦️.ts";
 import{maintainTaskStoresV1,runTaskGraphV1,ensureTaskDependenciesV1}from"../🏃️task/🤝️shared/🟦️.ts";
 import {answerKernelCheckV1} from "../📥️entry/✅️check/🟦️.ts";
@@ -124,4 +125,21 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
     await publishProcessMatrixReadinessAdvisoryV1(root,invocation,phaseControl,process.env,(process.exitCode??0)===0);
   });}
 /** ⚙️ Executes the existing graph and tool command body inside its captured runtime kernel. */
-export async function runCapturedBuildSourceV1(args:readonly string[],proof:CapturedBuildCommandProofV1):Promise<void>{if(answerKernelCheckV1(args,proof))return;await runCapturedRepositoryKernelV1(args,proof,import.meta.semioCapturedImplementationIdentity,import.meta.semioCapturedLoaderIdentity,runAdmittedBuildInvocationV1);}
+export async function runCapturedBuildSourceV1(args:readonly string[],proof:CapturedBuildCommandProofV1):Promise<void>{
+ if(answerKernelCheckV1(args,proof))return;
+ if(args[0]===retainedRustTransport.role){
+  if(args.length!==1)throw Error("Exact sealed retained Rust worker role required");
+  const [{requireCapturedBuildCommandV1},{runRetainedRustWorkerStdinV1},{sealedWorkspaceRootV1},{requireRetainedRustWorkerPartitionV1}]=await Promise.all([
+   import("../../📥️source/🔏️closure/🚪️command/🟦️.ts"),import("../../🦀️test-rust/📸️retained/👷️worker/📜️script.ts"),
+   import("../../🏛️sealed/🏠️workspace/🟦️.ts"),import("../../🦀️test-rust/📸️retained/🚚️transport/🧊️partition.ts"),
+  ]);
+  requireCapturedBuildCommandV1(proof,import.meta.semioCapturedImplementationIdentity,import.meta.semioCapturedLoaderIdentity);
+  const workspace=sealedWorkspaceRootV1(proof.root,process.env);
+  requireRetainedRustWorkerPartitionV1(workspace,process.env,proof.sha256);
+  const receipt=await runRetainedRustWorkerStdinV1(workspace,proof.sha256);
+  proof.recheck();
+  writeResultLineV1(JSON.stringify(receipt));
+  return;
+ }
+ await runCapturedRepositoryKernelV1(args,proof,import.meta.semioCapturedImplementationIdentity,import.meta.semioCapturedLoaderIdentity,runAdmittedBuildInvocationV1);
+}

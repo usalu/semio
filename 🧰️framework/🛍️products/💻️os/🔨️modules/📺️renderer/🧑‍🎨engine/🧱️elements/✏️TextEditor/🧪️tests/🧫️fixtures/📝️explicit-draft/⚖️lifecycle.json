@@ -18,6 +18,11 @@
     "preservesDraft": true,
     "foreignOperationIgnored": true
   },
+  "commandCapacity": {
+    "code": "renderer.invocation.command-too-large",
+    "en": "The source draft is too large to apply.",
+    "de": "Der Quelltextentwurf ist zu groß, um ihn anzuwenden."
+  },
   "orders": [
     "publication-first",
     "completion-first"
@@ -56,5 +61,10 @@
       "metaKey": false,
       "ctrlKey": true
     }
-  ]
+  ],
+  "largeDocument": {
+    "prefix": "{\"content\":\"",
+    "suffix": "🌍\"}",
+    "repeat": 4194304
+  }
 }

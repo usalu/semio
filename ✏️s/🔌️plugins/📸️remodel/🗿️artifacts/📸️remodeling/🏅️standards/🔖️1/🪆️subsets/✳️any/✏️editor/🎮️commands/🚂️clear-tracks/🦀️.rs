@@ -11,6 +11,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[dsl(keyword = "clear-tracks")]
 pub struct ClearTracks {}
 
-pub fn handle(_payload: &ClearTracks, _doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+pub fn handle(_payload: &ClearTracks, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+    if doc.snapshot.results.tracks.is_empty() { return Ok(Emit::default()); }
     Ok(Emit::mutations(vec![replace_tracks(Vec::new())]))
 }

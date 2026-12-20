@@ -244,6 +244,7 @@ where
     Mutation: ::semio_os_kernel::StoreMutationFor<P>,
 {
     pub operation: u64,
+    pub picker_authority: Option<(semio_framework_job::OperationId,u64,[u8;32],semio_framework_job::OriginalSourceBinding)>,
     pub archive: Option<Box<protocol::DocumentArchivePack>>,
     pub paged_parent: Option<super::paged_parent::PagedArchiveParent<P>>,
     archive_retirement: Option<Box<dyn store::ErasedSnapshotRetirement>>,
@@ -256,6 +257,8 @@ where
     pub hydration: Option<store::RetainedPersistedDocumentHydration<P, Mutation>>,
     hydration_sequence: u64,
     pub replacement: Option<ArtifactEnvelopeDecodeOperationHandle>,
+    pub committed_frontier: Option<(u64, [u8; 32])>,
+    pub mounted_archive: Option<(semio_framework_job::OperationId, u64, [u8; 32], semio_framework_job::OriginalSourceBinding, (u64, u64))>,
     pub genesis_complete: bool,
     pub phase: ActiveDocumentArchiveLoadPhase,
     pub terminal_target: Option<ActiveDocumentArchiveLoadState>,
@@ -340,6 +343,7 @@ where
         let total = archive.members.len() as u64 + 1;
         Self {
             operation,
+            picker_authority: None,
             archive: Some(Box::new(archive)),
             paged_parent: None,
             archive_retirement: None,
@@ -352,6 +356,8 @@ where
             hydration: None,
             hydration_sequence: 0,
             replacement: None,
+            committed_frontier: None,
+            mounted_archive: None,
             genesis_complete: false,
             phase: ActiveDocumentArchiveLoadPhase::DecodeParent,
             terminal_target: None,
@@ -376,17 +382,35 @@ where
         operation: u64,
         pages: protocol::channel::archive_ingress::VerifiedDocumentArchiveParent,
         members: Vec<protocol::OwnedDocumentMemberPackEntry>,
-        require_current_document: bool,
         history: protocol::RetainedHistoryDecode,
     ) -> Self {
         let archive = protocol::DocumentArchivePack { members, ..Default::default() };
         let mut load = Self::new(operation, archive, history);
-        load.paged_parent = Some(super::paged_parent::PagedArchiveParent::new(pages.into_pages(), require_current_document));
+        let (pages, identity) = pages.into_folder_parts();
+        load.paged_parent = Some(super::paged_parent::PagedArchiveParent::new(pages, identity));
+        load
+    }
+
+    /// 📄️ Retains the command's original parent pages for the ordinary Pack hydration lane.
+    pub fn from_command_parent(
+        operation: u64,
+        pages: protocol::channel::archive_ingress::DocumentArchiveParentPages,
+        archive: protocol::DocumentArchivePack,
+        history: protocol::RetainedHistoryDecode,
+    ) -> Self {
+        let mut load = Self::new(operation, archive, history);
+        load.paged_parent = Some(super::paged_parent::PagedArchiveParent::from_command(pages));
         load
     }
 
     pub fn status(&self) -> protocol::DocumentArchiveLoadStatus {
         self.status_with_decoded(0)
+    }
+
+    /// 🧪️ Whether the paged load retains an admitted, unfinished typed decoder.
+    #[cfg(any(test, feature = "artifact-app-testing"))]
+    pub fn paged_receiver_is_active(&self) -> bool {
+        self.paged_parent.as_ref().is_some_and(|parent| parent.receiver_is_active())
     }
 
     /// 📈️ Keeps the highest decode count its replacement reported, so the replacement's retirement never lowers the load's progress.
@@ -397,15 +421,23 @@ where
     /// 📊️ The status with the records the awaited replacement decoded so far (`live_decoded`) counted as discovered and done at once: the long phase after the fold moves neither a stage nor a member, and this is the count that still moves.
     pub fn status_with_decoded(&self, live_decoded: u64) -> protocol::DocumentArchiveLoadStatus {
         let decoded = live_decoded.max(self.replacement_decoded);
-        let state = match self.state {
+        let state = self.wire_state();
+        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded, self.hydration_sequence), total: self.total.saturating_add(self.fold.1).saturating_add(decoded).saturating_add(self.hydration_sequence), ahead: self.ahead, fault: reported_fault(self.state, &self.fault) }
+    }
+
+    /// 📊️ Borrows the wire state without cloning terminal fault bytes.
+    pub fn wire_state(&self) -> protocol::DocumentArchiveLoadState {
+        match self.state {
             ActiveDocumentArchiveLoadState::Pending => protocol::DocumentArchiveLoadState::Pending,
             ActiveDocumentArchiveLoadState::Running => protocol::DocumentArchiveLoadState::Running,
             ActiveDocumentArchiveLoadState::Ready => protocol::DocumentArchiveLoadState::Ready,
             ActiveDocumentArchiveLoadState::Cancelled => protocol::DocumentArchiveLoadState::Cancelled,
             ActiveDocumentArchiveLoadState::Fault => protocol::DocumentArchiveLoadState::Fault,
-        };
-        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded, self.hydration_sequence), total: self.total.saturating_add(self.fold.1).saturating_add(decoded).saturating_add(self.hydration_sequence), ahead: self.ahead, fault: reported_fault(self.state, &self.fault) }
+        }
     }
+
+    /// 📈️ Reads completed work without copying a diagnostic payload.
+    pub fn completed_units(&self) -> u64 { document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, self.replacement_decoded, self.hydration_sequence) }
 
     /// ⏱️ Advances the stall witness for original work inside one reported hydration unit.
     pub fn note_hydration_work(&mut self) {
@@ -478,6 +510,7 @@ where
         if let Some(member)=self.member.as_ref(){return if member.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{parent(member.retirement_demands(body)?)};}
         if let Some(history)=self.history.as_ref(){return parent(history.demands(body)?);}
         if let Some(parent)=self.paged_parent.as_ref(){
+            if let Some(demand)=parent.pending_demand(){return Ok(demand)}
             if parent.has_receiver(){return parent.receiver_close_demand(body);}
             if parent.pages.is_some(){
                 return Ok(RetirementDemand { capacity_bytes: semio_framework_value::retirement::owned_retirement_birth_bytes::<protocol::channel::archive_ingress::DocumentArchiveParentPages>(), depth: 2, ..Default::default() });
@@ -609,11 +642,15 @@ impl OriginalDocumentArchiveAdmission{
  pub fn validate_paged_step(
   &mut self, operation: u64,
   pages: &mut protocol::channel::archive_ingress::DocumentArchiveParentPages,
-  members: &mut [protocol::OwnedDocumentMemberPackEntry],
+  archive: &mut protocol::DocumentArchivePack,
   cx: &mut semio_framework_job::StepContext<'_>,
  ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+  if !archive.parent_spr.is_empty() || (!pages.pack.is_empty() && !archive.parent_pack.is_empty()) {
+   return Err(archive_admission_fault("paged archive wrote two original parent backings").into());
+  }
   let donor = std::ptr::from_mut(pages).addr();
-  self.validate_donor(operation, donor, (pages.pack.len(), pages.spr.len()), members, cx)
+  let pack_len = pages.pack.len().max(archive.parent_pack.len());
+  self.validate_donor(operation, donor, (pack_len, pages.spr.len()), &mut archive.members, cx)
  }
 
  fn validate_donor(
@@ -634,6 +671,27 @@ impl OriginalDocumentArchiveAdmission{
    5=>return Ok(self.ready),
    _=>return Err(archive_admission_fault("archive admission frontier is invalid").into())
   }Ok(false)
+ }
+ /// 🧺️ Transfers the validated command parent and membership roster only after history and placement are funded.
+ pub fn transfer_command_step<P, Mutation>(
+  &mut self, operation: u64,
+  pages: &mut protocol::channel::archive_ingress::DocumentArchiveParentPages,
+  archive: &mut protocol::DocumentArchivePack,
+  history: impl FnOnce(usize) -> Result<protocol::RetainedHistoryDecode, semio_framework_job::OriginalTurnFailure>,
+  cx: &mut semio_framework_job::StepContext<'_>,
+  charge: impl FnOnce(&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure>,
+  receive: impl FnOnce(ActiveDocumentArchiveLoad<P, Mutation>),
+ ) -> Result<bool, semio_framework_job::OriginalTurnFailure>
+ where
+  P: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + ::semio_os_kernel::StoreState,
+  Mutation: ::semio_os_kernel::StoreMutationFor<P>,
+ {
+  self.transfer_step(cx, |cx| {
+   let history = history(pages.spr.len())?;
+   charge(cx)?;
+   receive(ActiveDocumentArchiveLoad::from_command_parent(operation, std::mem::take(pages), std::mem::take(archive), history));
+   Ok(())
+  })
  }
  pub fn transfer_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,transfer:impl FnOnce(&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if self.phase!=5||!self.ready{return Err(archive_admission_fault("archive transfer requires completed validation").into())}if !archive_admission_charge(cx,std::mem::size_of::<Self>())?{return Ok(false)}transfer(cx)?;self.phase=6;self.ready=false;Ok(true)}
 }
@@ -665,6 +723,19 @@ mod original_archive_admission_laws{
   }
  }
 
+
+ #[test]
+ fn paged_source_matches_the_portable_ordinal_corpus_without_payload_allocation(){
+  let law:serde_json::Value=serde_json::from_str(include_str!("admission.json")).unwrap();let grant=RetainedCloneGrant{maximum_items:10000,maximum_copy_bytes:65536,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
+  for row in law["cases"].as_array().unwrap(){
+   let reference=||protocol::DocumentArchiveArtifactRef{artifact_id:"id".into(),artifact_kind:"kind".into(),standard:"standard".into(),subset:"subset".into()};
+   let members=row["ordinals"].as_array().unwrap().iter().map(|value|protocol::OwnedDocumentMemberPackEntry{ordinal:value.as_u64().unwrap()as u32,reference:reference(),owner:protocol::DocumentArchiveOwnerRef{parent:reference(),slot:"slot".into(),child_id:"child".into()},envelope_pack:vec![3]}).collect();
+   let mut archive=protocol::DocumentArchivePack{members,..Default::default()};let mut pages=protocol::channel::archive_ingress::DocumentArchiveParentPages{pack:semio_framework_value::paged::PagedBytes::try_from_slice(&[1]).unwrap(),spr:semio_framework_value::paged::PagedBytes::try_from_slice(&[2]).unwrap()};
+   let mut cursor=OriginalDocumentArchiveAdmission::empty();let mut caller=OriginalJobFixtureCaller::admit(OperationId(9803),Generation(1),grant,clock,1000000,1000000);let mut accepted=false;let mut refused=false;
+   for _ in 0..4096{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|cursor.validate_paged_step(19,&mut pages,&mut archive,cx)));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));match result{Ok(true)=>{accepted=true;break},Ok(false)=>{},Err(_)=>{refused=true;break}}}
+   assert_eq!(accepted,row["accepted"].as_bool().unwrap());if accepted{assert_eq!(archive.members.iter().map(|member|u64::from(member.ordinal)).collect::<Vec<_>>(),row["expected"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()).collect::<Vec<_>>());}else{assert!(refused)}assert_eq!((pages.pack.len(),pages.spr.len()),(1,1));caller.fund_closure(65536,0);caller.retire(grant);
+  }
+ }
 
  #[test]
  fn archive_history_extent_matches_the_portable_transport_bound(){

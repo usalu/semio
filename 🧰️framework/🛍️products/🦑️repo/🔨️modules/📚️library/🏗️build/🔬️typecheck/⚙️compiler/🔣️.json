@@ -9,7 +9,7 @@
     "attempt": {"type": "string", "pattern": "^[a-f0-9]{24}$"},
     "configuration": {"type": "string", "minLength": 1, "maxLength": 256},
     "runtime": {"type": "string", "minLength": 1, "maxLength": 256},
-    "mode": {"enum": ["diagnostics", "program", "used"]},
+    "mode": {"enum": ["diagnostics", "program", "program-used", "used"]},
     "heapMegabytes": {"type": "integer", "minimum": 1},
     "timeoutMilliseconds": {"type": "integer", "minimum": 1}
   },
@@ -27,13 +27,14 @@
     "Receipt": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "status", "signal", "timedOut", "overflow"],
+      "required": ["version", "status", "signal", "timedOut", "overflow", "fileListCharacters"],
       "properties": {
         "version": {"const": 1},
         "status": {"type": ["integer", "null"]},
         "signal": {"type": ["integer", "null"]},
         "timedOut": {"type": "boolean"},
-        "overflow": {"type": "boolean"}
+        "overflow": {"type": "boolean"},
+        "fileListCharacters": {"type": "integer", "minimum": 0, "maximum": 16777088}
       }
     }
   }

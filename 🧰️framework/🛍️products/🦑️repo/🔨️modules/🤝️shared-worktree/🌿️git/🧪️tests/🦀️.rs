@@ -90,6 +90,7 @@ fn the_fsmonitor_fixture_agrees_with_the_typescript_twin_and_the_python_oracle()
     let fixture = json(include_str!("🧫️fixtures/🧯️fsmonitor.json"));
     for row in fixture["listings"].as_array().unwrap() { assert_eq!(fsmonitor::pids(row["text"].as_str().unwrap()), row["pids"].as_array().unwrap().iter().map(|pid| pid.as_u64().unwrap()).collect::<Vec<_>>(), "{}", row["id"]); }
     for row in fixture["sockets"].as_array().unwrap() { assert_eq!(fsmonitor::worktree_of(row["text"].as_str().unwrap()), row["worktree"].as_str().map(str::to_owned), "{}", row["id"]); }
+    for row in fixture["dirs"].as_array().unwrap() { assert_eq!(fsmonitor::worktree_of_dirs(row["text"].as_str().unwrap()), row["worktree"].as_str().map(str::to_owned), "{}", row["id"]); }
     for row in fixture["bounds"].as_array().unwrap() {
         let ports = Fake { daemons: row["daemons"].as_array().unwrap().iter().map(|daemon| (daemon["pid"].as_u64().unwrap(), daemon["worktree"].as_str().map(PathBuf::from))).collect(), bytes: row["bytes"].as_object().unwrap().iter().map(|(pid, bytes)| (pid.parse().unwrap(), bytes.as_u64().unwrap())).collect(), stopped: RefCell::new(Vec::new()) };
         let found = fsmonitor::bound(Path::new(row["worktree"].as_str().unwrap()), row["maximum"].as_u64().unwrap(), &ports);
@@ -141,6 +142,63 @@ fn the_windows_collector_table_agrees_with_the_typescript_twin() {
         let samples_value: serde_json::Map<String, Value> = samples.iter().map(|(pid, sample)| (pid.to_string(), serde_json::json!({"clients": sample.clients, "activity": sample.activity.map(|item| serde_json::json!({"sleeping": item.sleeping, "cpuMilliseconds": item.cpu_milliseconds}))}))).collect();
         assert_eq!(serde_json::json!({"daemons": daemons_value, "samples": samples_value}), row["expect"], "{}", row["id"]);
     }
+}
+
+#[test]
+fn the_reaping_plans_and_ages_agree_with_the_fixture() {
+    let fixture = json(include_str!("../🧯️daemons/🧪️tests/🧫️fixtures/🔣️.json"));
+    assert_eq!(daemons::reaping_milliseconds("settleMilliseconds"), fixture["reaping"]["settleMilliseconds"].as_u64().unwrap());
+    for row in fixture["ages"].as_array().unwrap() { assert_eq!(daemons::age(row["text"].as_str().unwrap()), row["expect"].as_u64(), "{}", row["id"]); }
+    for row in fixture["reaping"]["plans"].as_array().unwrap() {
+        let group = &row["group"];
+        let list: Vec<(u64, Option<u64>)> = group["daemons"].as_array().unwrap().iter().map(|item| (item["pid"].as_u64().unwrap(), item["ageMs"].as_u64())).collect();
+        let plan = daemons::reap_plan(group["runs"].as_bool(), &list, fixture["reaping"]["settleMilliseconds"].as_u64().unwrap());
+        let mut shown = serde_json::json!({"repo": group["repo"], "keep": plan.keep, "reap": plan.reap.iter().map(|(pid, why)| serde_json::json!({"pid": pid, "reason": why.name()})).collect::<Vec<_>>()});
+        if let Some(defer) = plan.defer { shown["defer"] = defer.name().into(); }
+        assert_eq!(shown, row["expect"], "{}", row["id"]);
+    }
+}
+
+struct ReapMachine { groups: Vec<(&'static str, Vec<(u64, Option<u64>)>, Vec<Option<bool>>)>, reads: RefCell<BTreeMap<String, usize>>, ended: RefCell<Vec<u64>>, slept: RefCell<Vec<u64>>, fail: Vec<u64> }
+
+impl daemons::ReapPorts for ReapMachine {
+    fn daemons(&self) -> Result<Vec<daemons::Daemon>, String> {
+        let mut found: Vec<daemons::Daemon> = self.groups.iter().flat_map(|group| group.1.iter().map(|(pid, _)| daemons::Daemon { pid: *pid, repo: Some(group.0.to_owned()), bytes: None })).collect();
+        found.push(daemons::Daemon { pid: 900, repo: None, bytes: None });
+        Ok(found)
+    }
+    fn runs(&self, repo: &str) -> Option<bool> {
+        let mut reads = self.reads.borrow_mut();
+        let at = reads.entry(repo.to_owned()).or_insert(0);
+        let list = &self.groups.iter().find(|group| group.0 == repo).unwrap().2;
+        let value = list[(*at).min(list.len() - 1)];
+        *at += 1;
+        value
+    }
+    fn age(&self, pid: u64) -> Option<u64> { self.groups.iter().flat_map(|group| group.1.iter()).find(|row| row.0 == pid).and_then(|row| row.1) }
+    fn terminate(&self, pid: u64, _: u64, _: u64) -> bool { self.ended.borrow_mut().push(pid); !self.fail.contains(&pid) }
+    fn sleep(&self, milliseconds: u64, _: &dyn Fn() -> bool) { self.slept.borrow_mut().push(milliseconds); }
+}
+
+#[test]
+fn the_reaping_ends_superseded_and_orphaned_daemons_and_leaves_the_rest() {
+    let machine = ReapMachine {
+        groups: vec![
+            ("/dup", vec![(10, Some(600_000)), (11, Some(300_000)), (12, Some(100_000))], vec![Some(true)]),
+            ("/gone", vec![(40, Some(900_000))], vec![Some(false)]),
+            ("/slow", vec![(50, Some(900_000)), (51, Some(300_000))], vec![Some(false), Some(true)]),
+            ("/young", vec![(20, Some(600_000)), (21, Some(1_000))], vec![Some(true)]),
+            ("/blind", vec![(30, Some(600_000)), (31, None)], vec![Some(true)]),
+            ("/one", vec![(60, Some(600_000))], vec![Some(true)]),
+        ],
+        reads: RefCell::new(BTreeMap::new()), ended: RefCell::new(Vec::new()), slept: RefCell::new(Vec::new()), fail: vec![11],
+    };
+    let pass = daemons::reap(&machine, 30_000, 5_000, 5_000, &|| false);
+    assert_eq!(machine.ended.borrow().clone(), vec![10, 11, 40, 50]);
+    assert_eq!(pass.reaped.iter().map(|row| (row.1, row.2.name())).collect::<Vec<_>>(), vec![(10, "superseded"), (40, "orphan"), (50, "superseded")]);
+    assert_eq!(pass.failed, vec![("/dup".to_owned(), 11)]);
+    assert_eq!(pass.deferred, vec![("/blind".to_owned(), daemons::Defer::Unverified), ("/one".to_owned(), daemons::Defer::Single), ("/young".to_owned(), daemons::Defer::Settling)]);
+    assert_eq!(machine.slept.borrow().clone(), vec![5_000, 5_000]);
 }
 
 struct Machine { daemons: Vec<daemons::Daemon>, samples: RefCell<BTreeMap<u64, usize>>, texts: BTreeMap<u64, (Vec<String>, Vec<String>)>, runs: BTreeMap<String, bool>, stops: BTreeMap<String, bool>, stopped: RefCell<Vec<String>> }

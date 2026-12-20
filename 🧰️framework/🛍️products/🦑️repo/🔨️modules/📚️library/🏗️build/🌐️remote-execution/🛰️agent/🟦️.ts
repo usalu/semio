@@ -11,7 +11,7 @@ import {createRemoteExecutionLeaseV1,remoteExecutionLeaseFitsV1,remoteExecutionL
 import {remoteExecutionWorkerWhyOfErrorV1,remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
 import {createRemoteExecutionHeadroomSettlerV1} from "../🌡️load/🫧️hysteresis/🟦️.ts";
 import {retireRemoteExecutionWorkV1,runRemoteExecutionWorkerV1,type RemoteExecutionReserveV1,type RemoteExecutionThreadsAskV1,type RemoteExecutionUnitAskV1,type RemoteExecutionWorkerEventV1,type RemoteExecutionWorkerOptionsV1} from "../👷️worker/🟦️.ts";
-import {readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,type RemoteExecutionPropertyV1} from "../🟦️.ts";
+import {readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,type RemoteExecutionDemandV1,type RemoteExecutionPropertyV1} from "../🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {remoteExecutionCodegenThreadsV1} from "../👷️worker/🧵️codegen/🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../🚀️offload/📐️policy/🟦️.ts";
@@ -23,7 +23,7 @@ export const REMOTE_EXECUTION_COLLECT_INTERVAL_MILLISECONDS_V1=60000;
 
 /** ⚙️ A build agent: the worker and the load reporter of one machine, one process. */
 export type RemoteExecutionAgentOptionsV1=Readonly<Omit<RemoteExecutionWorkerOptionsV1,"admit"|"reserve"|"observe"|"origin"|"capacity"|"properties"|"platform">&{
- root:string;code?:string;environment?:Readonly<Record<string,string|undefined>>;origin?:string;extraProperties?:readonly RemoteExecutionPropertyV1[];loadIntervalSeconds:number;worker?:boolean;drain?:AbortSignal;onRunning?:(running:number)=>void;why?:RemoteExecutionWorkerWhyV1;retryWorkerSeconds?:number;disk?:RemoteExecutionWorkerDiskV1;collect?:()=>Promise<void>;freeBytes?:()=>number|undefined;hostFreeBytes?:()=>number|undefined;
+ root:string;code?:string;environment?:Readonly<Record<string,string|undefined>>;origin?:string;extraProperties?:readonly RemoteExecutionPropertyV1[];loadIntervalSeconds:number;worker?:boolean;drain?:AbortSignal;onRunning?:(running:number)=>void;onDemand?:(demand:RemoteExecutionDemandV1|undefined)=>void;why?:RemoteExecutionWorkerWhyV1;retryWorkerSeconds?:number;disk?:RemoteExecutionWorkerDiskV1;collect?:()=>Promise<void>;freeBytes?:()=>number|undefined;hostFreeBytes?:()=>number|undefined;
  view?:()=>Promise<RemoteExecutionHostViewV1>;ready?:()=>boolean;policy?:HostCapacityPolicyV1;now?:()=>number;onReport?:(event:RemoteExecutionReporterEventV1)=>void;
 }>;
 
@@ -60,7 +60,7 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  const learnedNeeds=()=>Object.fromEntries((Object.keys(REMOTE_EXECUTION_NEED_POLICY_V1.classes) as RemoteExecutionNeedClassV1[]).flatMap(klass=>{const learned=remoteExecutionLeaseLearnedV1(capacityDirectory,policy,klass,now());return learned===undefined?[]:[[klass,learned]];}));
  const needReport=(current:RemoteExecutionHostViewV1,admits:boolean)=>remoteExecutionNeedReportV1({admits,floorMegabytes:hostFloorMegabytesV1(policy,current.host),host:current.host,warden:wardenState(),nowMs:now(),staleMilliseconds:HOST_WARDEN_POLICY_V1.staleMilliseconds,learned:learnedNeeds()});
  const needVerdict=(current:RemoteExecutionHostViewV1,klass:RemoteExecutionNeedClassV1,held:readonly Readonly<{megabytes:number;usedMegabytes:number}>[],declaredMegabytes?:number):RemoteExecutionNeedVerdictV1=>decideRemoteExecutionNeedV1(remoteExecutionNeedInputV1(klass,needReport(current,true),current.host,held.reduce((sum,row)=>sum+Math.max(0,row.megabytes-row.usedMegabytes),0),declaredMegabytes));
- const needRefusal=(klass:RemoteExecutionNeedClassV1,verdict:RemoteExecutionNeedVerdictV1):Extract<RemoteExecutionAdmissionV1,{admit:false}>=>{const refused:Extract<RemoteExecutionNeedVerdictV1,{verdict:"refuse"}>=verdict.verdict==="refuse"?verdict:{verdict:"refuse",reason:"memory",facts:verdict.facts};return {admit:false,reason:remoteExecutionNeedRefusalV1(refused.reason),why:`${remoteExecutionNeedTextV1("en",klass,refused)} / ${remoteExecutionNeedTextV1("de",klass,refused)}`};};
+ const needRefusal=(klass:RemoteExecutionNeedClassV1,verdict:RemoteExecutionNeedVerdictV1):Extract<RemoteExecutionAdmissionV1,{admit:false}>=>{const refused:Extract<RemoteExecutionNeedVerdictV1,{verdict:"refuse"}>=verdict.verdict==="refuse"?verdict:{verdict:"refuse",reason:"memory",facts:verdict.facts};return {admit:false,reason:remoteExecutionNeedRefusalV1(refused.reason),megabytes:{measured:Math.max(0,Math.round(refused.facts.room)),needed:Math.round(refused.facts.need)},why:`${remoteExecutionNeedTextV1("en",klass,refused)} / ${remoteExecutionNeedTextV1("de",klass,refused)}`};};
  const admit=async(running:number,unit:RemoteExecutionUnitAskV1):Promise<RemoteExecutionAdmissionV1>=>{
   if(draining)return {admit:false,reason:"draining"};
   if(options.ready!==undefined&&!options.ready())return {admit:false,reason:"not-ready"};

@@ -4,28 +4,11 @@ use super::{diagnostic, display_seconds, message, phase_name, print_json, result
 use super::journal::{Phase, Record};
 use super::native_supervisor::{self, Generation, Launch};
 use semio_framework_repo_js_regex::Regex;
-use std::collections::{BTreeMap, BTreeSet};
+use super::arguments::{options, positive, Fault};
 use std::ffi::OsString;
 use std::path::Path;
 use std::{fs, io, process::Child, sync::atomic::{AtomicU64, Ordering}};
 use std::time::{Duration, Instant};
-
-#[derive(Debug)]
-struct Fault {
-    key: &'static str,
-    fields: Vec<(&'static str, String)>,
-}
-
-impl Fault {
-    fn new(key: &'static str, fields: &[(&'static str, &str)]) -> Self {
-        Self { key, fields: fields.iter().map(|(key, value)| (*key, (*value).to_owned())).collect() }
-    }
-
-    fn emit(&self, language: &str) -> std::io::Result<()> {
-        let fields = self.fields.iter().map(|(key, value)| (*key, value.as_str())).collect::<Vec<_>>();
-        diagnostic(&message(language, self.key, &fields))
-    }
-}
 
 struct Start<'a> {
     name: String,
@@ -38,20 +21,6 @@ struct Start<'a> {
     first_log: Duration,
     ready: Duration,
     pattern: Option<&'a str>,
-}
-
-/// 🧭️ Recognizes the exact public verb without consuming the launch's forwarded arguments.
-pub(super) fn tail(mut args: &[String]) -> Option<&[String]> {
-    let mut build = false;
-    while let Some(word) = args.first() {
-        let skip = if word == "build" && !build { build = true; 1 }
-        else if word == "--language" && args.get(1).is_some_and(|value| !value.is_empty() && !value.starts_with('-')) { 2 }
-        else if word.starts_with("--language=") && word.len() > "--language=".len() { 1 }
-        else { break };
-        args = &args[skip..];
-    }
-    let [owner, verb, rest @ ..] = args else { return None };
-    (owner == "serve" && verb == "start").then_some(rest)
 }
 
 fn name(target: &str, requested: Option<&str>) -> Result<String, Fault> {
@@ -71,50 +40,16 @@ fn name(target: &str, requested: Option<&str>) -> Result<String, Fault> {
     else { Err(Fault::new("name.invalid", &[("name", requested.unwrap_or(target))])) }
 }
 
-fn seconds(values: &BTreeMap<&str, &str>, flag: &str, default: &str) -> Result<f64, Fault> {
-    let Some(value) = values.get(flag) else { return Ok(POLICY[default].as_f64().expect("serve duration policy")); };
-    let text = value.trim();
-    let lowered = text.to_ascii_lowercase();
-    let radix = [("0x", 16), ("0o", 8), ("0b", 2)].into_iter().find(|(prefix, _)| lowered.starts_with(*prefix));
-    let number = match radix {
-        Some((_, radix)) => u64::from_str_radix(&text[2..], radix).ok().map(|parsed| parsed as f64),
-        None => text.parse::<f64>().ok(),
-    };
-    number.filter(|value| value.is_finite() && *value > 0.0 && *value < (u64::MAX / 1000) as f64)
-        .ok_or_else(|| Fault::new("option.number", &[("option", &format!("--{flag}")), ("value", value)]))
-}
-
 fn duration(seconds: f64) -> Duration {
     Duration::from_millis(((seconds * 1000.0) as u64).max(1))
 }
 
 fn parse(args: &[String]) -> Result<Start<'_>, Fault> {
-    let mut values = BTreeMap::new();
-    let mut flags = BTreeSet::new();
-    let mut words = Vec::new();
-    let mut forwarded = &args[args.len()..];
-    let mut at = 0;
-    while let Some(word) = args.get(at) {
-        at += 1;
-        if word == "--" { forwarded = &args[at..]; break; }
-        let Some(option) = word.strip_prefix("--") else {
-            words.push(word.as_str());
-            continue;
-        };
-        let (key, inline) = option.split_once('=').map_or((option, None), |(key, value)| (key, Some(value)));
-        let allowed = |list: &str| POLICY[list].as_array().expect("serve start options").iter().any(|entry| entry.as_str() == Some(key));
-        if allowed("startValued") || key == "language" {
-            let from_next = inline.is_none();
-            let value = inline.or_else(|| args.get(at).map(String::as_str)).filter(|value| !value.is_empty())
-                .ok_or_else(|| Fault::new("option.value", &[("option", &format!("--{key}"))]))?;
-            if from_next { at += 1; }
-            values.insert(key, value);
-        } else if allowed("startPlain") && inline.is_none() {
-            flags.insert(key);
-        } else {
-            return Err(Fault::new("option.unknown", &[("option", word)]));
-        }
-    }
+    let parsed = options(args, &POLICY["startValued"], &POLICY["startPlain"], true)?;
+    let words = parsed.words;
+    let values = parsed.values;
+    let flags = parsed.flags;
+    let forwarded = parsed.forwarded;
     let target = match words.as_slice() {
         [one] => *one,
         [] => return Err(Fault::new("target.required", &[])),
@@ -125,8 +60,8 @@ fn parse(args: &[String]) -> Result<Start<'_>, Fault> {
     if let Some(value) = pattern {
         Regex::new(value, "u").map_err(|_| Fault::new("option.pattern", &[("value", value)]))?;
     }
-    let first_log = seconds(&values, "first-log-timeout", "firstLogSeconds")?;
-    let wait_seconds = seconds(&values, "timeout", "readySeconds")?;
+    let first_log = positive(&values, "first-log-timeout", "firstLogSeconds")?;
+    let wait_seconds = positive(&values, "timeout", "readySeconds")?;
     let ready = POLICY["readySeconds"].as_f64().expect("serve ready duration").max(first_log);
     Ok(Start {
         name, target, tool: values.get("tool").copied(), forwarded, json: flags.contains("json"),

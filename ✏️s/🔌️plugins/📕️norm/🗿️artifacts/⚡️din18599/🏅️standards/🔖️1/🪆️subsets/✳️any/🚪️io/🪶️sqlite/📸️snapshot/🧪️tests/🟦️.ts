@@ -1,4 +1,8 @@
 import pvMonthlyFixture from "./🧫️fixtures/pv-monthly.json" with { type: "json" };
+import cogenerationFixture from "./🧫️fixtures/cogeneration.json" with { type: "json" };
+import windFixture from "./🧫️fixtures/wind-production.json" with { type: "json" };
+import facadeFixture from "./🧫️fixtures/facade-daylight.json" with { type: "json" };
+import roomIndexFixture from "./🧫️fixtures/lighting-room-index.json" with { type: "json" };
 import * as sqliteOwner from "../🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
@@ -8,6 +12,7 @@ import { parseDin18599Mutation, type Din18599Mutation } from "../../../../🧬�
 import choices from "./🧫️fixtures/🛂️choices.json";
 import schema from "../../../../🧬️schema/📸️snapshot/🔣️.json";
 import * as snapshot from "../../../../🧬️schema/📸️snapshot/🟦️.ts";
+import { parseDin18599Artifact } from "../../../../🧬️schema/🟦️.ts";
 import {Database} from "bun:sqlite";
 import {Buffer} from "node:buffer";
 import controls from "./🧫️fixtures/🎛️control.json";
@@ -15,6 +20,110 @@ import words from "./🧫️fixtures/🔢️binary64.json";
 import { DIN18599_SQLITE_SCHEMA, din18599SnapshotToSqliteDatabase, din18599SnapshotFromSqliteDatabase, type Din18599SqliteSnapshot } from "../🟦️.ts";
 import {binary64,type Binary64} from "@semio-tech/framework/value/ieee754";
 import {exportSqliteDatabase,importSqliteDatabase} from "@semio-tech/framework/io/sqlite-snapshot";
+test("DIN18599 cogeneration evidence uses distinct set clear and untouched wire states",async()=>{
+ const document={...fixture,renewables:{...fixture.renewables,heatLedCogeneration:cogenerationFixture}};
+ expect(new Ajv({strict:false}).compile(schema)(document)).toBe(true);
+ expect(parseDin18599Artifact(document).renewables.heatLedCogeneration).toEqual(cogenerationFixture);
+ expect(parseDin18599Mutation({mutation:"updateRenewables",newRenewables:document.renewables})).toEqual({mutation:"updateRenewables",newRenewables:document.renewables});
+ const diff=await Bun.file(new URL("../../../../🧪️tests/🧫️fixtures/🧬️mutations/☀️update-renewables/✅apply/🔣️.diff.json",import.meta.url)).json();
+ for(const value of [null,{value:null},{value:cogenerationFixture}]) {
+  diff.renewables.heatLedCogeneration=value;
+  expect(parseDin18599Diff(diff).renewables!.heatLedCogeneration).toEqual(value);
+ }
+});
+test("DIN18599 cogeneration evidence survives independent SQLite and clearing",async()=>{
+ const expected=ownedFixture(), e=cogenerationFixture;
+ expected.renewables.heatLedCogeneration={heatLed:e.heatLed,annualDeliveredHeatKwh:binary64(e.annualDeliveredHeatKwh),networkEfficiency:binary64(e.networkEfficiency),cogenerationHeatShare:binary64(e.cogenerationHeatShare),electricityToHeatRatio:binary64(e.electricityToHeatRatio),cogenerationTotalEfficiency:binary64(e.cogenerationTotalEfficiency),peakHeatEfficiency:binary64(e.peakHeatEfficiency),reference:e.reference};
+ const bytes=await exportSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected));
+ const db=Database.deserialize(bytes,{safeIntegers:true});
+ try {
+  expect(db.query("SELECT reference FROM din18599_cogeneration").get()).toEqual({reference:e.reference});
+  expect(await din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected);
+  db.exec("PRAGMA foreign_keys=OFF; UPDATE din18599_cogeneration SET renewables_id=2");
+  await expect(din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).rejects.toThrow();
+ } finally {db.close()}
+ expected.renewables.heatLedCogeneration!.networkEfficiency={bits:0x7ff8000000000001n};
+ const exactBytes=await exportSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected));
+ const exactDb=Database.deserialize(exactBytes,{safeIntegers:true});
+ try {
+  expect(exactDb.query("SELECT network_efficiency_ieee754_bits AS bits, network_efficiency_ieee754_class AS class FROM din18599_cogeneration").get()).toEqual({bits:0x7ff8000000000001n,class:"nan"});
+  expect(await din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(exactDb.serialize())))).toEqual(expected);
+ } finally {exactDb.close()}
+ expected.renewables.heatLedCogeneration=null;
+ expect((await din18599SnapshotFromSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected))).renewables.heatLedCogeneration).toBeNull();
+});
+test("DIN18599 occupancy profile survives independent SQLite and clearing",async()=>{
+ const expected=ownedFixture();
+ expected.zones[0]!.occupancyProfile="lectureHallAuditorium2018";
+ const bytes=await exportSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected));
+ const db=Database.deserialize(bytes,{safeIntegers:true});
+ try {
+  expect(db.query("SELECT occupancy_profile AS profile FROM din18599_zone WHERE ordinal=0").get()).toEqual({profile:"lectureHallAuditorium2018"});
+  expect(await din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected);
+  expect(()=>db.exec("UPDATE din18599_zone SET occupancy_profile='unknown' WHERE ordinal=0")).toThrow();
+ } finally {db.close()}
+ expected.zones[0]!.occupancyProfile=null;
+ const cleared=await din18599SnapshotFromSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected));
+ expect(cleared.zones[0]!.occupancyProfile).toBeNull();
+});
+test("DIN18599 zone lighting preserves exact nonfinite words",async()=>{
+ const expected=ownedFixture(),value={bits:0x7ff8000000000001n},zone=expected.zones[0]!;
+ zone.facadeDaylight={roomDepthM:value,roomWidthM:value,openingWidthM:value,lintelHeightM:value,workPlaneHeightM:value,allowExtendedDepth:false,reference:"Drawing"};
+ zone.lightingRoomIndex={roomLengthM:value,roomWidthM:value,luminaireHeightM:value,workPlaneHeightM:value,reference:"Plan"};
+ const bytes=await exportSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected));
+ const db=Database.deserialize(bytes,{safeIntegers:true});
+ try {
+  expect(db.query("SELECT room_depth_ieee754_bits AS bits,room_depth_ieee754_class AS class FROM din18599_facade_daylight").get()).toEqual({bits:BigInt.asIntN(64,value.bits),class:"nan"});
+  expect(await din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected);
+ } finally {db.close()}
+});
+test("DIN18599 independent zone lighting evidence survives SQLite",async()=>{
+ const document={...fixture,zones:fixture.zones.map((zone,index)=>index===0?{...zone,facadeDaylight:facadeFixture,lightingRoomIndex:roomIndexFixture}:zone)};
+ expect(parseDin18599Artifact(document).zones[0]!.facadeDaylight).toEqual(facadeFixture);
+ expect(parseDin18599Artifact(document).zones[0]!.lightingRoomIndex).toEqual(roomIndexFixture);
+ const expected=ownedFixture(), zone=expected.zones[0]!, a=facadeFixture, b=roomIndexFixture;
+ zone.facadeDaylight={...a,roomDepthM:binary64(a.roomDepthM),roomWidthM:binary64(a.roomWidthM),openingWidthM:binary64(a.openingWidthM),lintelHeightM:binary64(a.lintelHeightM),workPlaneHeightM:binary64(a.workPlaneHeightM)};
+ zone.lightingRoomIndex={...b,roomLengthM:binary64(b.roomLengthM),roomWidthM:binary64(b.roomWidthM),luminaireHeightM:binary64(b.luminaireHeightM),workPlaneHeightM:binary64(b.workPlaneHeightM)};
+ const bytes=await exportSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected));
+ const db=Database.deserialize(bytes,{safeIntegers:true});
+ try {
+  expect(db.query("SELECT zone_id,reference FROM din18599_facade_daylight").get()).toEqual({zone_id:1n,reference:a.reference});
+  expect(db.query("SELECT zone_id,reference FROM din18599_lighting_room_index").get()).toEqual({zone_id:1n,reference:b.reference});
+  expect(await din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected);
+  db.run("UPDATE din18599_facade_daylight SET zone_id=99");
+  await expect(din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).rejects.toThrow();
+ } finally {db.close()}
+});
+test("DIN18599 wind fields preserve an exact nonfinite IEEE word",async()=>{
+ const expected=ownedFixture(), value={bits:0x7ff8000000000001n};
+ expected.renewables.windProduction={nearBuilding:true,hubHeightM:value,heightExponent:value,ratedPowerKw:value,windSpeedAt10mMps:Array(12).fill(value),windSource:"weather",powerSource:"curve",powerClasses:[{upperMps:value,netPowerKw:value},{upperMps:null,netPowerKw:value}]};
+ const bytes=await exportSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected));
+ const db=Database.deserialize(bytes,{safeIntegers:true});
+ try {
+  const row=db.query("SELECT hub_height_m_ieee754_bits AS bits,hub_height_m_ieee754_class AS class FROM din18599_wind_production").get();
+  expect(row).toEqual({bits:BigInt.asIntN(64,value.bits),class:"nan"});
+  expect(await din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected);
+ } finally {db.close()}
+});
+test("DIN18599 wind evidence survives owned SQLite round trip",async()=>{
+ const document={...fixture,renewables:{...fixture.renewables,windProduction:windFixture}};
+ expect(new Ajv({strict:false}).validate(schema,document)).toBe(true);
+ expect(snapshot.parseDin18599Snapshot(document).renewables.windProduction).toEqual(windFixture);
+ expect(parseDin18599Artifact(document).renewables.windProduction).toEqual(windFixture);
+ expect(new Ajv({strict:false}).validate(schema,{...document,renewables:{...document.renewables,windProduction:{...windFixture,windSpeedAt10mMps:[1]}}})).toBe(false);
+ const expected=ownedFixture(), w=windFixture;
+ expected.renewables.windProduction={...w,hubHeightM:binary64(w.hubHeightM),heightExponent:binary64(w.heightExponent),ratedPowerKw:binary64(w.ratedPowerKw),windSpeedAt10mMps:w.windSpeedAt10mMps.map(binary64),powerClasses:w.powerClasses.map(row=>({upperMps:row.upperMps===null?null:binary64(row.upperMps),netPowerKw:binary64(row.netPowerKw)}))};
+ const bytes=await exportSqliteDatabase(await din18599SnapshotToSqliteDatabase(expected));
+ const db=Database.deserialize(bytes,{safeIntegers:true});
+ try {
+  expect(db.query("SELECT COUNT(*) AS n FROM din18599_wind_month").get()).toEqual({n:12n});
+  expect(db.query("SELECT ordinal, upper_mps FROM din18599_wind_class ORDER BY ordinal").all()).toEqual([{ordinal:0n,upper_mps:5},{ordinal:1n,upper_mps:10},{ordinal:2n,upper_mps:null}]);
+  expect(await din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected);
+  db.run("DELETE FROM din18599_wind_month WHERE id=7");
+  await expect(din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).rejects.toThrow("twelve months");
+ } finally {db.close()}
+ expect(await din18599SnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(expected);
+});
 test("DIN18599 owned exact wire parser refuses every unknown native choice",()=>{for(const field of ["buildingCategory","attachment","useClass","method","automationClass"] as const)expect(()=>snapshot.parseDin18599Snapshot({...fixture,[field]:"unknown"})).toThrow();expect(()=>snapshot.parseDin18599Snapshot({...fixture,zones:[{...fixture.zones[0],usageProfile:"unknown"}]})).toThrow();for(const field of ["kind","adjacency"])expect(()=>snapshot.parseDin18599Snapshot({...fixture,elements:[{...fixture.elements[0],[field]:"unknown"}]})).toThrow()});
 test("DIN18599 owned exact wire parser refuses every unsigned32 occupant counterexample",()=>{for(const occupants of choices.invalidUnsigned32)expect(()=>snapshot.parseDin18599Snapshot({...fixture,zones:[{...fixture.zones[0],occupants}]})).toThrow()});
 
@@ -45,7 +154,7 @@ test("DIN18599 owning facade exposes both semantic SQLite directions",()=>{expec
 test("DIN18599 schema owns every closed choice and native occupant width",()=>{const ajv=new Ajv({strict:false});for(const field of ["buildingCategory","attachment","useClass","method","automationClass"] as const){for(const value of choices[field])expect(ajv.validate(schema,{...fixture,[field]:value})).toBe(true);expect(ajv.validate(schema,{...fixture,[field]:"unknown"})).toBe(false)}for(const occupants of choices.invalidUnsigned32)expect(ajv.validate(schema,{...fixture,zones:[{...fixture.zones[0],occupants}]})).toBe(false)});
 
 function ownedFixture():Din18599SqliteSnapshot{
- const f=structuredClone(fixture);return{...f,airTreatmentEvidence:null,buildingCategory:f.buildingCategory as Din18599SqliteSnapshot["buildingCategory"],attachment:f.attachment as Din18599SqliteSnapshot["attachment"],useClass:f.useClass as Din18599SqliteSnapshot["useClass"],method:f.method as Din18599SqliteSnapshot["method"],automationClass:f.automationClass as Din18599SqliteSnapshot["automationClass"],netFloorAreaM2:binary64(f.netFloorAreaM2),heatedVolumeM3:binary64(f.heatedVolumeM3),gegQpFactor:binary64(f.gegQpFactor),deltaUWbWM2k:binary64(f.deltaUWbWM2k),zones:f.zones.map(z=>({...z,usageProfile:z.usageProfile as Din18599SqliteSnapshot["zones"][number]["usageProfile"],areaM2:binary64(z.areaM2),volumeM3:binary64(z.volumeM3),thetaIHeatC:binary64(z.thetaIHeatC),thetaICoolC:binary64(z.thetaICoolC),internalGainsWM2:binary64(z.internalGainsWM2),lightingPowerWM2:binary64(z.lightingPowerWM2),thermalMassClass:z.thermalMassClass as Din18599SqliteSnapshot["zones"][number]["thermalMassClass"],fanSchedule:z.fanSchedule as Din18599SqliteSnapshot["zones"][number]["fanSchedule"],cWirkWhM2k:binary64(z.cWirkWhM2k)})),elements:f.elements.map(e=>({...e,kind:e.kind as Din18599SqliteSnapshot["elements"][number]["kind"],adjacency:e.adjacency as Din18599SqliteSnapshot["elements"][number]["adjacency"],areaM2:binary64(e.areaM2),uValueWM2k:binary64(e.uValueWM2k),orientationDeg:binary64(e.orientationDeg),tiltDeg:binary64(e.tiltDeg),gValue:binary64(e.gValue),fc:binary64(e.fc),transparentAreaRatio:e.transparentAreaRatio===null?null:binary64(e.transparentAreaRatio)})),heating:{...f.heating,generationEfficiency:binary64(f.heating.generationEfficiency),distributionEfficiency:binary64(f.heating.distributionEfficiency),storageEfficiency:binary64(f.heating.storageEfficiency),transferEfficiency:binary64(f.heating.transferEfficiency)},dhw:{...f.dhw,specificDemandKwhPersonA:binary64(f.dhw.specificDemandKwhPersonA),storageLossKwhA:binary64(f.dhw.storageLossKwhA),distributionLossKwhA:binary64(f.dhw.distributionLossKwhA)},ventilation:{airflowM3H:binary64(f.ventilation.airflowM3H),heatRecoveryEta:binary64(f.ventilation.heatRecoveryEta),fanPowerW:binary64(f.ventilation.fanPowerW)},cooling:{plant:{...f.cooling.plant,eer:binary64(f.cooling.plant.eer)}},lighting:{controlFactor:binary64(f.lighting.controlFactor)},renewables:{pvAreaM2:binary64(f.renewables.pvAreaM2),pvEfficiency:binary64(f.renewables.pvEfficiency),solarThermalKwhA:binary64(f.renewables.solarThermalKwhA),pvMonthly:null},climate:{thetaEC:f.climate.thetaEC.map(value=>binary64(value)),gHWM2:f.climate.gHWM2.map(value=>binary64(value))}};
+ const f=structuredClone(fixture);return{...f,airTreatmentEvidence:null,buildingCategory:f.buildingCategory as Din18599SqliteSnapshot["buildingCategory"],attachment:f.attachment as Din18599SqliteSnapshot["attachment"],useClass:f.useClass as Din18599SqliteSnapshot["useClass"],method:f.method as Din18599SqliteSnapshot["method"],automationClass:f.automationClass as Din18599SqliteSnapshot["automationClass"],netFloorAreaM2:binary64(f.netFloorAreaM2),heatedVolumeM3:binary64(f.heatedVolumeM3),gegQpFactor:binary64(f.gegQpFactor),deltaUWbWM2k:binary64(f.deltaUWbWM2k),zones:f.zones.map(z=>({...z,usageProfile:z.usageProfile as Din18599SqliteSnapshot["zones"][number]["usageProfile"],areaM2:binary64(z.areaM2),volumeM3:binary64(z.volumeM3),thetaIHeatC:binary64(z.thetaIHeatC),thetaICoolC:binary64(z.thetaICoolC),internalGainsWM2:binary64(z.internalGainsWM2),lightingPowerWM2:binary64(z.lightingPowerWM2),thermalMassClass:z.thermalMassClass as Din18599SqliteSnapshot["zones"][number]["thermalMassClass"],fanSchedule:z.fanSchedule as Din18599SqliteSnapshot["zones"][number]["fanSchedule"],cWirkWhM2k:binary64(z.cWirkWhM2k)})),elements:f.elements.map(e=>({...e,kind:e.kind as Din18599SqliteSnapshot["elements"][number]["kind"],adjacency:e.adjacency as Din18599SqliteSnapshot["elements"][number]["adjacency"],areaM2:binary64(e.areaM2),uValueWM2k:binary64(e.uValueWM2k),orientationDeg:binary64(e.orientationDeg),tiltDeg:binary64(e.tiltDeg),gValue:binary64(e.gValue),fc:binary64(e.fc),transparentAreaRatio:e.transparentAreaRatio===null?null:binary64(e.transparentAreaRatio)})),heating:{...f.heating,generationEfficiency:binary64(f.heating.generationEfficiency),distributionEfficiency:binary64(f.heating.distributionEfficiency),storageEfficiency:binary64(f.heating.storageEfficiency),transferEfficiency:binary64(f.heating.transferEfficiency)},dhw:{...f.dhw,specificDemandKwhPersonA:binary64(f.dhw.specificDemandKwhPersonA),storageLossKwhA:binary64(f.dhw.storageLossKwhA),distributionLossKwhA:binary64(f.dhw.distributionLossKwhA)},ventilation:{airflowM3H:binary64(f.ventilation.airflowM3H),heatRecoveryEta:binary64(f.ventilation.heatRecoveryEta),fanPowerW:binary64(f.ventilation.fanPowerW)},cooling:{plant:{...f.cooling.plant,eer:binary64(f.cooling.plant.eer)}},lighting:{controlFactor:binary64(f.lighting.controlFactor)},renewables:{pvAreaM2:binary64(f.renewables.pvAreaM2),pvEfficiency:binary64(f.renewables.pvEfficiency),solarThermalKwhA:binary64(f.renewables.solarThermalKwhA),pvMonthly:null,windProduction:null,heatLedCogeneration:null},climate:{thetaEC:f.climate.thetaEC.map(value=>binary64(value)),gHWM2:f.climate.gHWM2.map(value=>binary64(value))}};
 }
 function nativeWord(value:number):bigint{const b=Buffer.alloc(8);b.writeDoubleBE(value);return b.readBigUInt64BE()}
 function setEveryWord(s:Din18599SqliteSnapshot,v:Binary64):void{s.netFloorAreaM2=v;s.heatedVolumeM3=v;s.gegQpFactor=v;s.deltaUWbWM2k=v;for(const z of s.zones){z.areaM2=v;z.volumeM3=v;z.thetaIHeatC=v;z.thetaICoolC=v;z.internalGainsWM2=v;z.lightingPowerWM2=v;z.cWirkWhM2k=v}for(const e of s.elements){e.areaM2=v;e.uValueWM2k=v;e.orientationDeg=v;e.tiltDeg=v;e.gValue=v;e.fc=v;e.transparentAreaRatio=v}s.heating.generationEfficiency=v;s.heating.distributionEfficiency=v;s.heating.storageEfficiency=v;s.heating.transferEfficiency=v;s.dhw.specificDemandKwhPersonA=v;s.dhw.storageLossKwhA=v;s.dhw.distributionLossKwhA=v;s.ventilation.airflowM3H=v;s.ventilation.heatRecoveryEta=v;s.ventilation.fanPowerW=v;if(s.cooling.plant)s.cooling.plant.eer=v;s.lighting.controlFactor=v;s.renewables.pvAreaM2=v;s.renewables.pvEfficiency=v;s.renewables.solarThermalKwhA=v;s.climate.thetaEC.fill(v);s.climate.gHWM2.fill(v)}
@@ -87,8 +196,8 @@ import {din18599SnapshotToSqliteDatabase as normSemanticProject,din18599Snapshot
 import {exportSqliteDatabase as normSemanticExport,importSqliteDatabase as normSemanticImport} from "@semio-tech/framework/io/sqlite-snapshot";
 import {independentSqliteExtent as normIndependentExtent} from "@semio-tech/framework/io/sqlite-snapshot/testing/semantic-extent";
 test("DIN18599 complete independent cells preserve copied limits and required empty metadata",async()=>{
- expect(normSemanticContract["schemaBytes"]).toEqual(10278);expect(normSemanticContract["tableWidths"]).toEqual({"din18599_air_treatment":13,"din18599_bridge_correction":4,"din18599_bridge_evidence":14,"din18599_climate_child":7,"din18599_climate_month":8,"din18599_cooling":2,"din18599_cooling_plant":6,"din18599_dhw":13,"din18599_document":18,"din18599_element":30,"din18599_heating":15,"din18599_lighting":5,"din18599_pv_month":5,"din18599_pv_monthly":8,"din18599_renewables":11,"din18599_ventilation":11,"din18599_zone":31});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":25,"valueBytes":2296},{"id":"emptyCollections","rows":21,"valueBytes":1413}]);
- for(const item of normSemanticContract.cases){const source=ownedFixture();if(item.id==="emptyCollections"){source.zones=[];source.elements=[];}const database=await normSemanticProject(source),bytes=await normSemanticExport(database);expect(normIndependentExtent(bytes)).toEqual({rows:item.rows,valueBytes:item.valueBytes,schemaBytes:normSemanticContract.schemaBytes,tableWidths:normSemanticContract.tableWidths});const limits={maxRows:item.rows,maxValueBytes:item.valueBytes,maxSchemaBytes:normSemanticContract.schemaBytes,maxTables:17,maxColumns:31};expect(await normSemanticProject(source,limits)).toEqual(database);expect(await normSemanticRestore(await normSemanticImport(bytes),limits)).toEqual(source);
+ expect(normSemanticContract["schemaBytes"]).toEqual(15227);expect(normSemanticContract["tableWidths"]).toEqual({"din18599_air_treatment":13,"din18599_bridge_correction":4,"din18599_bridge_evidence":14,"din18599_climate_child":7,"din18599_climate_month":8,"din18599_cooling":2,"din18599_cooling_plant":6,"din18599_dhw":13,"din18599_document":18,"din18599_element":30,"din18599_heating":15,"din18599_lighting":5,"din18599_pv_month":5,"din18599_pv_monthly":8,"din18599_renewables":11,"din18599_ventilation":11,"din18599_zone":32,"din18599_wind_production":14,"din18599_wind_month":5,"din18599_wind_class":9,"din18599_facade_daylight":19,"din18599_lighting_room_index":15,"din18599_cogeneration":22});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":25,"valueBytes":2296},{"id":"emptyCollections","rows":21,"valueBytes":1413}]);
+ for(const item of normSemanticContract.cases){const source=ownedFixture();if(item.id==="emptyCollections"){source.zones=[];source.elements=[];}const database=await normSemanticProject(source),bytes=await normSemanticExport(database);expect(normIndependentExtent(bytes)).toEqual({rows:item.rows,valueBytes:item.valueBytes,schemaBytes:normSemanticContract.schemaBytes,tableWidths:normSemanticContract.tableWidths});const limits={maxRows:item.rows,maxValueBytes:item.valueBytes,maxSchemaBytes:normSemanticContract.schemaBytes,maxTables:23,maxColumns:32};expect(await normSemanticProject(source,limits)).toEqual(database);expect(await normSemanticRestore(await normSemanticImport(bytes),limits)).toEqual(source);
   for(const short of[{...limits,maxRows:item.rows-1},{...limits,maxValueBytes:item.valueBytes-1},{...limits,maxSchemaBytes:limits.maxSchemaBytes-1},{...limits,maxTables:15},{...limits,maxColumns:26}]){await expect(normSemanticProject(source,short)).rejects.toThrow();await expect(normSemanticRestore(database,short)).rejects.toThrow();}
  }
 });

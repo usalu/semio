@@ -75,16 +75,12 @@
       "kind": "frontend",
       "target": "build"
     },
-    {
-      "name": "a build only option on install is not recovery",
-      "args": [
-        "run",
-        "repo-mcp:install",
-        "--exclude-dependencies"
-      ],
-      "kind": null,
-      "target": null
-    },
+    {"name": "artifact-only install", "args": ["run", "repo-mcp:install", "--exclude-dependencies"], "kind": "frontend", "target": "install", "skipBuild": true},
+    {"name": "artifact-only install with explicit true", "args": ["run", "repo-mcp:install", "--exclude-dependencies=true"], "kind": "frontend", "target": "install", "skipBuild": true},
+    {"name": "false exclusion uses ordinary selection", "args": ["run", "repo-mcp:install", "--exclude-dependencies=false"], "kind": null, "target": null},
+    {"name": "generic alias uses ordinary selection", "args": ["run", "repo-mcp:install", "--exclude-task-dependencies"], "kind": null, "target": null},
+    {"name": "duplicate exclusion uses ordinary selection", "args": ["run", "repo-mcp:install", "--exclude-dependencies", "--exclude-dependencies=true"], "kind": null, "target": null},
+    {"name": "exclusion after tail uses ordinary selection", "args": ["run", "repo-mcp:install", "--", "--exclude-dependencies"], "kind": null, "target": null},
     {
       "name": "a build only option on maintenance is not recovery",
       "args": [

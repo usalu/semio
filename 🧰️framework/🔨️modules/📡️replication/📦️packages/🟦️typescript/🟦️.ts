@@ -4,3 +4,5 @@ export type { ArtifactPresencePeer, ArtifactPresencePrincipalKind, MutationEnvel
 export * from "../../🟦️.ts";
 export { decodeUploadClient, decodeUploadServer, encodeUploadClient, encodeUploadServer } from "../../📡️wire/🧬️original/📥️upload.ts";
 export type { UploadClient, UploadServer } from "../../📡️wire/🧬️original/📥️upload.ts";
+export { decodeOriginalClient, decodeOriginalServer, encodeOriginalClient, encodeOriginalServer } from "../../📡️wire/🧬️original/📖️read.ts";
+export type { OriginalClient, OriginalServer } from "../../📡️wire/🧬️original/📖️read.ts";

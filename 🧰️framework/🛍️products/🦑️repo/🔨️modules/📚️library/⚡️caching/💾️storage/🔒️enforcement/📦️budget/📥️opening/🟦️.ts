@@ -109,8 +109,9 @@ export async function openRepositoryCachePartitionAttemptV1(workspace:string,id:
   const admitted=image,scope:PartitionOwner={id,image:admitted,leases,sharedLeases:shared,control,live:true,accepting:true,failed:false,sequence:0,pending:new Set(),outcomes:new Set(),roots:0,waiters:new Set()};
   const partition=Object.freeze({...admitted,close:()=>closePartition(scope)});partitionOwners.set(partition,scope);return partition;
  }catch(error){
-  const errors:unknown[]=[error];for(const owned of[image,...(shared?[]:[leases])])try{await owned?.close();}catch(closeError){if(!errors.some(value=>Object.is(value,closeError)))errors.push(closeError);}
-  if(!dedicated&&hostSpaceBirthFailureV1(error))retireAbandonedBirthV1(declaration.directory,existedBefore);
+  const errors:unknown[]=[error];try{await image?.close();}catch(closeError){if(!errors.some(value=>Object.is(value,closeError)))errors.push(closeError);}
+  if(!dedicated&&hostSpaceBirthFailureV1(error))try{await retireAbandonedBirthV1(declaration.directory,existedBefore,repositoryLeaseDirectoryV1(workspace),control.signal,control);}catch{}
+  if(!shared)try{await leases.close();}catch(closeError){if(!errors.some(value=>Object.is(value,closeError)))errors.push(closeError);}
   if(errors.length===1)throw errors[0];throw new AggregateError(errors,"Partition admission and complete dependency close failed");
  }
 }
@@ -225,7 +226,7 @@ export function withRepositoryCachePartitionFundedChildStorageV1<T>(partition:Na
 /** 🪪️ Borrows a recovered mounted child through the actual repository partition and platform owner. */
 export function withRepositoryCachePartitionRecoveredMountedChildV1<T>(partition:NativeImageStorageV1,input:Parameters<typeof openNativePlatformStorageV1>[0],body:(child:NativeImageStorageV1,actualControl:ResourceLeaseControl)=>Promise<T>):Promise<T>{const options=Object.freeze({...input});return withRepositoryPartitionOperationV1(partition,options.control,(image,control)=>withNativePlatformRecoveredMountedChildV1(image,Object.freeze({...options,control}),body));}
 /** ♻️ Retires one persisted parent-funded child and discharges its charge under the privately retained actual partition image. */
-export function retireRepositoryCachePartitionFundedChildStorageV1(partition:NativeImageStorageV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,invocation:FundedScriptInvocation):Promise<void>{return withRepositoryPartitionOperationV1(partition,control,(image,actual)=>retireNativePlatformFundedChildStorageV1(image,reservation,reservationControl,actual,invocation));}
+export function retireRepositoryCachePartitionFundedChildStorageV1(partition:NativeImageStorageV1,reservation:NativeStorageReservationV1,reservationControl:ResourceLeaseControl,control:ResourceLeaseControl,invocation:FundedScriptInvocation,mode:"ordinary"|"recoverable"="ordinary"):Promise<void>{return withRepositoryPartitionOperationV1(partition,control,(image,actual)=>retireNativePlatformFundedChildStorageV1(image,reservation,reservationControl,actual,invocation,mode));}
 /** 🧺️ Retains the exact private partition through a pre-funded disposable child and terminal settlement. */
 export function withRepositoryCachePartitionDisposableChildStorageV1<T>(partition:NativeImageStorageV1,input:Parameters<typeof openNativePlatformStorageV1>[0],body:(child:NativeImageStorageV1,actualControl:ResourceLeaseControl,owner:NativeDisposableImageV1)=>Promise<T>):Promise<T>{const options=Object.freeze({...input});return withRepositoryPartitionOperationV1(partition,options.control,(image,control)=>withNativePlatformDisposableChildStorageV1(image,Object.freeze({...options,control}),body));}
 /** 🏛️ Carries the exact concrete maintenance custody through the private partition owner. */

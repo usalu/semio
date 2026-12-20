@@ -1,0 +1,5 @@
+# Raster Native Narrow Route
+
+The authored package `semio-s-artifact-raster-raster-import-ingress` is the package containing `PngIngress` and its authentic `original_png_constructor_refusal_preserves_source_and_transfer_receipt` test. Cargo test filters choose which test executes, but the package test compilation still needs its declared dev dependencies, including the original plugin work fixture and Raster IO oracle. `cargo check -p semio-s-artifact-raster-raster-import-ingress --lib` avoids test-only dependencies but does not execute the constructor, verify retained source or establish the bridge regression. Replacing the authentic fixture with a test double or extracting only the decoder would not supply the requested proof.
+
+A fresh `repo fleet run cargo check --on=any` for the actual Raster workspace stopped before dispatch: source origin g1-m18 has no live replica cut (`no-cut`, run 20261220T051710404Z-33311-04jvcc). Four workers reported ready in the workers section, but readiness does not replace the required source cut. No extra local Cargo operation was queued alongside the existing native test. No source or shared process was changed.

@@ -650,6 +650,27 @@ macro_rules! list_delta {
             pub modified: Vec<$modification>,
         }
 
+        impl $crate::__mutation_diff::ListDeltaView for $delta {
+            type Row = $row;
+            type Key = $key_ty;
+            type Patch = $patch;
+            fn removed_len(&self) -> usize { self.removed.len() }
+            fn removed_index(&self, i: usize) -> usize { self.removed[i].index }
+            fn removed_key(&self, i: usize) -> &Self::Key { &self.removed[i].id }
+            fn inserted_len(&self) -> usize { self.inserted.len() }
+            fn inserted_index(&self, i: usize) -> usize { self.inserted[i].index }
+            fn inserted_row(&self, i: usize) -> &Self::Row { &self.inserted[i].row }
+            fn moved_len(&self) -> usize { self.moved.len() }
+            fn moved_from(&self, i: usize) -> usize { self.moved[i].from }
+            fn moved_to(&self, i: usize) -> usize { self.moved[i].to }
+            fn moved_key(&self, i: usize) -> &Self::Key { &self.moved[i].id }
+            fn modified_len(&self) -> usize { self.modified.len() }
+            fn modified_key(&self, i: usize) -> &Self::Key { &self.modified[i].id }
+            fn modified_patch(&self, i: usize) -> &Self::Patch { &self.modified[i].patch }
+        }
+
+
+
 
         impl $delta {
             fn into_parts(self) -> $crate::Parts<$row, $patch, $keyer> {

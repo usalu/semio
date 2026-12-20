@@ -149,5 +149,27 @@
     "stopped": false
    }
   }
+ ],
+ "dirs": [
+  {
+   "id": "worktree-first",
+   "text": "p77694\nfcwd\ntDIR\nn/Users/u\nftxt\ntREG\nn/opt/homebrew/Cellar/git/2.54.0/bin/git\nf3\ntKQUEUE\nncount=0, state=0x8\nf4\ntDIR\nn/private/tmp/fsd\nf5\ntDIR\nn/private/tmp\nf6\ntDIR\nn/private\n",
+   "worktree": "/private/tmp/fsd"
+  },
+  {
+   "id": "emoji",
+   "text": "p7\nf4\ntDIR\nn/Users/u/🧬️w\nf5\ntDIR\nn/Users/u\n",
+   "worktree": "/Users/u/🧬️w"
+  },
+  {
+   "id": "cwd-only",
+   "text": "p9\nfcwd\ntDIR\nn/Users/u\nf3\ntKQUEUE\nncount=0\n",
+   "worktree": null
+  },
+  {
+   "id": "empty",
+   "text": "",
+   "worktree": null
+  }
  ]
 }

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "settled intent",
+    "kind": "valid"
+  },
+  {
+    "name": "foreign token",
+    "kind": "foreign"
+  },
+  {
+    "name": "unsettled parent",
+    "kind": "unsettled"
+  },
+  {
+    "name": "interrupted post-unlink",
+    "kind": "missing"
+  },
+  {
+    "name": "unexpected pending",
+    "kind": "pending"
+  }
+]

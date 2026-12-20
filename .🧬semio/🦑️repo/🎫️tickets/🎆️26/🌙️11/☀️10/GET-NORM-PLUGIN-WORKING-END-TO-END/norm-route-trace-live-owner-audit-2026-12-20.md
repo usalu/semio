@@ -1,0 +1,9 @@
+# Norm Route Trace Live Owner Audit
+
+`repo tools exec --light bun -- test ./✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️.ts` run `20261220T013806114Z-71202-6kxdtc` returned 22 pass, 4 fail and 61 hosted skips. The failures require VE-31/32/33 and DE-34/35/36 check rows.
+
+The VE and wind report source files contain the expected check IDs but are unmounted: no caller of `append_documented_airflow_inputs`, `append_steady_pressure`, or `check_wind_production` exists. The live DIN16798 snapshot lacks the pressure, site-wind and steady-pressure types and fields; the DIN18599 snapshot lacks wind production. Lighting kernels and draft callers exist, but the live snapshot lacks both lighting evidence types and fields, the documented helper functions and the output report IDs. Read-only searches of lost and quarantine sources and Git history found no retained lighting model or helper implementation. Merely adding check traces or mounting these orphan modules would be misleading and would break compilation.
+
+Four trace rows were tentatively inserted and made the airflow and wind static tests pass in `20261220T014008217Z-76234-l81ckw` (24 pass, 2 fail, 61 skips), then removed after the caller audit exposed the orphaned owners. That intermediate result is not a production verification. Full source and model recovery remains necessary. The independent SQLite kernel oracles passed 13 façade and 12 room-index vectors in runs `20261220T014155661Z-80927-iw8v72` and `20261220T014155658Z-80928-z7ihr6`; neither tests the mounted report. Cargo ingress continues to fail before compilation on `stale-binary-contract`.
+
+After the reverse, the final route suite run `20261220T014545128Z-89255-ipldjf` again reported 22 pass, 4 fail and 61 skips. The missing DIN16798 pressure fields are absent from snapshot JSON schema, TypeScript and protobuf as well as Rust. No check-trace additions are retained.

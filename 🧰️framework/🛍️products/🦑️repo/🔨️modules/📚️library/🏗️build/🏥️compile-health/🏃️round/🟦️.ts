@@ -69,9 +69,9 @@ async function healthWardenStateV1(environment:NodeJS.ProcessEnv,now:number){
 
 /** 🚦️ Checks physical pressure first, then whether scheduled work needs the machine and no other worker of the fleet has an idle slot to take the compiles. */
 export async function healthBusyV1(environment:NodeJS.ProcessEnv=process.env,ports:HealthBusyPortsV1={}):Promise<boolean>{
- const now=(ports.now??Date.now)(),policy=HOST_WARDEN_POLICY_V1;
+ const now=(ports.now??Date.now)(),wardenPolicy=HOST_WARDEN_POLICY_V1;
  const state=ports.state===undefined?await healthWardenStateV1(environment,now):ports.state(now);
- if(hostWardenHoldsV1(policy,state,policy.holdMinimumMegabytes,now))return true;
+ if(hostWardenHoldsV1(wardenPolicy,state,wardenPolicy.holdMinimumMegabytes,now))return true;
  const local=ports.scheduler!==undefined?await ports.scheduler():await healthSchedulerBusyV1(environment);
  if(!local)return false;
  return ((await (ports.fleet??(()=>healthFleetIdleSlotsV1(environment,ports.root??environment.REPO_ROOT??process.cwd())))())??0)===0;

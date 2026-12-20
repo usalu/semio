@@ -1492,6 +1492,7 @@ dependencies = [
  "semio-framework-replication-mutation-messages",
  "semio-framework-replication-retained-field",
  "semio-framework-value",
+ "semio-framework-value-paged-text",
 ]
 
 [[package]]

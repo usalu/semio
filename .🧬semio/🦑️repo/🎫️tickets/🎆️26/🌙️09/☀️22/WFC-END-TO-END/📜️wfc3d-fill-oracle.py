@@ -9,7 +9,7 @@ from pathlib import Path
 
 FIXTURE = (
     Path("✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any")
-    / "✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧫️fixtures/🎞️partial-tick.json"
+    / "✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🧫️fixtures/🎞️partial-tick.json"
 )
 
 
@@ -29,10 +29,10 @@ def validate(payload: dict) -> None:
 
 
 def main() -> int:
-    repo = Path(__file__).resolve()
-    while repo.name != "semio" and repo != repo.parent:
-        repo = repo.parent
-    path = repo / FIXTURE
+    path = next((parent / FIXTURE for parent in Path(__file__).resolve().parents
+                 if (parent / FIXTURE).is_file()), None)
+    if path is None:
+        raise FileNotFoundError(FIXTURE)
     payload = json.loads(path.read_text())
     validate(payload)
     print("ok", path)

@@ -1,0 +1,3 @@
+# Fleet Ready Stage Recovery
+
+No documented repo command was found that cancels or restarts only a single local Ready stage while preserving the fleet services. The Ready implementation (`🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts`) defines stage timeout, stall, interruption, retry and backoff outcomes; stale stages are reverified in the background. This is automatic lifecycle behavior, not evidence of an operator stage-cancel command. The replica supervisor's directed restart explicitly stops and respawns the daemon and therefore does not meet the isolation requirement. Do not infer that signaling the dependency child is a supported stage restart.

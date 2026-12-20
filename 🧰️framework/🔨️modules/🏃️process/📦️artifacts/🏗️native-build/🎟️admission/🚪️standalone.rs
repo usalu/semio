@@ -9,6 +9,8 @@ use std::process::ExitCode;
 
 #[path = "🦀️.rs"]
 mod scheduler;
+#[cfg(windows)]
+pub(crate) use scheduler::windows_child;
 
 fn main() -> ExitCode {
     if matches!(std::env::args_os().nth(1).as_deref(), Some(value) if value == "--semio-scheduler-source") {

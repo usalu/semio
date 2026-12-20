@@ -27,7 +27,7 @@ try {
   });
   if (!build.success || build.outputs.length !== 1) throw Error("Browser probe did not bundle");
   await writeFile(join(staging, "guest-probe.js"), await build.outputs[0].text());
-  let bridge = pluginComponentBridgeSource("remodel", "remodel.core.wasm");
+  let bridge = pluginComponentBridgeSource("remodel");
   if (diagnose) {
     for (const [call, name] of [
       ['await receiveContext("admitActorContext")', "admit-context"],

@@ -22,6 +22,7 @@ export interface CargoLockPortV1{
  pause(milliseconds:number):Promise<void>;
  report(line:string):void;
  ensureRegistry?():Promise<number>;
+ restoreRegistry?(lockContents:string,home:string,offline:boolean):Promise<void>;
 }
 export type CargoLockRequestV1=Readonly<{workspaceRoot:string;manifest:string;receiptDirectory:string|null;language:CargoLockLanguageV1;offline:boolean;force:boolean;refresh?:boolean}>;
 
@@ -215,14 +216,17 @@ export async function ensureCargoRegistryV1(request:CargoRegistryRequestV1,port:
   return cargoLockRefusalV1(request.language,key,cargoLockMissingCrateV1(output)??missing[0]??null,{workspace,count:missing.length,crate:missing[0]??"",detail:detail(run)},run);
  };
  if(gap.length===0)return 0;
- if(request.offline)throw refuse("unfetchableOffline",gap,{status:null,stdout:"",stderr:""});
+ if(request.offline&&!port.restoreRegistry)throw refuse("unfetchableOffline",gap,{status:null,stdout:"",stderr:""});
  const resource=policy.resourcePrefix+"registry:"+request.home,started=Date.now();let reported=started;
  for(;;){
   const hold=await port.tryHold(resource);
   if(hold){
    let fetched:CargoLockRunV1,missing:string[];
    try{
-    const rest=cargoRegistryMissingV1(request.home,locked);if(rest.length===0)return 0;
+    const before=cargoRegistryMissingV1(request.home,locked);if(before.length===0)return 0;
+    await port.restoreRegistry?.(content,request.home,request.offline);
+    const rest=cargoRegistryMissingV1(request.home,locked);if(rest.length===0)return before.length;
+    if(request.offline)throw refuse("unfetchableOffline",rest,{status:null,stdout:"",stderr:""});
     port.report(text("fetching",request.language,{workspace,count:rest.length,crate:rest[0]!}));
     fetched=await port.run(["fetch","--locked","--manifest-path",manifest]);missing=cargoRegistryMissingV1(request.home,locked);if(fetched.status!==null&&fetched.status===0&&missing.length===0){port.report(text("fetched",request.language,{workspace,count:locked.length}));return rest.length;}
     if(fetched.status===null)throw cargoLockRefusalV1(request.language,"interrupted",null,{workspace,detail:detail(fetched)},fetched);

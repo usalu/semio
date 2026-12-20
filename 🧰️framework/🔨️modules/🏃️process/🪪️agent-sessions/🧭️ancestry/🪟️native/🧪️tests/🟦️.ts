@@ -150,3 +150,14 @@ test("the exact process creation token matches the independent FILETIME oracle w
  expect(model.state.log.some(entry=>entry.startsWith("snapshot"))).toBe(false);
  expect(model.leaks()).toBe(0);
 },60000);
+
+import filetimeMilliseconds from "./filetime-milliseconds.json" with {type:"json"};
+import {windowsFileTimeUnixMillisecondsV1} from "../🟦️.ts";
+test("FILETIME Unix milliseconds match the neutral boundary fixture and Python datetime",()=>{const py=spawnSync(requireTestToolV1("python"),["-I","-c",String.raw`import json,sys,datetime
+rows=json.load(sys.stdin); epoch=116444736000000000
+for row in rows:
+ t=int(row["ticks"])-epoch
+ try:
+  result=None if t<=0 else int((datetime.datetime(1601,1,1,tzinfo=datetime.timezone.utc)+datetime.timedelta(microseconds=int(row["ticks"])//10)-datetime.datetime(1970,1,1,tzinfo=datetime.timezone.utc))//datetime.timedelta(milliseconds=1))
+ except OverflowError: result=None
+ print(json.dumps(result))`],{input:JSON.stringify(filetimeMilliseconds),encoding:"utf8"});expect(py.status,py.stderr).toBe(0);const expected=py.stdout.trim().split("\n").map(line=>JSON.parse(line));expect(expected).toEqual(filetimeMilliseconds.map(row=>row.expected));expect(filetimeMilliseconds.map(row=>windowsFileTimeUnixMillisecondsV1(BigInt(row.ticks))??null)).toEqual(expected);});

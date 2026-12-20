@@ -23,7 +23,7 @@
     }
   ],
   "messages": {
-    "en": "Crate selected exceeds its source limit after counting out/generated.rs (3/1 active lines, 2/2 files, 45/1024 bytes)",
-    "de": "Crate selected überschreitet nach dem Einlesen von out/generated.rs die Quelltextgrenze (3/1 aktive Zeilen, 2/2 Dateien, 45/1024 Bytes)"
+    "en": "Crate selected exceeds its source limit after counting out/generated.rs (3/1 active lines, 2/2 files, 45/1024 bytes) Remedy: embed only a small policy subset or a generated compact form instead of a large schema or data file reached by include_str!/include_bytes! (a checked-in subset plus a test that it equals the full source), or split the crate along its taxonomy folders into smaller crates.",
+    "de": "Crate selected überschreitet nach dem Einlesen von out/generated.rs die Quelltextgrenze (3/1 aktive Zeilen, 2/2 Dateien, 45/1024 Bytes) Abhilfe: statt eines grossen Schemas oder einer Datendatei, die per include_str!/include_bytes! eingebunden wird, nur eine kleine Richtlinien-Teilmenge oder eine erzeugte kompakte Form einbetten (eingecheckte Teilmenge mit einem Test, dass sie der vollen Quelle entspricht), oder das Crate entlang seiner Taxonomie-Ordner in kleinere Crates teilen."
   }
 }

@@ -212,6 +212,10 @@
       "en": "[implementation] {command} runs only an implementation sealed from the current live tree: promoting before the command (cancel with Ctrl-C).",
       "de": "[implementation] {command} läuft nur mit einer aus dem aktuellen Arbeitsbaum versiegelten Implementierung: es wird vor dem Befehl befördert (Abbruch mit Strg-C)."
     },
+    "currentExactSource": {
+      "en": "The current command requires one complete captured source without held files or unresolved holes.",
+      "de": "Der aktuelle Befehl benötigt einen vollständigen erfassten Quellstand ohne zurückgehaltene Dateien oder ungelöste Lücken."
+    },
     "currentRefused": {
       "en": "[implementation] {command} needs an implementation sealed from the current live tree and none could be promoted (status {status}; {rows}); nothing ran (exit 75). Fix the file(s) or wait for the running promotion and run again.",
       "de": "[implementation] {command} braucht eine aus dem aktuellen Arbeitsbaum versiegelte Implementierung und keine ließ sich befördern (Status {status}; {rows}); nichts lief (Exit 75). Die Datei(en) korrigieren oder die laufende Beförderung abwarten und erneut starten."

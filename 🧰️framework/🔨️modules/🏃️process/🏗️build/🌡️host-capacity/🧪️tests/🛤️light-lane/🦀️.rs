@@ -1,7 +1,7 @@
 //! 🛤️ The Rust evaluator decides the light lane vectors like the independent Python oracle and like the TypeScript evaluator: a small request starts at once on a saturated host, a heavy request never takes the lane, a policy without a lane decides as before.
 //! @see ./🐍️.py
 //! @see ./🧫️fixtures/🔣️.json
-use semio_framework_capacity_decision::{evaluate, with_unmanaged};
+use semio_framework_capacity_decision::{evaluate, evaluate_with_charges, with_unmanaged};
 use serde_json::{json, Value};
 use std::process::Command;
 
@@ -25,7 +25,7 @@ fn oracle() -> Value {
     serde_json::from_slice(&done.stdout).unwrap()
 }
 
-fn decide(fixture: &Value, row: &Value) -> Value {
+fn decide_in(fixture: &Value, row: &Value, charges:bool) -> Value {
     let ledger: Vec<Value> = row["grants"].as_array().unwrap().iter().enumerate().map(|(at, grant)| {
         let mut value = json!({"id": format!("grant{at}xxxxxxxx"), "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": grant["reservedMegabytes"], "admittedAtMs": NOW - fixture["grantAgeSeconds"].as_f64().unwrap() * 1000., "observedMegabytes": grant["reservedMegabytes"], "pid": 1, "startMs": 1, "bootAtMs": 0});
         if grant["nested"] == true { value["nestedIn"] = json!("grant0xxxxxxxx"); }
@@ -37,7 +37,27 @@ fn decide(fixture: &Value, row: &Value) -> Value {
         if entry["elastic"] == true { request["elastic"] = json!(true); }
         json!({"request": request, "arrivedAtMs": NOW - entry["waitedSeconds"].as_f64().unwrap() * 1000., "pid": at + 1, "startMs": 1})
     }).collect();
+    let evaluate=if charges {evaluate_with_charges}else{evaluate};
     evaluate(&policy(fixture, row["lane"] == true), &host, &ledger, &waiters, NOW, &|| false).expect("evaluation")
+}
+
+fn decide(fixture: &Value, row: &Value) -> Value { decide_in(fixture,row,false) }
+
+#[test]
+fn charge_detail_identifies_a_prospective_lane_grant() {
+    let fixture:Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut detailed=decide_in(&fixture,row,true);
+        let charges=detailed.as_object_mut().unwrap().remove("grantCharges").unwrap();
+        assert_eq!(detailed,decide(&fixture,row));
+        let admitted=ids(&detailed,true);
+        if !admitted.is_empty(){
+            let prospective=charges["rows"].as_array().unwrap().iter().filter(|row| row["basis"]=="light-lane").count();
+            assert!(prospective>0);
+            return;
+        }
+    }
+    panic!("expected a light lane admission fixture");
 }
 
 fn ids(evaluation: &Value, only_lane: bool) -> Vec<String> {

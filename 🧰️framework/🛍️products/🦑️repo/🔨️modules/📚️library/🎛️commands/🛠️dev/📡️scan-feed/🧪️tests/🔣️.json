@@ -1,1 +1,7 @@
-[{"stage":"generated","scan":"all","selected":true},{"stage":"generated","scan":"react","selected":false},{"stage":"catalog","scan":"all","selected":false}]
+[
+  {"stage":"generated","scan":"all","selected":"all"},
+  {"stage":"generated","scan":"react","selected":"react"},
+  {"stage":"catalog","scan":"all","selected":null},
+  {"stage":"catalog","scan":"react","selected":null},
+  {"stage":"generated","selected":"all"}
+]

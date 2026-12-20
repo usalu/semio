@@ -1,4 +1,4 @@
-//! 🧪️ The 3d play root obeys the shared-root laws: exact heap receipts, a deep unique result with an empty host view, the source untouched, cancellation to empty at every cut, no progress on a grant one short, and an edit on a base with a filled cache. Unmounted until the 3d typed-root adapter lands; see the 3d emission plan.
+//! 🧪️ The 3d play root obeys the shared-root laws: exact heap receipts, a deep unique result with an empty host view, the source untouched, cancellation to empty at every cut, no progress on a grant one short, and an edit on a base with a filled cache.
 
 use super::Puzzle3dPlaySnapshot;
 use semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot;

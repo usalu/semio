@@ -1,6 +1,6 @@
 //! 🤲️ Applies parent reservations and idle-batch borrowing around the shared queue decision.
 
-use super::{age, charge::{kept, ramping, retains}, fraction, observed, protocol, queue, reserved, Field, Number};
+use super::{age, charge::{kept, ramping, retains}, fraction, observed, protocol, queue, reserved, EvaluationContext, Field, Number};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
@@ -78,7 +78,8 @@ fn adjust(ledger:&[Value],taken:&HashMap<&str,Number>)->Vec<Value>{
     }).collect()
 }
 
-fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
+fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],context:EvaluationContext<'_>)->Option<Value>{
+    let now=context.now;
     let memory=&policy["memory"];
     let keep=protocol().number("lendKeepBasisPoints");
     let holders:HashMap<_,_>=ledger.iter().filter(|grant|!grant.has("lentSinceMs")&&!grant.has("holder")&&!grant.yes("quiet")&&!retains(grant)&&ramping(memory,grant,now)).map(|grant|(grant.text("id"),grant)).collect();
@@ -92,7 +93,7 @@ fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Nu
     }
     let mut named:Vec<_>=waiters.iter().enumerate().filter(|(_,waiter)|waiter["request"].named("holder").is_some_and(|id|holders.contains_key(id))
         &&waiter["request"].yes("elastic")&&!waiter.yes("upgrade")&&!waiter.yes("grow")).collect();
-    if charges.is_empty()&&named.is_empty(){return queue::decide(policy,host,ledger,waiters,now,cancelled);}
+    if charges.is_empty()&&named.is_empty(){return queue::decide_in(policy,host,ledger,waiters,context,true);}
     let mut room=HashMap::new();
     for id in charges.keys().copied().chain(named.iter().map(|(_,waiter)|waiter["request"].text("holder"))){
         let holder=holders[id];
@@ -109,7 +110,7 @@ fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Nu
     let mut loans=HashMap::new();
     let mut priced=HashMap::new();
     for (index,waiter) in named{
-        if cancelled(){return None;}
+        if (context.cancelled)(){return None;}
         let request=&waiter["request"];
         let holder=request.text("holder");
         let room=room.get_mut(holder)?;
@@ -125,7 +126,7 @@ fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Nu
         row["request"]["perJobMegabytes"]=json!(0);
         priced.insert(index,row);
     }
-    if priced.is_empty(){return queue::decide(policy,host,&ledger,waiters,now,cancelled);}
+    if priced.is_empty(){return queue::decide_in(policy,host,&ledger,waiters,context,true);}
     let mut free=host.clone();
     free["availableMegabytes"]=host["totalMegabytes"].clone();
     let unpriced:Vec<_>=ledger.iter().cloned().map(|mut grant|{
@@ -135,7 +136,7 @@ fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Nu
     for (index,waiter) in waiters.iter().enumerate(){
         if let Some(row)=priced.remove(&index){lent.push(row);}else{remaining.push(waiter.clone());}
     }
-    let mut evaluated=queue::decide(policy,&free,&unpriced,&lent,now,cancelled)?;
+    let mut evaluated=queue::decide_in(policy,&free,&unpriced,&lent,context,true)?;
     let decisions=evaluated["decisions"].as_array_mut()?;
     let original:HashMap<_,_>=waiters.iter().map(|row|(row["request"].text("id"),row)).collect();
     let mut taken=HashMap::new();
@@ -151,29 +152,30 @@ fn parent_view(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Nu
         row["reservedMegabytes"]=json!(charge);
         row["reason"]=json!("lent");
         let mut grant=json!({"id":id,"operation":request["operation"],"jobs":jobs,"cpu":jobs*request.number("cpuPerJob"),
-            "reservedMegabytes":charge,"admittedAtMs":now,"observedMegabytes":null,"pid":source["pid"],"bootAtMs":0,"holder":loan.holder});
+            "reservedMegabytes":charge,"admittedAtMs":now,"observedMegabytes":null,"pid":source["pid"],"bootAtMs":0,"holder":loan.holder,"accountingBasis":"parent-loan"});
         for name in ["startMs","session"]{if let Some(value)=source.get(name){grant[name]=value.clone();}}
         if let Some(key)=request.get("exclusiveKey"){grant["exclusiveKey"]=key.clone();}
         started.push(grant);
     }
     let mut ledger=adjust(&ledger,&taken);
     ledger.extend(started);
-    let mut rest=queue::decide(policy,host,&ledger,&remaining,now,cancelled)?;
+    let mut rest=queue::decide_in(policy,host,&ledger,&remaining,context,true)?;
     decisions.append(rest["decisions"].as_array_mut()?);
     rest["decisions"]=json!(decisions);
     Some(rest)
 }
 
 
-pub(super) fn evaluate(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
-    let plain=parent_view(policy,host,ledger,waiters,now,cancelled)?;
+pub(super) fn evaluate(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],context:EvaluationContext<'_>)->Option<Value>{
+    let now=context.now;
+    let plain=parent_view(policy,host,ledger,waiters,context)?;
     let stalled=stalled_growths(policy,ledger,waiters,now);
     let lent=idle_reservations(policy,ledger,waiters,now);
     let Some(loaned)=growth_loan(policy,lent.as_deref().unwrap_or(ledger),&stalled,now).or(lent)else{return Some(plain);};
     let asking:HashSet<_>=waiters.iter().filter(|waiter|interactive(waiter)).map(|row|row["request"].text("id")).chain(stalled.iter().map(|(_,id)|*id)).collect();
     let plain_rows=plain["decisions"].as_array()?;
     if !plain_rows.iter().any(|row|asking.contains(row.text("id"))&&row.text("verdict")=="wait"){return Some(plain);}
-    let mut after=parent_view(policy,host,&loaned,waiters,now,cancelled)?;
+    let mut after=parent_view(policy,host,&loaned,waiters,context)?;
     let next:HashMap<_,_>=after["decisions"].as_array()?.iter().map(|row|(row.text("id"),row)).collect();
     let mut decisions=Vec::with_capacity(plain_rows.len());
     for row in plain_rows{

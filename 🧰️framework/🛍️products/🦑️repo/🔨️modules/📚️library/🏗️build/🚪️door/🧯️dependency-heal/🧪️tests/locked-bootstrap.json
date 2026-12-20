@@ -1,0 +1,66 @@
+[
+  {
+    "name": "locked",
+    "diagnostic": "error: Cannot find module '@iarna/toml' from '/fixture'",
+    "package": "@iarna/toml",
+    "locked": true,
+    "missing": true
+  },
+  {
+    "name": "unlocked",
+    "diagnostic": "Cannot find module 'typescript'",
+    "package": "typescript",
+    "locked": false,
+    "missing": true
+  },
+  {
+    "name": "subpath",
+    "diagnostic": "Cannot find module '@iarna/toml/extra'",
+    "package": "@iarna/toml/extra",
+    "locked": true,
+    "missing": true
+  },
+  {
+    "name": "unrelated",
+    "diagnostic": "syntax error",
+    "package": "@iarna/toml",
+    "locked": true,
+    "missing": false
+  },
+  {
+    "name": "package diagnostic",
+    "diagnostic": "Cannot find package \"@iarna/toml\"",
+    "package": "@iarna/toml",
+    "locked": true,
+    "missing": true
+  },
+  {
+    "name": "relative module",
+    "diagnostic": "Cannot find module './missing.ts'",
+    "package": "./missing.ts",
+    "locked": true,
+    "missing": true
+  },
+  {
+    "name": "absolute module",
+    "diagnostic": "Cannot find module '/missing.ts'",
+    "package": "/missing.ts",
+    "locked": true,
+    "missing": true
+  },
+  {
+    "name": "unknown module",
+    "diagnostic": "Cannot find module 'unknown'",
+    "package": "unknown",
+    "locked": true,
+    "missing": true
+  },
+  {
+    "name": "missing lockfile",
+    "diagnostic": "Cannot find module '@iarna/toml'",
+    "package": "@iarna/toml",
+    "locked": false,
+    "missing": true,
+    "lockMissing": true
+  }
+]

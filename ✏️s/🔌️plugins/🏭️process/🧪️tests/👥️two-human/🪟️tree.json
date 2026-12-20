@@ -1,0 +1,49 @@
+{
+  "html": "<div data-ui-node-key=\"process3d-play-document\"><div data-tree-window-key=\"process3d-play-document.tree\" data-tree-window-total=\"1\" data-tree-window-offset=\"0\" data-tree-window-length=\"1\"><div role=\"treeitem\" id=\"panel:artifact/process3d-play-document.tree/stock\" aria-level=\"1\"></div><div data-tree-window-key=\"stock\" data-tree-window-total=\"1\" data-tree-window-offset=\"0\" data-tree-window-length=\"1\"><div role=\"treeitem\" id=\"panel:artifact/process3d-play-document.tree␟stock␟step-a\" aria-level=\"2\"></div><div data-tree-window-key=\"step-a\" data-tree-window-total=\"1\" data-tree-window-offset=\"0\" data-tree-window-length=\"1\"><div role=\"treeitem\" id=\"panel:artifact/process3d-play-document.tree␟stock␟step-a/step-a#0\" aria-level=\"3\"></div></div></div></div><div data-tree-window-key=\"process3d-play-document.detached\" data-tree-window-total=\"1\" data-tree-window-offset=\"0\" data-tree-window-length=\"1\"><div role=\"treeitem\" id=\"panel:artifact/step-b\" aria-level=\"1\"></div></div></div><div data-tree-window-key=\"process3d-play-inspector.step\"><div role=\"treeitem\" id=\"panel:inspection/process3d-play-inspector.step.id\"></div><div role=\"treeitem\" id=\"panel:inspection/process3d-play-inspector.step.kind\"></div></div>",
+  "locales": [
+    {
+      "locale": "en",
+      "kinds": [
+        "Kind: Cut",
+        "Kind: Drill"
+      ]
+    },
+    {
+      "locale": "de",
+      "kinds": [
+        "Art: Schnitt",
+        "Art: Bohrung"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "index": 0,
+      "id": "step-a",
+      "kind": "Cut"
+    },
+    {
+      "index": 1,
+      "id": "step-b",
+      "kind": "Drill"
+    }
+  ],
+  "edges": [
+    {
+      "id": "stock",
+      "parent": null
+    },
+    {
+      "id": "step-a",
+      "parent": "stock"
+    },
+    {
+      "id": "step-a#0",
+      "parent": "step-a"
+    },
+    {
+      "id": "step-b",
+      "parent": null
+    }
+  ]
+}

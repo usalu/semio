@@ -1,0 +1,35 @@
+{
+  "valid": [
+    {
+      "json": "{}",
+      "page": 0,
+      "pageCount": 1
+    },
+    {
+      "json": "",
+      "page": 1,
+      "pageCount": 2
+    }
+  ],
+  "invalid": [
+    {
+      "json": "{}",
+      "page": -1,
+      "pageCount": 1
+    },
+    {
+      "json": "{}",
+      "page": 0
+    },
+    {
+      "json": 2,
+      "page": 0,
+      "pageCount": 1
+    },
+    {
+      "json": "",
+      "page": 4294967296,
+      "pageCount": 1
+    }
+  ]
+}

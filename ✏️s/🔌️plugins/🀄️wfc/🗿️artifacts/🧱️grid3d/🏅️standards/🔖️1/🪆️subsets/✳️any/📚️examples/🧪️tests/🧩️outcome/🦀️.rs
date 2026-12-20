@@ -66,14 +66,53 @@ fn every_example_solves_to_its_committed_verdict() {
     }
 }
 
+fn pair_is_admitted(snapshot: &Grid3dSnapshot, direction: crate::schema::snapshot::Grid3dDirection, a: &str, b: &str) -> bool {
+    use crate::schema::snapshot::Grid3dDirection::*;
+    let inverse = match direction { Left => Right, Right => Left, Front => Back, Back => Front, Bottom => Top, Top => Bottom };
+    let applies = |rule: &&crate::schema::snapshot::Grid3dRule| {
+        (rule.direction == direction && rule.tile_a_id == a && rule.tile_b_id == b)
+            || (rule.direction == inverse && rule.tile_a_id == b && rule.tile_b_id == a)
+    };
+    snapshot.rules.iter().filter(applies).any(|rule| rule.allowed)
+        && !snapshot.rules.iter().filter(applies).any(|rule| !rule.allowed)
+}
+
+fn neighbour(value: u32, delta: i64, size: u32, periodic: bool) -> Option<u32> {
+    let next = i64::from(value) + delta;
+    if (0..i64::from(size)).contains(&next) {
+        Some(next as u32)
+    } else if periodic && size > 0 {
+        Some(next.rem_euclid(i64::from(size)) as u32)
+    } else {
+        None
+    }
+}
+
+#[test]
+fn directional_rules_are_closed_inverse_and_deny_precedes_allow() {
+    use crate::schema::snapshot::{Grid3dDirection::*, Grid3dRule};
+    let mut snapshot = crate::examples::blocks::snapshot();
+    snapshot.rules = vec![Grid3dRule { id: "allow".into(), tile_a_id: "a".into(), tile_b_id: "b".into(), direction: Right, allowed: true }];
+    assert!(pair_is_admitted(&snapshot, Right, "a", "b"));
+    assert!(pair_is_admitted(&snapshot, Left, "b", "a"));
+    assert!(!pair_is_admitted(&snapshot, Left, "a", "b"));
+    assert!(!pair_is_admitted(&snapshot, Top, "a", "b"));
+    snapshot.rules.push(Grid3dRule { id: "deny".into(), tile_a_id: "b".into(), tile_b_id: "a".into(), direction: Left, allowed: false });
+    assert!(!pair_is_admitted(&snapshot, Right, "a", "b"));
+    assert!(!pair_is_admitted(&snapshot, Left, "b", "a"));
+    snapshot.rules.reverse();
+    assert!(!pair_is_admitted(&snapshot, Right, "a", "b"));
+    assert_eq!(neighbour(0, -1, 3, true), Some(2));
+    assert_eq!(neighbour(2, 1, 3, true), Some(0));
+    assert_eq!(neighbour(0, -1, 3, false), None);
+}
+
 #[test]
 fn every_committed_assignment_respects_the_pins_the_mask_and_the_rules() {
     for case in committed() {
         let snapshot = (case.snapshot)();
         let commit = solve(&snapshot).expect("the solve answers");
-        if !commit.satisfiable {
-            continue;
-        }
+        assert!(commit.satisfiable, "{}: the bundled example must solve", case.example);
         for row in &commit.assignments {
             assert!(!snapshot.masked.iter().any(|cell| (cell.x, cell.y, cell.z) == (row.x, row.y, row.z)), "{}: a masked cell was assigned", case.example);
             assert!(snapshot.tiles.iter().any(|candidate| candidate.id == row.tile_id), "{}: cell {}:{}:{} got an undeclared tile", case.example, row.x, row.y, row.z);
@@ -82,6 +121,34 @@ fn every_committed_assignment_respects_the_pins_the_mask_and_the_rules() {
             let assigned = commit.assignments.iter().find(|row| (row.x, row.y, row.z) == (pin.x, pin.y, pin.z)).map(|row| row.tile_id.as_str());
             assert_eq!(assigned, Some(pin.tile_id.as_str()), "{}: pin {}:{}:{} was overwritten", case.example, pin.x, pin.y, pin.z);
         }
+        use crate::schema::snapshot::Grid3dDirection::*;
+        let assigned: std::collections::BTreeMap<_, _> = commit.assignments.iter().map(|row| ((row.x, row.y, row.z), row.tile_id.as_str())).collect();
+        assert_eq!(assigned.len(), commit.assignments.len(), "{}: duplicate assigned coordinates", case.example);
+        let cells = snapshot.width as usize * snapshot.height as usize * snapshot.depth as usize - snapshot.masked.len();
+        assert_eq!(assigned.len(), cells, "{}: assignment must cover exactly the open cells", case.example);
+        let directions = [(1, 0, 0, Right), (-1, 0, 0, Left), (0, 1, 0, Top), (0, -1, 0, Bottom), (0, 0, 1, Back), (0, 0, -1, Front)];
+        let mut edges = 0usize;
+        for z in 0..snapshot.depth {
+            for y in 0..snapshot.height {
+                for x in 0..snapshot.width {
+                    if snapshot.masked.iter().any(|cell| (cell.x, cell.y, cell.z) == (x, y, z)) {
+                        continue;
+                    }
+                    let a = assigned.get(&(x, y, z)).unwrap_or_else(|| panic!("{}: missing cell {x}:{y}:{z}", case.example));
+                    for &(dx, dy, dz, direction) in &directions {
+                        let (Some(nx), Some(ny), Some(nz)) = (neighbour(x, dx, snapshot.width, snapshot.periodic_x), neighbour(y, dy, snapshot.height, snapshot.periodic_y), neighbour(z, dz, snapshot.depth, snapshot.periodic_z)) else { continue };
+                        if snapshot.masked.iter().any(|cell| (cell.x, cell.y, cell.z) == (nx, ny, nz)) {
+                            continue;
+                        }
+                        let b = assigned.get(&(nx, ny, nz)).unwrap_or_else(|| panic!("{}: missing neighbour {nx}:{ny}:{nz}", case.example));
+                        edges += 1;
+                        assert!(pair_is_admitted(&snapshot, direction, a, b), "{}: forbidden {direction:?} pair {a}/{b} at {x}:{y}:{z} -> {nx}:{ny}:{nz}", case.example);
+                    }
+                }
+            }
+        }
+        let expected_edges = if case.example == crate::examples::blocks::ID { 202 } else { 126 };
+        assert_eq!(edges, expected_edges, "{}: all open directed faces must be checked", case.example);
     }
 }
 

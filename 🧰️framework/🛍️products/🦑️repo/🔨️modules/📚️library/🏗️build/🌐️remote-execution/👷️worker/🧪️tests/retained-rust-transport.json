@@ -1,0 +1,110 @@
+[
+  {
+    "id": "dedicated signed action",
+    "program": "dedicated",
+    "marker": true,
+    "pin": true,
+    "cache": false,
+    "files": 1,
+    "environment": false,
+    "reservation": true,
+    "offer": true,
+    "accepted": true
+  },
+  {
+    "id": "missing marker",
+    "program": "dedicated",
+    "marker": false,
+    "pin": true,
+    "cache": false,
+    "files": 1,
+    "environment": false,
+    "reservation": true,
+    "offer": true,
+    "accepted": false
+  },
+  {
+    "id": "missing named worker pin",
+    "program": "dedicated",
+    "marker": true,
+    "pin": false,
+    "cache": false,
+    "files": 1,
+    "environment": false,
+    "reservation": true,
+    "offer": true,
+    "accepted": false
+  },
+  {
+    "id": "marker cannot select a generic program",
+    "program": "generic",
+    "marker": true,
+    "pin": true,
+    "cache": false,
+    "files": 1,
+    "environment": false,
+    "reservation": true,
+    "offer": true,
+    "accepted": false
+  },
+  {
+    "id": "cacheable action",
+    "program": "dedicated",
+    "marker": true,
+    "pin": true,
+    "cache": true,
+    "files": 1,
+    "environment": false,
+    "reservation": true,
+    "offer": true,
+    "accepted": false
+  },
+  {
+    "id": "additional input",
+    "program": "dedicated",
+    "marker": true,
+    "pin": true,
+    "cache": false,
+    "files": 2,
+    "environment": false,
+    "reservation": true,
+    "offer": true,
+    "accepted": false
+  },
+  {
+    "id": "forwarded environment",
+    "program": "dedicated",
+    "marker": true,
+    "pin": true,
+    "cache": false,
+    "files": 1,
+    "environment": true,
+    "reservation": true,
+    "offer": true,
+    "accepted": false
+  },
+  {
+    "id": "unfunded worker action",
+    "program": "dedicated",
+    "marker": true,
+    "pin": true,
+    "cache": false,
+    "files": 1,
+    "environment": false,
+    "reservation": false,
+    "offer": true,
+    "accepted": false
+  },
+  {
+    "id": "worker has not advertised the route",
+    "program": "dedicated",
+    "marker": true,
+    "pin": true,
+    "cache": false,
+    "files": 1,
+    "environment": false,
+    "reservation": true,
+    "offer": false,
+    "accepted": false
+  }
+]

@@ -1,0 +1,190 @@
+{
+  "description": "EN: queue tickets (arrival and pid in base 36, as the ticket name encodes them) and the process that a request of the given mode is queued behind. DE: Warteschlangen-Tickets und der Prozess, hinter dem eine Anfrage des Modus eingereiht ist.",
+  "rows": [
+    {
+      "id": "no tickets",
+      "tickets": [],
+      "requested": "shared",
+      "own": 1,
+      "alive": [],
+      "now": 1797700000000,
+      "expect": null
+    },
+    {
+      "id": "exclusive ticket blocks a shared request",
+      "tickets": [
+        {
+          "name": "00mxuo514g-00000dw-o1",
+          "mode": "exclusive"
+        }
+      ],
+      "requested": "shared",
+      "own": 1,
+      "alive": [
+        500
+      ],
+      "now": 1797700000000,
+      "expect": {
+        "pid": 500,
+        "heldSeconds": 42
+      }
+    },
+    {
+      "id": "shared ticket does not block a shared request",
+      "tickets": [
+        {
+          "name": "00mxuo514g-00000dw-o1",
+          "mode": "shared"
+        }
+      ],
+      "requested": "shared",
+      "own": 1,
+      "alive": [
+        500
+      ],
+      "now": 1797700000000,
+      "expect": null
+    },
+    {
+      "id": "shared ticket blocks an exclusive request",
+      "tickets": [
+        {
+          "name": "00mxuo5q78-00000dx-o1",
+          "mode": "shared"
+        }
+      ],
+      "requested": "exclusive",
+      "own": 1,
+      "alive": [
+        501
+      ],
+      "now": 1797700000000,
+      "expect": {
+        "pid": 501,
+        "heldSeconds": 9
+      }
+    },
+    {
+      "id": "the earliest conflicting ticket wins",
+      "tickets": [
+        {
+          "name": "00mxuo5wrc-00000dz-o1",
+          "mode": "exclusive"
+        },
+        {
+          "name": "00mxuo4034-00000dy-o1",
+          "mode": "exclusive"
+        },
+        {
+          "name": "00mxuo5to8-00000e0-o1",
+          "mode": "exclusive"
+        }
+      ],
+      "requested": "shared",
+      "own": 1,
+      "alive": [
+        502,
+        503,
+        504
+      ],
+      "now": 1797700000000,
+      "expect": {
+        "pid": 502,
+        "heldSeconds": 90
+      }
+    },
+    {
+      "id": "a dead process and the own process are skipped",
+      "tickets": [
+        {
+          "name": "00mxuo4034-00000dy-o1",
+          "mode": "exclusive"
+        },
+        {
+          "name": "00mxuo47sw-0000001-o1",
+          "mode": "exclusive"
+        },
+        {
+          "name": "00mxuo5s4o-00000e1-o1",
+          "mode": "exclusive"
+        }
+      ],
+      "requested": "exclusive",
+      "own": 1,
+      "alive": [
+        505
+      ],
+      "now": 1797700000000,
+      "expect": {
+        "pid": 505,
+        "heldSeconds": 7
+      }
+    },
+    {
+      "id": "a name that is no ticket is ignored",
+      "tickets": [
+        {
+          "name": "readme.txt",
+          "mode": "exclusive"
+        },
+        {
+          "name": "00mxuo5v7s-00000e2-o1",
+          "mode": "exclusive"
+        }
+      ],
+      "requested": "shared",
+      "own": 1,
+      "alive": [
+        506
+      ],
+      "now": 1797700000000,
+      "expect": {
+        "pid": 506,
+        "heldSeconds": 3
+      }
+    },
+    {
+      "id": "a tie in arrival is broken by the name",
+      "tickets": [
+        {
+          "name": "00mxuo5ug0-00000e4-b",
+          "mode": "exclusive"
+        },
+        {
+          "name": "00mxuo5ug0-00000e3-a",
+          "mode": "exclusive"
+        }
+      ],
+      "requested": "shared",
+      "own": 1,
+      "alive": [
+        507,
+        508
+      ],
+      "now": 1797700000000,
+      "expect": {
+        "pid": 507,
+        "heldSeconds": 4
+      }
+    },
+    {
+      "id": "a ticket from the future counts as zero seconds",
+      "tickets": [
+        {
+          "name": "00mxuo5zgk-00000e5-o1",
+          "mode": "exclusive"
+        }
+      ],
+      "requested": "shared",
+      "own": 1,
+      "alive": [
+        509
+      ],
+      "now": 1797700000000,
+      "expect": {
+        "pid": 509,
+        "heldSeconds": 0
+      }
+    }
+  ]
+}

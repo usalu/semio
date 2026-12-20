@@ -7,6 +7,8 @@ export function dependencyHealArgumentsV1(environment: Readonly<Record<string, s
 export function runDependencyInstallV1(command: string, args: readonly string[], cwd: string, environment: Readonly<Record<string, string | undefined>>, write: (line: string) => void, signal: AbortSignal): Promise<void>;
 /** 🔎️ Returns the verified, unlocked bootstrap for the exact locked package plan. */
 export function dependencyHealBootstrapV1(base: string, plan: readonly string[]): string | undefined;
+/** 🧬️ Supplies the verified locked bootstrap to a candidate child. */
+export function dependencyHealChildEnvironmentV1(root: string, environment: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string | undefined>>;
 /** 🩹️ Bootstraps the key packages into a private directory of the control area. */
 export function repairDependencyTreeV1(root: string, options?: DependencyHealOptionsV1): Promise<Readonly<{ status: "peer" | "healed" | "ready"; packages: readonly string[]; directory?: string }>>;
 /** 🧭️ Makes the key packages resolvable from the bootstrap directory for this process only. */

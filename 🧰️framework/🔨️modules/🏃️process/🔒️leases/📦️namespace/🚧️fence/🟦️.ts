@@ -32,8 +32,8 @@ function layout(binding:ResourceLeaseNamespaceFenceBindingV1){
  return {directory,partition,namespace,record,temporary:canonical(record+protocol.pendingSuffix)};
 }
 
-function generation(layout:ReturnType<typeof layout>):string{
- const partition=directoryIdentity(layout.partition),volume=directoryIdentity(dirname(layout.namespace)),namespace=directoryIdentity(layout.namespace);
+function generation(paths:ReturnType<typeof layout>):string{
+ const partition=directoryIdentity(paths.partition),volume=directoryIdentity(dirname(paths.namespace)),namespace=directoryIdentity(paths.namespace);
  if(volume[0]!==namespace[0])throw Error(protocol.refusals.physical);
  return sha256(JSON.stringify([partition,volume,namespace]));
 }
@@ -71,7 +71,8 @@ function readRecord(path:string,partition:string,sync=false):ResourceLeaseNamesp
 
 /** 🚧️ Advises a caller to retry a canonical lease only after the pending transition is resolved. */
 export class ResourceLeaseNamespacePendingErrorV1 extends Error{
- constructor(readonly partition:string){super(protocol.refusals.pending);this.name="ResourceLeaseNamespacePendingError";}
+ readonly partition:string;
+ constructor(partition:string){super(protocol.refusals.pending);this.name="ResourceLeaseNamespacePendingError";this.partition=partition;}
 }
 
 /** 🚧️ Refuses fresh canonical admission during durable or interrupted namespace closure. */

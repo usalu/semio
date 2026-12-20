@@ -608,3 +608,9 @@ fn a_covered_step_above_the_mounted_loan_is_accepted_only_by_the_covering_lifecy
         }
     }
 }
+
+#[test]
+fn command_ingress_schema_matches_interactive_release_share() {
+    let schema: Value = serde_json::from_str(include_str!("../🧬️schema/command-ingress.json")).unwrap();
+    assert_eq!(schema["maximum"].as_u64().unwrap() as usize, MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.turn_release_share());
+}

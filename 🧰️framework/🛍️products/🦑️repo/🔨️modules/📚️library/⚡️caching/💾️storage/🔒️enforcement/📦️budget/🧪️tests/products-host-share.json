@@ -1,0 +1,1 @@
+{"sharePercent":20,"declaredMiB":24576,"seedMiB":64,"machineFloorMiB":1024,"cases":[{"freeMiB":20480,"expectedMiB":4096},{"freeMiB":102400,"expectedMiB":20480},{"freeMiB":204800,"expectedMiB":24576}]}

@@ -1,0 +1,7 @@
+# Authorizer Memo Directory Capture
+
+Playground session 8851 exhausted its six retries because the authorizer caller imported missing `nxAuthorizerMemoDirectoriesV1`. Held source cut `77922dc0dcb4` and signed g1-m17 supplied the original capture implementation. The newer live provider had extracted ancestor path enumeration and added strict complete-roster replay verification while removing the capture export; its caller still required it.
+
+The original directory identity capture was restored using the current shared path enumeration, preserving the newer strict replay checks. It records only ordinary, non-symlink ancestor directories and refuses missing or unsuitable paths. The actual live authorizer importer loaded successfully in run `20261220T141346052Z-49448-jqkti2`. Neutral ancestor cases and an independent SQLite recursive closure, identity comparison and missing/file/symlink and incomplete-roster refusals passed in run `20261220T141455744Z-52260-fyko2o` (10 assertions); scoped limits passed. The initial focused test failed on the missing export, run `20261220T141331108Z-49036-01nfzi`.
+
+A separately authored `directory-capture.json` materialized concurrently despite the local claim and was preserved; this test uses its own `ancestor-identity.json`. No held cut, authorizer policy or existing replay guard was changed. Blocker `g1-m12-1004` remains pending the fresh managed capture.

@@ -1,0 +1,8 @@
+[
+ {"cost":209000,"long":true,"wasm":true,"expected":900000},
+ {"cost":713000,"long":true,"wasm":true,"expected":1200000},
+ {"cost":null,"long":true,"wasm":true,"expected":1200000},
+ {"cost":100000,"long":false,"wasm":false,"expected":200000},
+ {"cost":100000,"long":true,"wasm":false,"expected":200000},
+ {"cost":5000000,"long":false,"wasm":false,"expected":900000}
+]

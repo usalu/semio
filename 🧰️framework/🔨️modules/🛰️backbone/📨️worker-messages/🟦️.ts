@@ -8,9 +8,11 @@ import { type InferencePortClosedV1, type InferencePortOpeningResultV1 } from ".
 import type { DirectoryCommandErrorCodeV1, DirectoryCommandOutcomeV1, DirectoryCommandReceiptV1 } from "../../📇️directory/🧬️schema/🎫️command/🟦️.ts";
 import type { DocumentExecutionTargetProgressV1, DocumentExecutionTargetStatusCodeV1 } from "../../📇️directory/🧬️schema/🎯️execution-target/🟦️.ts";
 import { type BrowserActorUiPatchOfferV1, type BrowserActorUiPatchResultV1 } from "../../🌐️browser-bundle/🩹️patch-handoff/🟦️.ts";
-import { type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorClaimedDownloadOfferV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
+import { type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorOperationCompletionV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
 import { type BrowserActorViewStateRequest } from "../../🌐️browser-bundle/🪟️view-context/🟦️.ts";
 import { type DirectoryEventPageAckV1 } from "../../📞️directory-client/🟦️.ts";
+import type { SignedOriginalMediaWorkerRequest, SignedOriginalMediaWorkerReply } from "../🧱️worker-wire/📥️signed-original-media/🟦️.ts";
+import type { WitnessOfferV1, WitnessAnswerV1, WitnessCancelV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🟦️.ts";
 import type { ArtifactActorConfig, ArtifactActorMsg, ArtifactEvent, BrowserActorUiMountedV1 } from "../🎭️artifact-actor/🟦️.ts";
 
 //#region 🔖️BackboneWorkerProtocol
@@ -100,6 +102,9 @@ export type SpaceArtifactCreationCatalogStatusV1 = Readonly<{
  * — plugin surfaces never talk to the network, and the shell never opens a directory socket on the
  * UI thread; see `🏪️store/👷️worker/🟦️.ts`'s `🔖️Directory` region. */
 export type BackboneWorkerRequest =
+  | SignedOriginalMediaWorkerRequest
+  | WitnessAnswerV1
+  | WitnessCancelV1
   | { readonly kind: "original-upload-open"; readonly documentId: string; readonly spaceId: string; readonly clientInstanceId: string; readonly operationId: string; readonly length: number; readonly mediaType: string }
   | { readonly kind: "original-upload-page"; readonly documentId: string; readonly spaceId: string; readonly clientInstanceId: string; readonly operationId: string; readonly offset: number; readonly bytes: readonly number[] }
   | { readonly kind: "original-upload-commit" | "original-upload-cancel"; readonly documentId: string; readonly spaceId: string; readonly clientInstanceId: string; readonly operationId: string }
@@ -187,13 +192,15 @@ export type ArtifactBootstrapWorkerEvent =
  * bounded, in-memory offline queue's length (contract-freeze §C6 "commands queue... and flush on
  * reconnect"). */
 export type BackboneWorkerResponse =
+  | SignedOriginalMediaWorkerReply
+  | WitnessOfferV1
   | ({ readonly kind: "original-upload-reply"; readonly documentId: string; readonly clientInstanceId: string; readonly operationId: string } & (
       | { readonly status: "opened" | "closed" | "failed" }
       | { readonly status: "accepted"; readonly nextOffset: number }
       | { readonly status: "committed"; readonly length: number; readonly hash: readonly number[] }
     ))
   | { readonly kind: "canvas-original-reply"; readonly documentId: string; readonly clientInstanceId: string; readonly operationId: string; readonly status: "opened" | "page" | "closed" | "failed" | "progress"; readonly hash?: string; readonly length?: number; readonly offset?: number; readonly bytes?: readonly number[]; readonly verified?: number; readonly total?: number }
-  | ((BrowserActorActionResultV1 | BrowserActorClaimedDownloadOfferV1) & { readonly clientInstanceId: string })
+  | ((BrowserActorActionResultV1 | BrowserActorClaimedDownloadOfferV1 | BrowserActorOperationCompletionV1) & { readonly clientInstanceId: string })
   | { readonly kind: "event"; readonly documentId: string; readonly clientInstanceId: string; readonly event: ArtifactEvent; readonly scope?: DocumentScope; readonly verifiedSurfaceId?: string }
   | ArtifactBootstrapWorkerEvent
   | { readonly kind: "ready" }

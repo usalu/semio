@@ -501,6 +501,7 @@ pub fn create_bim_viewer() -> semio_plugin::AppDefinition {
         .window_kind_def(semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::definition())
         .default_layout(semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::layout())
         .view_command("setActiveExample", LocalizedLabel::native("Load example", "Beispiel laden"), "document")
+        .action_describe("setActiveExample", LocalizedLabel::native("Loads the selected bundled BIM example into the viewer.", "Lädt das ausgewählte mitgelieferte BIM-Beispiel in den Viewer."))
         .command_args("setActiveExample", vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).required()])
         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
         .action_with(view_action(SET_CAMERA, localized(|labels| labels.set_camera), vec![ActionArgDef::text("camera", localized(|labels| labels.camera_pose)).required()]))

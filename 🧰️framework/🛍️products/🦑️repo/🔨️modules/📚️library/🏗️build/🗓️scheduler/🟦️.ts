@@ -11,10 +11,11 @@ export type SchedulerExitV1="ok"|"failed"|"cancelled"|"memory-exceeded"|"runner-
 /** 🧩️ Joins a queued job of the same `group`: one invocation serves every `part` of it. */
 export type JobMergeV1=Readonly<{group:string;part:string}>;
 export type JobEstimateV1=Readonly<{class:string;floorMegabytes:number;learnedPeakMegabytes?:number;limitMegabytes:number}>;
-export type JobRequestV1=Readonly<{id:string;agent:string;workspace:string;class:"plan"|"compile"|"script"|"test"|"generate"|"service";priority:SchedulerPriorityV1;depth:number;key:string;lane?:string;weight?:number;estimate:JobEstimateV1;deadlineMs?:number;process?:PausedProcessV1;merge?:JobMergeV1}>;
+export type SchedulerProcessV1=PausedProcessV1&Readonly<{pidNamespace?:string}>;
+export type JobRequestV1=Readonly<{id:string;agent:string;workspace:string;class:"plan"|"compile"|"script"|"test"|"generate"|"service";priority:SchedulerPriorityV1;depth:number;key:string;lane?:string;weight?:number;estimate:JobEstimateV1;deadlineMs?:number;process?:SchedulerProcessV1;merge?:JobMergeV1}>;
 export type SchedulerPolicyV1=Readonly<typeof schema.definitions.Policy.const>;
 export type SchedulerProgressV1=Readonly<{phase:string;done:number;total:number}>;
-export type SchedulerSubscriberV1=Readonly<{ticket:string;agent:string;workspace:string;priority:SchedulerPriorityV1;depth:number;process?:PausedProcessV1;part?:string;reserveMegabytes?:number}>;
+export type SchedulerSubscriberV1=Readonly<{ticket:string;agent:string;workspace:string;priority:SchedulerPriorityV1;depth:number;process?:SchedulerProcessV1;part?:string;reserveMegabytes?:number}>;
 export type SchedulerPauseEvidenceV1="accepted"|"unavailable"|WardenPauseRejectionV1;
 export type SchedulerEventV1=
  |Readonly<{type:"submitted";at:number;jobId:string;request:JobRequestV1}>
@@ -28,12 +29,12 @@ export type SchedulerEventV1=
  |Readonly<{type:"expired";at:number;jobId:string}>
  |Readonly<{type:"completed";at:number;jobId:string;exit:SchedulerExitV1;observedPeakMegabytes?:number;reason?:string;code?:number;output?:string;parts?:Readonly<Record<string,SchedulerExitV1>>}>
  |Readonly<{type:"pruned";at:number}>;
-type TicketV1={agent:string;workspace:string;priority:SchedulerPriorityV1;depth:number;lastSeen:number;order:number;process?:PausedProcessV1;part?:string;state:"live"|"cancelled"|"lost"};
+type TicketV1={agent:string;workspace:string;priority:SchedulerPriorityV1;depth:number;lastSeen:number;order:number;process?:SchedulerProcessV1;part?:string;state:"live"|"cancelled"|"lost"};
 export type SchedulerJobV1={id:string;key:string;group?:string;class:JobRequestV1["class"];estimateClass:string;lane?:string;owner:string;weight:number;priority:SchedulerPriorityV1;depth:number;reserveMegabytes:number;submittedAt:number;seq:number;top?:true;deadlineMs?:number;status:"queued"|"running";tickets:Record<string,TicketV1>;runner?:string;startedAt?:number;progress?:SchedulerProgressV1;stopping?:boolean};
 export type SchedulerFinishedV1=Readonly<{jobId:string;key:string;exit:SchedulerExitV1;atMs:number;tickets:readonly string[];cancelledTickets?:readonly string[];estimateClass:string;observedPeakMegabytes?:number;reason?:string;code?:number;output?:string;partExits?:Readonly<Record<string,SchedulerExitV1>>}>;
 export type SchedulerStateV1={version:1;seq:number;virtualTime:number;jobs:Record<string,SchedulerJobV1>;ticketJob:Record<string,string>;keyJob:Record<string,string>;groupJob?:Record<string,string>;agents:Record<string,{vt:number;served:number;lastActive:number}>;finished:SchedulerFinishedV1[]};
 export type SchedulerOwnerStateV1="gone"|"queued"|"alive"|"stopped";
-export type SchedulerHostV1=Readonly<{budgetMegabytes:number;availableMegabytes?:number|null;shedding?:boolean;ownerOf?:(process:PausedProcessV1)=>SchedulerOwnerStateV1;loadPerCore?:()=>number|undefined;pauseFor?:(process:PausedProcessV1,at:number)=>WardenPauseTimingV1|undefined;awakeSinceMs?:number}>;
+export type SchedulerHostV1=Readonly<{budgetMegabytes:number;availableMegabytes?:number|null;shedding?:boolean;ownerOf?:(process:SchedulerProcessV1)=>SchedulerOwnerStateV1|undefined;loadPerCore?:()=>number|undefined;pauseFor?:(process:SchedulerProcessV1,at:number)=>WardenPauseTimingV1|undefined;awakeSinceMs?:number}>;
 export type SchedulerSubmitOutcomeV1=Readonly<{kind:"queued"|"attached"|"merged"|"busy"|"duplicate"|"invalid";jobId?:string;details?:string}>;
 export type SchedulerTicketStateV1=Readonly<{status:"queued"|"running"|"finished"|"cancelled"|"unknown";role?:"runner"|"watcher";position?:number;exit?:SchedulerExitV1;code?:number;output?:string;progress?:SchedulerProgressV1;stopping?:boolean}>;
 export type SchedulerSnapshotJobV1=Readonly<{jobId:string;key:string;class:JobRequestV1["class"];priority:SchedulerPriorityV1;top?:true;depth:number;owner:string;agents:readonly string[];tickets:number;reserveMegabytes:number;waitedMs:number;position?:number;runMs?:number;progress?:SchedulerProgressV1;stopping?:boolean}>;

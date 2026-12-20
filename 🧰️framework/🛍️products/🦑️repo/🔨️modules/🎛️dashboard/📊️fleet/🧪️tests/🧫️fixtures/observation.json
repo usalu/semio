@@ -25,6 +25,14 @@
     "de": "Letzte Beobachtung"
   },
   "daemonSkewLabels": {"en":"daemon build", "de":"Dienst-Build"},
+  "cancellation": [
+    {"name":"before opening the replay", "stopOnCheck":1, "visible":false},
+    {"name":"before reading the first buffer", "stopOnCheck":2, "visible":false},
+    {"name":"between buffer reads", "stopOnCheck":3, "visible":false},
+    {"name":"before decoding the replay", "stopOnCheck":4, "visible":false},
+    {"name":"before delivering the decoded replay", "stopOnCheck":5, "visible":false},
+    {"name":"an active replay", "stopOnCheck":null, "visible":true}
+  ],
   "interruption": {
     "origin": "g1-m01",
     "malformed": "{\"state\":",

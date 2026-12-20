@@ -402,13 +402,13 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
         let publication_stage=cx.stage();let operation=if command_cost_trace(){let text=app.typed_operation_diagnostic();let head:String=text.chars().take(70).collect();let from=text.find(" ckpt=").unwrap_or(0);let tail:String=text[from..].chars().take(330).collect();format!("units[{}] {head} ..{tail}",semio_plugin_operation::typed_operation_unit_census()-census_start)}else{String::new()};
         retain_registered_ownership_receipts(app, mounted_policy, &mut receipt)?;
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
-        while let Some(mut page) = crate::artifact_app_laws::take_fixture_result_page(app,receiver,mounted_policy.preparation)? {
+        while let Some(mut page) = crate::artifact_app_laws::take_fixture_result_page(app, receiver, mounted_policy.preparation, cx)? {
             let lane = page.lane;
             let fault = (lane == TypedOperationResultLane::Fault).then(|| semio_plugin_decl_app::tool_contract::decode_typed_operation_fault_page(page.bytes()));
             let download = (lane == TypedOperationResultLane::Download).then(|| {
                 serde_json::from_slice::<(String, String, Option<String>, usize)>(page.bytes()).expect("segmented download header")
             });
-            let token = crate::artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close);
+            let token = crate::artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close, cx)?;
             if !app.acknowledge_typed_operation_result(token)? {
                 return Err(semio_framework::Fault::from("registered fixture typed operation rejected its exact result ACK").into());
             }

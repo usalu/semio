@@ -1,3 +1,4 @@
+import { canvasOriginalText } from "../🖼️canvas-original/🟦️.ts";
 import { disconnectOriginalUpload, originalUploadText } from "../📤️original-upload/🟦️.ts";
 import { deliverAtomicHubPacket, retireAtomicHubSocket } from "../📦️atomic-hub-group/🟦️.ts";
 import type { PersistenceBinding } from "../../../../🟦️";
@@ -84,7 +85,7 @@ export async function connectHubOnce(state: ArtifactState, binding: Extract<Pers
         if (state.socket !== socket) return;
         try {
           if (typeof messageEvent.data === "string") {
-            originalUploadText(state, socket, messageEvent.data);
+            if (!originalUploadText(state, socket, messageEvent.data)) canvasOriginalText(state, socket, messageEvent.data);
             return;
           }
           const bytes = new Uint8Array(messageEvent.data as ArrayBuffer);

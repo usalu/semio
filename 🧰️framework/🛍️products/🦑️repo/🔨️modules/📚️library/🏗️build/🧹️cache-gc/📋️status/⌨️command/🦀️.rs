@@ -1,6 +1,7 @@
 //! 🚪️ Routes ordinary cache status through native ledger and filesystem observations.
 
-use super::{language, script_runtime, version};
+use semio_framework_repo_cli_launcher_context as version;
+use semio_framework_runtime_language as language;
 use semio_framework_repo_cache_status::{self as cache, Outcome};
 use semio_framework_repo_cas_status as cas_status;
 use semio_framework_repo_cargo_lanes::now_ms;
@@ -74,9 +75,18 @@ fn collect_unit_hashes(root: &std::path::Path, language: &str, parsed: Result<un
     if stopped { Some(130) } else { request.only.then_some(0) }
 }
 
+/// 🚫️ Refuses the former lease spelling before any native or script selection.
+pub fn legacy_cache_lease_v1(args: &[String]) -> bool {
+    let Some(mut at) = version::build_operation_index(args) else { return false; };
+    if args[at] == "build" { let Some(next) = version::build_operation_index(&args[at+1..]) else { return false; }; at += next+1; }
+    if args[at] != "cache" { return false; }
+    let tail = &args[at+1..];
+    version::build_operation_index(tail).is_some_and(|command| tail[command] == "gc" && tail[command+1..].iter().any(|word| word == "--lease" || word.starts_with("--lease=")))
+}
+
 /// 🔍️ Uses the shallow ledger owner when the public options and observation are available.
 pub fn try_run(args: &[String]) -> Option<i32> {
-    if super::entrypoint::legacy_cache_lease_v1(args) {
+    if legacy_cache_lease_v1(args) {
         eprintln!("The cache gc --lease route is not supported. / Der Pfad cache gc --lease wird nicht unterstützt.");
         return Some(2);
     }
@@ -104,7 +114,7 @@ fn route(args: &[String]) -> Option<i32> {
     let start = version::start_directory(&env).ok()?; let root = version::required_root(&start).ok()?;
     let registry = version::registry(root).ok()?; let protocol = version::language_protocol(root,&registry).ok()?;
     let lang = version::language(&protocol,registry["languages"].as_array()?,args,&env,version::system_languages).ok()?;
-    let cancelled = script_runtime::observe_cancellation()?; if let Some(parsed) = hashes { return collect_unit_hashes(root, lang, parsed, &cancelled); }
+    let cancelled = version::observe_cancellation()?; if let Some(parsed) = hashes { return collect_unit_hashes(root, lang, parsed, &cancelled); }
     let outcome = if let Some(request) = cas {
         match request {
             Ok(request) if cas_status::supports_workspace(root) => cas_status::run(request,lang,&cancelled),

@@ -330,6 +330,22 @@
       "throws": false
     },
     {
+      "name": "a mount that changed to a foreign volume is never unmounted",
+      "quiescent": true,
+      "latched": false,
+      "mountTableDevice": "/dev/disk8s1",
+      "failures": {
+        "detach /dev/disk7": "Resource busy",
+        "detach -force /dev/disk7": "Resource busy"
+      },
+      "goneAfter": null,
+      "expected": [
+        "detach /dev/disk7",
+        "detach -force /dev/disk7"
+      ],
+      "throws": true
+    },
+    {
       "name": "a last detach that fails after the unmount is fine when the device is gone",
       "quiescent": true,
       "latched": false,

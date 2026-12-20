@@ -30,11 +30,23 @@ pub fn generation2d_contributions_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(GENERATION2D_CONTRIBUTIONS_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
 }
 
+#[derive(Default)]
+pub(super) struct ContributionInvalidation { cursor: u8, changed: bool }
+
+impl ContributionInvalidation {
+    fn settle(&mut self, changed: bool) {
+        self.changed |= changed;
+        self.cursor += 1;
+    }
+}
+
 /// 🧩️ Installs one contributions page against the app instance's retained session.
 pub(super) struct Generation2dContributionsWork {
     pub(super) instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
     pub(super) consumed: bool,
     pub(super) proof_invalidated: bool,
+    pub(super) registered: bool,
+    pub(super) invalidation: ContributionInvalidation,
 }
 
 impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dContributionsWork {
@@ -56,6 +68,22 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dContrib
         if !self.proof_invalidated {
             return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
         }
+        if !self.registered {
+            return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
+        }
+        if self.invalidation.cursor < 2 {
+            return self.instance_owner.inspect_original::<Generation2dInstanceOperationOwner, _>(|owner| {
+                let session = if self.invalidation.cursor == 0 { owner.eval_session.as_ref() } else { owner.generation_session.as_ref() };
+                let session = session.ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled, "generation2d preview session is closing"))?;
+                if session.flow_extension_generation() == semio_os_flow::flow_extension_registry_generation() {
+                    return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<ContributionInvalidation>() + std::mem::size_of::<Option<u64>>(), depth: 1, ..Default::default() });
+                }
+                let mut demand = session.next_retirement_admission_demands()?;
+                demand.copy_bytes = demand.copy_bytes.checked_add(std::mem::size_of::<ContributionInvalidation>() + std::mem::size_of::<Option<u64>>()).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "contribution invalidation demand overflow"))?;
+                demand.depth = demand.depth.max(1);
+                Ok(demand)
+            })?.unwrap_or(Ok(Default::default()));
+        }
         command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
     }
 
@@ -70,50 +98,67 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dContrib
             if cx.is_cancelled() || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 {
                 return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalProof", preview: b"" });
             }
-            cx.consume_fuel(1);
-            cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
-            match self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| { owner.export_proof.invalidate(); Ok(()) }) {
-                Ok(()) => self.proof_invalidated = true,
-                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => {},
-                Err(fault) => return Err(fault.into()),
-            }
+            let done = self.instance_owner.with_original_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+                cx.consume_fuel(1);
+                cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+                owner.export_proof.invalidate();
+                Ok(())
+            })?;
+            self.proof_invalidated = done.is_some();
             return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalProof", preview: b"" });
         }
-        let original: Result<_, Fault> = (|| {
-        if self.consumed {
-            return Err(Fault::from("generation2d-contributions-work-repeated"));
+        if self.consumed { return Err(Fault::from("generation2d-contributions-work-repeated").into()); }
+        if cx.is_cancelled() || cx.should_yield() { return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" }); }
+        let Generation2dCommand::SetContributions(payload) = input.command else { return Err(Fault::from("generation2d-contributions-route-rejected").into()) };
+        if !self.registered {
+            let grant = cx.retained_grant();
+            let copy = std::mem::size_of::<bool>();
+            if grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 {
+                return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-registration", preview: b"" });
+            }
+            set_contributions::register(payload)?;
+            cx.consume_fuel(1);
+            cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+            self.registered = true;
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-registration", preview: b"" });
         }
-        self.consumed = true;
-        let Generation2dCommand::SetContributions(payload) = input.command else {
-            return Err(Fault::from("generation2d-contributions-route-rejected"));
-        };
+        if self.invalidation.cursor < 2 {
+            let grant = cx.retained_grant();
+            let state_bytes = std::mem::size_of::<ContributionInvalidation>() + std::mem::size_of::<Option<u64>>();
+            if grant.maximum_items < 2 || grant.maximum_copy_bytes < state_bytes || grant.maximum_depth == 0 {
+                return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" });
+            }
+            let session_grant = semio_framework_value::RetainedCloneGrant { maximum_items: grant.maximum_items - 1, maximum_copy_bytes: grant.maximum_copy_bytes - state_bytes, ..grant };
+            let cursor = self.invalidation.cursor;
+            let result = self.instance_owner.with_original_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+                let (sessions, link) = owner.parts()?;
+                let session = if cursor == 0 { sessions.document } else { sessions.generation };
+                let Some((result, performed)) = cx.with_original_effect(session_grant, |_, effect| set_contributions::invalidate(session, effect))? else { return Ok(None) };
+                cx.consume_work(performed);
+                let Some((changed, progress)) = result? else { return Ok(None) };
+                cx.consume_retained(progress)?;
+                cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: state_bytes, ..Default::default() })?;
+                if changed {
+                    let target = if cursor == 0 { semio_s_artifact_procedural_2d_preview_eval::PreviewEvalTarget::Document } else { semio_s_artifact_procedural_2d_preview_eval::PreviewEvalTarget::Generation };
+                    link.forget_evaluated(target);
+                }
+                Ok(Some(changed))
+            })?;
+            if let Some(Some(changed)) = result { self.invalidation.settle(changed); }
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" });
+        }
         let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
         let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
-        set_contributions::register(payload)?;
-        let grant = cx.retained_grant();
-        let mut pending = false;
-        let emit = self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+        let result = self.instance_owner.with_original_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
             let mut emit = Emit::default();
-            let invalidated = {
-                let (sessions, _) = owner.parts()?;
-                let Some((outcome, _)) = cx.with_original_effect(grant, |_, effect| set_contributions::invalidate(&mut [sessions.document, sessions.generation], effect)).map_err(|error| Fault::from(error.to_string()))? else { return Ok(None) };
-                outcome?
-            };
-            match invalidated {
-                None => pending = true,
-                Some(true) => owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained)?,
-                Some(false) => {}
+            if self.invalidation.changed {
+                owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained)?;
             }
-            Ok(Some(emit))
+            Ok(emit)
         })?;
-        let Some(emit) = emit.filter(|_| !pending) else {
-            self.consumed = false;
-            return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" });
-        };
+        let Some(emit) = result else { return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" }) };
+        self.consumed = true;
         Ok(ArtifactCommandWorkStep::Complete(emit))
-    
-        })();
-        original.map_err(semio_framework_job::OriginalTurnFailure::from)
     }
 }
 
@@ -221,3 +266,7 @@ pub(super) fn generation2d_bounded_first_step_tool_proofs() -> Vec<semio_plugin:
     proofs
 }
 
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

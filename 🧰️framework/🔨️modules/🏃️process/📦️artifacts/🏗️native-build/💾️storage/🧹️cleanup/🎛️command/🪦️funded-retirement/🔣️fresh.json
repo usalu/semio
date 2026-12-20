@@ -1,0 +1,26 @@
+[
+  {
+    "name": "prepared before effects",
+    "failure": "none"
+  },
+  {
+    "name": "allocation mismatch",
+    "failure": "allocation"
+  },
+  {
+    "name": "creator witness mismatch",
+    "failure": "claim"
+  },
+  {
+    "name": "intent publication fails",
+    "failure": "publish"
+  },
+  {
+    "name": "physical retirement fails",
+    "failure": "physical"
+  },
+  {
+    "name": "loan capture fails",
+    "failure": "loan"
+  }
+]

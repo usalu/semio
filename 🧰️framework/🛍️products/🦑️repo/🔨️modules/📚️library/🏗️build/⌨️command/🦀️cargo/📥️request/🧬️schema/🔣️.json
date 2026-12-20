@@ -44,7 +44,9 @@
             "parallelism",
             "freshLane",
             "capture",
-          "sourceRoot",
+            "sourceRoot",
+            "sourceDigest",
+            "releaseTransaction",
             "hold",
             "offload"
           ],
@@ -66,6 +68,12 @@
             },
           "sourceRoot": {
             "const": "--source-root"
+          },
+          "sourceDigest": {
+            "const": "--source-digest"
+          },
+          "releaseTransaction": {
+            "const": "--release-transaction"
           },
             "hold": {
               "const": "--hold"
@@ -313,12 +321,64 @@
           "minLength": 1,
           "maxLength": 4096
         },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "releaseTransaction": {
+          "const": true
+        },
         "hold": {
           "const": true
         },
         "offload": {
           "type": "string",
           "pattern": "^(?:never|distribute|finals|pin:[A-Za-z0-9][A-Za-z0-9._-]{0,63})$"
+        }
+      }
+    },
+    "RetainedRelease": {
+      "const": {
+        "commands": ["check", "build"],
+        "flags": ["--locked", "--frozen", "--offline", "--lib", "--bins", "--release"],
+        "manifest": "--manifest-path",
+        "requiredFiles": ["Cargo.toml", "Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml"],
+        "maximumInputBytes": 16777216,
+        "transaction": {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+          "build": "build",
+          "check": "check",
+          "buildTargets": "--bins",
+          "checkTargets": "--lib",
+          "maximumArtifactBytes": 268435456,
+          "deliverables": ["repo", "repo-dispatch"]
+        }
+      }
+    },
+    "ReleaseTransactionCapture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "sourceRoot", "sourceDigest", "lock", "configuration", "toolchain", "artifacts"],
+      "properties": {
+        "version": { "const": 1 },
+        "kind": { "const": "retained-release" },
+        "sourceRoot": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "sourceDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "lock": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "configuration": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "toolchain": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "artifacts": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["name", "path", "sha256", "bytes"],
+            "properties": {
+              "name": { "enum": ["repo", "repo.exe", "repo-dispatch", "repo-dispatch.exe"] },
+              "path": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+              "bytes": { "type": "integer", "minimum": 1, "maximum": 268435456 }
+            }
+          }
         }
       }
     },
@@ -552,6 +612,13 @@
           "minLength": 1,
           "maxLength": 4096
         },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "releaseTransaction": {
+          "const": true
+        },
         "hold": {
           "const": true
         },
@@ -610,6 +677,8 @@
           "freshLane": "--fresh-lane",
           "capture": "--capture",
           "sourceRoot": "--source-root",
+          "sourceDigest": "--source-digest",
+          "releaseTransaction": "--release-transaction",
           "hold": "--hold",
           "offload": "--offload"
         },
@@ -752,6 +821,9 @@
       "type": "object",
       "const": {
         "en": {
+          "releaseChecking": "Checking retained release library and binaries",
+          "releaseBuilding": "Building checked retained release binaries",
+          "retainedSource": "Retained Cargo requires the exact locked release checkout: {detail}",
           "holdNeedsInput": "--hold needs the standard input of its caller (a pipe the caller closes to release the lane), not a terminal",
           "receiptNeedsCompile": "A Cargo receipt was requested, but this command does not compile",
           "receiptRefused": "Cargo receipt request refused: {reason}",
@@ -761,6 +833,9 @@
           "profileConflict": "The Cargo profile of this command conflicts with --configuration={configuration}, which builds the {profile} profile: drop --release and --profile or choose the other configuration"
         },
         "de": {
+          "releaseChecking": "Eingefrorene Release-Bibliothek und Programme werden geprüft",
+          "releaseBuilding": "Geprüfte eingefrorene Release-Programme werden gebaut",
+          "retainedSource": "Eingefrorenes Cargo benötigt das exakt gesperrte Release-Checkout: {detail}",
           "holdNeedsInput": "--hold braucht die Standardeingabe des Aufrufers (eine Leitung, die er zum Freigeben der Lane schließt), kein Terminal",
           "receiptNeedsCompile": "Ein Cargo-Beleg wurde angefordert, aber dieser Befehl kompiliert nicht",
           "receiptRefused": "Cargo-Belegangabe abgewiesen: {reason}",

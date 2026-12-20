@@ -70,7 +70,7 @@ pub(super) fn light_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Val
 
 /// 🎟️ The loan of an idle light lane: while no small request waits and no small grant runs in the lane, the nonresident head of the line whose least need fits only with the lane borrows it (reason `lane-loan`), once it waited `wait.headOfLineMilliseconds` or at once when nothing of ours runs, so a feasible heavy request never starves behind unused memory. One borrower at a time: its grant carries the reason `lane-loan`, so `light_lane` books the whole lane as taken and a small request waits (reason `queue-order`) until it ends. Other requests keep their decision without the lane.
 /// @see ../🟦️.ts (`lendHostLaneV1`)
-pub(super) fn lend_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],lane_host:&Value,evaluation:Value,now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
+pub(super) fn lend_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],lane_host:&Value,evaluation:Value,context:super::EvaluationContext<'_>)->Option<Value>{
     let maximum=policy.get("lightLane")?.number("maximumRequestMegabytes");
     let small_ids:std::collections::HashSet<&str>=waiters.iter().filter(|waiter|is_small(maximum,ledger,waiter)).map(|waiter|waiter["request"].text("id")).collect();
     let rows=evaluation["decisions"].as_array()?;
@@ -82,9 +82,10 @@ pub(super) fn lend_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
     let waiter=queued(head_id)?;
     if waiter["request"].text("operation")=="interactive-service"{return Some(evaluation);}
     let alone=!ledger.iter().any(|grant|!grant.has("lentSinceMs"));
+    let now=context.now;
     let patient=policy["wait"].optional("headOfLineMilliseconds").is_some_and(|limit|now-waiter["request"].optional("queuedSinceMs").unwrap_or(waiter.number("arrivedAtMs"))>=limit);
     if !alone&&!patient{return Some(evaluation);}
-    let mut full=super::lend::evaluate(policy,host,ledger,waiters,now,cancelled)?;
+    let mut full=super::lend::evaluate(policy,host,ledger,waiters,context)?;
     if !full["decisions"].as_array()?.iter().any(|row|row.text("id")==head_id&&row.text("verdict")=="admit"){return Some(evaluation);}
     let before:std::collections::HashMap<&str,&Value>=rows.iter().map(|row|(row.text("id"),row)).collect();
     let decisions:Vec<Value>=full["decisions"].as_array()?.iter().map(|row|{
@@ -103,13 +104,13 @@ pub(super) fn lend_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
 
 /// 🤲 The idle light lane given to the lent class: a request of another machine (`lent`) is decided, and the spare memory is reported, against the host with the lane given back whenever the lane is idle (no small request waits, no small grant runs in it, no borrower holds it), so a 16 GB worker lends the free memory it really has. It parks nobody: the grant carries no `lane-loan` marker, so a later small request is admitted by the lane at once. Only the lent requests change their decision; the local requests keep theirs.
 /// @see ../🟦️.ts (`lendHostLaneToLentV1`)
-pub(super) fn lend_lane_to_lent(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],lane_host:&Value,evaluation:Value,now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
+pub(super) fn lend_lane_to_lent(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],lane_host:&Value,evaluation:Value,context:super::EvaluationContext<'_>)->Option<Value>{
     let maximum=policy.get("lightLane")?.number("maximumRequestMegabytes");
     let lent:std::collections::HashSet<&str>=waiters.iter().filter(|waiter|waiter["request"].text("priority")=="lent"&&!waiter.yes("upgrade")&&!waiter.yes("grow")).map(|waiter|waiter["request"].text("id")).collect();
     let rows=evaluation["decisions"].as_array()?;
     if lent.is_empty()||lane_host.number("availableMegabytes")>=host.number("availableMegabytes")||rows.iter().any(|row|row.text("reason")=="lane-loan")||ledger.iter().any(|grant|grant.text("operation")!="interactive-service"&&grant["admission"].text("reason")=="lane-loan"){return Some(evaluation);}
     if waiters.iter().any(|waiter|is_small(maximum,ledger,waiter))||ledger.iter().any(|grant|lane_grant(maximum,grant)){return Some(evaluation);}
-    let mut full=super::lend::evaluate(policy,host,ledger,waiters,now,cancelled)?;
+    let mut full=super::lend::evaluate(policy,host,ledger,waiters,context)?;
     let before:std::collections::HashMap<&str,&Value>=rows.iter().map(|row|(row.text("id"),row)).collect();
     let decisions:Vec<Value>=full["decisions"].as_array()?.iter().map(|row|if lent.contains(row.text("id")){row.clone()}else{before.get(row.text("id")).map_or_else(||row.clone(),|prior|(*prior).clone())}).collect();
     full["decisions"]=json!(decisions);

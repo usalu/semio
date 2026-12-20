@@ -43,13 +43,13 @@ test("the folders, sizes, labels, report and merge play the shared vectors",()=>
  expect(report.rows.length).toBe(vectors.rows.length);
  for(const [index,want] of vectors.rows.entries()){
   const got=report.rows[index];
-  expect({id:got.id,files:got.files,state:got.state,label:got.label},want.id).toEqual({id:want.id,files:want.files,state:want.state,label:want.label});
+  expect<unknown>({id:got.id,files:got.files,state:got.state,label:got.label},want.id).toEqual({id:want.id,files:want.files,state:want.state,label:want.label});
   expect(got.bytes).toBeGreaterThanOrEqual(want.bytes);
  }
  for(const row of vectors.merge){
   const got=censusMergeV1(policy,row.state,row.units.map(id=>({id,group:"home",path:id,rel:id})),row.nowMs);
   expect(Object.keys(got.units),row.name).toEqual(row.expect.ids);
-  expect(Object.fromEntries(Object.entries(got.units).map(([id,unit])=>[id,unit.done])),row.name).toEqual(row.expect.done);
+  expect<unknown>(Object.fromEntries(Object.entries(got.units).map(([id,unit])=>[id,unit.done])),row.name).toEqual(row.expect.done);
   expect(got.startedMs,row.name).toBe(row.expect.startedMs);
  }
  for(const row of vectors.snapshots)expect(censusSnapshotDatesV1(row.text),row.text).toEqual(row.expect);
@@ -137,7 +137,7 @@ test("a wide tree is counted whole although the kept stack holds one directory o
 test("the largest disk image files are named by allocated bytes and play the shared vectors",()=>{
  const root=temporary(),I=vectors.images;
  for(const row of I.tree){const path=join(root,"x",row.path);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,Buffer.alloc(row.size,5));}
- const ports=censusPortsV1(names,{HOME:root}),unit={group:"home",path:join(root,"x"),rel:"x",bytes:0,files:0,unreadable:0,walkedMs:0,images:[],done:false,stack:null,device:null};
+ const ports=censusPortsV1(names,{HOME:root}),unit={group:"home",path:join(root,"x"),rel:"x",bytes:0,files:0,unreadable:0,walkedMs:0,images:[] as {path:string}[],done:false,stack:null,device:null};
  censusWalkV1({maximumPending:10,imageNames:I.names,maximumImages:I.maximum} as never,unit as never,Infinity,ports);
  expect(unit.images.map(image=>image.path.slice(join(root,"x").length+1))).toEqual(I.expect);
  const state={version:1 as const,startedMs:0,updatedMs:0,units:{"home:x":unit as never}};
@@ -178,7 +178,7 @@ test("a cancel stops the walk before any folder is entered, and a kept unfinishe
  const root=build(),real=censusPortsV1(names,{HOME:root}),units=censusUnitsV1(policy,real.bases,path=>real.list(path)?.map(item=>item.name)??null);
  const state=censusStepV1({budgetMilliseconds:60_000,sliceMilliseconds:60_000,firstSliceMilliseconds:60_000,maximumPending:100} as never,censusMergeV1(policy,undefined,units,0),{...real,cancelled:()=>true});
  expect(Object.values(state.units).every(unit=>!unit.done)).toBe(true);
- const budgets:number[]=[],memory=new Map<string,unknown>([["/m/census.json",{version:1,startedMs:0,updatedMs:0,units:{"home:x":{group:"home",path:"/h/x",rel:"x",bytes:0,files:0,unreadable:0,walkedMs:0,images:[],done:false,stack:["/h/x"],device:1}}}]]);
+ const budgets:number[]=[],memory=new Map<string,unknown>([["/m/census.json",{version:1,startedMs:0,updatedMs:0,units:{"home:x":{group:"home",path:"/h/x",rel:"x",bytes:0,files:0,unreadable:0,walkedMs:0,images:[] as {path:string}[],done:false,stack:["/h/x"],device:1}}}]]);
  const ports={...real,read:(file:string)=>memory.get(file),write:(file:string,value:unknown)=>{memory.set(file,value);},snapshots:()=>({state:"unavailable" as const,dates:[]}),walk:(_d:string,effective:{budgetMilliseconds:number})=>{budgets.push(effective.budgetMilliseconds);return {killed:false};}};
  const rules={stateFile:"census.json",maximumRows:5,groups:vectors.policy.groups,labels:{},budgetMilliseconds:10,continuedBudgetMilliseconds:99} as never;
  censusRunV1("/m",rules,ports as never,null);

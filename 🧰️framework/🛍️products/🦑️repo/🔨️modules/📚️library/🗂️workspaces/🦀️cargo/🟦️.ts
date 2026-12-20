@@ -517,32 +517,38 @@ function healingTargetsV1(root: string, args: readonly string[], cwd: string, en
   return { owners, targets: exact??owners.filter(owner => owner.directory === selected.directory || (named && (selected.directory === "." || owner.directory.startsWith(selected.directory + "/")))) };
 }
 
-/** 🔐️ Brings the lock of every workspace the invocation selects up to date with its manifests (a dependency added, removed or changed by hand, a peer's path dependency) before the build is admitted to any queue, so no build waits for a lock a manifest edit made stale. The receipt of each lock makes a current lock free.
+/** 🔐️ Brings the invocation workspace lock up to date with its manifests before admission, including path dependencies. A current lock receipt avoids repeat work.
  * @see ./🔒️lock/🟦️.ts */
 export async function refreshCargoLockBeforeAdmissionV1(root: string, args: readonly string[], cwd: string, environment: Readonly<Record<string, string | undefined>>, control: ResourceLeaseControl, ports: CargoLockRefreshPortsV1 = {}): Promise<readonly string[]> {
   const selection = healingTargetsV1(root, args, cwd, environment);
   if (!selection) return [];
+  const manifest = cargoManifestRelativeV1(root, cargoInvocationManifestV1(args, cwd), { ...process.env, ...environment });
+  const selected = cargoWorkspaceForManifest(root, manifest);
   const { refreshCargoLocksV1 } = await import("./🔒️lock/🟦️.ts");
-  return refreshCargoLocksV1(root, selection.targets, environment, control, ports);
+  return refreshCargoLocksV1(root, [selected], environment, control, ports);
 }
 
 /** 🔌️ The lock refresh effect, replaceable by a fixture. */
 export type CargoLockRefreshPortsV1 = Readonly<{ lock?: (owner: CargoWorkspaceScope) => Promise<void> }>;
 
-/** 🩹️ Regenerates the members of every workspace the invocation selects from the manifests on disk and refreshes the affected lock in the same step, before the build is admitted to any queue, so a peer's unlisted crate or stale lock never costs a wait. Refuses at once, with the typed findings, when the drift needs a human (two crates claiming one name, a nameless crate). Returns the findings it healed.
+/** 🩹️ Regenerates selected workspace members and refreshes the invocation workspace lock before admission. Refuses typed findings that need a human decision and returns the healed findings.
  * @see ./🧭️membership/🟦️.ts */
 export async function healCargoMembershipV1(root: string, args: readonly string[], cwd: string, environment: Readonly<Record<string, string | undefined>>, control: ResourceLeaseControl, ports: CargoMembershipHealPortsV1 = {}): Promise<readonly CargoMembershipFindingV1[]> {
   const selection = healingTargetsV1(root, args, cwd, environment);
   if (!selection) return [];
   const { owners, targets } = selection;
+  const manifest = cargoManifestRelativeV1(root, cargoInvocationManifestV1(args, cwd), { ...process.env, ...environment });
+  const selected = cargoWorkspaceForManifest(root, manifest);
   const healed: CargoMembershipFindingV1[] = [], pending = targets.map(owner => ({ owner, findings: cargoMembershipFindingsV1(root, owners, owner) })).filter(row => row.findings.length);
   const blocked = pending.flatMap(row => cargoMembershipUnhealableV1(row.findings));
   if (blocked.length) { sayCargoMembershipFindingsV1(blocked); throw refuseWorkspacesV1("failed", "cargo.membership-drift", { count: blocked.length, first: JSON.stringify(blocked[0]) }); }
   for (const { owner, findings } of pending) {
     control.signal.throwIfAborted();
     for (let attempt = 1; ; attempt++) try { publishMembership(root, owner, "write", owners, "live", true); break; } catch (error) { if (attempt >= 3 || !(error instanceof ConcurrentEditErrorV1)) throw error; }
-    if (ports.lock) await ports.lock(owner);
-    else { const { refreshCargoLocksV1 } = await import("./🔒️lock/🟦️.ts"); await refreshCargoLocksV1(root, [owner], environment, control); }
+    if (owner.manifest === selected.manifest) {
+      if (ports.lock) await ports.lock(owner);
+      else { const { refreshCargoLocksV1 } = await import("./🔒️lock/🟦️.ts"); await refreshCargoLocksV1(root, [owner], environment, control); }
+    }
     if (ports.report) ports.report(owner, findings); else sayWorkspacesV1("cargo.membership-healed", { manifest: owner.manifest, count: findings.length });
     healed.push(...findings);
   }

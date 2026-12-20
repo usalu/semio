@@ -58,7 +58,7 @@ export function laneProcessFilesV1(base:string):Readonly<{cwd:boolean;open:boole
 /** 🛡️ Whether a running build holds the lane at `base` and why: every compiler lock below it is probed without waiting (and released at once), then the census of the files live processes hold. Probed anew on every call, never cached; the one question every lane removal asks under its collection claim, so no orphan reaper, pool trim, space eviction, collector or reset can take a lane from a build, whichever collector planned the removal. */
 export function laneHeldByBuildV1(base:string,ports:LaneBusyPortsV1={}):"compiler"|"cwd"|"open"|undefined{
  const lock=ports.lock??tryLockSessionV1;let compilerLock=false;
- for(const path of laneCompilerLocksV1(base)){const probe=lock(path);if(probe==="held"){compilerLock=true;break;}if(typeof probe==="object")probe.release();}
+ for(const path of laneCompilerLocksV1(base)){const probe=lock(path);if(probe==="held"||probe==="unsupported"){compilerLock=true;break;}if(typeof probe==="object")probe.release();}
  const files=compilerLock?{cwd:false,open:false}:(ports.census??laneProcessFilesV1)(base);
  return laneBusyReasonV1({compilerLock,cwdInside:files.cwd,openInside:files.open});
 }

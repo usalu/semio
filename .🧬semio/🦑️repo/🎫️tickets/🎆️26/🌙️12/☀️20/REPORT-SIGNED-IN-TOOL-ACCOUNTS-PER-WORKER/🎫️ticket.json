@@ -1,8 +1,9 @@
 {
   "title": "Report Signed-In Tool Accounts per Worker",
   "emoji": "🔐",
-  "status": "open",
+  "status": "closed",
   "description": "Every worker reports, for claude code (desktop), claude code cli, codex (app), codex cli, antigravity, antigravity cli, cursor, cursor cli: installed version, signed in yes/no, and only an account fingerprint (never email/name/token). Published like identity.json by the worker-status service, shown in menu-bar/tray clients (full email only live, on demand). Missing apps/CLIs declared as pinned installs in tools setup. Produce a where-to-log-in table per worker. Emails must never leak into repo, tickets, logs, store or configs.",
+  "summary": "Every worker now reports the 8 AI coding tools in a schema-first record \u003cstore\u003e/v1/origins/\u003corigin\u003e/accounts.json (🧬️accounts.json). Per tool it holds installed, version, signed in, plan and a 12-digit HMAC fingerprint under a fleet salt. It never holds an email, name or token: patterns forbid '@', the publisher refuses such records and errors are redacted. The record is read only from local read-only signals (CLI status commands, config files, SQLite opened immutable, keychain/credential presence) with no network calls. It is published by the worker-status service (macOS/Linux) and by the Windows tray, every 10 minutes. The service has new ops accounts and account-reveal, the latter audited without the email. The macOS and Windows clients have a 'Tool accounts' tab with a live, never-persisted 'Show email'. Missing tools get pinned, sha256-checked per-user installs declared in tool-setup (8 rows, group 'assistants' in every role, pins file added as a tools-stage input). Codex app on Windows is a manual Store step. The tests pass: accounts 15, install 9, status 8, lifecycle 9, tool-setup 27, role-scope 6. They include negative no-'@' checks on the record, publish, store, logs and live output. Typecheck is clean and the Swift client compiles and self-tests in en/de. At close only g1-m02, g1-m15 and g1-m16 had published; the rest publish when the readiness loop reaches their worker-status/tools stages. The sign-in table is in 📓️tool-accounts.md (regenerate with logins.sh). The privacy grep of the changed files, the ticket, the store and the service log found no address.",
   "goal": "AI-OPTIMIZED-REPO",
   "interactions": [
     {
@@ -14,6 +15,101 @@
       "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
       "prompt": "Every worker reports, for claude code (desktop), claude code cli, codex (app), codex cli, antigravity, antigravity cli, cursor, cursor cli: installed version, signed in yes/no, and only an account fingerprint (never email/name/token). Published like identity.json by the worker-status service, shown in menu-bar/tray clients (full email only live, on demand). Missing apps/CLIs declared as pinned installs in tools setup. Produce a where-to-log-in table per worker. Emails must never leak into repo, tickets, logs, store or configs.",
       "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-20 05:21:11",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "summary": "Every worker now reports the 8 AI coding tools in a schema-first record \u003cstore\u003e/v1/origins/\u003corigin\u003e/accounts.json (🧬️accounts.json). Per tool it holds installed, version, signed in, plan and a 12-digit HMAC fingerprint under a fleet salt. It never holds an email, name or token: patterns forbid '@', the publisher refuses such records and errors are redacted. The record is read only from local read-only signals (CLI status commands, config files, SQLite opened immutable, keychain/credential presence) with no network calls. It is published by the worker-status service (macOS/Linux) and by the Windows tray, every 10 minutes. The service has new ops accounts and account-reveal, the latter audited without the email. The macOS and Windows clients have a 'Tool accounts' tab with a live, never-persisted 'Show email'. Missing tools get pinned, sha256-checked per-user installs declared in tool-setup (8 rows, group 'assistants' in every role, pins file added as a tools-stage input). Codex app on Windows is a manual Store step. The tests pass: accounts 15, install 9, status 8, lifecycle 9, tool-setup 27, role-scope 6. They include negative no-'@' checks on the record, publish, store, logs and live output. Typecheck is clean and the Swift client compiles and self-tests in en/de. At close only g1-m02, g1-m15 and g1-m16 had published; the rest publish when the readiness loop reaches their worker-status/tools stages. The sign-in table is in 📓️tool-accounts.md (regenerate with logins.sh). The privacy grep of the changed files, the ticket, the store and the service log found no address.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧬️accounts.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️accounts.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️accounts.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️accounts.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️accounts.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧬️service.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️status.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🍎️macos/Accounts.swift"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🍎️macos/WorkerStatus.swift"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🪟️windows/Accounts.cs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🪟️windows/Program.cs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🪟️windows/Install.ps1"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🧪️install.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🧪️install.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🎯️role-scope/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🎯️role-scope/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/REPORT-SIGNED-IN-TOOL-ACCOUNTS-PER-WORKER/📓️tool-accounts.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/REPORT-SIGNED-IN-TOOL-ACCOUNTS-PER-WORKER/logins.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/REPORT-SIGNED-IN-TOOL-ACCOUNTS-PER-WORKER/assistant-pins-research.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/REPORT-SIGNED-IN-TOOL-ACCOUNTS-PER-WORKER/assistant-pins-research.md"
+        }
+      ]
     }
   ]
 }

@@ -139,12 +139,12 @@ const segmentName=(segment:number):string=>`${String(segment).padStart(12,"0")}.
 const byKey=(left:readonly [string,unknown],right:readonly [string,unknown]):number=>left[0]<right[0]?-1:left[0]>right[0]?1:0;
 const stage=(tmp:string,originId:string):string=>join(tmp,`${originId}-${process.pid}-${ownProcessIdentityV1().startMs}-${randomBytes(8).toString("hex")}`);
 
-/** 🧹️ Reclaims staging files that a crash (`kill -9`) left in `<store>/v1/tmp`; returns how many files and bytes were removed. With `originId` it removes that origin's own leftovers at once: names `<originId>-<pid>-<hex>` whose process is dead and the older `<originId>-<hex>` names; a name of a live process (a `compact` running beside the daemon) stays. With `olderThanMilliseconds` it removes any file whose newest timestamp (modification or inode change) is older than that, which also covers the relay's files and the ones of other origins, and must be far beyond the longest write; `.nfs*` placeholders stay. A store without `tmp` yields nothing and is never created. */
+/** 🧹️ Reclaims staging files that a crash (`kill -9`) left in `<store>/v1/tmp`; returns how many files and bytes were removed. With `originId` it removes that origin's own leftovers at once: names `<originId>-<pid>-<hex>` whose process is dead and the older `<originId>-<hex>` names; a name of a live process (a `compact` running beside the daemon) stays. With `olderThanMilliseconds` it removes any file whose newest timestamp (modification or inode change) is older than that, which also covers the relay's files and the ones of other origins, and must be far beyond the longest write; `.nfs*` placeholders and displaced origin files stay. A store without `tmp` yields nothing and is never created. */
 export async function reclaimStagingV1(storeRoot:string,options:Readonly<{originId?:string;olderThanMilliseconds?:number;now?:number}>={}):Promise<Readonly<{files:number;bytes:number}>>{
  const {tmp}=storePathsV1(storeRoot),own=options.originId===undefined?undefined:new RegExp(`^${options.originId}-([0-9]+)-([0-9]+)-[0-9a-f]{16}$`,"u"),now=options.now??Date.now();
  let files=0,bytes=0;
  for(const name of await readdir(tmp).catch(()=>[] as string[])){
-  if(name.startsWith(".nfs"))continue;
+  if(name.startsWith(".nfs")||name.endsWith("-displaced")||name.endsWith(".displaced"))continue;
   const found=own?.exec(name),file=join(tmp,name),info=await lstat(file).catch(()=>undefined);
   if(info===undefined||!info.isFile())continue;
   const dead=found!==undefined&&found!==null&&!processHolderAliveV1({pid:Number(found[1]),startMs:Number(found[2])});

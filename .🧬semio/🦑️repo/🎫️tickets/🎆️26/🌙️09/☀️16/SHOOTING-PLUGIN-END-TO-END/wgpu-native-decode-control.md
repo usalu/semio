@@ -1,0 +1,7 @@
+# WGPU native decode control audit
+
+The production media-slot parser provides the existing StepContext and NativeDecodeControl composition. 🎯️targets/🧊️wgpu/🎬️media-slots/🎟️collect/🦀️.rs:121 resumes the retained control using the original cancellation token and deadline observer, or creates new_retained. It calls params.advance with the separate native control and StepContext, pauses the control and stores its continuation before processing success or error, and restores the original continuation on resume failure.
+
+🎬️media-slots/📥️props/🦀️.rs:21-30 checks the original source identity and native ledger identity. It calls cx.with_original_effect(grant, |_, effect| parser.step_source(source, 1, native, effect, true)), then settles parser progress and performed work against the original context. Its grammar failure retains the actual JsonError, progress, and any receipt refusal. This establishes that a separately resumed NativeDecodeControl can coexist with the effect borrowed from StepContext for the same turn.
+
+🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/📄️raster-sources/🧪️tests/roster-public.rs:20-23,35-36 demonstrates roster.step(source,generation,&mut control,effect), retaining control over turns and cancelling followed by paid close. It is a test; no production call to MountedRasterRoster::step was found. 🪣️pending-raster/🖼️escaped-source.rs:130-157 invokes the JSON token under a nested effect and retains its actual failure and last-turn progress/written count. This was a source-only audit; no build was run.

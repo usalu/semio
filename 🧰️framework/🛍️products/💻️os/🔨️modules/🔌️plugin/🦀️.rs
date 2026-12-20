@@ -269,9 +269,45 @@ pub mod artifact_app_laws {
 pub mod reactor_turn_laws {
     pub use semio_plugin_reactor_lifecycle::command_stall::{command_idle_turn_limit, command_stalled, command_turn_is_quiet, note_command_turn, set_command_idle_turn_limit, COMMAND_IDLE_TURN_LIMIT, COMMAND_STALLED_FAULT_CODE};
     pub use semio_plugin_reactor_turn::{last_turn_more_work_sources, poll_kernel, retained_command_ingress_occupancy, ReactorTurnState};
+
+    /// 🏠️ Drives one native host turn with a persistent original caller and the actual reactor.
+    pub fn native_host_turn<PA: semio_plugin_reactor_app::PluginApp + 'static>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, state: std::pin::Pin<&ReactorTurnState>, event: Option<semio_framework::kernel::Event>, host: &mut semio_plugin_testing_laws::OriginalFixtureCaller) -> semio_framework::kernel::TurnResult {
+        native_host_turn_with_page(runtime, state, event, &mut None, host)
+    }
+
+    /// 📃️ Drives one native host turn with the caller's exact retained command page.
+    pub fn native_host_turn_with_page<PA: semio_plugin_reactor_app::PluginApp + 'static>(
+        runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, state: std::pin::Pin<&ReactorTurnState>,
+        event: Option<semio_framework::kernel::Event>, page: &mut Option<(semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage)>,
+        host: &mut semio_plugin_testing_laws::OriginalFixtureCaller,
+    ) -> semio_framework::kernel::TurnResult {
+        for _ in 0..64 {
+            thread_local! { static ARENA: semio_plugin_testing_laws::FixtureUiArena = semio_plugin_testing_laws::FixtureUiArena::admit(); }
+            ARENA.with(|_| ());
+            let mut input = event.clone();
+            let result = host.host_turn(|cx| {
+                if cx.original_source_epoch().is_none() { cx.bind_original_source_epoch(1).expect("native host actor epoch"); }
+                let turn = semio_framework::kernel::RetainedTurnInput {
+                    operation: cx.operation().0, generation: cx.generation().0,
+                    epoch: cx.original_source_epoch().expect("native host actor epoch"),
+                    work: semio_framework::kernel::OriginalActorTurnWork { clock_binding: cx.original_clock_binding().expect("native host clock"), absolute_deadline_us: cx.original_absolute_deadline_us(), fuel: cx.fuel_remaining() },
+                    grant: cx.retained_grant(),
+                };
+                let budget = semio_framework::kernel::Budget::from_retained(turn, 64, 16, 65536, 16);
+                semio_framework_async::poll::resolve_ready(poll_kernel(runtime, state, &mut input, page, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
+            });
+            match result {
+                Ok(turn) => return turn,
+                Err(failure) if failure.primary_fault().is_some_and(|fault| fault.code.0 == "plugin.reactor-turn-deadline" && fault.retryable) => std::thread::yield_now(),
+                Err(failure) => panic!("native host turn: {failure:?}"),
+            }
+        }
+        panic!("native host turn exhausted exact-event retries")
+    }
 }
 #[cfg(any(test, feature = "artifact-app-testing"))]
 pub use app::authoring_law;
+pub use semio_plugin_decl_app::{OriginalMediaArchiveProducer, OriginalMediaArchiveTarget};
 pub use app::time_travel::{history_mutation_entry, HistoryMutationPage, HistoryMutationPages, SupersedeLedger, SupersedeRecord, SupersedeRole, TimeTravelActionOutcome, TimeTravelActionRefusal, TimeTravelEditor, TimeTravelEditorPanel, TimeTravelLedger, TimeTravelPanel, HISTORY_ROW_MUTATION_ROWS, TIME_TRAVEL_TURN_WALL_US};
 pub use app::tool_run::{is_tool_run_action_id, ToolRunActionOutcome, ToolRunDriver, ToolRunLedger, ToolRunTickReceipt};
 pub use app::ActionFactory;

@@ -4,7 +4,7 @@ import { after, test } from "node:test";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { nativeGisPublicationPaths, observeNativeGisPublication } from "./native-gis-mcp-publication.mjs";
+import { nativeGisPublicationBacking, nativeGisPublicationPaths, observeNativeGisPublication } from "./native-gis-mcp-publication.mjs";
 
 import { readNativeGisPublicationOnce } from "./verify-gis-mcp-after-publication.mjs";
 
@@ -83,5 +83,20 @@ test("publication observation reads the declared machine-state backing", async (
   } finally {
     if (previous === undefined) delete process.env[name];
     else process.env[name] = previous;
+  }
+});
+
+test("publication observation follows the adopted compiler store on Darwin", async () => {
+  const ordinary = resolve(folder, "ordinary");
+  const adopted = resolve(folder, "adopted");
+  const workspace = resolve(folder, "checkout");
+  const expectWorkspace = async actual => {
+    assert.equal(actual, workspace);
+    return { root: adopted };
+  };
+  assert.equal(await nativeGisPublicationBacking(ordinary, { workspace, platform: "darwin", findDarwinPlacement: expectWorkspace }), adopted);
+  assert.equal(await nativeGisPublicationBacking(ordinary, { workspace, platform: "darwin", findDarwinPlacement: async () => undefined }), ordinary);
+  for (const platform of ["linux", "win32"]) {
+    assert.equal(await nativeGisPublicationBacking(ordinary, { workspace, platform, findDarwinPlacement: async () => assert.fail("non-Darwin lookup") }), ordinary);
   }
 });

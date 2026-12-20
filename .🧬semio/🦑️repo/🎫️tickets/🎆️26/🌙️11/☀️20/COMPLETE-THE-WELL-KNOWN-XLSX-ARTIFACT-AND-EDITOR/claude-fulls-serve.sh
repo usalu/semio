@@ -17,4 +17,6 @@ mkdir -p "$S_DATA_DIR"
 SUFFIX=""; case "$PORT" in 6070|6272) ;; *) SUFFIX="-$PORT" ;; esac
 export SEMIO_VITE_CACHE_DIRECTORY="$R/.cache/b/p/m/vite/state/$VARIANT-react-prototype$SUFFIX"
 mkdir -p "$SEMIO_VITE_CACHE_DIRECTORY"
-exec "$BUN" "$R/node_modules/vite/bin/vite.js" --mode prototype --config "$R/$CFG" --configLoader native --host 127.0.0.1 --port "$PORT" --strictPort
+options=()
+if [[ ${SEMIO_XLSX_TEST_LOW_MEMORY:-0} == 1 ]]; then options+=(--smol); fi
+exec "$BUN" "${options[@]}" "$R/node_modules/vite/bin/vite.js" --mode prototype --config "$R/$CFG" --configLoader native --host 127.0.0.1 --port "$PORT" --strictPort

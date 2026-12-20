@@ -1,101 +1,101 @@
 [
-  {
-    "name": "catalogue default exceeds the worker room",
-    "requestedMemory": null,
-    "requestedHeadroom": null,
-    "learnedPeak": null,
-    "available": 2905,
-    "ledgerFree": 2200,
-    "workerBudget": 3072,
-    "placement": 3072,
-    "ships": false
-  },
-  {
-    "name": "compact explicit memory uses the operation floor",
-    "requestedMemory": 256,
-    "requestedHeadroom": null,
-    "learnedPeak": null,
-    "available": 2452,
-    "ledgerFree": 2200,
-    "workerBudget": 512,
-    "placement": 512,
-    "ships": true
-  },
-  {
-    "name": "explicit higher headroom rejects a short worker",
-    "requestedMemory": 256,
-    "requestedHeadroom": 1600,
-    "learnedPeak": null,
-    "available": 2452,
-    "ledgerFree": 2200,
-    "workerBudget": 512,
-    "placement": 1600,
-    "ships": false
-  },
-  {
-    "name": "higher headroom does not increase the worker budget",
-    "requestedMemory": 256,
-    "requestedHeadroom": 1600,
-    "learnedPeak": null,
-    "available": 2905,
-    "ledgerFree": 2200,
-    "workerBudget": 512,
-    "placement": 1600,
-    "ships": true
-  },
-  {
-    "name": "lower explicit headroom leaves the worker reserve intact",
-    "requestedMemory": 256,
-    "requestedHeadroom": 128,
-    "learnedPeak": null,
-    "available": 1400,
-    "ledgerFree": 2200,
-    "workerBudget": 512,
-    "placement": 512,
-    "ships": false
-  },
-  {
-    "name": "lower explicit headroom does not bypass the capacity ledger",
-    "requestedMemory": 256,
-    "requestedHeadroom": 128,
-    "learnedPeak": null,
-    "available": 2905,
-    "ledgerFree": 480,
-    "workerBudget": 512,
-    "placement": 512,
-    "ships": false
-  },
-  {
-    "name": "learned memory replaces an implicit headroom",
-    "requestedMemory": null,
-    "requestedHeadroom": null,
-    "learnedPeak": 700,
-    "available": 2452,
-    "ledgerFree": 2200,
-    "workerBudget": 805,
-    "placement": 805,
-    "ships": true
-  },
-  {
-    "name": "explicit headroom equal to the catalogue default is preserved",
-    "requestedMemory": null,
-    "requestedHeadroom": 3072,
-    "learnedPeak": 700,
-    "available": 2905,
-    "ledgerFree": 2200,
-    "workerBudget": 805,
-    "placement": 3072,
-    "ships": false
-  },
-  {
-    "name": "placement follows the maximum worker budget",
-    "requestedMemory": 131072,
-    "requestedHeadroom": null,
-    "learnedPeak": null,
-    "available": 66560,
-    "ledgerFree": 65536,
-    "workerBudget": 65536,
-    "placement": 65536,
-    "ships": true
-  }
+ {
+  "name": "catalogue default exceeds the worker room",
+  "requestedMemory": null,
+  "requestedHeadroom": null,
+  "learnedPeak": null,
+  "available": 2905,
+  "ledgerFree": 2200,
+  "workerBudget": 3072,
+  "placement": 3072,
+  "ships": false
+ },
+ {
+  "name": "compact explicit memory uses the operation floor",
+  "requestedMemory": 256,
+  "requestedHeadroom": null,
+  "learnedPeak": null,
+  "available": 2452,
+  "ledgerFree": 2200,
+  "workerBudget": 768,
+  "placement": 768,
+  "ships": true
+ },
+ {
+  "name": "explicit higher headroom rejects a short worker",
+  "requestedMemory": 256,
+  "requestedHeadroom": 1600,
+  "learnedPeak": null,
+  "available": 2452,
+  "ledgerFree": 2200,
+  "workerBudget": 768,
+  "placement": 1600,
+  "ships": false
+ },
+ {
+  "name": "higher headroom does not increase the worker budget",
+  "requestedMemory": 256,
+  "requestedHeadroom": 1600,
+  "learnedPeak": null,
+  "available": 2905,
+  "ledgerFree": 2200,
+  "workerBudget": 768,
+  "placement": 1600,
+  "ships": true
+ },
+ {
+  "name": "lower explicit headroom leaves the worker reserve intact",
+  "requestedMemory": 256,
+  "requestedHeadroom": 128,
+  "learnedPeak": null,
+  "available": 1400,
+  "ledgerFree": 2200,
+  "workerBudget": 768,
+  "placement": 768,
+  "ships": false
+ },
+ {
+  "name": "lower explicit headroom does not bypass the capacity ledger",
+  "requestedMemory": 256,
+  "requestedHeadroom": 128,
+  "learnedPeak": null,
+  "available": 2905,
+  "ledgerFree": 480,
+  "workerBudget": 768,
+  "placement": 768,
+  "ships": false
+ },
+ {
+  "name": "learned memory replaces an implicit headroom",
+  "requestedMemory": null,
+  "requestedHeadroom": null,
+  "learnedPeak": 700,
+  "available": 2452,
+  "ledgerFree": 2200,
+  "workerBudget": 805,
+  "placement": 805,
+  "ships": true
+ },
+ {
+  "name": "explicit headroom equal to the catalogue default is preserved",
+  "requestedMemory": null,
+  "requestedHeadroom": 3072,
+  "learnedPeak": 700,
+  "available": 2905,
+  "ledgerFree": 2200,
+  "workerBudget": 805,
+  "placement": 3072,
+  "ships": false
+ },
+ {
+  "name": "placement follows the maximum worker budget",
+  "requestedMemory": 131072,
+  "requestedHeadroom": null,
+  "learnedPeak": null,
+  "available": 66560,
+  "ledgerFree": 65536,
+  "workerBudget": 65536,
+  "placement": 65536,
+  "ships": true
+ }
 ]

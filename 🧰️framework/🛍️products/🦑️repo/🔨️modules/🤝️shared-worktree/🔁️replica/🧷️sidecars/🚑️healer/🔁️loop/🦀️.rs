@@ -36,7 +36,10 @@ fn sort(input: &Value, policy: &Value) -> &'static str {
     if phase == "exhausted" { return "replica-exhausted"; }
     if phase == "starting" && boot["ageMs"].as_i64().is_some_and(|age| age >= policy["stuckStartingMilliseconds"].as_i64().unwrap_or(0)) { return "replica-stuck-starting"; }
     let paused = &input["status"]["boot"]["facts"]["sync"];
-    if phase == "running" && paused["enabled"].as_bool() == Some(false) && paused["ageMs"].as_i64().is_some_and(|age| age >= policy["syncPausedMilliseconds"].as_i64().unwrap_or(0)) { return "sync-paused"; }
+    if phase == "running" && paused["enabled"].as_bool() == Some(false) {
+        if paused["intent"].as_str() != Some("temporary") { return "sync-held"; }
+        if paused["ageMs"].as_i64().is_some_and(|age| age >= policy["syncPausedMilliseconds"].as_i64().unwrap_or(0)) { return "sync-paused"; }
+    }
     let expire = policy["recordExpireMilliseconds"].as_i64().unwrap_or(0);
     let replica_age = boot["startedAgeMs"].as_i64().unwrap_or(0);
     let record = input["readyAgeMs"].as_i64().unwrap_or(replica_age);
@@ -55,6 +58,7 @@ pub fn verdict(input: &Value, policy: &Value) -> Value {
     let operator = |name: &str, attempts: i64, report: bool| json!({"state": name, "action": "operator", "report": report, "attempts": attempts});
     if state == "ok" { return json!({"state": "ok", "action": "none", "report": false, "attempts": 0}); }
     if state.starts_with("silent-") { return operator(state, 0, due(state)); }
+    if state == "sync-held" { return json!({"state": "sync-held", "action": "none", "report": false, "attempts": 0}); }
     let kind = family(state);
     let inside = memory.is_some_and(|memory| family(memory["state"].as_str().unwrap_or("")) == kind && memory["firstAttemptMs"].as_i64().is_some_and(|first| now - first < policy["attemptWindowMilliseconds"].as_i64().unwrap_or(0)));
     let attempts = if inside { memory.map_or(0, |memory| memory["attempts"].as_i64().unwrap_or(0)) } else { 0 };

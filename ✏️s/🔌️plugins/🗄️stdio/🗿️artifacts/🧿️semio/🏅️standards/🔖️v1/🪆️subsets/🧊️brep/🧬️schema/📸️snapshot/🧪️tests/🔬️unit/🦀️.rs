@@ -35,6 +35,19 @@ fn populated_snapshot() -> SemioBrepSnapshot {
     s
 }
 
+#[test]
+fn native_pack_source_borrows_the_exact_authored_brep() {
+    use semio_os_kernel::os_store::serialization::{ArtifactStoreSnapshot, BorrowedDslRecord};
+
+    let snapshot = populated_snapshot();
+    let view = snapshot.native_pack_source().expect("BRep declares its original Pack source");
+    assert!(std::ptr::addr_eq(view.source, &snapshot));
+    let authored = <SemioBrepSnapshot as BorrowedDslRecord>::RECORD;
+    assert_eq!(view.spec.keyword, authored.keyword);
+    assert!(view.spec.fields.iter().map(|field| field.key).eq(authored.fields.iter().map(|field| field.key)));
+    assert_eq!(view.envelope, <SemioBrepSnapshot as pack::snapshot::ArtifactDsl>::envelope_id());
+}
+
 #[semio_framework_async_macros::async_test]
 async fn json_pack_round_trips() {
     let snap = SemioBrepSnapshot::default();

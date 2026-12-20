@@ -3,6 +3,7 @@
   "context": "original context refusal",
   "receipt": "original receipt refusal",
   "source": "original source refusal",
+  "scope": "original scope refusal",
   "observation": "original observation refusal",
   "settlement": "original settlement refusal",
   "callback": "original outer callback refusal"

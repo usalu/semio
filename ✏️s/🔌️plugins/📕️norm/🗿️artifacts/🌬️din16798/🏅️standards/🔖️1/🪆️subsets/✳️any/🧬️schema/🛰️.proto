@@ -1,4 +1,9 @@
 syntax = "proto3";
+enum SteadyPressurePathKind { ENVELOPE_LEAKAGE = 0; VENT = 1; WINDOW = 2; }
+message SteadyPressurePath {string id=1;SteadyPressurePathKind kind=2;double height_m=3;double wind_pressure_coefficient=4;double flow_coefficient_m3_h_pa_n=5;double pressure_exponent=6;string reference=7;}
+message SteadyPressureEvidence {string zone_id=1;double reference_temperature_k=2;double reference_density_kg_m3=3;double outside_temperature_k=4;double inside_temperature_k=5;double supply_kg_h=6;double extract_kg_h=7;repeated SteadyPressurePath paths=8;string condition_reference=9;string site_wind_weather_reference=10;}
+message EnvelopePressureTestEvidence { double permeability_m3_h_m2 = 1; double reference_area_m2 = 2; double reference_pressure_pa = 3; double pressure_exponent = 4; string test_reference = 5; }
+message SiteWindEvidence { double reference_wind_speed_mps = 1; double site_roughness_factor = 2; double site_topography_factor = 3; double meteorological_roughness_factor = 4; double meteorological_topography_factor = 5; string weather_reference = 6; string exposure_reference = 7; }
 message Din16798Snapshot {
   string annex = 1;
   double theta_rm_c = 2;
@@ -8,4 +13,7 @@ message Din16798Snapshot {
   double cellar_area_m2 = 6;
   double cellar_ventilation_m3_h = 7;
   double night_setback_k = 8;
+  EnvelopePressureTestEvidence envelope_pressure_test = 9;
+  SiteWindEvidence site_wind = 10;
+  SteadyPressureEvidence steady_pressure = 11;
 }

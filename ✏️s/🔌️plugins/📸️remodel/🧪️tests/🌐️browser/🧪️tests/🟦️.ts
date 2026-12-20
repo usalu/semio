@@ -200,6 +200,7 @@ test("only rendered content in a bound surface can pass identity", async () => {
   expect(rows).toHaveLength(15);
   expect(rows.filter(row => row.status === "passed").map(row => row.id)).toEqual(["identity"]);
   expect(rows.find(row => row.id === "import-cancel")?.status).toBe("unexecuted");
+  clicks = 0;
   const missing = await inspectRemodelOpenedV1({ spaceId: "space", documentId: "doc", locale: "en", signal: new AbortController().signal, a: ui, b: port(false) }, process.cwd());
   expect(missing.find(row => row.id === "identity")?.status).toBe("failed");
   expect(clicks).toBe(0);

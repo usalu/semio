@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "cold",
+      "held": false,
+      "foreign": false,
+      "operation": "compiler",
+      "expected": "cold-input,cold-writer"
+    },
+    {
+      "name": "retained",
+      "held": true,
+      "foreign": false,
+      "operation": "compiler",
+      "expected": "adopted-input,borrow"
+    },
+    {
+      "name": "foreign",
+      "held": true,
+      "foreign": true,
+      "operation": "compiler",
+      "expected": "adopted-input,refused"
+    },
+    {
+      "name": "resolution",
+      "held": true,
+      "foreign": false,
+      "operation": "offline-workspace-lock",
+      "expected": "adopted-input,refused"
+    }
+  ]
+}

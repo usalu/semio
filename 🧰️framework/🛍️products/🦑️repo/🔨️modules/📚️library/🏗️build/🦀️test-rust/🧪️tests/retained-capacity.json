@@ -1,0 +1,37 @@
+[
+  {
+    "id": "inside",
+    "context": "same",
+    "facts": "issued",
+    "control": "issued",
+    "result": true
+  },
+  {
+    "id": "copied capacity facts",
+    "context": "same",
+    "facts": "copied",
+    "control": "issued",
+    "result": false
+  },
+  {
+    "id": "copied resource control",
+    "context": "same",
+    "facts": "issued",
+    "control": "copied",
+    "result": false
+  },
+  {
+    "id": "other compiler scope",
+    "context": "child",
+    "facts": "issued",
+    "control": "issued",
+    "result": false
+  },
+  {
+    "id": "grant released",
+    "context": "closed",
+    "facts": "issued",
+    "control": "issued",
+    "result": false
+  }
+]

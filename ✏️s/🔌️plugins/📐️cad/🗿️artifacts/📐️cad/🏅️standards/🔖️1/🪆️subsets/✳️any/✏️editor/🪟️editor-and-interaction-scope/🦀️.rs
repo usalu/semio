@@ -45,6 +45,14 @@ static CAD_ORIGINAL_HOST_CONTRIBUTIONS: semio_plugin::OriginalHostConfigurationD
 };
 
 impl ArtifactEditor for CadPlayApp {
+    /// 📥️ Declares the exact typed spatial archive input.
+    fn original_archive_media_type(port: &str, format_kind: &str) -> Option<semio_framework::MediaType> {
+        (port == "spatial:in" && format_kind == "spatial.modelspace").then_some(MediaType { class: MediaClass::ThreeD, form: MediaForm::Value })
+    }
+    /// 📦️ Admits the source-bound spatial archive producer under the original caller.
+    fn begin_original_archive_media(target: semio_plugin::OriginalMediaArchiveTarget<'_>, media: &Media, receiver: &mut Option<Box<dyn semio_plugin::OriginalMediaArchiveProducer>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        semio_s_artifact_cad_cad_io::spatial::producer::SpatialArchiveProducer::admit(target, media, receiver, cx)
+    }
     fn owned_mutation_batch_birth_bytes()->Option<usize>{Some(store::MemberStoreOwnedBatch::scaffold_byte_demand::<CadMutation>())}
     fn admit_owned_mutation_batch(values:&mut Option<Vec<CadMutation>>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<Option<(store::MemberStoreOwnedBatch,semio_framework_value::retained_clone::RetainedCloneProgress)>,semio_framework_value::ValueError>{store::MemberStoreOwnedBatch::admit(values,grant)}
     /// 📣️ Bilingual notices of the import faults, matched by fault code.
@@ -415,3 +423,18 @@ impl ArtifactEditor for CadPlayApp {
     }
 }
 //#endregion 🔖️PlayApp
+
+#[cfg(test)]
+mod archive_media_tests {
+    use super::*;
+
+    #[test]
+    fn declared_spatial_port_matches_only_the_exact_archive_format() {
+        let io = cad_io();
+        let port = io.ports.iter().find(|port| port.id == "spatial:in").expect("spatial input port");
+        assert_eq!(<CadPlayApp as ArtifactEditor>::original_archive_media_type("spatial:in", "spatial.modelspace"), Some(port.media_type));
+        assert!(io.import_formats.iter().any(|format| format == "spatial.modelspace"));
+        assert_eq!(<CadPlayApp as ArtifactEditor>::original_archive_media_type("geometry:in", "spatial.modelspace"), None);
+        assert_eq!(<CadPlayApp as ArtifactEditor>::original_archive_media_type("spatial:in", "json"), None);
+    }
+}

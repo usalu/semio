@@ -18,7 +18,7 @@ test("the counted digest equals the vectors and the Python model",()=>{
 });
 test("the transitions equal the vectors and the Python model and their words are bilingual",()=>{
  const expected=oracle();
- vectors.transition.forEach((row,index)=>{expect(readyLockHoldTransitionV1(row.before,row.after),row.name).toBe(row.want);expect(expected.transition[index],row.name).toBe(row.want);});
+ vectors.transition.forEach((row,index)=>{expect<string|null>(readyLockHoldTransitionV1(row.before,row.after),row.name).toBe(row.want);expect(expected.transition[index],row.name).toBe(row.want);});
  for(const kind of["held","released","expired"] as const)expect(readyLockHoldTextV1(kind,"dependencies")).toMatch(/dependencies.* \/ .*dependencies/u);
 });
 import{mkdtempSync,rmSync,writeFileSync}from"node:fs";

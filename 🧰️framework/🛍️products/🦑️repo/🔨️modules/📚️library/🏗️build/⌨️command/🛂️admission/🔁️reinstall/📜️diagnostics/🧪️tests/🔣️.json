@@ -1,0 +1,73 @@
+[
+  {
+    "name": "short stream",
+    "maximum": 8,
+    "start": null,
+    "older": null,
+    "writes": [
+      "one",
+      "\ntwo"
+    ],
+    "active": "one\ntwo",
+    "previous": null
+  },
+  {
+    "name": "exact limit does not rotate until another byte",
+    "maximum": 8,
+    "start": null,
+    "older": null,
+    "writes": [
+      "abcdefgh"
+    ],
+    "active": "abcdefgh",
+    "previous": null
+  },
+  {
+    "name": "mixed stream crossing and repeated rotation",
+    "maximum": 4,
+    "start": null,
+    "older": null,
+    "writes": [
+      "ab",
+      "cdEF",
+      "GHIJKLMNOP"
+    ],
+    "active": "MNOP",
+    "previous": "IJKL"
+  },
+  {
+    "name": "the last interrupted stream stays visible",
+    "maximum": 8,
+    "start": "previous",
+    "older": "expired",
+    "writes": [
+      "new"
+    ],
+    "active": "new",
+    "previous": "previous"
+  },
+  {
+    "name": "the moved segment is retained after a crash before new creation",
+    "maximum": 8,
+    "start": null,
+    "older": "known",
+    "writes": [
+      "new"
+    ],
+    "active": "new",
+    "previous": "known"
+  },
+  {
+    "name": "utf8 bounded by bytes",
+    "maximum": 4,
+    "start": null,
+    "older": null,
+    "writes": [
+      "é",
+      "ä",
+      "ß"
+    ],
+    "active": "ß",
+    "previous": "éä"
+  }
+]

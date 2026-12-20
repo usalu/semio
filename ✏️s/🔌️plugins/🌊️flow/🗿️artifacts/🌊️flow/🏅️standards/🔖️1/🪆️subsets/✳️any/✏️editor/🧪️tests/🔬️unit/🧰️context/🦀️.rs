@@ -83,7 +83,10 @@ pub async fn flow_app_closing() -> FlowAppFixture {
 
 semio_plugin::history_edit_acceptance_law!("flow", FlowPlayApp, || semio_plugin::App { definition: create_flow_app(), examples: Vec::new() }, "../..");
 semio_plugin::composed_reload_law!("flow", FlowPlayApp, || semio_plugin::App { definition: create_flow_app(), examples: Vec::new() }, "../..");
-semio_plugin::composed_child_history_law!("flow", FlowPlayApp, || semio_plugin::App { definition: create_flow_app(), examples: Vec::new() }, [("nodeGraphEdit", r#"{"operations":[{"operation":"move","gestureId":"node-drag:1","nodeIds":["add"],"dx":25.0,"dy":5.0}]}"#)]);
+semio_plugin::composed_child_history_law!("flow", FlowPlayApp, || semio_plugin::App { definition: create_flow_app(), examples: Vec::new() }, [
+    ("nodeGraphEdit", r#"{"operations":[{"operation":"move","gestureId":"node-drag:1","nodeIds":["add"],"dx":25.0,"dy":5.0}]}"#),
+    ("nodeGraphEdit", r#"{"operations":[{"operation":"connect","sourceNodeId":"slider","sourcePortId":"number","targetNodeId":"add","targetPortId":"b"}]}"#),
+]);
 
 /// 🧪️ Installs a hand-authored `flow.extension` manifest fixture (a "math" module contributing the
 /// `math.add` operator) so tests exercising the catalogue/extension surfaces have something real

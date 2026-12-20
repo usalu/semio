@@ -6,6 +6,29 @@ use super::*;
 pub(super) fn check_lighting(doc: &Din18599Snapshot, report: &mut CheckReport, annex: AnnexChoice, scope: Scope<'_>) {
     {
         for zone in doc.zones.iter().enumerate().filter(|(index, _)| scope.admits("lighting", *index)).map(|(_, zone)| zone) {
+            if let Some(profile) = zone.occupancy_profile {
+                let schedule = occupancy_schedule(profile);
+                report.push(CheckResult::assess(format!("din18599.10.occupancy.{}", zone.id), "DIN V 18599-10:2018-09", ClauseId::new("DIN V 18599-10:2018-09", "10", schedule.table), SubjectRef::new(&zone.id, format!("zones[id={}].occupancyProfile", zone.id), copy(&zone.label_en, &zone.label_de)), copy("Selected occupancy profile", "Gewähltes Nutzungszeitprofil"))
+                    .annex(annex).status(CheckStatus::Info)
+                    .explanation(copy(&format!("{}: {:02}:00–{:02}:00, {} days and {} hours per year. Informational profile; balance defaults are unchanged.", schedule.label_en, schedule.start_hour, schedule.end_hour, schedule.days_per_year, schedule.annual_hours()), &format!("{}: {:02}:00–{:02}:00, {} Tage und {} Stunden pro Jahr. Informatorisches Profil; Bilanzvorgaben bleiben unverändert.", schedule.label_de, schedule.start_hour, schedule.end_hour, schedule.days_per_year, schedule.annual_hours())))
+                    .build());
+            }
+            if let Some(e) = &zone.facade_daylight {
+                let check = CheckResult::assess(format!("din18599.4.facade-daylight.{}",zone.id),"DIN V 18599-4:2018-09",ClauseId::new("DIN V 18599-4:2018-09","4","daylight area"),SubjectRef::new(&zone.id,format!("zones[id={}].facadeDaylight",zone.id),copy(&zone.label_en,&zone.label_de)),copy("Daylight-served area","Tageslichtversorgte Fläche")).annex(annex);
+                let check = match documented_facade_daylight(e,zone.area_m2) {
+                    Some(value)=>check.status(CheckStatus::Info).explanation(copy(&format!("{:.3} m²; source: {}.",value.daylight_area_m2,e.reference.trim()),&format!("{} m²; Quelle: {}.",format!("{:.3}",value.daylight_area_m2).replace('.',","),e.reference.trim()))),
+                    None=>check.status(CheckStatus::UnverifiedBasis).explanation(copy("Document a valid rectangular area within the zone and its measurement source.","Eine gültige rechteckige Fläche innerhalb der Zone und ihren Messnachweis erfassen.")),
+                };
+                report.push(check.build());
+            }
+            if let Some(e) = &zone.lighting_room_index {
+                let check = CheckResult::assess(format!("din18599.4.lighting-room-index.{}",zone.id),"DIN V 18599-4:2018-09",ClauseId::new("DIN V 18599-4:2018-09","4","room index"),SubjectRef::new(&zone.id,format!("zones[id={}].lightingRoomIndex",zone.id),copy(&zone.label_en,&zone.label_de)),copy("Geometric room index","Geometrischer Raumindex")).annex(annex);
+                let check = match documented_lighting_room_index(e,zone.area_m2) {
+                    Some(value)=>check.status(CheckStatus::Info).explanation(copy(&format!("{value:.3}; {}",if value < 0.6 {"permits the 0.6 reference"} else {"geometric value"}),&format!("{}; {}",format!("{value:.3}").replace('.',","),if value < 0.6 {"Bezugswert 0,6 möglich"} else {"geometrischer Wert"}))),
+                    None=>check.status(CheckStatus::UnverifiedBasis).explanation(copy("Document valid room dimensions, plane heights and a source.","Gültige Raummaße, Ebenenhöhen und einen Nachweis erfassen.")),
+                };
+                report.push(check.build());
+            }
             let row = usage_profile_row(zone.usage_profile);
             let lpd = zone.lighting_power_w_m2;
             let limit = row.lighting_lpd_limit_w_m2;
@@ -129,8 +152,8 @@ pub(super) fn check_hot_water(doc: &Din18599Snapshot, report: &mut CheckReport, 
             if !residential && doc.dhw.specific_demand_kwh_person_a > profile + 1e-9 {
                 b = b.remedy(Remedy::at_most(
                     SubjectRef::new("", "dhw.specificDemandKwhPersonA", copy("DHW specific demand", "TWW-spezifischer Bedarf")),
-                    energy(doc.dhw.specific_demand_kwh_person_a),
-                    energy(profile),
+                    Quantity::power_per_person_kwh_a(doc.dhw.specific_demand_kwh_person_a),
+                    Quantity::power_per_person_kwh_a(profile),
                     copy(
                         &format!("Reduce specific DHW demand from {:.0} to at most {profile:.0} kWh/(Person·a) (DIN V 18599-10).", doc.dhw.specific_demand_kwh_person_a),
                         &format!("Spezifischen TWW-Bedarf von {:.0} auf höchstens {profile:.0} kWh/(Person·a) senken (DIN V 18599-10).", doc.dhw.specific_demand_kwh_person_a),

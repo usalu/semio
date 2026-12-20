@@ -64,6 +64,7 @@ pub(crate) fn with_original_authorities<R>(grant:RetainedCloneGrant,operation:im
 #[path = "."]
 pub mod component {
     pub use semio_framework_io_sqlite_snapshot::testkit::component::*;
+    pub use semio_framework_io_sqlite_snapshot_physical::{PhysicalExportFrame, PhysicalImportFrame, export_sqlite_database_receiving_into, import_sqlite_database_receiving_into};
 
     #[path = "../🔬️unit/🦀️.rs"]
     mod tests;

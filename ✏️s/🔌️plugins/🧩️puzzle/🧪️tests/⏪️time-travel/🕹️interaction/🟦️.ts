@@ -4,7 +4,7 @@ import { COPY, dragLabel } from "../🌍️copy/🟦️.ts";
 import { currentLocale, page, mod, renderer } from "@semio-tech/framework/time-travel/testing/state";
 import type { Point } from "@semio-tech/framework/time-travel/testing/state";
 import { closePanels, presentKey, inside } from "@semio-tech/framework/time-travel/testing/chrome";
-import { frameBoard, pickCloneSource, vitals, positions, selectionIds, cameraOf, toScreen, paneBox, dragBy, offsetOf, movedIds, pickNodes, near, placed, OVERVIEW, layout } from "../🎲️board/🟦️.ts";
+import { frameBoard, pickCloneSource, vitals, positions, selectionIds, cameraOf, toScreen, paneBox, paneFrameChanged, dragBy, offsetOf, movedIds, observedMovedIds, observedPositions, pickNodes, near, placed, OVERVIEW, layout } from "../🎲️board/🟦️.ts";
 import { verdict, note, log } from "@semio-tech/framework/time-travel/testing/report";
 import { newestEntrySeq, allHistoryRows, documentEntries, expandEntry, rowActionState, pressRowAction, findMutationRow, newMutation, pressAuthored, openHistory, readHistory, scrollHistory } from "@semio-tech/framework/time-travel/testing/history";
 import type { HistoryRow } from "@semio-tech/framework/time-travel/testing/history";
@@ -27,7 +27,7 @@ export const step25 = async () => {
   const selected = await selectNodes(rows);
   const before = await positions();
   const originalIds = Object.keys(before);
-  const ready = rows.length === 2 && selected.length === 2 && rows.every(({ id }) => selected.includes(id));
+  const ready = rows.length === 2 && selected?.length === 2 && rows.every(({ id }) => selected.includes(id));
   verdict("puzzle2d-clipboard-source-selected", ready, { selected, source: rows.map(({ id }) => id) });
   if (!ready) return;
   await prepareChord();
@@ -65,7 +65,7 @@ export const step20 = async (ctx: Ctx) => {
   const nodesBefore = (await vitals())?.nodes ?? -1;
   const idsBefore = Object.keys(await positions());
   await page.mouse.click(spot.row.at.x, spot.row.at.y);
-  await waitUntil(vitals, (v) => selectionIds(v).length === 1 && selectionIds(v)[0] === spot.row.id, 15000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.length === 1 && selectionIds(v)?.[0] === spot.row.id, 15000);
   await prepareChord();
   await page.keyboard.press(`${mod}+d`).catch(() => {});
   await waitUntil(vitals, (v) => (v?.nodes ?? -1) === nodesBefore + 1, 30000);
@@ -74,10 +74,10 @@ export const step20 = async (ctx: Ctx) => {
     verdict("r22-duplicate-adds-one-clone", false, { nodes: [nodesBefore, (await vitals())?.nodes ?? null] });
     return;
   }
-  await waitUntil(vitals, (v) => selectionIds(v).includes(clone), 15000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.includes(clone) === true, 15000);
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
-  await waitUntil(vitals, (v) => !selectionIds(v).includes(clone), 8000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.includes(clone) === false, 8000);
   const beforeDrag = await positions();
   const camera = cameraOf(await vitals());
   const cloneAt = toScreen(beforeDrag[clone], camera, await paneBox());
@@ -198,12 +198,12 @@ export const step21 = async (ctx: Ctx) => {
   const without = await waitUntil(positions, (now) => [a, b].filter((id) => placed(now, id, p0[id], dx1, dy, exact)).length === 1 && [a, b].filter((id) => placed(now, id, p0[id], 0, 0)).length === 1, slow);
   verdict("goal-removing-a-target-previews-the-drag-without-it", removed.present && oneChip.ok && without.ok, { removed, chips: oneChip.value?.targets?.chips ?? null, waitedMs: [oneChip.waitedMs, without.waitedMs], a: without.value[a], b: without.value[b], before: { a: p0[a], b: p0[b] }, reading: "Remove on one chip drops that node from the drag's selection: the preview moves only the remaining target" });
   const [dRow] = await rowsOf([d]);
-  const selected = dRow ? await selectNodes([dRow]) : [];
+  const selected = dRow ? await selectNodes([dRow]) : null;
   await openHistory();
   const used = await pressUseSelection("targets");
   const replaced = await waitUntil(readEditor, (value) => (value?.targets?.chips.length ?? 0) === 1, slow);
   const taken = await waitUntil(positions, (now) => placed(now, d, head[d], dx1, dy, 0.05) && placed(now, a, p0[a], 0, 0) && placed(now, b, p0[b], 0, 0), slow);
-  verdict("goal-use-selection-replaces-the-targets", selected.includes(d) && Boolean(used) && replaced.ok && taken.ok, { selected, used, chips: replaced.value?.targets?.chips ?? null, waitedMs: [replaced.waitedMs, taken.waitedMs], d: taken.value[d], expected: [head[d][0] + dx1, head[d][1] + dy], a: taken.value[a], b: taken.value[b], reading: "the board selection replaces the drag's targets: the preview drags the newly selected node by the drafted offset and leaves the former targets where they were before the drag" });
+  verdict("goal-use-selection-replaces-the-targets", selected?.includes(d) === true && Boolean(used) && replaced.ok && taken.ok, { selected, used, chips: replaced.value?.targets?.chips ?? null, waitedMs: [replaced.waitedMs, taken.waitedMs], d: taken.value[d], expected: [head[d][0] + dx1, head[d][1] + dy], a: taken.value[a], b: taken.value[b], reading: "the board selection replaces the drag's targets: the preview drags the newly selected node by the drafted offset and leaves the former targets where they were before the drag" });
   const via = await pressBand("accept");
   const review = await waitUntil(band, (state) => state?.stage === "reviewing" && Boolean(state.review), 60000, 100);
   const reapplied = await waitUntil(positions, (now) => placed(now, c, beforeC[c], cOffset[0], cOffset[1], 0.05) && placed(now, d, head[d], dx1, dy, 0.05), slow);
@@ -288,7 +288,7 @@ export const step22 = async (ctx: Ctx) => {
   const edgesBefore = (await vitals())?.edges ?? -1;
   const idsBefore = Object.keys(await positions());
   await page.mouse.click(x.at.x, x.at.y);
-  await waitUntil(vitals, (v) => selectionIds(v).length === 1 && selectionIds(v)[0] === x.id, 15000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.length === 1 && selectionIds(v)?.[0] === x.id, 15000);
   await prepareChord();
   await page.keyboard.press(`${mod}+d`).catch(() => {});
   await waitUntil(vitals, (v) => (v?.nodes ?? -1) === nodesBefore + 1, 30000);
@@ -297,14 +297,14 @@ export const step22 = async (ctx: Ctx) => {
     note("d13-not-provokable-no-clone", { nodes: [nodesBefore, (await vitals())?.nodes ?? null] });
     return;
   }
-  await waitUntil(vitals, (v) => selectionIds(v).includes(clone), 15000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.includes(clone) === true, 15000);
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
-  await waitUntil(vitals, (v) => !selectionIds(v).includes(clone), 8000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.includes(clone) === false, 8000);
   cameras.afterTheDuplicate = cameraOf(await vitals());
   const zoom = cameraOf(await vitals()).zoom;
   await page.mouse.click(x.at.x - 8 * zoom * Math.SQRT1_2, x.at.y - 8 * zoom * Math.SQRT1_2);
-  const reselected = await waitUntil(vitals, (v) => selectionIds(v).length === 1 && selectionIds(v)[0] === x.id, 15000);
+  const reselected = await waitUntil(vitals, (v) => selectionIds(v)?.length === 1 && selectionIds(v)?.[0] === x.id, 15000);
   cameras.afterTheReselect = cameraOf(await vitals());
   const deleted = reselected.ok ? await runPaletteCommand("delete", /./u, "deleteSelection") : null;
   const removed = await waitUntil(vitals, (v) => (v?.nodes ?? -1) === nodesBefore && (v?.edges ?? -1) === edgesBefore - 1, 30000);
@@ -493,7 +493,7 @@ export const step23 = async (ctx: Ctx) => {
     return out;
   };
   let seq = await settledNewestSeq();
-  const p0 = await positions();
+  const p0 = await observedPositions();
   await selectNodes([vNode]);
   await page.mouse.move(vNode.at.x, vNode.at.y);
   await sleep(1500);
@@ -507,19 +507,19 @@ export const step23 = async (ctx: Ctx) => {
   await sleep(1000);
   const moved = await shots();
   const dragMode = (await boardInteraction())?.mode ?? null;
-  const perWindow = windows.map((id) => ({ window: id, shot: moved[id] !== null, stableBeforeThePress: still1[id] !== null && still1[id] === still2[id], stableWhilePressed: pressed1[id] !== null && pressed1[id] === pressed2[id], paintedWhileDragged: moved[id] !== pressed2[id] }));
+  const perWindow = windows.map((id) => ({ window: id, shot: moved[id] !== null, stableBeforeThePress: still1[id] !== null && still1[id] === still2[id], stableWhilePressed: pressed1[id] !== null && pressed1[id] === pressed2[id], paintedWhileDragged: paneFrameChanged(pressed2[id], moved[id]) }));
   const judged = perWindow.filter((row) => row.stableBeforeThePress && row.stableWhilePressed);
   verdict("m32-a-streamed-drag-preview-paints-in-the-other-windows", dragMode === "dragNodes" && judged.length > 0 && judged.every((row) => row.paintedWhileDragged), { perWindow, judgedOn: judged.map((row) => row.window), mode: dragMode, reading: "S5-PUZZLE B3: an open stream's preview paints in every window (framework overlay). Evidence is pixels: a window whose canvas is pixel-stable before the press and while the node is held must paint something new once the node is dragged; a window that is not pixel-stable on its own is listed, not judged" });
   await page.keyboard.press("Escape").catch(() => {});
   await sleep(600);
   await page.mouse.up();
   await sleep(2500);
-  const afterEscape = await positions();
+  const afterEscape = observedMovedIds(p0, await observedPositions());
   const escapeRows = await documentRowsSince(seq, 0, 0);
-  verdict("m32-an-aborted-drag-leaves-no-row", dragMode === "dragNodes" && movedIds(p0, afterEscape, 1e-6).length === 0 && escapeRows.documents.length === 0, { mode: dragMode, moved: movedIds(p0, afterEscape, 1e-6).slice(0, 4), documentRows: escapeRows.documents.map((row) => row.label), commandRows: escapeRows.commands, reading: "Escape in the middle of a node drag cancels the gesture: the node is back, the tool's transaction yields nothing, History lists no document row" });
+  verdict("m32-an-aborted-drag-leaves-no-row", dragMode === "dragNodes" && afterEscape?.length === 0 && escapeRows.documents.length === 0, { mode: dragMode, moved: afterEscape?.slice(0, 4) ?? null, documentRows: escapeRows.documents.map((row) => row.label), commandRows: escapeRows.commands, reading: "Escape in the middle of a node drag cancels the gesture: the node is back, the tool's transaction yields nothing, History lists no document row" });
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
-  await waitUntil(vitals, (v) => selectionIds(v).length === 0, 4000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.length === 0, 4000);
   await sleep(1500);
   seq = Math.max(seq, await settledNewestSeq());
   await closePanels();
@@ -530,11 +530,13 @@ export const step23 = async (ctx: Ctx) => {
       const candidate = { x: first.box.x + gx, y: first.box.y + gy };
       if (first.rows.every((row) => Math.hypot(row.at.x - candidate.x, row.at.y - candidate.y) > 90)) empty = candidate;
     }
-  const beforeIdle = await positions();
+  const beforeIdle = await observedPositions();
   if (empty) await page.mouse.click(empty.x, empty.y);
   await sleep(3000);
   const idle = await documentRowsSince(seq, 0, 0);
-  verdict("m32-a-press-and-release-that-changes-nothing-leaves-no-row", empty !== null && idle.documents.length === 0 && idle.commands.length === 0 && movedIds(beforeIdle, await positions(), 1e-6).length === 0 && selectionIds(await vitals()).length === 0, { at: empty, documentRows: idle.documents.map((row) => row.label), commandRows: idle.commands, reading: "a click on empty board with nothing selected changes neither the document nor the selection: zero trace, not even a command row" });
+  const idleMovement = observedMovedIds(beforeIdle, await observedPositions());
+  const idleSelection = selectionIds(await vitals());
+  verdict("m32-a-press-and-release-that-changes-nothing-leaves-no-row", empty !== null && idle.documents.length === 0 && idle.commands.length === 0 && idleMovement?.length === 0 && idleSelection?.length === 0, { at: empty, moved: idleMovement, selection: idleSelection, documentRows: idle.documents.map((row) => row.label), commandRows: idle.commands, reading: "a click on empty board with nothing selected changes neither the document nor the selection: zero trace, not even a command row" });
   seq = idle.newest;
   await selectNodes([uNode]);
   const pU = await positions();
@@ -549,7 +551,7 @@ export const step23 = async (ctx: Ctx) => {
   const uKey = uDrag.mutation.key;
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
-  await waitUntil(vitals, (v) => selectionIds(v).length === 0, 4000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.length === 0, 4000);
   await sleep(1200);
   const uRow = await findMutationRow(uKey);
   seq = newestEntrySeq(await readHistory());
@@ -595,15 +597,15 @@ export const step23 = async (ctx: Ctx) => {
     const listed = await waitUntil(() => item.count().catch(() => 0), (count) => count > 0, 20000);
     const label = item.locator('[data-slot="tree-label"]').first();
     if (listed.ok) await ((await label.count().catch(() => 0)) ? label : item).click({ timeout: 4000 }).catch((error) => log(`select all press failed ${String(error).split("\n")[0]}`));
-    const all = await waitUntil(vitals, (v) => (v?.nodes ?? 0) > 0 && selectionIds(v).length === (v?.nodes ?? -1), 15000);
+    const all = await waitUntil(vitals, (v) => (v?.nodes ?? 0) > 0 && selectionIds(v)?.length === (v?.nodes ?? -1), 15000);
     if (await rail.isVisible().catch(() => false)) await railToggle.click({ timeout: 4000 }).catch(() => {});
-    return { listed: listed.ok, ok: all.ok, selected: selectionIds(all.value).length, nodes: all.value?.nodes ?? null, waitedMs: all.waitedMs };
+    return { listed: listed.ok, ok: all.ok, selected: selectionIds(all.value)?.length, nodes: all.value?.nodes ?? null, waitedMs: all.waitedMs };
   };
   const everything = await selectAllFromTheRail();
   verdict("m32-select-all-from-the-actions-rail-selects-every-node", everything.listed && everything.ok, { ...everything, reading: "F16: the Actions rail's Select All selects every node of the board (the domain declares its topology)" });
   const begunAll = await beginEditOf(uKey);
   if (begunAll.band?.stage === "editing") {
-    const kept = selectionIds(await vitals()).length;
+    const kept = selectionIds(await vitals())?.length;
     const again = kept === everything.nodes ? null : await selectAllFromTheRail();
     await openHistory();
     const used = await pressUseSelection("targets");
@@ -619,7 +621,7 @@ export const step23 = async (ctx: Ctx) => {
   await closePanels();
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
-  await waitUntil(vitals, (v) => selectionIds(v).length === 0, 6000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.length === 0, 6000);
   const cameraHome = cameraOf(await vitals());
   const focus: [number, number] = [cameraHome.x, cameraHome.y];
   const firstRows = await revealHandles(focus);
@@ -658,17 +660,17 @@ export const step23 = async (ctx: Ctx) => {
     await mark(`before the delete of ${id.slice(0, 8)}`);
     await prepareChord();
     await page.keyboard.press("Escape").catch(() => {});
-    await waitUntil(vitals, (v) => selectionIds(v).length === 0, 5000);
+    await waitUntil(vitals, (v) => selectionIds(v)?.length === 0, 5000);
     const before = await revealHandles(focus);
     const counts = await vitals();
     const at = toScreen((await positions())[id], cameraOf(await vitals()), await paneBox());
     await page.mouse.click(at.x - 6, at.y + 6);
-    const selected = await waitUntil(vitals, (v) => selectionIds(v).length === 1 && selectionIds(v)[0] === id, 8000);
-    const selection = selectionIds(selected.value).slice(0, 4);
+    const selected = await waitUntil(vitals, (v) => selectionIds(v)?.length === 1 && selectionIds(v)?.[0] === id, 8000);
+    const selection = selectionIds(selected.value)?.slice(0, 4) ?? null;
     const cameraBefore = cameraOf(await vitals());
     await prepareChord();
     await page.keyboard.press("Delete").catch(() => {});
-    const removed = await waitUntil(vitals, (v) => (v?.nodes ?? -1) === (counts?.nodes ?? 0) - 1, 15000);
+    const removed = await waitUntil(vitals, (v) => counts !== null && counts.nodes > 0 && v?.nodes === counts.nodes - 1, 15000);
     await sleep(2500);
     const cameraAfter = cameraOf(await vitals());
     await mark(`2.5 s after the delete of ${id.slice(0, 8)}`);
@@ -704,7 +706,7 @@ export const step23 = async (ctx: Ctx) => {
   const idsBeforeClone = Object.keys(await positions());
   const c2At = toScreen((await positions())[c2], cameraOf(await vitals()), await paneBox());
   await page.mouse.click(c2At.x - 6, c2At.y + 6);
-  await waitUntil(vitals, (v) => selectionIds(v).length === 1 && selectionIds(v)[0] === c2, 8000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.length === 1 && selectionIds(v)?.[0] === c2, 8000);
   const beforeClone = await vitals();
   await prepareChord();
   await page.keyboard.press(`${mod}+d`).catch(() => {});
@@ -712,7 +714,7 @@ export const step23 = async (ctx: Ctx) => {
   const clone = Object.keys(await positions()).find((id) => !idsBeforeClone.includes(id)) ?? null;
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
-  await waitUntil(vitals, (v) => selectionIds(v).length === 0, 6000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.length === 0, 6000);
   const cloneRows = await documentRowsSince(seq, 1, 15000);
   seq = cloneRows.newest;
   await closePanels();
@@ -768,7 +770,7 @@ export const step23 = async (ctx: Ctx) => {
     const stampedId = Object.keys(await positions()).find((id) => !idsBeforeBrush.includes(id)) ?? null;
     await mark("right after the brush placed its node");
     const selectArmed = await setUtility("select");
-    const stays = { clickedAfterMs: null as number | null, attempts: 0, selected: false, selection: [] as string[], stillSelectedAfterMs: null as number | null, still: false };
+    const stays = { clickedAfterMs: null as number | null, attempts: 0, selected: false, selection: null as string[] | null, stillSelectedAfterMs: null as number | null, still: false };
     const hovers: string[] = [];
     for (let attempt = 0; attempt < 2 && stampedId && !stays.selected; attempt++) {
       const where = (await positions())[stampedId];
@@ -789,14 +791,14 @@ export const step23 = async (ctx: Ctx) => {
       stays.attempts += 1;
       await page.mouse.click(aim.x, aim.y);
       stays.clickedAfterMs ??= Date.now() - stampedAt;
-      const selected = await waitUntil(vitals, (v) => selectionIds(v).includes(stampedId), 5000);
+      const selected = await waitUntil(vitals, (v) => selectionIds(v)?.includes(stampedId) === true, 5000);
       stays.selected = selected.ok;
-      stays.selection = selectionIds(selected.value).slice(0, 4);
+      stays.selection = selectionIds(selected.value)?.slice(0, 4) ?? null;
     }
     if (stays.selected && stampedId) {
       await sleep(3500);
       stays.stillSelectedAfterMs = 3500;
-      stays.still = selectionIds(await vitals()).includes(stampedId);
+      stays.still = selectionIds(await vitals())?.includes(stampedId) === true;
     }
     const brushRows = await documentRowsSince(seq, 1, 20000);
     const brushRow = brushRows.documents[0] ?? null;

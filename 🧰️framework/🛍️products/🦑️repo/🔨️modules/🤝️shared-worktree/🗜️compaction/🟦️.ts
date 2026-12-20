@@ -1,4 +1,3 @@
-import {conflictHashesV1} from "../🔁️replica/📣️conflicts/🟦️.ts";
 import {pruneDeleteBatchesV1,trashHashesV1} from "../🔁️replica/🧯️delete-breaker/🗑️ledger/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {mkdir,open,opendir,readdir,readFile,rename,rm,stat,unlink,utimes,writeFile} from "node:fs/promises";
@@ -43,7 +42,7 @@ const cancelled=(signal?:AbortSignal):void=>signal?.throwIfAborted();
 const ahead=(left:FleetCursorV1,right:FleetCursorV1|undefined):boolean=>right===undefined||left.segment>right.segment||(left.segment===right.segment&&left.bytes>right.bytes);
 
 /** 🪻️ Checks a value against one definition of the compaction schema and throws `message` with the first error. */
-export function requireCompactionShapeV1(definition:"Settings"|"Record"|"Store",value:unknown,message:string):void{
+export function requireCompactionShapeV1(definition:"Settings"|"Record"|"Store"|"ConflictReclaimLedger",value:unknown,message:string):void{
  let validator=validators.get(definition);
  if(validator===undefined){validator=compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},schema);validators.set(definition,validator);}
  const errors=validator.validate(value);
@@ -245,6 +244,22 @@ export async function attestedBlobsV1(storeRoot:string,now:number,staleMilliseco
  return found;
 }
 
+const reclaimConflictHashes=async(storeRoot:string,signal?:AbortSignal):Promise<Set<string>>=>{
+ const directory=storePathsV1(storeRoot).origins,found=new Set<string>();
+ for(const entry of await readdir(directory,{withFileTypes:true})){
+  cancelled(signal);
+  if(!entry.isDirectory()||!originPattern.test(entry.name))continue;
+  let text:string;
+  try{text=await readFile(join(directory,entry.name,"conflicts.json"),"utf8");}
+  catch(error){if((error as {code?:string}).code==="ENOENT")continue;throw error;}
+  const value=JSON.parse(text) as {originId:string;conflicts:{retrievable:boolean;loserSha256:string}[]};
+  requireCompactionShapeV1("ConflictReclaimLedger",value,"Valid conflict ledger required for reclaim");
+  if(value.originId!==entry.name)throw Error("Conflict ledger origin mismatch");
+  for(const item of value.conflicts){cancelled(signal);if(item.retrievable)found.add(item.loserSha256);}
+ }
+ return found;
+};
+
 /** 🛷️ Reclaims blobs that nothing refers to: a blob goes when no entry of the snapshot, no retrievable record of a conflict ledger, no delete batch of the last 24 h (the trash, see `🧯️delete-breaker/🗑️ledger`) and no event after the snapshot's cursors (a put, or a delete naming it as its `base`) names it and it is at least `safetyMilliseconds` old. A blob is first renamed into `v1/trash`; then the events appended meanwhile are read again, and the blob is put back if it is named now or if its modification time changed since the scan (the publisher of a blob that already exists touches it before it appends its event, see `storeBlobV1`), and deleted only otherwise, so a publish that raced with the reclaim never ends with an event whose blob is gone. A segment the reading needs having vanished (another compaction passed this snapshot) puts everything back and stops. Without `apply` it only measures. The compaction lock must be held. Hooks for tests: `referenced` (hashes the caller already collected from the snapshot), `scanned` (after a candidate was measured), `between` (after a batch was set aside, with its hashes). */
 export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,options:Readonly<{now:number;safetyMilliseconds:number;staleMilliseconds?:number;apply:boolean;signal?:AbortSignal;progress?:(done:number,total:number,blobs:number,bytes:number)=>void;batch?:number;referenced?:Set<string>;scanned?:(sha256:string)=>Promise<void>;between?:(held:readonly string[])=>Promise<void>}>):Promise<ReclaimResultV1>{
  const {blobs:directory}=storePathsV1(storeRoot),trash=trashDirectory(storeRoot),limit=options.now-options.safetyMilliseconds,referenced=options.referenced??new Set<string>(),seen:Record<string,FleetCursorV1>={...snapshot.cursors},batchSize=options.batch??2048,token=randomBytes(6).toString("hex");
@@ -252,7 +267,7 @@ export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,opt
  const result=():ReclaimResultV1=>({scanned,blobs,bytes,pending,pendingBytes,restored,aborted});
  if(options.apply){await ensureStoreDirectoryV1(storeRoot,trash);restored+=await restoreTrash(storeRoot);}
  if(options.referenced===undefined)await scanSnapshotV1(snapshot.file,snapshot.hlc,sha=>{referenced.add(sha);});
- for(const sha of await conflictHashesV1(storeRoot))referenced.add(sha);
+ for(const sha of await reclaimConflictHashes(storeRoot,options.signal))referenced.add(sha);
  for(const sha of await attestedBlobsV1(storeRoot,options.now,options.staleMilliseconds))referenced.add(sha);
  await trashHashesV1(storeRoot,options.now,sha=>{referenced.add(sha);});
  const refresh=async():Promise<boolean>=>{
@@ -280,6 +295,7 @@ export async function reclaimBlobsV1(storeRoot:string,snapshot:SnapshotRefV1,opt
    }
    batch.clear();
    await options.between?.(held.map(item=>item.sha));
+   for(const sha of await reclaimConflictHashes(storeRoot,options.signal))referenced.add(sha);
    const complete=await refresh();
    for(const item of held.splice(0)){
     cancelled(options.signal);

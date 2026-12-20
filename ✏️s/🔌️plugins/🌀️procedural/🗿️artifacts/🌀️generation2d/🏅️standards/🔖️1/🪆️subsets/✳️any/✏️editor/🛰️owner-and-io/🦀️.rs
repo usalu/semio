@@ -129,7 +129,7 @@ impl semio_plugin::ArtifactInstanceOperationOwner for Generation2dInstanceOperat
         if !self.text_replies.terminal_is_empty() { return self.text_replies.close_demand(body); }
         let Some(session) = [self.eval_session.as_ref(), self.generation_session.as_ref()].into_iter().flatten().next() else { return Ok(Default::default()) };
         if session.terminal_is_empty() {
-            return Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() });
+            return Ok(semio_framework_value::RetirementDemand { release_bytes: std::mem::size_of::<FlowEvalSession>(), depth: 1, ..Default::default() });
         }
         Ok(semio_framework_value::RetirementDemand { copy_bytes: session.next_close_copy_byte_demand()?, capacity_bytes: session.next_close_capacity_byte_demand(body)?, release_bytes: session.next_close_release_byte_demand()?, depth: session.next_close_depth_demand()? })
     }
@@ -154,18 +154,22 @@ impl semio_plugin::ArtifactInstanceOperationOwner for Generation2dInstanceOperat
         }
         let Some(slot) = [&mut self.eval_session, &mut self.generation_session].into_iter().find(|slot| slot.is_some()) else { return Ok(PluginLifecycleStep::Complete(Default::default())) };
         let Some(session) = slot.as_mut() else { return Ok(PluginLifecycleStep::Complete(Default::default())) };
-        let (progress, finished) = if session.terminal_is_empty() {
-            (RetainedCloneProgress { copied_items: 1, ..Default::default() }, true)
-        } else {
+        if session.terminal_is_empty() {
+            let bytes = std::mem::size_of::<FlowEvalSession>();
+            if grant.maximum_release_bytes < bytes { return Ok(PluginLifecycleStep::Progress(Default::default())); }
+            *slot = None;
+            let progress = RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..Default::default() };
+            return Ok(if self.terminal_is_empty() { PluginLifecycleStep::Complete(progress) } else { PluginLifecycleStep::Progress(progress) });
+        }
+        let progress = {
             use semio_framework_job::InteractiveJobCloseStep;
             use semio_framework_value::retained_clone::RetainedCloneStep;
             let demand = RetirementDemand { copy_bytes: session.next_close_copy_byte_demand()?, capacity_bytes: session.next_close_capacity_byte_demand(grant.maximum_copy_bytes)?, release_bytes: session.next_close_release_byte_demand()?, depth: session.next_close_depth_demand()? };
-            let (mut blocked, mut complete) = (false, false);
+            let mut blocked = false;
             let step = semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| {
                 Ok::<_, semio_framework_value::ValueError>(match session.close_step(effect)? {
                     InteractiveJobCloseStep::Pending { progress } => RetainedCloneStep::Progress(progress),
                     InteractiveJobCloseStep::Complete { progress } => {
-                        complete = true;
                         RetainedCloneStep::Progress(progress)
                     }
                     InteractiveJobCloseStep::Blocked => {
@@ -177,12 +181,9 @@ impl semio_plugin::ArtifactInstanceOperationOwner for Generation2dInstanceOperat
             if blocked {
                 return Ok(PluginLifecycleStep::Blocked { reason: "Generation2d evaluation session awaits its exact close grant" });
             }
-            (step.progress(), complete)
+            step.progress()
         };
-        if finished && session.terminal_is_empty() {
-            *slot = None;
-        }
-        Ok(if self.terminal_is_empty() { PluginLifecycleStep::Complete(progress) } else { PluginLifecycleStep::Progress(progress) })
+        Ok(PluginLifecycleStep::Progress(progress))
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {

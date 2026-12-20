@@ -124,7 +124,7 @@ export function createNativeImageExecRunnerV1(options:Readonly<{timeout?:number;
 }
 
 /** 🔌️ The effects of the backing wait: whether the backing file is still attached or held, the clock and a sleep. */
-export type NativeImageBackingWaitPortV1=Readonly<{held():Promise<boolean>;now():number;sleep(milliseconds:number):Promise<void>;release?():Promise<boolean>}>;
+export type NativeImageBackingWaitPortV1=Readonly<{held():Promise<boolean>;now():number;sleep(milliseconds:number):Promise<void>;release?():Promise<boolean>;diagnostic?():string|undefined}>;
 /** 🕰️ Waits until the backing file of an image has no attachment and no open handle (polled every `backingPollMilliseconds`, bounded by `backingDeadlineMilliseconds` on the injected clock), so a resize never runs against a held backing (`hdiutil` status 35 `EAGAIN`). `check` throws on cancellation and is polled before every probe and sleep. A backing that stays held for `backingStaleMilliseconds` is offered to `release` (once per such window): the stale attachment of an earlier, ended attempt is detached politely, so the wait ends at once instead of running out its deadline. See https://ss64.com/mac/hdiutil.html */
 export async function waitNativeImageBackingFreeV1(given:Readonly<{port:NativeImageBackingWaitPortV1;check:()=>void;image?:string}>):Promise<void>{
  const start=given.port.now();let released=0;
@@ -133,24 +133,25 @@ export async function waitNativeImageBackingFreeV1(given:Readonly<{port:NativeIm
   if(!await given.port.held())return;
   const spent=given.port.now()-start;
   if(given.port.release!==undefined&&spent>=policy.backingStaleMilliseconds*(released+1)){released++;given.check();if(await given.port.release())continue;}
-  if(spent>=policy.backingDeadlineMilliseconds)throw new Error(fill(texts.backingHeld.en,{image:given.image??"",seconds:String(Math.round(spent/1000))})+" / "+fill(texts.backingHeld.de,{image:given.image??"",seconds:String(Math.round(spent/1000))}));
+  if(spent>=policy.backingDeadlineMilliseconds){const diagnostic=given.port.diagnostic?.();throw new Error(fill(texts.backingHeld.en,{image:given.image??"",seconds:String(Math.round(spent/1000))})+" / "+fill(texts.backingHeld.de,{image:given.image??"",seconds:String(Math.round(spent/1000))})+(diagnostic?"\n"+diagnostic:""));}
   given.check();
   await given.port.sleep(policy.backingPollMilliseconds);
  }
 }
 /** 🔭️ Builds the system probe of a backing file: held when `hdiutil info` lists the image as attached or `lsof` shows a process other than `ownPid` with the file open (the declared accepted lsof status 1 is its answer for none; any other failure counts as held, failing closed). `release` detaches the exact image politely (never forced; a busy image refuses) when the inventory lists it attached, and tells whether it is gone. */
-export function createNativeImageBackingProbeV1(given:Readonly<{image:string;run:NativeImageCommandRunnerV1;ownPid?:number}>):Readonly<{held():Promise<boolean>;release():Promise<boolean>}>{
- const own=given.ownPid??process.pid;
+export function createNativeImageBackingProbeV1(given:Readonly<{image:string;run:NativeImageCommandRunnerV1;ownPid?:number}>):Readonly<{held():Promise<boolean>;release():Promise<boolean>;diagnostic():string|undefined}>{
+ const own=given.ownPid??process.pid;let diagnostic:string|undefined;
  return Object.freeze({async release(){
   const ports={run:imageRunOfThrowingV1(given.run)},target=realPathV1(given.image),rows=await listDiskImagesAsyncV1(ports);
   if(rows===undefined||!rows.some(row=>row.image===target))return false;
   try{return(await detachDiskImageAsyncV1({image:target,force:"never"},ports)).detached;}catch{return false;}
- },async held(){
+ },diagnostic:()=>diagnostic,async held(){
+  diagnostic=undefined;
   const rows=await listDiskImagesAsyncV1({run:imageRunOfThrowingV1(given.run)}),target=realPathV1(given.image);
-  if(rows===undefined||rows.some(row=>row.image===target))return true;
+  if(rows===undefined){diagnostic="Image inventory unavailable / Abbildinventar nicht verfügbar";return true;}if(rows.some(row=>row.image===target))return true;
   let text="";
   try{text=await given.run(policy.holderProgram,policy.backingHolderArguments.map(part=>fill(part,{image:given.image})),undefined,backingExpected);}
-  catch{return true;}
+  catch(error){diagnostic=(error instanceof Error?error.message:String(error)).slice(0,policy.maximumDiagnosticCharacters);return true;}
   return parseNativeImageHoldersV1(text).some(row=>row.pid!==own);
  }});
 }

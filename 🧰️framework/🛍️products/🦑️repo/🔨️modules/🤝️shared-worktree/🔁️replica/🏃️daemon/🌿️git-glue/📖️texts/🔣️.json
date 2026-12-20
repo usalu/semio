@@ -25,6 +25,10 @@
    "en": "Git was repaired ({reason}), {count} path(s) queued again.",
    "de": "Git wurde repariert ({reason}), {count} Pfad(e) neu eingereiht."
   },
+  "git.fsmonitor-reaped": {
+   "en": "A git file system monitor daemon was ended ({reason}): process {pid} of {repo}.",
+   "de": "Ein Dateisystem-Überwacher-Daemon von git wurde beendet ({reason}): Prozess {pid} von {repo}."
+  },
   "git.stage-waiting": {
    "en": "The Git stage waits: {reason}.",
    "de": "Die Git-Bühne wartet: {reason}."

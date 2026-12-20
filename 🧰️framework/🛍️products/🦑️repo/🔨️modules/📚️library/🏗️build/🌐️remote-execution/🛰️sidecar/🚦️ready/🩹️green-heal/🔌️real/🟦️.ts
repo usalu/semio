@@ -2,7 +2,7 @@ import {cutCodePoints} from "../../../../../../../🚧️blockers/✂️text/�
 /** 🔌️ The real ports of the heal watcher: the observation of the fleet's green receipts against the contract files of the checkout, the heal install as a child process with line streaming, a time bound and graceful cancellation of its whole process tree, the check that the live tree is promotable, and the blocker report into the blockers of the worktree.
  * @see ../🟦️.ts */
 import {spawn} from "node:child_process";
-import {appendFileSync,mkdirSync,rmSync} from "node:fs";
+import {appendFileSync,mkdirSync,rmSync,statSync} from "node:fs";
 import {hostname} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -12,12 +12,13 @@ import {terminateOwnedProcessTreeGracefullyV1} from "../../../../../../../../../
 import {storeGateV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {greenReceiptsV1,greenSelectV1,greenTripleV1,greenVerifiedV1} from "../../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {greenContractsV1} from "../../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
+import {greenAcceptedDigestsV1} from "../../../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🧾️witness/🟦️.ts";
 import {greenRegistryVerifyV1} from "../../../../../../../💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts";
 import {readFleetMachineV1} from "../../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {readSealedBlockedV1,sealedEntryOfV1,sealedPolicyV1,sealedTreeDriftV1} from "../../../../../🏛️sealed/🟦️.ts";
 import {repositoryCommandKernelKeyV1,repositoryCommandKernelV1} from "../../../../../⌨️command/🧭️selection/🟦️.ts";
 import {Blockers} from "../../../../../../../🚧️blockers/🟦️.ts";
-import {GREEN_HEAL_POLICY_V1 as P,awaitGreenHealV1,createGreenHealV1,greenHealDirectoryV1,greenHealSetV1,readGreenHealV1,type GreenHealAwaitResultV1,type GreenHealBuildV1,type GreenHealObservationV1,type GreenHealPortsV1} from "../🟦️.ts";
+import {GREEN_HEAL_POLICY_V1 as P,awaitGreenHealV1,createGreenHealV1,greenHealNeedSinceV1,greenHealDirectoryV1,greenHealSetV1,readGreenHealV1,type GreenHealAwaitResultV1,type GreenHealBuildV1,type GreenHealObservationV1,type GreenHealPortsV1} from "../🟦️.ts";
 
 /** 👀️ Compares the contract files of the checkout `root` with the verified receipts of the fleet store: `fleet` is false for a machine of no fleet class or without store or contracts, `compatible` whether the selection rule finds a receipt that fits. The signatures of a set of receipts are verified once. */
 export function createGreenHealObserverV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;gate?:Pick<typeof storeGateV1,"open">;verify?:Parameters<typeof greenVerifiedV1>[0];nowMs?:()=>number}>):()=>Promise<GreenHealObservationV1>{
@@ -28,7 +29,7 @@ export function createGreenHealObserverV1(input:Readonly<{root:string;environmen
   if(triple===undefined||store===undefined||store===""||!gate.open(store)||contracts===undefined)return{fleet:false,compatible:false};
   const receipts=greenReceiptsV1(store,triple),key=receipts.map(row=>row.signature.value).join("|");
   if(key!==covered){verified=await greenVerifiedV1(input.verify??greenRegistryVerifyV1({root:input.root,storeRoot:store,environment:input.environment}),receipts);covered=key;}
-  const decision=greenSelectV1({receipts,verified,triple,need:{contracts},nowMs:(input.nowMs??Date.now)()});
+  const decision=greenSelectV1({receipts,verified,triple,need:{contracts,accepts:greenAcceptedDigestsV1({root:input.root,storeRoot:store,triple,receipts,need:contracts})},nowMs:(input.nowMs??Date.now)()});
   return{fleet:true,compatible:decision.action!=="build",triple,contracts};
  };
 }
@@ -71,10 +72,11 @@ export function greenHealPromotableV1(root:string,environment:Readonly<Record<st
 }
 
 /** 🏭️ The watcher of a running readiness role: `command` yields the heal install's command line (the installing stage of the readiness plan) or `undefined` without a repo binary, `ready` whether the host is healthy enough to build now (the readiness record, no stage in flight, no memory shedding). The install runs with the source `heal`; its blocker reports go to the worktree's blockers. */
-export function createRealGreenHealV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;origin?:string;say(line:string):void;signal:AbortSignal;tree():string|null;ready():Readonly<{ok:boolean;reason?:string}>;command():Readonly<{command:string;args:readonly string[];env:Readonly<Record<string,string|undefined>>}>|undefined;home?:string}>):ReturnType<typeof createGreenHealV1>{
+export function createRealGreenHealV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;origin?:string;say(line:string):void;signal:AbortSignal;tree():string|null|Promise<string|null>;ready():Readonly<{ok:boolean;reason?:string}>;command():Readonly<{command:string;args:readonly string[];env:Readonly<Record<string,string|undefined>>}>|undefined;home?:string}>):ReturnType<typeof createGreenHealV1>{
  const origin=input.origin??input.environment.SEMIO_FLEET_ORIGIN??readFleetMachineV1(input.root)?.originId??hostname(),store=input.environment.SEMIO_FLEET_STORE_ROOT,log=machinePathV1(input.root,...P.logDirectory,P.logName);
  const ports:GreenHealPortsV1={
   origin,signal:input.signal,now:Date.now,tree:input.tree,say:input.say,
+  needSince:contracts=>greenHealNeedSinceV1({nowMs:Date.now(),modifiedMs:Object.keys(contracts).flatMap(path=>{try{return[statSync(join(input.root,...path.split("/"))).mtimeMs];}catch{return[];}})}),
   store:()=>store!==undefined&&store!==""&&storeGateV1.open(store)?store:undefined,
   observe:createGreenHealObserverV1({root:input.root,environment:input.environment}),
   eligible:()=>{const ready=input.ready();if(!ready.ok)return ready;const tree=greenHealPromotableV1(input.root,input.environment);return tree.ok?{ok:true}:{ok:false,reason:tree.reason??"promotion"};},

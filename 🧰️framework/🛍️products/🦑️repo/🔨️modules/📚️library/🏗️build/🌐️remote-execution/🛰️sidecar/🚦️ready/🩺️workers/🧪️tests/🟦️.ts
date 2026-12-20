@@ -1,9 +1,10 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {spawn} from "node:child_process";
 import {mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {collectReadyWorkersV1,readNamedReadyWorkerV1,namedWorkerReceiptV1,READY_OFFLINE_SECONDS_V1,readReadyWorkersV1,readyRecentRunsV1,type ReadyWorkerRowV1} from "../🟦️.ts";
+import {collectReadyWorkersV1,readReadyWorkersAsyncV1,readNamedReadyWorkerV1,namedWorkerReceiptV1,READY_OFFLINE_SECONDS_V1,readReadyWorkersV1,readyRecentRunsV1,type ReadyWorkerRowV1} from "../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import workerVectors from "./🔣️.json" with {type:"json"};
 import namedSequence from "./named-sequence.json" with {type:"json"};
@@ -191,4 +192,61 @@ test("a named peer requires one closed terminal receipt for its own origin",()=>
   expect(items.every(frame=>valid(frame)),test.name).toBe(true);
   expect(items.every(frame=>receipt.accept(frame))&&receipt.held(test.exit===0)!==undefined,test.name).toBe(test.accepted);
  }
+});
+
+
+test("asynchronous fallback preserves worker oracle and bounded cancellation",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"async-workers-"));
+ try{
+  for(const [name,input] of Object.entries(workerVectors.store)){
+   const row=input as {ageMs?:number;heartbeatAgeMs?:number;state?:string;torn?:boolean};
+   const {ageMs,heartbeatAgeMs,state,torn,...facts}=row;
+   origin(store,name,{
+    ...ageMs===undefined?{}:{"ready.json":record(state!,ageMs,facts)},
+    ...heartbeatAgeMs===undefined?{}:{"head.json":{content:{},ageMs:heartbeatAgeMs}},
+    ...torn?{"ready.json":{content:"{torn",ageMs:0}}:{},
+    ...name!=="g1-working"?{}:{"ready-timings.json":{content:{runs:workerVectors.runs.map(({ageMs,...run})=>({...run,endedMs:now-ageMs}))},ageMs:1000}},
+   });
+  }
+  await storeGateV1.settle(store);
+  const signal=new AbortController().signal;
+  const rows=await readReadyWorkersAsyncV1({store,nowMs:now,signal});
+  expect(rows).toEqual(readReadyWorkersV1({store,nowMs:now}));
+  const db=new Database(":memory:");
+  try{
+   for(const row of rows){
+    const source=(workerVectors.store as Record<string,{ageMs?:number;heartbeatAgeMs?:number;state?:string;ready?:boolean;refreshing?:boolean}>)[row.origin]!;
+    const expected=db.query("select case when ?1 is null then 'absent' when min(?1,coalesce(?2,9223372036854775807))>=?3 then 'offline' when (?4 in ('running','waiting','backoff') and not ?5 or (?5 and ?4='ready' and ?6)) and ?1>=?7 and not (?5 and ?2 is not null and ?2<?7) then 'silent' when not ?5 and ?4 in ('running','waiting','backoff') and ?1<?7 then 'working' when ?5 then 'ready' else 'idle' end as state")
+     .get(source.ageMs??null,source.heartbeatAgeMs??null,P.offlineMilliseconds,source.state??null,Number(source.ready===true),Number(source.refreshing===true),P.statusHeartbeatMilliseconds*P.silentBeatsMaximum) as {state:string};
+    expect(row.liveness,row.origin).toBe(expected.state);
+   }
+  }finally{db.close();}
+  const stalled={names:async()=>new Promise<string[]>(()=>{}),directory:async()=>true,json:async()=>null,mtime:async()=>0};
+  const controller=new AbortController();let fired=false;
+  const timer=setTimeout(()=>{fired=true;controller.abort(Error("cancelled"));},20);
+  try{
+   await expect(readReadyWorkersAsyncV1({store,nowMs:now,signal:controller.signal},stalled)).rejects.toThrow("cancelled");
+   expect(fired).toBe(true);
+  }finally{clearTimeout(timer);}
+  const tooMany={...stalled,names:async()=>Array.from({length:513},(_,i)=>`worker-${i}`)};
+  await expect(readReadyWorkersAsyncV1({store,nowMs:now,signal},tooMany)).rejects.toThrow("origin limit");
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("async fallback limits active rows and treats unreadable evidence as absent",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"async-bound-"));
+ try{
+  await storeGateV1.settle(store);let active=0,peak=0;
+  const io={
+   names:async()=>Array.from({length:20},(_,i)=>`worker-${String(i).padStart(2,"0")}`).reverse(),
+   directory:async()=>true,
+   json:async()=>{active++;peak=Math.max(peak,active);try{await Bun.sleep(2);throw Error("unreadable");}finally{active--;}},
+   mtime:async()=>{throw Error("unreadable");},
+  };
+  const rows=await readReadyWorkersAsyncV1({store,nowMs:now,signal:new AbortController().signal},io);
+  expect(rows.length).toBe(20);
+  expect(rows.every(row=>row.liveness==="absent")).toBe(true);
+  expect(rows.map(row=>row.origin)).toEqual([...rows.map(row=>row.origin)].sort());
+  expect(peak).toBeLessThanOrEqual(2*schema.definitions.WorkerReadPolicy.const.parallelism);
+ }finally{rmSync(store,{recursive:true,force:true});}
 });

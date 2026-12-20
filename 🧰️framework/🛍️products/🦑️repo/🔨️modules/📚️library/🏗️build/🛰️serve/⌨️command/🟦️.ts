@@ -1,6 +1,7 @@
 import{type ChildProcess,spawn}from"node:child_process";
-import{existsSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,lstatSync,closeSync,statSync,writeFileSync}from"node:fs";
+import{existsSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,lstatSync,closeSync,fstatSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
+import{StringDecoder}from"node:string_decoder";
 import{fileURLToPath}from"node:url";
 import{handleTextV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{CATALOG_LANGUAGES_V1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -16,13 +17,13 @@ type Parsed=Readonly<{values:Readonly<Record<string,string>>;switches:ReadonlySe
 
 const failure=(language:ServeLanguageV1,key:string,values:Record<string,string|number>={}):Error=>new Error(handleTextV1(SERVE_TEXTS_V1,key,language,values));
 
-function parse(args:readonly string[],language:ServeLanguageV1):Parsed{
- const values:Record<string,string>={},switches=new Set<string>(),positional:string[]=[],policy=SERVE_POLICY_V1;
+function parse(args:readonly string[],language:ServeLanguageV1,policy:Readonly<{valued:readonly string[];plain:readonly string[]}>,forward:boolean):Parsed{
+ const values:Record<string,string>={},switches=new Set<string>(),positional:string[]=[];
  let rest:readonly string[]=[];
  for(let index=0;index<args.length;index++){
   const argument=args[index]!;
-  if(argument==="--"){rest=args.slice(index+1);break;}
-  if(!argument.startsWith("--")){positional.push(argument);continue;}
+  if(argument==="--"&&forward){rest=args.slice(index+1);break;}
+  if(!argument.startsWith("--")){if(argument.startsWith("-"))throw failure(language,"option.unknown",{option:argument});positional.push(argument);continue;}
   const equals=argument.indexOf("="),name=argument.slice(2,equals<0?undefined:equals);
   if(policy.valued.includes(name)){const value=equals>=0?argument.slice(equals+1):args[++index];if(value===undefined||value==="")throw failure(language,"option.value",{option:"--"+name});values[name]=value;}
   else if(policy.plain.includes(name)&&equals<0)switches.add(name);
@@ -33,7 +34,7 @@ function parse(args:readonly string[],language:ServeLanguageV1):Parsed{
 
 const seconds=(values:Readonly<Record<string,string>>,key:string,fallback:number,language:ServeLanguageV1):number=>{
  const raw=values[key];if(raw===undefined)return fallback;
- const value=Number(raw);if(!Number.isFinite(value)||value<=0)throw failure(language,"option.number",{option:"--"+key,value:raw});
+ const value=Number(raw);if(!Number.isFinite(value)||value<=0||value>SERVE_POLICY_V1.maximumNumericArgument)throw failure(language,"option.number",{option:"--"+key,value:raw});
  return value;
 };
 
@@ -83,7 +84,13 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
  const say=(key:string,values:Record<string,string|number>={})=>handleTextV1(SERVE_TEXTS_V1,key,language,values);
  const[command,...tail]=args;
  if(command===undefined||!policy.subcommands.includes(command))throw failure(language,"usage");
- const{values,switches,positional,rest}=parse(tail,language),json=switches.has("json"),now=context.now??Date.now,sleep=context.sleep??sleepOf,alive=context.alive??serveProcessAliveV1;
+ const query=command==="start"?undefined:policy.queryOptions[command as keyof typeof policy.queryOptions];
+ const options=query??{valued:policy.startValued,plain:policy.startPlain};
+ const{values,switches,positional,rest}=parse(tail,language,options,command==="start"),json=switches.has("json"),now=context.now??Date.now,sleep=context.sleep??sleepOf,alive=context.alive??serveProcessAliveV1;
+ if(query!==undefined){
+  if(positional.length>1||query.operand==="none"&&positional.length!==0)throw failure(language,"usage");
+  if(query.operand==="required"&&positional.length===0)throw failure(language,"id.required");
+ }
  const out=(value:unknown)=>context.write(JSON.stringify(value,null,2));
  const record=(name:string)=>readServeRecordV1(serveDirectoryV1(root,name),now(),alive);
  const terminal=(entry:ServeRecordV1)=>policy.terminalPhases.includes(entry.phase);
@@ -130,23 +137,44 @@ export async function runServeCommandV1(root:string,args:readonly string[],conte
  }
 
  if(command==="logs"){
-  const name=named(),entry=record(name),file=join(serveDirectoryV1(root,name),policy.logFile);
+  const name=named(),count=Math.floor(seconds(values,"tail",policy.defaultTail,language)),entry=record(name),file=join(serveDirectoryV1(root,name),policy.logFile);
   if(entry===undefined)throw failure(language,"unknown",{name});
   if(!lstatSync(file,{throwIfNoEntry:false})?.isFile()){context.write(say("log.missing",{name}));return exit.failed;}
-  const count=Math.floor(seconds(values,"tail",policy.defaultTail,language)),lines=readFileSync(file,"utf8").split("\n");
-  if(lines[lines.length-1]==="")lines.pop();
-  for(const line of lines.slice(-count))context.write(line);
-  if(switches.has("follow")){
-   let offset=statSync(file).size;
-   while(!context.signal?.aborted){
-    const size=statSync(file).size;
-    if(size>offset){const fd=openSync(file,"r"),buffer=Buffer.alloc(size-offset);try{readSync(fd,buffer,0,buffer.length,offset);}finally{closeSync(fd);}offset=size;for(const line of buffer.toString("utf8").split("\n").filter(Boolean))context.write(line);}
-    const current=record(name);
-    if(current!==undefined&&terminal(current)&&statSync(file).size<=offset)break;
-    await sleep(policy.pollMilliseconds);
+  const fd=openSync(file,"r");
+  try{
+   const initial=readFileSync(fd),follow=switches.has("follow"),decoder=new StringDecoder("utf8");
+   const lines=(follow?decoder.write(initial):initial.toString("utf8")).split("\n");
+   let pending=lines.pop()??"";
+   if(!follow){
+    if(pending!=="")lines.push(pending);
+    for(const line of lines.slice(-count))context.write(line);
+    return exit.ready;
    }
-  }
-  return exit.ready;
+   const partial=initial.length>0&&initial[initial.length-1]!==10;
+   const start=count===0?0:Math.max(0,lines.length+Number(partial)-count);
+   for(const line of lines.slice(start))context.write(line);
+   let offset=initial.length;
+   const buffer=Buffer.alloc(16*1024);
+   while(!context.signal?.aborted){
+    const size=fstatSync(fd).size;
+    while(offset<size&&!context.signal?.aborted){
+     const read=readSync(fd,buffer,0,Math.min(buffer.length,size-offset),offset);
+     if(read===0)break;
+     offset+=read;
+     const complete=(pending+decoder.write(buffer.subarray(0,read))).split("\n");
+     pending=complete.pop()??"";
+     for(const line of complete)if(line!=="")context.write(line);
+    }
+    const current=record(name);
+    if(current!==undefined&&terminal(current)&&fstatSync(fd).size<=offset){
+     pending+=decoder.end();
+     if(!context.signal?.aborted&&pending!=="")context.write(pending);
+     break;
+    }
+    if(!context.signal?.aborted)await sleep(policy.pollMilliseconds);
+   }
+   return exit.ready;
+  }finally{closeSync(fd);}
  }
 
  if(command==="stop"){

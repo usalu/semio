@@ -1,3 +1,5 @@
+use semio_framework_hash::{hex_lower, sha256_hex, Sha256};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{mpsc, Arc};
@@ -8,7 +10,7 @@ const TEXTS: &str = include_str!("📖️texts/🔣️.json");
 
 /// 🚧️ The exit code of a process that macOS keeps from its checkout (schema `Policy.exit`).
 pub const EXIT: i32 = 4;
-/// ⏱️ The seconds a probe waits for an answer before it names a waiting consent dialog (schema `Policy.timeoutSeconds`).
+/// ⏱️ The seconds a probe waits for an answer before it names a waiting consent dialog (schema `NativeProbePolicy.timeoutSeconds`).
 pub const TIMEOUT_SECONDS: u64 = 3;
 const PROTECTED: [&str; 3] = ["Documents", "Desktop", "Downloads"];
 
@@ -69,9 +71,9 @@ pub fn decide(root: &Path, home: &Path, macos: bool, door: &str, binary: &str, i
 }
 
 fn decide_with_identity(root: &Path, home: &Path, macos: bool, door: &str, binary: &str, identity: impl FnOnce() -> Identity, at_ms: u64, probe: &Probe) -> Option<Fault> {
-    let identity = identity();
     let folder = protected_folder(root, home, macos)?;
     let (cause, seconds) = match probe.outcome { Outcome::Passed => return None, Outcome::Denied => ("denied", ""), Outcome::Timeout => ("timeout", "3") };
+    let identity = identity();
     let root_text = root.to_string_lossy();
     let say = |language: &str| {
         let part = message(&format!("part-{}", probe.step), language, &[]);
@@ -96,44 +98,36 @@ pub fn probe(root: &Path) -> Probe {
     Probe { step: step(&reached), outcome, place: root.to_string_lossy().into_owned() }
 }
 
-fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-    ];
-    let mut state: [u32; 8] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-    let mut padded = data.to_vec();
-    padded.push(0x80);
-    while padded.len() % 64 != 56 { padded.push(0); }
-    padded.extend_from_slice(&((data.len() as u64) * 8).to_be_bytes());
-    for block in padded.chunks(64) {
-        let mut w = [0u32; 64];
-        for (index, word) in block.chunks(4).enumerate() { w[index] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]); }
-        for index in 16..64 {
-            let (a, b) = (w[index - 15], w[index - 2]);
-            w[index] = w[index - 16].wrapping_add(a.rotate_right(7) ^ a.rotate_right(18) ^ (a >> 3)).wrapping_add(w[index - 7]).wrapping_add(b.rotate_right(17) ^ b.rotate_right(19) ^ (b >> 10));
-        }
-        let mut v = state;
-        for index in 0..64 {
-            let t1 = v[7].wrapping_add(v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25)).wrapping_add((v[4] & v[5]) ^ (!v[4] & v[6])).wrapping_add(K[index]).wrapping_add(w[index]);
-            let t2 = (v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22)).wrapping_add((v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]));
-            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
-        }
-        for (slot, value) in state.iter_mut().zip(v) { *slot = slot.wrapping_add(value); }
+fn launcher_digest(path: &Path) -> std::io::Result<String> {
+    let mut input = BufReader::with_capacity(64 * 1024, fs::File::open(path)?);
+    let mut hash = Sha256::new();
+    loop {
+        let bytes = input.fill_buf()?;
+        if bytes.is_empty() { break; }
+        hash.update(bytes);
+        let count = bytes.len();
+        input.consume(count);
     }
-    state.iter().map(|word| format!("{word:08x}")).collect()
+    Ok(hex_lower(&hash.finalize()))
 }
 
 /// 🪪️ What the launcher marker of a checkout says about the launcher file as it is now (the same reading as `launcherStateV1` of the consent module): the marker lies in `<home>/Library/Application Support/semio/access/<first 12 hex of sha-256 of the root>/launcher.json`.
 pub fn launcher_identity(root: &Path, home: &Path, data_home: Option<&Path>) -> Identity {
     let access = home.join("Library/Application Support/semio/access").join(&sha256_hex(root.to_string_lossy().as_bytes())[..12]);
     let launcher = data_home.map_or_else(|| home.join(".local/share"), Path::to_path_buf).join("semio/launcher/bin/repo");
-    let (Ok(marker), Ok(bytes)) = (fs::read_to_string(access.join("launcher.json")), fs::read(launcher)) else { return Identity::Unknown };
+    const MARKER_LIMIT: u64 = 64 * 1024;
+    let Ok(source) = fs::File::open(access.join("launcher.json")) else { return Identity::Unknown };
+    let mut marker = String::new();
+    if source.take(MARKER_LIMIT + 1).read_to_string(&mut marker).is_err() || marker.len() as u64 > MARKER_LIMIT {
+        return Identity::Unknown;
+    }
     let field = |name: &str| marker.split(&format!("\"{name}\":\"")).nth(1).and_then(|rest| rest.split('"').next()).map(str::to_owned);
     match (field("sha256"), field("root")) {
-        (Some(digest), Some(owner)) if owner == root.to_string_lossy() => if digest == sha256_hex(&bytes) { Identity::Same } else { Identity::Changed },
+        (Some(digest), Some(owner)) if owner == root.to_string_lossy() => match launcher_digest(&launcher) {
+            Ok(actual) if actual == digest => Identity::Same,
+            Ok(_) => Identity::Changed,
+            Err(_) => Identity::Unknown,
+        },
         _ => Identity::Unknown,
     }
 }
@@ -159,6 +153,29 @@ mod tests {
     }
 
     fn text<'a>(value: &'a Value, name: &str) -> &'a str { value[name].as_str().expect("string") }
+
+    #[test]
+    fn launcher_identity_matches_the_shared_file_across_multiple_reads() {
+        struct Scratch(PathBuf);
+        impl Drop for Scratch {
+            fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+        }
+        let values: Value = serde_json::from_str(include_str!("../../🧪️tests/🚧️consent-blocked/identity-collection.json")).unwrap();
+        let data = &values["launcherFile"];
+        let home = Scratch(env::temp_dir().join(format!("repo-consent-file-{}", std::process::id())));
+        let root = Path::new("/fixture/work");
+        let text = root.to_str().unwrap();
+        let access = home.0.join("Library/Application Support/semio/access").join(&sha256_hex(text.as_bytes())[..12]);
+        let launcher = home.0.join(".local/share/semio/launcher/bin/repo");
+        fs::create_dir_all(&access).unwrap();
+        fs::create_dir_all(launcher.parent().unwrap()).unwrap();
+        let payload = vec![data["byte"].as_u64().unwrap() as u8; data["repeat"].as_u64().unwrap() as usize];
+        fs::write(&launcher, &payload).unwrap();
+        fs::write(access.join("launcher.json"), serde_json::json!({"root":text,"sha256":data["sha256"]}).to_string()).unwrap();
+        assert_eq!(launcher_identity(root, &home.0, None), Identity::Same);
+        fs::write(&launcher, &payload[1..]).unwrap();
+        assert_eq!(launcher_identity(root, &home.0, None), Identity::Changed);
+    }
 
     #[test]
     fn launcher_identity_is_observed_only_for_a_blocked_protected_door() {
@@ -218,10 +235,11 @@ mod tests {
     #[test]
     fn the_numbers_are_those_of_the_schema() {
         let schema: Value = serde_json::from_str(&fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🧬️schema/🔣️.json")).unwrap()).unwrap();
-        let policy = &schema["definitions"]["Policy"]["const"];
-        assert_eq!(policy["exit"].as_i64(), Some(i64::from(EXIT)));
-        assert_eq!(policy["timeoutSeconds"].as_u64(), Some(TIMEOUT_SECONDS));
-        assert_eq!(policy["protectedFolders"], serde_json::json!(PROTECTED));
+        let definitions = &schema["definitions"];
+        let native = &definitions["NativeProbePolicy"]["const"];
+        assert_eq!(definitions["Policy"]["const"]["exit"].as_i64(), Some(i64::from(EXIT)));
+        assert_eq!(native["timeoutSeconds"].as_u64(), Some(TIMEOUT_SECONDS));
+        assert_eq!(native["protectedFolders"], serde_json::json!(PROTECTED));
     }
 
     #[test]

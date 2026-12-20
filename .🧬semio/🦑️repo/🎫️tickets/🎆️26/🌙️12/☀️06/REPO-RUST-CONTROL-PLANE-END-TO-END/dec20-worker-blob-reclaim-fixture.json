@@ -1,0 +1,174 @@
+[
+  {
+    "name": "under bound, dry, select non-shared oldest measured allocation",
+    "dryRun": true,
+    "maximum": 10000,
+    "reclaim": 3000,
+    "rows": [
+      {
+        "name": "linked",
+        "age": 950000,
+        "size": 1500,
+        "nlink": 2,
+        "blocks": 8
+      },
+      {
+        "name": "sparse",
+        "age": 930000,
+        "size": 1100,
+        "nlink": 1,
+        "blocks": 0
+      },
+      {
+        "name": "older",
+        "age": 900000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 4
+      },
+      {
+        "name": "old",
+        "age": 800000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 2
+      },
+      {
+        "name": "next",
+        "age": 700000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 2
+      },
+      {
+        "name": "recent",
+        "age": 1,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 6
+      }
+    ],
+    "report": {
+      "count": 2,
+      "logicalBytes": 2000,
+      "observedAllocatedBytes": 3072,
+      "observedAllocationCount": 2
+    },
+    "attempts": []
+  },
+  {
+    "name": "under bound, live, renewed and lost entries do not satisfy request",
+    "dryRun": false,
+    "maximum": 10000,
+    "reclaim": 4000,
+    "rows": [
+      {
+        "name": "renewed",
+        "age": 950000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 6,
+        "again": {
+          "age": 0
+        }
+      },
+      {
+        "name": "gone",
+        "age": 900000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 4,
+        "vanishes": true
+      },
+      {
+        "name": "pinned",
+        "age": 850000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 4,
+        "again": {
+          "nlink": 2
+        }
+      },
+      {
+        "name": "older",
+        "age": 800000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 4,
+        "again": {
+          "size": 1050,
+          "blocks": 3
+        }
+      },
+      {
+        "name": "old",
+        "age": 700000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 3
+      },
+      {
+        "name": "recent",
+        "age": 5,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 16
+      }
+    ],
+    "report": {
+      "count": 2,
+      "logicalBytes": 2050,
+      "observedAllocatedBytes": 3072,
+      "observedAllocationCount": 2
+    },
+    "attempts": [
+      "gone",
+      "older",
+      "old"
+    ]
+  },
+  {
+    "name": "over bound, original trim counts toward the target and still protects recent",
+    "dryRun": true,
+    "maximum": 3000,
+    "reclaim": 2048,
+    "rows": [
+      {
+        "name": "linked",
+        "age": 950000,
+        "size": 1000,
+        "nlink": 2,
+        "blocks": 8
+      },
+      {
+        "name": "older",
+        "age": 900000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 4
+      },
+      {
+        "name": "old",
+        "age": 800000,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 1
+      },
+      {
+        "name": "recent",
+        "age": 1,
+        "size": 1000,
+        "nlink": 1,
+        "blocks": 16
+      }
+    ],
+    "report": {
+      "count": 2,
+      "logicalBytes": 2000,
+      "observedAllocatedBytes": 2048,
+      "observedAllocationCount": 1
+    },
+    "attempts": []
+  }
+]

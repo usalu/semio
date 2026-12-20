@@ -37,7 +37,7 @@ export class FileObservationErrorV1 extends Error {
 }
 const integer=(value:number,minimum:number)=>Number.isSafeInteger(value)&&value>=minimum;
 
-async function physicalFileObservationV1(path:string,control:FileObservationControlV1,retain:boolean):Promise<{claim:PhysicalFileClaimV1;bytes:Uint8Array|null}>{
+async function physicalFileObservationV1(path:string,control:FileObservationControlV1,retain:boolean,onChunk?:(bytes:Uint8Array)=>void):Promise<{claim:PhysicalFileClaimV1;bytes:Uint8Array|null}>{
  const refuse=(code:FileObservationRefusalV1):never=>{throw new FileObservationErrorV1(code,path);};
  if(typeof path!=="string"||!isAbsolute(path)||!control)refuse("invalid-control");
  const {maxBytes,maxWork,chunkBytes,cancelled,remainingMs,onProgress}=control;
@@ -85,6 +85,7 @@ async function physicalFileObservationV1(path:string,control:FileObservationCont
     retained?.set(bytes, length);
     length += read.bytesRead;
     hash.update(bytes);
+    onChunk?.(bytes);
     progress("read");
    }
    admit("before-final-stat");
@@ -104,10 +105,10 @@ async function physicalFileObservationV1(path:string,control:FileObservationCont
  }finally{chunk?.fill(0);retained?.fill(0);}
 }
 
-/** 🔍️ Hashes bounded asynchronous chunks while joining descriptor and path identity before and after reading.
+/** 🔍️ Hashes bounded asynchronous chunks while joining descriptor and path identity before and after reading. A visitor can inspect each borrowed chunk during the callback.
  * @see ./🧬️schema/🔣️.json
  */
-export async function observePhysicalFileV1(path:string,control:FileObservationControlV1):Promise<PhysicalFileClaimV1>{return(await physicalFileObservationV1(path,control,false)).claim;}
+export async function observePhysicalFileV1(path:string,control:FileObservationControlV1,onChunk?:(bytes:Uint8Array)=>void):Promise<PhysicalFileClaimV1>{return(await physicalFileObservationV1(path,control,false,onChunk)).claim;}
 
 /** 📖️ Reads only after exact byte/work admission and transfers one private, custody-checked output.
  * @see ./🧫️fixtures/🔣️.json

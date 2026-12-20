@@ -1,0 +1,7 @@
+# Readiness at 20:15 UTC
+
+The detailed fleet worker record was fresh and showed attempt 418 waiting in dependencies stage 3/6. Its replica-catching-up refusal named 5,149 remaining fleet events, down from 8,713 at 20:02. The section reader also warned that its complete fleet read timed out, so the fresh local row should not be used to infer other workers state. The retained promotion fault remains unrestorable. The fleet-event count is not the same metric as the overall incoming queue.
+
+The recovery guard remained live, holding 475 recovery directories without failures. Two direct lost children exceeded two days in age; they contained nested directories and no direct manifest, so the guard remains relevant while the current collector is in use. The pending collector implementation includes an incomplete-manifest keep rule, but it has not yet been applied or tested.
+
+The later replica status reported 11,726 incoming queue entries and 26,484,408,320 free bytes. The current checked-out mesh policy sets its disk floor field to 25,769,803,776 bytes, leaving about 715 MB above that value at that observation. A subsequent capacity report described 25 GiB as its soft watermark and 13.5 GiB as its hard watermark; the runtime relationship to the collector request still needs verification. The actual running collector version is not yet established. Avoid creating large files or deleting user recovery data, and keep the guard running.

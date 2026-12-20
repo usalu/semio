@@ -47,14 +47,6 @@ fn preserves_the_literal_cargo_tail_and_transport_bounds() {
 }
 
 #[test]
-fn the_source_fence_is_an_explicit_native_option() {
-    let args = ["--store=shared", "--configuration=prototype", "--source-root", "/held", "--", "test"];
-    assert_eq!(read_request(&args, None).unwrap().source_root, Some("/held"));
-    let repeated = ["--store=shared", "--configuration=prototype", "--source-root", "/held", "--source-root", "/other", "--", "test"];
-    assert!(matches!(read_request(&repeated, None), Err(Refusal::UnknownOption("--source-root"))));
-}
-
-#[test]
 fn the_configuration_selects_the_cargo_profile() {
     let corpus: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let words = |value: &Value| value.as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
@@ -104,4 +96,15 @@ fn a_component_build_selects_the_component_profile_the_typescript_driver_selecte
         assert_eq!(component_profile(&root, "prototype", &words(untouched)).unwrap(), words(untouched));
     }
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn retained_transaction_derives_check_from_the_build() {
+    let corpus: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let row = corpus["arguments"].as_array().unwrap().iter().find(|row| row["name"] == "release-transaction-owned-hold").unwrap();
+    let build: Vec<_> = row["request"]["cargo"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect();
+    let check = transaction_check(&build).unwrap();
+    assert_eq!(check[0], "check");
+    assert_eq!(&check[1..check.len() - 1], &build[1..]);
+    assert_eq!(check.last().map(String::as_str), Some("--lib"));
 }

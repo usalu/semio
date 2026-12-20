@@ -129,8 +129,8 @@ async fn an_open_import_refuses_every_other_document_verb() {
     video_tick(&mut app, 0).await;
     let admitted = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &RemodelingCommand::AddStream(add_stream::AddStream { name: "Side".into(), kind: "video".into(), camera_id: String::new() }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     let refusal = match admitted {
-        Err(fault) => fault,
-        Ok(_) => settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("a foreign edit while the import is open is refused"),
+        Err(fault) => format!("{fault:?}"),
+        Ok(_) => format!("{:?}", settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("a foreign edit while the import is open is refused")),
     };
     assert!(format!("{refusal:?}").contains("toolTransaction.open"), "{refusal:?}");
     video_tick(&mut app, 1).await;
@@ -165,10 +165,10 @@ const OTHER_WINDOW: &str = "remodeling-other-window";
 async fn host_event(app: &mut RemodelingApp, window_id: &str, kind: &str) {
     let mut view = test_window(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES);
     view.window_instances.push(semio_plugin::ViewWindowInstance { id: OTHER_WINDOW.into(), window_kind_id: model::windows::model::REMODELING_PLAY_WINDOW_MAIN.into() });
-    let under = semio_plugin::ActionMeta { view_state: Some(view), ..meta("local") };
+    let under = semio_plugin::ActionMeta { view_state: Some(view.into()), ..meta("local") };
     let args = semio_framework_value::DslValue::from(&serde_json::json!({ "windowId": window_id, "kind": kind }));
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework::HOST_EVENT_ACTION_ID, Some(args.clone()), &under, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("hostEvent {kind}: {fault:?}"));
-    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await.unwrap_or_else(|fault| panic!("hostEvent {kind} settles: {fault:?}"));
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|fault| panic!("hostEvent {kind} settles: {fault:?}"));
     settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("hostEvent {kind} answer settles: {fault:?}"));
 }
 
@@ -231,8 +231,8 @@ async fn a_windowless_multi_file_pick_is_refused() {
     let mut app = app().await;
     let first = RemodelingCommand::ImportFramePayload(import_frame_payload::ImportFramePayload { payload: semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::checker_data_url(24, 24, 3).await, name: "frame-0.png".into(), index: 0, total: 2 });
     let refusal = match semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &first, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await {
-        Err(fault) => fault,
-        Ok(_) => settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("a windowless multi-file pick is refused"),
+        Err(fault) => format!("{fault:?}"),
+        Ok(_) => format!("{:?}", settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("a windowless multi-file pick is refused")),
     };
     assert!(format!("{refusal:?}").contains("remodeling.import.window-required"), "{refusal:?}");
     assert_eq!(shape(&app), (0, 0, 0));
@@ -245,7 +245,7 @@ fn drive_ticks(frames: &[(u32, String)]) -> (semio_s_artifact_remodel_remodeling
     let mut window = RemodelingWindowTransient::default();
     let history = semio_plugin::HistoryView::empty();
     for (index, payload) in frames {
-        let operation = semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "remodel".into(), operation_id: u64::from(*index), generation: 0, canonical_base_revision: [0; 32], authoring_seed: "seed-video".into() };
+        let operation = semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "remodel".into(), operation_id: u64::from(*index), generation: 0, canonical_base_revision: [0; 32], retained: semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation, authoring_seed: "seed-video".into() };
         let doc = semio_plugin::ArtifactView::with_operation(&scene, &history, operation);
         let tick = ImportVideoFramePayload { payload: payload.clone(), name: "clip.mp4".into(), index: *index, frame_index: *index, timestamp_ms: f64::from(*index) * 40.0 };
         let (emit, next) = handle_in_window(&tick, &doc, &window).expect("a tick streams");

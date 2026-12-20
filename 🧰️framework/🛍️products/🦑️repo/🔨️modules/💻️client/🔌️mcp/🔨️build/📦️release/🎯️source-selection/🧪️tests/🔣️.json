@@ -1,0 +1,40 @@
+{
+  "files": {
+    ".cargo/config.toml": "[build]\n",
+    "Cargo.lock": "version = 4\n",
+    "Cargo.toml": "[package]\n",
+    "build.rs": "fn main() {}\n",
+    "data/policy.json": "{\"version\":1}\n",
+    "rust-toolchain.toml": "[toolchain]\n",
+    "src/main.rs": "mod child;\n",
+    "src/child.rs": "pub const A: u32 = 1;\n",
+    "support/native.json": "{\"version\":1}\n",
+    "support/manifest.toml": "workspace = true\n",
+    "support/runtime.txt": "runtime input\n"
+  },
+  "directories": ["data", "src", "support"],
+  "absent": ["local.override"],
+  "declared": ["Cargo.toml", "Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml", "support/native.json"],
+  "metadataManifests": ["Cargo.toml", "support/manifest.toml"],
+  "expectedClosure": [".cargo/config.toml", "Cargo.lock", "Cargo.toml", "build.rs", "data", "rust-toolchain.toml", "src", "support"],
+  "units": [
+    {"id":"app", "entry":"src/main.rs", "static":["src/main.rs","src/child.rs","support/runtime.txt"], "inputs":["Cargo.toml","local.override","src","support/runtime.txt"], "generated":"app output bound to builder"},
+    {"id":"builder", "entry":"build.rs", "static":["build.rs"], "inputs":["data","data/policy.json"], "generated":"builder output"}
+  ],
+  "cases": [
+    {"name":"verified authored owners and absence", "change":"none", "selected":true},
+    {"name":"receipt lock omitted", "change":"lock", "selected":false},
+    {"name":"receipt lock digest differs from release recipe", "change":"lock-digest", "selected":false},
+    {"name":"Cargo metadata manifest omitted", "change":"metadata", "selected":false},
+    {"name":"cross owner include omitted", "change":"include", "selected":false},
+    {"name":"negative lookup omitted", "change":"absence", "selected":false},
+    {"name":"build script owner omitted", "change":"unit", "selected":false},
+    {"name":"foreign graph", "change":"graph", "selected":false},
+    {"name":"foreign recipe", "change":"recipe", "selected":false},
+    {"name":"foreign source root", "change":"external", "selected":false},
+    {"name":"case folded ancestor alias", "change":"case", "selected":false},
+    {"name":"directory member added during observation", "change":"listing", "selected":false},
+    {"name":"file changes before final physical check", "change":"bytes", "selected":false},
+    {"name":"generated source ownership changed during observation", "change":"generated", "selected":false}
+  ]
+}

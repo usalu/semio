@@ -1,6 +1,8 @@
 //! ⚡️ DIN EN 16798 — hand-rolled OpText/OpBinary for `Din16798Mutation`.
 
 use crate::Din16798Mutation;
+use crate::change_envelope_pressure_test::ChangeEnvelopePressureTest;
+use crate::{change_site_wind::ChangeSiteWind, change_steady_pressure::ChangeSteadyPressure};
 
 use semio_s_artifact_norm_din16798_mut_building::change_annex::ChangeAnnex;
 use semio_s_artifact_norm_din16798_mut_building::change_theta_rm::ChangeThetaRm;
@@ -187,6 +189,9 @@ fn print_din16798_mutation(mutation: &Din16798Mutation) -> String {
         Din16798Mutation::ClearVentInspectionEvidence(p) => format!("clear-vent-inspection-evidence {}", [format!("vent-id={}", enc_json(&p.vent_id))].join(" ")),
         Din16798Mutation::ChangeZoneHourlyComfort(p) => format!("change-zone-hourly-comfort {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-hourly-comfort={}", enc_json(&p.new_hourly_comfort))].join(" ")),
         Din16798Mutation::ChangeZoneUnoccupiedVentilation(p) => format!("change-zone-unoccupied-ventilation {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-unoccupied-ventilation={}", enc_json(&p.new_unoccupied_ventilation))].join(" ")),
+        Din16798Mutation::ChangeEnvelopePressureTest(p) => format!("change-envelope-pressure-test value={}", enc_json(&p.value)),
+        Din16798Mutation::ChangeSiteWind(p) => format!("change-site-wind value={}", enc_json(&p.value)),
+        Din16798Mutation::ChangeSteadyPressure(p) => format!("change-steady-pressure value={}", enc_json(&p.value)),
         Din16798Mutation::ClearZoneLocalThermalComfort(p) => format!("clear-zone-local-thermal-comfort {}", [format!("zone-id={}", enc_json(&p.zone_id))].join(" ")),
         Din16798Mutation::ClearZoneHourlyComfort(p) => format!("clear-zone-hourly-comfort {}", [format!("zone-id={}", enc_json(&p.zone_id))].join(" ")),
         Din16798Mutation::ClearZoneUnoccupiedVentilation(p) => format!("clear-zone-unoccupied-ventilation {}", [format!("zone-id={}", enc_json(&p.zone_id))].join(" ")),
@@ -265,6 +270,9 @@ fn parse_din16798_mutation(line: &str) -> Result<Din16798Mutation, String> {
         "clear-vent-inspection-evidence" => Ok(Din16798Mutation::ClearVentInspectionEvidence(ClearVentInspectionEvidence { vent_id: dec_json(&arg("vent-id")?)? })),
         "change-zone-hourly-comfort" => Ok(Din16798Mutation::ChangeZoneHourlyComfort(ChangeZoneHourlyComfort { zone_id: dec_json(&arg("zone-id")?)?, new_hourly_comfort: dec_json(&arg("new-hourly-comfort")?)? })),
         "change-zone-unoccupied-ventilation" => Ok(Din16798Mutation::ChangeZoneUnoccupiedVentilation(ChangeZoneUnoccupiedVentilation { zone_id: dec_json(&arg("zone-id")?)?, new_unoccupied_ventilation: dec_json(&arg("new-unoccupied-ventilation")?)? })),
+        "change-envelope-pressure-test" => Ok(Din16798Mutation::ChangeEnvelopePressureTest(ChangeEnvelopePressureTest { value: dec_json(&arg("value")?)? })),
+        "change-site-wind" => Ok(Din16798Mutation::ChangeSiteWind(ChangeSiteWind { value: dec_json(&arg("value")?)? })),
+        "change-steady-pressure" => Ok(Din16798Mutation::ChangeSteadyPressure(ChangeSteadyPressure { value: dec_json(&arg("value")?)? })),
         "clear-zone-local-thermal-comfort" => Ok(Din16798Mutation::ClearZoneLocalThermalComfort(ClearZoneLocalThermalComfort { zone_id: dec_json(&arg("zone-id")?)? })),
         "clear-zone-hourly-comfort" => Ok(Din16798Mutation::ClearZoneHourlyComfort(ClearZoneHourlyComfort { zone_id: dec_json(&arg("zone-id")?)? })),
         "clear-zone-unoccupied-ventilation" => Ok(Din16798Mutation::ClearZoneUnoccupiedVentilation(ClearZoneUnoccupiedVentilation { zone_id: dec_json(&arg("zone-id")?)? })),

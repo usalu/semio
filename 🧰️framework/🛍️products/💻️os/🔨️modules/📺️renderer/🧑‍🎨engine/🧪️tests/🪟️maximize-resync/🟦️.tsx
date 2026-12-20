@@ -77,3 +77,30 @@ for (const row of fixture.cases) it(`React Mode replays ${row.id}`, () => {
   rerender(mode(row.windows, row.weights, row.label, row.layoutLabel, true));
   expect(container.querySelector('[data-slot="mode"]')?.getAttribute("data-maximized-path")).toBe(String(fixture.maximized));
 });
+
+it("reactivates a focused window in its stack after the layout is replaced", () => {
+  const { focused, seeded } = fixture.activationAfterReseed;
+  const auxiliary = fixture.windows[0]!;
+  const ids = [seeded, focused];
+  const windows = [...ids, auxiliary].map(id => ({ id, title: uiDataLabel(id), iconId: "app-window", children: <div>{id} body</div> }));
+  const change = vi.fn();
+  const layoutChange = vi.fn();
+  const mode = (activeWindowId: string) => {
+    const layout: WindowLayoutNode = { kind: "split", axis: "horizontal", children: [
+      { kind: "stack", activeWindowId, children: ids.map(windowKindId => ({ kind: "window", windowKindId })) },
+      { kind: "stack", children: [{ kind: "window", windowKindId: auxiliary }] },
+    ] };
+    return <Mode windows={windows} layout={layout} activeWindowId={focused} onActiveWindowChange={change} onLayoutChange={layoutChange} />;
+  };
+  const view = render(mode(focused));
+  expect(view.getByRole("tab", {name: focused}).getAttribute("aria-selected")).toBe("true");
+  view.rerender(mode(seeded));
+  const tab = view.getByRole("tab", {name: focused});
+  fireEvent.keyDown(tab, {key: "Enter"});
+  expect(tab.getAttribute("aria-selected")).toBe("true");
+  expect(view.getByText(`${focused} body`)).toBeTruthy();
+  expect(change).not.toHaveBeenCalled();
+  layoutChange.mockClear();
+  fireEvent.keyDown(tab, {key: "Enter"});
+  expect(layoutChange).not.toHaveBeenCalled();
+});

@@ -7,7 +7,7 @@ Read-only source handoff; no build, test, activation, server, graph run or queue
 From the repository root, execute:
 
 ```sh
-repo run @semio-tech/framework-os-dev:activate-shooting-react-prototype --skip-cache --lang=en --output=stream
+repo --language=en run @semio-tech/framework-os-dev:activate-shooting-react-prototype --skip-cache --output=stream
 ```
 
 Retain actual producer/materialization completion and snapshot the installed identities/receipt. Then execute the same exact command once more with unchanged selected inputs to establish physical stage/activation re-execution rather than a cache hit. If peer inputs changed, report that fact and do not call it an unchanged-input comparison. The native CLI neutral skip-cache flag maps to skip-nx-cache in the current invocation adapter. Do not replace issued repo run with direct Bun/owner script execution.
@@ -15,10 +15,10 @@ Retain actual producer/materialization completion and snapshot the installed ide
 After successful current publication and unchanged-install comparison:
 
 ```sh
-repo run @semio-tech/framework-os-dev:serve-shooting-react-prototype --lang=en --output=stream
+repo --language=en run @semio-tech/framework-os-dev:serve-shooting-react-prototype --output=stream
 ```
 
-A separately useful declared preparation route exists as repo run @semio-tech/framework-os-dev:prepare-shooting-react-prototype --skip-cache --lang=en --output=stream, but it is not necessary before the first activation command because activation declares that prerequisite. Preparation alone does not publish the runtime receipt/installations.
+A separately useful declared preparation route exists as repo --language=en run @semio-tech/framework-os-dev:prepare-shooting-react-prototype --skip-cache --output=stream, but it is not necessary before the first activation command because activation declares that prerequisite. Preparation alone does not publish the runtime receipt/installations.
 
 ## Current Target Guarantees
 

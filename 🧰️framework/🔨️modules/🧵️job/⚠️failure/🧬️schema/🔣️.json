@@ -368,6 +368,9 @@
         "sourceRefusal": {
           "$ref": "#/$defs/ValueError"
         },
+        "scopeRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
         "observationRefusal": {
           "$ref": "#/$defs/ValueError"
         },
@@ -581,6 +584,9 @@
           "$ref": "#/$defs/ValueError"
         },
         "sourceRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "scopeRefusal": {
           "$ref": "#/$defs/ValueError"
         },
         "observationRefusal": {

@@ -1,0 +1,7 @@
+# Folder write handoff and concurrent missing reads
+
+A same-owner save could enter after the archive drain loop ended but before its `finally` cleared `queue.running`. The new archive remained queued without a running drain or retry. A worker actor test submitted a second save in a microtask from the first save's final status; before the fix it observed only one `documentArchiveHeld` event and never persisted the second archive. The finalizer now starts a queued successor when there is no blocked failure or scheduled retry, preserving the existing divergence and retry gates.
+
+The missing-file preflight also now accepts the case where a concurrent watcher has already cleared the same cached archive to null: both reads agree that the file is absent. A worker actor test holds the preflight response, lets the watcher observe the deletion, and verifies that the archive is restored without a `folder-write-failed` status. A newer non-null cache still causes retry.
+
+The renderer owner Vitest worker suite passed all 23 tests after the changes, including folder restore and write acknowledgment. The new handoff case failed before the production fix with `expected ... to have a length of 2 but got 1`. The in-flight promise also waits for the successor when finalization starts a queued write. The worker suite and strict TypeScript check passed with the worker entry included. Logs are `🗑️generated/dec20-folder-write-handoff-green.log` and `🗑️generated/dec20-folder-write-handoff-typecheck.log`.

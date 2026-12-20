@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Diagnostic UTF-8 Stream",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "cases"
+  ],
+  "properties": {
+    "contract": {
+      "const": "semio.diagnostic-utf8-stream/v1"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hex",
+          "valid"
+        ],
+        "properties": {
+          "hex": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{2})*$"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "empty-zones",
+    "zones": "empty",
+    "resultRows": 1,
+    "pendingGap": false
+  },
+  {
+    "id": "populated-zones",
+    "zones": "populated",
+    "resultRows": 0,
+    "pendingGap": true
+  }
+]

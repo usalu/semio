@@ -1,0 +1,5 @@
+# Native parent remount import
+
+`compiler/🍎️substrate/🌱️partition/🟦️.ts` imports and calls `openPersistentNativeExistingImageRemountingV1` for the existing parent on setup and normal open, but live `storage/🧹️cleanup/🎛️command/🟦️.ts` does not export it. Two exact peer reads m02 and m21 also do not contain the export, and disagree in complete source bytes: 214533 B SHA `30f14d876c6235ac5a97adf212be89e8202121b3ba75eb93cf29c8d9a4aec5a7` vs 209149 B SHA `7baffd20639a7535bf156016cee7366b6ccc07e57abdd6b7403ccf5a87caa402`; raw runs `20261220T145641446Z-71471-1m3slc` and `20261220T145641446Z-71472-d0q4mh`. Neither proves an authoritative exact wrapper to restore.
+
+The live cleanup owner already exports `openPersistentNativeExistingImageV1(input, mode)` and explicitly accepts `remounting`, retaining the existing-only open lifetime and verified backing (`command/🟦️.ts:491–500`). The caller expects a one-argument helper; its implementation owner can assess using the existing explicit mode with lifecycle tests. Existing child setup/open retains parent and child until close, so do not substitute a general create-capable open or relax custody. No code was changed.

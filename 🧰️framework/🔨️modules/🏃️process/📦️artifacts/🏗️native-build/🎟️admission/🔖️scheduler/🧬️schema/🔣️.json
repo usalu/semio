@@ -4,6 +4,8 @@
     "ProcessOwnerInputs": {
       "const": [
         "🦀️.rs",
+        "🔖️owned-growth/🦀️.rs",
+        "🔖️owned-growth/🔌️delivery/🦀️.rs",
         "../../../🪓️termination/🎟️admitted/🦀️.rs",
         "../../../🪓️termination/🎟️admitted/🐧️unix/🦀️.rs",
         "../../../🪓️termination/🎟️admitted/🪟️windows/🦀️.rs",
@@ -15,6 +17,19 @@
     "Protocol": {
       "const": {"version": 1, "file": ".semio-build-scheduler.json", "maximumReceiptBytes": 65536, "maximumInputBytes": 4194304, "environmentPrefixes": ["CARGO_", "RUST", "SEMIO_CARGO_CONFIGURATION_"]}
     },
+    "MissProgress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "reason"],
+      "properties": {
+        "version": {"const": 1},
+        "reason": {"enum": ["receipt-missing", "receipt-unreadable", "compiler-environment-identity", "source-unreadable", "source-location", "source-identity", "executable-stamp", "executable-self-proof"]}
+      }
+    },
+    "Capture": {
+      "const": {"maximumLineBytes": 1048576, "maximumLines": 131072, "maximumDiagnosticLines": 200}
+    },
+    "ReceiptMissReason": {"enum": ["receipt-unavailable", "identity-changed", "receipt-stale", "source-proof-unavailable", "executable-proof-refused"]},
     "Receipt": {
       "type": "object",
       "additionalProperties": false,

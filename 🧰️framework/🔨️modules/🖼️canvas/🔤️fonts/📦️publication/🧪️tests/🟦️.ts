@@ -24,3 +24,8 @@ test("neutral Infinite fonts retain managed scratch, actual Rust reader and sele
     for (const directory of fixture.invalidRoots) expect(() => fontAssetPublicationRootV1(directory, "prototype")).toThrow();
   } finally { database.close(); }
 });
+
+test("font graph separates host executable custody from portable cached assets",()=>{
+ const repository=resolve(import.meta.dir,"../../../../../.."),database=new Database(":memory:");
+ try{for(const row of fixture.graphTargets){const json=readFileSync(join(repository,row.project),"utf8"),actual=database.query("select json_extract(?1, ?2) as cache, json_extract(?1, ?3) as outputs").get(json,"$.targets."+row.target+".cache","$.targets."+row.target+".outputs") as {cache:number;outputs:string};expect(Boolean(actual.cache),row.target).toBe(row.cache);expect(JSON.parse(actual.outputs),row.target).toEqual(row.outputs);}}finally{database.close();}
+});

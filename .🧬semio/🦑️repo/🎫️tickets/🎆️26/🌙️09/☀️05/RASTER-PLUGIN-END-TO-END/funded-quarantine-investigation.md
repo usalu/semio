@@ -1,0 +1,28 @@
+# Funded Child Quarantine Investigation
+
+`retireNativePlatformFundedChildStorageV1` in the native platform owner decides absence before entering the image receiver and calls `settleAbsentNativeStorageChildV1` when no custody was acquired. A quarantine rename alone would make this path release the parent charge while the physical backing still exists. Recovery must detect and finish an authenticated quarantine under the same accepted cleanup and parent reservation before that branch settles the journal. Both committed and retiring phases and interrupted witness publication, rename, each deletion, and witness removal require explicit protocol states.
+
+The existing `removeEmptyNativeReceiverShellV1` and `quarantineStrandedNativeRootEntriesV1` move stranded entries but explicitly never delete them; they cannot authorize funded backing deletion. The persistent owner checks mounted and inactive census, backing and directory identity, original receipt, exact roster and creator claim before physical destruction. Those proofs cannot simply be re-created after the original receipt is unlinked; a durable witness needs to preserve and authenticate the exact original physical identity and allocation before the rename. Foreign or altered witness/quarantine must refuse settlement.
+
+No conforming replay authority or atomic no-replace directory quarantine primitive was established in this investigation. No production code, ledgers or images were modified.
+
+## Existing whole-retirement machinery
+
+`captureNativeRecomputableRetirementV1` validates reservations against the child image port and the journal inside that image; the funded allocation instead resides in its parent journal and is bound to the parent port. The closed `Allocation` schema excludes the child field, and `retireNativeRecomputableCapsuleV1` requires the `retire-whole-partition` capability rather than a funded child cleanup claim. The existing evidence allowlist excludes `substrate-birth.json`; payload deletion would remove that staged proof before deleting the backing. The resume path reacquires the whole-image writer and verifies the inside journal while backing exists, not the parent allocation. These are concrete admission and proof differences; direct use of the state machine cannot authenticate funded retirement.
+
+Compiler orphan retirement uses bounded identity-checked payload disposal and resumes `.orphaned`, but its anchorless admission excludes `fixed.dmg`, `image.json` and `storage-events.jsonl` and it never proves the funded allocation. Its payload remover can be reused only after a funded-specific evidence owner establishes authority. The live whole-retirement `captureContinuation` also references `current.state.allocations` and `current.sha256` without declaring `current`, which broke its backing-present resume branch. The continuation now captures the intent values after existing journal verification; a focused JSON-schema fixture and SQLite-oracle test passes (1 test, 7 assertions). No funded-retirement production integration was added.
+
+## Validation
+
+- Focused continuation regression: 1 test, 7 assertions, [run 20261220T040536598Z-9302-znfx3n](/Users/ueli/Documents/semio/.cache/f/runs/20261220T040536598Z-9302-znfx3n/output.log).
+- Existing whole-retirement, host-reaper and funded-retirement suites: 27 tests, 327 assertions, [run 20261220T040632229Z-10866-vj25y2](/Users/ueli/Documents/semio/.cache/f/runs/20261220T040632229Z-10866-vj25y2/output.log). The whole suite used disposable test directories; no actual native image retirement was invoked.
+
+## Absent-child settlement
+
+`settleAbsentNativeStorageChildV1` currently removes the creator sidecar and retires the parent charge without checking that the child directory is still absent. The platform decides absence before accepting the cleanup; a reappearing child is not checked by the real settlement owner. The existing orchestration fixture instead implements its own absence check in the mock, so it does not prove the real owner. The parent journal loan and in-memory birth flag do not establish cross-process exclusion for the child path.
+
+A candidate safe protocol is to acquire the existing exclusive `native-fixed-image:<directory>` lease under accepted body control, capture an `acceptResourceLeaseCleanupV1` loan before `beginAcceptedPhysicalCleanupV1`, retain the lease through settlement, and have the settlement owner require `requireAcceptedResourceLeaseRetainedCleanupV1` plus a no-follow absence check for every destructive effect. The established successful-retirement order takes the child writer before the parent journal writer. This protocol needs lifecycle and race tests, including failed capture, cancellation and release, and must refuse or resume a durable quarantine before releasing a charge. It has not been implemented or verified.
+
+## Retained lease and sidecar crash boundary
+
+`acceptResourceLeaseCleanupV1` can capture the child EX lease before cleanup and `requireAcceptedResourceLeaseRetainedCleanupV1` can verify it remains held during accepted cleanup. Creator birth itself requires a writer proof for `native-fixed-image:<directory>`, so this is the relevant cooperative exclusion. However, the current absent owner unlinks the original creator sidecar synchronously before `retireNativeStorageChildChargeV1` asynchronously reacquires the parent journal writer. A crash or cancellation at that boundary leaves the committed parent allocation without the original creator evidence. A child lease and lstat check do not make that cross-owner transition durable. Closing it needs a recoverable sidecar/journal protocol and tests across storage, platform, and creator-claim ownership; no partial production change was made.

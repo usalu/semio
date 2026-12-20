@@ -27,7 +27,8 @@ import {componentSnapshotPlanV1} from "../../../../../../../💻️os/🔨️mod
 import {withReusablePreparedBrowserCompletionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
 import {runtimeCatalogBuildInventoryV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1,requirePreparedIndependentComponentSelectionsV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
-import {reactPlaygroundGeneratedArgumentsV1,retainedPlaygroundCatalogRootV1} from "../🟦️.ts";
+import {retainedPlaygroundCatalogRootV1} from "../🟦️.ts";
+import {reactPlaygroundGeneratedArgumentsV1} from "../../📡️scan-feed/⚛️react/🟦️.ts";
 import {runPlaygroundStageV1} from "../🧱️stages/🟦️.ts";
 import {withPreparedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
 import {descriptorEmitterPinArgumentsV1,descriptorEmitterPreparedRequestSelectionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
@@ -91,12 +92,14 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   requirePreparedComponentCutV1(proof,invocation,cutControl);
   await preflightOwnedPlaygroundSourceOverlayV1(invocation,cut,cutControl);
   workStarted=true;
-  if(rendererEngines){const {buildPreparedRendererEnginesV1}=await import("../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🟦️.ts");await buildPreparedRendererEnginesV1(workspace,invocation,cutControl,proof);}
   const selectedEmitterPin=verifyRetainedEmitter?await verifyPreparedDescriptorEmitterV1(workspace,invocation,cutControl,proof,emitterPin):emitterPin??(emitterSelection?await buildPreparedDescriptorEmitterV1(workspace,invocation,cutControl,proof):undefined);
+  const scopedXlsx=request.variant==="s"&&request.sourceCutComponent==="xlsx";
+  const buildRenderer=async()=>{if(rendererEngines){const {buildPreparedRendererEnginesV1}=await import("../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🟦️.ts");await buildPreparedRendererEnginesV1(workspace,invocation,cutControl,proof);}};
+  if(!scopedXlsx)await buildRenderer();
   const renderer=wgpu?await wgpu.ensurePreparedWgpuRendererV1(workspace,invocation,request.profile,cut,cutControl):undefined;
   const support=join(workspace,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript");
   await new SupportScript(support,workspace,invocation).runWithPreparedComponentCutV1([],proof,cutControl);
-  const boot=playgroundComponentClosureV1(request.variant,"boot");
+  const boot=scopedXlsx?selected:playgroundComponentClosureV1(request.variant,"boot");
   if(request.variant==="sourcing")requireSourcingBootSelectionV1(selected,boot);
   const serialCompilerGrowth=(request.variant==="generation3d"||request.variant==="bim")&&preparedSerialCompilerGrowthV1(request,process.env);
   const {grouped,selections:bootSelections}=await preparedBootSelectionsV1(proof,invocation,cutControl,boot,serialCompilerGrowth&&preparedIndependentSerialGrowthV1(request,process.env));
@@ -136,6 +139,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   }
   if(reuseOnly)return false;
   for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});requirePreparedFactoryBootOutcomeV1(grouped,outcome);if(!preparedBootCompleteV1(request.variant,outcome.failed.length,request.sourceCutComponent)){if(request.variant==="sourcing")throw refuseDevV1("invalid","playground.complete-sourcing-boot-driver-required");throw Error(`Complete ${request.variant} held boot driver required`);}}
+  if(scopedXlsx)await buildRenderer();
   await activateAndServe();
   return true;
  });
@@ -155,8 +159,8 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
    });
    return launch(cut,cutControl,proof,catalogRelative,selected,overlay,reuseOnly);
    };
-   if(request.variant==="bim"&&request.renderer==="react"&&request.profile==="prototype"&&verifyRetainedEmitter&&await withRetainedSourceCutPreparationOverlayV1(workspace,invocation,argv,request.sourceCutDigest,retainedLaunch(true)))return;
-   await withRetainedPlaygroundPreparationOverlayV1(workspace,invocation,argv,retainedLaunch(false));
+   if(request.variant==="bim"&&request.renderer==="react"&&request.profile==="prototype"&&verifyRetainedEmitter&&await withRetainedSourceCutPreparationOverlayV1(workspace,invocation,argv,request.sourceCutDigest,retainedLaunch(true),control))return;
+   await withRetainedPlaygroundPreparationOverlayV1(workspace,invocation,argv,retainedLaunch(false),control);
    return;
   }
  const catalog=(await runPlaygroundStageV1(workspace,"catalog",{},{invocation})).root,catalogRelative=relative(workspace,catalog);

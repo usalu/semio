@@ -10,6 +10,7 @@ import {registryCatalogInputView} from "../../../../../../🦑️repo/🔨️mod
 import {mcpComponentProjectV1} from "../🚀️child/🟦️.ts";
 import {readPhysicalFileV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {withExistingCheckoutSnapshotV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {McpCatalogStaleV1} from "../⏳️catalog-stage/🟦️.ts";
 
 type Missing=Readonly<{pluginId:string;cratePath:string}>;
 type Snapshot=Readonly<{root:string;catalogRoot:string;digest:string}>;
@@ -30,7 +31,7 @@ async function observeMcpCatalog<T>(workspace:string,catalogRoot:string|undefine
  const paths=await roster(catalog,signal),outputs:{path:string;bytes:Uint8Array}[]=[];let size=0;for(const path of paths){const bytes=await read(join(catalog,path),signal);size+=bytes.length;if(size>67108864)throw Error("Bounded catalog output bytes required");outputs.push({path,bytes});}const byPath=new Map(outputs.map(row=>[row.path,row.bytes])),decoder=new TextDecoder("utf-8",{fatal:true});const texts=names.map(name=>{const bytes=byPath.get(name);if(!bytes)throw Error("Complete selected catalog required");return decoder.decode(bytes);}),digest=createHash("sha256").update(texts.map((text,index)=>names[index]+"\0"+text).join("\0")).digest("hex");
  const publication=parseCatalogPublicationV1(JSON.parse(texts[0]!));if(resolve(root,publication.outputRoot)!==catalog)throw Error("Selected catalog publisher output changed");
  const result=await inspect(Object.freeze({root,catalogRoot:catalog,digest}),texts,publication);
- signal.throwIfAborted();if(!catalogObservedReceiptCurrentV1(root,texts[3]!,outputs.filter(row=>row.path!==names[3]),registryCatalogInputView(root,TAXONOMY)))throw Error("Current selected catalog receipt required");signal.throwIfAborted();const after=await Promise.all(names.map(name=>read(join(catalog,name),signal)));if(after.some((bytes,index)=>!Buffer.from(bytes).equals(byPath.get(names[index]!)!))||JSON.stringify(await roster(catalog,signal))!==JSON.stringify(paths))throw Error("Selected catalog changed during receipt validation");
+ signal.throwIfAborted();if(!catalogObservedReceiptCurrentV1(root,texts[3]!,outputs.filter(row=>row.path!==names[3]),registryCatalogInputView(root,TAXONOMY)))throw new McpCatalogStaleV1();signal.throwIfAborted();const after=await Promise.all(names.map(name=>read(join(catalog,name),signal)));if(after.some((bytes,index)=>!Buffer.from(bytes).equals(byPath.get(names[index]!)!))||JSON.stringify(await roster(catalog,signal))!==JSON.stringify(paths))throw Error("Selected catalog changed during receipt validation");
  return result;
 }
 

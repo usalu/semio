@@ -24,35 +24,50 @@ pub(super) fn lanes_policy() -> lanes::Policy {
     }
 }
 
-/// 🛑️ The host sample with the subjects the fresh warden state holds (suspended plus flapped) counted into it, so the decision starts nothing new while the host sheds memory (reason `warden-held`); unchanged for no state, a stale state or none held.
-pub(super) fn with_warden_held(host: &Value, state: Option<&Value>, now: u64) -> Value {
-    let rules = &WARDEN["definitions"]["Policy"]["const"];
-    let held = state.filter(|state| state["atMs"].as_u64().is_some_and(|at| now.saturating_sub(at) <= integer(rules, "staleMilliseconds")))
-        .map_or(0, |state| state["suspended"].as_array().map_or(0, Vec::len) as u64 + state["flapped"].as_u64().unwrap_or(0));
-    let mut host = host.clone();
-    if held > 0 { host["wardenHeldSubjects"] = held.into(); }
-    host
+/// 🛑️ The hold and actual held counts from the same assessed Warden publication.
+pub(super) struct WardenAdmission {
+    pub(super) hold: bool,
+    pub(super) held_subjects: u64,
 }
 
-pub(super) fn warden_holds(state: Option<&Value>, memory: u64, operation: &str, now: u64, pressure: &str) -> Result<bool, Error> {
+impl WardenAdmission {
+    pub(super) fn project_host(self, host: &Value) -> Value {
+        let mut host = host.clone();
+        if self.held_subjects > 0 { host["wardenHeldSubjects"] = self.held_subjects.into(); }
+        host
+    }
+}
+
+/// 🚦️ Leaves uncovered-pressure policy intact and admits counts only from a publication within the current clock window.
+pub(super) fn warden_admission(state: Option<&Value>, memory: u64, operation: &str, now: u64, pressure: &str) -> Result<WardenAdmission, Error> {
     let rules = &WARDEN["definitions"]["Policy"]["const"];
     let monitored = memory >= integer(rules, "holdMinimumMegabytes")
         || rules["holdOperations"].as_array().expect("warden operations").iter().any(|name| name == operation);
-    if !monitored { return Ok(false); }
-    let uncovered = WARDEN["definitions"]["UncoveredPressure"]["const"].as_array().expect("uncovered pressure")
+    let uncovered = monitored && WARDEN["definitions"]["UncoveredPressure"]["const"].as_array().expect("uncovered pressure")
         .iter().any(|level| level == pressure);
-    let Some(state) = state else { return Ok(uncovered); };
-    let at = state["atMs"].as_u64().ok_or(Error::InvalidObservation("warden timestamp"))?;
-    if at > now || now - at > integer(rules, "staleMilliseconds") { return Ok(uncovered); }
-    if uncovered && state["mode"] != "enforce" { return Ok(true); }
-    let hold = state["hold"].as_bool().ok_or(Error::InvalidObservation("warden hold"))?;
-    if !hold { return Ok(false); }
-    let suspended = state.get("suspended").map(|list| list.as_array().ok_or(Error::InvalidObservation("warden suspension list"))).transpose()?;
-    let fits = state["level"] == "guard"
-        && suspended.is_none_or(Vec::is_empty)
-        && state["host"]["availableMegabytes"].as_u64().zip(state["guardMegabytes"].as_u64())
-            .is_some_and(|(available, guard)| available.checked_sub(memory).is_some_and(|left| left >= guard));
-    Ok(!fits)
+    let absent = WardenAdmission { hold: uncovered, held_subjects: 0 };
+    let Some(state) = state else { return Ok(absent); };
+    let Some(at) = state["atMs"].as_u64() else {
+        return if monitored { Err(Error::InvalidObservation("warden timestamp")) } else { Ok(absent) };
+    };
+    if now.checked_sub(at).is_none_or(|age| age > integer(rules, "staleMilliseconds")) { return Ok(absent); }
+
+    let suspended = state.get("suspended").map(|list| list.as_array().ok_or(Error::InvalidObservation("warden suspension list"))).transpose();
+    let held_subjects = (suspended.as_ref().ok().and_then(|list| *list).map_or(0, Vec::len) as u64)
+        .saturating_add(state["flapped"].as_u64().unwrap_or(0));
+    let hold = if !monitored {
+        false
+    } else if uncovered && state["mode"] != "enforce" {
+        true
+    } else if !state["hold"].as_bool().ok_or(Error::InvalidObservation("warden hold"))? {
+        false
+    } else {
+        let suspended = suspended?;
+        !(state["level"] == "guard" && suspended.is_none_or(Vec::is_empty)
+            && state["host"]["availableMegabytes"].as_u64().zip(state["guardMegabytes"].as_u64())
+                .is_some_and(|(available, guard)| available.checked_sub(memory).is_some_and(|left| left >= guard)))
+    };
+    Ok(WardenAdmission { hold, held_subjects })
 }
 
 fn work(row: &Value) -> lanes::Work<'_> {

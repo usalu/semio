@@ -26,6 +26,7 @@
         "lookMaximumMilliseconds": 120000,
         "readBesideMinimumTotalMegabytes": 24576,
         "publishCeilingBasisPoints": 8500,
+        "publishMaximumMilliseconds": 30000,
         "publishSampleMilliseconds": 200,
         "publishCheckMilliseconds": 50
       }
@@ -43,6 +44,9 @@
           {"name": "an unreadable ceiling is no ceiling", "ceiling": "many", "residentMegabytes": 99999, "limitMegabytes": null, "starts": true}
         ]
       }
+    },
+    "PublishTimeCases": {
+      "const": [{"elapsed":29999,"aborted":false},{"elapsed":30000,"aborted":true}]
     },
     "PublishGateCases": {
       "const": [

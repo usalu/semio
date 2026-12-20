@@ -1,0 +1,11 @@
+# Native build import audit
+
+The live native component driver `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts:43` imports `createReleaseCompilerUnitProgressV1` and type `ReleaseCompilerUnitOutcomeV1` from diagnostics. Neither is currently exported by `📣️diagnostics/🟦️.ts`; the existing `createReleaseCompilerProgressV1` is a separate export. Driver lines 1416 and 1436–1441 pass completed unit outcomes to `.observe(outcomes, settled)` and publish any returned activity. The runtime import causes the actual failure; Bun strips the adjacent type import, so an import-only check cannot establish type correctness. Evidence runs `20261220T143432228Z-62660-jp31rx` and `20261220T143438185Z-62725-91pzc0`.
+
+A lightweight runtime dependency-closure preflight after restoring the authored cohort is `SEMIO_REPO_SELF_REINSTALL=off repo tools exec --light bun -- -e 'await import("./🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts")'`. This evaluates the live module graph without calling an exported build owner; it can surface the next missing runtime import but does not check erased types or execute the component task. It was not run during this audit. No source or receipt changes.
+
+## Authored-plan facade drift
+
+Run `20261220T162047448Z-91747-593prl` failed before component capture on a stale `readCargoArtifactAuthoredPlanV1` export. The process TypeScript facade `🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts:12` reexports that name but the underlying native-build owner no longer defines it. Live framework TypeScript scan `20261220T162909267Z-3200-c8msqe` found no other runtime consumer of the old name: the repository authored-inspection owner already passes `onAuthoredPlan` at its lines 205–206 and the provider invokes it at line 422.
+
+Direct lightweight import `SEMIO_REPO_SELF_REINSTALL=off repo tools exec --light bun -- -e 'await import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts")'` reproduced the exact SyntaxError without invoking a build (`20261220T162924620Z-3611-wgzygr`). It can surface subsequent runtime closure import errors after the owner repairs the facade; it does not typecheck or prove the complete component path. No production source changed by this audit.

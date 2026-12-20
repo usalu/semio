@@ -1,0 +1,7 @@
+# Scoped XLSX Boot Order
+
+The authored held policy requires complete boot and current activation for the `xlsx` source-cut scope. The real scoped catalog selection includes `stdio-office` and its transitive dependencies plus the Space boot. The launcher had instead built only generic Space boot before activation and constructed the renderer first. This meant an Office component refusal could occur only after renderer work or later activation checks.
+
+For exact `s`/`xlsx` requests, the held launcher now passes the selected closure through the existing component driver before renderer construction and activation. The existing component driver retains scheduler-compatibility authority; no second scheduler guard was added. Other routes keep their prior order. Renderer tool synchronization remains before the Cargo hold.
+
+The language-neutral cases exercise lower-driver refusal, a failed Office result, and success. The test compares the real selected closure against an independent SQLite recursive dependency query and verifies the stop and ordering events; the separate component-driver scheduler tests remain responsible for the actual scheduler guard. Before the fix the test failed because renderer construction occurred first (`20261220T091233104Z-37542-ivmtmw`). The complete lightweight prepared directory then passed 33 tests and 745 assertions (`20261220T091338098Z-39975-n8k11v`). No native build or browser acceptance was run for this change.

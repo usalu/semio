@@ -41,13 +41,14 @@
     "listing",
     "sweep-lost",
     "read",
+    "lost",
     "shell"
    ]
   },
   "Policy": {
-   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
    "const": {
-    "gateVersion": 36,
+    "gateVersion": 38,
     "adoptLease": {
      "prefix": ".lease-",
      "ttlMilliseconds": 120000,
@@ -65,7 +66,7 @@
      "file": ".cache/f/sync.json"
     },
     "lost": {
-     "description": "EN: What the gate keeps of a worktree under `directory` and the three verbs that use it. `listing` takes `{dirs}` on stdin (worktree-relative directories, `\"\"` is the root) and answers their children (name, kind, bytes, modification time) without following a link and without any ignore rule: the caller applies the ignore rules of the replica and walks one level per call; at most `maximumDirectories` directories and, once `maximumListedEntries` children were listed, no further directory (`rest` is asked again), a directory is cut at `maximumDirectoryEntries`. `sweep-lost` takes `{stamp,rows}` on stdin and moves each named file or link into the bounded quarantine layout of the replica (`<directory>/<ms>-<digest>/<name>` and a `.lost.json` that names the path; `layout` repeats the constants of `🗃️lost-layout`) (at most `maximumPaths` rows; a row that carries bytes and modification time is skipped as changed when the file differs); a path with `..`, an absolute path, a backslash, one longer than `maximumPathCharacters`, one below a root of `protected` (compared without case) or below a symbolic link is refused. `read` (read-only, a third verb) takes `{paths}` on stdin and answers per file path, bytes, modification time, sha256 and base64 content: at most `maximumReadPaths` paths per call, no file above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (the paths beyond a bound come back in `rest`), nothing with a part named in `readIgnored`, below or behind a symbolic link, or whose real path leaves the worktree. `stampPattern` is the form of `stamp`; `maximumInputBytes` bounds stdin. DE: Was das Tor unter `directory` aufbewahrt und die zwei Verben, die es füllen: `listing` zählt die Kinder genannter Ordner auf (ohne Ignore-Regeln, der Aufrufer wendet sie an), `sweep-lost` verschiebt genannte Dateien unter `<directory>/<stamp>/`; Pfade außerhalb des Arbeitsbaums oder unter geschützten Wurzeln werden abgelehnt; `read` liest genannte Dateien nur lesend (`{paths}` auf stdin): höchstens `maximumReadPaths` Pfade je Aufruf, keine Datei über `maximumReadFileBytes`, insgesamt höchstens `maximumReadTotalBytes` (der Rest steht in `rest`), nichts in einem Teil aus `readIgnored`, nichts unter oder hinter einem symbolischen Link; Antwort je Datei: Pfad, Größe, Änderungszeit, sha256, base64.",
+     "description": "EN: What the gate keeps of a worktree under `directory` and the three verbs that use it. `listing` takes `{dirs}` on stdin (worktree-relative directories, `\"\"` is the root) and answers their children (name, kind, bytes, modification time) without following a link and without any ignore rule: the caller applies the ignore rules of the replica and walks one level per call; at most `maximumDirectories` directories and, once `maximumListedEntries` children were listed, no further directory (`rest` is asked again), a directory is cut at `maximumDirectoryEntries`. `sweep-lost` takes `{stamp,rows}` on stdin and moves each named file or link into the bounded quarantine layout of the replica (`<directory>/<ms>-<digest>/<name>` and a `.lost.json` that names the path; `layout` repeats the constants of `🗃️lost-layout`) (at most `maximumPaths` rows; a row that carries bytes and modification time is skipped as changed when the file differs); a path with `..`, an absolute path, a backslash, one longer than `maximumPathCharacters`, one below a root of `protected` (compared without case) or below a symbolic link is refused. `read` (read-only, a third verb) takes `{paths}` on stdin and answers per file path, bytes, modification time, sha256 and base64 content: at most `maximumReadPaths` paths per call, no file above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (the paths beyond a bound come back in `rest`), nothing with a part named in `readIgnored`, below or behind a symbolic link, or whose real path leaves the worktree. `lost` (read-only, the fourth verb; `{op:\"entries\",sinceMs,after,limit}` lists the older children of `directory` that are no rounds (`<hlc>` folders, `index-` copies, jsonl files) with kind, write time and size, `{op:\"tree\",entry}` lists the files below one of them (at most `legacy.maximumTreeFiles` files and `legacy.maximumTreeDepth` levels, links listed and never entered) and `{op:\"fetch\",files:[{entry,path}]}` reads named files of them within the limits of `read`, under the same protections as the rounds) is the only verb that looks below the protected `.cache`, and only below `directory`: `{op:\"list\",sinceMs,after,limit}` (the default) answers the rounds `<ms>-<digest>` the replica and `sweep-lost` set aside, in the order of the round name, those written at or after `sinceMs` and after the round name `after`, at most `rounds.maximumPage` (`rounds.defaultPage` without `limit`), with `next` as the cursor of the following page: per round the round name, the time of the event (`eventMs`) and of the write (`writtenMs`), the original path, the reason (`sweep` or `set-aside`), the kept file name, bytes and sha256 of the manifest; `{op:\"read\",rounds}` answers the bytes of named rounds (a round name of `rounds.folderPattern` only, never a path) within the limits of `read`. A link anywhere on the way or as a round, a manifest or a kept file is never followed, a manifest larger than `rounds.maximumManifestBytes` or naming a path is refused, and nothing is written; `.git` and the rest of `.cache` stay protected for every verb. `stampPattern` is the form of `stamp`; `maximumInputBytes` bounds stdin. DE: Was das Tor unter `directory` aufbewahrt und die zwei Verben, die es füllen: `listing` zählt die Kinder genannter Ordner auf (ohne Ignore-Regeln, der Aufrufer wendet sie an), `sweep-lost` verschiebt genannte Dateien unter `<directory>/<stamp>/`; Pfade außerhalb des Arbeitsbaums oder unter geschützten Wurzeln werden abgelehnt; `read` liest genannte Dateien nur lesend (`{paths}` auf stdin): höchstens `maximumReadPaths` Pfade je Aufruf, keine Datei über `maximumReadFileBytes`, insgesamt höchstens `maximumReadTotalBytes` (der Rest steht in `rest`), nichts in einem Teil aus `readIgnored`, nichts unter oder hinter einem symbolischen Link; Antwort je Datei: Pfad, Größe, Änderungszeit, sha256, base64; `lost` (nur lesend; `entries` zählt die älteren Einträge von `directory` auf, die keine Runden sind, `tree` die Dateien darunter, `fetch` liest benannte Dateien davon, mit denselben Schutzregeln) ist das einzige Verb, das unter dem geschützten `.cache` liest, und nur unter `directory`: `{op:\"list\",sinceMs,after,limit}` zählt die zurückgestellten Runden `<ms>-<digest>` auf (Runde, Ereignis- und Schreibzeit, ursprünglicher Pfad, Grund, Dateiname, Bytes, sha256), `{op:\"read\",rounds}` liest die Bytes genannter Runden (nur Rundennamen, nie Pfade) in den Grenzen von `read`; ein Link wird nie verfolgt, nichts wird geschrieben, `.git` und der Rest von `.cache` bleiben für jedes Verb geschützt.",
      "directory": ".cache/f/lost",
      "maximumEntries": 5000,
      "samples": 20,
@@ -79,6 +80,8 @@
      "maximumReadFileBytes": 1048576,
      "maximumReadTotalBytes": 3145728,
      "readIgnored": [".git", ".cache", "node_modules", "target"],
+     "rounds": {"folderPattern": "^[0-9]{13}-[0-9a-f]{12}$", "defaultPage": 100, "maximumPage": 200, "maximumManifestBytes": 16384},
+     "legacy": {"maximumNameCharacters": 200, "defaultPage": 100, "maximumPage": 200, "maximumTreeFiles": 2000, "maximumTreeDepth": 12},
      "maximumInputBytes": 4194304,
      "stampPattern": "^[0-9a-z][0-9a-z-]{0,47}$",
      "layout": {"digestCharacters": 12, "maximumNameCharacters": 80, "manifestName": ".lost.json", "reservedPrefix": "_", "zeroMilliseconds": "0000000000000", "origin": "mesh-gate"}
@@ -192,6 +195,11 @@
       "input": "json"
      },
      "read": {
+      "enabled": true,
+      "arguments": "none",
+      "input": "json"
+     },
+     "lost": {
       "enabled": true,
       "arguments": "none",
       "input": "json"
@@ -661,6 +669,7 @@
        }
       ],
       "lost": {"directory": ".cache/f/lost", "days": 2},
+      "lostProof": {"description": "EN: What the emergency cleanup needs before it removes a round of `lost`: the manifest name and size bound of the layout of `🗃️lost-layout`, and where the store publishes content (`machine` names the store root, a digest is published when it is a blob below `blobs` of `root` or a 64-hex token of a segment (`segmentPattern`, read in `chunkBytes`) of an origin below `origins`); at most `maximumCandidates` rounds are examined and the whole check stops after `milliseconds`, the rounds it did not prove stay. DE: Was die Notfall-Rückgewinnung braucht, bevor sie eine Runde von `lost` entfernt: der Manifestname und die Größengrenze, und wo der Store Inhalt veröffentlicht (nur als `sha256` eines `put`-Ereignisses im Journal, nie wegen eines Blobs); höchstens `maximumCandidates` Runden werden geprüft, nach `milliseconds` endet die ganze Prüfung, nicht bewiesene Runden bleiben.", "machine": ".cache/f/machine.json", "manifest": ".lost.json", "maximumManifestBytes": 16384, "root": "v1", "origins": "v1/origins", "segments": "segments", "segmentPattern": "^[0-9]{12}\\.jsonl$", "chunkBytes": 1048576, "milliseconds": 4000, "maximumCandidates": 2000},
       "runs": {"directory": ".cache/f/runs", "days": 1},
       "setup": {"name": "semio-{origin}-setup", "origin": "^[a-z0-9][a-z0-9-]{0,39}$", "days": 3, "keep": [".git"]},
       "critical": {
@@ -1415,6 +1424,7 @@
        "additionalProperties": false,
        "required": [
         "enabled",
+        "intent",
         "ageMs"
        ],
        "properties": {
@@ -1422,6 +1432,14 @@
          "type": [
           "boolean",
           "null"
+         ]
+        },
+        "intent": {
+         "description": "EN: Why the pause was made, as `sync.json` declares it: `deliberate` (stays off on purpose, the healer never switches it on), `temporary` (the healer may end it after the bound), `null` for an unmarked pause (treated like `deliberate`). DE: Warum pausiert wurde; `null` heißt unmarkiert und gilt wie `deliberate`.",
+         "enum": [
+          "deliberate",
+          "temporary",
+          null
          ]
         },
         "ageMs": {
@@ -2144,6 +2162,26 @@
      "en": "Read {files} files ({bytes} bytes) of the worktree without writing anything; {refused} refused, {rest} left for the next call.",
      "de": "{files} Dateien ({bytes} Bytes) des Arbeitsbaums gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig."
     },
+    "lost.entries-listed": {
+     "en": "Listed {entries} older entries below {directory} that are no rounds (the answer names the cursor of the next page, if any).",
+     "de": "{entries} ältere Einträge unter {directory} aufgelistet, die keine Runden sind (die Antwort nennt den Cursor der nächsten Seite, falls es eine gibt)."
+    },
+    "lost.tree-listed": {
+     "en": "Listed {files} files below the entry {entry} (a bound was hit: {truncated}, 1 yes and 0 no).",
+     "de": "{files} Dateien unter dem Eintrag {entry} aufgelistet (eine Grenze wurde erreicht: {truncated}, 1 ja und 0 nein)."
+    },
+    "lost.files-read": {
+     "en": "Read {files} files ({bytes} bytes) of older entries without writing anything; {refused} refused, {rest} left for the next call.",
+     "de": "{files} Dateien ({bytes} Bytes) älterer Einträge gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig."
+    },
+    "lost.rounds-listed": {
+     "en": "Listed {rounds} rounds set aside under {directory} (the answer names the cursor of the next page, if any).",
+     "de": "{rounds} unter {directory} zurückgestellte Runden aufgelistet (die Antwort nennt den Cursor der nächsten Seite, falls es eine gibt)."
+    },
+    "lost.rounds-read": {
+     "en": "Read {files} set-aside rounds ({bytes} bytes) without writing anything; {refused} refused, {rest} left for the next call.",
+     "de": "{files} zurückgestellte Runden ({bytes} Bytes) gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig."
+    },
     "lost.swept": {
      "en": "Moved {moved} local-only files ({bytes} bytes) under {directory}; {missing} gone, {changed} changed meanwhile, {exists} already there, {refused} refused, {failed} failed.",
      "de": "{moved} nur lokale Dateien ({bytes} Bytes) unter {directory} verschoben; {missing} verschwunden, {changed} inzwischen geändert, {exists} schon vorhanden, {refused} abgelehnt, {failed} fehlgeschlagen."
@@ -2395,6 +2433,26 @@
     "mesh.emergency-setup-checkout": {
      "en": "Emergency reclaim kept the provisioning folder {name} ({size}): it holds a git checkout, which may carry work that exists nowhere else.",
      "de": "Notfall-Rückgewinnung behielt den Provisionierungs-Ordner {name} ({size}): er enthält einen Git-Checkout, der Arbeit enthalten kann, die es sonst nirgends gibt."
+    },
+    "mesh.emergency-lost-unpublished": {
+     "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: no `put` event of the journal of the store carries their content, so it was never published (e.g. {samples}).",
+     "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: kein `put`-Ereignis im Journal des Stores trägt ihren Inhalt, er wurde also nie veröffentlicht (z. B. {samples})."
+    },
+    "mesh.emergency-lost-store-unreadable": {
+     "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: the store could not be read, so nothing could be proven published (e.g. {samples}).",
+     "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: der Store war nicht lesbar, daher ließ sich keine Veröffentlichung beweisen (z. B. {samples})."
+    },
+    "mesh.emergency-lost-scan-timed-out": {
+     "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: the check against the store ran out of time or candidates (e.g. {samples}).",
+     "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: die Prüfung gegen den Store ging die Zeit oder die Kandidatenzahl aus (z. B. {samples})."
+    },
+    "mesh.emergency-lost-no-manifest": {
+     "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: no whole manifest and kept file, so the content cannot be identified (e.g. {samples}).",
+     "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: kein vollständiges Manifest samt Datei, der Inhalt lässt sich nicht bestimmen (z. B. {samples})."
+    },
+    "mesh.emergency-lost-unproven": {
+     "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: the manifest names no digest or the kept file differs in size from it (e.g. {samples}).",
+     "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: das Manifest nennt keinen Digest oder die Datei weicht in der Größe ab (z. B. {samples})."
     },
     "mesh.emergency-leftovers": {
      "en": "Emergency reclaim: removed {removed} entries ({size}) of {name} older than {days} days, kept {kept}{failed}.",

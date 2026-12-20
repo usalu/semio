@@ -13,6 +13,8 @@ test("MCP checkout is held by its original invocation and expires with its scope
   const { captureCheckoutSnapshotV1 } = await import(join(processRoot, "🏗️build/📸️checkout-snapshot/🟦️.ts"));
   const routing = await import("@semio-tech/process/routing");
   const { createNativeBuildCallerCapabilitiesV1 } = await import(join(library, "🏗️build/📥️caller/🟦️.ts"));
+  const {withOrdinaryDescriptorLaneV1}=await import(join(library,"⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts"));
+  const {requireHeldSourceCutV1}=await import(join(library,"⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts"));
   try {
     const snapshot = await captureCheckoutSnapshotV1({ workspace, entries: ["Cargo.toml"] });
     const capabilities = createNativeBuildCallerCapabilitiesV1(workspace, ["dev", "mcp", "stdio", "os"], "nx", { SEMIO_BUILD_MODE: "release" });
@@ -22,6 +24,16 @@ test("MCP checkout is held by its original invocation and expires with its scope
       await withHeldMcpCheckoutV1(workspace, invocation, control, snapshot.root, async handle => {
         expired = handle;
         expect(requireHeldMcpCheckoutV1(handle, invocation, child)).toEqual({ workspace, sourceRoot: snapshot.root, sourceDigest: snapshot.digest, mode: "release" });
+        const cut=requireHeldMcpCheckoutV1(handle,invocation,child);
+        await expect(requireHeldSourceCutV1({producer:"artifact"},invocation,child,true)).rejects.toThrow();
+        let expiredLane:unknown;
+        await withOrdinaryDescriptorLaneV1(workspace,cut.sourceRoot,cut.sourceDigest,invocation,child,async lane=>{
+          expiredLane=lane;
+          expect(await requireHeldSourceCutV1({producer:"artifact",ordinarySourceCut:lane},invocation,child,true)).toEqual({sourceRoot:snapshot.root,sourceCutDigest:snapshot.digest});
+          await expect(requireHeldSourceCutV1({producer:"artifact",ordinarySourceCut:lane},invocation,sibling,true)).rejects.toThrow();
+        });
+        await expect(requireHeldSourceCutV1({producer:"artifact",ordinarySourceCut:expiredLane},invocation,child,true)).rejects.toThrow();
+        await expect(withOrdinaryDescriptorLaneV1(workspace,cut.sourceRoot,"f".repeat(64),invocation,child,async()=>{})).rejects.toThrow();
         expect(() => requireHeldMcpCheckoutV1({}, invocation, child)).toThrow();
         expect(() => requireHeldMcpCheckoutV1(handle, {} as never, child)).toThrow();
         expect(() => requireHeldMcpCheckoutV1(handle, invocation, sibling)).toThrow();

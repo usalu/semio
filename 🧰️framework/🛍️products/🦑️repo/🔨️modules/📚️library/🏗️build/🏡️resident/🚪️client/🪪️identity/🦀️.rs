@@ -1,6 +1,6 @@
 //! 🪪️ Resolves the session's public address and private resident credential.
 
-use super::super::session_store as store;
+use semio_framework_agent_sessions as store;
 use serde_json::json;
 use std::fs;
 use std::io::{self, Read};

@@ -25,10 +25,14 @@
           "thetaIHeatC": null,
           "thetaICoolC": null,
           "occupants": null,
-          "internalGainsWM2": 4.0,
+          "internalGainsWM2": 4,
           "lightingPowerWM2": null,
           "thermalMassClass": null,
-          "cWirkWhM2k": null
+          "cWirkWhM2k": null,
+          "facadeDaylight": null,
+          "lightingRoomIndex": null,
+          "fanSchedule": null,
+          "occupancyProfile": null
         }
       }
     ]
@@ -40,5 +44,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

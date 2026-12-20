@@ -11,6 +11,7 @@ import {advertiseFleetServiceV1,fleetServiceRecordV1,readFleetAddressSetV1,watch
 import {fleetGroupViewV1} from "../../../🌐️remote-cache/🛰️fleet/📣️publication/🟦️.ts";
 import {graphChildEnvironmentV1} from "../../../🧠️memory/🐏️child-environment/🟨️.mjs";
 import {runRemoteExecutionAgentV1} from "../../🛰️agent/🟦️.ts";
+import {remoteExecutionHomeBlobLimitV1} from "../../👷️worker/🏠️home/🟦️.ts";
 import {createCompilerWatchV1} from "../../🛰️agent/🩺️compiler/🟦️.ts";
 import {remoteExecutionSidecarWatchV1} from "../🟦️.ts";
 import {fleetFetchContextV1} from "../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
@@ -27,12 +28,21 @@ import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,read
 import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1} from "../🚦️ready/💓️beat/🟦️.ts";
 import {createReadyWatchStatusV1,publishReadyCrashV1,publishReadyWedgeV1} from "../🚦️ready/💓️beat/📖️watch-status/🟦️.ts";
 import {READY_DRAIN_V1} from "../🤝️ready-drain/🟦️.ts";
-import {RELEASE_YIELD_POLICY_V1,writeWorkerExecutingV1} from "../⏸️release-yield/🟦️.ts";
-import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1} from "../🚦️ready/🪂️sealed-fallback/🟦️.ts";
+import {RELEASE_YIELD_POLICY_V1,writeRemoteDemandV1,writeWorkerExecutingV1} from "../⏸️release-yield/🟦️.ts";
+import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,readyFallbackReasonV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1} from "../🚦️ready/🪂️sealed-fallback/🟦️.ts";
 import {readHostWardenStateV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import { resolveLanguageV1 } from "../../../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
 import { CATALOG_LANGUAGES_V1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+
+/** 🪵️ How much of the end of a readiness child's error output the supervisor keeps to name why the child ended. */
+const READY_STDERR_TAIL_BYTES_V1=16_384;
+
+/** 🪞️ Passes the error output of the readiness child on to the error output of the supervisor unchanged and hands every chunk to `keep`, so the log stays what it was while the cause of an exit is known to the record. */
+async function teeReadyStderrV1(stream:ReadableStream<Uint8Array>,keep:(text:string)=>void):Promise<void>{
+ const decoder=new TextDecoder();
+ try{for await(const chunk of stream){process.stderr.write(chunk);keep(decoder.decode(chunk,{stream:true}));}}catch{}
+}
 
 /** 🛟️ Whether the host warden sheds load at `nowMs` (a failed read of its state means it does not): the supervisor of the readiness child then ends a busy child whose record stays silent after `pressureWedgedPublishMilliseconds`. */
 function hostPressureV1(nowMs:number):boolean{
@@ -56,9 +66,9 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
   const statusFile=role==="ready"?readySilenceStatusFileV1(context.environment):undefined,watch=readySilenceChildWatchV1({...readySilencePolicyV1,silenceChildGraceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
   const beatFile=role==="ready"?readyBeatFileV1(machinePathV1(context.root,...readySilencePolicyV1.directory)):undefined;let busySaid=-Infinity;
   const readStatus=statusFile===undefined?undefined:createReadyWatchStatusV1(statusFile);
-  const fallbackControl=role==="ready"?createReadyFallbackV1({live:entry,snapshot:()=>newestSealedSnapshotV1(context.root,entry),probe:()=>probeLiveImportV1(entry,"🚦️ready",context.environment),...options.fallbackProbeMilliseconds===undefined?{}:{probeMilliseconds:options.fallbackProbeMilliseconds}}):undefined;
+  const fallbackControl=role==="ready"?createReadyFallbackV1({live:entry,snapshot:skip=>newestSealedSnapshotV1(context.root,entry,{skip,probe:candidate=>probeLiveImportV1(candidate,"🚦️ready",context.environment)}),probe:()=>probeLiveImportV1(entry,"🚦️ready",context.environment),present:candidate=>existsSync(candidate),...options.fallbackProbeMilliseconds===undefined?{}:{probeMilliseconds:options.fallbackProbeMilliseconds}}):undefined;
   const generation=():string|null=>installedRepoGenerationV1(homedir(),context.environment)??null,reportedFallbacks=new Set<string>();
-  let running=entry,switching=false,startupCrashes=0,lastEnded:Readonly<{crashes:number;ranMilliseconds:number;exit:number|null}>|null=null;
+  let stderrTail="",running=entry,switching=false,startupCrashes=0,lastEnded:Readonly<{crashes:number;ranMilliseconds:number;exit:number|null}>|null=null;
   const watchdog=statusFile===undefined||beatFile===undefined||readStatus===undefined?undefined:setInterval(()=>{
    const old=child;
    if(old===undefined||signal.aborted)return;
@@ -96,8 +106,9 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
    }
    const started=Date.now();
    let code=1;
+   stderrTail="";
    startedMs=started;
-   try{let spawned:ReturnType<typeof Bun.spawn>;spawned=Bun.spawn([process.execPath,running,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},...role==="ready"?{SEMIO_READY_AGENT_CHANNEL:"1"}:{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>,...role==="ready"?{ipc:(message:unknown)=>{if(spawned===drainingChild&&(message as {type?:string}|null)?.type===READY_DRAIN_V1.acknowledgment)settleDrain();}}:{}});child=spawned;code=await spawned.exited;}catch{}
+   try{let spawned:ReturnType<typeof Bun.spawn>;spawned=Bun.spawn([process.execPath,running,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:role==="ready"?"pipe":"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},...role==="ready"?{SEMIO_READY_AGENT_CHANNEL:"1"}:{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>,...role==="ready"?{ipc:(message:unknown)=>{if(spawned===drainingChild&&(message as {type?:string}|null)?.type===READY_DRAIN_V1.acknowledgment)settleDrain();}}:{}});child=spawned;const teed=role==="ready"?teeReadyStderrV1(spawned.stderr as ReadableStream<Uint8Array>,text=>{stderrTail=(stderrTail+text).slice(-READY_STDERR_TAIL_BYTES_V1);}):undefined;code=await spawned.exited;if(teed!==undefined)await Promise.race([teed,Bun.sleep(1000)]);}catch{}
    if(child===drainingChild)settleDrain();
    child=undefined;
    if(signal.aborted){if(watchdog!==undefined)clearInterval(watchdog);return;}
@@ -109,7 +120,7 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
    if(code===75){delay=1000;await sleep(500,signal);continue;}
    if(Date.now()-started>=60_000)delay=1000;
    context.write(`${role} ended with status ${code}, starting again in ${delay/1000} s`);
-   if(role==="ready"&&statusFile!==undefined&&code!==0&&storeGateV1.open(store)){crashes++;void publishReadyCrashV1(statusFile,{atMs:Date.now(),code,count:crashes,seconds:delay/1000});}else crashes=0;
+   if(role==="ready"&&statusFile!==undefined&&code!==0&&storeGateV1.open(store)){crashes++;void publishReadyCrashV1(statusFile,{atMs:Date.now(),code,count:crashes,seconds:delay/1000,cause:stderrTail.trim()===""?"":readyFallbackReasonV1(stderrTail,code)});}else crashes=0;
    await sleep(delay,signal);
    delay=Math.min(15_000,delay*2);
   }
@@ -134,7 +145,7 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
  const language=context.environment.SEMIO_LANGUAGE==="de"?"de" as const:"en" as const;
  let executing=0;const executingTimer=setInterval(()=>{if(executing>0)writeWorkerExecutingV1(context.root,executing);},RELEASE_YIELD_POLICY_V1.workerExecuting.rewriteMilliseconds);executingTimer.unref();
  const announceExecuting=(running:number):void=>{executing=running;writeWorkerExecutingV1(context.root,running);};
- context.signal.addEventListener("abort",()=>{clearInterval(executingTimer);writeWorkerExecutingV1(context.root,0);},{once:true});
+ context.signal.addEventListener("abort",()=>{clearInterval(executingTimer);writeWorkerExecutingV1(context.root,0);writeRemoteDemandV1(context.root,undefined);},{once:true});
  const startedAt=Date.now(),advertised=own?.storeRoot===undefined?Promise.resolve():(async():Promise<void>=>{const ports=(await fleetGroupViewV1(context.root,context.environment))?.ports,store=own.storeRoot!;const roles:Readonly<Record<string,number>>=own.originId===`${own.group}-server`&&ports!==undefined?{cache:ports.cache,relay:0,scheduler:ports.scheduler,store:2049}:{member:0};return advertiseFleetServiceV1({record:async()=>fleetServiceRecordV1({origin:own.originId,group:own.group,roles,addresses:(await readFleetAddressSetV1(store,own.originId))?.set.addresses.map(row=>row.address)??[]}),signal:AbortSignal.any([context.signal,addressStop.signal]),language,report:say,enabled:async()=>{const published=await readFleetAddressSetV1(store,own.originId);return Date.now()-startedAt>30_000&&published!==undefined&&published.set.advertise.enabled;}});})();
  while(!context.signal.aborted){
   let endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
@@ -159,8 +170,12 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
    });
   },30_000);
   const rustc=detectWorkerRustcV1(context.root,{...environment,PATH:[environment.PATH,join(homedir(),".cargo","bin")].filter(Boolean).join(delimiter)}),commands=await detectWorkerCommandsV1(context.root,environment),checkoutTests=await detectWorkerCheckoutTestsV1(context.root,environment);
-  let directory=machinePathV1(context.root,".cache"),detached:Error|undefined;
-  try{directory=cacheAreaHomeV1(context.root,"remote-execution-worker").directory;}catch(error){if((error as Error).name!=="CacheAreaDetachedError")throw error;detached=error as Error;}
+  let directory=machinePathV1(context.root,".cache"),maximumBlobBytes=policy.worker.maximumBlobBytes,detached:Error|undefined;
+  try{
+   const home=cacheAreaHomeV1(context.root,"remote-execution-worker");
+   directory=home.directory;
+   maximumBlobBytes=remoteExecutionHomeBlobLimitV1(maximumBlobBytes,directory,home);
+  }catch(error){if((error as Error).name!=="CacheAreaDetachedError")throw error;detached=error as Error;}
   const why=detached!==undefined?remoteExecutionWorkerWhyV1("partition-detached",detached.message.split(" / ")[0]):checkRemoteExecutionAgentReadinessV1({root:context.root,policy:policy.worker})??(rustc===undefined?remoteExecutionWorkerWhyV1("no-toolchain","no rustc answers in the checkout"):undefined);
   const serving=():void=>{if(context.environment.SEMIO_SIDECAR_SUCCESSOR!=="1")return;try{process.send?.({type:"listening"});}catch{}settleSidecarSuccessorV1(context.environment);settleSidecarSuccessorV1(process.env);};
   say(`joining ${scheduler}${why!==undefined?` without a worker: ${why.en}`:` offering rustc for ${rustc!.toolchain.targets.length} target(s)`}`);
@@ -170,8 +185,8 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
   try{
    await runRemoteExecutionAgentV1({
     root:context.root,code,environment,scheduler,token,cacheToken:token,fetch:schedulerCall,cacheFetch:cacheCall,actions:policy.worker.actions as "rustc"|"any"|"none",concurrency:policy.worker.concurrency===0?availableParallelism():policy.worker.concurrency,
-    directory,sandbox:policy.worker.sandbox as "auto"|RemoteExecutionSandboxV1,materialize:policy.worker.materialize as "clone"|"copy",maximumBlobBytes:policy.worker.maximumBlobBytes,inlineOutputBytes:policy.worker.inlineOutputBytes,
-    network:policy.worker.network as "deny"|"allow",confinement:policy.worker.confinement as "required"|"best-effort",loadIntervalSeconds:policy.worker.loadIntervalSeconds,extraProperties:[...rustc?.properties??[],...commands.properties,...checkoutTests?.properties??[]],...rustc?{tools:rustc.tools}:{},commands:commands.tools,...checkoutTests?{checkoutTests}:{},worker:why===undefined,ready:compilerReady,disk:policy.worker.disk,...why===undefined?{retryWorkerSeconds:30}:{why},signal:controller.signal,...context.drain?{drain:context.drain}:{},onRunning:running=>{if(context.work!==undefined){context.work.busy=running>0;context.work.running=running;}announceExecuting(running);},
+    directory,sandbox:policy.worker.sandbox as "auto"|RemoteExecutionSandboxV1,materialize:policy.worker.materialize as "clone"|"copy",maximumBlobBytes,inlineOutputBytes:policy.worker.inlineOutputBytes,
+    network:policy.worker.network as "deny"|"allow",confinement:policy.worker.confinement as "required"|"best-effort",loadIntervalSeconds:policy.worker.loadIntervalSeconds,extraProperties:[...rustc?.properties??[],...commands.properties,...checkoutTests?.properties??[]],...rustc?{tools:rustc.tools}:{},commands:commands.tools,...checkoutTests?{checkoutTests}:{},worker:why===undefined,ready:compilerReady,disk:policy.worker.disk,...why===undefined?{retryWorkerSeconds:30}:{why},signal:controller.signal,...context.drain?{drain:context.drain}:{},onRunning:running=>{if(context.work!==undefined){context.work.busy=running>0;context.work.running=running;}announceExecuting(running);},onDemand:demand=>writeRemoteDemandV1(context.root,demand),
     onEvent:event=>{say(`worker ${event.stage}: ${event.detail}`);if(event.stage==="registered")serving();},onReport:event=>{say(`load report ${event.stage}: ${event.detail}`);},
    });
   }finally{clearInterval(watch);if(recheck!==undefined)clearTimeout(recheck);context.signal.removeEventListener("abort",stop);}

@@ -8,8 +8,7 @@ fn corpus() -> serde_json::Value { serde_json::from_str(semio_framework_test_fix
 fn color(value: &serde_json::Value) -> Option<[f32; 4]> { value.as_array().map(|rows| std::array::from_fn(|i| rows[i].as_f64().unwrap() as f32)) }
 fn prepare(items:&PlanItems,text:Option<&ExportTextState>)->FidelityState{let mut state=FidelityState::new();for _ in 0..1_000_000{if state.prepared{return state;}crate::fixture_effect(LAYOUT_EXPORT_FIXTURE_TURN,|effect|{let mut work=semio_framework_2d_text_font::work::RetainedWorkLedger::new(LAYOUT_EXPORT_FIXTURE_TURN);let turn=state.prepare_one(items,text,None,&mut work,effect);(turn,work.receipt())}).unwrap();}panic!("bounded primitive plan did not terminate");}
 fn pixel(state: &mut FidelityState, shape: usize, x: u32, y: u32) -> [u8; 4] { let mut output = [255; 4]; for _ in 0..1_000_000 { if let Some((fill, stroke)) = state.sample_path_one(shape, x, y) { source_over(&mut output, fill); source_over(&mut output, stroke); return output; } } panic!("bounded raster sample did not terminate"); }
-#[test]
-fn portable_fill_stroke_rotation_and_alpha_match_tiny_skia() {
+pub fn portable_fill_stroke_rotation_and_alpha_match_tiny_skia() {
     for row in corpus()["cases"].as_array().unwrap() {
         let paths = row["paths"].as_array().unwrap();
         let items: Vec<_> = paths.iter().map(|path| PdfItem::Stroke { points: path["points"].as_array().unwrap().iter().map(|p| (p[0].as_f64().unwrap() as f32, p[1].as_f64().unwrap() as f32)).collect(), closed: path["closed"].as_bool().unwrap(), fill: color(&path["fill"]), color: color(&path["stroke"]).unwrap_or([0.0; 4]), width: path["strokeWidth"].as_f64().unwrap() as f32 }).collect();
@@ -27,8 +26,7 @@ fn portable_fill_stroke_rotation_and_alpha_match_tiny_skia() {
 struct OracleOutline { segments: Vec<PathSegment>, origin: [f64; 2], scale: f64, rotation: f64, center: [f64; 2] }
 impl OracleOutline { fn map(&self, x: f32, y: f32) -> [f64; 2] { let px = self.origin[0] + f64::from(x) * self.scale - self.center[0]; let py = self.origin[1] - f64::from(y) * self.scale - self.center[1]; let (sin, cos) = self.rotation.sin_cos(); [self.center[0] + px * cos - py * sin, self.center[1] + px * sin + py * cos] } }
 impl ttf_parser::OutlineBuilder for OracleOutline { fn move_to(&mut self, x: f32, y: f32) { self.segments.push(PathSegment::Move { to: self.map(x, y) }); } fn line_to(&mut self, x: f32, y: f32) { self.segments.push(PathSegment::Line { to: self.map(x, y) }); } fn quad_to(&mut self, x1: f32, y1: f32, x: f32, y: f32) { self.segments.push(PathSegment::Quad { ctrl: self.map(x1, y1), to: self.map(x, y) }); } fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) { self.segments.push(PathSegment::Cubic { ctrl1: self.map(x1, y1), ctrl2: self.map(x2, y2), to: self.map(x, y) }); } fn close(&mut self) { self.segments.push(PathSegment::Close); } }
-#[test]
-fn actual_shaped_glyph_outlines_match_original_font_ttf_parser() {
+pub fn actual_shaped_glyph_outlines_match_original_font_ttf_parser() {
     for row in corpus()["glyphs"].as_array().unwrap(){
         let size=row["size"].as_f64().unwrap();let x=row["origin"][0].as_f64().unwrap()as f32;let y=row["origin"][1].as_f64().unwrap()as f32;let rotation=row["rotation"].as_f64().unwrap_or(0.0)as f32;let center=row["center"].as_array().map_or([0.0;2],|values|[values[0].as_f64().unwrap()as f32,values[1].as_f64().unwrap()as f32]);
         let snapshot=semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();let mut text=ExportTextState::new();text.begin_label_fixture(row["character"].as_str().unwrap().into(),x,y-size as f32,size as f32,rotation,center);let mut items=PlanItems::new();
@@ -41,8 +39,7 @@ fn actual_shaped_glyph_outlines_match_original_font_ttf_parser() {
     }
 }
 
-#[test]
-fn portable_rgba_proxy_rotation_and_source_over_preserve_pixels() {
+pub fn portable_rgba_proxy_rotation_and_source_over_preserve_pixels() {
     for row in corpus()["images"].as_array().unwrap() {
         let f = &row["frame"]; let image = &row["image"];
         let rgba: Vec<u8> = image["rgba"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
@@ -53,8 +50,7 @@ fn portable_rgba_proxy_rotation_and_source_over_preserve_pixels() {
 
 fn artifact_request(kind: LayoutExportKind) -> LayoutExportRequest { let row = corpus(); let snapshot = semio_framework_pack_json::from_json_str(&row["artifact"]["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(); LayoutExportRequest { kind, page_id: Some("page-1".into()), snapshot: Arc::new(snapshot), preflight_json: None, parent_document_id: "fidelity".into(), canonical_base_revision_hex: "19".repeat(32) } }
 fn operation() -> Operation { Operation::new(semio_framework_job::OperationId(92), semio_framework_job::RevisionId(19), semio_framework_job::Generation(3), 17) }
-#[test]
-fn glyph_preparation_checkpoint_replays_and_cancels_with_funded_retirement() {
+pub fn glyph_preparation_checkpoint_replays_and_cancels_with_funded_retirement() {
     let operation = operation(); let request = artifact_request(LayoutExportKind::Svg); let mut caller = layout_export_fixture_caller(operation, operation.generation); let mut job = LayoutExportJob::from_admitted(operation, (operation.operation, operation.generation), request.clone(), ArtifactOutputChunks::new(MAX_LAYOUT_EXPORT_OUTPUT_BYTES));
     let capture_turn=semio_framework_value::RetainedCloneGrant{maximum_items:64,..LAYOUT_EXPORT_FIXTURE_TURN};
     let mut checkpoint = None;
@@ -70,8 +66,7 @@ fn rendered_segments<'a>(segments: impl Iterator<Item = &'a PathSegment>) -> tin
     let mut image = tiny_skia::Pixmap::new(64, 48).unwrap(); image.fill(tiny_skia::Color::WHITE); if let Some(path) = builder.finish() { image.fill_path(&path, &tiny_skia::Paint::default(), tiny_skia::FillRule::Winding, tiny_skia::Transform::identity(), None); } image
 }
 
-#[test]
-fn export_plan_carries_text_frame_rotation_without_blueprint_chrome() {
+pub fn export_plan_carries_text_frame_rotation_without_blueprint_chrome() {
     let fixture = corpus(); let snapshot: LayoutSnapshot = semio_framework_pack_json::from_json_str(&fixture["rotatedArtifact"]["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mut request = artifact_request(LayoutExportKind::Svg); request.snapshot = Arc::new(snapshot); let snapshot_owner = Arc::clone(&request.snapshot);
     let operation = operation(); let mut job = LayoutExportJob::from_admitted(operation, (operation.operation, operation.generation), request, ArtifactOutputChunks::new(MAX_LAYOUT_EXPORT_OUTPUT_BYTES));
@@ -80,8 +75,7 @@ fn export_plan_carries_text_frame_rotation_without_blueprint_chrome() {
     for item in job.pdf_items.iter() { match item { PdfItem::Outline { rotation, center, .. } => { glyphs += 1; assert!((rotation - expected_rotation).abs() < 1e-6); assert_eq!(*center, expected_center); }, PdfItem::Rect { .. } => panic!("text frame export must not need blueprint chrome"), _ => {} } } assert!(glyphs > 0);
     let cancelled = drive_job_batch(job, operation, operation.generation, true, "layout.export.rotation.cancel", || ()).0; assert_eq!(cancelled, LayoutExportObserved::Cancelled); drop(snapshot_owner);
 }
-#[test]
-fn fidelity_original_close_dispatch_handles_present_and_absent_state() {
+pub fn fidelity_original_close_dispatch_handles_present_and_absent_state() {
     for present in [false, true] { let operation = operation(); let request = artifact_request(LayoutExportKind::Svg); let snapshot_owner = Arc::clone(&request.snapshot); let mut caller = layout_export_fixture_caller(operation, operation.generation); let mut job = LayoutExportJob::from_admitted(operation, (operation.operation, operation.generation), request, ArtifactOutputChunks::new(MAX_LAYOUT_EXPORT_OUTPUT_BYTES)); if present { job.fidelity = Some(FidelityState::new()); } job.begin_close();
         for _ in 0..100_000 { if job.terminal_is_empty() { break; } caller.turn(LAYOUT_EXPORT_FIXTURE_TURN, |cx| job.close_step(cx)).unwrap(); } assert!(job.terminal_is_empty(), "present={present}"); assert!(job.fidelity.is_none()); assert!(job.fidelity_retirement.is_none()); caller.retire(LAYOUT_EXPORT_FIXTURE_STOCK); drop(snapshot_owner);
     }

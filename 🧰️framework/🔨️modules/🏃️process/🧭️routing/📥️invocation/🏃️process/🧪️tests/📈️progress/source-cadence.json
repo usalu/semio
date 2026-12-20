@@ -1,0 +1,29 @@
+{
+  "steps": [
+    {
+      "at": 0,
+      "unit": 1,
+      "phase": "cfg"
+    },
+    {
+      "at": 100,
+      "unit": 2,
+      "phase": "read"
+    },
+    {
+      "at": 300,
+      "unit": 3,
+      "phase": "read"
+    },
+    {
+      "at": 310,
+      "unit": 4,
+      "phase": "complete"
+    }
+  ],
+  "expected": [
+    1,
+    3,
+    4
+  ]
+}

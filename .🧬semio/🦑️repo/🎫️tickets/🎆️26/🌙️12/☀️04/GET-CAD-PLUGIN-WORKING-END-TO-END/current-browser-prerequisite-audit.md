@@ -1,0 +1,7 @@
+# Current Browser Prerequisite Audit
+
+The active managed browser run `20261220T105411044Z-4868-hkzns5` passed Hub synchronization and entered `boot-components`. Subsequent log checkpoints show synchronization completed for the CAD AEC Structure, AEC Building and Spatial Shape extension workspaces. At inspection the boot stage remained active and no new failure was visible. These checkpoints do not prove component compilation or activation.
+
+The normal React path runs playground engines and renderer engines after boot, verifies all required CAD component freshness and activation receipts, then starts the owned serve process. A ready instance must precede browser acceptance. The existing ticket watcher binds readiness to the exact launch PID and can run the authored scenario on that listener. Scenario step 1 checks boot; steps 2–5 exercise the four interaction families. Running only step 1 is a fast partial witness, not a commit/preview/undo verdict.
+
+The older 52/52 interaction result used a previously published compatible host and is historical. The 367-test TypeScript suite and staged spatial Wasm probe provide partial component evidence; neither proves the current five-component browser activation. Earlier strict existing-publication checks found changed host–guest inputs, so prior outputs alone do not establish freshness. No second browser, launch, build, or artifact mutation was started by this audit.

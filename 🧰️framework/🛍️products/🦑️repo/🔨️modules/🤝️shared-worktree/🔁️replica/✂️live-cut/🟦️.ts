@@ -1,6 +1,7 @@
 import {mkdir,rename,rm,writeFile} from "node:fs/promises";
 import {readFileSync,statSync} from "node:fs";
 import {dirname,join} from "node:path";
+import {execFile} from "node:child_process";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import fleetSchema from "../../../📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
 import {readNativeFleetV1} from "../../../📚️library/🏗️build/🚢️fleet-status/📥️readers/🦀️native/🟦️.ts";
@@ -65,12 +66,16 @@ export function readReplicaCutV1(worktree:string,now:number):ReplicaCutV1|undefi
  }catch{return undefined;}
 }
 
-/** 🔌️ Reads the record through the launcher-bound native reader (`--read-fleet replica-cut`); `undefined` when the reader does not answer completely or answers a record that does not serve. */
-export async function readNativeReplicaCutV1(executable:string,worktree:string,now:number,signal:AbortSignal):Promise<ReplicaCutV1|undefined>{
+/** 🔌️ Reads through the bound native reader; an explicitly unsupported flag uses the same validated local reader. */
+export async function readNativeReplicaCutV1(executable:string,worktree:string,now:number,signal:AbortSignal,clock:()=>number=()=>now):Promise<ReplicaCutV1|undefined>{
+ signal.throwIfAborted();
  let held:ReplicaCutV1|undefined;
  const complete=await readNativeFleetV1<{type:"cut"}&Record<string,unknown>>({executable,store:worktree,nowMs:now,signal,section:"replica-cut"},message=>{if(message.type==="cut"&&held===undefined){const {type:_type,...record}=message;held=replicaCutServedV1(record,now);}});
  signal.throwIfAborted();
- return complete?held:undefined;
+ if(complete)return held;
+ const unsupported=await new Promise<boolean>(resolve=>execFile(executable,["--read-fleet","replica-cut",worktree,String(now)],{signal,timeout:2000,maxBuffer:1024,windowsHide:true},(error,stdout,stderr)=>resolve(error!==null&&error.code===1&&stdout===""&&stderr.trim()==="unknown flag: --read-fleet")));
+ signal.throwIfAborted();
+ return unsupported?readReplicaCutV1(worktree,clock()):undefined;
 }
 
 /** 💾️ Validates and replaces the record through tmp + rename; false when it is too large or cannot be written. Never throws. */

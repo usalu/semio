@@ -1,6 +1,7 @@
 //! 🚪️ Reads the status, list and readiness projections of the serve supervisor without starting a runtime.
 
-use super::{session_store, version};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_repo_cli_launcher_context as version;
 use semio_framework_repo_js_regex::Regex;
 use semio_framework_runtime_language::render;
 use serde::Serialize;
@@ -14,6 +15,10 @@ use std::time::{Duration, Instant};
 #[path = "../🧮️core/🦀️.rs"]
 mod journal;
 use journal::{Phase, Record, POLICY, SCHEMA};
+
+#[path = "🚦️arguments/🦀️.rs"]
+mod arguments;
+use arguments::{route, Request};
 
 #[path = "📜️logs/🦀️.rs"]
 mod logs;
@@ -64,47 +69,6 @@ fn summary(record: &Record, language: &str) -> String {
             let first = record.first_failure().map_or_else(String::new, |line| message(language, "first", &[("line", line)]));
             message(language, "phase.failed", &[("name", name), ("reason", &reason), ("first", &first)])
         }
-    }
-}
-
-enum Request<'a> { List, Status(&'a str), Wait(&'a str, f64), Logs(&'a str, usize, bool), Stop(&'a str, f64) }
-
-fn request(args: &[String]) -> Option<(Request<'_>, bool)> {
-    let mut args = args.iter().map(String::as_str);
-    let mut words = Vec::new();
-    let mut json = false;
-    let mut timeout = None;
-    let mut tail = None;
-    let mut follow = false;
-    while let Some(word) = args.next() {
-        let (flag, value) = word.split_once('=').map_or((word, None), |(key, value)| (key, Some(value)));
-        match flag {
-            "--json" if value.is_none() => json = true,
-            "--timeout" => timeout = Some(value.or_else(|| args.next())?.trim().parse::<f64>().ok()?),
-            "--tail" => tail = Some(value.or_else(|| args.next())?.trim().parse::<f64>().ok()?),
-            "--follow" if value.is_none() => follow = true,
-            "--language" => { value.or_else(|| args.next()).filter(|value| !value.is_empty() && !value.starts_with('-'))?; }
-            _ if !word.starts_with('-') => words.push(word),
-            _ => return None,
-        }
-    }
-    let words = words.strip_prefix(&["build"]).unwrap_or(&words);
-    match words {
-        ["serve", "list" | "status"] if timeout.is_none() && tail.is_none() && !follow => Some((Request::List, json)),
-        ["serve", "status", name] if timeout.is_none() && tail.is_none() && !follow && NAME.is_match(name) => Some((Request::Status(name), json)),
-        ["serve", "wait", name] if tail.is_none() && !follow && NAME.is_match(name) => {
-            let seconds = timeout.unwrap_or_else(|| POLICY["readySeconds"].as_f64().expect("serve ready deadline"));
-            (seconds.is_finite() && seconds > 0.0).then_some((Request::Wait(name, seconds), json))
-        }
-        ["serve", "stop", name] if tail.is_none() && !follow && NAME.is_match(name) => {
-            let seconds = timeout.unwrap_or_else(|| POLICY["stopSeconds"].as_f64().expect("serve stop deadline"));
-            (seconds.is_finite() && seconds > 0.0).then_some((Request::Stop(name, seconds), json))
-        }
-        ["serve", "logs", name] if timeout.is_none() && NAME.is_match(name) => {
-            let count = tail.unwrap_or_else(|| POLICY["defaultTail"].as_f64().expect("serve default tail"));
-            (count.is_finite() && count > 0.0).then_some((Request::Logs(name, count.floor() as usize, follow), json))
-        }
-        _ => None,
     }
 }
 
@@ -178,34 +142,47 @@ struct TimedOut<'a> {
     timeout: bool,
 }
 
+fn journal_unavailable(name: &str, language: &str) -> io::Result<i32> {
+    diagnostic(&message(language, "journal.unavailable", &[("name", name)]))?;
+    Ok(POLICY["exit"]["failed"].as_i64().expect("serve failure exit") as i32)
+}
+
 fn wait(directory: &Path, name: &str, seconds: f64, json: bool, language: &str) -> io::Result<i32> {
     let cancellation = version::observe_cancellation();
+    let cancelled = || cancellation.as_ref().is_some_and(|check| check());
     let start = Instant::now();
     let poll = Duration::from_millis(POLICY["pollMilliseconds"].as_u64().expect("serve poll interval"));
     let mut shown = None;
-    let mut held = None;
+    let mut watch = None;
     loop {
-        if cancellation.as_ref().is_some_and(|check| check()) { return Ok(130); }
-        if held.is_none() {
-            held = semio_framework_filesystem_workspace::ObservedDirectory::open(directory).ok();
-            if held.is_none() && !directory.exists() { return unknown(name, language); }
+        if cancelled() { return Ok(130); }
+        if watch.is_none() {
+            watch = semio_framework_filesystem_workspace::ObservedDirectory::open(directory).ok().map(journal::Watch::new);
+            if watch.is_none() && !directory.exists() { return unknown(name, language); }
         }
-        let mut record = held.as_ref().and_then(|held| journal::observe(held, session_store::now(), session_store::alive));
-        if let (Some(held), Some(record)) = (held.as_ref(), record.as_mut()) {
+        let mut record = match watch.as_mut() {
+            Some(watch) => match watch.observe(session_store::now(), session_store::alive, &cancelled) {
+                Ok(record) => record,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted && cancelled() => return Ok(130),
+                Err(_) => return journal_unavailable(name, language),
+            },
+            None => None,
+        };
+        if let (Some(watch), Some(record)) = (watch.as_ref(), record.as_mut()) {
             if shown != Some(record.phase()) {
                 shown = Some(record.phase());
                 diagnostic(&message(language, "wait.progress", &[("name", name), ("phase", phase_name(record.phase()))]))?;
             }
             if matches!(record.phase(), Phase::Ready | Phase::Failed | Phase::Stopped) {
-                journal::describe(held, directory, record);
+                journal::describe(watch.held(), directory, record);
                 show(record, json, language)?;
                 return Ok(i32::from(record.phase() != Phase::Ready));
             }
         }
         let remaining = seconds - start.elapsed().as_secs_f64();
         if remaining <= 0.0 {
-            if let (Some(held), Some(record)) = (held.as_ref(), record.as_mut()) {
-                journal::describe(held, directory, record);
+            if let (Some(watch), Some(record)) = (watch.as_ref(), record.as_mut()) {
+                journal::describe(watch.held(), directory, record);
             }
             if json { print_json(&TimedOut { record: record.as_ref(), timeout: true })?; }
             else {
@@ -229,46 +206,52 @@ pub fn try_run_supervisor_worker(arguments: &[std::ffi::OsString]) -> Option<i32
 
 /// 🚦️ Dispatches the native serve lifecycle for an admitted local checkout.
 pub fn try_run(args: &[String]) -> Option<i32> {
-    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
-    let launch = start_command::tail(args);
-    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-    let launch: Option<&[String]> = None;
-    let request = request(args);
-    if request.is_none() && launch.is_none() { return None; }
+    let request = route(args)?;
     let env = |name: &str| std::env::var(name).ok();
-    let start = version::start_directory(&env).ok()?;
-    let root = version::paired_root(&start).ok()??;
-    let messages = &SCHEMA["definitions"]["Messages"]["const"];
-    let language = version::language(&LANGUAGE, messages["languages"].as_array()?, args, &env, version::system_languages).ok()?;
+    let usage = POLICY["exit"]["usage"].as_i64().expect("serve usage exit") as i32;
+    let offered = SCHEMA["definitions"]["Messages"]["const"]["languages"].as_array().expect("serve languages");
+    let language = match version::language(&LANGUAGE, offered, args, &env, version::system_languages) {
+        Ok(language) => language,
+        Err(error) => return Some(diagnostic(&error).map_or(1, |_| usage)),
+    };
+    let (request, json) = match request {
+        Ok(request) => request,
+        Err(fault) => return Some(fault.emit(language).map_or(1, |_| usage)),
+    };
+    let start = version::start_directory(&env).ok();
+    let Some(root) = start.as_deref().and_then(|start| version::paired_root(start).ok().flatten()) else {
+        return Some(diagnostic(&message(language, "workspace.required", &[])).map_or(1, |_| usage));
+    };
     let directory = POLICY["directory"].as_array()?.iter().map(Value::as_str).collect::<Option<Vec<_>>>()?;
-    let base = machine_state::path(root.clone(), directory, &env);
-    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
-    if let Some(launch) = launch { return Some(start_command::run(&root, &base, launch, language).unwrap_or(1)); }
-    let (request, json) = request?;
-    if let Request::Stop(name, seconds) = request {
-        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
-        return stop_command::try_run(&base.join(name), name, seconds, json, language).map(|result| result.unwrap_or(1));
-        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-        { let _ = (name, seconds); return None; }
-    }
-    if let Request::Wait(name, seconds) = request {
-        return Some(wait(&base.join(name), name, seconds, json, language).unwrap_or(1));
-    }
-    if let Request::Logs(name, count, follow) = request {
-        return Some(logs::run(&base.join(name), name, count, follow, language).unwrap_or(1));
-    }
-    let now = session_store::now();
-    if let Request::Status(name) = request {
-        return Some(status(&base.join(name), name, now, json, language).unwrap_or(1));
-    }
-    let cancelled = version::observe_cancellation();
-    let cancelled = || cancelled.as_ref().is_some_and(|check| check());
-    let Some(list) = read_all(&base, now, &cancelled) else { return Some(130) };
-    if cancelled() { return Some(130); }
-    let output = if json { print_json(&list) }
-    else if list.serves.is_empty() { result(&message(language, "list.empty", &[])) }
-    else { list.serves.iter().try_for_each(|record| show(record, false, language)) };
-    Some(i32::from(output.is_err()))
+    let base = machine_state::path(root, directory, &env);
+    let outcome = match request {
+        Request::Start(launch) => {
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+            { start_command::run(root, &base, launch, language) }
+            #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+            { let _ = launch; diagnostic(&message(language, "platform.unsupported", &[])).map(|_| 1) }
+        }
+        Request::Stop(name, seconds) => {
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+            { stop_command::run(&base.join(name), name, seconds, json, language) }
+            #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+            { let _ = (name, seconds); diagnostic(&message(language, "platform.unsupported", &[])).map(|_| 1) }
+        }
+        Request::Wait(name, seconds) => wait(&base.join(name), name, seconds, json, language),
+        Request::Logs(name, count, follow) => logs::run(&base.join(name), name, count, follow, language),
+        Request::Status(name) => status(&base.join(name), name, session_store::now(), json, language),
+        Request::List => {
+            let cancelled = version::observe_cancellation();
+            let cancelled = || cancelled.as_ref().is_some_and(|check| check());
+            let Some(list) = read_all(&base, session_store::now(), &cancelled) else { return Some(130) };
+            if cancelled() { return Some(130); }
+            let output = if json { print_json(&list) }
+            else if list.serves.is_empty() { result(&message(language, "list.empty", &[])) }
+            else { list.serves.iter().try_for_each(|record| show(record, false, language)) };
+            output.map(|_| 0)
+        }
+    };
+    Some(outcome.unwrap_or(1))
 }
 
 #[cfg(test)]
@@ -285,7 +268,7 @@ fn unknown_serve_routes_keep_the_native_usage_exit() {
             let words = row.as_array().unwrap();
             let mut args = vec!["serve".to_owned(), words[0].as_str().unwrap().to_owned(), name.to_owned()];
             args.extend(words[1..].iter().map(|word| word.as_str().unwrap().to_owned()));
-            let (query, json) = request(&args).expect("native query route");
+            let (query, json) = route(&args).expect("native query route").expect("valid query");
             let exit = match query {
                 Request::Status(name) => status(&directory, name, 0, json, language),
                 Request::Wait(name, seconds) => wait(&directory, name, seconds, json, language),

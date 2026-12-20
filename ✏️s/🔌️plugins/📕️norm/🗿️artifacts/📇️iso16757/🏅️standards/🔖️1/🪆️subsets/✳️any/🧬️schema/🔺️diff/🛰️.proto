@@ -271,11 +271,73 @@ message Iso16757SelectionSeriesIdValue {
 
 message Iso16757SelectionConstraintsInserted {
   uint64 index = 1;
+  Iso16757SelectionConstraint row = 2;
+}
+
+message Iso16757SelectionConstraintsRemoved {
+  uint64 index = 1;
+  string expected_id = 2;
+}
+
+message Iso16757SelectionConstraintsStep {
+  oneof edit {
+    Iso16757SelectionConstraintsInserted inserted = 1;
+    Iso16757SelectionConstraintsRemoved removed = 2;
+  }
 }
 
 message Iso16757SelectionConstraintsRows {
-  repeated uint64 removed = 1;
-  repeated Iso16757SelectionConstraintsInserted inserted = 2;
+  repeated Iso16757SelectionConstraintsStep steps = 1;
+}
+
+message Iso16757SelectionConstraint {
+  string id = 1;
+  string property_id = 2;
+  enum Operator {
+    OPERATOR_UNSPECIFIED = 0;
+    EQUAL = 1;
+    NOT_EQUAL = 2;
+    LESS_THAN = 3;
+    GREATER_THAN = 4;
+    IN_RANGE = 5;
+  }
+  Operator operator = 3;
+  Iso16757SelectionValue value = 4;
+}
+
+message Iso16757SelectionValue {
+  message Controlled { string value = 1; string list_id = 2; }
+  message Unit {
+    string symbol = 1;
+    sint32 length = 2;
+    sint32 mass = 3;
+    sint32 time = 4;
+    sint32 temperature = 5;
+    double si_factor = 6;
+  }
+  message Quantity { double value = 1; Unit unit = 2; }
+  message Range { double min = 1; double max = 2; Unit unit = 3; }
+  message List { repeated Iso16757SelectionValue items = 1; }
+  enum NullState {
+    NULL_STATE_UNSPECIFIED = 0;
+    UNAVAILABLE = 1;
+    UNKNOWN = 2;
+    NOT_APPLICABLE = 3;
+  }
+  oneof kind {
+    bool boolean = 1;
+    sint64 integer = 2;
+    double decimal = 3;
+    string text = 4;
+    string identifier = 5;
+    string enumeration = 6;
+    Controlled controlled = 7;
+    Quantity quantity = 8;
+    Range range = 9;
+    NullState null_state = 10;
+    string reference = 11;
+    List list = 12;
+  }
 }
 
 message Iso16757PartNumberInputsEntry {

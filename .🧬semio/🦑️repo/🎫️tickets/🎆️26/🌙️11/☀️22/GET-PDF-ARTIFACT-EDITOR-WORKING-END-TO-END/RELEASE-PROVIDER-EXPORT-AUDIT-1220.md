@@ -1,0 +1,7 @@
+# Release Provider Export Audit
+
+The current signed release caller imports `readMachineSigningFingerprintV1`, and the retained release planning caller imports `inspectHeldRepositoryCargoReleaseV1` and `withExistingRetainedRepositoryCompilerStoreV1`. Their live provider files do not export those names. Read-only signed peer reads from g1-m14, g1-m17, g1-m11 and g1-m13 found no matching implementation; bounded searches of the held checkout cuts also found none.
+
+All four peers' machine identity owner matched the live SHA-256 `6421e47aebefa693bc19a692a4de8b57cbdcc2230da7f99108594ffe732d38a0`. It exports the broader `readMachineIdentityV1`, which reads keychain password and identity metadata; it is not evidence that the missing fingerprint-only contract may be replaced. All four peers' compiler store owner matched live SHA-256 `ff8867e7d576431a9481554151dbd2020654d125eb8dfc1ac95172a06ba51333`, whose existing retained-store entry may create a store if none is held; that does not establish an existing-only inspection contract. Artifact owner SHA `7fe32af9919c349e76d7776bfd971aa1bb236010dd41ceb952796fd3fd762777` matched three peers; g1-m13 had different bytes but also lacked the inspection export.
+
+No provider, signed route, retained-store custody, schema, held cut or process was changed. The previously identified `authoredProgress` and `cataloguePreflight.const` schema gaps remain unresolved. Blocker `g1-m12-984` records the missing provider contracts.

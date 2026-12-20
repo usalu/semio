@@ -9,6 +9,7 @@
   ],
   "probes": [
     {"name": "a held lock below the profile keeps the lane", "locks": {"debug/.cargo-build-lock": "held"}, "census": {"cwd": false, "open": false}, "expect": "compiler"},
+    {"name": "an unverifiable lock keeps the lane", "locks": {"debug/.cargo-build-lock": "unsupported"}, "census": {"cwd": false, "open": false}, "expect": "compiler"},
     {"name": "a free lock and a quiet census release the lane", "locks": {"debug/.cargo-build-lock": "free"}, "census": {"cwd": false, "open": false}, "expect": null},
     {"name": "no lock file and an open file keep the lane", "locks": {}, "census": {"cwd": false, "open": true}, "expect": "open"},
     {"name": "the old layout lock below a nested profile keeps the lane", "locks": {"b/debug/.cargo-lock": "held"}, "census": {"cwd": false, "open": false}, "expect": "compiler"}

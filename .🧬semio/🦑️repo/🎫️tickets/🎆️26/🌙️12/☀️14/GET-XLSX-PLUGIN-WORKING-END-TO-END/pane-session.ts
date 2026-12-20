@@ -10,7 +10,8 @@ const plugin = join(root, "🧰️framework/🛍️products/💻️os/🔨️mod
 const browser = join(root, ".cache/b/p/m/browser/prototype");
 const { prototypeSelectionFromCatalogV1 } = await import(join(plugin, "🏗️build/🧩️driver-stages/📸️plan/🧩️prototype/📋️selection.ts"));
 const { compiledComponentFromDescriptorV1, parsePrototypeComponentSourceOwnerV1 } = await import(join(plugin, "📇️registry/🔎️discovery/🟦️.ts"));
-const { decodeRegistryDescriptorV1, parseDeployedRegistryEntryV1 } = await import(join(plugin, "📇️registry/🔎️discovery/🧬️schema/🟦️.ts"));
+const { decodeRegistryDescriptorV1 } = await import(join(plugin, "📇️registry/🧬️schema/🟦️.ts"));
+const { parseDeployedRegistryEntryV1 } = await import(join(plugin, "📇️registry/🔎️discovery/🧬️schema/🟦️.ts"));
 const selected = prototypeSelectionFromCatalogV1(root, { variant, profile: "prototype" }, catalog);
 if (!selected) throw Error("The generated catalog has no XLSX prototype selection");
 

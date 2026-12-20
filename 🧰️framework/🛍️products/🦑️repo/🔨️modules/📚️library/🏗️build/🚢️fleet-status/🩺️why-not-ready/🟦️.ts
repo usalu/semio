@@ -1,5 +1,5 @@
-import {closeSync,fstatSync,lstatSync,opendirSync,openSync,readSync,statSync} from "node:fs";
-import {join} from "node:path";
+import {closeSync,fstatSync,lstatSync,mkdirSync,opendirSync,openSync,readSync,renameSync,statSync,writeFileSync} from "node:fs";
+import {dirname,join} from "node:path";
 import {placementRegistrationsV1,resolveWorkerNameV1,retainedPlacementV1} from "../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🟦️.ts";
 import {readyWorkerLivenessV1} from "../../🌐️remote-execution/🛰️sidecar/🚦️ready/💔️silence/🟦️.ts";
 import type {fleetSchedulerRosterV1} from "../../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
@@ -13,9 +13,9 @@ const maximumRecordBytes=1024*1024;
 const timestamp=(value:unknown):number|null=>typeof value==="number"&&Number.isSafeInteger(value)&&value>0?value:null;
 
 /** 🩺️ What the store says about one worker: the retirement record, the readiness record (as the sidecar writes it), the memory guard and whether the machine has a fleet registration. */
-export type FleetBlockerEvidenceV1=Readonly<{origin:string;nowMs:number;expectedGeneration?:string|null;heartbeatUpdatedMs?:number|null;retired:Readonly<{retired:boolean;probationUntilMs:number|null}>|null;credential:boolean;memory:Readonly<{hold:boolean;level:string;availableMegabytes:number}>|null;ready:Readonly<{updatedMs:number|null;ready:boolean;stage:string|null;stageIndex:number;stageCount:number;refusal:string|null;reasonCode:string|null;fault:string|null;lastFault:string|null;lastCode:string|null;consentBlocked:boolean;generation?:string|null;fallback?:Readonly<{reason:string;digest:string}>|null;degraded?:Readonly<{stage:string;withheld:readonly string[];fault:string|null}>|null}>|null}>;
+export type FleetBlockerEvidenceV1=Readonly<{origin:string;nowMs:number;expectedGeneration?:string|null;heartbeatUpdatedMs?:number|null;syncHeld?:boolean;retired:Readonly<{retired:boolean;probationUntilMs:number|null}>|null;credential:boolean;memory:Readonly<{hold:boolean;level:string;availableMegabytes:number}>|null;ready:Readonly<{updatedMs:number|null;ready:boolean;stage:string|null;stageIndex:number;stageCount:number;refusal:string|null;reasonCode:string|null;fault:string|null;lastFault:string|null;lastCode:string|null;consentBlocked:boolean;generation?:string|null;fallback?:Readonly<{reason:string;digest:string}>|null;degraded?:Readonly<{stage:string;withheld:readonly string[];fault:string|null}>|null}>|null}>;
 type SchedulerState="registered"|"missing"|"ambiguous"|"invalid"|"invalid-platform"|"unavailable";
-type Observation=Readonly<{atMs:number;recordUpdatedMs:number|null;heartbeatUpdatedMs:number|null;freshness:"absent"|"unknown"|"future"|"stale"|"fresh";scheduler?:Readonly<{atMs:number;state:SchedulerState}>}>;
+type Observation=Readonly<{atMs:number;recordUpdatedMs:number|null;heartbeatUpdatedMs:number|null;freshness:"absent"|"unknown"|"future"|"stale"|"fresh";scheduler?:Readonly<{atMs:number;state:SchedulerState;kept?:true}>}>;
 export type FleetBlockerKindV1="retired"|"probation"|"credential"|"no-record"|"unverified-record"|"refusal"|"disk"|"memory"|"stage"|"degraded"|"sealed-fallback"|"binary-behind"|"ready"|`scheduler-${Exclude<SchedulerState,"registered">}`;
 /** 🧬️ What a worker says about the `repo` binary it runs against the generation of the group server: `current`, `behind` (it has not adopted the fresh binary), `unreported` (its readiness role predates the report) or `unknown` (the server reports none). */
 export type FleetBinaryStateV1="current"|"behind"|"unreported"|"unknown";
@@ -46,7 +46,7 @@ function binary(evidence:FleetBlockerEvidenceV1):FleetBlockerV1["binary"]{
  return{state:expected===null?"unknown":generation===null?"unreported":generation===expected?"current":"behind",generation,expected};
 }
 
-const staleCause=(observation:Observation):"loop-stopped"|"machine-silent"=>observation.heartbeatUpdatedMs!==null&&observation.atMs-observation.heartbeatUpdatedMs<readiness.offlineMilliseconds?"loop-stopped":"machine-silent";
+const staleCause=(observation:Observation,syncHeld:boolean):"sync-held"|"loop-stopped"|"machine-silent"=>syncHeld?"sync-held":observation.heartbeatUpdatedMs!==null&&observation.atMs-observation.heartbeatUpdatedMs<readiness.offlineMilliseconds?"loop-stopped":"machine-silent";
 const minutesBetween=(from:number|null,to:number):string=>from===null?"":String(Math.max(0,Math.floor((to-from)/60000)));
 
 function decide(evidence:FleetBlockerEvidenceV1,observation:Observation,validatedSetup:boolean):Readonly<{kind:FleetBlockerKindV1;detail:string}>{
@@ -55,7 +55,7 @@ function decide(evidence:FleetBlockerEvidenceV1,observation:Observation,validate
  if(retired?.probationUntilMs!=null&&retired.probationUntilMs>evidence.nowMs)return{kind:"probation",detail:""};
  if(!evidence.credential)return{kind:"credential",detail:"@detail-registration"};
  if(ready===null)return{kind:"no-record",detail:""};
- if(observation.freshness!=="fresh")return{kind:"unverified-record",detail:`@detail-record-${observation.freshness==="stale"?staleCause(observation):observation.freshness}`};
+ if(observation.freshness!=="fresh")return{kind:"unverified-record",detail:`@detail-record-${observation.freshness==="stale"?staleCause(observation,evidence.syncHeld===true):observation.freshness}`};
  if(ready.consentBlocked)return{kind:"credential",detail:"@detail-consent"};
  if(ready.refusal!==null&&ready.refusal!==""&&!((policy.retryRefusalCodes as readonly string[]).includes(ready.refusal)&&(ready.fault??ready.lastFault??"")!==""))return{kind:"refusal",detail:cut(ready.refusal)};
  if(ready.fallback!=null)return{kind:"sealed-fallback",detail:cut(ready.fallback.reason)};
@@ -84,23 +84,65 @@ function schedulerWorkers(roster:SchedulerRoster):readonly ScheduledWorker[]|"in
   .flatMap(item=>typeof item.name==="string"&&typeof item.value==="string"?[{name:item.name,value:item.value}]:[]),draining:row.draining===true}));
 }
 
-/** 📋️ Checks a single bounded scheduler observation for all workers with affirmative setup. */
-export async function observeFleetSchedulerV1(workers:readonly FleetBlockerV1[],read:()=>Promise<SchedulerRoster>,now:()=>number=Date.now):Promise<readonly FleetBlockerV1[]>{
+/** 🧷️ The registrations the last answering scheduler read showed, kept on this machine so one read lost to the load of the coordinator does not turn every worker into a blocker. */
+export type FleetSchedulerKeptV1=Readonly<{atMs:number;registered:readonly string[]}>;
+/** 💓️ What the worker's own sidecar record says about its agent role: running, since when, and when the record was written. */
+export type FleetAgentLifeV1=Readonly<{running:boolean;startedMs:number|null;recordMs:number|null}>;
+/** 🧷️ Where the kept registrations live and how a worker's own agent is read. */
+export type FleetSchedulerFallbackV1=Readonly<{read():FleetSchedulerKeptV1|undefined;write(row:FleetSchedulerKeptV1):void;agent(origin:string):FleetAgentLifeV1|undefined}>;
+
+/** 🧷️ Whether a registration seen earlier still stands when the roster cannot be read: it was seen within `keptLeaseMilliseconds`, and the worker's own agent role runs, has not restarted since (a restart registers anew and would be unseen) and its sidecar record is younger than `agentRecordMaximumAgeMilliseconds`. A pure function.
+ * @see ./🧪️cases.json `schedulerKept` @see ./🐍️kept.py */
+export function fleetSchedulerKeptV1(input:Readonly<{kept:FleetSchedulerKeptV1|undefined;origin:string;nowMs:number;agent:FleetAgentLifeV1|undefined}>):boolean{
+ const {kept,agent}=input,rule=policy.scheduler;
+ if(kept===undefined||agent===undefined||!kept.registered.includes(input.origin))return false;
+ const age=input.nowMs-kept.atMs;
+ if(age<0||age>rule.keptLeaseMilliseconds)return false;
+ if(!agent.running||agent.startedMs===null||agent.startedMs>kept.atMs)return false;
+ return agent.recordMs!==null&&input.nowMs-agent.recordMs>=0&&input.nowMs-agent.recordMs<=rule.agentRecordMaximumAgeMilliseconds;
+}
+
+/** ⏱️ The deadline of attempt `attempt` (from 0) of the roster read: the base stretched by the load per core of the asking host (at least 1) and by the attempt, never above the maximum. A pure function.
+ * @see ./🧪️cases.json `schedulerDeadlines` */
+export const fleetSchedulerDeadlineV1=(loadPerCore:number,attempt:number):number=>Math.min(policy.scheduler.deadlineMaximumMilliseconds,Math.ceil(policy.scheduler.deadlineBaseMilliseconds*Math.max(1,Number.isFinite(loadPerCore)?loadPerCore:1)*(attempt+1)));
+
+/** 📋️ Checks a single bounded scheduler observation for all workers with affirmative setup. An answered read is kept; an unanswered one falls back to the kept registration of a worker whose own agent vouches for it ({@link fleetSchedulerKeptV1}). */
+export async function observeFleetSchedulerV1(workers:readonly FleetBlockerV1[],read:()=>Promise<SchedulerRoster>,now:()=>number=Date.now,fallback?:FleetSchedulerFallbackV1):Promise<readonly FleetBlockerV1[]>{
  if(!workers.some(worker=>worker.kind==="ready"))return workers;
- const roster=schedulerWorkers(await read()),atMs=now();
- return workers.map(worker=>{
+ const roster=schedulerWorkers(await read()),atMs=now(),registered:string[]=[],kept=typeof roster==="string"&&fallback!==undefined?fallback.read():undefined;
+ const rows=workers.map((worker):FleetBlockerV1=>{
   if(worker.kind!=="ready")return worker;
-  let state:SchedulerState;
-  if(typeof roster==="string")state=roster;
-  else{
+  let state:SchedulerState,at=atMs,stale=false;
+  if(typeof roster==="string"){
+   state=roster;
+   if(roster==="unavailable"&&fallback!==undefined&&fleetSchedulerKeptV1({kept,origin:worker.origin,nowMs:atMs,agent:fallback.agent(worker.origin)})){state="registered";at=kept!.atMs;stale=true;}
+  }else{
    const result=retainedPlacementV1({kind:"platform",observation:placementRegistrationsV1(worker.origin,roster)});
    state="platform" in result?"registered":"fault" in result&&result.fault==="worker-registration-missing"?"missing":
     "fault" in result&&result.fault==="worker-registration-ambiguous"?"ambiguous":"invalid-platform";
+   if(state==="registered")registered.push(worker.origin);
   }
   const key=`scheduler-${state}` as const,kind=state==="registered"?"ready":`scheduler-${state}` as const;
   return {...worker,kind,en:messages.en[key].replace("{origin}",()=>worker.origin),de:messages.de[key].replace("{origin}",()=>worker.origin),
-   observation:{...worker.observation,scheduler:{atMs,state}}};
+   observation:{...worker.observation,scheduler:{atMs:at,state,...stale?{kept:true as const}:{}}}};
  });
+ if(typeof roster!=="string"&&fallback!==undefined)try{const looked=new Set(workers.filter(worker=>worker.kind==="ready").map(worker=>worker.origin));fallback.write({atMs,registered:[...new Set([...(fallback.read()?.registered??[]).filter(origin=>!looked.has(origin)),...registered])]});}catch{}
+ return rows;
+}
+
+/** 💾️ The kept registrations in `.cache/f` of the worktree and the agent role of a worker as its sidecar record in the store tells it (`sidecars.json`: the role `build-agent`, `startedMs`, and the `wallMs` the record was written). */
+export function createFleetSchedulerFallbackV1(input:Readonly<{root:string;storeRoot:string}>):FleetSchedulerFallbackV1{
+ const file=join(input.root,".cache","f",policy.scheduler.keptName);
+ return{
+  read:()=>{const row=read(file,65536);return row!==null&&Number.isSafeInteger(row.atMs)&&Array.isArray(row.registered)&&row.registered.every((name:unknown)=>typeof name==="string")?{atMs:row.atMs as number,registered:row.registered as string[]}:undefined;},
+  write:row=>{mkdirSync(dirname(file),{recursive:true});const temporary=`${file}.${process.pid}.tmp`;writeFileSync(temporary,JSON.stringify(row));renameSync(temporary,file);},
+  agent:origin=>{
+   const record=read(join(input.storeRoot,"v1","origins",origin,"sidecars.json"),workerLimits.maximumStatusBytes);
+   if(record===null||record.originId!==origin||!Array.isArray(record.roles))return undefined;
+   const role=record.roles.find((row:Record<string,unknown>)=>row?.name==="build-agent") as Record<string,unknown>|undefined;
+   return role===undefined?undefined:{running:role.state==="running",startedMs:timestamp(role.startedMs),recordMs:timestamp(record.wallMs)};
+  },
+ };
 }
 
 /** 🚦️ Reports a blocker or an observation failure with the readiness exit convention. */
@@ -218,7 +260,8 @@ export function readFleetBlockersV1(input:FleetBlockerQueryV1):readonly FleetBlo
   const validatedSetup=ready!==null&&ready.version===1&&ready.origin===origin&&ready.state==="ready"
    &&readinessSchema.definitions.Status.properties.platform.enum.some(platform=>platform===ready.platform)
    &&readyWorkerLivenessV1({status:ready,heartbeatMs:heartbeatUpdatedMs,nowMs}).liveness==="ready";
-  return fleetBlockerV1({origin,nowMs,heartbeatUpdatedMs,credential,expectedGeneration:expected,
+  const held=read(join(input.storeRoot,"v1","fleet","heal","loop",`${origin}.json`),4096),syncHeld=held!==null&&held.version===1&&held.peer===origin&&held.state==="sync-held"&&Number.isSafeInteger(held.atMs)&&nowMs-held.atMs>=0&&nowMs-held.atMs<readiness.offlineMilliseconds;
+  return fleetBlockerV1({origin,nowMs,heartbeatUpdatedMs,credential,...syncHeld?{syncHeld}:{},expectedGeneration:expected,
    retired:retired===null?null:{retired:retired.retired===true,probationUntilMs:Number.isFinite(retired.probation?.untilMs)?retired.probation.untilMs:null},
    memory:memory===null?null:{hold:memory.hold===true,level:String(memory.level??""),availableMegabytes:Number(memory.host?.availableMegabytes??0)},
    ready:ready===null?null:{updatedMs:timestamp(ready.updatedMs),ready:ready.ready===true,stage:typeof ready.stage==="string"?ready.stage:null,stageIndex:Number(ready.stageIndex??0),stageCount:Number(ready.stageCount??0),refusal:typeof ready.refusal?.code==="string"?ready.refusal.code:null,reasonCode:ready.reason?.code??null,fault:ready.fault??null,lastFault:ready.lastFailure?.fault??null,lastCode:ready.lastFailure?.code??null,consentBlocked:ready.consentBlocked!==null&&ready.consentBlocked!==undefined&&ready.consentBlocked!==false,generation:generationOf(ready.generation),fallback:typeof ready.fallback?.reason==='string'?{reason:ready.fallback.reason,digest:String(ready.fallback.digest??'')}:null,degraded:typeof ready.degraded?.stage==="string"?{stage:ready.degraded.stage,withheld:Array.isArray(ready.degraded.capabilitiesWithheld)?ready.degraded.capabilitiesWithheld.filter((name:unknown)=>typeof name==="string"):[],fault:typeof ready.degraded.fault==="string"?ready.degraded.fault:null}:null}},validatedSetup);

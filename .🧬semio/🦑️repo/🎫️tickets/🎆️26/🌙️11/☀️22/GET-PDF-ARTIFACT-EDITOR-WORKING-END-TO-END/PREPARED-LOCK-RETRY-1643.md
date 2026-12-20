@@ -1,0 +1,7 @@
+# Prepared Lock Retry and Retained Cut
+
+Playground run `62392` reported a shared-generation change and subsequently `Held Cargo lock differs from source cut: Cargo.lock`. The checkout observer retries observation with the same held preparation digest map. The error establishes a difference between the staged lock and its held digest; the available output does not distinguish a moved original lock from a staging discrepancy.
+
+Current live `protectPreparedCargoLocksV1` checks the original on mismatch: a changed or unstable original is classified as a concurrent edit; a stable original matching the held digest still refuses a different staged lock. The fresh prepared playground wraps the complete selection, preparation batch, capture and seal in the concurrent-edit retry, so that classified invalidation reacquires a new batch. All guards remain in force. The already-running normal fresh capture is the direct recovery.
+
+An explicit retained digest uses `withExistingCheckoutSnapshotV1`, exact receipt and row/strict-link verification, closure checking, a held overlay, and fresh Cargo preparation and sealing. This path does not require a previously completed playground issuance; the existence of snapshot receipt `f712ae1ce8a2310987d7746f8efab0fb25c4d9b927b0f46d4201a1f89194f205` alone does not establish that its verification, closure, catalog or preparation passes. The log does not identify which capture published it. No retained replay was invoked, no files or guards were changed, and no retry was launched in this lane.

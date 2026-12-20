@@ -1,5 +1,5 @@
-use semio_framework_replication_mutation::Severity;
 //! 🧪️ Original ordered sparse decisions share SQLite output and genuine typed source custody.
+use semio_framework_replication_mutation::Severity;
 #[path="../../../../../../🌱️value/📽️projection/👁️post/🧪️testing/🦀️.rs"]
 mod post_fixture;
 use post_fixture::PostFixture;
@@ -41,7 +41,7 @@ impl EditApply{
     0=>{work=1;self.refused=d.get().require_a.is_some_and(|expected|expected!=s.get().a);self.phase=if self.refused{3}else{1};},
     1=>if d.get().set_a.is_some()&&self.a.value().is_none(){let step=native_child(eff,&mut work,|e,r|self.a.advance_into(source_a(d),body,max,&mut e.nested(child(g)),r))??;p=receipt(step.progress());}else{work=1;self.phase=2;},
     2=>if d.get().set_b.is_some()&&self.b.value().is_none(){let step=native_child(eff,&mut work,|e,r|self.b.advance_into(source_b(d),body,max,&mut e.nested(child(g)),r))??;p=receipt(step.progress());}else{work=1;self.phase=3;},
-    3=>{work=1;if self.refused||d.get().warning{p=receipt(self.diagnostic.start(RetainedDiagnosticSpec{level:if self.refused{Severity::Fatal}else{Severity::Warning},code:"sequence.original",message:"Original ordered sparse row."},child(g))?);self.phase=4;}else{self.phase=6;return Ok(RetainedDiffPreflightAdvance::Ready(p,true));}},
+    3=>{work=1;if self.refused||d.get().warning{p=receipt(self.diagnostic.start(RetainedDiagnosticSpec::fixed(if self.refused{Severity::Fatal}else{Severity::Warning},"sequence.original","Original ordered sparse row."),child(g))?);self.phase=4;}else{self.phase=6;return Ok(RetainedDiffPreflightAdvance::Ready(p,true));}},
     4=>{let step=native_child(eff,&mut work,|e,r|self.diagnostic.advance_into([],body,max,&mut e.nested(child(g)),r))??;p=receipt(step.progress());if matches!(step,RetainedCloneStep::Complete(_)){self.phase=5;}},
     5=>{let turn=self.diagnostic.take(child(g));work+=turn.work;let(rows,progress)=turn.result?.ok_or_else(invalid)?;*self.messages=Some(rows);self.phase=6;return Ok(RetainedDiffPreflightAdvance::Ready(receipt(progress),!self.refused));},
     _=>return Err(invalid().into()),

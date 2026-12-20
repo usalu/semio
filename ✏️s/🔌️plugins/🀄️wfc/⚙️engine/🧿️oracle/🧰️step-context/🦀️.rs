@@ -4,6 +4,9 @@ pub use semio_framework_value_testing_allocator::observe_retirement_allocations;
 use semio_framework_job::{Generation, InteractiveJob, InteractiveJobCloseStep, InteractiveStage, JobOutcomeBorrow, OperationId, OriginalJobReturn, OriginalJobReturnOrigin, OriginalTurnFailure, RetainedCloneGrant, StepContext};
 use semio_framework_job_testing_caller::OriginalJobFixtureCaller;
 
+/// 📐️ Shared semantic step contract for the five fill adapters.
+pub const SEMANTIC_STEP_VECTOR: &str = include_str!("../🧫️semantic-step/🔣️.json");
+
 /// 🪙️ One finite lifetime stock covers each test's source admission, business turns and physical close.
 pub const TEST_SOURCE: RetainedCloneGrant = RetainedCloneGrant {
     maximum_items: 16_000_000,
@@ -49,6 +52,15 @@ impl TestJobDriver {
 
     /// ▶️ Visits the original borrowed result before receiving its descriptor on the same caller.
     pub fn step<J: InteractiveJob, R>(&mut self, job: &mut J, fuel: u64, visit: impl FnOnce(Option<&JobOutcomeBorrow<'_>>) -> R) -> R {
+        self.step_with_limit(job, fuel, None, visit)
+    }
+
+    /// 👣️ Drives the same job under the host’s one-progress-unit semantic loan.
+    pub fn step_for_semantic<J: InteractiveJob, R>(&mut self, job: &mut J, fuel: u64, completed: u64, visit: impl FnOnce(Option<&JobOutcomeBorrow<'_>>) -> R) -> R {
+        self.step_with_limit(job, fuel, Some(completed), visit)
+    }
+
+    fn step_with_limit<J: InteractiveJob, R>(&mut self, job: &mut J, fuel: u64, completed: Option<u64>, visit: impl FnOnce(Option<&JobOutcomeBorrow<'_>>) -> R) -> R {
         let caller = self.caller.as_mut().expect("live original test caller");
         for turn in 0..4096 {
             if self.origin.outcome().is_none() { break; }
@@ -63,11 +75,17 @@ impl TestJobDriver {
             if self.origin.admit(cx)? {
                 let receiver = self.origin.receiver()?;
                 let output = &mut returned;
-                cx.with_original_work_loan(fuel, cx.original_absolute_deadline_us(), move |cx| {
+                let deadline = cx.original_absolute_deadline_us();
+                let drive = move |cx: &mut StepContext<'_>| {
                     let mut verdict = None;
                     *output = semio_framework_job::drive_step(job, cx, receiver, "wfc.original-test-driver", InteractiveStage::InteractiveStep, &mut verdict)?;
                     Ok(())
-                })?;
+                };
+                if let Some(completed) = completed {
+                    cx.with_original_work_loan_for_step(fuel, deadline, completed, drive)?;
+                } else {
+                    cx.with_original_work_loan(fuel, deadline, drive)?;
+                }
             }
             match returned {
                 OriginalJobReturn::Preparing | OriginalJobReturn::Pending => {

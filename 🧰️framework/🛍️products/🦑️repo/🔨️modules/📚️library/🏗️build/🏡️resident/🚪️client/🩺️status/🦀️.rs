@@ -4,7 +4,9 @@
 mod identity;
 
 use super::transport::{self, Interrupt};
-use super::super::{run_record::Run, session_store, version};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_repo_cli_launcher_context as version;
+use semio_framework_repo_run_record::Run;
 use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::io::{self, BufRead, Read, Write};
@@ -26,7 +28,13 @@ pub(super) fn remaining(deadline: Instant, interrupt: &Interrupt) -> io::Result<
     Ok(remaining)
 }
 
-pub(super) fn read_reply(mut reader: impl BufRead, deadline: Instant, interrupt: &Interrupt) -> io::Result<Option<Value>> {
+#[derive(Clone, Copy)]
+pub(super) enum StatusReply {
+    MatchingRequest,
+    First,
+}
+
+pub(super) fn read_reply(mut reader: impl BufRead, deadline: Instant, interrupt: &Interrupt, selection: StatusReply) -> io::Result<Option<Value>> {
     let maximum = host_policy()["maximumFrameBytes"].as_u64().unwrap() as usize;
     let mut line = Vec::new();
     loop {
@@ -44,7 +52,8 @@ pub(super) fn read_reply(mut reader: impl BufRead, deadline: Instant, interrupt:
         reader.consume(count + usize::from(newline.is_some()));
         if newline.is_none() || line.is_empty() { continue; }
         let Ok(frame) = serde_json::from_slice::<Value>(&line) else { return Ok(None); };
-        if frame["t"] == "service-status" && frame["id"] == 1 {
+        if matches!(selection, StatusReply::First) && !frame.is_object() { return Ok(None); }
+        if frame["t"] == "service-status" && (matches!(selection, StatusReply::First) || frame["id"] == 1) {
             remaining(deadline, interrupt)?;
             return Ok(Some(frame));
         }
@@ -172,6 +181,11 @@ fn arguments(args: &[String]) -> Option<bool> {
     (position == 3).then_some(json)
 }
 
+fn status_wire(implementation: &str) -> String {
+    let hello = json!({"t":"hello","v":1,"client":{"name":"repo","pid":std::process::id(),"lane":"status"},"languages":["en"],"implementation":implementation});
+    format!("{hello}\n{{\"t\":\"host-status\",\"id\":1}}\n")
+}
+
 /// 🩺️ Handles the established status command once its checkout and implementation are proven.
 pub fn try_run(args: &[String]) -> Option<i32> {
     let output_json = arguments(args)?;
@@ -186,9 +200,8 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     let language = version::language(&protocol, registry["languages"].as_array()?, args, &env, version::system_languages).ok()?;
     let timeout = Duration::from_millis(host_policy()["statusReplyMilliseconds"].as_u64()?);
     let interrupt = Interrupt::listen().ok()?;
-    let hello = json!({"t":"hello","v":1,"client":{"name":"repo","pid":std::process::id(),"lane":"status"},"languages":["en"],"implementation":implementation});
-    let ask = format!("{hello}\n{{\"t\":\"host-status\",\"id\":1}}\n");
-    let status = transport::host_status(runtime.endpoint, ask.as_bytes(), Instant::now() + timeout, &interrupt);
+    let ask = status_wire(&implementation);
+    let status = transport::host_status(&runtime.endpoint, ask.as_bytes(), Instant::now() + timeout, &interrupt, StatusReply::MatchingRequest);
     let (code, stderr, lines) = match status {
         Err(error) if error.kind() == io::ErrorKind::Interrupted => (130, false, Vec::new()),
         Err(error) if error.kind() == io::ErrorKind::TimedOut => (1, true, vec![text(language, "host-status-timeout", &[])]),

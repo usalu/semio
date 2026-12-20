@@ -131,3 +131,59 @@ fn scoped_capture_fences_each_child_and_the_outer_result(){
         assert_eq!(stages,case["stages"].as_u64().unwrap(),"{case}");
     }
 }
+
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
+#[test]
+fn configured_child_observation_requires_custody_and_matches_the_reaped_pid() {
+    struct Trial<'a> {
+        authority: Authority<'a>,
+        state: AtomicUsize,
+    }
+
+    impl HeldAdmission for Trial<'_> {
+        fn inheritance(&self) -> Inheritance<'_> { self.authority.inheritance() }
+        fn observe(&self) -> Option<Reservation> {
+            if self.state.load(Ordering::Acquire) == 1 { return None; }
+            self.authority.observe()
+        }
+        fn stop(&self) -> Option<Stop> {
+            (self.state.load(Ordering::Acquire) == 2).then_some(Stop::Interrupt)
+        }
+    }
+
+    let base: Vec<Value> = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let row = base.iter().find(|row| row["expected"] == "spawn").unwrap();
+    let cases: Vec<Value> = serde_json::from_str(include_str!("attempt-lifecycle.json")).unwrap();
+    for case in cases {
+        let minimum = Minimum { memory: row["minimum"]["memory"].as_u64().unwrap(), cpu: row["minimum"]["cpu"].as_u64().unwrap() };
+        let trial = Trial {
+            authority: Authority { row, plan: row["plan"].to_string(), directory: std::env::temp_dir(),
+                observations: AtomicUsize::new(0), stops: AtomicUsize::new(0) },
+            state: AtomicUsize::new(0),
+        };
+        let events = std::cell::RefCell::new(Vec::new());
+        let pid = std::cell::Cell::new(None);
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command.arg("--list").stdout(std::process::Stdio::null());
+        let result = with_scope(&trial, Launch { minimum, nominal: None, parallel: true }, |scope| {
+            scope.run_configured_observed(command, |_, _| match case["action"].as_str().unwrap() {
+                "complete" => Ok(()),
+                "configure-error" => Err(io::Error::other("configuration refused")),
+                "custody-lost" => { trial.state.store(1, Ordering::Release); Ok(()) }
+                "cancelled" => { trial.state.store(2, Ordering::Release); Ok(()) }
+                other => panic!("unexpected action {other}"),
+            }, |child| {
+                assert_ne!(child, std::process::id());
+                pid.set(Some(child));
+                events.borrow_mut().push("started");
+            }, |child, status| {
+                assert_eq!(pid.get(), Some(child));
+                assert_eq!(status, 0);
+                events.borrow_mut().push("settled");
+            })
+        }).and_then(|result| result);
+        let code = result.unwrap_or_else(|error| error.stopped_status().unwrap_or(-1));
+        assert_eq!((code >= 0).then_some(i64::from(code)), case["status"].as_i64());
+        assert_eq!(serde_json::json!(events.into_inner()), case["events"]);
+    }
+}

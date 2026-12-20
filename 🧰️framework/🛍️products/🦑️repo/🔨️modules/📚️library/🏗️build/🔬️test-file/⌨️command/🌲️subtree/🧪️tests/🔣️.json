@@ -1,0 +1,46 @@
+{
+  "files": {
+    "area/🧪️tests/z.test.ts": "import { test } from 'bun:test';",
+    "area/🧪️tests/a.test.ts": "import { it } from 'vitest';",
+    "area/🧪️tests/helper.ts": "export const test = 0;",
+    "area/🧪️tests/table-helper.ts": "import { test } from 'bun:test';",
+    "area/🧪️tests/case/🥒️.feature": "Feature: Example",
+    "area/🧪️tests/case/🦀️.rs": "",
+    "area/🧪️tests/🧫️fixtures/hidden.test.ts": "import { test } from 'bun:test';",
+    "area/🧪️tests/deep/case_test.go": "package test",
+    "area/🧪️tests/deep/example.go": "package test",
+    "area/explicit.ts": "export const selected = true;",
+    "area/nearby.test.ts": "import { test } from 'bun:test';",
+    "other/🧪️tests/excluded.test.ts": "import { test } from 'bun:test';"
+  },
+  "directories": ["empty"],
+  "links": {"alias": "other", "area/🧪️tests/linked": "other/🧪️tests"},
+  "table": {
+    "helpers": ["🧪️tests/table-helper.ts"],
+    "suites": [{"id":"explicit","files":["explicit.ts"]}]
+  },
+  "cases": [
+    {"name":"same physical subtree includes explicit and authored files","path":"area","files":["area/explicit.ts","area/nearby.test.ts","area/🧪️tests/a.test.ts","area/🧪️tests/case/🥒️.feature","area/🧪️tests/deep/case_test.go","area/🧪️tests/z.test.ts"]},
+    {"name":"nested selection does not widen to its owner","path":"area/🧪️tests/deep","files":["area/🧪️tests/deep/case_test.go"]},
+    {"name":"empty subtree produces an empty plan","path":"empty","files":[]},
+    {"name":"checkout root is too broad","path":".","refusal":"boundary"},
+    {"name":"workspace parent is outside scope","path":"..","refusal":"boundary"},
+    {"name":"direct directory alias is outside physical scope","path":"alias","refusal":"boundary"},
+    {"name":"a file is not a subtree","path":"area/explicit.ts","refusal":"boundary"}
+  ],
+  "arguments": [
+    {"args":["--subtree","--dry-run","area"],"native":true},
+    {"args":["--subtree","--dry-run","--json","--","area"],"native":true},
+    {"args":["--subtree","area"],"native":false},
+    {"args":["--subtree","--dry-run","--affected","area"],"native":false},
+    {"args":["--subtree","--dry-run","--remote-only","area"],"native":false},
+    {"args":["--subtree","--dry-run","--bail","area"],"native":false},
+    {"args":["--subtree","--dry-run","area","other"],"native":false}
+  ],
+  "budget": [
+    {"name":"entry ceiling refuses the full selection","maximumEntries":2,"maximumDirectories":2,"maximumFiles":3,"cancelled":false,"refusal":"too-wide"},
+    {"name":"directory ceiling refuses the full selection","maximumEntries":5,"maximumDirectories":1,"maximumFiles":3,"cancelled":false,"refusal":"too-wide"},
+    {"name":"file ceiling refuses the full selection","maximumEntries":5,"maximumDirectories":2,"maximumFiles":1,"cancelled":false,"refusal":"too-wide"},
+    {"name":"cancellation wins before discovery","maximumEntries":5,"maximumDirectories":2,"maximumFiles":3,"cancelled":true,"refusal":"unavailable"}
+  ]
+}

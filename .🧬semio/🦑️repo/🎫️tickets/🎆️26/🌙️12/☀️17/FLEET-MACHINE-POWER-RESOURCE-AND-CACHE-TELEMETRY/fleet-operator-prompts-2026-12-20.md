@@ -1,6 +1,8 @@
-# Operator Prompts for Non-Ready Workers (2026-12-20 02:30 CET)
+# Operator Prompts for Non-Ready Workers (2026-12-20 04:10 CET)
 
-Ready and registered with the scheduler: g1-m03, m10, m11, m14, m15. Ready but still refreshing a stage, so not confirmed yet: g1-m02, m17 (no action needed). Restarted remotely at 02:25: readiness loop on m01 and m05; replica on m12 and m20. Patch `nx@23.2.0.patch` is valid in the tree, so m12 and m20 had stale copies.
+Ready and registered with the scheduler (8): g1-m02, m03, m07, m10, m11, m13, m14, m17. g1-m15 is refreshing a stage (unconfirmed, no action). g1-m21 (native) and g1-m22 (dependencies) are working; act only if they stall.
+
+New common fault on g1-m08, m12 and m16: "[green] the live tree could not be promoted (status busy) and no green generation of darwin-arm64 could be adopted (incompatible)" (`💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts:151`). A promotion that is busy fails the stage instead of waiting for it.
 
 ## Common prefix (paste first, then the machine line)
 
@@ -12,18 +14,13 @@ You run on semio fleet worker <origin> in /Users/ueli/Documents/semio. Follow CL
 
 | Machine | Task line |
 |---|---|
-| g1-m01 | Readiness loop was dead 69 h and was restarted remotely. Confirm it runs (`.cache/f/` ready record fresh); if it dies again, find why from its log and fix it. |
-| g1-m04 (Linux) | No sign of life for 43 min. Check power and network first. Then: the worktree had a stale `💾️storage/🪶️extent/🟦️.ts` and the store has no linux native binary; let the replica catch up and run the native stage so one is built and published. |
-| g1-m05 (Windows) | Readiness loop restarted remotely; mesh reachable again. Make sure the readiness loop and the mesh service start on their own after reboot and logon, then follow why-not-ready. |
-| g1-m06 | Stage native fails with "Repository installation unavailable: Closed release source receipt required" (repo:install exit 2). Find what produces the receipt and why it is missing here, repair the managed repo installation. |
-| g1-m07, g1-m13 | The scheduler has two registrations for this worker. Find the duplicate remote-execution worker processes or stale registrations of this origin, end the stale one, and verify one registration remains. |
-| g1-m08 | Stage native exits 75: "no sealed group covers its kernels (📦️dependencies/🟦️.ts) and the promotion that would build one did not finish". Find why promotion fails here and fix it. |
-| g1-m12 | Held by the memory guard; earlier its `nx@23.2.0.patch` copy was corrupt (tree copy sha256 3a6c5374… is valid). Replica restarted remotely. Verify the copy matches, then find what holds memory. |
-| g1-m16 | The mesh does not answer and the worker-status service starts but never opens its socket (log empty). Check `~/Library/Logs/semio-fleet-worker-status.log` and `semio-fleet-mesh.log`, find what blocks `/usr/local/bin/repo` at start, fix it, then `repo ./📜️script.ts install` in `👷️worker-status`. |
-| g1-m18 | No sign of life for 19 h. Check power, login and network; then follow why-not-ready. |
-| g1-m20 | Stage repo-mcp failed: "failed to apply patchfile" (stale patch copy, replica restarted remotely). Verify the patch files match the tree and rerun. |
-| g1-m21 | Stage native: "refused native-build.storage.existing-native-image-inactive" for `~/.l/3f08/x/p`. Find why the image is inactive (not mounted), let its ordinary opener remount it, and fix the cause. |
-| g1-m22 | New worker in stage dependencies; no action unless it stalls. |
+| g1-m01 | The readiness loop has not run for 71 h; a remote restart-ready ended the old process but did not start a new loop. Find out why the loop does not start (`.cache/f/` ready logs, the sidecar launcher) and fix it so it starts by itself. |
+| g1-m04 (Linux) | No sign of life for 2.5 h. Check power and network first. Then let the replica catch up and run the native stage so a Linux native binary is built and published. |
+| g1-m05 (Windows) | The readiness loop has not run for 46 h; a remote restart did not start it. Find why it does not start, fix it, and make sure the loop and the mesh service start on their own after reboot and logon. |
+| g1-m06 | The readiness loop fails repeatedly (loop-failed, status 1, 34 tries); the last stage native ran out of memory grant (0 MB grant beside the driver). Find the error that ends the loop and fix it. |
+| g1-m08, g1-m12, g1-m16 | Stage fails with "[green] the live tree could not be promoted (status busy) and no green generation of darwin-arm64 could be adopted (incompatible)". Find who holds the promotion (busy), why it never finishes, and why no green generation fits; fix it so a busy promotion is waited for instead of failing the stage. g1-m16 also: the worker-status service started without opening its socket; rerun `repo ./📜️script.ts install` in `👷️worker-status` once the loop passes. |
+| g1-m18 | Stage native ends with exit 143 (killed) and its status service has been silent for 28 h. Find what kills the stage (memory guard, timeout) and fix the cause. |
+| g1-m20 | The readiness loop fails repeatedly (loop-failed); earlier its patch copies were stale. Verify the patch files under `⚡️caching/🩹️patches` match the tree, then find the error that ends the loop. |
 
 ## Needs you
 

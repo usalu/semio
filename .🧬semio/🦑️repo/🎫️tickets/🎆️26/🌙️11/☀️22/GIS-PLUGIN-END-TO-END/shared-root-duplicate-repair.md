@@ -1,0 +1,5 @@
+# Shared Root Duplicate Repair
+
+The actual native GIS MCP compiler reported E0201 for two `advance_captured_into` definitions in `🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🔗️shared-root/🦀️.rs`. The two lines were identical after renaming their local `original`/`source` binding: both consume the captured source through the original-bound Receive selection and call the same allocation/effect path. Removed the second definition only; the Recover path and its selected control are unchanged.
+
+Before SHA-256 `59eb7c0899b6d17de3890d9c618cd5438053d963f6bc6537cfe01d3c1b54420e`; after `fa6ccac919bc6b8c49cf21adcb3b7b649153aec65c794f69095121f9011c4664`. Tree-sitter parsing passed (`20261220T090931847Z-77278-iz2aed`). An independent SQLite structural check confirmed exactly one selected Receive and one selected Recover implementation with their respective mode flags (`20261220T090931836Z-77277-0elz2c`). This is static verification, not a Rust type or behavior test; the coordinator owns the native compiler retry.

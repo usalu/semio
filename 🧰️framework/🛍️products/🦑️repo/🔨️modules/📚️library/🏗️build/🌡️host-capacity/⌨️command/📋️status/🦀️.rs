@@ -23,6 +23,16 @@ pub(super) fn compact(observation:host_capacity::Observation,directory:&Path,now
     summary::project(&observation.snapshot,&disk,observation.warden.as_ref().unwrap_or(&Value::Null),now,maximum_age)
 }
 
+pub(super) fn charges(observation:host_capacity::Observation)->Option<Value>{
+    let snapshot=observation.snapshot;
+    let evaluation=snapshot.get("evaluation")?;
+    Some(json!({
+        "sampleAtMs":snapshot["host"]["atMs"],
+        "headroomMegabytes":evaluation["headroomMegabytes"],
+        "grantCharges":evaluation.get("grantCharges")?,
+    }))
+}
+
 pub(super) fn model(observation:host_capacity::Observation,directory:&Path,workspace:&Path,policy:&Value,env:session_store::Environment<'_>,now:u64,mode:Mode,cancelled:&dyn Fn()->bool)->Option<Value> {
     let mut snapshot=observation.snapshot;
     let grants=rows(&snapshot["grants"]);

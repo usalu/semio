@@ -1,0 +1,5 @@
+# Wide Native Textarea Audit
+
+The shared `Textarea` wrapper adds `field-sizing-content` to non-property controls, including the large explicit Source draft. This requests intrinsic sizing based on all content; the default soft wrapping can increase layout work further. A scoped fixed field size, constrained viewport and `wrap="off"` are candidates for the large editor, while retaining native editing and selection. Whether browser layout caused this particular stall requires an attributed capture or focused measurement.
+
+The wrapper already sets `spellCheck: false`, `autoCorrect: off` and `autoCapitalize: off` through `uiFormControlBrowserDefaultProps`. It passes an explicit `style` prop to the underlying textarea, and passes change events directly to the controlled draft for non-lazy explicit editing. The current full-text draft branch no longer computes splice composition, although each change still reads and compares the full value. No browser run or production edit was made in this audit.

@@ -16,6 +16,7 @@ import {
   type RunResult,
   type RunSummary,
   type RunView,
+  type Timestamp,
   type Slug,
 } from "@semio-tech/course";
 

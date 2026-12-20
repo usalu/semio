@@ -1,0 +1,32 @@
+[
+  {
+    "confirmed": true,
+    "progress": true,
+    "work": true,
+    "available": true
+  },
+  {
+    "confirmed": false,
+    "progress": true,
+    "work": true,
+    "available": false
+  },
+  {
+    "confirmed": true,
+    "progress": false,
+    "work": true,
+    "available": false
+  },
+  {
+    "confirmed": true,
+    "progress": true,
+    "work": false,
+    "available": false
+  },
+  {
+    "confirmed": false,
+    "progress": false,
+    "work": false,
+    "available": false
+  }
+]

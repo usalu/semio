@@ -290,3 +290,23 @@ async fn symbolic_geometry_draft_imports_and_removes_a_symbol() {
     assert!(app.snapshot().unwrap().geometry.objects.get(OBJECT).unwrap().symbolic.is_none());
     context::close(&mut app);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn decimal_selection_condition_is_visible_and_undoable_in_both_languages() {
+    let mut app = context::app_with_registry().await;
+    let before = app.snapshot().expect("projection");
+    let property = before.catalogue.property_definitions.iter().find(|entry| entry.data_type == "decimal").unwrap().id.clone();
+    let text = format!("ID = browser-condition\nProperty ID = {property}\nOperator = equal\nValue = 2.5");
+    context::dispatch(&mut app, Iso16757Command::SetField(set_field::SetField { path: "selection.conditionDraft".into(), value_json: text })).await;
+    let after = app.snapshot().expect("projection");
+    assert!(after.selection.constraints.iter().any(|entry| entry.id == "browser-condition" && entry.property_id == property));
+    for (locale, title, action) in [(Locale::En, "Selection conditions", "Remove condition"), (Locale::De, "Auswahlbedingungen", "Bedingung entfernen")] {
+        let shown = render_in(&mut app, handcrafted::SHEET, locale).await;
+        assert!(shown.contains(title) && shown.contains(action) && shown.contains(&property), "{shown}");
+    }
+    context::dispatch(&mut app, Iso16757Command::RemoveItem(remove_item::RemoveItem { path: "selection.constraints[id=browser-condition]".into(), index: 0 })).await;
+    assert_eq!(app.snapshot().expect("after removal"), before);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().expect("undo removal"), after);
+    context::close(&mut app);
+}

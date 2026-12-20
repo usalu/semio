@@ -110,6 +110,13 @@ const resolvedPlaygroundAssets = hostPlayground ? playgrounds.flatMap((target) =
  * dependencies. Unknown identities are rejected before selecting physical copy roots. */
 const resolvedPluginId = playgrounds.find((target) => target.variant === plugin || target.aliases.includes(plugin))?.pluginId;
 if (!resolvedPluginId) throw new Error(`Unknown playground module identity: ${plugin}`);
+const linkedHubGuards = process.env.SEMIO_DEV_MODULE_SOURCE === undefined ? [] : await (async()=>{
+  const {linkedHubModuleRouteV1,linkedHubModuleGuardV1,DEV_MODULE_SOURCE_ENV_V1}=await import(new URL("../../🔌️vite-plugins/🔗️hub-source/🟦️.ts",import.meta.url).href);
+  const route=linkedHubModuleRouteV1(process.env[DEV_MODULE_SOURCE_ENV_V1],command,process.env.S_HUB_URL,process.env.S_LOCAL_ONLY,moduleDirectoryName(resolvedPluginId,moduleDirectories));
+  if(route===undefined)return [];
+  const names=extensions.filter(row=>row.extends===resolvedPluginId).map(row=>moduleDirectoryName(row.pluginId,moduleDirectories));
+  return [route,...names.flatMap(name=>[`${MODULE_PLUGIN_ROUTE}/${name}`,`${MODULE_EXTENSION_ROUTE}/${name}`])].map(linkedHubModuleGuardV1);
+})();
 const extensionIds = new Set(extensions.map((target) => target.pluginId));
 const productionComponents = command === "build" ? selectProductionBrowserComponents((await import(pathToFileURL(sessionPath).href)).PLAYGROUND_SESSION, plugin, resolvedPluginId, [...plugins, ...extensions], buildMode) : undefined;
 const pluginModuleDirNames = [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY, ...(activated?.plugins ?? []).filter((row) => !extensionIds.has(row.pluginId)).map((row) => moduleDirectoryName(row.pluginId, moduleDirectories))];
@@ -211,6 +218,7 @@ return {
     semioEmojiIndexHtmlVitePlugin(playDir),
     playgroundFlowWasmDevStubPlugin(repoRoot,flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command})),
     semioServiceWorkerScopeVitePlugin(),
+    ...linkedHubGuards,
     semioDescriptorRouteGuardVitePlugin([
       { route: MODULE_PLUGIN_ROUTE, root: pluginModulesDir, directoryNames: new Set(plugins.filter((target) => target.role === "plugin").map((target) => moduleDirectoryName(target.pluginId, [target]))) },
       { route: MODULE_EXTENSION_ROUTE, root: installedExtensionsDir, directoryNames: new Set(extensions.map((target) => moduleDirectoryName(target.pluginId, [target]))) },

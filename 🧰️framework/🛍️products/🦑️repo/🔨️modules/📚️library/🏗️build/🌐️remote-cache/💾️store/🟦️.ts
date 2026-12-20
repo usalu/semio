@@ -7,6 +7,7 @@ import type {RemoteCacheBlobRowV1,RemoteCacheDropV1} from "../🧹️collector/�
 import {entryReusedV1,keepValueV1,acquireRemoteCacheLockV1,planRemoteCacheBlobBoundV1,planRemoteCacheCollectionV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,removeRemoteCacheEntryV1,walkRemoteCacheDirectoryV1,type RemoteCacheStepV1} from "../🧹️collector/🟦️.ts";
 import {parseRemoteCacheActionResultV1} from "../🔬️action-result/🟦️.ts";
 import {RemoteCacheLedgerV1,type RemoteCacheRetentionStatusV1} from "../🧾️ledger/🟦️.ts";
+import {judgeRemoteCacheVersionsV1,type RemoteCacheVersionRowV1,type RemoteCacheVersionsV1} from "../🏷️retention/🔢️versions/🟦️.ts";
 import {RemoteCacheDroppedKeysV1} from "../🪦️dropped-keys/🟦️.ts";
 import {readCasPinsV1} from "../../🗄️cas/📌️pins/🟦️.ts";
 import {type RemoteCacheUploadDemandV1,foldPinFingerprintV1,planRemoteCachePinsV1,remoteCacheOwnHolderV1,remoteCachePinPassDueV1,REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
@@ -20,6 +21,7 @@ import {judgeStalenessIndexV1,stalenessOnArrivalV1,stalenessReportV1,type Stalen
 import {reclaimCasObjectsV1} from "../../🗄️cas/🪦️reclaim/🟦️.ts";
 import {REMOTE_CACHE_ORPHANS_V1,remoteCacheOrphanTrackedV1,remoteCacheOrphansDueV1} from "../🧽️orphans/🟦️.ts";
 import {CasCapRefusalV1} from "../../🗄️cas/🚦️guard/🟦️.ts";
+import {casSettledWithinV1} from "../../🗄️cas/🪩️settled/🟦️.ts";
 import {remoteCacheFileBudgetOfMachineV1,remoteCacheWidthV1} from "../📏️fd-budget/🟦️.ts";
 import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {followAbort,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
@@ -35,7 +37,7 @@ export type RemoteCachePutOutcomeV1="created"|"replaced"|"exists"|"digest-mismat
 
 /** 🛡️ The retention law of one store: entries younger than `minimumAgeMilliseconds` are the last to leave when the budget is used and a put is never refused for retention (only an entry larger than the whole bound is, as `too-large`; the minimum age is a target that the status reports as funded or not), the budget is derived from the measured put volume over `targetHours`, `consistencyBatch` entries per collection are checked for blobs that left the host store and every drop is logged until the drop log reaches `dropLogBytes`.
  * @see ../🧾️ledger/🟦️.ts */
-export type RemoteCacheRetentionOptionsV1=Readonly<{minimumAgeMilliseconds:number;targetHours:number;consistencyBatch:number;dropLogBytes:number}>;
+export type RemoteCacheRetentionOptionsV1=Readonly<{minimumAgeMilliseconds:number;targetHours:number;consistencyBatch:number;dropLogBytes:number;versionsPerSlot?:number}>;
 
 const hostPutFailureV1=(error:unknown):RemoteCachePutOutcomeV1=>{const row=error as {code?:unknown;key?:unknown}|null;return error instanceof CasCapRefusalV1||row?.code==="ENOSPC"||row?.code==="EDQUOT"||(typeof row?.key==="string"&&row.key.endsWith("disk.low-space"))?"capacity":"unavailable";};
 
@@ -70,7 +72,7 @@ export type RemoteCacheStoreEventV1=Readonly<{stage:"scan";entries:number;bytes:
 export type RemoteCacheStalenessOptionsV1=Readonly<{mode:StalenessModeV1;tree:TreeDigestsV1;toolchains?:()=>ReadonlySet<string>|undefined;examples:number;recheckMilliseconds:number;manifestNames:readonly string[]}>;
 
 /** 🧱️ Authors the finite bounds of one store: total bytes, bytes per entry and the idle age after which an entry without a slot is dropped (0 keeps entries until space is needed), the grace in milliseconds that protects entries of builds in flight (default ten minutes), the staleness policy (absent judges nothing), the bytes the index may take in memory (`indexBytes`: the store holds at most as many entries as rows of the measured size of its index fit, the least valuable leave first), the predicate of entries an active claim holds and a hook that tests use to simulate a crash between the steps of a removal. */
-export type RemoteCacheStoreOptionsV1=Readonly<{indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;snapshotMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?(upload?:RemoteCacheUploadDemandV1):Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
+export type RemoteCacheStoreOptionsV1=Readonly<{afterCollection?:()=>void;indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;snapshotMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?(upload?:RemoteCacheUploadDemandV1):Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
 
 /** 📌️ What the last pin pass pinned: bytes and objects against the ceiling (the blob bound), the blobs each source lost to the ceiling and the blobs the host store does not hold. */
 export type RemoteCachePinStatsV1=Readonly<{bytes:number;objects:number;ceilingBytes:number|null;dropped:Readonly<Record<RemoteCachePinSourceV1,number>>;absent:number}>;
@@ -108,6 +110,7 @@ export class RemoteCacheStoreV1{
  private evictedBytes=0;
  private evictedBlobBytes=0;
  private relievedAt=0;
+ private reliefDemand:RemoteCacheUploadDemandV1|undefined;
  private relief:Promise<void>|undefined;
  private pressureUntil=0;
  private referencedBlobBytes:number|null=null;
@@ -452,6 +455,7 @@ export class RemoteCacheStoreV1{
    const metas={get:(key:string)=>{const row=index.row(key),storedAt=row<0?undefined:index.storedAtOf(row);return storedAt===undefined?undefined:{storedAt};}},verdicts={get:(key:string)=>{const row=index.row(key);return row<0?undefined:index.verdictOf(row);}};
    const cap=this.entryCap,plan=planRemoteCacheCollectionV1(rows(),{maximumBytes:this.options.maximumBytes,maximumAgeMilliseconds:this.options.maximumAgeMilliseconds,now,need,reserved:this.reserved,...this.options.retention===undefined?{}:{minimumAgeMilliseconds:this.options.retention.minimumAgeMilliseconds},...cap===undefined?{}:{maximumEntries:cap}},dangling,{metas,graceMilliseconds:this.grace,claimed:relative=>claimed(relative)||this.isGraph(relative),...enforcing?{verdicts}:{}});
    const blobDrops=await this.phase("blobBound",()=>this.planBlobBound(plan,enforcing,claimed,slicer,upload));
+   const versionsPerSlot=this.options.retention?.versionsPerSlot;if(versionsPerSlot!==undefined)await this.phase("versions",()=>this.judgeVersions(now,versionsPerSlot,slicer));
    let removedEntries=0,removedBytes=0,retiredNow=0;const refs=new Set<string>(),tombstones=new Map<string,StaleCauseV1>(),graphRows:Record<string,unknown>[]=[],dropRows:Record<string,unknown>[]=[],reasons:Record<string,number>={};
    for(const drop of [...plan,...blobDrops]){
     if(this.stopping())break;
@@ -486,7 +490,28 @@ export class RemoteCacheStoreV1{
     }
    }
    if(!this.stopping())await this.persistPins();
-  }finally{index.resume(pass);}
+  }finally{index.resume(pass);this.options.afterCollection?.();}
+ }
+
+ private versionsReport:RemoteCacheVersionsV1|undefined;
+ /** 🔢️ What the version rule `versionsPerSlot` of the retention would drop, as counted at the last maintenance cycle (it only counts: nothing is dropped by it); `undefined` before the first cycle or without the rule. */
+ versions():RemoteCacheVersionsV1|undefined{return this.versionsReport;}
+ private async judgeVersions(now:number,versionsPerSlot:number,slicer:CasSlicerV1):Promise<void>{
+  const index=this.index,rows:RemoteCacheVersionRowV1[]=[];
+  for(const row of index.rows()){
+   await slicer.turn();
+   if(!index.alive(row)||index.keyspaceOf(row)==="cas"||!index.hasMeta(row)||!index.refsKnown(row))continue;
+   const slot=index.slotOf(row),storedAt=index.storedAtOf(row);if(slot===undefined||storedAt===undefined)continue;
+   const state=index.verdictOf(row)?.state;
+   rows.push({slot,storedAt,accessed:index.accessedOf(row),current:state==="live"||state==="grace",refs:Array.from(index.refIds(row))});
+  }
+  const report=judgeRemoteCacheVersionsV1(rows,{versionsPerSlot,now,recentMilliseconds:86400000,sizeOf:id=>index.digests.size(id)});
+  this.versionsReport=report;
+  try{
+   const directory=join(this.root,".retention"),log=join(directory,"versions.jsonl");await mkdir(directory,{recursive:true});
+   if((await stat(log).catch(()=>undefined))?.size!>5*1048576)await rename(log,log+".1");
+   await appendFile(log,JSON.stringify(report)+"\n");
+  }catch{}
  }
 
  private async journal(rows:readonly Record<string,unknown>[]):Promise<void>{
@@ -505,18 +530,22 @@ export class RemoteCacheStoreV1{
   this.admitted=0;this.lastTrigger=now;void this.collect().catch(()=>undefined);
  }
 
- /** 🧷️ Makes room after the host store refused a write at its cap in force: one collection (the blob bound included) at most once per `CAPACITY_RELIEF_MILLISECONDS_V1`, in the background; the refused write is answered 507 as before and its retry meets the room. */
+ /** 🧷️ Makes room after the host store refused a write at its cap in force: one collection (the blob bound included) at most once per `CAPACITY_RELIEF_MILLISECONDS_V1`, in the background (a refusal of a larger write inside that time adds its demand to the one follow-up collection that queues behind the running one); the refused write is answered 507 as before and its retry meets the room. */
  private relieve(incomingBytes:number,transient:boolean):void{
-  const now=Date.now();this.pressureUntil=now+CAPACITY_PRESSURE_WINDOW_MILLISECONDS_V1;
-  if(now-this.relievedAt<CAPACITY_RELIEF_MILLISECONDS_V1)return;
-  this.relievedAt=now;
-  const running=this.collect(0,{capBytes:transient?0:incomingBytes,reserveBytes:incomingBytes}).catch(()=>undefined).finally(()=>{if(this.relief===running)this.relief=undefined;});this.relief=running;
+  const now=Date.now(),demand={capBytes:transient?0:incomingBytes,reserveBytes:incomingBytes};this.pressureUntil=now+CAPACITY_PRESSURE_WINDOW_MILLISECONDS_V1;
+  if(now-this.relievedAt<CAPACITY_RELIEF_MILLISECONDS_V1){
+   const known=this.reliefDemand;if(known!==undefined&&demand.capBytes<=known.capBytes&&demand.reserveBytes<=known.reserveBytes)return;
+   this.reliefDemand={capBytes:Math.max(known?.capBytes??0,demand.capBytes),reserveBytes:Math.max(known?.reserveBytes??0,demand.reserveBytes)};
+   void this.collect(0,demand).catch(()=>undefined);return;
+  }
+  this.relievedAt=now;this.reliefDemand=demand;
+  const running=this.collect(0,demand).catch(()=>undefined).finally(()=>{if(this.relief===running)this.relief=undefined;});this.relief=running;
  }
  /** ⏳️ Backpressure instead of a refusal: while a capacity refusal is recent, a write waits (bounded) for the relief that refusal started, so the collection can evict the least valuable entries and unpin their blobs before the write meets the cap again. */
  private async awaitRelief():Promise<void>{
   const running=this.relief;if(running===undefined||Date.now()>=this.pressureUntil)return;
   let timer:ReturnType<typeof setTimeout>|undefined;
-  await Promise.race([running,new Promise<void>(accept=>{timer=setTimeout(accept,CAPACITY_RELIEF_WAIT_MILLISECONDS_V1);timer.unref?.();})]);
+  await casSettledWithinV1(running,new Promise<void>(accept=>{timer=setTimeout(accept,CAPACITY_RELIEF_WAIT_MILLISECONDS_V1);timer.unref?.();}));
   clearTimeout(timer);
  }
  /** 📍️ The size of the blob of a digest id, measured once by one stat and kept in the digest table (a content-addressed blob never changes size); 0 while the host store does not hold it. */

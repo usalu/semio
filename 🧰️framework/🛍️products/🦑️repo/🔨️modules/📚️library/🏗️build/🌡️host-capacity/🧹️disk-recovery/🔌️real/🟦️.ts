@@ -7,8 +7,10 @@ import {lstatSync,readdirSync,statSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {readdir,rm,rmdir} from "node:fs/promises";
 import {join} from "node:path";
-import {readRunRecordV1,selectRunRecordsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
+import {readRunRecordV1,RUN_RECORD_POLICY_V1,selectRunRecordsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import resetSchema from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json" with {type:"json"};
 import {planNativeShardReliefV1,readNativeShardsV1,relieveNativeShardsV1} from "../🧱️native-shards/🟦️.ts";
 import {nativeShardHoldV1} from "../🧱️native-shards/🔒️hold/🟦️.ts";
 import {freeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
@@ -18,6 +20,7 @@ import {DISK_RECOVERY_POLICY_V1,DISK_RECOVERY_TEXTS_V1,DISK_WRITERS_V1,diskRelie
 import {sweepWorkspaceSandboxImagesV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
 import {ownerPoolStagingIoV1,ownerPoolStagingSweepV1} from "../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧹️staging-sweep/🟦️.ts";
 import {casHostAreasV1} from "../../../🗄️cas/📂️areas/🟦️.ts";
+import type {ImageReclaimOutcomeV1} from "../🖼️image-slack/🟦️.ts";
 import {collectReplicaStoreV1,readReplicaStoreRoleV1,type ReplicaCompactionV1} from "../🗃️replica-store/🟦️.ts";
 import {collectCasV1} from "../../../🗄️cas/🧹️collector/🟦️.ts";
 import {casPartitionPolicyForV1,measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
@@ -50,6 +53,11 @@ type VolumePressureV1=Readonly<{path:string;requiredFreeBytes:number}>;
 const expand=(template:string,context:RealDiskContextV1):string=>template.replaceAll("{store}",readReplicaStoreRoleV1(context.workspace).storeRoot??"").replaceAll("{workspace}",context.workspace).replaceAll("{home}",context.home).replaceAll("{tmp}",context.tmp.replace(/\/+$/u,"")).replaceAll("{uid}",String(context.uid));
 const aliveByDefault=(pid:number):boolean=>processRecordAliveV1(pid);
 
+/** 🪪️ Reads the birth metadata only from a physical run manifest. */
+function readPhysicalRunRecordV1(directory:string):ReturnType<typeof readRunRecordV1>{
+ try{return lstatSync(join(directory,RUN_RECORD_POLICY_V1.recordFile)).isFile()?readRunRecordV1(directory):null;}catch{return null;}
+}
+
 /** 🚀️ Runs `repo cache gc` of this workspace as the product's own collector and waits for it, in a clean environment that marks it as a child of the recovery so that it never starts a recovery itself. */
 export async function runLedgerCollectorV1(workspace:string,environment:Readonly<Record<string,string|undefined>>,signal?:AbortSignal,reclaimBytes?:number,areas?:string,marks:Readonly<Record<string,string>>={},executable?:RepoExecutableV1,dryRun:boolean=false,inodePressure?:InodePressureV1):Promise<void>{
  signal?.throwIfAborted();
@@ -60,6 +68,18 @@ export async function runLedgerCollectorV1(workspace:string,environment:Readonly
   const child=spawn(command,args,{cwd:workspace,env,stdio:"ignore",windowsHide:true,signal});
   child.on("error",reject);child.on("exit",code=>code===0?accept():reject(refuseBuildV1("failed","host-capacity.repo-cache-gc-exited-with",{code:String(code)})));
  });
+}
+
+/** 🔎️ Interprets a terminal receipt for the requested image; only a settled, measured cycle can establish that it returned no backing blocks. */
+export function readImageReclaimReceiptV1(value:unknown,partition:string):ImageReclaimOutcomeV1{
+ if(validateJsonSchemaSubset({$defs:resetSchema.$defs,$ref:"#/$defs/ImageReclaimReceipt"},value).length)return{kind:"unconfirmed"};
+ type SkipReason=(typeof resetSchema.$defs.ImageReclaimSkipReason.enum)[number];
+ const receipt=value as Readonly<{partition:string;outcome:"skipped"|"reclaimed";reason?:SkipReason;settled:boolean;beforeBytes:number;afterBytes:number}>,{beforeBytes,afterBytes,reason}=receipt;
+ if(receipt.partition!==partition)return{kind:"unconfirmed"};
+ if(receipt.outcome==="skipped")return reason!==undefined&&(resetSchema.$defs.ImageReclaimSkipReason.enum as readonly string[]).includes(reason)&&!receipt.settled&&beforeBytes===0&&afterBytes===0?{kind:"skipped",reason}:{kind:"unconfirmed"};
+ if(reason!==undefined)return{kind:"unconfirmed"};
+ if(!receipt.settled||beforeBytes===0||afterBytes>beforeBytes)return{kind:"unconfirmed"};
+ return{kind:afterBytes<beforeBytes?"reclaimed":"unchanged"};
 }
 
 /** 🗃️ Compacts the replica store through the native `repo replica compaction --apply --json` (the binary of `SEMIO_REPO_BINARY`, else `repo` of the path), which reads the compaction settings of the topology itself; the child is killed with the signal, which leaves the store whole (a blob it had set aside is put back by the next run), and exit 0 and 1 both carry the JSON answer (1 is `locked`, `refused` or `aborted`). */
@@ -95,7 +115,17 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     const at=now();let bootAtMs=0;
     if(context.alive===undefined)try{bootAtMs=hostBootAtV1(hostCapacityDirectoryV1(context.environment),at,undefined,false);}catch{}
     const birth=context.alive===undefined?readProcessStartV1:(pid:number)=>alive(pid)?"unknown" as const:"gone" as const;
-    return(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>selectRunRecordsV1(entries.map(entry=>({...entry,record:readRunRecordV1(join(root,entry.name))})),at,bounds.runRecords,birth,bootAtMs)})).freedBytes;
+    return(await applyBoundV1({directory:root,limit,dryRun,signal,select:entries=>{
+     const protectedIds=new Set<string>();
+     const records=entries.filter(entry=>entry.directory).map(entry=>{
+      signal?.throwIfAborted();
+      const directory=join(root,entry.name);
+      const record=readPhysicalRunRecordV1(directory);
+      if(record===null||record.id!==entry.name||Object.hasOwn(record,"ticket")||typeof record.command!=="string"||!Number.isSafeInteger(record.pid)||record.pid<1||!Number.isSafeInteger(record.startedAtMs)||record.startedAtMs<0)protectedIds.add(entry.name);
+      return {...entry,record};
+     });
+     return selectRunRecordsV1(records,at,bounds.runRecords,birth,bootAtMs,protectedIds);
+    }})).freedBytes;
    }};
    case "ticket-output":return{...base,measure:async()=>0,collect:async({signal})=>{
     const{sweepTicketGeneratedV1}=await import("../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🟦️.ts");
@@ -172,7 +202,8 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
    }};
    case "image-compaction":return{...base,measure:async()=>0,collect:async({signal})=>{
     const{compactSparseImagesV1,realImageCompactionPortsV1}=await import("../🗜️image-compaction/🟦️.ts");
-    return(await compactSparseImagesV1(context.workspace,realImageCompactionPortsV1(signal),{dryRun,language:context.language??"both",...context.report===undefined?{}:{report:context.report},...signal===undefined?{}:{signal}})).filter(row=>row.result==="compacted").reduce((sum,row)=>sum+Math.max(0,row.beforeBytes-row.afterBytes),0);
+    const pressure=context.pressure??context.reclaimPressure;
+    return(await compactSparseImagesV1(context.workspace,realImageCompactionPortsV1(signal),{dryRun,language:context.language??"both",...pressure===undefined?{}:{pressure},...context.report===undefined?{}:{report:context.report},...signal===undefined?{}:{signal}})).filter(row=>row.result==="compacted").reduce((sum,row)=>sum+Math.max(0,row.beforeBytes-row.afterBytes),0);
    }};
    case "leaked-images":return{...base,measure:async()=>0,collect:async({signal})=>{if(process.platform==="darwin"&&!dryRun)await sweepWorkspaceSandboxImagesV1(context.workspace,signal);return 0;}};
    case "cas-lru":return{...base,measure:async signal=>(await casUsageV1(root,signal)).bytes,collect:async({signal})=>{

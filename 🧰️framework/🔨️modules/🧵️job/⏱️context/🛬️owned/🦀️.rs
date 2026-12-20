@@ -10,6 +10,13 @@ use semio_framework_job_receiving::OriginalJobWorkRecipient;
 use semio_framework_value_call::NativeCallFailure;
 type ScopeLoan=stock::OriginalReturnScopeLoan<Input>;
 
+fn retain_scope_refusal<T>(outcome:&mut Outcome<T>,refusal:Option<ValueError>){
+ if outcome.scope_refusal.is_none(){outcome.scope_refusal=refusal;}
+}
+fn retain_settlement_refusal<T>(outcome:&mut Outcome<T>,refusal:ValueError){
+ outcome.settlement_refusal.get_or_insert(refusal);
+}
+
 /// 🧯️ What one receiving admission saw on its way out, kept as plain copies so the exit that returned `Ok(false)` can be named and priced under runtime diagnostics.
 #[derive(Default)]
 struct ReceivingExit{name:&'static str,quote:Option<(G,u64)>,floor:G,exact:bool,loaned:bool,existing:Option<stock::OriginalReturnEscrowAmounts>,quantum:Option<G>,plan:Option<(G,stock::OriginalReturnEscrowAmounts,bool,bool)>}
@@ -325,6 +332,11 @@ impl StepContext<'_>{
    let mut reserved_spent=P::default();
    let receiving_spent=if reserved_receipt{&mut reserved_spent}else{receiving.spent_mut()};
    owner.state.run_scoped_on_caller(return_budget.as_mut().unwrap().get_mut(),owner.scope.as_ref().unwrap(),out,&plan,before,&mut**retained_progress,receiving_spent,&mut ready,source,&mut refused_work,operation)
-  };if let Some(slot)=work_refusal{*slot=refused_work;}if out.is_none(){result?;return exit.refuse(self,"receiving:scope-body-no-outcome")}let kept=out.as_mut().unwrap().source_refusal.take();let refusal=match result{Err(error)=>Some(error),Ok(())=>self.observe_native_scope().err()};out.as_mut().unwrap().source_refusal=refusal.or(kept);if plan.recovering_pending{self.settle_receiving_scope()?}exit.name="receiving:ran";Ok(true)
+  };if let Some(slot)=work_refusal{*slot=refused_work;}if out.is_none(){result?;return exit.refuse(self,"receiving:scope-body-no-outcome")}
+  let outcome=out.as_mut().unwrap();
+  let refusal=match result{Err(error)=>Some(error),Ok(())=>self.observe_native_scope().err()};
+  retain_scope_refusal(outcome,refusal);
+  if plan.recovering_pending{if let Err(error)=self.settle_receiving_scope(){retain_settlement_refusal(outcome,error);}}
+  exit.name="receiving:ran";Ok(true)
  }
 }

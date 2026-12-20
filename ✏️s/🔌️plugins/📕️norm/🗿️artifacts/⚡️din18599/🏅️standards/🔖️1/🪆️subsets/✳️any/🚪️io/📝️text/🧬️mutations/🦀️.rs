@@ -9,7 +9,7 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 use crate::Din18599Mutation;
 use semio_s_artifact_norm_din18599_mut_building::{change_attachment, change_automation_class, change_building_category, change_delta_u_wb, change_thermal_bridge_correction, change_air_treatment_evidence, change_geg_qp_factor, change_heated_volume_m3, change_method, change_net_floor_area_m2, change_use_class};
 use semio_s_artifact_norm_din18599_mut_zoning::{change_element_u, update_climate};
-use semio_s_artifact_norm_din18599_mut_zone_rows::{insert_zone, remove_zone, change_zone_label_en, change_zone_label_de, change_zone_usage_profile, change_zone_fan_schedule, change_zone_occupants};
+use semio_s_artifact_norm_din18599_mut_zone_rows::{insert_zone, remove_zone, change_zone_label_en, change_zone_label_de, change_zone_usage_profile, change_zone_fan_schedule, change_zone_occupancy_profile, change_zone_occupants, change_zone_facade_daylight, change_zone_lighting_room_index};
 use semio_s_artifact_norm_din18599_mut_zone_fields::{change_zone_area_m2, change_zone_volume_m3, change_zone_theta_i_heat_c, change_zone_theta_i_cool_c, change_zone_internal_gains_wm2, change_zone_lighting_power_wm2, change_zone_thermal_mass};
 use semio_s_artifact_norm_din18599_mut_element_rows::{insert_element, remove_element, change_element_label_en, change_element_label_de, change_element_kind, change_element_zone_id};
 use semio_s_artifact_norm_din18599_mut_element_fields::{change_element_area_m2, change_element_orientation_deg, change_element_tilt_deg, change_element_g_value, change_element_fc, change_element_transparent_area_ratio, change_element_adjacency};
@@ -103,6 +103,12 @@ pub enum Din18599MutationDsl {
         zone_id: String,
         new_fan_schedule: Option<semio_s_artifact_norm_din18599_model::FanOperatingSchedule>,
     },
+    ChangeZoneOccupancyProfile {
+        zone_id: String,
+        new_occupancy_profile: Option<semio_s_artifact_norm_din18599_model::OccupancyProfile>,
+    },
+    ChangeZoneFacadeDaylight { zone_id: String, #[dsl(block)] new_facade_daylight: Option<semio_s_artifact_norm_din18599_model::FacadeDaylightEvidence> },
+    ChangeZoneLightingRoomIndex { zone_id: String, #[dsl(block)] new_lighting_room_index: Option<semio_s_artifact_norm_din18599_model::LightingRoomIndexEvidence> },
     ChangeZoneOccupants {
         zone_id: String,
         new_occupants: u32,
@@ -246,6 +252,9 @@ pub fn din18599_mutation_to_dsl(mutation: &Din18599Mutation) -> Din18599Mutation
         Din18599Mutation::ChangeZoneLabelDe(payload) => Din18599MutationDsl::ChangeZoneLabelDe { zone_id: payload.zone_id.clone(), new_label_de: payload.new_label_de.clone() },
         Din18599Mutation::ChangeZoneUsageProfile(payload) => Din18599MutationDsl::ChangeZoneUsageProfile { zone_id: payload.zone_id.clone(), new_usage_profile: payload.new_usage_profile },
         Din18599Mutation::ChangeZoneFanSchedule(payload) => Din18599MutationDsl::ChangeZoneFanSchedule { zone_id: payload.zone_id.clone(), new_fan_schedule: payload.new_fan_schedule.clone() },
+        Din18599Mutation::ChangeZoneOccupancyProfile(payload) => Din18599MutationDsl::ChangeZoneOccupancyProfile { zone_id: payload.zone_id.clone(), new_occupancy_profile: payload.new_occupancy_profile },
+        Din18599Mutation::ChangeZoneFacadeDaylight(payload) => Din18599MutationDsl::ChangeZoneFacadeDaylight { zone_id: payload.zone_id.clone(), new_facade_daylight: payload.new_facade_daylight.clone() },
+        Din18599Mutation::ChangeZoneLightingRoomIndex(payload) => Din18599MutationDsl::ChangeZoneLightingRoomIndex { zone_id: payload.zone_id.clone(), new_lighting_room_index: payload.new_lighting_room_index.clone() },
         Din18599Mutation::ChangeZoneOccupants(payload) => Din18599MutationDsl::ChangeZoneOccupants { zone_id: payload.zone_id.clone(), new_occupants: payload.new_occupants },
         Din18599Mutation::ChangeZoneAreaM2(payload) => Din18599MutationDsl::ChangeZoneAreaM2 { zone_id: payload.zone_id.clone(), new_area_m2: payload.new_area_m2 },
         Din18599Mutation::ChangeZoneVolumeM3(payload) => Din18599MutationDsl::ChangeZoneVolumeM3 { zone_id: payload.zone_id.clone(), new_volume_m3: payload.new_volume_m3 },
@@ -297,6 +306,9 @@ pub fn din18599_mutation_from_dsl(dsl: Din18599MutationDsl) -> Din18599Mutation 
         Din18599MutationDsl::ChangeZoneLabelDe { zone_id, new_label_de } => Din18599Mutation::ChangeZoneLabelDe(change_zone_label_de::ChangeZoneLabelDe { zone_id, new_label_de }),
         Din18599MutationDsl::ChangeZoneUsageProfile { zone_id, new_usage_profile } => Din18599Mutation::ChangeZoneUsageProfile(change_zone_usage_profile::ChangeZoneUsageProfile { zone_id, new_usage_profile }),
         Din18599MutationDsl::ChangeZoneFanSchedule { zone_id, new_fan_schedule } => Din18599Mutation::ChangeZoneFanSchedule(change_zone_fan_schedule::ChangeZoneFanSchedule { zone_id, new_fan_schedule }),
+        Din18599MutationDsl::ChangeZoneOccupancyProfile { zone_id, new_occupancy_profile } => Din18599Mutation::ChangeZoneOccupancyProfile(change_zone_occupancy_profile::ChangeZoneOccupancyProfile { zone_id, new_occupancy_profile }),
+        Din18599MutationDsl::ChangeZoneFacadeDaylight { zone_id, new_facade_daylight } => Din18599Mutation::ChangeZoneFacadeDaylight(change_zone_facade_daylight::ChangeZoneFacadeDaylight { zone_id, new_facade_daylight }),
+        Din18599MutationDsl::ChangeZoneLightingRoomIndex { zone_id, new_lighting_room_index } => Din18599Mutation::ChangeZoneLightingRoomIndex(change_zone_lighting_room_index::ChangeZoneLightingRoomIndex { zone_id, new_lighting_room_index }),
         Din18599MutationDsl::ChangeZoneOccupants { zone_id, new_occupants } => Din18599Mutation::ChangeZoneOccupants(change_zone_occupants::ChangeZoneOccupants { zone_id, new_occupants }),
         Din18599MutationDsl::ChangeZoneAreaM2 { zone_id, new_area_m2 } => Din18599Mutation::ChangeZoneAreaM2(change_zone_area_m2::ChangeZoneAreaM2 { zone_id, new_area_m2 }),
         Din18599MutationDsl::ChangeZoneVolumeM3 { zone_id, new_volume_m3 } => Din18599Mutation::ChangeZoneVolumeM3(change_zone_volume_m3::ChangeZoneVolumeM3 { zone_id, new_volume_m3 }),

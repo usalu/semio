@@ -43,7 +43,7 @@ export function createNativeImageDarwinGrowPortV1(given:Parameters<typeof create
    catch(error){if(nativeImageDetachBusyV1(error))throw new NativeImageGrowBusyV1("Image "+given.image+" is busy and stays attached / Image "+given.image+" ist belegt und bleibt angehängt",{cause:error});throw error;}
    guardDetachedNativeImageMountV1(given.mountPoint);
   },
-  async resize(filesystemBytes:number){const check=()=>{if(given.signal?.aborted===true)throw given.signal.reason instanceof Error?given.signal.reason:new Error("Cancelled");};await waitNativeImageBackingFreeV1({port:{held:()=>createNativeImageBackingProbeV1({image:given.image,run:probe}).held(),release:()=>createNativeImageBackingProbeV1({image:given.image,run:probe}).release(),now:Date.now,sleep:nativeImageDetachSleepV1(check)},check,image:given.image});await nativeImageGrowRetryV1(async()=>{await run(nativeImageProgramV1(protocol.resizeProgram),[...nativeImageGrowArgumentsV1(filesystemBytes,given.image)]);});}});
+  async resize(filesystemBytes:number){const check=()=>{if(given.signal?.aborted===true)throw given.signal.reason instanceof Error?given.signal.reason:new Error("Cancelled");};const backing=createNativeImageBackingProbeV1({image:given.image,run:probe});await waitNativeImageBackingFreeV1({port:{...backing,now:Date.now,sleep:nativeImageDetachSleepV1(check)},check,image:given.image});await nativeImageGrowRetryV1(async()=>{await run(nativeImageProgramV1(protocol.resizeProgram),[...nativeImageGrowArgumentsV1(filesystemBytes,given.image)]);});}});
 }
 /** 📊️ Reports the backing size before and after one grow cycle. */
 export type NativeImageGrowOutcomeV1=Readonly<{beforeBytes:number;afterBytes:number}>;

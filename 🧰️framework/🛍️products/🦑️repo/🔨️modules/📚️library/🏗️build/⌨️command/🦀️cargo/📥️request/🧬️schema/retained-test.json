@@ -1,0 +1,28 @@
+{
+  "title": "Closed native Cargo retained test admission",
+  "description": "Exact Cargo argument and request policy for the retained prototype test owner.",
+  "const": {
+    "store": "isolated",
+    "configuration": "prototype",
+    "offload": "never",
+    "prefix": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked"
+    ],
+    "package": "-p",
+    "library": "--lib",
+    "integration": "--test",
+    "cargoTail": [
+      "--no-fail-fast",
+      "--"
+    ],
+    "harnessTail": "--exact",
+    "maximumPackages": 32,
+    "maximumFilters": 64,
+    "maximumNameBytes": 128,
+    "maximumFilterBytes": 256
+  }
+}

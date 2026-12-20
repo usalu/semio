@@ -214,7 +214,7 @@ async function control(kind:"serve"|"rebuild",context:CapacityCommandContextV1,d
 /** 🚪️ Dispatches `repo capacity status [--json]`, `repo capacity serve`, `repo capacity rebuild` and `repo capacity run [--operation=<name>|--memory=<MB> [--cpu=<n>]|--unit=<crate>|<target>|<final|library>] [--jobs=<n>] [--class=<interactive|batch|speculative>] [--pausable] -- <command…>` (`--unit` asks for the measured peak of the compile unit, never less than `--memory`; `--pausable` lets a speculative run be stopped with SIGSTOP instead of cancelled). */
 export async function runCapacityCommandV1(args:readonly string[],given:CapacityCommandContextV1):Promise<number>{
  const boundary=args.indexOf("--"),head=args.slice(1,boundary<0?undefined:boundary),tail=boundary<0?[]:args.slice(boundary+1);
- if(args[0]==="status"&&(head.includes("--pressure-history")||head.includes("--summary"))){
+ if(args[0]==="status"&&(head.includes("--pressure-history")||head.includes("--summary")||head.includes("--charges"))){
   given.write(JSON.stringify({version:1,state:"native-unavailable"}));
   return 2;
  }

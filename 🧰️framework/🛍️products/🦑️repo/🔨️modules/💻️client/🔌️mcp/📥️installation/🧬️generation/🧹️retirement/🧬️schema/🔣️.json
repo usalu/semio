@@ -10,5 +10,6 @@
     "pendingDispatch"
   ],
   "graceSeconds": 600,
-  "holdDirectory": "holds"
+  "holdDirectory": "holds",
+  "holdFile": "readers.lock"
 }

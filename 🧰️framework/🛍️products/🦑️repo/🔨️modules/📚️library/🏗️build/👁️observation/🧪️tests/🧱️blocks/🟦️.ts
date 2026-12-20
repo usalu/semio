@@ -17,7 +17,7 @@ import{classifyRepositoryCacheStoreObservationPathV1}from"../../../../⚡️cach
 import{observeInference,observedFs,readInferenceHeaderV1,inferenceObservationBlockPathV1,observationBlockBudgetAdmitsV1}from"../../🟨️.mjs";
 import schema from"../../🧬️schema/🔣️.json";
 import maintenanceCorpus from"../../../📥️inputs/💾️storage/🧪️fixture/🧫️cases.json";
-import fixtureSchema from"../../../📥️inputs/💾️storage/🧪️fixture/🧬️schema/🔣️.json";
+import fixtureSchema from"../../../📥️inputs/💾️storage/🧬️schema/🕸️graph-fixture.json";
 import storageSchema from"../../../📥️inputs/💾️storage/🧬️schema/🔣️.json";
 import corpus from"./🧫️cases.json";
 import{declareLibraryBuildTestEnvelopeV1}from"../../../../🧪️testing/🪪️native-birth/🟦️.ts";

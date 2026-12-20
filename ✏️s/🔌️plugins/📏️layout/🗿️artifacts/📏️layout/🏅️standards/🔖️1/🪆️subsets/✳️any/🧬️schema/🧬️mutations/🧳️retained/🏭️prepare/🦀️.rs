@@ -171,7 +171,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
     8=>{*self.diff=Some(LayoutDiff::default());self.phase=100},
     100=>{
      let(level,code,text)=if matches!(m.get(),LayoutMutation::ReplaceDocument(_)){(self.error.map(error_level).unwrap_or(semio_framework_diagnostic::Severity::Warning),self.error.unwrap_or("mutation.no-op"),self.document_decision.diagnostic_message())}else if let Some(code)=self.error{(error_level(code),code,"The Layout command requires an admissible retained semantic source.")}else{(semio_framework_diagnostic::Severity::Warning,"mutation.no-op","The authored Layout fields already have these values.")};
-     p=receipt(self.diagnostic.start(RetainedDiagnosticSpec{level,code,message:text},child(g)).map_err(refused)?);self.phase=101
+     p=receipt(self.diagnostic.start(RetainedDiagnosticSpec::fixed(level, code, text),child(g)).map_err(refused)?);self.phase=101
     },
     101=>{
      let step=protocol::retained_routed!(self.flight,effect,recover,2,inner,ceiling,None,work,|r|

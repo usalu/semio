@@ -7,6 +7,16 @@ fn describe_en1998_field(path: &str) -> Option<FieldSpec> {
     lookup_norm_field_meta(TABLE, path)
 }
 
+const TANK_SHELL_SCOPE: &[NormFieldChoice] = &[
+    NormFieldChoice { value: "unconfirmed", label_en: "Unconfirmed", label_de: "Unbestätigt" },
+    NormFieldChoice { value: "cylindrical-steel", label_en: "Cylindrical steel tank", label_de: "Zylindrischer Stahltank" },
+];
+const TANK_SHELL_QUALITY: &[NormFieldChoice] = &[
+    NormFieldChoice { value: "unconfirmed", label_en: "Unconfirmed", label_de: "Unbestätigt" },
+    NormFieldChoice { value: "normal", label_en: "Normal construction", label_de: "Normale Ausführung" },
+    NormFieldChoice { value: "quality", label_en: "Quality construction", label_de: "Qualitätsausführung" },
+    NormFieldChoice { value: "very-high", label_en: "Very high quality construction", label_de: "Sehr hohe Ausführungsqualität" },
+];
 const DE_GROUND: &[NormFieldChoice] = &[
     NormFieldChoice { value: "A-R", label_en: "Ground class A, subsoil class R (rock)", label_de: "Baugrundklasse A, Untergrundklasse R (Fels)" },
     NormFieldChoice { value: "B-R", label_en: "Ground class B, subsoil class R (rock)", label_de: "Baugrundklasse B, Untergrundklasse R (Fels)" },
@@ -149,6 +159,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("assessments", m!("Retrofit assessments", "Bestandsbewertungen")),
     ("silos", m!("Silos", "Silos")),
     ("tanks", m!("Tanks", "Tanks")),
+    ("tankShellAssessments", m!("Tank shell assessments", "Tankschalenbewertungen")),
     ("foundations", m!("Foundations", "Gründungen")),
     ("retainingWalls", m!("Retaining walls", "Stützwände")),
     ("towers", m!("Towers", "Türme")),
@@ -298,6 +309,26 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("silos[].nRdN", m!("Axial resistance", "Normalkrafttragfähigkeit", UnitId::Newton)),
     ("silos[].vRdN", m!("Shear / anchorage resistance", "Querkraft-/Verankerungstragfähigkeit", UnitId::Newton)),
     ("silos[].qNominal", m!("Nominal q", "Nennwert q", UnitId::One)),
+    ("tankShellAssessments[].id", m!("Assessment id", "Bewertungs-ID")),
+    ("tankShellAssessments[].tankId", m!("Tank id", "Tank-ID")),
+    ("tankShellAssessments[].scope", m!("Tank scope", "Tankanwendungsbereich", choices TANK_SHELL_SCOPE)),
+    ("tankShellAssessments[].heightM", m!("Wall height", "Wandhöhe", UnitId::Metre)),
+    ("tankShellAssessments[].rosterSource", m!("Course roster source", "Quelle der Schussliste")),
+    ("tankShellAssessments[].sections", m!("Wall courses", "Wandschüsse")),
+    ("tankShellAssessments[].sections[].id", m!("Course id", "Schuss-ID")),
+    ("tankShellAssessments[].sections[].bottomM", m!("Course bottom", "Schussunterkante", UnitId::Metre)),
+    ("tankShellAssessments[].sections[].topM", m!("Course top", "Schussoberkante", UnitId::Metre)),
+    ("tankShellAssessments[].sections[].source", m!("Seismic analysis source", "Quelle der Erdbebenberechnung")),
+    ("tankShellAssessments[].sections[].radiusM", m!("Shell radius", "Schalenradius", UnitId::Metre)),
+    ("tankShellAssessments[].sections[].thicknessM", m!("Local wall thickness", "Örtliche Wanddicke", UnitId::Metre)),
+    ("tankShellAssessments[].sections[].modulusPa", m!("Elastic modulus", "Elastizitätsmodul", UnitId::Pascal)),
+    ("tankShellAssessments[].sections[].yieldPa", m!("Steel yield stress", "Streckgrenze des Stahls", UnitId::Pascal)),
+    ("tankShellAssessments[].sections[].minPressurePa", m!("Minimum seismic interior pressure", "Kleinster seismischer Innendruck", UnitId::Pascal)),
+    ("tankShellAssessments[].sections[].maxPressurePa", m!("Maximum seismic interior pressure", "Größter seismischer Innendruck", UnitId::Pascal)),
+    ("tankShellAssessments[].sections[].quality", m!("Fabrication quality", "Ausführungsqualität", choices TANK_SHELL_QUALITY)),
+    ("tankShellAssessments[].sections[].elasticDemandPa", m!("Elastic buckling compression", "Druckspannung für elastisches Beulen", UnitId::Pascal)),
+    ("tankShellAssessments[].sections[].plasticDemandPa", m!("Elastic-plastic compression", "Druckspannung für elastisch-plastisches Versagen", UnitId::Pascal)),
+    ("tankShellAssessments[].sections[].elasticCoverageSource", m!("Elastic course coverage source", "Quelle der elastischen Schussabdeckung")),
     ("tanks[].id", m!("Tank id", "Tank-ID")),
     ("tanks[].heightM", m!("Tank height", "Tankhöhe", UnitId::Metre)),
     ("tanks[].radiusM", m!("Tank radius", "Tankradius", UnitId::Metre)),

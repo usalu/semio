@@ -200,6 +200,7 @@ pub(super) struct ToolSpec {
     pub required: Vec<String>,
     #[serde(default)]
     pub any_of: Vec<Vec<String>>,
+    pub exclusive_flags: Option<Vec<String>>,
     #[serde(default)]
     pub bind: BTreeMap<String, Value>,
     #[serde(default)]

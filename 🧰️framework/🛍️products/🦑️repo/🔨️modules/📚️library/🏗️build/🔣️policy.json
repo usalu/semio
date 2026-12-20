@@ -49,8 +49,8 @@
       "maximumActionResultBytes": 4194304,
       "maintenanceSeconds": 300,
       "blobSharePercent": 50,
-      "blobRoom": { "headroomPercent": 8, "floorPercent": 5, "censusMaximumSeconds": 21600 },
-      "retention": { "minimumAgeSeconds": 86400, "targetHours": 48, "consistencyBatch": 4096, "dropLogBytes": 67108864, "warnBelowPercent": 50, "warnMinimumPuts": 200 },
+      "blobRoom": { "headroomPercent": 25, "floorPercent": 5, "censusMaximumSeconds": 21600 },
+      "retention": { "minimumAgeSeconds": 86400, "versionsPerSlot": 2, "targetHours": 48, "consistencyBatch": 4096, "dropLogBytes": 67108864, "warnBelowPercent": 50, "warnMinimumPuts": 200 },
       "graph": { "sharePercent": 10, "supersedeGraceSeconds": 1800 },
       "graceSeconds": 600,
       "responsiveness": {"sliceMilliseconds": 10, "stopGraceSeconds": 4, "closeSeconds": 3},
@@ -519,6 +519,7 @@
       "maximumRebuildSlots": 4,
       "quietReferenceMegabytes": 512,
       "quietMaximumMegabytes": 1024,
+      "quietMinimumMegabytes": 640,
       "quietFollowUpMilliseconds": 1800000,
       "staleTrustBasisPoints": 7000
     }
@@ -619,6 +620,8 @@
       "unmatchedSeconds": 120,
       "lingerSeconds": 5,
       "operationLingerSeconds": 180,
+      "demandWindowSeconds": 300,
+      "demandMaximumEntries": 512,
       "leaseSeconds": 30,
       "busyLeaseFactor": 4,
       "maximumAttempts": 2,

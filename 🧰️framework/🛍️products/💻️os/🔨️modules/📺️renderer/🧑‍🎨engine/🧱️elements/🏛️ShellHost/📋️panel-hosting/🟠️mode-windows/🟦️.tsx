@@ -112,6 +112,8 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
       });
     }
     const browserActorUi = currentBrowserActorUi?.sessionInstanceId === session.instanceId ? currentBrowserActorUi : undefined;
+    const primaryWindowIntent = (windowId: string) => browserActorUi === undefined ? onIntentStable : (intent: Parameters<typeof onIntentStable>[0]) =>
+      currentDocumentRuntimeKey === null ? undefined : onBrowserActorIntent(currentDocumentRuntimeKey, browserActorUi, windowId, intent);
     const baseWindows = session.app.windowKinds.map((kind) => {
       const browserActorStore = browserActorUi === undefined ? undefined : browserActorUi.windows.get(kind.id) ?? builtNodeStoreFor(`browser-actor-pending:${kind.id}`, PENDING_WINDOW_UI_NODE);
       const utilities = resolveUtilityNodes(session.app, kind, activeUtilityByWindowId[kind.id], kind.id, appLabelsOverlay, uiTerminology, uiLocale, utilityGenerationFor(kind.id));
@@ -144,7 +146,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                 <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                   {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
                   <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
-                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={browserActorStore ?? windowUiByWindowId[kind.id]?.store ?? builtNodeStoreFor(`window-pending:${kind.id}`, PENDING_WINDOW_UI_NODE)} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && browserActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, browserActorUi, kind.id, intent) : undefined} /></MediaTransportOwnerScope>
+                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={browserActorStore ?? windowUiByWindowId[kind.id]?.store ?? builtNodeStoreFor(`window-pending:${kind.id}`, PENDING_WINDOW_UI_NODE)} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
                   </TreeWindowContext.Provider>
                 </ShellFaultBoundary>
               </WindowInstanceIdContext.Provider>
@@ -199,7 +201,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
                     <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
-                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={browserActorStore ?? windowUiByWindowId[instance.id]?.store ?? builtNodeStoreFor(`window-pending:${instance.id}`, PENDING_WINDOW_UI_NODE)} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : undefined} /></MediaTransportOwnerScope>
+                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={browserActorStore ?? windowUiByWindowId[instance.id]?.store ?? builtNodeStoreFor(`window-pending:${instance.id}`, PENDING_WINDOW_UI_NODE)} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
                     </TreeWindowContext.Provider>
                   </ShellFaultBoundary>
                 </WindowInstanceIdContext.Provider>

@@ -26,6 +26,7 @@ semio-framework-value-native-storage = { path="../../../../../../🌱️value/�
 semio-framework-value = { path="../../../../../../🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-ordered = { path = "../../../../../../🌱️value/🗂️ordered/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding-loan = { path = "../../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value-native-receiving-original = { path = "../../../../../../🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
 semio-framework-io-control = { path="../../../../../../🚪️io/⏱️control/📦️packages/🦀️rust" }

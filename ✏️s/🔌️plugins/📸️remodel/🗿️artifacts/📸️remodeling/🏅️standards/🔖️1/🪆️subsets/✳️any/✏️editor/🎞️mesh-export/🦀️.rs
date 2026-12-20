@@ -38,6 +38,9 @@ fn allocate<T>(value: T) -> Result<Box<T>, ValueError> { let pointer = std::ptr:
 fn demand(copy_bytes: usize) -> RetirementDemand { RetirementDemand { copy_bytes, depth: 1, ..Default::default() } }
 fn construction(value: RetirementDemand) -> OriginalConstructionDemand { OriginalConstructionDemand { items: 1, copy_bytes: value.copy_bytes, capacity_bytes: value.capacity_bytes, release_bytes: value.release_bytes, depth: value.depth } }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ConstructionSlot { Lookup, Index, Result, Empty, Normals, Cursor, Page }
+
 pub struct MeshExportJob<A: ArtifactApp> where A::Snapshot: MeshExportSnapshot {
     snapshot: Option<Arc<A::Snapshot>>,
     lease: Option<ArtifactSnapshotCloseLease<A::Snapshot>>,
@@ -60,6 +63,7 @@ pub struct MeshExportJob<A: ArtifactApp> where A::Snapshot: MeshExportSnapshot {
     binding: Option<OriginalSourceBinding>,
     publication: RetainedJobPublication,
     construction: MediaConstruction,
+    construction_slot: Option<ConstructionSlot>,
     produced: u64,
     turns: u64,
     published: bool,
@@ -74,20 +78,16 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
     pub fn admit_original(request: &mut Option<ArtifactMediaExportJobRequest<A>>, body: &mut Option<Box<dyn ArtifactReservedJob + Send>>, admission: &mut MediaConstruction, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         cx.original_source_parent()?;
         if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
-        if body.is_none() {
+        if body.is_none() || admission.settling() {
             let request = request.as_ref().ok_or_else(|| invalid("mesh export request is absent"))?;
             if request.port != PORT || request.tool_id != TOOL { return Err(invalid("mesh export received a foreign port").into()); }
             let source_identity = request.source_identity;
             let bytes = size_of::<Self>();
             return admission.built(cx, body, construction(RetirementDemand { capacity_bytes: bytes, ..demand(bytes) }), || {
-                let owner = Self { snapshot: None, lease: None, original: ManuallyDrop::new(None), original_close: ManuallyDrop::new(None), metadata: ManuallyDrop::new(None), metadata_close: ManuallyDrop::new(None), outputs: ManuallyDrop::new(None), outputs_close: ManuallyDrop::new(None), pending: ManuallyDrop::new(None), pending_close: ManuallyDrop::new(None), parser: HandleCountCursor::new(), declared: None, lookup: None, index: None, cursor: None, normals: None, page: None, source_identity, binding: None, publication: RetainedJobPublication::new(), construction: Default::default(), produced: 0, turns: 0, published: false, encoded: false, publish_progress: false, checkpoint_active: false, checkpoint_closing: false, closing: false };
+                let owner = Self { snapshot: None, lease: None, original: ManuallyDrop::new(None), original_close: ManuallyDrop::new(None), metadata: ManuallyDrop::new(None), metadata_close: ManuallyDrop::new(None), outputs: ManuallyDrop::new(None), outputs_close: ManuallyDrop::new(None), pending: ManuallyDrop::new(None), pending_close: ManuallyDrop::new(None), parser: HandleCountCursor::new(), declared: None, lookup: None, index: None, cursor: None, normals: None, page: None, source_identity, binding: None, publication: RetainedJobPublication::new(), construction: Default::default(), construction_slot: None, produced: 0, turns: 0, published: false, encoded: false, publish_progress: false, checkpoint_active: false, checkpoint_closing: false, closing: false };
                 let boxed: Box<dyn ArtifactReservedJob + Send> = allocate(owner)?;
                 Ok((boxed, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() }))
             }).map(|_| false);
-        }
-        if admission.settling() {
-            admission.settle(cx)?;
-            return Ok(false);
         }
         let owner = (&mut **body.as_mut().unwrap() as &mut dyn std::any::Any).downcast_mut::<Self>().ok_or_else(|| invalid("mesh export requires its exact original body"))?;
         if owner.snapshot.is_some() { return if request.is_none() { Ok(true) } else { Err(invalid("mesh export source cannot be overwritten").into()) }; }
@@ -105,8 +105,20 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
         Ok(true)
     }
 
+    fn write_construction_slot(current: &mut Option<ConstructionSlot>, slot: Option<ConstructionSlot>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if *current == slot { return Ok(true); }
+        if current.is_some() && slot.is_some() { return Err(invalid("mesh export cannot replace an unfinished construction destination").into()); }
+        let quote = demand(size_of::<Option<ConstructionSlot>>());
+        let grant = cx.retained_grant();
+        if grant.maximum_items == 0 || !semio_plugin::app::plugin_grant_funds(quote, grant) || cx.fuel_remaining() == 0 { return Ok(false); }
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?;
+        cx.consume_fuel(1);
+        *current = slot;
+        Ok(true)
+    }
+
     fn advance_source(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-        if self.index.as_ref().is_some_and(|index| index.is_ready()) { return Ok(true); }
+        if self.construction_slot != Some(ConstructionSlot::Index) && self.index.as_ref().is_some_and(|index| index.is_ready()) { return Ok(true); }
         let snapshot = self.original.as_ref().ok_or_else(|| invalid("mesh export lost its original snapshot read"))?.0.get();
         let handle = snapshot.mesh_export_handle();
         if cx.fuel_remaining() < 64 { return Ok(false); }
@@ -127,12 +139,14 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
             cx.consume_fuel(turn.work);
             return Ok(false);
         }
-        if !placeholder && self.lookup.is_none() {
+        if self.construction_slot == Some(ConstructionSlot::Lookup) || (!placeholder && self.lookup.is_none()) {
+            if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Lookup), cx)? { return Ok(false); }
             let store = snapshot.mesh_export_store();
             let bytes = size_of::<Option<OriginalMeshLookup>>();
-            self.construction.built(cx, &mut self.lookup, construction(demand(bytes)), || {
+            let settled = self.construction.built(cx, &mut self.lookup, construction(demand(bytes)), || {
                 Ok((OriginalMeshLookup::new(store, handle), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))
             })?;
+            if settled { Self::write_construction_slot(&mut self.construction_slot, None, cx)?; }
             return Ok(false);
         }
         if let Some(lookup) = self.lookup.as_mut() {
@@ -145,11 +159,13 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
             }
             if lookup.result(snapshot.mesh_export_store(), handle)?.is_none() { return Err(invalid("mesh content was not found in the original snapshot").into()); }
         }
-        if self.index.is_none() {
+        if self.construction_slot == Some(ConstructionSlot::Index) || self.index.is_none() {
+            if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Index), cx)? { return Ok(false); }
             let bytes = size_of::<MeshIndex>();
-            self.construction.built(cx, &mut self.index, construction(RetirementDemand { capacity_bytes: bytes, ..demand(bytes) }), || {
+            let settled = self.construction.built(cx, &mut self.index, construction(RetirementDemand { capacity_bytes: bytes, ..demand(bytes) }), || {
                 Ok((allocate(MeshIndex::new())?, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() }))
             })?;
+            if settled { Self::write_construction_slot(&mut self.construction_slot, None, cx)?; }
             return Ok(false);
         }
         let index = self.index.as_mut().unwrap();
@@ -168,7 +184,7 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
     }
 
     fn advance_output(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
-        if self.pending.is_some() || self.published {
+        if self.construction_slot.is_none() && (self.pending.is_some() || self.published) {
             self.outputs.as_ref().ok_or_else(|| invalid("mesh export lost its outputs"))?.2.complete_original(&mut self.pending, &mut self.published, cx)?;
             return Ok(());
         }
@@ -178,16 +194,18 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
                 outputs.1.as_ref().ok_or_else(|| invalid("mesh export lost its chunks"))?.push_original(&mut self.page, Some(&outputs.0), cx)?;
                 return Ok(());
             }
+            if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Result), cx)? { return Ok(()); }
             let capacity = SCHEMA.len() + MIME.len();
             let bytes = size_of::<ArtifactMediaExportResult>() + capacity;
             let outputs = &mut self.outputs;
-            self.construction.built(cx, &mut self.pending, construction(RetirementDemand { capacity_bytes: capacity, ..demand(bytes) }), || {
+            let settled = self.construction.built(cx, &mut self.pending, construction(RetirementDemand { capacity_bytes: capacity, ..demand(bytes) }), || {
                 let original = outputs.as_mut().ok_or_else(|| invalid("mesh export lost its outputs"))?;
                 original.1.as_ref().ok_or_else(|| invalid("mesh export lost its chunks"))?.seal().map_err(|_| invalid("mesh output seal refused"))?;
                 original.0.credit_original(SCHEMA.len())?;
                 let chunks = original.1.take().unwrap();
                 Ok((Ok(ArtifactMediaExportResult { media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh }, schema: SCHEMA.into(), mime_type: MIME.into(), chunks }), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: capacity, ..Default::default() }))
             })?;
+            if settled { Self::write_construction_slot(&mut self.construction_slot, None, cx)?; }
             return Ok(());
         }
         let index = self.index.as_ref().ok_or_else(|| invalid("mesh export lost its index"))?;
@@ -196,22 +214,26 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
         let source = index.source(original);
         if !source.valid_layout() { return Err(invalid("mesh export lost its indexed original source").into()); }
         if source.vertices() == 0 || source.indices() == 0 {
+            if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Empty), cx)? { return Ok(()); }
             let capacity = PORT.len() + EMPTY_MESH.len();
             let bytes = size_of::<Result<ArtifactMediaExportResult, semio_framework::MediaError>>() + capacity;
-            self.construction.built(cx, &mut self.pending, construction(RetirementDemand { capacity_bytes: capacity, ..demand(bytes) }), || {
+            let settled = self.construction.built(cx, &mut self.pending, construction(RetirementDemand { capacity_bytes: capacity, ..demand(bytes) }), || {
                 let refusal = semio_framework::MediaError::Payload(PORT.into(), EMPTY_MESH.into());
                 Ok((Err(refusal), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: capacity, ..Default::default() }))
             })?;
+            if settled { Self::write_construction_slot(&mut self.construction_slot, None, cx)?; }
             return Ok(());
         }
         let normal_count = if source.has_normals() { 0 } else { source.vertices() };
-        if self.normals.is_none() {
+        if self.construction_slot == Some(ConstructionSlot::Normals) || self.normals.is_none() {
+            if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Normals), cx)? { return Ok(()); }
             let capacity = normal_count.checked_mul(size_of::<[f32; 3]>()).ok_or_else(|| invalid("mesh normal capacity overflow"))?;
-            self.construction.built(cx, &mut self.normals, construction(RetirementDemand { capacity_bytes: capacity, ..demand(size_of::<Vec<[f32; 3]>>()) }), || {
+            let settled = self.construction.built(cx, &mut self.normals, construction(RetirementDemand { capacity_bytes: capacity, ..demand(size_of::<Vec<[f32; 3]>>()) }), || {
                 let mut values = Vec::new();
                 values.try_reserve_exact(normal_count).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "mesh normal allocation refused"))?;
                 Ok((values, RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Vec<[f32; 3]>>(), retained_capacity_bytes: capacity, ..Default::default() }))
             })?;
+            if settled { Self::write_construction_slot(&mut self.construction_slot, None, cx)?; }
             return Ok(());
         }
         if self.normals.as_ref().unwrap().len() < normal_count {
@@ -223,17 +245,20 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
             cx.consume_fuel(1);
             return Ok(());
         }
-        if self.cursor.is_none() {
+        if self.construction_slot == Some(ConstructionSlot::Cursor) || self.cursor.is_none() {
+            if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Cursor), cx)? { return Ok(()); }
             let bytes = size_of::<GlbCursor>();
             let quote = construction(RetirementDemand { capacity_bytes: bytes, ..demand(bytes) });
             let (_, frame_work) = semio_framework_job::original_construction_settled_quote::<Box<GlbCursor>>(quote, 1)?;
-            if cx.fuel_remaining() < frame_work + bytes as u64 - 1 { return Ok(()); }
+            if self.cursor.is_none() && cx.fuel_remaining() < frame_work + bytes as u64 - 1 { return Ok(()); }
+            let mut constructed = false;
             let result = self.construction.built(cx, &mut self.cursor, quote, || {
+                constructed = true;
                 let cursor = allocate(GlbCursor::new(&source).map_err(invalid)?)?;
                 Ok((cursor, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() }))
             });
-            if self.cursor.is_some() { cx.consume_fuel(bytes as u64 - 1); }
-            result?;
+            if constructed { cx.consume_fuel(bytes as u64 - 1); }
+            if result? { Self::write_construction_slot(&mut self.construction_slot, None, cx)?; }
             return Ok(());
         }
         if self.page.as_ref().is_some_and(|page| page.len() == ArtifactOutputChunks::CHUNK_BYTES) {
@@ -241,13 +266,15 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
             outputs.1.as_ref().ok_or_else(|| invalid("mesh export lost its chunks"))?.push_original(&mut self.page, Some(&outputs.0), cx)?;
             return Ok(());
         }
-        if self.page.is_none() {
+        if self.construction_slot == Some(ConstructionSlot::Page) || self.page.is_none() {
+            if !Self::write_construction_slot(&mut self.construction_slot, Some(ConstructionSlot::Page), cx)? { return Ok(()); }
             let bytes = ArtifactOutputChunks::CHUNK_BYTES;
-            self.construction.built(cx, &mut self.page, construction(RetirementDemand { capacity_bytes: bytes, ..demand(size_of::<Vec<u8>>()) }), || {
+            let settled = self.construction.built(cx, &mut self.page, construction(RetirementDemand { capacity_bytes: bytes, ..demand(size_of::<Vec<u8>>()) }), || {
                 let mut page = Vec::new();
                 page.try_reserve_exact(bytes).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "mesh output page allocation refused"))?;
                 Ok((page, RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Vec<u8>>(), retained_capacity_bytes: bytes, ..Default::default() }))
             })?;
+            if settled { Self::write_construction_slot(&mut self.construction_slot, None, cx)?; }
             return Ok(());
         }
         let cursor = self.cursor.as_ref().unwrap();
@@ -270,7 +297,6 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
 
     fn step_turn<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
         if self.closing || cx.is_cancelled() { return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into); }
-        if self.construction.settling() { self.construction.settle(cx)?; return Ok(None); }
         if self.published { return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into); }
         if cx.should_yield() { return Ok(None); }
         if self.binding.is_none() {
@@ -321,7 +347,7 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
         while !cx.should_yield() {
             let fuel = cx.fuel_remaining();
             if self.advance_source(cx)? { self.advance_output(cx)?; }
-            if self.construction.settling() || self.published || cx.fuel_remaining() == fuel { break; }
+            if self.construction_slot.is_some() || self.published || cx.fuel_remaining() == fuel { break; }
             let quote = demand(size_of::<u64>() + size_of::<bool>());
             let grant = cx.retained_grant();
             if grant.maximum_items == 0 || !semio_plugin::app::plugin_grant_funds(quote, grant) || cx.fuel_remaining() == 0 { break; }
@@ -336,6 +362,7 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
 
     fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         if !self.construction.terminal_is_empty() { return self.construction.close_demand(body); }
+        if self.construction_slot.is_some() { return Ok(demand(size_of::<Option<ConstructionSlot>>())); }
         if !self.publication.terminal_is_empty() { return self.publication.retirement_demands(); }
         if self.publish_progress || self.checkpoint_active || self.checkpoint_closing { return Ok(demand(3 * size_of::<bool>())); }
         if self.cursor.is_some() { return Ok(RetirementDemand { release_bytes: size_of::<GlbCursor>(), ..demand(size_of::<Option<Box<GlbCursor>>>()) }); }
@@ -360,8 +387,13 @@ impl<A: ArtifactApp> MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {
         let grant = effect.grant();
         let quote = self.close_demand(grant.maximum_copy_bytes)?;
         if grant.maximum_items == 0 || !semio_plugin::app::plugin_grant_funds(quote, grant) { return Ok(RetainedCloneStep::Progress(Default::default())); }
-        if !self.publication.terminal_is_empty() { return self.publication.close_step(effect).result; }
         let item = RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() };
+        if self.construction_slot.is_some() {
+            if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            self.construction_slot = None;
+            return Ok(RetainedCloneStep::Progress(item));
+        }
+        if !self.publication.terminal_is_empty() { return self.publication.close_step(effect).result; }
         if self.publish_progress || self.checkpoint_active || self.checkpoint_closing {
             if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
             self.publish_progress = false;
@@ -435,7 +467,7 @@ impl<A: ArtifactApp> InteractiveJob for MeshExportJob<A> where A::Snapshot: Mesh
         let step = close_original_retained_effect_step(cx, quote, |effect| self.close_unit(effect))?;
         Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { step })
     }
-    fn terminal_is_empty(&self) -> bool { self.cursor.is_none() && self.index.is_none() && self.normals.is_none() && self.page.is_none() && self.lookup.is_none() && self.snapshot.is_none() && self.lease.is_none() && self.original.is_none() && self.original_close.is_none() && self.outputs.is_none() && self.outputs_close.is_none() && self.metadata.is_none() && self.metadata_close.is_none() && self.pending.is_none() && self.pending_close.is_none() && self.publication.terminal_is_empty() && self.construction.terminal_is_empty() && !self.publish_progress && !self.checkpoint_active && !self.checkpoint_closing }
+    fn terminal_is_empty(&self) -> bool { self.cursor.is_none() && self.index.is_none() && self.normals.is_none() && self.page.is_none() && self.lookup.is_none() && self.snapshot.is_none() && self.lease.is_none() && self.original.is_none() && self.original_close.is_none() && self.outputs.is_none() && self.outputs_close.is_none() && self.metadata.is_none() && self.metadata_close.is_none() && self.pending.is_none() && self.pending_close.is_none() && self.publication.terminal_is_empty() && self.construction.terminal_is_empty() && self.construction_slot.is_none() && !self.publish_progress && !self.checkpoint_active && !self.checkpoint_closing }
 }
 impl<A: ArtifactApp> ArtifactReservedJob for MeshExportJob<A> where A::Snapshot: MeshExportSnapshot {}
 impl<A: ArtifactApp> Drop for MeshExportJob<A> where A::Snapshot: MeshExportSnapshot { fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "mesh export requires original paid close"); } }

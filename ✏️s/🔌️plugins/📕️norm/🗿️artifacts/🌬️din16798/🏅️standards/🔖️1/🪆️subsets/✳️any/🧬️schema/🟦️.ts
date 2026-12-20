@@ -14,6 +14,9 @@ export interface Din16798Artifact {
   cellarAreaM2?: number;
   cellarVentilationM3H?: number;
   nightSetbackK?: number;
+  envelopePressureTest?: NormJson;
+  siteWind?: NormJson;
+  steadyPressure?: NormJson;
 }
 
-export const parseDin16798Artifact: NormWireReader<Din16798Artifact> = normWireObject<Din16798Artifact>({ annex: normWireOptional(normWireString), thetaRmC: normWireOptional(normWireNumber), outdoorCo2Ppm: normWireOptional(normWireNumber), zones: normWireOptional(normWireArray(normWireJson)), ventSystems: normWireOptional(normWireArray(normWireJson)), envelopeN50HInv: normWireOptional(normWireNumber), envelopeVolumeM3: normWireOptional(normWireNumber), cellarAreaM2: normWireOptional(normWireNumber), cellarVentilationM3H: normWireOptional(normWireNumber), nightSetbackK: normWireOptional(normWireNumber) }, false);
+export const parseDin16798Artifact: NormWireReader<Din16798Artifact> = normWireObject<Din16798Artifact>({ annex: normWireOptional(normWireString), thetaRmC: normWireOptional(normWireNumber), outdoorCo2Ppm: normWireOptional(normWireNumber), zones: normWireOptional(normWireArray(normWireJson)), ventSystems: normWireOptional(normWireArray(normWireJson)), envelopeN50HInv: normWireOptional(normWireNumber), envelopeVolumeM3: normWireOptional(normWireNumber), cellarAreaM2: normWireOptional(normWireNumber), cellarVentilationM3H: normWireOptional(normWireNumber), nightSetbackK: normWireOptional(normWireNumber), envelopePressureTest: normWireOptional(normWireJson), siteWind: normWireOptional(normWireJson), steadyPressure: normWireOptional(normWireJson) }, false);

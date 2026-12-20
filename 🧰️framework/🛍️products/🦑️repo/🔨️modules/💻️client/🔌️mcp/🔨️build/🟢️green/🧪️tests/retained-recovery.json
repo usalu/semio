@@ -1,0 +1,42 @@
+[
+  {
+    "name": "exact signed active pair",
+    "fault": "ok",
+    "observed": true
+  },
+  {
+    "name": "stale active pair before recording",
+    "fault": "active",
+    "observed": false
+  },
+  {
+    "name": "stale active pair before committing",
+    "fault": "active-late",
+    "observed": true
+  },
+  {
+    "name": "wrong signer",
+    "fault": "signer",
+    "observed": false
+  },
+  {
+    "name": "wrong retained source",
+    "fault": "source",
+    "observed": false
+  },
+  {
+    "name": "wrong signer-qualified manifest identity",
+    "fault": "identity",
+    "observed": false
+  },
+  {
+    "name": "changed file witness",
+    "fault": "witness",
+    "observed": true
+  },
+  {
+    "name": "changed artifact pair",
+    "fault": "artifact",
+    "observed": true
+  }
+]

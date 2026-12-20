@@ -1,0 +1,5 @@
+# Machine Recipe Compiler Unit Carve
+
+Prepared `🪚️machine-recipes` as an independent crate containing the existing `MeasureKind`, `ParameterUnit`, `DiscOrientation`, and `MeasureRecipe` definitions and their existing methods. The owning crate invokes the same native-field macro for the two tagged enums. The existing workshop implementation still owns `RuleOperand`, `Capability`, catalog behavior, and recipe-to-measure conversion.
+
+The new crate depends on document records and the framework diagnostic, DSL, JSON, schema, value and native-owned packages. Records now depends on and reexports the recipe crate; its old definitions were removed. The shared workspace registration is present and lockfiles are being reconciled by the coordinator. A structural comparison confirmed all three extracted definition spans were identical before the documentation link adjustment, and the shared macro include resolves. Existing neutral rich recipe and projection fixtures should run after integration, followed by a governed WASI build and memory measurement. No compiler was started during the protected hold; memory compliance and behavior are not yet verified.

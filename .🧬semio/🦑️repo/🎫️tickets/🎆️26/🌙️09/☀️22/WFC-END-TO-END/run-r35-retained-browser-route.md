@@ -1,0 +1,5 @@
+# Retained Browser Source Route
+
+The schema for the official playground request permits grid2d/react/prototype with an exact 64-hex source cut. The failed boot log records c04e7e3a8577f181262b36d13e23c2a372c2b5f6b2756b7b97c96e66e01e73df and the managed snapshot directory remains present. The WFC3D set-slot and Grid3D mutation-family owner files in that cut match the current live bytes; this narrow comparison does not establish a fully current workspace.
+
+The supported candidate is `repo dev playground grid2d react prototype --source-cut=c04e7e3a8577f181262b36d13e23c2a372c2b5f6b2756b7b97c96e66e01e73df`. Its retained preparation requires the catalog, validates/seals native Cargo preparation and runs the normal component closure with its image leases; a held shared image can still make it wait or time out. Existing WFC completion is reused only when retained proof, selected emitter and matching publication receipts verify; no such receipt was established in this audit. After a successful activated serve, the ticket time-travel journey remains required. No build or lease mutation was performed.

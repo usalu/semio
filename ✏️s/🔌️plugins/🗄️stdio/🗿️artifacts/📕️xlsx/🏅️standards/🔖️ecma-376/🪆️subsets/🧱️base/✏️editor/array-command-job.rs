@@ -1,6 +1,6 @@
 //! 🧰 Connects the retained XLSX creation owner to the artifact command work contract.
 
-use super::{array_creation_wire::ArrayCreationWire, array_creation_work::{ArrayCreationStep, ArrayCreationWork}};
+use super::{array_creation_wire::ArrayCreationWire, array_creation_work::{ArrayCreationStep, ArrayCreationWork}, edit_rules, xlsx_array_fault};
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_plugin::{
     app::ArtifactOwnedToolJobContext, EditorApp, Emit, NoConfigMutation, NoDraftMutation,
@@ -82,9 +82,9 @@ where
             ArrayCreationStep::Pending if cx.retained_progress() == before => ArtifactCommandWorkStep::Pending { stage: STAGE, preview: b"" },
             ArrayCreationStep::Pending => ArtifactCommandWorkStep::Progress { stage: STAGE, preview: b"" },
             ArrayCreationStep::Emitted => ArtifactCommandWorkStep::Complete(output.ok_or_else(|| ValueError::invariant("array creation emitted no mutation pages"))?),
-            ArrayCreationStep::InvalidRange => return Err(super::xlsx_array_create_range_fault(None).into()),
-            ArrayCreationStep::InvalidFormula => return Err(super::xlsx_array_create_formula_fault(None).into()),
-            ArrayCreationStep::Unavailable => return Err(super::xlsx_array_create_unavailable_fault(None).into()),
+            ArrayCreationStep::InvalidRange => return Err(xlsx_array_fault(None, edit_rules::ARRAY_CREATE_RANGE).into()),
+            ArrayCreationStep::InvalidFormula => return Err(xlsx_array_fault(None, edit_rules::ARRAY_CREATE_FORMULA).into()),
+            ArrayCreationStep::Unavailable => return Err(xlsx_array_fault(None, edit_rules::ARRAY_CREATE_UNAVAILABLE).into()),
             ArrayCreationStep::Refused(reason) => return Err(ValueError::invariant(reason).into()),
             ArrayCreationStep::CloseRequired => return Err(ValueError::invariant("array creation requires original retirement").into()),
         })

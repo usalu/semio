@@ -276,7 +276,8 @@ fn typed_native_frame_projection_borrows_the_original_output() {
    output: (row["outputPresent"] == true).then_some(output),
    operation: None, context: None, receipt_refusal: None,
   }) };
-  let source = OriginalNativeFrameSource { call, source_refusal: None, scope_refusal: None, observation_refusal: None, settlement_refusal: None };
+  let value=|key:&str|row[key].as_str().map(|message|ValueError::new(ValueRefusalKind::InvariantViolated,message.to_owned()));
+  let source = OriginalNativeFrameSource { call, source_refusal: None, scope_refusal: value("scopeRefusal"), observation_refusal: value("observationRefusal"), settlement_refusal: value("settlementRefusal") };
   let failure = OriginalTurnFailure::from(OriginalTurnPrimary::NativeFrameSource(source));
   let keys = row["expectedKeys"].as_array().unwrap();
   for (index, key) in keys.iter().enumerate() {
@@ -313,7 +314,8 @@ fn native_source_original_projection_keeps_all_independent_causes(){
 
 #[test]
 fn retirement_native_scope_retains_original_owners_together(){
- use semio_framework_job::{OriginalNativeReceivingOutcome,OriginalRetirementNativeReceivingPrimary,OriginalTurnPrimary,OriginalJobFixtureCaller,key_original_turn_failure};
+ use semio_framework_job::{OriginalNativeReceivingOutcome,OriginalTurnPrimary,OriginalJobFixtureCaller,key_original_turn_failure};
+ use semio_framework_job_failure::OriginalRetirementNativeReceivingPrimary;
  use semio_framework_value_native_owned::native_decoding::NativeCallFailure;
  let error=|message:&str|ValueError::new(ValueRefusalKind::InvariantViolated,message.to_owned());
  let original=OriginalNativeReceivingOutcome{call:Err(NativeCallFailure{output:Some(()),operation:Some(error("operation")),context:None,receipt_refusal:None}),source_refusal:Some(error("source")),scope_refusal:Some(error("scope")),observation_refusal:Some(error("observation")),settlement_refusal:Some(error("settlement"))};

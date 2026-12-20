@@ -2,7 +2,7 @@
  * by `📇️registry/🧬️contract/🏭️generator/🟦️.ts`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireAny, normWireArray, normWireBoolean, normWireDefault, normWireInteger, normWireLiteral, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWireRange, type NormWireReader, normWireRef, normWireRequired, normWireString } from "@semio-tech/norm-js/registry/contract";
-import { type Din16798MonthlyFanEvidence, parseDin16798MonthlyFanEvidence, type Din16798VentilationInspectionEvidence, parseDin16798VentilationInspectionEvidence, type Din16798LocalThermalComfortEvidence, type Din16798HourlyComfortEvidence, type Din16798UnoccupiedVentilation, type Din16798VentSystem, type Din16798Zone, parseDin16798LocalThermalComfortEvidence, parseDin16798HourlyComfortEvidence, parseDin16798UnoccupiedVentilation, parseDin16798VentSystem, parseDin16798Zone } from "../📸️snapshot/🟦️.ts";
+import { type Din16798SiteWindEvidence, parseDin16798SiteWindEvidence, type Din16798SteadyPressureEvidence, parseDin16798SteadyPressureEvidence, type Din16798EnvelopePressureTestEvidence, parseDin16798EnvelopePressureTestEvidence, type Din16798MonthlyFanEvidence, parseDin16798MonthlyFanEvidence, type Din16798VentilationInspectionEvidence, parseDin16798VentilationInspectionEvidence, type Din16798LocalThermalComfortEvidence, type Din16798HourlyComfortEvidence, type Din16798UnoccupiedVentilation, type Din16798VentSystem, type Din16798Zone, parseDin16798LocalThermalComfortEvidence, parseDin16798HourlyComfortEvidence, parseDin16798UnoccupiedVentilation, parseDin16798VentSystem, parseDin16798Zone } from "../📸️snapshot/🟦️.ts";
 
 export interface Din16798Diff {
   /** @state artifact */
@@ -21,6 +21,12 @@ export interface Din16798Diff {
   cellarVentilationM3H: number | null;
   /** @state artifact */
   nightSetbackK: number | null;
+  envelopePressureTest: Din16798EnvelopePressureTestEvidence | null;
+  clearEnvelopePressureTest: boolean | null;
+  siteWind: Din16798SiteWindEvidence | null;
+  clearSiteWind: boolean | null;
+  steadyPressure: Din16798SteadyPressureEvidence | null;
+  clearSteadyPressure: boolean | null;
   /** @state artifact */
   zones?: Din16798ZoneDelta;
   /** @state artifact */
@@ -135,7 +141,7 @@ export interface Din16798VentSystemPatch {
   clearMonthlyFanEvidence: boolean | null;
 }
 
-export const parseDin16798Diff: NormWireReader<Din16798Diff> = normWireObject<Din16798Diff>({ annex: normWireDefault(normWireNullable(normWireLiteral("En", "De")), () => null), thetaRmC: normWireDefault(normWireNullable(normWireNumber), () => null), outdoorCo2Ppm: normWireDefault(normWireNullable(normWireNumber), () => null), envelopeN50HInv: normWireDefault(normWireNullable(normWireNumber), () => null), envelopeVolumeM3: normWireDefault(normWireNullable(normWireNumber), () => null), cellarAreaM2: normWireDefault(normWireNullable(normWireNumber), () => null), cellarVentilationM3H: normWireDefault(normWireNullable(normWireNumber), () => null), nightSetbackK: normWireDefault(normWireNullable(normWireNumber), () => null), zones: normWireOptional(normWireAny<[Din16798ZoneDelta]>(normWireRef(() => parseDin16798ZoneDelta))), ventSystems: normWireOptional(normWireAny<[Din16798VentSystemDelta]>(normWireRef(() => parseDin16798VentSystemDelta))) });
+export const parseDin16798Diff: NormWireReader<Din16798Diff> = normWireObject<Din16798Diff>({ annex: normWireDefault(normWireNullable(normWireLiteral("En", "De")), () => null), thetaRmC: normWireDefault(normWireNullable(normWireNumber), () => null), outdoorCo2Ppm: normWireDefault(normWireNullable(normWireNumber), () => null), envelopeN50HInv: normWireDefault(normWireNullable(normWireNumber), () => null), envelopeVolumeM3: normWireDefault(normWireNullable(normWireNumber), () => null), cellarAreaM2: normWireDefault(normWireNullable(normWireNumber), () => null), cellarVentilationM3H: normWireDefault(normWireNullable(normWireNumber), () => null), nightSetbackK: normWireDefault(normWireNullable(normWireNumber), () => null), envelopePressureTest: normWireDefault(normWireNullable(normWireRef(() => parseDin16798EnvelopePressureTestEvidence)), () => null), clearEnvelopePressureTest: normWireDefault(normWireNullable(normWireBoolean), () => null), siteWind: normWireDefault(normWireNullable(normWireRef(() => parseDin16798SiteWindEvidence)), () => null), clearSiteWind: normWireDefault(normWireNullable(normWireBoolean), () => null), steadyPressure: normWireDefault(normWireNullable(normWireRef(() => parseDin16798SteadyPressureEvidence)), () => null), clearSteadyPressure: normWireDefault(normWireNullable(normWireBoolean), () => null), zones: normWireOptional(normWireAny<[Din16798ZoneDelta]>(normWireRef(() => parseDin16798ZoneDelta))), ventSystems: normWireOptional(normWireAny<[Din16798VentSystemDelta]>(normWireRef(() => parseDin16798VentSystemDelta))) });
 export const parseDin16798ZoneDelta: NormWireReader<Din16798ZoneDelta> = normWireObject<Din16798ZoneDelta>({ removed: normWireOptional(normWireArray(normWireRef(() => parseDin16798ZoneRemoval))), inserted: normWireOptional(normWireArray(normWireRef(() => parseDin16798ZoneInsertion))), moved: normWireOptional(normWireArray(normWireRef(() => parseDin16798ZoneRelocation))), modified: normWireOptional(normWireArray(normWireRef(() => parseDin16798ZoneModification))) });
 export const parseDin16798ZoneRemoval: NormWireReader<Din16798ZoneRemoval> = normWireObject<Din16798ZoneRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseDin16798ZoneInsertion: NormWireReader<Din16798ZoneInsertion> = normWireObject<Din16798ZoneInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), row: normWireRequired(parseDin16798Zone) });

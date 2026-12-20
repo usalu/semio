@@ -1,0 +1,5 @@
+# Scheduler Remote Eligibility
+
+The requested one-host focused Rust test would use `repo fleet run --on g1-m06 --capability=test --seconds=180 test-file` with `🦀️test-rust/⌨️command/merged.rs`. The read-only test-file dry route (`20261220T171617916Z-50931-96jjnb`) selects the `semio-framework-repo-cli-test-rust-command` library. Signed g1-m06 mesh reads matched live hashes for the command, merged implementation, planner and test file (`20261220T171519422Z-48877-haakyl`, `20261220T171541281Z-49576-u7cu1m`).
+
+The host telemetry showed free hardware resources but also five running remote operations. The later worker readiness sample reported g1-m06 silent and in native-stage backoff following `Frozen release Cargo preflight failed: Held Cargo check failed with exit 101`; the worker reader also timed out in part. Thus eligibility for signed dispatch was not established and no execution was attempted. A fleet-level `--dry-run` attempt was rejected by the current command parser before dispatch (`20261220T171604028Z-50467-e8e0ud`); the separate supported test-file dry route succeeded. No remote or local compiler was started and no test result is claimed.

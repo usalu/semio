@@ -1,0 +1,22 @@
+# Adjacent Storage Test Audit
+
+Run `20261220T070958437Z-66860-ojyl3c` passed 29, failed three assertions and had one suite-load error. The run joined eight files in one Bun process.
+
+- Platform failure: the independent SQL oracle hardcodes Darwin as `directory-partition`, while the authored backend schema and fixture select `mounted-image`. Repair the oracle to reflect the authored desktop platform mapping, retaining foreign-host refusal.
+- Disposable inventory failure: fixture marks a `fixed.dir` backend with members omitting `v` and a `usage` directory rejected, while production selects directory usage solely from `platform.filename === directoryProtocol.anchor`, so accepts valid usage. The test manufactures an internally inconsistent backend (`fixed.dir` with mounted-image members). Construct owners from real authored backend declarations and align the SQL oracle with filename identity; separately retain foreign usage and unknown entry refusal cases. This mismatch alone does not establish a production defect.
+- Persistent provider source test globally forbids `readdirSync(`, while the actual provider now contains additional bounded inventory code. A textual ban over the entire module cannot distinguish that code from the original receiver property. Narrow the test to the relevant receiver function via AST and verify the actual custody/inventory contract; do not simply remove the assertion without confirming its original invariant.
+- Journal test never loaded: `declareBuildTestEnvelopeV1` refuses its owner because the earlier mapping suite already declared a distinct singleton owner in the same process. Run each separately through its declared test-file suite, or define one valid shared envelope if the test infrastructure supports it. This is a combined invocation error, not evidence that journal behavior failed.
+
+The 100 concurrent and nested mapping cases passed in this run. None of these failure messages demonstrates an ordering regression; a clean separately routed run and targeted semantic tests are still required.
+
+Repairs: corrected Darwin in fixture and SQLite oracle, supplied mounted-image owner filename for the non-directory inventory case, and scoped the no-directory-scan assertion to receipt writing. Focused fixed and persistent tests passed 8/8 (`20261220T071135515Z-69624-4npu2e`); journal ran in its own Bun process and passed 1/1 (`20261220T071142928Z-69818-h9dxdx`). No distinct product bug was proven.
+
+## Remote lock prerequisite
+
+`remoteLockEnsureWithV1` invokes offline metadata with `--no-deps` and classifies an unchanged lock digest as current. Existing tests mock the process runner and do not establish real Cargo lock resolution. A disposable minimal workspace with deliberately empty version-4 lock could not be tested: repo Cargo ingress refused `stale-binary-contract` and requested `repo run repo-mcp:install`. The disposable probe was removed. No empirical conclusion about `--no-deps` follows; compare before/after and run locked full metadata once ingress is available.
+
+Promoted repo neutral probe: a workspace with an empty version-4 lock returned exit 0 for offline metadata --no-deps and left the lock byte-identical (run 20261220T072410764Z-89450-w7ywmk). Full offline metadata --locked on the same fixture refused the outdated lock with exit 101 (run 20261220T072500000Z-90650-dg5qrb). This proves the prerequisite can return current for a stale lock. Probe removed.
+
+## Raster descriptor route
+
+The authored pair lives under `🌎️hub/🧩️compositions/🖨️raster/🧩️component`: `🔣️.json` and `🛂️.descriptor.semio`. The repository describe stage consumes the staged exact component bytes and a descriptor emitter, and its cache keys the component and emitter; `components describe raster` writes the committed pair, while the describe target verifies it. Its command usage supports `--profile release|prototype`, facet and source snapshot options. Thus a fresh correct component is a prerequisite; reusing the completed staged deliverable and emitter may avoid recompiling, but this inspection does not establish a supported way to bind the independently running Cargo output to that stage. Wait for the canonical stage rather than launching a duplicate. WASI compile target is `wasm32-wasip2`, package `semio-hub-raster-component` (cdylib); verify the Cargo-reported artifact and the staged component receipt plus semantic descriptor pair, rather than assuming a mutable target-directory pathname proves publication.

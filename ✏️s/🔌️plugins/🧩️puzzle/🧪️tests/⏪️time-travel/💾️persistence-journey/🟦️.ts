@@ -33,7 +33,7 @@ export const step24 = async () => {
   }
   const before = await positions();
   await page.mouse.click(spot.row.at.x, spot.row.at.y);
-  const selected = await waitUntil(vitals, (v) => selectionIds(v).includes(spot.row.id), 15000);
+  const selected = await waitUntil(vitals, (v) => selectionIds(v)?.includes(spot.row.id) === true, 15000);
   await prepareChord();
   await page.keyboard.press(`${mod}+d`);
   const created = await waitUntil(positions, (p) => Object.keys(p).length === Object.keys(before).length + fixture.addedNodes, 30000);
@@ -42,7 +42,7 @@ export const step24 = async () => {
   if (!id) return;
   await prepareChord();
   await page.keyboard.press("Escape");
-  await waitUntil(vitals, (v) => !selectionIds(v).includes(id), 8000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.includes(id) === false, 8000);
   const camera = cameraOf(await vitals());
   const center = toScreen(created.value[id], camera, await paneBox());
   const grab = { x: center.x + 8 * camera.zoom * Math.SQRT1_2, y: center.y + 8 * camera.zoom * Math.SQRT1_2 };

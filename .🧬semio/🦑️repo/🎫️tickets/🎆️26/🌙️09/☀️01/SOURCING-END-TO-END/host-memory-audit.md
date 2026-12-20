@@ -1,0 +1,7 @@
+# Host Memory Audit
+
+The current source `host-capacity/📏️decision/🟦️.ts` function `admissionHostV1` intentionally reduces the sampled available memory by a pressure charge derived from compressed memory and swap, capped by policy. The warden uses the original sample. `host-capacity/📡️sampling/🟦️.ts` additionally credits a policy-defined fraction of compressed physical pages only at normal pressure. Thus differing values are consistent with the design; without the exact contemporaneous policy and counters, the 3090 MB difference cannot be independently reproduced or classified as a defect.
+
+At inspection, PIDs 22098 and 95087 were both live sleeping Bun door-kernel processes running `repo run repo-mcp:install`, with distinct parent PIDs and invocation identifiers. This proves two processes, not whether their reservations are independent or stale. No safe release is established. Let existing work complete and recheck admission; no force admission or process termination is justified by this evidence.
+
+Installed `/usr/local/bin/repo` warned that its embedded contract differs from the checkout and reinstall was already running. A read-only registered-tool attempt itself queued for capacity, so source and process inspection used the authorized native fallback. Installed broker implementation and contemporaneous ledger were not verified; this report does not establish exact accounting.

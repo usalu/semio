@@ -17,6 +17,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-capacity-run-child = { path = "../../../../🎫️gate/🧒️child/📦️packages/🦀️rust" }
 semio-framework-capacity-schema = { path = "../../../../🧬️schema/📦️packages/🦀️rust", features = ["validation"] }
 semio-framework-schema-validator.workspace = true
 semio-framework-toml-syntax = { path = "../../../../../../../📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }

@@ -14,6 +14,8 @@ pub mod check_route;
 #[path = "🧭️build-route/🦀️.rs"]
 pub mod build_route;
 
+pub mod retained_test;
+
 #[path = "../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🦀️.rs"]
 pub mod locked_arguments;
 
@@ -66,6 +68,8 @@ pub struct Request<'a> {
     pub fresh_lane: bool,
     pub capture: Option<&'a str>,
     pub source_root: Option<&'a str>,
+    pub source_digest: Option<&'a str>,
+    pub release_transaction: bool,
     pub hold: bool,
     pub offload: Option<&'a str>,
     pub cargo: &'a [&'a str],
@@ -79,6 +83,8 @@ impl Request<'_> {
         if self.fresh_lane { request["freshLane"] = json!(true); }
         if let Some(path) = self.capture { request["capture"] = json!(path); }
         if let Some(path) = self.source_root { request["sourceRoot"] = json!(path); }
+        if let Some(digest) = self.source_digest { request["sourceDigest"] = json!(digest); }
+        if self.release_transaction { request["releaseTransaction"] = json!(true); }
         if self.hold { request["hold"] = json!(true); }
         if let Some(setting) = self.offload { request["offload"] = json!(setting); }
         request
@@ -107,8 +113,11 @@ pub fn read_request<'a>(args: &'a [&'a str], mode: Option<&str>) -> Result<Reque
     if count > 1 { return Err(RepeatedFreshLane); }
     if head.iter().filter(|word| **word == hold_flag).count() > 1 { return Err(RepeatedHold); }
     let hold = head.contains(&hold_flag);
-    let mut args = head.iter().copied().filter(|word| *word != fresh_flag && *word != hold_flag);
-    let [mut store, mut configuration, mut parallelism, mut capture, mut source_root, mut offload] = [None; 6];
+    let transaction_flag = option("releaseTransaction");
+    let transactions = head.iter().filter(|word| **word == transaction_flag).count();
+    if transactions > 1 { return Err(InvalidRequest); }
+    let mut args = head.iter().copied().filter(|word| *word != fresh_flag && *word != hold_flag && *word != transaction_flag);
+    let [mut store, mut configuration, mut parallelism, mut capture, mut source_root, mut source_digest, mut offload] = [None; 7];
     while let Some(word) = args.next() {
         let (name, value) = word.split_once('=').map_or((word, None), |(key, value)| (key, Some(value)));
         let Some((declared, field)) = [
@@ -117,6 +126,7 @@ pub fn read_request<'a>(args: &'a [&'a str], mode: Option<&str>) -> Result<Reque
             (option("parallelism"), &mut parallelism),
             (option("capture"), &mut capture),
             (option("sourceRoot"), &mut source_root),
+            (option("sourceDigest"), &mut source_digest),
             (option("offload"), &mut offload),
         ].into_iter().find(|(flag, field)| name == *flag && field.is_none()) else { return Err(UnknownOption(word)); };
         let path = declared == option("capture") || declared == option("sourceRoot");
@@ -139,8 +149,76 @@ pub fn read_request<'a>(args: &'a [&'a str], mode: Option<&str>) -> Result<Reque
     if cargo.len() > limit("maximumArguments") || cargo.iter().any(|word| word.contains('\0') || word.encode_utf16().count() > limit("maximumArgumentLength")) {
         return Err(ArgumentBounds);
     }
-    let request = Request { store, configuration, parallelism, kind, fresh_lane: count == 1, capture, source_root, hold, offload, cargo };
+    let request = Request { store, configuration, parallelism, kind, fresh_lane: count == 1, capture, source_root, source_digest, release_transaction: transactions == 1, hold, offload, cargo };
+    if source_root.is_some() != source_digest.is_some() || source_root.is_some() && retained_release_manifest(&request).is_none() && retained_test::read(&request).is_none() { return Err(InvalidRequest); }
+    if request.release_transaction && (source_root.is_none() || !hold || capture.is_some() || transaction_check(&cargo.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>()).is_none()) { return Err(InvalidRequest); }
     REQUEST.is_valid_json(&request.json().to_string()).then_some(request).ok_or(InvalidRequest)
+}
+
+/// 📜 Selects the explicit manifest of the bounded retained release command.
+pub fn retained_release_manifest<'a>(request: &Request<'a>) -> Option<&'a str> {
+    let contract = &SCHEMA["definitions"]["RetainedRelease"]["const"];
+    let mut cargo = request.cargo.iter().copied();
+    let command = cargo.next()?;
+    if request.store != "isolated" || request.configuration != "release" || request.offload.is_some_and(|mode| mode != "never")
+        || !words(&contract["commands"]).any(|allowed| allowed == command) {
+        return None;
+    }
+    let option = contract["manifest"].as_str()?;
+    let mut manifest = None;
+    let mut locked = false;
+    while let Some(word) = cargo.next() {
+        let path = if word == option { Some(cargo.next()?) } else { word.strip_prefix(option).and_then(|tail| tail.strip_prefix('=')) };
+        if let Some(path) = path {
+            if path.is_empty() || path.starts_with('-') || manifest.replace(path).is_some() { return None; }
+        } else {
+            if !words(&contract["flags"]).any(|allowed| allowed == word) { return None; }
+            locked |= matches!(word, "--locked" | "--frozen");
+        }
+    }
+    locked.then_some(manifest).flatten()
+}
+
+fn transaction_policy() -> &'static Value { &SCHEMA["definitions"]["RetainedRelease"]["const"]["transaction"] }
+
+/// 🔀 Derives the exact preflight from the admitted release build words.
+pub fn transaction_check(build: &[String]) -> Option<Vec<String>> {
+    let policy = transaction_policy();
+    let build_targets = policy["buildTargets"].as_str()?;
+    let check_targets = policy["checkTargets"].as_str()?;
+    let manifest = SCHEMA["definitions"]["RetainedRelease"]["const"]["manifest"].as_str()?;
+    let head: Vec<_> = build.iter().enumerate().filter(|(index, _)| *index == 0 || build[*index - 1] != manifest).map(|(_, arg)| arg.as_str()).collect();
+    if head.first().copied()? != policy["build"].as_str()? || head.iter().filter(|arg| **arg == build_targets).count() != 1
+        || head.contains(&check_targets) {
+        return None;
+    }
+    let mut check = build.to_vec();
+    check[0] = policy["check"].as_str()?.to_owned();
+    check.push(check_targets.to_owned());
+    Some(check)
+}
+
+/// 📍️ Selects the canonical manifest of the release transaction.
+pub fn transaction_manifest() -> &'static str { transaction_policy()["manifest"].as_str().unwrap() }
+
+/// 📦 Targets the retained release capture must have observed.
+pub fn transaction_deliverables() -> impl Iterator<Item = &'static str> { words(&transaction_policy()["deliverables"]) }
+
+/// 📏 Bounds the streaming physical observation of each release executable.
+pub fn transaction_maximum_artifact_bytes() -> u64 { transaction_policy()["maximumArtifactBytes"].as_u64().unwrap() }
+
+/// 🧾 Verifies the complete standalone release capture document before publication.
+pub fn transaction_capture_valid(value: &Value) -> bool {
+    static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+        OwnedJsonSchemaValidator::compile(&SCHEMA["definitions"]["ReleaseTransactionCapture"].to_string()).unwrap()
+    });
+    VALIDATOR.is_valid_json(&value.to_string())
+}
+
+/// 🧾 Returns the mandatory physical inputs and their observation byte limit.
+pub fn retained_release_inputs() -> (impl Iterator<Item = &'static str>, u64) {
+    let contract = &SCHEMA["definitions"]["RetainedRelease"]["const"];
+    (words(&contract["requiredFiles"]), contract["maximumInputBytes"].as_u64().unwrap())
 }
 
 /// 🎚️ The Cargo words of a compiling request with the profile its configuration builds: `prototype` the implicit dev profile and `release` the optimized `--profile release`; a conflicting `--release` or `--profile` is refused in English and German.

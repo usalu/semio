@@ -1,0 +1,7 @@
+# Retained retry unit cache
+
+Read-only inspection, 2026-12-20 approximately 22:14 UTC. After descriptor admission tempfail, the product log had 601 first-attempt Cargo compiler-artifact records and 104 retry records at the first sample. All 104 retry records reported `fresh:false` and all their filenames appeared in the first attempt. Cargo messages alone do not distinguish a wrapper cache restore from rustc work.
+
+The lane journal `/Users/ueli/.l/3f08/x/p-16c1dec9/m/u/x/q037f48.jsonl`, using retry lane-start `1797804250365`, reported at one sample 69 local hits and 55 misses/publishes. Thus both restoration and actual compiler work occur. Matching by crate and full cache key against every first-attempt publication, a later sample found 42 retry misses on keys already published; the corresponding lookup journal entries all state `entryMissReasons: [absent]`. This establishes incomplete retention of same-key units, without assuming that Cargo `fresh:false` itself means a compile.
+
+The capacity eviction journal explicitly identifies two of these as evicted after their earlier publication and before the retry: `semio_framework_value_original_slot` and `semio_framework_value_clone_source_lease`, by `guard-admission` at `1797800289471`. The journal does not establish the removal cause for the remaining matched keys; do not infer a single root cause or a particular incorrect collector decision from their absence. The source-cut, cache, policies and running processes were not changed.

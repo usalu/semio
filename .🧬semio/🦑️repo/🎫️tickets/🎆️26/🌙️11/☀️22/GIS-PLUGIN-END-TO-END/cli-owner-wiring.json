@@ -1,0 +1,42 @@
+[
+  {
+    "name": "cache_status",
+    "kind": "module"
+  },
+  {
+    "name": "build_request",
+    "kind": "module"
+  },
+  {
+    "name": "session",
+    "kind": "module"
+  },
+  {
+    "name": "fleet",
+    "kind": "module"
+  },
+  {
+    "name": "test_rust",
+    "kind": "module"
+  },
+  {
+    "name": "leases",
+    "kind": "crate",
+    "package": "semio-framework-repo-cli-leases-command"
+  },
+  {
+    "name": "serve_status",
+    "kind": "crate",
+    "package": "semio-framework-repo-cli-serve-command"
+  },
+  {
+    "name": "resident",
+    "kind": "crate",
+    "package": "semio-framework-repo-cli-resident-client"
+  },
+  {
+    "name": "graph_reset",
+    "kind": "crate",
+    "package": "semio-framework-repo-cli-graph-reset"
+  }
+]

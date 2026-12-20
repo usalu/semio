@@ -17,7 +17,7 @@ const NOW=1_800_000_000_000;
 const runsByCase:Readonly<Record<string,readonly ReadyStageRunV1[]>>=fixture.runs;
 const host=(total:number,available:number,pressure:"normal"|"warn"|"critical"="normal")=>({version:1,atMs:NOW,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes:available,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000,attachedImages:null});
 const view=(total:number,available:number,pressure:"normal"|"warn"|"critical"="normal"):RemoteExecutionHostViewV1=>({host:host(total,available,pressure),grants:[],waiters:[]} as never);
-const claim=(entitlementMegabytes:number,observedMegabytes:number,atMs:number=NOW,waiting:boolean=false):ReadyStageClaimV1=>({version:1,stage:"workspace",pid:4242,entitlementMegabytes,observedMegabytes,waiting,atMs});
+const claim=(entitlementMegabytes:number,observedMegabytes:number,atMs:number=NOW,waiting:boolean=false,lends:boolean=false):ReadyStageClaimV1=>({version:1,stage:"workspace",pid:4242,entitlementMegabytes,observedMegabytes,waiting,atMs,...lends?{lends:true}:{}});
 
 test("The entitlement of every host size and run history equals the Python oracle",()=>{
  for(const row of fixture.entitlements){
@@ -32,11 +32,13 @@ test("The entitlement of every host size and run history equals the Python oracl
 });
 
 test("The hold is the measured use plus the margin less what is used (never above the learned peak), nothing while the stage waits, and a stale claim holds nothing",()=>{
- for(const row of fixture.holds)expect(readyStageHoldV1(claim(row.entitlementMegabytes,row.observedMegabytes,NOW,row.waiting),NOW+row.ageMilliseconds),`${row.observedMegabytes} ${row.waiting} ${row.ageMilliseconds}`).toBe(row.holdMegabytes);
+ for(const row of fixture.holds)expect(readyStageHoldV1(claim(row.entitlementMegabytes,row.observedMegabytes,NOW,row.waiting,row.lends),NOW+row.ageMilliseconds),`${row.observedMegabytes} ${row.waiting} ${row.lends} ${row.ageMilliseconds}`).toBe(row.holdMegabytes);
  expect(readyStageHoldV1(undefined,NOW)).toBe(0);
  expect(readyStageHoldV1(claim(4915,1200),NOW),"running: 1200 x 1.25 less 1200").toBe(300);
  expect(readyStageHoldV1(claim(4915,1200,NOW,true),NOW),"waiting").toBe(0);
  expect(readyStageHoldV1(claim(4915,0),NOW),"a stage that just started keeps the floor").toBe(P.floorMegabytes);
+ expect(readyStageHoldV1(claim(4915,1200,NOW,false,true),NOW),"a stage that lends to remote actions keeps nothing back").toBe(0);
+ expect(withReadyStageV1(view(16384,8000),claim(4915,1200,NOW,false,true),NOW).host.availableMegabytes,"the lending stage takes nothing from the memory the others count").toBe(8000);
 });
 
 test("The claim file round-trips, a stale, malformed or foreign file reads as no claim and only the owner clears it",()=>{

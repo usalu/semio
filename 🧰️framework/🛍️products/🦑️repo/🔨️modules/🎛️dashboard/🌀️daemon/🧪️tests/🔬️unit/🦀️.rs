@@ -220,6 +220,14 @@ fn a_replay_starts_at_a_line_and_ends_at_the_present() {
     let _ = std::fs::remove_dir_all(directory);
 }
 
+fn restore_only_session(directory: &std::path::Path, session: &str) -> replay::SessionLog {
+    let stem = replay::log_stem(session);
+    let known = BTreeSet::from([stem.clone()]);
+    let latest = replay::sweep_logs(directory, &known);
+    let last = latest.get(stem.as_str()).copied();
+    replay::SessionLog::restore_scanned(directory, stem, last)
+}
+
 #[test]
 fn output_beyond_the_memory_ring_is_served_from_the_log_files() {
     let directory = temporary("segments");
@@ -231,7 +239,7 @@ fn output_beyond_the_memory_ring_is_served_from_the_log_files() {
     assert_eq!(log.read(0, 4096, &mut early), replay::Fetch::Data, "output older than the ring is still read from the files");
     assert_eq!(early, output[..4096]);
     log.flush();
-    let mut restored = replay::SessionLog::restore(&directory, "task");
+    let mut restored = restore_only_session(&directory, "task");
     assert_eq!(restored.end(), output.len() as u64, "an ended session's log survives its daemon");
     let mut tail = Vec::new();
     assert_eq!(restored.read(output.len() as u64 - 100, 4096, &mut tail), replay::Fetch::Data);
@@ -329,7 +337,7 @@ fn a_second_run_of_a_session_continues_its_log_from_clean_terminal_modes() {
     log.append(&separator);
     log.append(b"second run\r\n");
     log.flush();
-    let mut restored = replay::SessionLog::restore(&directory, "task");
+    let mut restored = restore_only_session(&directory, "task");
     let mut bytes = Vec::new();
     assert_eq!(restored.read(0, 1 << 20, &mut bytes), replay::Fetch::Data);
     let text = String::from_utf8_lossy(&bytes);
@@ -346,9 +354,15 @@ fn log_files_of_forgotten_sessions_are_swept() {
     dropped.append(b"dropped\r\n");
     kept.flush();
     dropped.flush();
-    replay::sweep_logs(&directory, &BTreeSet::from([replay::log_stem("kept")]));
-    assert_eq!(replay::SessionLog::restore(&directory, "kept").end(), 6);
-    assert_eq!(replay::SessionLog::restore(&directory, "dropped").end(), 0);
+    let kept = replay::log_stem("kept");
+    let dropped = replay::log_stem("dropped");
+    let known = BTreeSet::from([kept.clone()]);
+    let latest = replay::sweep_logs(&directory, &known);
+    let last = latest.get(kept.as_str()).copied();
+    assert_eq!(replay::SessionLog::restore_scanned(&directory, kept.clone(), last).end(), 6);
+
+    let checked = BTreeSet::from([kept, dropped.clone()]);
+    assert!(!replay::sweep_logs(&directory, &checked).contains_key(dropped.as_str()));
     let _ = std::fs::remove_dir_all(directory);
 }
 // #endregion 🔖️Replay

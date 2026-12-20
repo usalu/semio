@@ -1,6 +1,6 @@
 //! 🧪️ Canonical pointer source cut remains optional and never accepts null.
 
-use super::TrustedCatalogCurrentPointerV1;
+use semio_hub_trusted_catalog_contract::schema::TrustedCatalogCurrentPointerV1;
 
 #[test]
 fn pointer_source_cut_is_exact_and_optional() {

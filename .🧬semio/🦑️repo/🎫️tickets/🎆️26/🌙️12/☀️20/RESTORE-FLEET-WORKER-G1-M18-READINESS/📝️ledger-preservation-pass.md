@@ -1,0 +1,5 @@
+# Held-Back Ledger Preservation Pass
+
+At 20:01 UTC on December 20, `🛟️preserve-ledger.ts` read the historical unpublished-edit ledger and the replica's local lost manifests. It verified existing recovery payloads against their recorded digests and sizes, then preserved any ledger version that still matched its live file and lacked a verified local recovery copy. The pass wrote ten additional recovery entries using the existing lost-file layout; every newly written payload was re-read and matched its ledger digest. It examined 317 ledger rows representing 193 distinct path-and-digest pairs, and ended with 470 verified distinct digests in the local recovery area.
+
+The pass never wrote to the shared store or replaced live files. It does not claim that every historical ledger version was present in the live tree, that every edit has been semantically merged, or that the 18 previously unlocated digests were recovered. The recovery entries are retained user data and must not be deleted as temporary ticket output.

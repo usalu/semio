@@ -1,0 +1,1 @@
+{"need":3072,"workers":[{"origin":"a","room":2531},{"origin":"b","room":1000}],"en":"no worker could take the operation: needs 3072 MB; available headroom (MB): a 2531, b 1000","de":"kein Worker konnte die Operation übernehmen: benötigt 3072 MB; verfügbarer Spielraum (MB): a 2531, b 1000"}

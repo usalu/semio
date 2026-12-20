@@ -57,6 +57,10 @@ fn window_purposes_and_options_are_localized_in_every_dialect_and_role() {
                 let id = row["action"].as_str().unwrap();
                 let option = window.actions.iter().find(|action| action.id == id).unwrap_or_else(|| panic!("{name} {} lacks {id}", window.id));
                 assert_eq!(option.in_palette, row["inPalette"].as_bool().unwrap(), "{name} {id}");
+                assert_eq!(row["kind"], "view");
+                assert!(matches!(option.kind, semio_plugin::ActionKind::View), "{name} {id}");
+                assert_eq!(row["interactiveJob"], "migrated");
+                assert!(matches!(option.semantics.execution.interactive_job, semio_plugin::InteractiveJobClassification::Migrated), "{name} {id}");
                 assert_eq!(label_of(&option.label), expected_label(row), "{name} {id}");
                 assert!(app.actions.iter().all(|action| action.id != id), "{name} {id}");
                 assert!(app.commands.iter().all(|command| command.id != id), "{name} {id}");

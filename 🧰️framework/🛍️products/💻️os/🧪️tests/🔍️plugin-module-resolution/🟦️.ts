@@ -15,6 +15,7 @@ import {
   hubCatalogOnlyPluginsV1,
   hubCatalogOwnerOfDialectV1,
   hubProgramIdV1,
+  hubProgramReuseMatchesV1,
   localPluginModuleRootV1,
   parseHubProgramIdV1,
   resolvePluginModuleSourceV1,
@@ -43,6 +44,15 @@ function oracleSource(testCase: any): string {
 }
 
 describe("🔍️ hub program resolution", () => {
+  it("reuses a loaded program only within the same generation and peer closure", () => {
+    const binding = { pluginId: "wfc", generationId: "generation", bundleSha256: "bundle", peers: { wfc: "wfc-program", io: "io-program" } };
+    expect(hubProgramReuseMatchesV1(binding, { ...binding, peers: { io: "io-program", wfc: "wfc-program" } })).toBe(true);
+    expect(hubProgramReuseMatchesV1(binding, { ...binding, generationId: "new-generation" })).toBe(false);
+    expect(hubProgramReuseMatchesV1(binding, { ...binding, peers: { wfc: "wfc-program", io: "another-io" } })).toBe(false);
+    expect(hubProgramReuseMatchesV1(binding, { ...binding, peers: { wfc: "wfc-program" } })).toBe(false);
+    expect(hubProgramReuseMatchesV1(undefined, binding)).toBe(false);
+  });
+
   it("names a hub program by plugin and bundle, and reads no other program id as one", () => {
     expect([...PLUGIN_MODULE_SOURCES_V1]).toEqual(["store", "local", "hub"]);
     for (const row of fixture.programIds) {

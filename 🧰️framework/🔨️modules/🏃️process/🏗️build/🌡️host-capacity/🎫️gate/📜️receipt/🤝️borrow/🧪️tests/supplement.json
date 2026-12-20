@@ -1,0 +1,21 @@
+{
+  "base": {
+    "id": "worker-1234", "pid": 42, "operation": "cargo-growth", "label": "unit-growth:parent-1234",
+    "reservedMegabytes": 700, "priority": "batch", "jobs": 1, "cpu": 1
+  },
+  "cases": [
+    {"name":"same worker and exact booking","changed":{},"valid":true},
+    {"name":"different ledger row","changed":{"id":"worker-0000"},"valid":false},
+    {"name":"different worker PID","changed":{"pid":43},"valid":false},
+    {"name":"different operation","changed":{"operation":"command"},"valid":false},
+    {"name":"another parent","changed":{"label":"unit-growth:parent-0000"},"valid":false},
+    {"name":"partial grant","changed":{"reservedMegabytes":699},"valid":false},
+    {"name":"different scheduling class","changed":{"priority":"interactive"},"valid":false},
+    {"name":"larger compiler pool","changed":{"jobs":2},"valid":false},
+    {"name":"incorrect CPU charge","changed":{"cpu":0},"valid":false},
+    {"name":"quiet","changed":{"quiet":true},"valid":false},
+    {"name":"lent","changed":{"lentSinceMs":1},"valid":false},
+    {"name":"attached holder","changed":{"holder":{}},"valid":false},
+    {"name":"handover","changed":{"handover":{}},"valid":false}
+  ]
+}

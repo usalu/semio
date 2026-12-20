@@ -353,14 +353,15 @@ test("concurrent extension requests keep exact response ownership", async () => 
 
 
 test("failed instance opening disposes its registered timer owner", async () => {
-  let closed = 0, cancelled = 0;
+  let closed = 0, cancelled = 0, retiredEffects = 0;
   const actors = new Map<number, string>(), lifecycles = new Map(), routes = new Map();
   const lifecycle = { activation: { assertActive() {} }, open: async () => { throw Error("fixture-open-failed"); } };
   const ports = { globalInstanceIds: { next: 7 }, activationReasonForAppId: () => "test", declareWgpuBootSubphase: () => ({ leave() {} }), DEFAULT_SHARD_BUDGET: {}, encodePackValue: () => [], createWgpuActorTimers: () => ({}), registerWgpuActorTimers: () => () => { closed++; }, mediaTransportPort: () => ({}), settleFailedInstanceOpen: async (error: unknown, cleanup: () => Promise<void>) => { await cleanup(); throw error; } };
   const build = loadProductFunctionsSyncV1(new URL("../../🔌️plugin-handle/🟦️.ts", import.meta.url), ["buildPluginHandle"], ports).buildPluginHandle;
-  const { handle } = build({ pluginId: "fixture", manifest: {}, packageId: "fixture", componentSha256: "", state: { disposing: false, eventSeq: 0 }, actorIdByInstance: actors, closingInstances: new Set(), registry: { activate: async () => {}, cancel: () => { cancelled++; } }, shardClient: { captureInstanceLifecycle: () => lifecycle }, lifecycleByInstance: lifecycles, executeFor: () => (work: () => Promise<unknown>) => work(), uiRouteByInstance: routes, channelHandle: {}, channelRequests: {}, channelByInstance: new Map(), openingInstances: new Map(), retiringInstances: new Map(), releaseInstance: (id: number) => { actors.delete(id); lifecycles.delete(id); }, requireChannel: () => {}, renderSurface: () => {}, requireActorId: () => {}, deliverTimer: async () => {}, captureExtensionCompletion: () => {}, invoke: () => {}, dispatchInvokeExtension: () => {}, pushScopedContributions: () => {}, documentBackbone: () => {}, receiveDocumentBackbone: () => {}, codecActorId: () => {}, retireRequestActor: async () => {}, turnOutcomes: { push() {}, complete() {} } });
+  const { handle } = build({ pluginId: "fixture", manifest: {}, packageId: "fixture", componentSha256: "", state: { disposing: false, eventSeq: 0 }, actorIdByInstance: actors, closingInstances: new Set(), registry: { activate: async () => {}, cancel: () => { cancelled++; } }, shardClient: { captureInstanceLifecycle: () => lifecycle }, lifecycleByInstance: lifecycles, executeFor: () => (work: () => Promise<unknown>) => work(), uiRouteByInstance: routes, channelHandle: {}, channelRequests: {}, channelByInstance: new Map(), openingInstances: new Map(), retiringInstances: new Map(), releaseInstance: (id: number) => { actors.delete(id); lifecycles.delete(id); }, requireChannel: () => {}, renderSurface: () => {}, requireActorId: () => {}, deliverTimer: async () => {}, captureExtensionCompletion: () => {}, invoke: () => {}, dispatchInvokeExtension: () => {}, pushScopedContributions: () => {}, documentBackbone: () => {}, receiveDocumentBackbone: () => {}, codecActorId: () => {}, retireRequestActor: async () => {}, turnOutcomes: { push() {}, complete() {} }, retireHostDocumentEffects: () => { retiredEffects++; } });
   await expect(handle.createApp("fixture-app")).rejects.toThrow("fixture-open-failed");
   expect(closed).toBe(1);
+  expect(retiredEffects).toBe(1);
   expect(cancelled).toBe(1);
   expect(actors.size).toBe(0);
 });

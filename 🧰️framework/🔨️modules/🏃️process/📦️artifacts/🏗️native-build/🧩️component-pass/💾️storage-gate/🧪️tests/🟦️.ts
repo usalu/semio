@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
+import ts from "typescript";
 import { createScriptProcessEnvelope, createIssuedResourceControlV1, withScriptProcessEnvelope, withIssuedResourceOperationV1 } from "../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import { Database } from "bun:sqlite";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
@@ -121,7 +122,7 @@ test("only a quiet owned lane that uniquely constrains the pass can request grow
 type World = { headroom: number; running: StorageRunV1[]; settled: Promise<void>[]; log: string[]; slept: number; reclaimed: number[]; clock: number; held: number; cancelled: boolean };
 function world(over: Partial<World> = {}): World { return { headroom: 0, running: [], settled: [], log: [], slept: 0, reclaimed: [], clock: 0, held: 0, cancelled: false, ...over }; }
 function ports(state: World, over: Partial<StorageGatePortsV1> & Pick<StorageGatePortsV1, "predictedBytes">): StorageGatePortsV1 {
-  return { pass: "release-00-b1", measured: true, reserveBytes: 2 * GiB, headroom: () => state.headroom, running: () => state.running, settled: () => state.settled, reconcile: () => undefined, hold: () => { state.held++; }, check: () => { if (state.cancelled) throw new Error("cancelled"); }, log: (line) => state.log.push(line), now: () => state.clock, sleep: async (ms) => { state.slept++; state.clock += ms; }, pollMilliseconds: 5, progressMilliseconds: 100, ...over };
+  return { pass: "release-00-b1", measured: true, reserveBytes: 2 * GiB, headroom: () => state.headroom, running: () => state.running, settled: () => state.settled, hold: () => { state.held++; }, check: () => { if (state.cancelled) throw new Error("cancelled"); }, log: (line) => state.log.push(line), now: () => state.clock, sleep: async (ms) => { state.slept++; state.clock += ms; }, pollMilliseconds: 5, progressMilliseconds: 100, ...over };
 }
 
 test("the final storage refusal carries the attributed writer and exact required free space",async()=>{
@@ -161,16 +162,17 @@ test("the play case: a second pass starts while the first runs because only what
   expect(state.log).toEqual([]);
 });
 
-test("a stale mounted figure is reconciled before waiting for a previous reclaim", async () => {
+test("fresh mount headroom is reread before waiting for a previous reclaim", async () => {
   const row = scenarios.staleMountedAvailability;
   const predicted = row.predictedMiB * MiB, reserve = row.reserveMiB * MiB;
   const state = world({ headroom: row.reportedMiB * MiB, settled: [new Promise(() => undefined)] });
   const [before, after] = python([row.reportedMiB, row.reconciledMiB].map(headroom => ({ kind: "gate", headroom: headroom * MiB, reserve, predicted, running: [] }))) as { admitted: boolean }[];
   expect(before!.admitted).toBe(false);
   expect(after!.admitted).toBe(true);
+  let reads = 0;
   const gate = await admitPassStorageV1(ports(state, {
     predictedBytes: predicted, reserveBytes: reserve,
-    reconcile: () => { state.headroom = row.reconciledMiB * MiB; },
+    headroom: () => reads++ === 0 ? row.reportedMiB * MiB : row.reconciledMiB * MiB,
     sleep: async () => { throw Error("storage waited on a reclaim with sufficient reconciled space"); },
   }));
   expect(gate).toEqual(after as typeof gate);
@@ -333,4 +335,15 @@ test("a refusal names the tightest write mount in both languages, and says nothi
  const state=world({headroom:96*MiB}),refuse=(over:Partial<StorageGatePortsV1>={})=>admitPassStorageV1(ports(state,{predictedBytes:3*GiB,...over}));
  await expect(refuse({limit:()=>({mount:"/cache/b/l/m",freeBytes:96*MiB})})).rejects.toThrow(/96 MiB remain.*the tightest write mount is \/cache\/b\/l\/m with 96 MiB free.*Speicher des Native-Builds abgelehnt.*der engste Schreib-Mount ist \/cache\/b\/l\/m mit 96 MiB frei/su);
  await expect(refuse()).rejects.not.toThrow(/tightest write mount/u);
+});
+
+test("production pass supplies every required storage port",()=>{
+ const parse=(url:URL)=>ts.createSourceFile(url.pathname,readFileSync(url,"utf8"),ts.ScriptTarget.Latest,true),gate=parse(new URL("../🟦️.ts",import.meta.url)),driver=parse(new URL("../../🟦️.ts",import.meta.url));
+ const alias=gate.statements.find(row=>ts.isTypeAliasDeclaration(row)&&row.name.text==="StorageGatePortsV1");
+ if(!alias||!ts.isTypeAliasDeclaration(alias)||!ts.isTypeReferenceNode(alias.type)||!alias.type.typeArguments?.[0]||!ts.isTypeLiteralNode(alias.type.typeArguments[0]))throw Error("Storage gate port contract missing");
+ const required=alias.type.typeArguments[0].members.filter(member=>!member.questionToken&&member.name&&ts.isIdentifier(member.name)).map(member=>(member.name as ts.Identifier).text);
+ const calls:ts.CallExpression[]=[];const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="admitPassStorageV1")calls.push(node);ts.forEachChild(node,visit);};visit(driver);
+ expect(calls).toHaveLength(1);const arg=calls[0]!.arguments[0];if(!arg||!ts.isObjectLiteralExpression(arg))throw Error("Production storage ports missing");
+ const supplied=new Set(arg.properties.flatMap(row=>ts.isPropertyAssignment(row)||ts.isShorthandPropertyAssignment(row)?ts.isIdentifier(row.name)?[row.name.text]:[]:[]));
+ expect(required.filter(name=>!supplied.has(name))).toEqual([]);
 });

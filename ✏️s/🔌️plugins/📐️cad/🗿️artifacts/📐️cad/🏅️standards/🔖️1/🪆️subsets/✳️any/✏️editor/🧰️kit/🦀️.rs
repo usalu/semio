@@ -23,7 +23,7 @@ use semio_s_artifact_cad_cad_transform::{CadPaneModels, CadToolEntry, CadToolLea
 use semio_s_artifact_cad_cad_transient::CadWorldWindowTransient;
 use semio_s_artifact_cad_cad_io::{CadSolidExport, export_solids_as};
 use semio_s_artifact_cad_cad_inferences::{CAD_MODEL_DEFINITION_BUILDING, CAD_MODEL_DEFINITION_ENERGY, CAD_MODEL_DEFINITION_SHAPE, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC, cad_brep_kernel, cad_camera_projection_config, ensure_object_solid_handle, next_cad_id};
-use semio_s_artifact_stdio_semio_model::{schema::mutations::SemioModelMutation, schema::mutations::remove_element::RemoveElement, schema::mutations::set_element::SetElement, schema::snapshot::SemioModelElement};
+use semio_s_artifact_stdio_semio_model::{schema::mutations::SemioModelMutation, schema::mutations::remove_element::RemoveElement, schema::mutations::set_element::SetElement, schema::snapshot::{SemioModelElement, SemioModelSnapshot}};
 use semio_framework::kernel::Effect;
 use semio_plugin::{ActionArgDef, CommandDefinition, ActionDescriptor, ActionKind, ChildContentView, ConfigView, Fault, MediaClass, MediaForm, MediaType, PluginAssemblyError, UiText, UiValue, ViewModel, WorldSunConfig, tree_item as framework_tree_item, tree_item_with_action, world3d_camera_projection_json};
 use semio_ui_locale::{Label, Locale, LocalizedLabel, Terminology};
@@ -505,32 +505,168 @@ pub fn cad_solid_export_effect(export: CadSolidExport) -> Effect {
 }
 /// ⬇️ Wraps a spatial-JSON export document into a download host effect.
 pub fn cad_spatial_export_effect(value: &semio_framework_value::DslValue, filename: &str) -> Effect {
-    Effect::DownloadMediaExport { filename: filename.into(), mime_type: "text/plain".into(), data: semio_framework_pack_json::to_json_string(value), encoding: None }
+    Effect::DownloadMediaExport { filename: filename.into(), mime_type: "application/json".into(), data: semio_framework_pack_json::to_json_string(value), encoding: None }
 }
-/// ⚠️ Ticket `26/08/12/UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM` wave 3: exporting per-pane objects as
-/// spatial JSON used to read `CadSnapshot`'s inline `objects` field directly. That data now lives
-/// inside composed `s.stdio.semio.model` CHILD documents (unresolved at this boundary — see
-/// `🔖️Composition` in `🏪️store/🦀️.rs`). Returns an empty `objects` array per pane;
-/// documented reduced-fidelity gap, not silently wrong.
-pub fn export_spatial_json(_envelope: &CadPlayView, mode: &str, pane: Option<CadPaneId>) -> Result<semio_framework_value::DslValue, Fault> {
-    let object = |entries: Vec<(&str, semio_framework_value::DslValue)>| semio_framework_value::DslValue::object(entries.into_iter().map(|(key, value)| (key.to_string(), value)));
-    let text = |value: &str| semio_framework_value::DslValue::String(value.to_string());
-    let empty_model = || object(vec![("schema", text("spatial.model")), ("revision", semio_framework_value::DslValue::uint(1)), ("objects", semio_framework_value::DslValue::Array(Vec::new()))]);
-    let models: Vec<semio_framework_value::DslValue> = CadPaneId::all().into_iter().map(|pane| object(vec![("id", text(pane.model_definition_id())), ("model", empty_model())])).collect();
-    Ok(match mode {
-        "selected" => {
-            let pane = pane.ok_or_else(|| Fault::from("cad.window.invalid: selected export requires an addressed CAD pane"))?;
-            let model = empty_model();
-            let model_space =
-                object(vec![("schema", text("spatial.modelspace")), ("revision", semio_framework_value::DslValue::uint(1)), ("models", semio_framework_value::DslValue::Array(vec![object(vec![("id", text(pane.model_definition_id())), ("model", model.clone())])]))]);
-            object(vec![("model", model), ("modelSpace", model_space)])
+/// 🗺️ Exports native pane elements and the topology referenced by those elements.
+pub fn export_spatial_json(envelope: &CadPlayView, children: &ChildContentView, mode: &str, pane: Option<CadPaneId>) -> Result<semio_framework_value::DslValue, Fault> {
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_s_artifact_cad_cad_model::{geometry::semio_model_snapshot_from_objects, snapshot::{cad_pane_model, cad_pane_model_slot, cad_pane_topology_child_id}};
+    use semio_s_artifact_cad_cad_transformation::brep_bridge::brep_of_geometry;
+    use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+    use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
+    use std::collections::{BTreeMap, HashSet};
+
+    let panes = match mode {
+        "selected" | "current" => vec![pane.ok_or_else(|| Fault::from("cad.window.invalid: export requires an addressed CAD pane"))?],
+        "modelspace" => CadPaneId::all().into_iter().collect(),
+        _ => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.export.invalid-mode"), "This CAD export mode is unavailable.")),
+    };
+    let fault = |message| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.export.spatial-unsupported"), message);
+    let mut models = Vec::new();
+    let mut breps = BTreeMap::new();
+    for pane in panes {
+        let Some(handle) = cad_pane_model(&envelope.document, pane) else { continue; };
+        let composed = envelope.panes.pane(pane);
+        let mut model = match children.typed_read::<SemioModelSnapshot>(cad_pane_model_slot(pane), &handle.child_id) {
+            Ok(content) => (*content).clone(),
+            Err(_) if composed.genesis.is_some() => semio_model_snapshot_from_objects(&composed.objects),
+            Err(_) => return Err(fault("A CAD pane's model is unavailable for export.")),
+        };
+        if mode == "selected" {
+            model.elements.retain(|element| envelope.interaction.is_selected(&element.id));
+            if model.elements.is_empty() { continue; }
+            retain_selected_model_references(&mut model);
         }
-        "current" => {
-            let pane = pane.ok_or_else(|| Fault::from("cad.window.invalid: current export requires an addressed CAD pane"))?;
-            object(vec![("schema", text("spatial.model")), ("revision", semio_framework_value::DslValue::uint(1)), ("modelDefinitionId", text(pane.model_definition_id())), ("objects", semio_framework_value::DslValue::Array(Vec::new()))])
+        let topology_id = cad_pane_topology_child_id(&handle.child_id);
+        let mut roots = HashSet::new();
+        for element in &mut model.elements {
+            if let GeometryRef::Brep { brep_id } = &element.geometry {
+                if envelope.document.breps.iter().any(|child| child.child_id == *brep_id) {
+                    if !breps.contains_key(brep_id) {
+                        let brep = children.typed_read::<SemioBrepSnapshot>("breps", brep_id).map_err(|_| fault("An owned CAD boundary representation is unavailable for export."))?;
+                        breps.insert(brep_id.clone(), (*brep).to_value());
+                    }
+                    continue;
+                }
+            }
+            let object = cad_object_from_model_element(element);
+            if object.mesh_url.is_some() || matches!(element.geometry, GeometryRef::Mesh { .. }) {
+                return Err(fault("The CAD model refers to a mesh outside the export."));
+            }
+            if remove_kernel_local_spatial_primitive(element, &object, composed.geometry(pane)) {
+                continue;
+            }
+            if !matches!(element.geometry, GeometryRef::None) {
+                if object.primitives.is_empty() && object.extent.is_none() {
+                    return Err(fault("The CAD model has no portable geometry for an authored element."));
+                }
+                element.geometry = GeometryRef::None;
+            }
+            roots.extend(object.primitives.into_iter().map(|primitive| primitive.primitive_id));
         }
-        _ => object(vec![("schema", text("spatial.modelspace")), ("revision", semio_framework_value::DslValue::uint(1)), ("models", semio_framework_value::DslValue::Array(models))]),
-    })
+        if !roots.is_empty() && !breps.contains_key(&topology_id) {
+            let existing = children.typed_read::<SemioBrepSnapshot>("breps", &topology_id).ok();
+            let topology = existing.as_deref().cloned()
+                .or_else(|| composed.geometry(pane).map(brep_of_geometry))
+                .ok_or_else(|| fault("The CAD pane's shared topology is unavailable for export."))?;
+            let subset = selected_spatial_topology(topology, &roots)
+                .ok_or_else(|| fault("The CAD pane's topology is missing an authored primitive."))?;
+            breps.insert(topology_id, subset.to_value());
+        }
+        models.push(DslValue::object([
+            ("id".into(), DslValue::String(pane.model_definition_id().into())),
+            ("childId".into(), DslValue::String(handle.child_id.clone())),
+            ("semioModel".into(), model.to_value()),
+        ]));
+    }
+    let members = breps.into_iter().map(|(child_id, snapshot)| DslValue::object([
+        ("childId".into(), DslValue::String(child_id)),
+        ("snapshot".into(), snapshot),
+    ])).collect();
+    Ok(DslValue::object([
+        ("schema".into(), DslValue::String("spatial.modelspace".into())),
+        ("revision".into(), DslValue::uint(1)),
+        ("models".into(), DslValue::Array(models)),
+        ("breps".into(), DslValue::Array(members)),
+    ]))
+}
+
+fn remove_kernel_local_spatial_primitive(
+    element: &mut SemioModelElement,
+    object: &CadObject,
+    geometry: Option<&semio_s_artifact_cad_cad_model::geometry::CadGeometry>,
+) -> bool {
+    use semio_s_artifact_cad_cad_model::geometry::CAD_PRIMITIVE_PSET;
+    use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
+    let (GeometryRef::Brep { brep_id }, [primitive], Some(_)) = (&element.geometry, object.primitives.as_slice(), object.extent) else { return false; };
+    if primitive.kind != "solid" || primitive.slot != "solid" || primitive.primitive_id != *brep_id
+        || geometry.is_some_and(|geometry| geometry.solids.iter().any(|solid| solid.id == *brep_id))
+    {
+        return false;
+    }
+    element.geometry = GeometryRef::None;
+    element.psets.retain(|set| set.name != CAD_PRIMITIVE_PSET);
+    true
+}
+
+fn retain_selected_model_references(model: &mut SemioModelSnapshot) {
+    use std::collections::HashSet;
+    let parent_by_id = model.spatial.iter().map(|node| (node.id.as_str(), node.parent_id.as_deref())).collect::<HashMap<_, _>>();
+    let mut spatial = HashSet::new();
+    for element in &model.elements {
+        let mut next = element.spatial_id.as_deref();
+        while let Some(id) = next {
+            if !spatial.insert(id.to_owned()) { break; }
+            next = parent_by_id.get(id).copied().flatten();
+        }
+    }
+    model.spatial.retain(|node| spatial.contains(&node.id));
+    let element_ids = model.elements.iter().map(|element| element.id.as_str()).collect::<HashSet<_>>();
+    let retained = |id: &str| spatial.contains(id) || element_ids.contains(id);
+    model.relations.retain(|relation| retained(&relation.from) && retained(&relation.to));
+}
+
+fn selected_spatial_topology(
+    mut topology: semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot,
+    roots: &std::collections::HashSet<String>,
+) -> Option<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot> {
+    let mut ids = roots.clone();
+    topology.solids.retain(|solid| {
+        if !ids.contains(&solid.id) { return false; }
+        ids.extend(solid.shells.iter().map(|member| member.shell.clone()));
+        true
+    });
+    topology.shells.retain(|shell| {
+        if !ids.contains(&shell.id) { return false; }
+        ids.extend(shell.faces.iter().map(|member| member.face.clone()));
+        true
+    });
+    topology.faces.retain(|face| {
+        if !ids.contains(&face.id) { return false; }
+        ids.insert(face.outer_loop.clone());
+        ids.extend(face.inner_loops.iter().cloned());
+        true
+    });
+    topology.loops.retain(|path| {
+        if !ids.contains(&path.id) { return false; }
+        ids.extend(path.edges.iter().map(|member| member.edge.clone()));
+        true
+    });
+    topology.coedges.retain(|edge| ids.contains(&edge.loop_id));
+    topology.edges.retain(|edge| {
+        if !ids.contains(&edge.id) { return false; }
+        ids.extend([edge.start_vertex.clone(), edge.end_vertex.clone()]);
+        true
+    });
+    topology.vertices.retain(|vertex| ids.contains(&vertex.id));
+    let retained = topology.solids.iter().map(|solid| solid.id.as_str())
+        .chain(topology.shells.iter().map(|shell| shell.id.as_str()))
+        .chain(topology.faces.iter().map(|face| face.id.as_str()))
+        .chain(topology.loops.iter().map(|path| path.id.as_str()))
+        .chain(topology.edges.iter().map(|edge| edge.id.as_str()))
+        .chain(topology.vertices.iter().map(|vertex| vertex.id.as_str()))
+        .collect::<std::collections::HashSet<_>>();
+    ids.iter().all(|id| retained.contains(id.as_str())).then_some(topology)
 }
 /// 🌱️ Builds a `Effect::LoadDocument` that swaps the live document to `scene` OUTSIDE history —
 /// the sanctioned non-mutation path for a whole-document replace (file import, load-example). Per
@@ -843,15 +979,22 @@ pub fn command_value_json(field: &str, value: &str) -> semio_framework_value::Ds
 //#endregion 🔖️Helpers
 //#region 🔖️Io
 /// 🔌️ This app's typed media I/O surface (`AppDefinition.io`) — the implicit document ports (`3d.cad`,
-/// `ThreeD×Brep`) plus the two workflow ports the port recipe adds: `geometry:in` (accepts geometry
-/// from any upstream 3D producer — `MediaForm::Any` only ever legal on the accepting side) and
-/// `brep:out` (this app's own `3d.cad` kind, `Many` multiplicity so several downstream consumers can
-/// each pull an independent export).
+/// `ThreeD×Brep`) plus `spatial:in` for typed modelspace archives, `geometry:in` for incoming 3D
+/// geometry, and `brep:out` for independent downstream exports.
 pub fn cad_io() -> semio_plugin::AppIo {
     semio_plugin::AppIo {
         artifact_schema: "cad.scene".into(),
         artifact_media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Brep },
         ports: vec![
+            semio_plugin::MediaPortSpec {
+                id: "spatial:in".into(),
+                label: LocalizedLabel::native("Spatial modelspace", "Raummodell"),
+                direction: semio_plugin::MediaPortDirection::In,
+                media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Value },
+                kind_id: None,
+                required: false,
+                multiplicity: semio_framework::PortMultiplicity::Many,
+            },
             semio_plugin::MediaPortSpec {
                 id: "geometry:in".into(),
                 label: LocalizedLabel::native("Geometry", "Geometrie"),
@@ -872,7 +1015,7 @@ pub fn cad_io() -> semio_plugin::AppIo {
             },
         ],
         export_formats: vec![],
-        import_formats: vec![],
+        import_formats: vec!["spatial.modelspace".into()],
         artifact: semio_plugin::ArtifactPresentation { id: "3d.cad".into(), name: "3D CAD".into(), dimension: "3d".into(), component_kind: "cad".into() },
     }
 }

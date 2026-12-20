@@ -4,10 +4,9 @@ import {findWorkspaceRoot} from "../../../../../../../🧰️framework/🔨️mo
 import {browserLaunchOptionsV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {composeSpecificOsCatalogV1} from "../../../../../../../✏️s/🧑‍💻dev/🧩️catalog/📦️packages/🟦️typescript/🟦️.ts";
-import {PLAYGROUND_BUILD_TARGETS} from "../../../../../../../✏️s/🧑‍💻dev/🧩️catalog/📦️packages/🟦️typescript/📚️catalog/🎮️playgrounds/🟦️.ts";
 import {mkdirSync,writeFileSync,readFileSync} from "node:fs";
-import {join} from "node:path";
+import {join,resolve} from "node:path";
+import {pathToFileURL} from "node:url";
 const output=join(import.meta.dir,"🗑️generated","browser-cancel");
 mkdirSync(output,{recursive:true});
 const lines=[],downloads=[];
@@ -69,11 +68,20 @@ const snapshot=async(name)=>{
 
 const total=50,settleMs=5000,requests=[],bootResponses=[],bootResponseWork=[];
 try{
-const workspace=findWorkspaceRoot(),targetUrl=new URL(process.env.SEMIO_PROBE_URL??"http://127.0.0.1:6019/?plugin=shooting");
+const workspace=resolve(process.env.SEMIO_PROBE_SOURCE_ROOT??findWorkspaceRoot());
+const targetUrl=new URL(process.env.SEMIO_PROBE_URL??"http://127.0.0.1:6019/?plugin=shooting");
 assert.ok(["127.0.0.1","localhost","[::1]"].includes(targetUrl.hostname),"controlled local declared host");
 assert.equal(targetUrl.pathname,"/");assert.equal(targetUrl.hash,"");
 assert.deepEqual([...targetUrl.searchParams],[["plugin","shooting"]],"no space/capture/attachment route");
 const variantRoot="✏️s/🧑‍💻dev/🎭️variants/🎥️shooting",entryPath=variantRoot+"/🚀️entry/🟦️.ts";
+const catalogRoot="✏️s/🧑‍💻dev/🧩️catalog";
+const catalogPackage=catalogRoot+"/📦️packages/🟦️typescript";
+const generatedPlaygrounds=catalogRoot+"/🤖️generated/🎮️playgrounds/🟦️.ts";
+const generatedPlugins=catalogRoot+"/🤖️generated/🧩️plugins/🟦️.ts";
+const [{composeSpecificOsCatalogV1},{PLAYGROUND_BUILD_TARGETS}]=await Promise.all([
+ import(pathToFileURL(resolve(workspace,catalogPackage,"🟦️.ts")).href),
+ import(pathToFileURL(resolve(workspace,generatedPlaygrounds)).href),
+]);
 const selected=PLAYGROUND_BUILD_TARGETS.find(row=>row.variant==="shooting");
 assert.equal(selected?.pluginId,"shooting");assert.equal(selected?.app,"s.shooting.shooting@1/*#editor");
 assert.equal(selected?.devContribution,variantRoot+"/🧬️schema/🔣️.json","actual published catalogue must include the authored repair");
@@ -89,8 +97,7 @@ const watched=[
 "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟠️switch-plugin-app/🟦️.ts",
 "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🔸️open-artifact-app/🟦️.ts",
  entryPath,variantRoot+"/🧬️schema/🔣️.json",variantRoot+"/🏗️builder/🌐️vite/🟦️.ts",
- "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🎮️playgrounds/🟦️.ts",
- "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🧩️plugins/🟦️.ts","✏️s/🧑‍💻dev/🧩️catalog/🟦️.ts",
+ generatedPlaygrounds,generatedPlugins,catalogPackage+"/🟦️.ts",
  "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🟦️.ts",
  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts",
  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️opening/🟦️.ts"
@@ -98,9 +105,12 @@ const watched=[
 const sourceHashes=()=>Object.fromEntries(watched.map(path=>[path,createHash("sha256").update(readFileSync(join(workspace,path))).digest("hex")]));
 const initialSourceHashes=sourceHashes(),emptyContext=await context.storageState();
 assert.equal(emptyContext.cookies.length,0);assert.equal(emptyContext.origins.length,0,"new nonpersistent profile");
+const sourceCoordinate=path=>path.replaceAll("\\","/").replace(/^\/+/, "");
+const expectedEntry=sourceCoordinate(resolve(workspace,entryPath));
 page.on("response",response=>{
- const path=decodeURIComponent(new URL(response.url()).pathname);
- if(!path.includes(entryPath))return;
+ const url=new URL(response.url());
+ const path=decodeURIComponent(url.pathname);
+ if(url.origin!==targetUrl.origin||!path.startsWith("/@fs/")||sourceCoordinate(path.slice("/@fs/".length))!==expectedEntry)return;
  const work=response.body().then(bytes=>bootResponses.push({url:response.url(),status:response.status(),sha256:createHash("sha256").update(bytes).digest("hex"),bytes:bytes.length}));
  bootResponseWork.push(work);
 });
@@ -125,7 +135,7 @@ page.on("request",request=>{if(!["GET","HEAD","OPTIONS"].includes(request.method
  const attachmentCounts=await attachmentBadge.evaluateAll(elements=>elements.map(element=>element.getAttribute("data-hub-connection-documents")));
  assert.ok(attachmentCounts.length>0&&attachmentCounts.every(count=>count==="0"),"public zero documents corroborates the controlled no-auto-attachment construction");
  assert.deepEqual(sourceHashes(),initialSourceHashes,"proof source/catalogue inputs stayed unchanged before any mutation");
- const isolation={entryDelivery:"observed authored-entry URL delivery and transformed response hash; not raw source-content equality",selected,hosts:composed.rows.hosts,url:page.url(),newContext:{cookies:0,origins:0},ready:"shooting",attachmentCounts,bootResponses,sourceHashes:initialSourceHashes,construction:"standalone guest; audited writer trace; no space/capture route or open/import/Attach/Keep/sign-in action"};
+ const isolation={entryDelivery:"observed source-root entry URL and transformed response hash",workspace,selected,hosts:composed.rows.hosts,url:page.url(),newContext:{cookies:0,origins:0},ready:"shooting",attachmentCounts,bootResponses,sourceHashes:initialSourceHashes,construction:"standalone guest; audited writer trace; no space/capture route or open/import/Attach/Keep/sign-in action"};
  writeFileSync(join(output,"isolation.json"),JSON.stringify(isolation,null,2));
  const before=await snapshot("initial");
  assert.equal(before.shots.length,2,"fresh example document required");

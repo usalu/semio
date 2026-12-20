@@ -6,6 +6,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{spawnSync}from"node:child_process";
 import schema from"../🧬️schema/🔣️.json";
+import verification from"./🔣️verification.json";
 import{errorTextV1}from"../../../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
 import{appendObservedChildFundingJournalV1,retireChildFundingJournalV1,childFundingJournalTextsV1,childFundingJournalAttemptsV1}from"../🟦️.ts";
 const withDescriptor=async<T>(opener:()=>Promise<Awaited<ReturnType<typeof open>>>,body:(file:Awaited<ReturnType<typeof open>>)=>Promise<T>):Promise<T>=>{const file=await opener();try{return await body(file);}finally{await file.close();}};
@@ -83,4 +84,52 @@ test("a hard link, a symlink and the byte bound are refused outright",async()=>{
   spawnSync("ln",[path,link]);
   expect(await appendObservedChildFundingJournalV1({path,observed:"a\n",suffix:"b\n",limit:1048576,check,withDescriptor}).catch((e:{kind:string})=>e.kind)).toBe("notOriginal");
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test.each(verification)("$name is checked under the actual journal descriptor",async row=>{
+ const directory=scratch();try{
+  const path=join(directory,"storage-events.jsonl");writeFileSync(path,row.before);
+  const expected=python(path,row.verify?row.suffix:""),refusal=Error("terminal evidence changed");let checks=0;
+  const append=retireChildFundingJournalV1({path,first:row.before,observe:async()=>readFileSync(path,"utf8"),suffixFor:()=>row.suffix,limit:1048576,check,withDescriptor,verify:async()=>{checks++;expect(readFileSync(path,"utf8")).toBe(row.before);if(!row.verify)throw refusal;}});
+  if(row.verify)expect(await append).toEqual({observed:row.before,suffix:row.suffix});
+  else await expect(append).rejects.toBe(refusal);
+  expect(checks).toBe(row.verify?2:1);expect(readFileSync(path,"utf8")).toBe(expected);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a same-size change during terminal verification cannot append",async()=>{
+ const directory=scratch();try{
+  const path=join(directory,"storage-events.jsonl");writeFileSync(path,"old\n");
+  const result=await appendObservedChildFundingJournalV1({path,observed:"old\n",suffix:"retired\n",limit:1048576,check,withDescriptor,verify:async()=>{writeFileSync(path,"new\n");}});
+  expect(result).toBe("changed");expect(readFileSync(path,"utf8")).toBe("new\n");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("rechecks the original funded completion before a retried append", async () => {
+ const directory = scratch();
+ try {
+  const path = join(directory, "storage-events.jsonl");
+  const first = "original\n", sibling = "sibling\n";
+  writeFileSync(path, first);
+  const expected = python(path, sibling);
+  let observations = 0, verifications = 0;
+  const racing: typeof withDescriptor = (opener, body) => {
+   if (observations === 0) appendFileSync(path, sibling);
+   return withDescriptor(opener, body);
+  };
+  await expect(retireChildFundingJournalV1({
+   path, first,
+   observe: async () => { observations++; return readFileSync(path, "utf8"); },
+   suffixFor: () => "retirement\n",
+   limit: 1048576, check, withDescriptor: racing,
+   verify: async () => {
+    verifications++;
+    if (verifications > 1) throw Error("Original funded completion moved");
+   },
+  })).rejects.toThrow("Original funded completion moved");
+  expect(verifications).toBe(2);
+  expect(readFileSync(path, "utf8")).toBe(expected);
+ } finally {
+  rmSync(directory, {recursive: true, force: true});
+ }
 });

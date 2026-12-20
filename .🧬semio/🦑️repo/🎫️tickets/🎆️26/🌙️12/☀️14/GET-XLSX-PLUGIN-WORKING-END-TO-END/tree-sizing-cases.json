@@ -1,0 +1,4 @@
+{
+  "narrow": { "row": 290, "input": 150, "button": 130, "maximumOriginalLabel": 20, "minimumBoundedLabel": 30 },
+  "ordinary": { "row": 500, "input": 60, "button": 30 }
+}

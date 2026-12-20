@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "inputAfterTake",
+    "ownerAfterTake",
+    "ownerAfterReturn",
+    "returnedVacant"
+  ],
+  "properties": {
+    "inputAfterTake": {
+      "type": "boolean"
+    },
+    "ownerAfterTake": {
+      "type": "boolean"
+    },
+    "ownerAfterReturn": {
+      "type": "boolean"
+    },
+    "returnedVacant": {
+      "type": "boolean"
+    }
+  }
+}

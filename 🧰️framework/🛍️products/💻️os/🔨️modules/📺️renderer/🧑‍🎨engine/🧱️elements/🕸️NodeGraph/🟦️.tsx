@@ -48,6 +48,7 @@ import {
   nodeGraphInputDecodeControl,
   publishNodeGraphSelection
 } from "./🧰️graph-core/🟦️.ts";
+import { FlowKeyboardConnection } from "./🔌️keyboard-connection/🟦️.tsx";
 import { FlowSpotlight } from "./🪄️catalogue-spotlight/🟦️.tsx";
 import { DiagramGraphFallback } from "./🔷️diagram-node/🟦️.tsx";
 import { WasmGraphSurface } from "./🧭️wasm-graph-surface/🟦️.tsx";
@@ -240,6 +241,7 @@ export function NodeGraphHost({ node, onAction, requestContextMenu }: ComponentS
   const graphLabel = useLabel("ui.diagram.label");
   const graphRoleDescriptionLabel = useLabel("ui.diagram.roleDescription");
   const graphKeyboardHelpLabel = useLabel("ui.diagram.keyboardHelp");
+  const connectionLabels = { open: useLabel("ui.nodeGraph.connectPorts"), sourceNode: useLabel("ui.nodeGraph.sourceNode"), sourcePort: useLabel("ui.nodeGraph.sourcePort"), targetNode: useLabel("ui.nodeGraph.targetNode"), targetPort: useLabel("ui.nodeGraph.targetPort"), choose: useLabel("ui.nodeGraph.choosePort"), connect: useLabel("ui.nodeGraph.connect"), cancel: useLabel("ui.nodeGraph.cancelConnection") };
   const graphNodesLabel = useLabel("ui.diagram.nodes");
   const graphEdgesLabel = useLabel("ui.diagram.edges");
   const graphKeyboardHelpId = React.useId();
@@ -304,6 +306,7 @@ export function NodeGraphHost({ node, onAction, requestContextMenu }: ComponentS
         {graphKeyboardHelpLabel}
       </span>
       <DiagramLiveRegion text={keyboardAnnouncement} />
+      {editable && useFlowEngine && <FlowKeyboardConnection nodes={parsedNodes} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
       {isClient ? (
         useFlowEngine ? (
           <FlowGraphCanvasHost scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} />

@@ -2,7 +2,9 @@
 //! @see ../🧬️schema/🔣️.json `Policy.ensure`
 //! @see https://doc.rust-lang.org/std/net/struct.TcpStream.html#method.connect_timeout
 
-use super::atomic_write::write_text_atomic;
+#[path = "../../../../../📚️library/🎛️commands/🧬️schema/🔏️atomic-write/🦀️.rs"]
+mod atomic_write;
+use atomic_write::write_text_atomic;
 use semio_framework_hash::sha256_hex;
 use semio_framework_physical_lock::{PhysicalLock, PhysicalLockMode};
 use serde_json::{json, Value};

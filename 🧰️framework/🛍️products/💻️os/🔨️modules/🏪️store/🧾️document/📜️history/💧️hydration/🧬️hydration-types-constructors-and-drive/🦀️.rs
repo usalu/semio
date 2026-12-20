@@ -323,7 +323,7 @@ where
     }
 
     pub fn from_pack(
-        pack: Vec<u8>,
+        pack: impl Into<ArtifactGenesisPack>,
         history: semio_os_spr::HistoryLog,
         expected: PersistedDocumentHydrationIdentity,
         owner: Option<OwnerRef>,

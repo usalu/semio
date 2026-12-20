@@ -1,0 +1,7 @@
+# Hub Workspace Inheritance Audit
+
+Playground run `70552` captured cut `25ce71868f828b57c3e71590a02db7b59d368de63d75661c15cc2bb026e1d72f`; its Hub `cargo fetch --locked` failed because CAD I/O inherited `semio-s-artifact-cad-cad-spatial-archive`, absent from the CAD workspace dependencies. Live CAD workspace now declares that dependency; the held cut does not. This lane made no CAD or product changes.
+
+Read-only Python `tomllib` traversal from the Hub workspace expanded member patterns and recursively followed local path dependencies, including target, dev and build sections and nested workspace ownership. It inspected 150 workspaces and 5,286 held / 5,287 live manifests (`20261220T192229768Z-91154-y2p778`). The held tree has exactly the reported missing inherited dependency; the live tree has no missing inherited dependency, explicit member manifest, path dependency, or explicit lib/bin/example/test/bench target in that traversal. A second pass (`20261220T192329463Z-94921-cp9rti`) found no missing workspace-inherited package fields or lints, and no mismatched local path dependency package identities, in either tree.
+
+These are static manifest checks, not Cargo metadata or locked dependency resolution: they do not prove implicit target discovery, registry availability, lock compatibility, build success or a coherent new snapshot while the shared tree changes. No Cargo build, fetch, or launch was started.

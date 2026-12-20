@@ -5,6 +5,8 @@ export function machineDirectoryV1(home?:string):string;
 export function certificateSha1V1(pem:string):string;
 export function subjectV1(name:string):string;
 export function certificateConfigurationV1(subject:string):string;
+export function readMachineSigningFingerprintV1(options?:{home?:string;platform?:string}):string|undefined;
 export function readMachineIdentityV1(options?:{home?:string;platform?:string}):MachineIdentityV1|undefined;
+export function readMachineSigningFingerprintV1(options?:{home?:string;platform?:string}):string|undefined;
 export function ensureMachineIdentityV1(options?:{home?:string;platform?:string;environment?:Record<string,string|undefined>;run?:ToolRunV1;now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;host?:string}):Promise<{state:"present"|"created"}&MachineIdentityV1|{state:"unsupported"}|{state:"failed";reason:string}>;
 export function unlockMachineKeychainV1(identity:MachineIdentityV1,run?:ToolRunV1):boolean;

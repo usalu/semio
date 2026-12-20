@@ -1,3 +1,4 @@
+use semio_plugin::PluginApp;
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::set_active_example::*;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::examples::{example_text, REMODELING_EXAMPLES};
 use crate::editor::remodeling::unit_tests::context::{app_with_registry, dispatch};
@@ -65,11 +66,11 @@ async fn shared_picker_switches_load_distinct_snapshots_without_history_edits() 
         let to = vector["to"].as_str().expect("to");
         dispatch(&mut app, RemodelingCommand::SetActiveExample(SetActiveExample { example_id: from.into() })).await;
         let before = app.snapshot().expect("source snapshot");
-        let source_history = app.history_snapshot().await.expect("source history");
+        let source_history = app.0.history_snapshot().await.expect("source history");
         assert_eq!(source_history.edit_count, 0, "loaded example starts without edits");
         let dispatched = dispatch(&mut app, RemodelingCommand::SetActiveExample(SetActiveExample { example_id: to.into() })).await;
         assert!(!dispatched.edited_document(), "picker switch {from} → {to}: {:?}", dispatched.lanes);
-        let history = app.history_snapshot().await.expect("selected history");
+        let history = app.0.history_snapshot().await.expect("selected history");
         assert_eq!(u64::from(history.edit_count), vector["historyEdits"].as_u64().expect("expected history edits"));
         assert_eq!(history.edit_count, source_history.edit_count, "picker creates no edit");
         assert!(!history.can_undo && !history.can_redo, "loaded example has no edit steps");

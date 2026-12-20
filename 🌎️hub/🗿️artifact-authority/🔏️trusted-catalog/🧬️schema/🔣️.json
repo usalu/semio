@@ -398,6 +398,101 @@
         }
       ]
     },
+    "TrustedBundleGroupedPackageV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pluginId",
+        "packageId",
+        "version",
+        "role",
+        "dependencies",
+        "executionProtocol",
+        "pluginModule",
+        "nativeCodecs",
+        "openTargets",
+        "groupOwnerSha256",
+        "groupEvidenceSha256",
+        "group",
+        "releaseWitness"
+      ],
+      "properties": {
+        "pluginId": {
+          "$ref": "#/$defs/identity"
+        },
+        "packageId": {
+          "$ref": "#/$defs/identity"
+        },
+        "version": {
+          "$ref": "#/$defs/identity"
+        },
+        "role": {
+          "enum": [
+            "plugin",
+            "extension"
+          ]
+        },
+        "dependencies": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/TrustedBundleIdentityV1"
+          }
+        },
+        "executionProtocol": {
+          "$ref": "#/$defs/TrustedBundleExecutionProtocolV1"
+        },
+        "pluginModule": {
+          "$ref": "#/$defs/TrustedBundlePluginModuleV1"
+        },
+        "nativeCodecs": {
+          "type": "array",
+          "maxItems": 16384,
+          "items": {
+            "$ref": "#/$defs/TrustedBundleCodecV1"
+          }
+        },
+        "openTargets": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/TrustedBundleOpenTargetV1"
+          }
+        },
+        "groupOwnerSha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "groupEvidenceSha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "group": {
+          "$ref": "https://semio.tech/hub/trusted-release-group-transport/v1"
+        },
+        "releaseWitness": {
+          "$ref": "#/$defs/TrustedBundleFileV1"
+        },
+        "creationTarget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "appId",
+            "artifactKind",
+            "artifactSchema"
+          ],
+          "properties": {
+            "appId": {
+              "$ref": "#/$defs/identity"
+            },
+            "artifactKind": {
+              "$ref": "#/$defs/identity"
+            },
+            "artifactSchema": {
+              "$ref": "#/$defs/identity"
+            }
+          }
+        }
+      }
+    },
     "TrustedBundlePackageV1": {
       "type": "object",
       "additionalProperties": false,
@@ -527,6 +622,46 @@
         }
       }
     },
+    "TrustedBundleMixedV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "profiles",
+        "packages"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 5
+        },
+        "profiles": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/TrustedBundleProfileV1"
+          }
+        },
+        "packages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/TrustedBundlePackageV1"
+              },
+              {
+                "$ref": "#/$defs/TrustedBundleGroupedPackageV1"
+              }
+            ]
+          },
+          "contains": {
+            "$ref": "#/$defs/TrustedBundleGroupedPackageV1"
+          }
+        }
+      }
+    },
     "TrustedBundleV1": {
       "type": "object",
       "additionalProperties": false,
@@ -578,6 +713,9 @@
         },
         "publicationRevision": {
           "$ref": "#/$defs/publicationRevision"
+        },
+        "sourceCutDigest": {
+          "$ref": "#/$defs/digest"
         }
       }
     },
@@ -617,6 +755,9 @@
               "$ref": "#/$defs/digest"
             }
           ]
+        },
+        "sourceCutDigest": {
+          "$ref": "#/$defs/digest"
         }
       }
     },

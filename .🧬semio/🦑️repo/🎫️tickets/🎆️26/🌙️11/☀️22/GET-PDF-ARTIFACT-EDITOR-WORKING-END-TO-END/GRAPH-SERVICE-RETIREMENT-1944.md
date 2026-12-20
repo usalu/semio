@@ -1,0 +1,5 @@
+# Graph Service Retirement
+
+The old graph-service PID 33160 had already exited by process inspection `20261220T194428695Z-34835-sczq73`. The host exit journal records `reason=superseded`, code 0, `workersBusy=0`, at 19:38:56.327 UTC; its host log records `shutdown superseded`. The current capacity ledger contains only new graph-service PID 73291, so the former 1,536 MiB reservation is gone. Current service status `20261220T194422806Z-33958-hhvm96` identifies PID 73291 as current, with no queued or in-flight plans or workspace indexes at that observation.
+
+The authored host `🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs` checks a newer sibling, a grace interval, zero connections and zero in-flight plans before a superseded drain; superseded drains wait for consumers. Its separate idle predicate accounts for live same-checkout non-service grants. Thus the log supports the documented automatic retirement, without establishing earlier client activity before the exit. No service stop, signal, cleanup or process mutation was performed or is needed for this old grant.

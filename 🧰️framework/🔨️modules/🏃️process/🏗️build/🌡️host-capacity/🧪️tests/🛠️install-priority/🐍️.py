@@ -34,7 +34,7 @@ def solve(policy, case):
     budget_total = share * memory["budgetBasisPoints"] // 10000
     room_observed = available - floor - held
     room_budget = budget_total - held
-    reclaim = held
+    reclaim = sum(grant["reservedMegabytes"] for grant in case["grants"] if not grant.get("footprintUnknown"))
     drained_room = min(available, total) - floor
     drained_budget = budget_total
 

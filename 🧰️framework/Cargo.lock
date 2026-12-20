@@ -6146,6 +6146,7 @@ dependencies = [
  "semio-framework-dsl-record-ownership",
  "semio-framework-io-control",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-native-storage",
@@ -6590,6 +6591,7 @@ dependencies = [
  "semio-framework-dsl-record",
  "semio-framework-job-capture",
  "semio-framework-job-context",
+ "semio-framework-job-context-step",
  "semio-framework-job-native-encoding",
  "semio-framework-job-native-turn",
  "semio-framework-job-park",
@@ -8661,6 +8663,7 @@ dependencies = [
  "semio-framework-replication-mutation-messages",
  "semio-framework-replication-retained-field",
  "semio-framework-value",
+ "semio-framework-value-paged-text",
 ]
 
 [[package]]
@@ -9846,8 +9849,11 @@ dependencies = [
  "semio-framework-value-clone-source-testing",
  "semio-framework-value-control-contract",
  "semio-framework-value-native-clone-engine",
+ "semio-framework-value-native-decode-handoff",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
  "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-receiving-frame",
  "semio-framework-value-native-storage",
  "semio-framework-value-retained-clone",
  "semio-framework-value-retirement",
@@ -10726,6 +10732,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-projection",
  "serde",
  "serde_json",
 ]
@@ -10752,6 +10759,10 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
 ]
+
+[[package]]
+name = "semio-os-channel-projection"
+version = "0.1.0"
 
 [[package]]
 name = "semio-os-command"
@@ -12602,6 +12613,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-persistent",
  "semio-os-pack",
  "semio-os-semio",

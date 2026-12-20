@@ -1,0 +1,37 @@
+{
+  "toolchain": "1111111111111111111111111111111111111111111111111111111111111111",
+  "machineA": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "machineB": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "cases": [
+    {
+      "platform": "darwin",
+      "mode": "auto",
+      "pin": "A"
+    },
+    {
+      "platform": "darwin",
+      "mode": "auto",
+      "pin": "B"
+    },
+    {
+      "platform": "darwin",
+      "mode": "auto",
+      "pin": null
+    },
+    {
+      "platform": "darwin",
+      "mode": "off",
+      "pin": "A"
+    },
+    {
+      "platform": "linux",
+      "mode": "auto",
+      "pin": "B"
+    },
+    {
+      "platform": "win32",
+      "mode": "auto",
+      "pin": null
+    }
+  ]
+}

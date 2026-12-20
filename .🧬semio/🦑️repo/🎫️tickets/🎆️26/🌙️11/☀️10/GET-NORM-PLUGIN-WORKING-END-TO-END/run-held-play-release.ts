@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import { requireRanHereV1, withBuildCapacityV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts";
+import { buildCapacityAskV1, requireRanHereV1, withBuildCapacityV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts";
 import { realpath } from "node:fs/promises";
+import { readLiveHostCapacityReservationV1, readLiveHostGrantV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+import { sizeHostRequestV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import { BUILD_HOST_CAPACITY_POLICY_V1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { snapshotEffectiveLimitsV1, snapshotRunV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts";
@@ -13,7 +16,22 @@ const play = "🏢️semio-tech/🎡️play";
 const script = join(play, "🔨️modules/📦️site/📜️script.ts");
 const target = "@semio-tech/semio-tech-play:accept-release-norms";
 const environment = { ...process.env, SEMIO_BUILD_MODE: "release", SEMIO_BUILD_TOOL: "semio", SEMIO_OFFLOAD: "never", NATIVE_EXEC_TARGET: target };
-const args = process.argv.slice(2);
+const admitted = process.argv[2] === "--admitted";
+const args = process.argv.slice(admitted ? 3 : 2);
+const releaseArgs = ["run", target, "--configuration=release", "--parallel=1"];
+
+if (admitted) {
+    assert.ok(args[0] !== "--held" && args[0] !== "--held-probe" && args[0] !== "--plan" && args[0] !== "--probe");
+    const policy = BUILD_HOST_CAPACITY_POLICY_V1;
+    const grant = readLiveHostCapacityReservationV1(environment, policy);
+    assert.ok(grant, "Original held release run grant required before source capture");
+    const row = readLiveHostGrantV1(environment, grant.id, policy);
+    const ask = buildCapacityAskV1(releaseArgs, environment, policy);
+    const request = ask && sizeHostRequestV1(policy, { id: grant.id, ...ask, environment });
+    assert.ok(row?.operation === "run" && row.label === target && request?.minimumMegabytes
+        && grant.reservedMegabytes >= request.minimumMegabytes && grant.cpu >= request.cpuPerJob,
+        "Exact Play Norm release reservation required before source capture");
+}
 
 if (args[0] === "--held" || args[0] === "--held-probe") {
     const source = await snapshotPlanRootsV1(environment, process.env.SEMIO_WORKSPACE_ROOT ?? root);
@@ -52,7 +70,7 @@ if (args[0] === "--held" || args[0] === "--held-probe") {
         assert.equal(result.kind, "spawned");
         return result.code;
     };
-    if (probe) process.exitCode = await capture();
+    if (probe || admitted) process.exitCode = await capture();
     else {
         const controller = new AbortController();
         const handlers = (["SIGINT", "SIGTERM"] as const).map(name => [name, () => controller.abort(name)] as const);
@@ -64,10 +82,16 @@ if (args[0] === "--held" || args[0] === "--held-probe") {
             yieldContinuation: () => new Promise<void>(done => setImmediate(done)),
         };
         try {
-            const releaseArgs = [...operation, "--configuration=release", "--parallel=1"];
-            process.exitCode = requireRanHereV1(await withBuildCapacityV1(releaseArgs, environment, ({ handle }) => {
+            process.exitCode = requireRanHereV1(await withBuildCapacityV1(releaseArgs, environment, async ({ handle }) => {
                 assert.ok(handle && !handle.bypassed, "Original held release run grant required");
-                return capture();
+                const child = Bun.spawn(["repo", fileURLToPath(import.meta.url), "--admitted", ...args], {
+                    cwd: root, env: { ...environment, ...handle.environment }, stdin: "inherit", stdout: "inherit", stderr: "inherit",
+                });
+                const stop = () => child.kill(controller.signal.reason === "SIGINT" ? "SIGINT" : "SIGTERM");
+                controller.signal.addEventListener("abort", stop, { once: true });
+                if (controller.signal.aborted) stop();
+                try { return await child.exited; }
+                finally { controller.signal.removeEventListener("abort", stop); }
             }, { cwd: root, repositoryRoot: root, control }));
         } catch (error) {
             if (!controller.signal.aborted) throw error;

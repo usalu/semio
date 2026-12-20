@@ -17,10 +17,10 @@ export async function registerTypedOperationPagesTests(vitest: PluginRuntimeVite
         const finishes: Array<() => void> = [];
         const signals: AbortSignal[] = [];
         const start = (signal: AbortSignal) => new Promise<void>((resolve) => { signals.push(signal); finishes.push(resolve); });
-        const a = loads.start(7, "9007199254740993", "4", start);
-        const b = loads.start(7, "9007199254740994", "4", start);
-        await expect(loads.start(7, "1", "4", start)).rejects.toThrow("wgpu-document-load.capacity");
-        await expect(loads.start(7, "9007199254740993", "4", start)).rejects.toThrow("wgpu-document-load.duplicate");
+        const a = loads.start(7, "9007199254740993", "4", start, 1, 0);
+        const b = loads.start(7, "9007199254740994", "4", start, 1, 0);
+        await expect(loads.start(7, "1", "4", start, 1, 0)).rejects.toThrow("wgpu-document-load.capacity");
+        await expect(loads.start(7, "9007199254740993", "4", start, 1, 0)).rejects.toThrow("wgpu-document-load.duplicate");
         expect(loads.cancel(8, "9007199254740993", "4")).toBe(false);
         expect(loads.cancel(7, "9007199254740993", "5")).toBe(false);
         expect(loads.cancel(7, "9007199254740993", "4")).toBe(true);
@@ -29,25 +29,36 @@ export async function registerTypedOperationPagesTests(vitest: PluginRuntimeVite
         await expect(a).resolves.toBeUndefined();
         await expect(b).resolves.toBeUndefined();
         expect(loads.cancel(7, "9007199254740993", "4")).toBe(false);
-        const stopped = loads.start(7, "1", "4", (signal) => new Promise<void>((_resolve, reject) => signal.addEventListener("abort", () => reject(new Error("cancelled")), { once: true })));
+        const stopped = loads.start(7, "1", "4", (signal) => new Promise<void>((_resolve, reject) => signal.addEventListener("abort", () => reject(new Error("cancelled")), { once: true })), 1, 0);
         loads.retire(7);
         await expect(stopped).rejects.toThrow("cancelled");
       });
       it("forwards an exact Wgpu bridge cancellation to the archive signal", async () => {
         const { pluginHandleForBridge } = await import("../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts");
         let observed: AbortSignal | undefined;
-        const bridge = pluginHandleForBridge({
+        const adopted: unknown[][] = [];
+        type Handle = Parameters<typeof pluginHandleForBridge>[0];
+        const handle = {
+          createApp: async () => 7,
+          adoptHostDocumentEffect: (...args: unknown[]) => { adopted.push(args); },
           loadAppDocumentArchive: (_instance: number, _archive: Uint8Array, signal?: AbortSignal) => new Promise<void>((_resolve, reject) => {
             observed = signal;
             signal?.addEventListener("abort", () => reject(new Error("cancelled")), { once: true });
           }),
           destroyApp: async () => {},
-        } as Parameters<typeof pluginHandleForBridge>[0]);
-        const load = bridge.loadAppDocumentArchive(7, new Uint8Array([1]), "9007199254740993", "4");
-        expect(bridge.cancelOperationDocumentLoad(7, "9007199254740994", "4")).toBe(false);
-        expect(observed?.aborted).toBe(false);
-        expect(bridge.cancelOperationDocumentLoad(7, "9007199254740993", "4")).toBe(true);
-        await expect(load).rejects.toThrow("cancelled");
+        } satisfies Pick<Handle, "createApp" | "adoptHostDocumentEffect" | "loadAppDocumentArchive" | "destroyApp">;
+        const bridge = pluginHandleForBridge(handle as unknown as Handle);
+        const instance = await bridge.createApp("puzzle");
+        try {
+          const load = bridge.loadAppDocumentArchive(instance, new Uint8Array([1]), "9007199254740993", "4", 2, 1);
+          expect(adopted).toEqual([[7, 9007199254740993n, 4n, 2, 1]]);
+          expect(bridge.cancelOperationDocumentLoad(instance, "9007199254740994", "4")).toBe(false);
+          expect(observed?.aborted).toBe(false);
+          expect(bridge.cancelOperationDocumentLoad(instance, "9007199254740993", "4")).toBe(true);
+          await expect(load).rejects.toThrow("cancelled");
+        } finally {
+          await bridge.destroyApp(instance);
+        }
       });
       it("keeps each operation's exact origin on its own delivered document load", async () => {
         const { coerceTurnResult } = await import("../../🧱️elements/🔌️PluginRuntime/🪝️wire-codec/🟦️.ts");

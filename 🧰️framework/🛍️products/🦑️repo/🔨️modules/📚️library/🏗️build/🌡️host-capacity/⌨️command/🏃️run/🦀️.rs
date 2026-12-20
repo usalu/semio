@@ -231,11 +231,21 @@ impl ToolAdmission{
     pub fn run(self,command:std::process::Command,cargo:Option<request::cargo::CargoChild>)->i32{
         if let Some((jobs,memory))=self.carried{return Self::run_carried(command,cargo,jobs,memory);}
         let cargo=match (self.inherited.is_some(),cargo) {
-            (true,Some(arguments))=>return self.run_scoped(command,|child,scope|(scope.run_configured(child,|command,jobs|{
-                arguments.configure(command,jobs,scope.reserved_megabytes().unwrap_or(0))?;
-                profile::mark("tools.exec.native-admitted",Some("cargo"));
-                Ok(())
-            }),0)).map_or_else(|code|code,|result|result.unwrap_or_else(|error|{eprintln!("{error:?}");2})),
+            (true,Some(arguments))=>return self.run_scoped(command,|child,scope|{
+                let attempt = std::cell::RefCell::new(None::<Box<dyn request::cargo::AttemptObservation>>);
+                let result = scope.run_configured_observed(child, |command, jobs| {
+                    let memory = scope.reserved_megabytes().unwrap_or(0);
+                    let booking = || scope.parent_booking_authority().map_err(|error| io::Error::other(format!("{error:?}")));
+                    attempt.replace(arguments.configure_observed(command, jobs, memory, &booking)?);
+                    profile::mark("tools.exec.native-admitted", Some("cargo"));
+                    Ok(())
+                }, |pid| {
+                    if let Some(owner) = attempt.borrow_mut().as_mut() { owner.started(pid); }
+                }, |pid, status| {
+                    if let Some(owner) = attempt.take() { owner.settled(pid, status); }
+                });
+                (result, 0)
+            }).map_or_else(|code|code,|result|result.unwrap_or_else(|error|{eprintln!("{error:?}");2})),
             (_,arguments)=>arguments,
         };
         let Some(interrupt)=version::observe_cancellation() else{return 2;};
@@ -532,6 +542,13 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
     if let Some(message)=granted.admission_message(&prepared.request.operation,language){eprintln!("{message}");}
     let command=match launch{
         Launch::Cargo{mut command,arguments,base,lineage}=>{
+            if let Err(error)=granted.prepare_child(&mut command,&monitor,&admission::observe_holder,&stop) {
+                if !granted.receipt.retire(&monitor).map_err(|reason|reason.to_string())? {
+                    return Err(format!("{error:?}; Cargo capacity ownership changed during retirement"));
+                }
+                if let Some(code)=error.stopped_status(){return Ok(code);}
+                return Err(format!("{error:?}"));
+            }
             let (jobs,compiler)=match (base.offload(),base.offload_jobs(granted.reserved_megabytes)) {
                 (Some(offload),Some(jobs))=>(jobs,granted.compiler_megabytes().saturating_sub(offload.orchestration_megabytes+jobs*offload.wrapper_megabytes).max(1)),
                 _=>(granted.plan.jobs,granted.compiler_megabytes()),

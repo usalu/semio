@@ -16,6 +16,7 @@ type Step = { step: string; window: string; more?: boolean; parked?: number; cou
 
 class LatchTables {
   readonly tables = new Map<Target, Map<string, Latch>>([["document", new Map()], ["generation", new Map()]]);
+  readonly cancelling = new Set<Target>();
 
   table(target: Target): Map<string, Latch> {
     return this.tables.get(target) as Map<string, Latch>;
@@ -61,9 +62,7 @@ function replay(tables: LatchTables, windows: readonly Window[], step: Step): vo
       latch.unfinished = true;
       return;
     case "abort": {
-      const table = tables.table(window.target);
-      for (const key of [...table.keys()]) table.set(key, { armed: false, inFlight: 0, unfinished: false });
-      table.set(step.window, { armed: false, inFlight: 0, unfinished: false });
+      tables.cancelling.add(window.target);
       return;
     }
     default:
@@ -71,8 +70,8 @@ function replay(tables: LatchTables, windows: readonly Window[], step: Step): vo
   }
 }
 
-function nextHop(tables: LatchTables, windows: readonly Window[], cancelling: readonly Target[] = []): { hop: string; window?: string } {
-  if (cancelling.length > 0) return { hop: "wait" };
+function nextHop(tables: LatchTables, windows: readonly Window[]): { hop: string; window?: string } {
+  if (tables.cancelling.size > 0) return { hop: "wait" };
   const owed = windows.find((window) => tables.owes(window));
   if (owed !== undefined) return { hop: "dispatch", window: owed.id };
   return windows.some((window) => tables.at(window).armed || tables.at(window).inFlight > 0) ? { hop: "wait" } : { hop: "settled" };
@@ -137,7 +136,10 @@ export function testGeneration2dPreviewEvalRunContract(): void {
     assert.deepEqual(nextHop(tables, row.windows), row.expected, `${row.id}: hop`);
   }
   for (const target of fixture.cancellationGate.targets as Target[]) {
-    assert.equal(nextHop(new LatchTables(), [{ id: "preview", target }], [target]).hop, fixture.cancellationGate.whileDraining);
+    const tables = new LatchTables();
+    const windows = [{ id: "preview", target }];
+    replay(tables, windows, { step: "abort", window: "preview" });
+    assert.equal(nextHop(tables, windows).hop, fixture.cancellationGate.whileDraining);
   }
   for (const row of fixture.runEffects) {
     const servable = row.servable ?? true;

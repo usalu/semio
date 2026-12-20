@@ -16,14 +16,7 @@ pub fn may_select_private_worker(first: Option<&std::ffi::OsStr>) -> bool {
         && !bytes.starts_with(b"--repo=")
 }
 
-/// 🚫️ Refuses the former lease spelling before any native or script selection.
-pub fn legacy_cache_lease_v1(args: &[String]) -> bool {
-    let Some(mut at) = build_operation_index(args) else { return false; };
-    if args[at] == "build" { let Some(next) = build_operation_index(&args[at+1..]) else { return false; }; at += next+1; }
-    if args[at] != "cache" { return false; }
-    let tail = &args[at+1..];
-    build_operation_index(tail).is_some_and(|command| tail[command] == "gc" && tail[command+1..].iter().any(|word| word == "--lease" || word.starts_with("--lease=")))
-}
+pub use super::cache_status::legacy_cache_lease_v1;
 
 /// 🚪 Replaces the frontend with its selected executable on Unix.
 #[cfg(unix)]
@@ -119,8 +112,7 @@ pub fn workspace_language_prefix(argv: &[String]) -> Result<(usize, Option<&'sta
 #[path = "../../../📚️library/🎛️commands/✅️verify/🧹️root-hygiene/🦀️.rs"]
 mod root_hygiene;
 
-#[path = "../../../📚️library/⚖️laws/🧰️direct-tool-declarations/🦀️.rs"]
-mod tool_declarations;
+use semio_framework_repo_cli_tool_declarations as tool_declarations;
 mod tool_spawns;
 
 /// 🔎 Runs supported repository verification at its native entry, before runtime admission.
@@ -433,11 +425,8 @@ pub fn native_build_owner(argv: &[String]) -> Option<&str> {
     (!owner.starts_with('-')).then_some(owner)
 }
 
-fn native_build_operation_index(argv: &[String]) -> Option<usize> {
-    let index = build_operation_index(argv)?;
-    if argv[index] == "build" { return Some(index + 1 + build_operation_index(&argv[index + 1..])?); }
-    Some(index)
-}
+/// 📍️ Locates the registered operation through the public build prefix.
+pub(super) use super::version::native_build_operation_index;
 
 struct BuildAlias {
     command: &'static str,

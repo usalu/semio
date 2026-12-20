@@ -2,7 +2,7 @@
 //! The child gets the session once the capacity grant is known; the session ends with the launch.
 //! @see ../../../../../🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
 
-use semio_framework_capacity_run_request::cargo::{install_session, take_session, Session};
+use semio_framework_capacity_run_request::cargo::{install_session, take_session, AttemptObservation, ParentBookingSource, Session};
 use semio_framework_repo_cargo_base::{message, process_alive};
 use semio_framework_repo_cargo_broker as broker;
 use semio_framework_repo_cargo_capture as capture;
@@ -55,6 +55,13 @@ mod temporary;
 mod scheduler;
 #[path = "🛟️native-fallback/🦀️.rs"]
 mod native_fallback;
+#[path = "🤝️release/🦀️.rs"]
+pub(super) mod release_transaction;
+#[path = "🔖️attempt/🦀️.rs"]
+mod attempt;
+pub(super) use attempt::OwnedRounds;
+pub(crate) use attempt::RetainedSourceOwner;
+pub(super) use attempt::metadata as source_metadata;
 
 fn nonce() -> String {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos());
@@ -276,17 +283,18 @@ fn preferred_jobs(cargo: &[String]) -> u64 {
     explicit.filter(|jobs| *jobs > 0).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64))
 }
 
-/// 🌱️ Lets a run that was admitted with fewer jobs than it asked for use the cores the host leaves free: every few seconds the pool is resized to the answer of `job_tokens` (the observed busy cores against `perCoreCeiling` x cores), never under the booked jobs and never over the asked ones; the session ends the thread with the launch.
+/// 🌱️ Lets a run that was admitted with fewer jobs than it asked for use the cores the host leaves free: every few seconds the pool is resized to the answer of `job_tokens` (observed busy cores against the effective CPU allowance), never under the booked jobs and never over the asked ones; the session ends the thread with the launch.
 /// @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🪙️job-tokens/🦀️.rs
 fn grow_tokens(pool: Arc<Jobserver>, booked: u64, preferred: u64) -> Option<(Arc<std::sync::atomic::AtomicBool>, std::thread::JoinHandle<()>)> {
     use std::sync::atomic::{AtomicBool, Ordering};
     let policy = crate::repo_cli::capacity_observation::checkout::bound().unwrap_or_else(crate::repo_cli::capacity_observation::checkout::embedded);
     let per_core = policy["load"]["perCoreCeiling"].as_f64()?;
-    let cores = semio_framework_capacity_sampling::profile::cpu_count()? as f64;
+    let cores = semio_framework_capacity_sampling::profile::cpu_count()?;
+    let available = std::thread::available_parallelism().ok()?.get() as u64;
+    let ceiling = semio_framework_capacity_decision::job_cpu_ceiling(cores, available, per_core);
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();
     let thread = std::thread::spawn(move || {
-        let ceiling = per_core * cores;
         while !flag.load(Ordering::Relaxed) {
             for _ in 0..50 { if flag.load(Ordering::Relaxed) { return; } std::thread::sleep(std::time::Duration::from_millis(100)); }
             let Some(busy) = semio_framework_capacity_sampling::profile::busy_cores() else { continue };
@@ -314,6 +322,8 @@ pub(super) struct Launch {
     temporary: PathBuf,
     root: PathBuf,
     capture: Option<Capture>,
+    retained: Option<Arc<OwnedRounds>>,
+    release_transaction: bool,
 }
 
 /// 🛤️ The lane a launch compiles in: its target, build and temporary directories.
@@ -457,6 +467,13 @@ impl Launch {
         }
     }
 
+    /// 🪪️ Moves the caller's held source authority into the Cargo launch.
+    pub(super) fn retain_source(&mut self, source: RetainedSourceOwner) -> Arc<OwnedRounds> {
+        let rounds = OwnedRounds::new(source);
+        self.retained = Some(rounds.clone());
+        rounds
+    }
+
     /// 📍️ Names the original compiler store returned by this launch's admission.
     pub(super) fn store(&self) -> &Path { &self.store }
 
@@ -480,7 +497,7 @@ impl Launch {
         let roots = std::iter::once(temporary.as_path()).chain((cfg!(unix) && temporary.as_path() != short).then_some(short));
         let swept = roots.filter(|place| place.is_dir()).map(|place| broker::sweep_sessions(place, &process_alive)).sum::<usize>();
         if swept > 0 { eprintln!("{}", message("swept", &[("count", swept.to_string())])); }
-        Ok(Self { ledger, store, directory: None, jobserver: None, preferred: preferred_jobs(cargo), grower: None, broker: None, profile: semio_framework_repo_cargo_base::profile_of(cargo), compile, temporary, root: root.to_path_buf(), capture: None })
+        Ok(Self { ledger, store, directory: None, jobserver: None, preferred: preferred_jobs(cargo), grower: None, broker: None, profile: semio_framework_repo_cargo_base::profile_of(cargo), compile, temporary, root: root.to_path_buf(), capture: None, retained: None, release_transaction: false })
     }
 
     /// 📸 Applies a requested capture or receipt to the Cargo words: its JSON stream must attest the units, so the message format is added once; a refusal comes back as the message to print.
@@ -516,14 +533,40 @@ impl Launch {
         Ok(directory)
     }
 
+    pub(super) fn arm_release(&mut self) { self.release_transaction = true; }
+
+    fn arm_release_observer(&mut self, words: &[String], path: &Path) -> Result<Vec<String>, i32> {
+        let arguments = capture::attesting_command(words, "json-render-diagnostics").map_err(|error| {
+            eprintln!("{error}");
+            2
+        })?;
+        self.capture = Some(Capture { path: path.to_path_buf(), command: words.to_vec(), injected: true, observer: Arc::new(Mutex::new(capture::Observer::new())), readers: Vec::new(), template: None, reply: None });
+        Ok(arguments)
+    }
+
+    fn take_release_observation(&mut self) -> Result<capture::Observed, String> {
+        let mut capture = self.capture.take().ok_or("Admitted release build observation required")?;
+        for reader in capture.readers.drain(..) { reader.join().map_err(|_| "Release build observer stopped")?; }
+        let result = capture.observer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).finish(0);
+        result
+    }
+
+    pub(super) fn close_release(mut self, status: i32) {
+        if let Some(mut capture) = self.capture.take() {
+            for reader in capture.readers.drain(..) { let _ = reader.join(); }
+        }
+        self.finish_with(status);
+    }
+
     fn write_capture(&mut self, status: i32) -> Option<PathBuf> {
         let mut capture = self.capture.take()?;
         for reader in capture.readers.drain(..) { let _ = reader.join(); }
         let cancelled = crate::repo_cli::script_runtime::observe_cancellation();
         let stop = || cancelled.as_ref().is_some_and(|check| check());
-        let cwd = std::env::current_dir().unwrap_or_else(|_| self.root.clone());
+        let cwd = self.retained.as_ref().map(|owned| owned.source().root().to_path_buf()).unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| self.root.clone()));
         let environment: BTreeMap<String, String> = std::env::vars().collect();
-        let request = capture::graph::Request { workspace_root: &self.root.to_string_lossy(), args: &capture.command, environment: &environment };
+        let planning_root = self.retained.as_ref().map_or(self.root.as_path(), |owned| owned.source().root());
+        let request = capture::graph::Request { workspace_root: &planning_root.to_string_lossy(), args: &capture.command, environment: &environment };
         let planned = match capture.template.as_ref() {
             Some(template) => remembered_plan(&request, &Machine { template, cancelled: &stop }, &self.store.join("u").join("p"), &cwd),
             None => Err("no Cargo child was prepared".to_owned()),
@@ -559,7 +602,10 @@ impl Launch {
             }
             Err(reason) => eprintln!("{}", capture::message("observationRefused", &[("reason", reason.clone())])),
         }
-        let source = hooks::source_of(&self.root, &cwd, &capture.command);
+        let source = self.retained.as_ref().map_or_else(
+            || hooks::source_of(&self.root, &cwd, &capture.command),
+            |owned| owned.source().root().to_path_buf(),
+        );
         let value = capture::result(&capture.command, status, None, "none", counts, graph, rows, receipt.as_ref().map(|(path, digest)| (path.as_str(), digest.as_str())), source.to_str());
         match capture::write(&capture.path, &value) {
             Ok(()) => eprintln!("{}", capture::message("captureWritten", &[("path", capture.path.display().to_string()), ("units", counts.map_or(0, |(units, _)| units).to_string()), ("status", status.to_string())])),
@@ -667,14 +713,20 @@ pub(super) fn held_record(status: i32, lane: Option<&str>, store: &Path, variabl
 /// 🤝 Holds the finished build for its caller: the capture is written and the session ended, then one `semio-cargo-held` line names the lane directories and the launch waits until the standard input of the caller closes, so the caller consumes the result while the lane and store stay held.
 pub(super) fn hold(status: i32, lane: Option<&str>, store: &Path, stop: &dyn Fn() -> bool) {
     let capture = finish_with(status);
+    let _ = await_hold(status, lane, store, capture, stop);
+}
+
+pub(super) fn await_hold(status: i32, lane: Option<&str>, store: &Path, capture: Option<PathBuf>, stop: &dyn Fn() -> bool) -> std::io::Result<()> {
+    if stop() { return Err(std::io::ErrorKind::Interrupted.into()); }
     let record = held_record(status, lane, store, &|name| std::env::var(name).ok(), capture);
     let mut stdout = std::io::stdout().lock();
-    let _ = writeln!(stdout, "{record}");
-    let _ = stdout.flush();
+    writeln!(stdout, "{record}")?;
+    stdout.flush()?;
     drop(stdout);
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || { let mut sink = [0u8; 256]; let mut input = std::io::stdin().lock(); while input.read(&mut sink).is_ok_and(|read| read > 0) {} let _ = sender.send(()); });
     while receiver.recv_timeout(std::time::Duration::from_millis(100)) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) && !stop() {}
+    if stop() { Err(std::io::ErrorKind::Interrupted.into()) } else { Ok(()) }
 }
 
 impl Launch {
@@ -688,13 +740,23 @@ impl Launch {
         let (compiler, toolchain) = (environment("RUSTC").unwrap_or_else(|| "rustc".to_owned()), environment("RUSTUP_TOOLCHAIN").unwrap_or_else(|| "native".to_owned()));
         let (cache_root, entry) = (self.store.join("u"), self.root.join(unit_cache::ENTRY));
         let slots = child_environment(child, semio_framework_capacity_run_request::cargo::local_slots_variable()).and_then(|text| text.parse::<u64>().ok()).filter(|slots| *slots > 0).map_or(tokens as u64, |slots| slots.min(tokens as u64));
-        let chain = unit_cache::Chain { cache_root: &cache_root, lane: &lane, lane_root, scheduler, compiler: &compiler, toolchain: &toolchain, focus: &[], slots, workspace_root: &self.root };
+        let workspace_root = self.retained.as_ref().map_or(self.root.as_path(), |owned| owned.source().root());
+        let chain = unit_cache::Chain { cache_root: &cache_root, lane: &lane, lane_root, scheduler, compiler: &compiler, toolchain: &toolchain, focus: &[], slots, workspace_root };
         unit_cache::block(&chain, &entry).unwrap_or_default()
     }
 }
 
 impl Session for Launch {
     fn attach(&mut self, child: &mut Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()> {
+        if let Some(owned) = &self.retained {
+            if jobs == 0 || memory_megabytes == 0 { return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "Retained Cargo requires paid compiler capacity")); }
+            let Some(cwd) = child.get_current_dir() else {
+                return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "Retained Cargo child requires a physical working directory"));
+            };
+            if !owned.source().admits(cwd, child.get_args())? {
+                return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "Cargo child differs from the held source or lacks a locked manifest"));
+            }
+        }
         self.ledger.mark("capacity", "end");
         let template = self.capture.as_mut().map(|capture| {
             capture.template = None;
@@ -713,6 +775,14 @@ impl Session for Launch {
         }
         self.ledger.mark("child", "begin");
         Ok(())
+    }
+
+    fn attach_observed(&mut self, child: &mut Command, jobs: u64, memory_megabytes: u64, booking: &ParentBookingSource<'_>)
+        -> std::io::Result<Option<Box<dyn AttemptObservation>>> {
+        self.attach(child, jobs, memory_megabytes)?;
+        let Some((owned, broker)) = self.retained.as_ref().zip(self.broker.as_ref()) else { return Ok(None); };
+        let Some(observer) = booking()? else { return Ok(None); };
+        Ok(owned.reserve(broker, observer))
     }
 
     fn into_any(self: Box<Self>) -> Box<dyn std::any::Any> { self }
@@ -736,14 +806,20 @@ impl Launch {
             Ok(started)
         })?;
         match &self.jobserver {
-            Some(pool) => { let _ = pool.resize(tokens); }
+            Some(pool) => {
+                let resized = pool.resize(tokens);
+                if self.release_transaction { resized?; }
+            }
             None => match Jobserver::create(tokens, &directory) {
                 Ok(pool) => self.jobserver = Some(Arc::new(pool)),
                 Err(error) => eprintln!("{}", message("poolUnavailable", &[("reason", error.to_string())])),
             },
         }
+        if self.retained.is_some() && (self.jobserver.is_none() || self.broker.is_none() || wrapper.is_none()) {
+            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "Retained Cargo requires the paid native scheduler and jobserver"));
+        }
         if let Some(pool) = &self.jobserver { for (name, value) in pool.environment() { child.env(name, value); } }
-        if self.grower.is_none() && self.preferred > tokens as u64 {
+        if !self.release_transaction && self.grower.is_none() && self.preferred > tokens as u64 {
             if let Some(pool) = self.jobserver.clone() { self.grower = grow_tokens(pool, tokens as u64, self.preferred); }
         }
         if let (Some(started), Some(wrapper)) = (&self.broker, wrapper) {

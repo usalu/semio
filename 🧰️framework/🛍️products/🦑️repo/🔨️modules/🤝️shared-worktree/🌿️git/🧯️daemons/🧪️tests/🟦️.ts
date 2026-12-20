@@ -10,6 +10,7 @@ import {fileURLToPath} from "node:url";
 import {requirePinnedTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {fsmonitorRunsV1} from "../../🟦️.ts";
 import {HELPER_DAEMON_BOUNDS_V1,censusHelperDaemonsV1,formatHelperDaemonV1,formatHelperRetirementV1,helperActivityV1,helperClientsV1,helperIdleVerdictV1,helperMemoryTextV1,helperRetirementOfV1,helperSampleFromTextsV1,readHelperRetirementsV1,recordHelperRetirementV1,retireIdleHelperDaemonsV1,systemHelperPortsV1,windowsHelperTableV1,type HelperDaemonV1,type HelperPortsV1,type HelperRetirementV1} from "../🟦️.ts";
+import {HELPER_REAPING_V1,helperAgeV1,helperReapPlanV1,reapHelperDaemonsV1,systemHelperReapPortsV1,type HelperGroupV1,type HelperReapPortsV1} from "../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 
 setDefaultTimeout(120_000);
@@ -46,7 +47,7 @@ test("daemons are attributed by their socket and never by their working director
   const found=await systemHelperPortsV1("darwin",{run,measure:async()=>1}).daemons();
   expect([vector.id,found.map(row=>({pid:row.pid,repo:row.repo??null}))]).toEqual([vector.id,vector.expect]);
   expect([vector.id,oracle.attribution![vector.id]]).toEqual([vector.id,vector.expect]);
-  expect(calls.every(call=>call==="ps -axo pid=,command="||/^lsof -a -p \d+ -U -Fn$/u.test(call))).toBe(true);
+  expect(calls.every(call=>call==="ps -axo pid=,command="||/^lsof -a -p \d+ (?:-U -Fn|-Fftn)$/u.test(call))).toBe(true);
  for(const [pid,cwd] of Object.entries(vector.cwd as Record<string,string>)){const want=vector.expect.find(item=>item.pid===Number(pid))?.repo??null,got=found.find(row=>row.pid===Number(pid))?.repo??null;expect([vector.id,pid,got]).toEqual([vector.id,pid,want]);if(want!==cwd)expect(got).not.toBe(cwd);}
  }
  const unix=systemHelperPortsV1("linux",{run:async(command:string,args:readonly string[])=>{if(command==="ps"&&args[0]==="-axo")return "  31 /usr/bin/git fsmonitor--daemon run --detach\n";if(command==="lsof")return "p31\nf5\nn/home/u/semio/.git/fsmonitor--daemon.ipc\n";throw Error(`unexpected ${command}`);},measure:async()=>3});
@@ -154,6 +155,111 @@ test("a retirement is recorded with its reason, read back in order, bounded to t
  expect(formatHelperRetirementV1("de",row(9))).toBe("Hilfsdaemon git fsmonitor beendet (Repo /Users/u/semio): 2.0 GB ueber der Grenze von 256 MB, 10 s Leerlauf, Grund ruhend ueber der Speichergrenze");
 });
 
+test("the declared reaping checks every minute, settles for thirty seconds, confirms an orphan after five and gives a termination five seconds",()=>{
+ expect(HELPER_REAPING_V1).toEqual({checkMilliseconds:60_000,settleMilliseconds:30_000,confirmMilliseconds:5_000,graceMilliseconds:5_000});
+});
+
+test("process ages and reaping plans of every fixture vector equal the expectation and the independent Python oracle",()=>{
+ for(const vector of fixture.ages){expect([vector.id,helperAgeV1(vector.text)??null]).toEqual([vector.id,vector.expect]);expect([vector.id,oracle.ages![vector.id]]).toEqual([vector.id,vector.expect]);}
+ for(const vector of fixture.reaping.plans){
+  const group:HelperGroupV1={repo:vector.group.repo,runs:vector.group.runs??undefined,daemons:vector.group.daemons.map(daemon=>({pid:daemon.pid,ageMs:daemon.ageMs??undefined}))};
+  const plan=helperReapPlanV1(group,fixture.reaping.settleMilliseconds),shown={repo:plan.repo,keep:plan.keep??null,reap:plan.reap,...plan.defer===undefined?{}:{defer:plan.defer}};
+  expect([vector.id,shown]).toEqual([vector.id,vector.expect] as never);
+  expect([vector.id,oracle.plans![vector.id]]).toEqual([vector.id,vector.expect]);
+ }
+});
+
+const reapMachine=(groups:Readonly<Record<string,{runs:readonly boolean[];ages:Readonly<Record<number,readonly (number|undefined)[]>>}>>)=>{
+ const ended:number[]=[],slept:number[]=[],reads=new Map<string,number>(),calls=new Map<number,number>();
+ const ports:HelperReapPortsV1={
+  daemons:async()=>Object.entries(groups).flatMap(([repo,group])=>Object.keys(group.ages).map(pid=>({kind:"git-fsmonitor" as const,pid:Number(pid),repo,bytes:null}))).concat([{kind:"git-fsmonitor",pid:900,repo:undefined as never,bytes:null}]),
+  runs:async repo=>{const at=reads.get(repo)??0;reads.set(repo,at+1);const list=groups[repo]!.runs;return list[Math.min(at,list.length-1)]!;},
+  age:async pid=>{const at=calls.get(pid)??0;calls.set(pid,at+1);const list=Object.values(groups).flatMap(group=>pid in group.ages?[group.ages[pid]!]:[])[0]!;return list[Math.min(at,list.length-1)];},
+  terminate:async pid=>{ended.push(pid);return true;},
+  sleep:async milliseconds=>{slept.push(milliseconds);}
+ };
+ return {ports,ended,slept};
+};
+
+test("the reaping ends the superseded daemons of a repo, keeps the newest, never touches an unattributed daemon and defers a settling or unreadable group",async()=>{
+ const {ports,ended,slept}=reapMachine({
+  "/dup":{runs:[true],ages:{10:[600_000],11:[300_000],12:[100_000]}},
+  "/young":{runs:[true],ages:{20:[600_000],21:[1_000]}},
+  "/blind":{runs:[true],ages:{30:[600_000],31:[undefined]}},
+  "/one":{runs:[true],ages:{40:[600_000]}}
+ });
+ const pass=await reapHelperDaemonsV1({ports,confirmMilliseconds:5,graceMilliseconds:5});
+ expect(ended.sort((left,right)=>left-right)).toEqual([10,11]);
+ expect(pass.reaped).toEqual([{repo:"/dup",pid:10,reason:"superseded"},{repo:"/dup",pid:11,reason:"superseded"}]);
+ expect(pass.failed).toEqual([]);
+ expect(pass.deferred).toEqual([{repo:"/blind",defer:"unverified"},{repo:"/one",defer:"single"},{repo:"/young",defer:"settling"}]);
+ expect(slept).toEqual([]);
+});
+
+test("an orphan verdict is confirmed after the delay with fresh readings: a daemon that git reports running afterwards is a duplicate, not an orphan",async()=>{
+ const stable=reapMachine({"/gone":{runs:[false],ages:{10:[600_000],11:[300_000]}}});
+ const first=await reapHelperDaemonsV1({ports:stable.ports,confirmMilliseconds:5_000});
+ expect([stable.slept,stable.ended.sort((left,right)=>left-right),first.reaped.map(row=>row.reason)]).toEqual([[5_000],[10,11],["orphan","orphan"]]);
+ const flaky=reapMachine({"/slow":{runs:[false,true],ages:{10:[600_000],11:[300_000]}}});
+ const second=await reapHelperDaemonsV1({ports:flaky.ports,confirmMilliseconds:5_000});
+ expect([flaky.slept,flaky.ended,second.reaped.map(row=>[row.pid,row.reason])]).toEqual([[5_000],[10],[[10,"superseded"]]]);
+ const young=reapMachine({"/new":{runs:[false],ages:{10:[600_000],11:[2_000]}}});
+ expect((await reapHelperDaemonsV1({ports:young.ports})).reaped).toEqual([]);
+ expect(young.slept).toEqual([]);
+});
+
+test("a termination that fails is listed, an abort ends no daemon and a failing census reaps nothing",async()=>{
+ const {ports}=reapMachine({"/dup":{runs:[true],ages:{10:[600_000],11:[300_000]}}});
+ expect(await reapHelperDaemonsV1({ports:{...ports,terminate:async()=>false}})).toMatchObject({reaped:[],failed:[{repo:"/dup",pid:10}]});
+ expect(await reapHelperDaemonsV1({ports:{...ports,terminate:async()=>{throw Error("denied");}}})).toMatchObject({reaped:[],failed:[{repo:"/dup",pid:10}]});
+ const controller=new AbortController();controller.abort();
+ expect((await reapHelperDaemonsV1({ports,signal:controller.signal})).reaped).toEqual([]);
+ expect(await reapHelperDaemonsV1({ports:{...ports,daemons:async()=>{throw Error("no ps");}}})).toEqual({reaped:[],failed:[],deferred:[]});
+});
+
+test("the system reaping ports read the age from ps, signal only a process that is still as old as judged, escalate to SIGKILL after the grace and never signal on Windows",async()=>{
+ const ages:Record<number,string[]>={},signals:string[]=[];
+ const run=async(command:string,args:readonly string[]):Promise<string>=>{
+  expect([command,args.slice(0,2)]).toEqual(["ps",["-o","etime="]]);
+  const pid=Number(args[3]),list=ages[pid]??[],text=list.length>1?list.shift()!:list[0];
+  if(text===undefined)throw Error("no such process");
+  return text;
+ };
+ const kill=(pid:number,signal:string)=>{signals.push(`${signal} ${pid}`);if(signal==="SIGKILL")ages[pid]=[];};
+ const ports=systemHelperReapPortsV1("darwin",{run,kill,sleep:async()=>undefined});
+ ages[1]=["10:00"];expect(await ports.age(1)).toBe(600_000);
+ ages[2]=["10:00","10:00","10:00"];ages[2]!.push("10:00");
+ expect(await ports.terminate(2,600_000,100)).toBe(true);
+ expect(signals).toEqual(["SIGTERM 2","SIGKILL 2"]);
+ signals.length=0;ages[3]=["00:05"];expect(await ports.terminate(3,600_000,100)).toBe(false);expect(signals).toEqual([]);
+ ages[4]=[];expect(await ports.terminate(4,600_000,100)).toBe(true);expect(signals).toEqual([]);
+ const windows=systemHelperReapPortsV1("win32",{run,kill,sleep:async()=>undefined});
+ expect(await windows.age(1)).toBeUndefined();expect(await windows.terminate(1,0,0)).toBe(true);expect(signals).toEqual([]);
+});
+
+darwin("a real superseded daemon whose socket file was replaced and a real orphan whose socket file was removed are ended, and the daemon that serves stays",async()=>{
+ const root=repository(),socket=`${root}/.git/fsmonitor--daemon.ipc`,start=()=>expect(git(root,"-c","core.fsmonitor=true","fsmonitor--daemon","start").exitCode).toBe(0);
+ const holders=():number[]=>spawnSync("lsof",["-t",socket],{encoding:"utf8"}).stdout.split("\n").filter(Boolean).map(Number);
+ const live=(pid:number)=>spawnSync("ps",["-o","etime=","-p",String(pid)],{encoding:"utf8"}).stdout.trim()!=="";
+ start();
+ const [first]=holders();
+ rmSync(socket);
+ expect(await fsmonitorRunsV1(root)).toBe(false);
+ await Bun.sleep(1500);
+ start();
+ const second=holders().find(pid=>pid!==first)!;
+ expect([live(first!),live(second),await fsmonitorRunsV1(root)]).toEqual([true,true,true]);
+ const system=systemHelperReapPortsV1(),ports:HelperReapPortsV1={...system,daemons:async()=>(await system.daemons()).filter(row=>row.repo===root)};
+ const pass=await reapHelperDaemonsV1({ports,settleMilliseconds:0,confirmMilliseconds:200});
+ expect(pass.reaped.map(row=>[row.pid,row.reason])).toEqual([[first,"superseded"]]);
+ expect([live(first!),live(second),await fsmonitorRunsV1(root)]).toEqual([false,true,true]);
+ rmSync(socket);
+ expect(await fsmonitorRunsV1(root)).toBe(false);
+ const orphans=await reapHelperDaemonsV1({ports,settleMilliseconds:0,confirmMilliseconds:200});
+ expect(orphans.reaped.map(row=>[row.pid,row.reason])).toEqual([[second,"orphan"]]);
+ expect(live(second)).toBe(false);
+});
+
 darwin("a real git daemon is attributed to the repo of its socket (checked against lsof by path), kept while a client holds the socket, and retired once the client is gone",async()=>{
  const root=repository();
  expect(git(root,"-c","core.fsmonitor=true","fsmonitor--daemon","start").exitCode).toBe(0);
@@ -163,6 +269,7 @@ darwin("a real git daemon is attributed to the repo of its socket (checked again
  const census=await censusHelperDaemonsV1(ports);
  expect(census.map(row=>[row.pid,row.repo])).toEqual([[pid,root]]);
  expect(census[0]!.bytes).toBeGreaterThan(0);
+ await Bun.sleep(300);
  expect((await ports.sample({pid,repo:root})).clients).toBe(0);
  const client=await Bun.connect({unix:socket,socket:{data(){},open(){}}});
  await Bun.sleep(300);

@@ -780,7 +780,7 @@ test("lost lists what a rebaseline kept (rounds, files, bytes, bounded sample) a
   writeFileSync(file,JSON.stringify({version:1,enabled:false}));
   expect(meshSyncOnV1("linux")).toEqual({was:"off"});expect(existsSync(file)).toBe(false);
   expect(meshSyncOffV1("linux")).toEqual({was:"on"});
-  expect(JSON.parse(readFileSync(file,"utf8"))).toEqual({version:1,enabled:false});
+  expect(JSON.parse(readFileSync(file,"utf8"))).toEqual({version:1,enabled:false,intent:"deliberate"});
   expect(meshSyncOffV1("linux")).toEqual({was:"off"});
   expect(meshSyncOnV1("linux")).toEqual({was:"off"});expect(existsSync(file)).toBe(false);
  }finally{if(previous===undefined)delete process.env["SEMIO_FLEET_ENTRY_DIR"];else process.env["SEMIO_FLEET_ENTRY_DIR"]=previous;}

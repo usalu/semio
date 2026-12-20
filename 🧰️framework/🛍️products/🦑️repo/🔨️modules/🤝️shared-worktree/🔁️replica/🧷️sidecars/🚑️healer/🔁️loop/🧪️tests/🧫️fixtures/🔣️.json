@@ -1118,7 +1118,8 @@
       "facts": {
        "sync": {
         "enabled": false,
-        "ageMs": 36000000
+        "ageMs": 36000000,
+        "intent": "temporary"
        }
       }
      }
@@ -1155,7 +1156,8 @@
       "facts": {
        "sync": {
         "enabled": false,
-        "ageMs": 3600000
+        "ageMs": 3600000,
+        "intent": "temporary"
        }
       }
      }
@@ -1229,7 +1231,8 @@
       "facts": {
        "sync": {
         "enabled": false,
-        "ageMs": 36000000
+        "ageMs": 36000000,
+        "intent": "temporary"
        }
       }
      }
@@ -1277,7 +1280,8 @@
       "facts": {
        "sync": {
         "enabled": false,
-        "ageMs": 36000000
+        "ageMs": 36000000,
+        "intent": "temporary"
        }
       }
      }
@@ -1325,7 +1329,8 @@
       "facts": {
        "sync": {
         "enabled": false,
-        "ageMs": 36000000
+        "ageMs": 36000000,
+        "intent": "temporary"
        }
       }
      }
@@ -1373,7 +1378,8 @@
       "facts": {
        "sync": {
         "enabled": false,
-        "ageMs": 36000000
+        "ageMs": 36000000,
+        "intent": "temporary"
        }
       }
      }
@@ -1398,6 +1404,206 @@
     "state": "sync-ineffective",
     "action": "operator",
     "report": false,
+    "attempts": 3
+   }
+  },
+  {
+   "name": "an unmarked sync pause for hours is never switched on (the pause of m04 and m05 before the marker)",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 36000000
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "sync-held",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a deliberate sync pause for hours is never switched on",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 36000000,
+        "intent": "deliberate"
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "sync-held",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a deliberate sync pause for a day is held and no loop restart follows although the record is expired",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 86400000,
+        "intent": "deliberate"
+       }
+      }
+     }
+    },
+    "readyAgeMs": 500000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "sync-held",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a deliberate sync pause younger than the bound is held too",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 60000,
+        "intent": "deliberate"
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": null
+   },
+   "expected": {
+    "state": "sync-held",
+    "action": "none",
+    "report": false,
+    "attempts": 0
+   }
+  },
+  {
+   "name": "a temporary sync pause with memory of three switch-ons stays operator only",
+   "input": {
+    "nowMs": 1800000000000,
+    "retired": false,
+    "reachable": true,
+    "unmeshed": false,
+    "failure": null,
+    "status": {
+     "replicaPid": 3941211,
+     "boot": {
+      "state": {
+       "phase": "running",
+       "ageMs": 0,
+       "startedAgeMs": 37000000,
+       "reason": ""
+      },
+      "facts": {
+       "sync": {
+        "enabled": false,
+        "ageMs": 36000000,
+        "intent": "temporary"
+       }
+      }
+     }
+    },
+    "readyAgeMs": 144000000,
+    "beatAgeMs": 10000,
+    "lastHeardMs": 10000,
+    "memory": {
+     "version": 1,
+     "peer": "g1-m04",
+     "state": "sync-ineffective",
+     "atMs": 1799996400000,
+     "sinceMs": 1799982000000,
+     "attempts": 3,
+     "firstAttemptMs": 1799982000000,
+     "lastAttemptMs": 1799996400000,
+     "reportedMs": null,
+     "healer": "g1-m20"
+    }
+   },
+   "expected": {
+    "state": "sync-ineffective",
+    "action": "operator",
+    "report": true,
     "attempts": 3
    }
   }

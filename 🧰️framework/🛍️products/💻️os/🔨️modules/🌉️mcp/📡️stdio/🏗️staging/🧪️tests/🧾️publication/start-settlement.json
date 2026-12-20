@@ -1,4 +1,7 @@
 {
+  "preparedWithoutClient": ["serve"],
+  "startingNative": ["serve", "rebuild"],
+  "admittedNative": ["serve", "rebuild", "serve"],
   "cancelQueued": ["serve", "rebuild", "serve"],
   "cancelSpawned": ["serve", "rebuild"],
   "settleSpawned": ["serve", "rebuild", "serve"]

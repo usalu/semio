@@ -11,6 +11,7 @@ export type OriginalMediaRequest = Readonly<{
 
 export type OriginalMediaExchange = Readonly<{
   current(): boolean;
+  cancelAccepted?(): boolean;
   cross(frame: OriginalMediaFrame, bytes: Uint8Array | undefined, current: () => boolean, signal?: AbortSignal): Promise<void>;
 }>;
 

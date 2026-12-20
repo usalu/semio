@@ -9,7 +9,9 @@ def measure(case):
         parent=path(chosen)/"o"/digest
     else:
         devices=case["devices"];candidates=[path(case["home"])/".l",root.parent/".l"]
-        device=devices.get(str(root))
-        parent=next((c for c in candidates if device is not None and devices.get(str(c))==device),candidates[0])/digest
+        def nearest(candidate):
+            return next((devices[str(path)] for path in (candidate, *candidate.parents) if str(path) in devices),None)
+        device=nearest(root)
+        parent=next((c for c in candidates if device is not None and nearest(c)==device),candidates[0])/digest
     return {"parent":str(parent),"base":str(parent/"c")}
 print(json.dumps([measure(case) for case in json.load(open(sys.argv[1],encoding="utf8"))["cases"]],ensure_ascii=False))

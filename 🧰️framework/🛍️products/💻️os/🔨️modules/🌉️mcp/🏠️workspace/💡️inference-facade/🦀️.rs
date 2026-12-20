@@ -1,5 +1,9 @@
 //! 💡️ The authenticated hub inference facade and history undo port of the headless workspace.
 
+#[path = "retained-guest-results.rs"]
+mod retained_guest_results;
+pub use retained_guest_results::{GuestInferenceSource, RetainedGuestInferences};
+
 use semio_os_kernel::os_directory::DocumentScope;
 use std::sync::Arc;
 use semio_os_mcp_hub_remote::remote;

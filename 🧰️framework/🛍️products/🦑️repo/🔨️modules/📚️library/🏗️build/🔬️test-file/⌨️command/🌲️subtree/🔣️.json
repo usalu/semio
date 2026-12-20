@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "path": "app/🧪️tests/check.test.ts",
+      "selected": true
+    },
+    {
+      "path": "app/🧪️tests/helper.ts",
+      "selected": false
+    },
+    {
+      "path": "app/🧪️tests/🧫️fixtures/example.test.ts",
+      "selected": false
+    },
+    {
+      "path": "app/example_test.go",
+      "selected": true
+    },
+    {
+      "path": "app/🧪️tests/🦀️.rs",
+      "selected": true
+    },
+    {
+      "path": "app/source.rs",
+      "selected": false
+    },
+    {
+      "path": "app/🧪️tests/example.feature",
+      "selected": true
+    }
+  ],
+  "workspace": {
+    "table": {
+      "helpers": [
+        "🧪️tests/📂️workspace/🪆️nested/helper.test.ts"
+      ],
+      "suites": [
+        {
+          "files": [
+            "🧪️tests/📂️workspace/🪆️nested/registered.ts"
+          ]
+        }
+      ]
+    },
+    "selected": [
+      "🪆️nested/registered.ts"
+    ]
+  }
+}

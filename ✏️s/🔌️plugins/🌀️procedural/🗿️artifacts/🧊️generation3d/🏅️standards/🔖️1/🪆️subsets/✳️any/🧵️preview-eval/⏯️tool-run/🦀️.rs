@@ -517,11 +517,16 @@ pub struct PreviewEvalRunJob<O: PreviewEvalRunOwner> {
     phase: PreviewEvalRunPhase,
     closing: bool,
     released: bool,
+    cancellation_drained: bool,
     publication: semio_framework_job_publication::RetainedJobPublication,
     publishing: Option<semio_framework_job_publication::JobPublicationKind>,
     source: Vec<u8>,
     delivered: bool,
     owner_type: std::marker::PhantomData<fn() -> O>,
+}
+
+fn preview_cancellation_demand(session: &FlowEvalSession, body: usize) -> Result<Option<semio_framework_value::RetirementDemand>, semio_framework_value::ValueError> {
+    if session.preview_cancellation_terminal_is_empty() { Ok(None) } else { session.next_preview_cancellation_demands(body).map(Some) }
 }
 
 impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
@@ -555,6 +560,7 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
             phase: PreviewEvalRunPhase::Running,
             closing: false,
             released: false,
+            cancellation_drained: false,
             publication: semio_framework_job_publication::RetainedJobPublication::new(),
             publishing: None,
             source: Vec::new(),
@@ -629,7 +635,19 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
         }
     }
 
-    fn close_demands(&self, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+    fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.released && !self.cancellation_drained {
+            return match self.owner.with_mut::<O, _>(|held| {
+                let (session, _) = held.preview_eval_parts().ok_or_else(preview_eval_session_closing)?;
+                Ok(preview_cancellation_demand(session, body))
+            }) {
+                Ok(Ok(Some(demand))) => Ok(demand),
+                Ok(Err(error)) => Err(error),
+                Ok(Ok(None)) => Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }),
+                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }),
+                Err(_) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled, "preview evaluation owner unavailable during close")),
+            };
+        }
         if !self.publication.terminal_is_empty() {
             return self.publication.retirement_demands();
         }
@@ -645,18 +663,19 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
 
 impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
     /// 🛑️ Advances the session's preview cancellation one admitted step; `true` while it still drains. Nothing else drives it, so a cancelled preview never owed or dispatched another hop.
-    fn drain_cancellation(&self, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    fn drain_cancellation(&self, cx: &mut StepContext<'_>) -> Result<Option<semio_framework_value::RetainedCloneProgress>, semio_framework_job::OriginalTurnFailure> {
         let drained = self.owner.with_mut::<O, _>(|held| {
-            let Some((session, _)) = held.preview_eval_parts() else { return Ok(Ok(false)) };
+            let (session, _) = held.preview_eval_parts().ok_or_else(preview_eval_session_closing)?;
             if session.preview_cancellation_terminal_is_empty() {
-                return Ok(Ok(false));
+                return Ok(Ok(None));
             }
             let demand = session.next_preview_cancellation_demands(cx.retained_grant().maximum_copy_bytes).map_err(|error| Fault::from(error.to_string()))?;
-            Ok(semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| session.preview_cancellation_step(effect)).map(|_| true))
+            Ok(semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| session.preview_cancellation_step(effect)).map(|step| Some(step.progress())))
         });
         match drained {
             Ok(step) => step,
-            Err(fault) => Ok(fault.code.0 == "interactive-job.instance-owner-busy"),
+            Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(Some(Default::default())),
+            Err(_) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled, "preview evaluation owner unavailable during cancellation").into()),
         }
     }
 }
@@ -664,7 +683,7 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
 impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
     /// 🪜️ The step body; its value refusals are lifted into the original failure at the trait boundary.
     fn step_value<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
-        if !self.closing && self.drain_cancellation(cx)? {
+        if !self.closing && self.drain_cancellation(cx)?.is_some() {
             return Ok(None);
         }
         if self.delivered {
@@ -840,7 +859,10 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
         if cx.should_yield(){return Ok(semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()})}
         if !self.closing{return Ok(semio_framework_job::InteractiveJobCloseStep::Blocked)}
-        if self.released&&self.drain_cancellation(cx)?{return Ok(semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()})}
+        if self.released && !self.cancellation_drained {
+            if let Some(progress) = self.drain_cancellation(cx)? { return Ok(InteractiveJobCloseStep::Pending { progress }); }
+            self.cancellation_drained = true;
+        }
         if self.terminal_is_empty(){return Ok(semio_framework_job::InteractiveJobCloseStep::Complete{progress:Default::default()})}
         if !self.publication.terminal_is_empty() {
             let demand = self.publication.retirement_demands()?;
@@ -873,27 +895,27 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
         if !self.released {
             let (port, identity) = (self.port.clone(), self.identity);
             let released = self.owner.with_mut::<O, _>(|held| {
-                let Some((session, link)) = held.preview_eval_parts() else { return Ok(()) };
+                let (session, link) = held.preview_eval_parts().ok_or_else(preview_eval_session_closing)?;
                 if !link.owned_by(identity.id.run) {
                     return Ok(());
+                }
+                if link.settled.is_none() {
+                    let first = link.windows.first().cloned();
+                    session.cancel_preview_evaluation(first.as_ref().map_or("", |(window_id, _)| window_id.as_str()), grant).map_err(|error| Fault::from(error.to_string()))?;
+                    let work = std::mem::take(&mut link.cancellation_work);
+                    if let Some((window_id, kind)) = first.filter(|_| work != PreviewCancellationWork::default()) {
+                        port.dispatch(release_effect(&window_id, kind, work));
+                    }
                 }
                 link.port = None;
                 link.job_run = None;
                 link.job_identity = None;
-                if link.settled.is_some() {
-                    return Ok(());
-                }
-                let first = link.windows.first().cloned();
-                session.cancel_preview_evaluation(first.as_ref().map_or("", |(window_id, _)| window_id.as_str()), grant).map_err(|error| Fault::from(error.to_string()))?;
-                let work = std::mem::take(&mut link.cancellation_work);
-                if let Some((window_id, kind)) = first.filter(|_| work != PreviewCancellationWork::default()) {
-                    port.dispatch(release_effect(&window_id, kind, work));
-                }
                 Ok(())
             });
             return match released {
                 Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }),
-                _ => {
+                Err(_) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled, "preview evaluation owner unavailable during release")),
+                Ok(()) => {
                     self.released = true;
                     Ok(InteractiveJobCloseStep::Pending { progress: item })
                 }
@@ -907,6 +929,26 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
 
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.released && self.publication.terminal_is_empty() && !self.delivered && self.source.capacity() == 0
+        self.closing && self.released && self.cancellation_drained && self.publication.terminal_is_empty() && !self.delivered && self.source.capacity() == 0
+    }
+}
+
+#[cfg(test)]
+mod cancellation_close_tests {
+    use super::*;
+
+    #[test]
+    fn pending_cancellation_exposes_its_retirement_demand() {
+        let mut session = FlowEvalSession::new();
+        assert!(preview_cancellation_demand(&session, 0).unwrap().is_none());
+        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        session.cancel_preview_evaluation("preview", grant).unwrap();
+        assert_eq!(preview_cancellation_demand(&session, 0).unwrap().unwrap(), session.next_preview_cancellation_demands(0).unwrap());
+        session.begin_close();
+        while !session.terminal_is_empty() {
+            let copy = session.next_close_copy_byte_demand().unwrap();
+            let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: session.next_close_capacity_byte_demand(copy).unwrap(), maximum_release_bytes: session.next_close_release_byte_demand().unwrap(), maximum_depth: session.next_close_depth_demand().unwrap().max(1) };
+            session.close_step_cold(grant).unwrap();
+        }
     }
 }

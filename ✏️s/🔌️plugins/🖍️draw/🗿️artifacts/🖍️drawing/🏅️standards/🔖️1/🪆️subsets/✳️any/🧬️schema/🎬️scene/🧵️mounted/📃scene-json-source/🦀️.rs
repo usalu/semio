@@ -14,15 +14,16 @@ pub(super) struct RasterText {
 /// 🧵️ Offers small ASCII text loans without whole-URI validation or copying.
 impl Utf8Text for RasterText {
     fn text_bytes(&self) -> usize {
-        self.uri.text_bytes()
+        self.uri.len()
     }
 
     fn text_chunk_count(&self) -> usize {
-        self.uri.text_chunk_count()
+        self.uri.len().div_ceil(self.uri.bytes().retained_bytes().whole_page_extent(1))
     }
 
     fn text_chunk(&self, index: usize) -> Option<&str> {
-        self.uri.text_chunk(index)
+        let page = self.uri.bytes().retained_bytes().whole_page_extent(1);
+        std::str::from_utf8(self.uri.bytes().contiguous_at(index.checked_mul(page)?)?).ok()
     }
 }
 

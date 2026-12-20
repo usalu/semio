@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "id": "owned read",
+      "digest": "exact",
+      "change": "none",
+      "member": "captured",
+      "kind": "file",
+      "callback": true,
+      "selected": true,
+      "outcome": "completed"
+    },
+    {
+      "id": "live workspace drift",
+      "digest": "exact",
+      "change": "origin",
+      "member": "captured",
+      "kind": "file",
+      "callback": true,
+      "selected": true,
+      "outcome": "completed"
+    },
+    {
+      "id": "unrelated cut",
+      "digest": "other",
+      "change": "none",
+      "member": "captured",
+      "kind": "file",
+      "callback": false,
+      "selected": false,
+      "outcome": "refused"
+    },
+    {
+      "id": "cut changed before admission",
+      "digest": "exact",
+      "change": "before",
+      "member": "captured",
+      "kind": "file",
+      "callback": false,
+      "selected": false,
+      "outcome": "refused"
+    },
+    {
+      "id": "cut changed during work",
+      "digest": "exact",
+      "change": "after",
+      "member": "captured",
+      "kind": "file",
+      "callback": true,
+      "selected": true,
+      "outcome": "refused"
+    },
+    {
+      "id": "excluded local target file",
+      "digest": "exact",
+      "change": "none",
+      "member": "excluded",
+      "kind": "file",
+      "callback": true,
+      "selected": false,
+      "outcome": "refused"
+    },
+    {
+      "id": "directory used as source file",
+      "digest": "exact",
+      "change": "none",
+      "member": "captured",
+      "kind": "directory",
+      "callback": true,
+      "selected": false,
+      "outcome": "refused"
+    },
+    {
+      "id": "cancellation during work",
+      "digest": "exact",
+      "change": "abort",
+      "member": "captured",
+      "kind": "file",
+      "callback": true,
+      "selected": true,
+      "outcome": "cancelled"
+    },
+    {
+      "id": "cancellation before work",
+      "digest": "exact",
+      "change": "abort-before",
+      "member": "captured",
+      "kind": "file",
+      "callback": false,
+      "selected": false,
+      "outcome": "cancelled"
+    },
+    {
+      "id": "unrecorded workspace manifest",
+      "digest": "exact",
+      "change": "none",
+      "member": "manifest-excluded",
+      "kind": "file",
+      "callback": false,
+      "selected": false,
+      "outcome": "refused"
+    },
+    {
+      "id": "byte-identical replacement after selection",
+      "digest": "exact",
+      "change": "replace",
+      "member": "captured",
+      "kind": "file",
+      "callback": true,
+      "selected": true,
+      "outcome": "refused"
+    }
+  ]
+}

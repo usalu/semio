@@ -12,7 +12,7 @@ import {depInfoSourcesV1,usedRelativeV1} from "../../📋️used-record/🟦️.
 import {makeTestTreeWritableV1,testPythonV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../🧰️tools/🏃️run/🟦️.ts";
 import {CheckoutRowTableV1} from "../📦️row-table/🟦️.ts";
-import {readCheckoutSnapshotTableV1,captureCheckoutSnapshotV1,checkoutRowsDigestV1,checkoutRowsTextV1,compareUtf8PathsV1,checkoutSnapshotBaseV1,checkoutSnapshotEnvironmentV1,checkoutSnapshotLiveTextV1,checkoutSnapshotOfV1,forgetCheckoutSnapshotStepV1,holdCheckoutSnapshotV1,checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,pruneCheckoutSnapshotsV1,readCheckoutSnapshotRowsV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,type CheckoutRowV1,type CheckoutSnapshotRequestV1} from "../🟦️.ts";
+import {readCheckoutSnapshotTableV1,captureCheckoutSnapshotV1,checkoutRowsDigestV1,checkoutRowsTextV1,compareUtf8PathsV1,checkoutSnapshotBaseV1,checkoutPidNamespaceV1,checkoutStageNameV1,checkoutSnapshotEnvironmentV1,checkoutSnapshotLiveTextV1,checkoutSnapshotOfV1,forgetCheckoutSnapshotStepV1,holdCheckoutSnapshotV1,checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,pruneCheckoutSnapshotsV1,readCheckoutSnapshotRowsV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,type CheckoutRowV1,type CheckoutSnapshotRequestV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import canonical from "./canonical-order.json" with {type:"json"};
@@ -330,9 +330,11 @@ test("the free-space floor and the byte cap remove unprotected snapshots oldest 
 
 test("a dead capture's stage directory is removed, a live one is kept",async()=>{
  const live=fresh("stage"),state=fresh("state"),base=checkoutSnapshotBaseV1(live,environment);
- mkdirSync(join(base,".t2147483646-dead"),{recursive:true});mkdirSync(join(base,".t"+process.pid+"-live"),{recursive:true});mkdirSync(join(base,".told-legacy"),{recursive:true});
+ const namespace=checkoutPidNamespaceV1(),dead=checkoutStageNameV1(2147483646,"abcdef12",namespace,process.platform),held=checkoutStageNameV1(process.pid,"abcdef13",namespace,process.platform),legacy=".t2147483646-abcdef14";
+ for(const name of new Set([dead,held,legacy,".told-legacy"]))mkdirSync(join(base,name),{recursive:true});
  await pruneCheckoutSnapshotsV1({workspace:live,state,environment});
- expect(readdirSync(base).sort()).toEqual([".t"+process.pid+"-live"]);
+ const expected=[held,".told-legacy",...(process.platform==="linux"?[legacy,...namespace===undefined?[dead]:[]]:[])];
+ expect(readdirSync(base).sort()).toEqual([...new Set(expected)].sort());
 });
 
 test("a named step reuses its snapshot only for the live owner that recorded it, until it is forgotten or a fresh one is demanded",async()=>{

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "authenticated alternate",
+    "kind": "alternate",
+    "accepted": true
+  },
+  {
+    "name": "ordinary owner",
+    "kind": "ordinary",
+    "accepted": true
+  },
+  {
+    "name": "alternate without proof",
+    "kind": "unprepared",
+    "accepted": false
+  },
+  {
+    "name": "mismatched package identity",
+    "kind": "mismatch",
+    "accepted": false
+  },
+  {
+    "name": "forged alternate path",
+    "kind": "forged",
+    "accepted": false
+  },
+  {
+    "name": "alternate outside authored owner",
+    "kind": "outside",
+    "accepted": false
+  }
+]

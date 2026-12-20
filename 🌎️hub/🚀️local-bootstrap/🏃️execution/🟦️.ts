@@ -1,3 +1,4 @@
+import {withOrdinaryDescriptorLaneV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts";
 import {prepareOwnedNodeNativeV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧲️native/🟦️.ts";
 import {decodeCargoProvenanceV1} from "@semio-tech/process/native-receipt";
 import {processPidExistsV1} from "../../../🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -448,12 +449,12 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
  const snapshotOnly=options.snapshotSourceRoot!==undefined;
  if(snapshotOnly&&(options.snapshotSources||options.developmentState||authority.original.buildMode!=="release"))throw Error("Exclusive release snapshot Hub source required");
  let serving=false,retainedSource:LocalHubRetainedSourceV1|undefined;
- const build=async(sourceRoot:string,attemptControl:ResourceLeaseControl=phaseControl)=>{
+ const build=async(sourceRoot:string,attemptControl:ResourceLeaseControl=phaseControl,artifactLaneOrdinary?:unknown)=>{
   let expected:Readonly<{digest:string;bytes:number;permissions:number;observationSha256:string;liveOrigin?:CargoLiveOriginProofV1}>|undefined;
   const pinned=sourceRoot!==workspace,sourceManifest=pinned?checkoutSnapshotPathV1({root:sourceRoot,origin:workspace},manifest):manifest;
   await buildAdmittedCargoArtifactsV1(sourceManifest,["--bin","os-hub"],workspace,{
    producer:"artifact",invocation,control:attemptControl,
-   ...(pinned?{sourceRoot,...snapshotOnly?{}:{liveSourceOrigin:{workspace,control:attemptControl}}}:{}),
+   ...(pinned?{sourceRoot,...snapshotOnly?{artifactLaneOrdinary}:{liveSourceOrigin:{workspace,control:attemptControl}}}:{}),
    consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
     const path=view.files.get(name);if(!path||view.owner!==owner||pinned&&!snapshotOnly&&!view.liveOrigin)throw Error("Actual built Hub deliverable required");
     const facts=await lstat(path),observation=decodeCargoProvenanceV1(view.observation),outputs=observation.units.flatMap(unit=>unit.artifacts).filter(row=>row.stagedPath?.replaceAll("\\","/").split("/").at(-1)===name);
@@ -476,7 +477,7 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
  };
  if(snapshotOnly)return withExistingCheckoutSnapshotV1(workspace,options.snapshotSourceRoot!,phaseControl.signal,async snapshot=>{
   retainedSource=captureLocalHubRetainedSourceV1({root:snapshot.root,digest:snapshot.digest});
-  return build(snapshot.root);
+  return withOrdinaryDescriptorLaneV1(workspace,snapshot.root,snapshot.digest,invocation,phaseControl,lane=>build(snapshot.root,phaseControl,lane));
  });
  if(!options.snapshotSources)return build(workspace);
  const originalSource=authority.sourceRoot;

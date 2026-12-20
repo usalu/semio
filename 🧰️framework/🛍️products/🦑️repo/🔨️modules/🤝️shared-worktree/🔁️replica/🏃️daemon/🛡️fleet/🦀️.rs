@@ -54,8 +54,8 @@ fn watch_store(store: PathBuf, origin: String, view: Arc<Mutex<View>>, stop: Arc
 
 /// 🛒️ The digests of the sealed snapshots of the store that hold the native binary of this target: code that a healthy daemon ran for the publish time, so a machine may take it without a canary of its own.
 fn offered(store: &Path) -> Vec<String> {
-    let name = semio_framework_replica_native::snapshot_name(&semio_framework_replica_native::target()).split('/').fold(PathBuf::from("files"), |base, part| base.join(part));
-    semio_framework_replica_supervisor::code::list_store(store).into_iter().filter(|snapshot| snapshot.directory.join(&name).is_file()).map(|snapshot| snapshot.digest).collect()
+    let name = semio_framework_replica_native::snapshot_name(&semio_framework_replica_native::target());
+    semio_framework_replica_supervisor::code::list_store(store).into_iter().filter(|snapshot| semio_framework_replica_supervisor::code::store_file(&snapshot.directory, &name).is_some()).map(|snapshot| snapshot.digest).collect()
 }
 
 fn peers(view: &Mutex<View>) -> Vec<Peer> { view.lock().map(|held| held.attestations.values().map(Peer::from_value).collect()).unwrap_or_default() }
@@ -77,7 +77,7 @@ impl Ports for Inputs {
         let found = peers(&self.view);
         let input = Input { digest: digest.to_owned(), running: self.running.clone(), origin_id: self.origin.clone(), group_id: self.group.clone(), now, waited, authored: false, retired: self.view.lock().map(|held| held.retirements.iter().filter(|(_, item)| item["retired"] == true).map(|(origin, _)| origin.clone()).collect()).unwrap_or_default(),
             snapshots: offered(&self.store), refusals: self.view.lock().map(|held| held.refusals.clone()).unwrap_or_default(), healthy: found.iter().filter(|peer| peer.code == digest && peer.sync).map(|peer| (peer.origin_id.clone(), peer.wall_ms)).collect(), peers: found, limits: LIMITS };
-        match decide(&input) { Verdict::Ok(_) => Ok(()), Verdict::Wait { why, origin, seconds } => Err(semio_framework_canary::reason(why, origin.as_deref(), seconds * 1000)) }
+        match decide(&input) { Verdict::Ok(_) => Ok(()), Verdict::Wait { why, origin, seconds } => Err(semio_framework_canary::reason(why, origin.as_deref(), seconds)) }
     }
     fn check(&mut self, digest: &str) -> Check { match &mut self.native { Some(native) => native.check(digest), None => Check::Passed } }
     fn refused(&mut self, digest: &str, reason: &str) { let _ = publish_refusal(&self.store, &self.origin, digest, reason, self.now()); }

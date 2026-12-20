@@ -8,6 +8,7 @@
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import Ajv2020 from "ajv/dist/2020.js";
 import type { UnifiedGumballProps } from "@semio-tech/ui-react";
+import type { ComponentSceneHostProps } from "@semio-tech/framework";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh, type PerspectiveCamera } from "three";
@@ -108,7 +109,7 @@ import { loadPrimaryGeometryStyleFixture } from "@semio-tech/framework-os/module
 
 type Batch = { readonly mesh: number; readonly verdict: string; readonly count: number };
 
-function sceneNode(toolRunTrace: string | null, world: Record<string, unknown> = {}, onAction: (action: { action: string; args?: Record<string, unknown> }) => Promise<void> = () => Promise.resolve()) {
+function sceneNode(toolRunTrace: string | null, world: Record<string, unknown> = {}, onAction: (action: { action: string; args?: Record<string, unknown> }) => Promise<void> = () => Promise.resolve(), requestContextMenu?: ComponentSceneHostProps["requestContextMenu"]) {
   return createElement(
     WindowInstanceIdContext.Provider,
     { value: "trace-window:1" },
@@ -133,6 +134,7 @@ function sceneNode(toolRunTrace: string | null, world: Record<string, unknown> =
         },
       },
       onAction,
+      requestContextMenu,
     }),
   );
 }
@@ -389,7 +391,8 @@ describe("exact analytic component interaction targets", () => {
         return actions.length === 1 ? firstStream : Promise.resolve();
       }));
       try {
-        expect(recorded.gumball?.onDragCancel).toBeTypeOf("function");
+        const mountedGumball = recorded.gumball as UnifiedGumballProps | null;
+        expect(mountedGumball?.onDragCancel).toBeTypeOf("function");
         await act(async () => {
           recorded.gumball!.onDraggingChanged?.(true);
           recorded.gumball!.onDragStart?.("moveX", pose(fixture.positions[0]!));
@@ -917,4 +920,31 @@ it("paints all coincident authored lines on local viewport pointer moves", async
   } finally {
     mounted.unmount();
   }
+});
+
+it("world context menus hide old actions while a newer selection request is pending", async () => {
+  type Reply = Awaited<ReturnType<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>>;
+  const pending: ((items: Reply) => void)[] = [];
+  const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(() => new Promise<Reply>(resolve => pending.push(resolve)));
+  const node = (id: string) => sceneNode(null, { selectionJson: JSON.stringify({ ids: [id], hoveredId: id }) }, undefined, request);
+  const view = render(node("first"));
+  const host = view.container.querySelector(".semio-world-3d-host")!;
+  const click = () => host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 150, clientY: 150 }));
+  act(click);
+  await act(async () => pending[0]!([{ id: "first", label: "First action", action: "deleteSelection" }]));
+  expect(document.body.textContent).toContain("First action");
+  view.rerender(node("second"));
+  act(click);
+  expect(request.mock.calls.map(([value]) => value.surface?.selection)).toEqual(["first", "second"].map((id) => [{ domain: "object", ids: [id] }]));
+  expect(document.body.textContent).not.toContain("First action");
+  await act(async () => pending[1]!([{ id: "second", label: "Second action", action: "deleteSelection" }]));
+  expect(document.body.textContent).toContain("Second action");
+  view.rerender(node("third"));
+  act(click);
+  view.rerender(node("fourth"));
+  act(click);
+  await act(async () => pending[3]!([{ id: "fourth", label: "Fourth action", action: "deleteSelection" }]));
+  await act(async () => pending[2]!([{ id: "third", label: "Third action", action: "deleteSelection" }]));
+  expect(document.body.textContent).toContain("Fourth action");
+  expect(document.body.textContent).not.toContain("Third action");
 });

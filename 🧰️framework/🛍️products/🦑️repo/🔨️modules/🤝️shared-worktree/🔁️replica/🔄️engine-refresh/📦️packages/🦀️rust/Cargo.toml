@@ -31,6 +31,7 @@ semio-framework-replica-delete-breaker = { path = "../../../🧯️delete-breake
 semio-framework-replica-book = { path = "../../../📇️book/📦️packages/🦀️rust" }
 semio-framework-replica-state = { path = "../../../💾️state/📦️packages/🦀️rust" }
 semio-framework-replica-tiers = { path = "../../../../🎣️tiers/📦️packages/🦀️rust" }
+semio-framework-replica-conflicts = { path = "../../../📣️conflicts/📦️packages/🦀️rust" }
 semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
 semio-framework-replica-manifest-proof = { path = "../../../🧾️manifest-proof/📦️packages/🦀️rust" }

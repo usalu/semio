@@ -1,7 +1,7 @@
 {
   "title": "Self-Improving Work Fleet with Worker Blocker Reports",
   "emoji": "🚧",
-  "status": "closed",
+  "status": "open",
   "description": "Make the work fleet self-improving. Workers report blockers (with a suggested fix) in parallel to their work through a proper repo mechanism (schema-first, event-sourced, CLI + MCP), without manual coordination. The coordinator reads aggregated blockers, triages them (dedupe, fleet-wide impact, priority) and decides on features/refactors. Prefer long-term clean solutions over ad hoc fixes.",
   "summary": "Native replica apply is about 11x faster (110-131 -\u003e 1296 events/s release, 30k puts): rolling parallel staging, plain fsync per file plus one barrier per batch, cached spelling listings. Throughput test with schema floor and Python/TS oracles added. Native snapshot jump implemented (joiner_jump vectors in TS/Rust/Python, daemon far_jump, daemon test); g1-server-1070 resolved. Fixed 3 compaction tests, the operations help catalog/tests, and all 62 sealed trampoline tests (pinRoot, restored lost exports). Details in replica-apply-throughput.md.",
   "github": {
@@ -700,6 +700,16 @@
           "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/custody.test.ts"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-20 15:25:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Round 11: clear the open fleet blockers at their roots, prove worker reporting and an offload.",
+      "llm": "opus-5-5"
     }
   ]
 }

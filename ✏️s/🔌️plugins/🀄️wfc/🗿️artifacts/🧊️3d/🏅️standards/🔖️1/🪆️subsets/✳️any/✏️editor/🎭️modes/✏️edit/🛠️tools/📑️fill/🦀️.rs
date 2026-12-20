@@ -131,10 +131,11 @@ pub enum FillRunCounter {
     Observations,
     Decided,
     Backtracks,
+    Total,
 }
 
 impl FillRunCounter {
-    pub const ALL: [Self; 3] = [Self::Observations, Self::Decided, Self::Backtracks];
+    pub const ALL: [Self; 4] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total];
 
     pub fn index(self) -> u16 {
         self as u16
@@ -145,6 +146,7 @@ impl FillRunCounter {
             Self::Observations => "observations",
             Self::Decided => "decided",
             Self::Backtracks => "backtracks",
+            Self::Total => "total",
         }
     }
 
@@ -153,6 +155,7 @@ impl FillRunCounter {
             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
             Self::Decided => LocalizedLabel::native("Decided", "Festgelegt"),
             Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
+            Self::Total => LocalizedLabel::native("Total", "Gesamt"),
         }
     }
 }
@@ -901,6 +904,7 @@ pub struct Wfc3dFillRunJob {
     ledger: Wfc3dFillLedger,
     total_slots: u64,
     backtracks_seen: u64,
+    visible_turns: u64,
 }
 
 impl Wfc3dFillRunJob {
@@ -926,6 +930,7 @@ impl Wfc3dFillRunJob {
             ledger,
             total_slots,
             backtracks_seen: 0,
+            visible_turns: 0,
         }
     }
 
@@ -950,6 +955,16 @@ impl Wfc3dFillRunJob {
         match &self.phase {
             FillPhase::Run { snapshot, tile_ids, child: Some(child) } => (self.ledger.decided().clone(), singleton_map(child, snapshot.slots.len(), tile_ids.len())),
             _ => (BTreeMap::new(), BTreeMap::new()),
+        }
+    }
+
+    #[cfg(any(test, feature = "testkit"))]
+    /// 🔬️ Dense child projection for publication laws.
+    #[doc(hidden)]
+    pub fn source_for_laws(&self) -> Option<BTreeMap<String, String>> {
+        match &self.phase {
+            FillPhase::Run { snapshot, tile_ids, child: Some(child) } => Some(singleton_map(child, snapshot.slots.len(), tile_ids.len()).into_iter().map(|(node, pattern)| (snapshot.slots[node as usize].id.clone(), tile_ids[pattern as usize].clone())).collect()),
+            _ => None,
         }
     }
 
@@ -980,12 +995,13 @@ impl Wfc3dFillRunJob {
             sequence: self.steps,
             state,
             stage: stage.index(),
-            completed: decided,
-            total: Some(self.total_slots),
+            completed: self.visible_turns,
+            total: None,
             counters: vec![
                 ToolRunCounter { counter: FillRunCounter::Observations.index(), value: observations },
                 ToolRunCounter { counter: FillRunCounter::Decided.index(), value: decided },
                 ToolRunCounter { counter: FillRunCounter::Backtracks.index(), value: backtracks },
+                ToolRunCounter { counter: FillRunCounter::Total.index(), value: self.total_slots },
             ],
             units_per_second: 0.0,
             conflicts: 0,
@@ -1037,6 +1053,7 @@ impl Wfc3dFillRunJob {
             if cx.fuel_exhausted() || cx.deadline_exceeded() {
                 break;
             }
+            let previous_visible = fresh;
             let pulse = child.advance_one();
             cx.consume_fuel(1);
             child.drain_visible(&mut flips);
@@ -1047,6 +1064,9 @@ impl Wfc3dFillRunJob {
             if backtracks != self.backtracks_seen {
                 self.backtracks_seen = backtracks;
                 fresh += self.ledger.resync(singleton_map(&child, snapshot.slots.len(), tile_ids.len()));
+            }
+            if fresh > previous_visible {
+                self.visible_turns = self.visible_turns.saturating_add(1);
             }
             match pulse {
                 semio_s_plugin_wfc_engine::job::SearchPulse::Solved => {
@@ -1059,7 +1079,7 @@ impl Wfc3dFillRunJob {
                 }
                 semio_s_plugin_wfc_engine::job::SearchPulse::Collapsed { .. } | semio_s_plugin_wfc_engine::job::SearchPulse::Discarded { .. } | semio_s_plugin_wfc_engine::job::SearchPulse::Worked => {}
             }
-            if fresh >= 48 {
+            if fresh >= 48 || (fresh > 0 && cx.semantic_step_limit().is_some_and(|limit| self.visible_turns >= limit)) {
                 break;
             }
         }

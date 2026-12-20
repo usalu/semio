@@ -1,0 +1,10 @@
+import {readFileSync} from "node:fs";
+import {Readable} from "node:stream";
+import {resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+import {DatabaseSync} from "node:sqlite";
+import assert from "node:assert/strict";
+const base="🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/📥️capture/",f=JSON.parse(readFileSync(base+"🧪️tests/🧫️fixtures/🔣️.json","utf8"));
+const {captureSchedulerOutputV1}=await import(pathToFileURL(resolve(base+"🟦️.ts")).href),stream=text=>{const b=Buffer.from(text);return Readable.from((function*(){for(let i=0;i<b.length;i+=3)yield b.subarray(i,i+3);})());};
+const stdout=f.artifacts.map(row=>JSON.stringify(row)).concat(f.stdout).join("\r\n"),actual=await captureSchedulerOutputV1(stream(stdout),stream(f.stderr)),db=new DatabaseSync(":memory:"),rows=db.prepare("select json_extract(value,'$.target.name') name,json_extract(value,'$.executable') path from json_each(?1) where json_extract(value,'$.reason')='compiler-artifact' and json_type(value,'$.executable')='text' order by cast(key as integer)").all(JSON.stringify(f.artifacts));
+assert.deepEqual([...actual.executables],f.executables);assert.deepEqual(rows.map(x=>[x.name,x.path]),f.executables);assert.ok(actual.diagnostics.includes(f.stdout));assert.ok(actual.diagnostics.includes(f.stderr));assert.equal(actual.executableLimitExceeded,false);db.close();console.log("scheduler capture agrees with SQLite and retained fixture");

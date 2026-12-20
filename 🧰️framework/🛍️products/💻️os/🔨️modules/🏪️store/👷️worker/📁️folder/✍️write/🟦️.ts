@@ -58,6 +58,10 @@ export function persistFolderArchive(state: ArtifactState, binding: Extract<Pers
   queue.next = { archive, covered };
   queue.running ??= drainArchiveWrites(state, binding, queue).finally(() => {
     queue.running = null;
+    if (queue.next !== null && queue.retry === null && !state.closed && state.status.writeFailure === undefined) {
+      const next = queue.next;
+      return persistFolderArchive(state, binding, next.archive, next.covered);
+    }
   });
   return queue.running;
 }
@@ -99,8 +103,13 @@ async function drainArchiveWrites(state: ArtifactState, binding: Extract<Persist
 
 /** 🔎️ Whether the folder holds an archive other than the one this document last read or wrote: its content changed under unsaved edits, so the write is refused instead of overwriting it. */
 async function folderDivergedFromHeld(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<boolean> {
+  const held = state.folderArchive;
   const response = (await fetchWithTimeout(folderEnvelopeUrl(binding, state.config.documentId), undefined, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal })) as BinaryFetchTimeoutResponse;
-  if (response.status === 204 || response.status === 404) return false;
+  if (response.status === 204 || response.status === 404) {
+    if (state.folderArchive !== held && state.folderArchive !== null) throw new Error("folder archive changed during preflight");
+    state.folderArchive = null;
+    return false;
+  }
   if (!response.ok) throw new Error(`folder backbone read failed (${response.status})`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   return state.folderArchive === null || !equalByteArrays(state.folderArchive, bytes);

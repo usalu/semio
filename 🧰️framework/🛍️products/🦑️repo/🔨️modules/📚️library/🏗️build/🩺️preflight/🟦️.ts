@@ -77,7 +77,10 @@ export async function runBuildPreflightV1(root:string,args:readonly string[],inv
  const platform=process.platform,rows=readBuildPreflightPolicyV1().platforms as Record<string,BuildPreflightPlatformV1>,required=rows[platform];
  const language=languageOfPreflight(),refusal=render(texts.refused,language);
  if(!required)throw Error(`${refusal}:\n${render(texts.platform,language).replaceAll("{platform}",platform)}`);
- const stale=[...(await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts")).javascriptStaleLockTextsV1(root,language?[language]:undefined),...(await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🩹️patch-integrity/🟦️.ts")).javascriptDependencyPatchTextsV1(root,language?[language]:undefined)];
+ const {javascriptDependencyPatchTextsV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🩹️patch-integrity/🟦️.ts");
+ const patches=javascriptDependencyPatchTextsV1(root,language?[language]:undefined);
+ if(patches.length)throw Error(`${refusal}:\n${patches.join("\n")}`);
+ const stale=(await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts")).javascriptStaleLockTextsV1(root,language?[language]:undefined);
  if(stale.length)throw Error(`${refusal}:\n${stale.join("\n")}`);
  await advanceScriptInvocation(invocation,"preflight","running");
  const native=nativePreflightV1(root,invocation);

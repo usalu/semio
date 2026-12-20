@@ -1,0 +1,3 @@
+# Busy Promotion Source
+
+The current local trampoline test file contains cases expecting a green install to retry busy promotion and permit cancellation. The locally read trampoline implementation marks unaccepted promotion results as failure, and the inspected group-retry loop requires `promotionAccepted`; no explicit busy retry was visible in the inspected code. The local checkout is still catching up, so test and implementation may be from different revisions. This is not a test result. Reassess after replica convergence before editing shared source or concluding that the fleet-wide fix is absent.

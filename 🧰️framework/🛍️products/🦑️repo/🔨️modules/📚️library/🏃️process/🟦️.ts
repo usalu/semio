@@ -3,7 +3,9 @@ import{withCompilerWorkspaceSharedWriteV1}from"../⚡️caching/💾️storage/�
 import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {captureCargoCompilationGraphV1,actualCargoCompilerPlanningPortV1,cargoPlanningOutputBytesV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts";
-import {admitCargoSourceBoundariesV1,actualCargoSourceAdmissionPortV1,type CargoSourceBoundaryPolicyV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
+import {admitCargoSourceBoundariesV1,actualCargoSourceAdmissionPortV1,type CargoSourceBoundaryPolicyV1,type DeferredCargoSourcesV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
+import {verifyCargoGeneratedSourcesV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🦀️compiler/🟦️.ts";
+import type {CargoCompilationGraphV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🕸️units/🟦️.ts";
 import { buildBudgetMs, cmdBudgetMs, orchestratorBudgetMs, daemonBudgetMs } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { terminateOwnedProcessTree } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { routeRegisteredCommandV1, runToolSyncV1, startToolV1 } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
@@ -31,7 +33,10 @@ import { cargoDirectories } from "../⚡️caching/🦀️cargo/🗂️directori
 import { devToolingEnv } from "./🌿️environment/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,checkScriptInvocation,type ScriptInvocation} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withExistingCheckoutSnapshotV1,verifyCheckoutSnapshotV1} from "../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import {readRetainedCargoCheckRequestV1,retainedCargoCheckSelectionV1} from "./🦀️cargo/📸️retained-check/🟦️.ts";
+import {readRetainedCargoCheckRequestV1,retainedCargoCheckSelectionV1,requireRetainedCargoCheckInvocationV1} from "./🦀️cargo/📸️retained-check/🟦️.ts";
+import type {IssuedRetainedRustExecutablePlanV1} from "../🏗️build/🦀️test-rust/📸️retained/👷️worker/🟦️.ts";
+import type {RepositoryCargoConfigurationViewV1} from "../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts";
+import type {CompilerCapacityFactsV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🎟️capacity/🪆️scope/🟦️.ts";
 import {requestedCompilerAdmissionControlV1,scriptCompilerAdmissionControlV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {acquireCargoBuildLeaseV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🔒️lease/🟦️.ts";
 import {cargoArtifactArgumentsV1,readCargoArtifactBuildPolicyV1,type CargoArtifactBuildPolicyV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
@@ -94,10 +99,7 @@ export function withRetainedCargoCheckV1<T>(workspace:string,value:unknown,invoc
   const run:RetainedCargoCheckRunV1=(args,env,operation)=>{
    if(!live||pending!==undefined||operation.invocation!==invocation)throw Error("Original live retained Cargo check required");
    requireIssuedResourceControlRefinementV1(control,operation.control);
-   const boundary=args.indexOf("--");
-   if(args[0]!=="check"||!args.slice(0,boundary<0?args.length:boundary).includes("--locked")
-    ||cargoInvocationManifestV1(args,selection.cwd)!==selection.manifest||realpathSync(selection.manifest)!==selection.manifest
-    ||operation.policy.compilerConfiguration!==join(selection.cwd,".cargo/config.toml"))throw Error("Exact locked Cargo check and retained compiler configuration required");
+   requireRetainedCargoCheckInvocationV1(args,selection,cargoInvocationManifestV1(args,selection.cwd),realpathSync(selection.manifest),operation.policy.compilerConfiguration);
    return pending=(async()=>{
     const status=await cargoStreamingStatusOwnedV1(args,selection.cwd,env,operation,{workspace,source:selection.cwd});
     let last=-Infinity;const began=performance.now(),phase=operation.control;
@@ -112,7 +114,29 @@ export function withRetainedCargoCheckV1<T>(workspace:string,value:unknown,invoc
  });
 }
 
-async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string, env: NodeJS.ProcessEnv, operation:CargoRelayOperationV1,retained?:Readonly<{workspace:string;source:string}>): Promise<number> {
+/** 🧱️ Builds only the issued retained test executable using the original compiler configuration and retained lock custody. */
+export async function runRetainedCargoTestBuildV1(workspace:string,plan:IssuedRetainedRustExecutablePlanV1,configuration:RepositoryCargoConfigurationViewV1,facts:CompilerCapacityFactsV1,operation:CargoRelayOperationV1,targetDirectory:string):Promise<string>{
+ const [{requireRetainedRustExecutablePlanV1},{admitRepositoryCargoConfigurationEnvironmentV1,repositoryCargoConfigurationArgumentsV1},{requireLiveCompilerCapacityScopeV1},{withCargoJobPoolV1},{RetainedRustCargoArtifactV1,retainedRustCargoFramesV1}]=await Promise.all([
+  import("../🏗️build/🦀️test-rust/📸️retained/👷️worker/🟦️.ts"),
+  import("../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts"),
+  import("../../../../../🔨️modules/🏃️process/🏗️build/🎟️capacity/🪆️scope/🟦️.ts"),
+  import("../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🌱️growth/🟦️.ts"),
+  import("../🏗️build/🦀️test-rust/📸️retained/👷️worker/🎛️terminal.ts"),
+ ]);
+ await requireRetainedRustExecutablePlanV1(plan,workspace);
+ requireIssuedResourceControlInvocationV1(operation.control,operation.invocation);
+ const {parallelism}=requireLiveCompilerCapacityScopeV1(facts,operation.control);
+ const args=await repositoryCargoConfigurationArgumentsV1(configuration,plan.arguments);
+ await admitRepositoryCargoConfigurationEnvironmentV1(configuration,configuration.environment,operation.storage,operation.control);
+ if(operation.policy.compilerConfiguration!==join(plan.cwd,".cargo/config.toml"))throw Error("Exact retained Cargo compiler configuration required");
+ const selected=new RetainedRustCargoArtifactV1(plan,targetDirectory);
+ const environment={...configuration.environment,CARGO_NET_OFFLINE:"true",SEMIO_COMPILER_CAPACITY_HELD:"true",SEMIO_COMPILER_PARALLELISM:String(parallelism)};
+ const status=await withCargoJobPoolV1({environment,granted:parallelism},env=>cargoStreamingStatusOwnedV1(args,plan.cwd,env,operation,{workspace,source:plan.cwd,output:{frames:retainedRustCargoFramesV1,observe:value=>selected.observe(value)}}));
+ await requireRetainedRustExecutablePlanV1(plan,workspace);
+ return selected.finish(status);
+}
+
+async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string, env: NodeJS.ProcessEnv, operation:CargoRelayOperationV1,retained?:Readonly<{workspace:string;source:string;output?:Readonly<{frames:(stream:AsyncIterable<Buffer>)=>AsyncIterable<string>;observe:(value:unknown)=>void}>}>): Promise<number> {
   if(!operation||!operation.invocation)throw Error("Original Cargo relay operation required");requireIssuedResourceControlInvocationV1(operation.control,operation.invocation);const policy=readCargoArtifactBuildPolicyV1({SEMIO_CARGO_ARTIFACT_POLICY:JSON.stringify(operation.policy)},cwd),budgetMs=policy.budgetMs,control=requestedCompilerAdmissionControlV1(operation.control,budgetMs);
   checkResourceLeaseControl(control);requireNativeStorageReservationV1(operation.storage,control);if(operation.storage.allocation.kind!=="compiler-workspace")throw Error("Original compiler workspace storage required");await operation.storage.recheck();
   for(const name of ["CARGO_HOME","CARGO_TARGET_DIR","CARGO_BUILD_BUILD_DIR","TMPDIR","TMP","TEMP"]){const path=env[name];if(!path)throw Error("Bounded original Cargo relay environment required: "+name);requireNativeStoragePathV1(operation.storage.backing.root,path);}
@@ -124,25 +148,36 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
   if(closing&&(closed||!closing.silent))process.stderr.write("[cargo] "+closing.notice+"\n");
   const lease=compiles?await acquireCargoBuildLeaseV1({directory:policy.leaseDirectory,buildDirectory:directories.build,targetDirectory:directories.target,args,signal:control.signal,control}):undefined;
   try{return await withCompilerWorkspaceSharedWriteV1(operation.storage,operation.policy.leaseDirectory,control,async()=>{
-  const buildDirectory=observes?directories.build:undefined,provenanceRoot=env.SEMIO_TEST_ARTIFACT_DIR??(buildDirectory?join(buildDirectory,"semio-cargo-provenance"):undefined),builtAtMs=Date.now(),units:any[]=[],buildScripts:any[]=[];
+  const buildDirectory=observes?directories.build:undefined,provenanceRoot=env.SEMIO_TEST_ARTIFACT_DIR??(buildDirectory?join(buildDirectory,"semio-cargo-provenance"):undefined),builtAtMs=Date.now(),units:any[]=[],buildScripts:any[]=[],deferred:DeferredCargoSourcesV1|undefined=retained&&!retained.output?new Map():undefined;let admittedGraph:CargoCompilationGraphV1|undefined;
   if(compiles){
    const source=retained?.source??workspace,lockCustody=retained?{leaseDirectory:policy.leaseDirectory,receiptWorkspace:workspace,immutable:true}:undefined;
    const planning=actualCargoCompilerPlanningPortV1(),graph=await captureCargoCompilationGraphV1({workspaceRoot:source,cwd,program:"cargo",prefix:[],args,environment:env,maximumOutputBytes:cargoPlanningOutputBytesV1,...lockCustody?{lockCustody}:{},...closed?{closing:closed}:{}},control,planning);
-   await admitCargoSourceBoundariesV1(graph,source,operation.sourceBoundary,control,actualCargoSourceAdmissionPortV1(env,cwd,operation.storage));await operation.storage.recheck();
+   await admitCargoSourceBoundariesV1(graph,source,operation.sourceBoundary,control,actualCargoSourceAdmissionPortV1(env,cwd,operation.storage),undefined,deferred);admittedGraph=graph;await operation.storage.recheck();
   }
   if(provenanceRoot)requireNativeStoragePathV1(operation.storage.backing.root,provenanceRoot);
   {
   checkResourceLeaseControl(control);
   const child = startToolV1("cargo", [...closed?.invocation.args??args], { cwd, env: compiles||buildDirectory?{...env,CARGO_UNSTABLE_MTIME_ON_USE:"true",CARGO_TARGET_DIR:directories.target,CARGO_BUILD_BUILD_DIR:directories.build,SEMIO_COMPILER_RESOURCE_ROOT:join(directories.build,"semio-compiler-resources")}:env, stdio: ["inherit", "pipe", "pipe"], detached: process.platform !== "win32" });
   const stdout=closed?closed.stream(child.stdout!):child.stdout!,stderr=closed?closed.stream(child.stderr!):child.stderr!;
-  const observation = provenanceRoot ? (async () => { for await (const line of createInterface({ input: stdout, crlfDelay: Infinity })) { let message; try { message = JSON.parse(line); } catch { continue; } if (message.reason === "compiler-artifact") units.push({ message,evidence:{version:1,kind:"discovery",paths:[],producer:null} }); else if (message.reason === "build-script-executed") buildScripts.push(message); } })() : Promise.resolve();
-  stdout.pipe(process.stdout, { end: false });
-  stderr.pipe(process.stderr, { end: false });
-  let stopped: string | undefined, status = 1;
-  const stop = (reason: string): void => {
-    stopped ??= reason;
-    if (child.exitCode === null && child.signalCode === null && child.pid) terminateOwnedProcessTree(child.pid);
+  const output=retained?.output;
+  if(!output)stdout.pipe(process.stdout,{end:false});
+  stderr.pipe(process.stderr,{end:false});
+  let stopped:string|undefined,status=1,observationError:unknown;
+  const stop=(reason:string):void=>{
+   stopped??=reason;
+   if(child.exitCode===null&&child.signalCode===null&&child.pid)terminateOwnedProcessTree(child.pid);
   };
+  const observation=output||provenanceRoot?(async()=>{
+   const lines=output?output.frames(stdout):createInterface({input:stdout,crlfDelay:Infinity});
+   for await(const line of lines){
+    let message;
+    try{message=JSON.parse(line);}catch{continue;}
+    output?.observe(message);
+    if(!provenanceRoot)continue;
+    if(message?.reason==="compiler-artifact")units.push({message,evidence:{version:1,kind:"discovery",paths:[],producer:null}});
+    else if(message?.reason==="build-script-executed")buildScripts.push(message);
+   }
+  })().catch(error=>{observationError=error;stop("invalid Cargo output observation");}):Promise.resolve();
   const onSignal = (signal: NodeJS.Signals): void => stop(`stopped: the relay received ${signal}`),onOriginalAbort=()=>stop("original caller cancelled");
   control.signal.addEventListener("abort",onOriginalAbort,{once:true});if(control.signal.aborted)onOriginalAbort();
   const budget = budgetMs > 0 ? setTimeout(() => {
@@ -157,7 +192,9 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
       child.once("close", (exitCode, exitSignal) => accept([exitCode, exitSignal]));
     });
     status = code ?? 1;
-    if(closed)await Promise.all([finished(stdout),finished(stderr)]);
+    await observation;
+    if(observationError!==undefined)throw observationError;
+    if(closed||output)await Promise.all([finished(stdout),finished(stderr)]);
     if (stopped || signal) throw new Error(`cargo ${args.join(" ")} ${stopped ?? `killed by signal ${signal}`}`);
     return status;
   } finally {
@@ -169,7 +206,7 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
         const manifest = cargoInvocationManifestV1(args, cwd);
         const custody=new CurrentPhysicalFilesV1();
         const physical=()=>new CurrentPhysicalOwnerV1(cwd,cargoProvenancePhysicalControlV1({cancelled:()=>Boolean(stopped)||control.signal.aborted,remainingMs:()=>control.remainingMilliseconds(),onProgress:cargoProvenanceProgressSinkV1(cargoProvenanceConsoleSinkV1("provenance"))}),custody);
-        await writeCompletedCargoInvocationProvenanceV1(join(provenanceRoot, `cargo-unit-provenance-cargo-relay-${randomUUID()}.json`), { manifest, cwd, command: "cargo", args: [...args], buildDirectory: buildDirectory!, builtAtMs, status, cancelled: Boolean(stopped), units, buildScripts },new Map(),resolve(env.CARGO_HOME??join(homedir(),".cargo")),physical,{signal:control.signal});
+        await writeCompletedCargoInvocationProvenanceV1(join(provenanceRoot, `cargo-unit-provenance-cargo-relay-${randomUUID()}.json`), { manifest, cwd, command: "cargo", args: [...args], buildDirectory: buildDirectory!, builtAtMs, status, cancelled: Boolean(stopped), units, buildScripts },new Map(),resolve(env.CARGO_HOME??join(homedir(),".cargo")),physical,{signal:control.signal},undefined,deferred&&admittedGraph&&status===0?staged=>verifyCargoGeneratedSourcesV1(admittedGraph!,deferred,staged.units,buildScripts,operation.storage.backing.root,control):undefined);
       }
     } finally {
       control.signal.removeEventListener("abort",onOriginalAbort);

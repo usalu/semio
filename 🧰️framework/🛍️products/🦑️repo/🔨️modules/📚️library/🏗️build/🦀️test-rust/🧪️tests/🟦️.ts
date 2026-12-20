@@ -1,5 +1,7 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import executionOutcomes from "./execution-outcomes.json" with {type:"json"};
 import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
@@ -117,6 +119,31 @@ test("the command resolves a bare name through the listing, runs the exact path 
  expect(calls[0]).toContain("--list");
  expect(calls[1]).toContain("batch::tests::splits_at_limit");
  expect(notices.some(line=>line.startsWith("First failure"))).toBe(true);
+});
+
+test("Rust test execution failures precede absent filter diagnostics",async()=>{
+ const db=new Database(":memory:");
+ try {
+  const oracle=db.query("select case when ?2 then 'unmatched' when ?1 <> 0 then 'execution' else 'absent' end as kind");
+  for(const row of executionOutcomes){
+   expect(oracle.get(row.exitCode,Number(row.binaryStarted))).toEqual({kind:row.expected});
+   const notices:string[]=[],output:string[]=[];
+   const exit=await runTestRustCliV1("/workspace",["--language=en","--json","semio_kernel::pump::budget"],{},line=>output.push(line),{
+    packages:async()=>withIds(packages),fingerprint:async()=>"f",notice:line=>notices.push(line),
+    schedule:async request=>{await request.work({jobId:"j",signal:request.signal!,progress:()=>undefined});return {exit:"ok",shared:false};},
+    run:async(_a,_r,_e,_s,line)=>{
+     if(row.binaryStarted)line("     Running unittests src/lib.rs (target/debug/deps/semio_kernel-0a0b0c0d0e0f1011)");
+     if(row.exitCode)line("Tool execution failed");
+     return row.exitCode;
+    },
+   });
+   expect(exit).toBe(1);
+   const report=notices.join("\n");
+   const kind=report.includes("Cargo exited with code")?"execution":report.includes("no test matched")?"unmatched":"absent";
+   expect(kind).toBe(row.expected);
+   expect(JSON.parse(output[0]!).exit).toBe("failed");
+  }
+ } finally {db.close();}
 });
 
 test("an ambiguous bare name stops the command with exit 2 and names the candidates",async()=>{

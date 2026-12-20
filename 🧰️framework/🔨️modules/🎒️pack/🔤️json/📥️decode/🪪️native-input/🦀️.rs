@@ -65,7 +65,7 @@ impl<'source,T:NativeReceive<DslValue>+Sync> JsonNativeInputCursor<'source,T>{
   self.action.cancel_fresh_request(effect,reply)
  }
  /// 🎯️ Reports an admitted fresh request with no started child or retained handback.
- pub fn needs_cancel_fresh_request(&self)->bool{self.closing&&self.action.fresh_request_armed()&&self.action.effect.has_no_retained_custody()&&self.local_recovery.terminal_is_empty()}
+ pub fn needs_cancel_fresh_request(&self)->bool{self.closing&&self.action.fresh_request_armed()&&self.action.has_no_retained_custody()&&self.local_recovery.terminal_is_empty()}
  /// 📐️ Quotes cancelling the fresh request and recording its exact arm link.
  pub fn cancel_fresh_request_linked_demand()->Result<RetirementDemand,ValueError>{NativeReceivingChild::<ValueError>::cancel_fresh_request_linked_demand()}
  /// 🛑️ Cancels only the unstarted original request under its accepted arm Post.
@@ -93,7 +93,7 @@ impl<'source,T:NativeReceive<DslValue>+Sync> JsonNativeInputCursor<'source,T>{
  /// 📐️ Quotes taking a complete typed local result into a proof-bound owner.
  pub fn local_owned_take_demand()->Result<RetirementDemand,ValueError>{NativeReceivingRecoverySlot::<ValueError>::take_owned_demand()}
  /// 🪪️ Observes only this decoder's actually started original local action.
- pub fn local_started_witness(&self,control:&mut NativeDecodeControl<'_>)->Result<Option<semio_framework_value::native_decoding::NativeReceivingPendingWitness>,ValueError>{self.same(control)?;self.action.effect.started_semantic_witness(control)}
+ pub fn local_started_witness(&self,control:&mut NativeDecodeControl<'_>)->Result<Option<semio_framework_value::native_decoding::NativeReceivingPendingWitness>,ValueError>{self.same(control)?;self.action.started_semantic_witness(control)}
  /// 📦️ Takes the complete local result only under this original decoder and transfer Post.
  pub fn take_local_recovery_owned<'a>(&mut self,control:&mut NativeDecodeControl<'_>,proof:&OriginalConstructionPostProof<'_>,output:&mut Option<semio_framework_value_native_owned::owned::NativeReceivingHandoff<ValueError>>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
   if self.closing{return Ok(reply.complete(Err(invalid("native JSON normal handback requires live decoder").into())))}if let Err(error)=self.same(control){return Ok(reply.complete(Err(error.into())))}if !control.original_work_borrow().binding_identity()?.matches_effect(effect){return Ok(reply.complete(Err(invalid("native JSON owned handback changed Work").into())))}let binding=semio_framework_value_native_owned::owned::NativeReceivingDecoderBinding::capture(control)?;self.local_recovery.take_owned_bound(proof,output,binding,effect,reply)
@@ -240,7 +240,7 @@ impl<'source,T:NativeReceive<DslValue>+Sync> JsonNativeInputCursor<'source,T>{
   use RetainedWorkPoll::{Complete,Pending};
   self.same(control)?;
   if self.closing{return Err(invalid("native JSON input requires retirement authority"))}if self.ready()&&!(self.action.pending()&&self.action.tag==19){return Err(invalid("native JSON input is ready for transfer"))}
-  if self.action.fresh_request_armed()&&(proof.is_none()||self.action.effect.transfer_ready()||!self.local_recovery.terminal_is_empty()){return Ok(Pending{work:0})}
+  if self.action.fresh_request_armed()&&(proof.is_none()||self.action.transfer_ready()||!self.local_recovery.terminal_is_empty()){return Ok(Pending{work:0})}
   if self.local_outcome.is_some()||!self.retirement.is_empty(){return Ok(Pending{work:0})}
   let in_flight=self.action.demand.is_some();
   let idle=||if in_flight{Pending{work:0}}else{Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0})};

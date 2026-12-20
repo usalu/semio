@@ -1,4 +1,5 @@
 {
+ "growthStepBytes": 4294967296,
  "cases": [
   {
    "id": "direct",
@@ -124,7 +125,7 @@
    },
    "expected": {
     "scope": ".",
-    "neededBytes": 50,
+    "neededBytes": 4294967346,
     "freeBytes": 0,
     "partition": "/w/.cache/b/d/m"
    }

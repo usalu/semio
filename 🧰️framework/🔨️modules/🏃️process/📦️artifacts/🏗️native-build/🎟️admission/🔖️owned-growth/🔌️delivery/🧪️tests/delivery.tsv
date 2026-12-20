@@ -1,0 +1,11 @@
+case	pid	receiver	attempt	source	key	suffix	valid
+exact	1	1	17	exact	exact	eof	yes
+mismatched-child	2	1	17	exact	exact	eof	no
+missing-attempt	1	1	0	exact	exact	eof	no
+non-canonical-attempt	1	1	017	exact	exact	eof	no
+oversized-attempt	1	1	9007199254740992	exact	exact	eof	no
+bad-source	1	1	17	short	exact	eof	no
+bad-input	1	1	17	exact	short	eof	no
+missing-newline	1	1	17	exact	exact	missing	no
+second-frame	1	1	17	exact	exact	second	no
+oversized-stream	1	1	17	exact	exact	oversized	no

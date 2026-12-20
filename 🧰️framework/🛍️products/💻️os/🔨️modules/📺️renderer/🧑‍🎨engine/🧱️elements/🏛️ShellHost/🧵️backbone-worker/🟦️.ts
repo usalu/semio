@@ -146,13 +146,15 @@ export function useBackboneWorker(core: ShellCoreAfterIdentityAndDocumentPorts) 
         void routeWitnessOfferV1(message, () => ({ entry: backboneWorkerRef.current === worker ? openDocumentSessionsRef.current.get(runtimeKey) : undefined, retained: browserActorUiByRuntimeKeyRef.current.get(runtimeKey) }), answer => worker.postMessage({ wire: encodeBackboneWorkerRequest(answer) }));
         return;
       }
-      if (message.kind === "browser-actor-action-result" || message.kind === "browser-actor-claimed-download-offer") {
+      if (message.kind === "browser-actor-action-result" || message.kind === "browser-actor-claimed-download-offer" || message.kind === "browser-actor-operation-completion") {
+        if (backboneWorkerRef.current !== worker) return;
         const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", ...message.scope });
         const retained = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);
         const entry = openDocumentSessionsRef.current.get(runtimeKey);
         if (retained === undefined || entry === undefined || retained.clientInstanceId !== message.clientInstanceId || entry.clientInstanceId !== message.clientInstanceId || retained.sessionInstanceId !== entry.session.instanceId) return;
         const { clientInstanceId: _clientInstanceId, ...result } = message;
         if (result.kind === "browser-actor-action-result") retained.actions.settle(result);
+        else if (result.kind === "browser-actor-operation-completion") retained.actions.acceptOperationCompletion(result);
         else retained.actions.acceptClaimedDownload(result);
         return;
       }

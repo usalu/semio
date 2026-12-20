@@ -122,7 +122,7 @@ test("MOUNTED: the guard does not end for idleness while a grant is live or a fo
 
 const handoverCode="0123456789abcdef",otherHandoverCode="fedcba9876543210";
 const fakeOffer=(owner:WardenOwnerV1,code:string,deadline:number,options:Readonly<{ready?:boolean;alive?:()=>boolean;cancel?:()=>void}>={})=>{
- const offer=createWardenOfferV1({pid:20,live:options.alive??(()=>true),send:(_message,done)=>done(null),disconnect:options.cancel??(()=>{})},owner,code,deadline);
+ const offer=createWardenOfferV1({pid:20,live:options.alive??(()=>true),send:(message,done)=>{done(null);offer.receive({...message as object,kind:"warden-armed-v1"});},disconnect:options.cancel??(()=>{})},owner,code,deadline);
  if(options.ready!==false)offer.receive({kind:"warden-ready-v1",pid:20,parent:owner.pid,start:owner.start,code});return offer;
 };
 

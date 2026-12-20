@@ -1,0 +1,234 @@
+{
+  "title": "Unify Fleet Dashboard Modes and Native Apps",
+  "emoji": "🎛️",
+  "status": "open",
+  "description": "Implement shared dashboard kernel, web, TUI, CLI and Android and iOS, historical telemetry, controls and worker dev access.",
+  "summary": "Implemented shared Rust dashboard web, TUI and CLI modes, worker API, HTTPS, event history, host probes and controls, plus native Kotlin and Swift clients. Built repo, semio and a signed debug Android APK. Dashboard tests, browser, PTY, TLS, two-worker and native contracts passed. Shared build repairs have focused regressions. See dashboard.md for scope and iOS SDK and device verification limits.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 17:12:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Implement shared dashboard kernel, web, TUI, CLI and Android and iOS, historical telemetry, controls and worker dev access."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-20 17:37:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "summary": "Implemented shared Rust dashboard web, TUI and CLI modes, worker API, HTTPS, event history, host probes and controls, plus native Kotlin and Swift clients. Built repo, semio and a signed debug Android APK. Dashboard tests, browser, PTY, TLS, two-worker and native contracts passed. Shared build repairs have focused regressions. See dashboard.md for scope and iOS SDK and device verification limits.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/index.html"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/host.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/host/macos.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/host/windows.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/host/linux.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/control.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/journal.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/terminal.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/mod.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/cases.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/http.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/tls.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/contract.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/📋️project.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/tests/state.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/tests/expected.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/tests/Contract.swift"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/ios/Fleet.xcodeproj/project.pbxproj"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/ios/Fleet.xcodeproj/xcshareddata/xcschemes/Fleet.xcscheme"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/ios/Dashboard.swift"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/ios/.gitignore"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/ios/Fleet.swift"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/📜️script.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/app/build.gradle.kts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/app/src/test/java/fleet/ContractTest.kt"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/app/src/main/res/values/strings.xml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/app/src/main/res/values-de/strings.xml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/app/src/main/AndroidManifest.xml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/app/src/main/java/fleet/Fleet.kt"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/app/src/main/java/fleet/FleetActivity.kt"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/Gradle.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/.gitignore"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/settings.gradle.kts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/gradle.properties"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/android/gradle-distribution.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console-browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/terminal-verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/Cargo.toml"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/gradle-provisioning.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console-browser.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/dashboard.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/mobile-audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/https.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/integration.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/check.rs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/fleet-api-research.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/dashboard-entrypoints.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/terminal.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/host-telemetry.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/native-dashboard.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/check-mobile.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/terminal-pty.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console-audit.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⌨️usage/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧫️fixtures/host-telemetry.json"
+        },
+        {
+          "path": "Cargo.lock"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/README.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-20 17:48:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Run the web and iOS dashboards for interactive user verification."
+    }
+  ]
+}

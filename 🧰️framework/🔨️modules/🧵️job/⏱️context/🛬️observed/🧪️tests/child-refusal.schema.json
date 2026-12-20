@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 4,
+  "maxItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "childRefused",
+      "observationRefused",
+      "clean"
+    ],
+    "properties": {
+      "childRefused": {
+        "type": "boolean"
+      },
+      "observationRefused": {
+        "type": "boolean"
+      },
+      "clean": {
+        "type": "boolean"
+      }
+    }
+  }
+}

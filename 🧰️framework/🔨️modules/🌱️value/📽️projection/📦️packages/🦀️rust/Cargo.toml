@@ -50,3 +50,7 @@ path = "../../🧪️tests/resident.rs"
 [[test]]
 name = "immutable_clone"
 path = "../../🧬️clone/🧪️tests/native.rs"
+
+[[test]]
+name = "shared_root"
+path = "../../🧪️tests/shared-root.rs"

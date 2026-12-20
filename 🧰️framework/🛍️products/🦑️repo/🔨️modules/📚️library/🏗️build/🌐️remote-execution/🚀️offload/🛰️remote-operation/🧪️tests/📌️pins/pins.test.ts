@@ -1,5 +1,7 @@
 /** 📌️ Contract: a request of a pinned operation carries the sha256 of the owner registry and of the project manifest of every task it names, so a worker whose replica holds the cut but another content of a manifest refuses `base` instead of failing in its graph read (`Unknown admitted build target`) and the scheduler tries the next worker. The pins equal an independent Python oracle (hashlib, own prefix resolution), the schema validates their shape, the operations come from the policy.
  * @see ../../📌️pins/🟦️.ts, ../../👷️worker/🟦️.ts */
+import Ajv from "ajv";
+import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import{spawnSync}from"node:child_process";
 import{createHash}from"node:crypto";
 import{fileURLToPath}from"node:url";
@@ -42,6 +44,12 @@ test("an unreadable registry or manifest adds no pin and never throws",()=>{
 
 test("the request schema accepts pins, refuses malformed ones, and the policy names the operations that carry them",()=>{
  const pin={path:"p/project.json",sha256:"a".repeat(64)};
+ const validatePin=new Ajv({strict:true}).compile(schema.definitions.Pin);
+ for(const row of vectors.paths){
+  const value={...pin,path:row.path};
+  expect(validatePin(value),row.path).toBe(row.accepted);
+  expect(remoteOperationProblemV1("Request",request({pins:[value]}))===undefined,row.path).toBe(row.accepted);
+ }
  expect(remoteOperationProblemV1("Request",request({pins:[pin]}))).toBeUndefined();
  expect(remoteOperationProblemV1("Request",request({pins:[{...pin,sha256:"zz"}]}))).toBeDefined();
  expect(remoteOperationProblemV1("Request",request({pins:[]}))).toBeDefined();
@@ -63,4 +71,6 @@ test("a worker whose replica holds another content of a pinned file refuses base
  expect((absent as {reason:string}).reason).toBe("input-differs");
  expect((await workerOf({"p/project.json":"a".repeat(64)}).begin(request({pins}) as never,signal)).kind).toBe("run");
  expect((await workerOf({}).begin(request() as never,signal)).kind).toBe("run");
+ expect((await workerOf({}).begin(request({pins:[{path:"../outside",sha256:"a".repeat(64)}]}) as never,signal)).kind).toBe("fail");
+ expect((await workerOf({}).begin(request({pins:[pins[0],{...pins[0],sha256:"b".repeat(64)}]}) as never,signal)).kind).toBe("fail");
 });

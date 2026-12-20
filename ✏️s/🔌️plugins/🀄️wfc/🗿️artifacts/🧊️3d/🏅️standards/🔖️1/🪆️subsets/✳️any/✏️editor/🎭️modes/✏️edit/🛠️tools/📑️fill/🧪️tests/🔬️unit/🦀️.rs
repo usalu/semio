@@ -149,35 +149,33 @@ fn aborting_mid_run_cancels_and_never_writes_set_solve() {
 }
 
 #[test]
-fn the_final_payload_matches_solve_with_job_for_tower_stack() {
-    let snapshot = Arc::new(tower_stack::snapshot());
-    let oracle = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("tower-stack solves");
-    let expected = payload_from_commit(&snapshot, &oracle);
-    let mut job = Wfc3dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
-    let operation = semio_framework_job::allocate_operation_id();
-    let generation = Generation(1);
-    let mut driver = TestJobDriver::new(operation, generation);
-    for _ in 0..500_000 {
-        let outcome = drive_once(&mut job, &mut driver, 8);
-        let is_complete = matches!(outcome, Stepped::Complete);
-        if let Some(payload) = tick_payload(outcome) {
-            if payload.done {
-                assert_eq!(payload.assignments, expected.assignments);
-                assert_eq!(payload.contradiction, expected.contradiction);
-                assert!(job.take_set_solve().is_some(), "completion retains SetSolve for the commit hop");
-                driver.close(&mut job);
-                return;
+fn every_authored_example_publishes_the_solved_payload() {
+    for (index, snapshot) in vec![crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), tower_stack::snapshot()].into_iter().enumerate() {
+        let snapshot = Arc::new(snapshot);
+        let oracle = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("authored example solves");
+        let expected = payload_from_commit(&snapshot, &oracle);
+        let mut job = Wfc3dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
+        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+        let mut finished = false;
+        for _ in 0..500_000 {
+            let outcome = drive_once(&mut job, &mut driver, 8);
+            let complete = matches!(outcome, Stepped::Complete);
+            if let Some(payload) = tick_payload(outcome) {
+                if payload.done {
+                    assert_eq!(payload.assignments, expected.assignments, "example {index}");
+                    assert_eq!(payload.contradiction, expected.contradiction, "example {index}");
+                    assert!(job.take_set_solve().is_some(), "example {index} must retain SetSolve");
+                    finished = true;
+                    break;
+                }
+            } else if complete {
+                panic!("example {index} completed without a done payload");
             }
-        } else if is_complete {
-            driver.close(&mut job);
-            panic!("completed without a done payload");
         }
+        driver.close(&mut job);
+        assert!(finished, "example {index} never produced a done payload");
     }
-    driver.close(&mut job);
-    panic!("fill never produced a done payload");
 }
-
-
 
 #[test]
 fn a_full_lane_step_publishes_many_collapses_in_one_tick() {
@@ -210,7 +208,7 @@ fn fill_completion_envelopes_follow_the_actual_tick_carrier() {
     assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_OUTPUT_BYTES, law["outputMaximumBytes"].as_u64().unwrap() as usize);
     for (key, admitted) in [("acceptedAssignments", true), ("oversizedAssignments", false)] {
         let assignments = (0..law[key].as_u64().unwrap()).map(|index| (format!("slot-{index}"), Some("t".repeat(law["idBytes"].as_u64().unwrap() as usize)))).collect();
-        let payload = Wfc3dFillTickPayload { assignments, source_revision: vec![7;32], contradiction: false, done: true, trace: Vec::new() };
+        let payload = Wfc3dFillTickPayload { assignments, source_revision: vec![7;32], contradiction: false, done: true, trace: Vec::new(), ..Default::default() };
         let command = crate::editor::wfc3d::Wfc3dEditorCommand::CommitFill { payload_json: String::from_utf8(encode_fill_payload(&payload)).unwrap() };
         let wire = semio_framework_pack_json::to_json_string(&command);
         if admitted { assert!(wire.len() > 65536); assert!(wire.len() <= crate::editor::wfc3d::WFC_3D_RETAINED_RAW_BYTES); }
@@ -415,4 +413,82 @@ fn the_fold_lanes_chain_and_count_the_painted_set() {
     assert!(fold.apply(&done));
     assert_eq!((fold.lane.base, fold.lane.count, fold.lane.removed.len()), (0, 2, 0));
     assert_eq!(fold.lane.changed, vec![("s0".to_string(), "a".to_string()), ("s2".to_string(), "a".to_string())]);
+}
+
+#[test]
+fn every_live_source_change_is_published_before_the_next_change() {
+    let snapshot = Arc::new(tower_stack::snapshot());
+    let own = ToolRunIdentity::new(ToolRunId { app_instance_id: 90_004, run: 1 }, [7; 32]);
+    let mut job = Wfc3dFillRunJob::new(own, snapshot.clone(), ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut fold = Wfc3dFillFold::default();
+    let mut previous = None;
+    let mut pending = None;
+    let (mut changes, mut published, mut revision) = (0, 0, 0);
+    for _ in 0..500_000 {
+        let outcome = drive_once(&mut job, &mut driver, 1);
+        if let Some(source) = job.source_for_laws() {
+            if previous.as_ref().is_some_and(|last| last != &source) {
+                assert!(pending.is_none(), "a second source change overtook an unpublished change");
+                pending = Some(source.clone());
+                changes += 1;
+            }
+            previous = Some(source);
+        }
+        match outcome {
+            Stepped::Tick(bytes) => {
+                let tick = ToolRunTick::decode(&bytes).expect("tick decodes");
+                let payload = decode_fill_payload(tick.payload.as_deref().expect("every preview tick carries a payload")).expect("fill payload decodes");
+                assert_eq!(payload.source_revision, tick.identity.base_revision);
+                assert_eq!(payload.revision, revision + 1, "tick revisions must be contiguous");
+                revision = payload.revision;
+                assert!(fold.apply(&payload), "published ticks must chain");
+                if let Some(source) = pending.take() {
+                    assert_eq!(fold.cells, source, "the tick must expose the changed child state");
+                    published += 1;
+                }
+                if payload.done {
+                    assert!(changes > 0, "fixture must exercise live source changes");
+                    assert_eq!(published, changes, "every source change must be published");
+                    driver.close(&mut job);
+                    return;
+                }
+            }
+            Stepped::Yield => {}
+            other => panic!("run ended before its terminal payload: {other:?}"),
+        }
+    }
+    driver.close(&mut job);
+    panic!("fill did not finish: {changes} changes, {published} published");
+}
+
+#[test]
+fn one_semantic_step_publishes_one_visible_turn() {
+    let law: serde_json::Value = serde_json::from_str(semio_s_plugin_wfc_engine_oracle::step_context::SEMANTIC_STEP_VECTOR).unwrap();
+    let snapshot = Arc::new(tower_stack::snapshot());
+    let mut job = Wfc3dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    for _ in 0..500_000 {
+        let bytes = driver.step_for_semantic(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL, law["start"].as_u64().unwrap(), |outcome| match outcome {
+            Some(semio_framework_job::JobOutcomeBorrow::PreviewReady { payload, .. }) => Some((0..payload.page_count()).flat_map(|index| payload.page(index).unwrap().to_vec()).collect::<Vec<_>>()),
+            Some(semio_framework_job::JobOutcomeBorrow::Complete { .. } | semio_framework_job::JobOutcomeBorrow::Fault { .. } | semio_framework_job::JobOutcomeBorrow::Cancelled { .. }) => panic!("run ended before a visible semantic step"),
+            _ => None,
+        });
+        if let Some(bytes) = bytes {
+            let tick = ToolRunTick::decode(&bytes).unwrap();
+            let progress = tick.progress.expect("each preview has progress");
+            if progress.completed > law["start"].as_u64().unwrap() {
+                assert_eq!(progress.completed, law["expected"].as_u64().unwrap());
+                assert_eq!(progress.total, None);
+                let decided = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["decidedCounter"].as_u64().unwrap()).expect("decided counter").value;
+                let total = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["totalCounter"].as_u64().unwrap()).expect("total counter").value;
+                assert!(total > 1 && decided <= total, "the resolved projection must remain bounded");
+                assert!(tick.payload.is_some(), "visible work must carry a preview");
+                driver.close(&mut job);
+                return;
+            }
+        }
+    }
+    driver.close(&mut job);
+    panic!("semantic step never published visible work");
 }

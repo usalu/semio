@@ -1,0 +1,7 @@
+# Retained Guest Inference Owner Closure
+
+Mounted and re-exported the authored workspace-owned retained guest result module in `🏠️workspace/💡️inference-facade/🦀️.rs`, and initialized its default instance in `🏠️workspace/🛂️gateway-backend/🏗️open-and-discovery/🦀️.rs`. The state field was already authored in `🏠️workspace/🪪️headless-workspace-state/🦀️.rs`. The implementation checks declaration, snapshot, subject and workspace identity and holds its lock across success settlement.
+
+The broader migration is incomplete. `💡️inference/🏃️run-handler/🦀️.rs` calls undefined `guest_inference_source` and `guest_result_can_use_workspace_source`; a full OS source search found no definitions. The source must retain the selected declaration, exact document pair stamp and current authenticated hub subject, and eligibility for payload-bearing runs needs its intended policy. `💡️inference/🛠️tools-and-resources/🦀️.rs` still reads the older process-global cache via `retained_inference_result`, without importing that symbol in the inference root; no production call reaches the new workspace cache's `read` or `has_candidate`. Completing that path requires the intended current authority and document observation contract. No speculative policy or global cache changes were made.
+
+An independent JavaScript oracle checked all six authored neutral identity cases and both completion/cancellation cases successfully. The Rust fixture tests and full compilation were not run, per coordinator request to preserve capacity; these checks do not prove Rust execution or end-to-end readback.

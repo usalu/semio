@@ -1,0 +1,5 @@
+# Stored Worker Export Audit
+
+The live shared file `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts` acquired `hasStoredWorkersAsyncV1` concurrently during this audit. Its canonical synchronous predecessor `hasStoredWorkersV1` lives beside it; both use the same origin predicate and store gate. The only production caller is `🌐️remote-execution/🚀️offload/🔬️checkout-test/🧭️replica/🟦️.ts`, which uses it when an explicitly selected worker has no native reader. The previously missing named export prevented the offload module's timeout suite from loading.
+
+The concurrent `stored-presence.test.ts` and `stored-workers.test.ts` both passed through `repo tools exec --light`: 2 tests, 41 assertions. The previously blocked timeout suite loaded, and its independent deadline oracle passed. Its delayed cache-health test failed with a health timeout and the still-running suite was cancelled after 60 seconds; that is not a full-suite pass. No sidecar source was edited in this audit.

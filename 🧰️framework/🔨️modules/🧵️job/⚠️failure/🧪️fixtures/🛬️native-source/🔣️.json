@@ -2,7 +2,8 @@
   "typedCases": [
     {"callSucceeded":true,"outputPresent":true,"expectedKeys":["callSucceeded","outcome"]},
     {"callSucceeded":false,"outputPresent":true,"expectedKeys":["callSucceeded","outputPresent","outcome"]},
-    {"callSucceeded":false,"outputPresent":false,"expectedKeys":["callSucceeded","outputPresent"]}
+    {"callSucceeded":false,"outputPresent":false,"expectedKeys":["callSucceeded","outputPresent"]},
+    {"callSucceeded":true,"outputPresent":true,"scopeRefusal":"scope","observationRefusal":"observation","settlementRefusal":"settlement","expectedKeys":["callSucceeded","scopeRefusal","observationRefusal","settlementRefusal","outcome"]}
   ],
   "cases": [
     {
@@ -27,13 +28,19 @@
       "context": "context",
       "receiptRefusal": "receipt",
       "sourceRefusal": "source",
+      "scopeRefusal": "scope",
+      "observationRefusal": "observation",
+      "settlementRefusal": "settlement",
       "expectedKeys": [
         "callSucceeded",
         "outputPresent",
         "operation",
         "context",
         "receiptRefusal",
-        "sourceRefusal"
+        "sourceRefusal",
+        "scopeRefusal",
+        "observationRefusal",
+        "settlementRefusal"
       ]
     }
   ],
@@ -68,6 +75,9 @@
       "childSucceeded": false,
       "childReceiving": "child",
       "sourceRefusal": "source",
+      "scopeRefusal": "scope",
+      "observationRefusal": "observation",
+      "settlementRefusal": "settlement",
       "expectedKeys": [
         "callSucceeded",
         "outputPresent",
@@ -75,6 +85,9 @@
         "context",
         "receiptRefusal",
         "sourceRefusal",
+        "scopeRefusal",
+        "observationRefusal",
+        "settlementRefusal",
         "childSucceeded",
         "childReceiving"
       ]

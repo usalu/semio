@@ -1,5 +1,6 @@
 import {lstatSync,rmSync} from "node:fs";
 import {join} from "node:path";
+import {acquireResourceLease,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
 /** 🏚️ What an aborted birth left in the image folder of a partition: whether it existed before this process began the birth, and whether a receipt, a backing and a mounted volume are there. */
 export type AbandonedBirthFactsV1=Readonly<{existedBefore:boolean;receipt:boolean;backing:boolean;mounted:boolean}>;
@@ -20,7 +21,8 @@ export function observeAbandonedBirthV1(directory:string,existedBefore:boolean):
  return Object.freeze({existedBefore,receipt:present(join(directory,"image.json")),backing:present(join(directory,"fixed.dmg"))||present(join(directory,"fixed.dir")),mounted});
 }
 /** 🧹️ Removes the folder an aborted birth of this process left without receipt, at once instead of at the next collection, so the next opener births the image again from nothing; answers whether it was removed. */
-export function retireAbandonedBirthV1(directory:string,existedBefore:boolean):boolean{
- if(abandonedBirthVerdictV1(observeAbandonedBirthV1(directory,existedBefore))!=="remove")return false;
- try{rmSync(directory,{recursive:true,force:true});return true;}catch{return false;}
+export async function retireAbandonedBirthV1(directory:string,existedBefore:boolean,leaseDirectory:string,signal:AbortSignal,control?:ResourceLeaseControl):Promise<boolean>{
+ if(existedBefore)return false;
+ let lease;try{lease=await acquireResourceLease({directory:leaseDirectory,resource:"native-fixed-image:"+directory,mode:"exclusive",signal,timeoutMs:0,...control?{control}:{}});}catch{return false;}
+ try{if(abandonedBirthVerdictV1(observeAbandonedBirthV1(directory,existedBefore))!=="remove")return false;rmSync(directory,{recursive:true,force:true});return true;}catch{return false;}finally{lease.release();}
 }

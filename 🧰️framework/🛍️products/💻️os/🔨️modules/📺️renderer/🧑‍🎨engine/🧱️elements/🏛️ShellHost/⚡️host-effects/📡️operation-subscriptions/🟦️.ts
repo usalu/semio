@@ -50,7 +50,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
     const target = session;
     try {
       return plugin.subscribeOperationCompletions(target.instanceId, (completion) => {
-        settleOperation(completion);
+        settleOperation(plugin, completion);
         applyHistoryPatch(completion.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
         const refresh = typedOperationCompletionRefreshV1(completion);
         const owner = captureProgramEffectOwner(target);
@@ -75,7 +75,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
       };
       try {
         const dispose = entry.handle.subscribeOperationCompletions(spawned.instanceId, (completion) => {
-          settleOperation(completion);
+          settleOperation(entry.handle, completion);
           applyHistoryPatch(completion.historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
           const refresh = typedOperationCompletionRefreshV1(completion);
           const target = liveTarget();
@@ -105,7 +105,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
         if (!receiver) return;
         const owner = captureProgramEffectOwner(receiver);
         if (!isCurrentEffectOwner(owner)) return;
-        settleOperation(completion);
+        settleOperation(entry.handle, completion);
         applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
         const refresh = typedOperationCompletionRefreshV1(completion);
         if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, owner).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));

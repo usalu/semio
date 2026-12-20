@@ -18,11 +18,11 @@ test("The refusing flag is read from a fresh admission at every report: a worker
 });
 
 test("A refusal for memory says the free memory above the floor and the unit, in English and German",()=>{
- const row=report({host:host(2200),grants:[],waiters:[]},worker("idle"));
+ const row=report({host:host(3428),grants:[],waiters:[]},worker("idle"));
  expect(row.headroom).toBe(false);
  expect(row.worker.state).toBe("refusing");
- expect(row.worker.why?.en).toBe("152 MB are free above the floor of 2048 MB, the unit needs 256 MB");
- expect(row.worker.why?.de).toBe("152 MB sind über der Untergrenze von 2048 MB frei, die Einheit braucht 256 MB");
+ expect(row.worker.why?.en).toBe("152 MB are free above the floor of 3276 MB, the unit needs 256 MB");
+ expect(row.worker.why?.de).toBe("152 MB sind über der Untergrenze von 3276 MB frei, die Einheit braucht 256 MB");
 });
 
 test("A lent unit that fits now is refused only for the local request it would delay, and the status names that request and its megabytes; a local request that cannot fit even drained does not block",()=>{

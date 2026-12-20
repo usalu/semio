@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../../../../../../../../.."
+name = "semio-framework-repo-green-contract-observation"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded physical green release contract evidence"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-green-contract-observation"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 65536
+maxSourceFiles = 8
+maxActiveLines = 512
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-process-stdio = { path = "../../../../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-store-gate = { path = "../../../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

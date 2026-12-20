@@ -1,0 +1,22 @@
+[
+  {
+    "initial": "absent",
+    "atSettlement": "absent",
+    "settled": true
+  },
+  {
+    "initial": "directory",
+    "atSettlement": "directory",
+    "settled": false
+  },
+  {
+    "initial": "dangling",
+    "atSettlement": "dangling",
+    "settled": false
+  },
+  {
+    "initial": "absent",
+    "atSettlement": "directory",
+    "settled": false
+  }
+]

@@ -196,8 +196,8 @@
     "diagnosticSlots": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["targets", "turns", "workPerTurn"],
-      "properties": {"targets": {"const": 8}, "turns": {"const": 24}, "workPerTurn": {"const": 1}}
+      "required": ["targets", "phases", "turns", "workPerTurn"],
+      "properties": {"targets": {"const": 8}, "phases": {"const": ["field-close-start", "cursor-close-start", "target-slot-return", "empty-number-slot"]}, "turns": {"const": 32}, "workPerTurn": {"const": 1}}
     },
     "diagnosticText": {
       "type": "object",

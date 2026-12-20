@@ -9,7 +9,7 @@ import { startedTypedOperationV1, typedOperationCancellationActionV1, typedOpera
 import { TEXT_EDITOR_RETAINED_DRAFT_LIMIT_V1 } from "../../📌️retained-drafts/🟦️.ts";
 import { acceptTextEditorExplicitDraftCancellation, beginTextEditorExplicitDraft, changeTextEditorExplicitDraft, createTextEditorExplicitDraft, parseTextEditorExplicitDraftSettings, reconcileTextEditorExplicitDraft, refuseTextEditorExplicitDraftCancellation, requestTextEditorExplicitDraftCancellation, settleTextEditorExplicitDraft, startTextEditorExplicitDraftOperation, textEditorExplicitDraftAction, textEditorExplicitDraftFailureV1 } from "../../✍️explicit-draft-state/🟦️.ts";
 
-const dirtyDraft = () => changeTextEditorExplicitDraft(createTextEditorExplicitDraft(lifecycle.source, lifecycle.base, lifecycle.baseRevision), lifecycle.source, lifecycle.base, lifecycle.draft, lifecycle.baseRevision);
+const dirtyDraft = () => changeTextEditorExplicitDraft(createTextEditorExplicitDraft(lifecycle.source, lifecycle.base, lifecycle.baseRevision, false), lifecycle.source, lifecycle.base, lifecycle.draft, lifecycle.baseRevision);
 const applied = { kind: "applied", inputSeq: 1, commit: { operation: lifecycle.operation, revision: lifecycle.ownRevision } } as const;
 
 describe("text editor explicit drafts", () => {
@@ -68,7 +68,7 @@ describe("text editor explicit drafts", () => {
 
   test("preserves an invalid draft through refusal and unrelated rerender until discard", () => {
     const row = fixture.preservation;
-    const dirty = changeTextEditorExplicitDraft(createTextEditorExplicitDraft(lifecycle.source, row.initial, lifecycle.baseRevision), lifecycle.source, row.initial, row.draft, lifecycle.baseRevision);
+    const dirty = changeTextEditorExplicitDraft(createTextEditorExplicitDraft(lifecycle.source, row.initial, lifecycle.baseRevision, false), lifecycle.source, row.initial, row.draft, lifecycle.baseRevision);
     const unrelated = reconcileTextEditorExplicitDraft(dirty, lifecycle.source, row.unrelatedScene, lifecycle.baseRevision);
     expect(unrelated.draft).toBe(row.afterUnrelatedScene);
     expect(unrelated.conflicted).toBe(false);
@@ -77,13 +77,13 @@ describe("text editor explicit drafts", () => {
     expect(conflicted.base).toBe(row.initial);
     expect(conflicted.conflicted).toBe(true);
     expect(reconcileTextEditorExplicitDraft(dirty, lifecycle.source, row.initial, lifecycle.baseRevision).draft).toBe(row.afterRefusal);
-    expect(createTextEditorExplicitDraft(lifecycle.source, row.initial, lifecycle.baseRevision).draft).toBe(row.afterDiscard);
+    expect(createTextEditorExplicitDraft(lifecycle.source, row.initial, lifecycle.baseRevision, false).draft).toBe(row.afterDiscard);
   });
 
   test("clears a collaborator conflict when the user explicitly matches the current publication", () => {
     const conflicted = reconcileTextEditorExplicitDraft(dirtyDraft(), lifecycle.source, lifecycle.newerDraft, lifecycle.foreignRevision);
     const matched = changeTextEditorExplicitDraft(conflicted, lifecycle.source, lifecycle.newerDraft, lifecycle.newerDraft, lifecycle.foreignRevision);
-    expect(matched).toEqual(createTextEditorExplicitDraft(lifecycle.source, lifecycle.newerDraft, lifecycle.foreignRevision));
+    expect(matched).toEqual(createTextEditorExplicitDraft(lifecycle.source, lifecycle.newerDraft, lifecycle.foreignRevision, false));
   });
 
   test("binds and cancels only the exact admitted operation with canonical u64 authority", () => {
@@ -218,11 +218,21 @@ describe("text editor explicit drafts", () => {
   });
 });
 
+test("whole-text Apply retains the draft without composing splices", () => {
+  const settings = parseTextEditorExplicitDraftSettings(JSON.stringify(fixture.cases[0]!.settings))!;
+  const { source, base, baseRevision, draft } = lifecycle;
+  const clean = createTextEditorExplicitDraft(source, base, baseRevision, false);
+  const changed = changeTextEditorExplicitDraft(clean, source, base, draft, baseRevision);
+  const pending = beginTextEditorExplicitDraft(changed).pending!;
+  expect(pending.changes).toEqual([]);
+  expect(textEditorExplicitDraftAction(settings, pending.value, pending.changes).args).toHaveProperty(settings.editArgument, draft);
+});
+
 describe("text editor explicit drafts that publish their change set", () => {
   test("a window declaring the splices argument receives the ranges the editor made, in the coordinates of the starting text", () => {
     const settings = parseTextEditorExplicitDraftSettings(JSON.stringify({ ...fixture.cases[0]!.settings, editArgument: "splices" }));
     expect(settings).not.toBeNull();
-    let state = createTextEditorExplicitDraft("surface", "hello world", "1");
+    let state = createTextEditorExplicitDraft("surface", "hello world", "1", true);
     state = changeTextEditorExplicitDraft(state, "surface", "hello world", "hello brave world", "1");
     state = changeTextEditorExplicitDraft(state, "surface", "hello world", "hello brave new world", "1");
     state = changeTextEditorExplicitDraft(state, "surface", "hello world", "hello brave new w", "1");

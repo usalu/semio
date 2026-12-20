@@ -91,32 +91,65 @@
   },
   {
     "name": "compact native JSON",
-    "args": ["capacity", "status", "--summary", "--json"],
+    "args": [
+      "capacity",
+      "status",
+      "--summary",
+      "--json"
+    ],
     "summary": true
   },
   {
     "name": "compact native JSON accepts flags in either order",
-    "args": ["--tool=semio", "capacity", "status", "--json", "--summary", "--language=de"],
+    "args": [
+      "--tool=semio",
+      "capacity",
+      "status",
+      "--json",
+      "--summary",
+      "--language=de"
+    ],
     "summary": true
   },
   {
     "name": "summary requires the JSON selector",
-    "args": ["capacity", "status", "--summary"],
+    "args": [
+      "capacity",
+      "status",
+      "--summary"
+    ],
     "json": null
   },
   {
     "name": "summary cannot be combined with history",
-    "args": ["capacity", "status", "--summary", "--json", "--pressure-history"],
+    "args": [
+      "capacity",
+      "status",
+      "--summary",
+      "--json",
+      "--pressure-history"
+    ],
     "json": null
   },
   {
     "name": "opt-in native pressure history",
-    "args": ["--tool=semio", "capacity", "status", "--pressure-history", "--language=en"],
+    "args": [
+      "--tool=semio",
+      "capacity",
+      "status",
+      "--pressure-history",
+      "--language=en"
+    ],
     "pressureHistory": true
   },
   {
     "name": "history cannot be combined with the ordinary report selector",
-    "args": ["capacity", "status", "--pressure-history", "--json"],
+    "args": [
+      "capacity",
+      "status",
+      "--pressure-history",
+      "--json"
+    ],
     "json": null
   },
   {
@@ -127,6 +160,46 @@
       "run",
       "--",
       "node"
+    ],
+    "json": null
+  },
+  {
+    "name": "bounded native charge detail",
+    "args": [
+      "capacity",
+      "status",
+      "--json",
+      "--charges"
+    ],
+    "charges": true
+  },
+  {
+    "name": "bounded detail flags in reverse order",
+    "args": [
+      "capacity",
+      "status",
+      "--charges",
+      "--json"
+    ],
+    "charges": true
+  },
+  {
+    "name": "charge detail requires JSON",
+    "args": [
+      "capacity",
+      "status",
+      "--charges"
+    ],
+    "json": null
+  },
+  {
+    "name": "charge detail and summary are exclusive",
+    "args": [
+      "capacity",
+      "status",
+      "--summary",
+      "--charges",
+      "--json"
     ],
     "json": null
   }

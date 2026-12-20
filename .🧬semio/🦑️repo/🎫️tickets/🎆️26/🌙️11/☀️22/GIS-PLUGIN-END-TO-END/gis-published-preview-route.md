@@ -1,0 +1,7 @@
+# Published GIS Preview Route
+
+The checked-in catalog provider declares `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated`, and its publication files exist. Both `gis2d` and `gis3d` select the `gis` host. The ordinary `dev playground <variant> react <profile> --serve-existing` route uses that publication and skips catalog, generated and model build stages, but it activates only published products and performs its normal staged-component freshness checks. It is not a producer for a missing host.
+
+Read-only `gis-published-observe.ts` calls the same product-root and staged-component verdict APIs with the declared catalog. On run `20261220T082815015Z-3943-k8iyw5` the GIS module was `unstaged` under both canonical prototype and release browser product roots. Consequently the published-only route cannot currently provide a genuine GIS preview; an existing catalog by itself is insufficient. No stale-serve override was used.
+
+The retained playground preparation path still explicitly stages its catalog and generated prerequisites before captured build selection. The Map owner reported its genuine current GIS2D operation admitted with pinned WASM tools and awaiting source capture (PTY 33441); the coordinator requested no duplicate while that owner is live. No additional build or server was launched. Re-evaluate the normal published route after that owner publishes a current GIS host, using its freshness verdict and its actual mounted endpoint for acceptance.

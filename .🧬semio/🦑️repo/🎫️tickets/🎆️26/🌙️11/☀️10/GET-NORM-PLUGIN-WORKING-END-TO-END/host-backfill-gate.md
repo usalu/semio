@@ -1,0 +1,5 @@
+# Host capacity backfill gate
+
+The native selection gate now accepts the decision reason backfilled only when the booked memory equals the exact requested booking. It applies the same lane check as fits/reduced, leaving job bounds, minimum memory, competing ownership and loan checks unchanged. The existing grant label remains fits for wire compatibility. No partial reservation, governor, or capacity policy changed.
+
+Touched 🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/policy.rs and its 🧪️tests/🦀️.rs. Native test exact_backfilled_booking_passes_the_native_gate reads the existing shared backfill-horizon scenario, asserts the real decision emits backfilled for its full 768 MB booking and asks policy::pick to admit that exact booking. The independent Python oracle returned ahead [0,2] and head false (repo run 20261220T063829689Z-2414-s5ilvc); Rust source parsed with nightly rustfmt (run 20261220T063852589Z-3059-fnts9y, before an owner PID test-fixture correction). Rust test/compile have not run, and the change is not claimed to explain the current DIN wait.

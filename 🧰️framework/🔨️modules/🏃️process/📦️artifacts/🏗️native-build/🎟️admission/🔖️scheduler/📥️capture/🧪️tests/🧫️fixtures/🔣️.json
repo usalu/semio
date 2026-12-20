@@ -1,0 +1,41 @@
+{
+  "artifacts": [
+    {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "semio-build-scheduler"
+      },
+      "executable": "/owned/Teil-⚙️/semio-build-scheduler"
+    },
+    {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "example"
+      },
+      "executable": "/owned/example"
+    },
+    {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "library"
+      },
+      "executable": null
+    },
+    {
+      "reason": "build-finished",
+      "success": true
+    }
+  ],
+  "stdout": "stdout diagnostic",
+  "stderr": "warning: final diagnostic without newline",
+  "executables": [
+    [
+      "semio-build-scheduler",
+      "/owned/Teil-⚙️/semio-build-scheduler"
+    ],
+    [
+      "example",
+      "/owned/example"
+    ]
+  ]
+}

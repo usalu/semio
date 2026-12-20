@@ -8,5 +8,5 @@ for c in f["cases"]:
     db.execute("drop table if exists mounted")
     db.execute("create table mounted(id text)")
     db.executemany("insert into mounted values (?)",[(x,) for x in c["mounted"]])
-    out[c["id"]]=[r[0] for r in db.execute("select distinct body from kind where family in ('canvas-2d','world-3d') and exists (select 1 from mounted where mounted.id=kind.id) order by ord")]
+    out[c["id"]]=[r[0] for r in db.execute("select distinct body from kind where family in ('canvas-2d','world-3d','text-editor') and exists (select 1 from mounted where mounted.id=kind.id) order by ord")]
 print(json.dumps(out))

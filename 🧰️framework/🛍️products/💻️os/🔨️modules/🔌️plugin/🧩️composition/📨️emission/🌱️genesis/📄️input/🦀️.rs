@@ -1,6 +1,6 @@
 //! 📄️ Retains private genesis pages through separately bounded source copy and whole backing release.
 use semio_os_kernel::os_store::owned_schema_decode::{OwnedSchemaDecodePage, OwnedSchemaDecodePages, OwnedSchemaDecodeCredits, OwnedSchemaDecodeAdmissionFault, OWNED_SCHEMA_DECODE_PAGE_BYTES};
-use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
+use semio_framework_value::{ByteReadSource, retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
 use std::mem::ManuallyDrop;
 
 #[doc(hidden)]
@@ -12,11 +12,11 @@ pub struct PrivateChildGenesisInput{
     pub closing:bool,
 }
 impl PrivateChildGenesisInput{
-    pub fn next_capacity_byte_demand(&self,source:store::MemberGenesisEnvelopeSource<'_>)->Result<usize,semio_framework_value::ValueError>{
+    pub fn next_capacity_byte_demand<R: ByteReadSource + ?Sized>(&self,source:store::MemberGenesisEnvelopeSource<'_, R>)->Result<usize,semio_framework_value::ValueError>{
         if let Some(length)=self.encoder.encoded_length(source)?{return Ok(if self.pages.pages.is_none(){OwnedSchemaDecodePages::allocation_byte_demand_for(length.div_ceil(OWNED_SCHEMA_DECODE_PAGE_BYTES)).unwrap_or(usize::MAX)}else{0});}
         Ok(self.encoder.next_capacity_byte_demand(source).unwrap_or(usize::MAX))
     }
-    pub fn advance(&mut self,source:store::MemberGenesisEnvelopeSource<'_>,grant:RetainedCloneGrant)->Result<RetainedCloneStep,semio_framework_value::ValueError>{
+    pub fn advance<R: ByteReadSource + ?Sized>(&mut self,source:store::MemberGenesisEnvelopeSource<'_, R>,grant:RetainedCloneGrant)->Result<RetainedCloneStep,semio_framework_value::ValueError>{
         if grant.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
         if self.closing{return Err(input_fault());}
         if self.ready{return Ok(RetainedCloneStep::Complete(Default::default()));}
@@ -42,6 +42,30 @@ impl PrivateChildGenesisInput{
         if !self.pages.terminal_is_empty(){return self.pages.close_granted(grant).map_err(|_|input_fault());}
         self.encoder.close_granted(grant)
     }
+    pub fn terminal_is_empty(&self)->bool{self.pages.terminal_is_empty()&&self.encoder.terminal_is_empty()}
+}
+
+/// 📃️ Owns bounded pages for the canonical root history with its exact optional owner.
+#[derive(Default)]
+pub struct DocumentGenesisSprInput{encoder:store::DocumentGenesisSprEncoder,pages:PrivateChildInputPages,ready:bool,closing:bool}
+impl DocumentGenesisSprInput{
+    pub fn next_capacity_byte_demand(&self,source:store::DocumentGenesisSprSource<'_>)->Result<usize,semio_framework_value::ValueError>{
+        if let Some(length)=self.encoder.encoded_length(source)?{return Ok(if self.pages.pages.is_none(){OwnedSchemaDecodePages::allocation_byte_demand_for(length.div_ceil(OWNED_SCHEMA_DECODE_PAGE_BYTES)).unwrap_or(usize::MAX)}else{0});}
+        Ok(self.encoder.next_capacity_byte_demand(source).unwrap_or(usize::MAX))
+    }
+    pub fn advance(&mut self,source:store::DocumentGenesisSprSource<'_>,grant:RetainedCloneGrant)->Result<RetainedCloneStep,semio_framework_value::ValueError>{
+        if grant.maximum_items==0{return Ok(RetainedCloneStep::Progress(Default::default()));}
+        if self.closing{return Err(input_fault());}if self.ready{return Ok(RetainedCloneStep::Complete(Default::default()));}
+        let Some(length)=self.encoder.encoded_length(source)? else{let progress=self.encoder.encode_step(source,&mut[],grant)?;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:usize::from(progress.processed_bytes!=0||progress.retained_capacity_bytes!=0),copied_bytes:progress.processed_bytes,retained_capacity_bytes:progress.retained_capacity_bytes,..Default::default()}));};
+        let step=self.pages.prepare_output(length,grant).map_err(|_|input_fault())?;if matches!(step,RetainedCloneStep::Complete(_)){self.ready=true;return Ok(step);}if step.progress()!=Default::default()||self.pages.pages.is_none(){return Ok(step);}
+        let output=self.pages.writable_output(grant.maximum_copy_bytes).ok_or_else(input_fault)?;let progress=self.encoder.encode_step(source,output,grant)?;self.pages.commit_output(progress.written_bytes).map_err(|_|input_fault())?;if progress.complete{self.pages.finish_output().map_err(|_|input_fault())?;}
+        Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:usize::from(progress.processed_bytes!=0),copied_bytes:progress.processed_bytes,retained_capacity_bytes:progress.retained_capacity_bytes,..Default::default()}))
+    }
+    pub fn ready(&self)->bool{self.ready&&!self.closing}
+    pub fn take_ready(&mut self)->Option<OwnedSchemaDecodePages>{if !self.ready(){return None;}self.pages.take_ready()}
+    pub fn begin_close(&mut self){self.closing=true;self.pages.begin_close();}
+    pub fn next_close_byte_demand(&self)->usize{if !self.pages.terminal_is_empty(){self.pages.next_close_byte_demand()}else{self.encoder.next_close_byte_demand()}}
+    pub fn close_granted(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneStep,semio_framework_value::ValueError>{if !self.closing{return Err(input_fault());}if !self.pages.terminal_is_empty(){return self.pages.close_granted(grant).map_err(|_|input_fault());}self.encoder.close_granted(grant)}
     pub fn terminal_is_empty(&self)->bool{self.pages.terminal_is_empty()&&self.encoder.terminal_is_empty()}
 }
 fn input_fault()->semio_framework_value::ValueError{semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated,"private genesis input lost its exact admitted source or output prefix")}

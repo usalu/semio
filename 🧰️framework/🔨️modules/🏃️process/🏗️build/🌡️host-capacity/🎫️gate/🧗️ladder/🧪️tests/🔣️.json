@@ -1,0 +1,171 @@
+[
+  {
+    "id": "speculative",
+    "grant": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    },
+    "ladder": {
+      "priority": "speculative",
+      "pausable": true,
+      "heavy": true
+    },
+    "modified": 150,
+    "now": 200,
+    "expected": {
+      "id": "test_job-1",
+      "priority": "speculative",
+      "operation": "interactive-service",
+      "admittedAtMs": 100,
+      "pausable": true,
+      "heavy": true
+    }
+  },
+  {
+    "id": "before-admission",
+    "grant": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    },
+    "ladder": {
+      "heavy": true
+    },
+    "modified": 99,
+    "now": 200,
+    "expected": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    }
+  },
+  {
+    "id": "future",
+    "grant": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    },
+    "ladder": {
+      "heavy": true
+    },
+    "modified": 201,
+    "now": 200,
+    "expected": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    }
+  },
+  {
+    "id": "wrong-priority",
+    "grant": {
+      "id": "test_job-1",
+      "priority": "interactive",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    },
+    "ladder": {
+      "priority": "speculative"
+    },
+    "modified": 150,
+    "now": 200,
+    "expected": {
+      "id": "test_job-1",
+      "priority": "interactive",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    }
+  },
+  {
+    "id": "serving",
+    "grant": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    },
+    "ladder": {
+      "servingSinceMs": 120
+    },
+    "modified": 150,
+    "now": 200,
+    "expected": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100,
+      "servingSinceMs": 120
+    }
+  },
+  {
+    "id": "rebuilding",
+    "grant": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100,
+      "rebuildBookedAtMs": 130
+    },
+    "ladder": {
+      "servingSinceMs": 120,
+      "heavy": true
+    },
+    "modified": 150,
+    "now": 200,
+    "expected": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100,
+      "rebuildBookedAtMs": 130,
+      "heavy": true
+    }
+  },
+  {
+    "id": "invalid-serving-time",
+    "grant": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    },
+    "ladder": {
+      "servingSinceMs": 151
+    },
+    "modified": 150,
+    "now": 200,
+    "expected": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "interactive-service",
+      "admittedAtMs": 100
+    }
+  },
+  {
+    "id": "non-service",
+    "grant": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "cargo",
+      "admittedAtMs": 100
+    },
+    "ladder": {
+      "servingSinceMs": 120
+    },
+    "modified": 150,
+    "now": 200,
+    "expected": {
+      "id": "test_job-1",
+      "priority": "batch",
+      "operation": "cargo",
+      "admittedAtMs": 100
+    }
+  }
+]

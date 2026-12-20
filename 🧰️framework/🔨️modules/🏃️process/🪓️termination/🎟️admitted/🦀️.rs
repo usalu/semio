@@ -58,21 +58,37 @@ pub fn run_observed<T>(command: Command, stop: &impl Fn() -> Option<Stop>,
 
 /// 🛫️ Runs a prepared child with its declared streams and waits for owned descendants.
 pub fn run_admitted(command: Command, stop: &impl Fn() -> Option<Stop>) -> io::Result<Settlement> {
-    let outcome = run_observed(command, stop, |_| {}, std::process::Child::wait)?;
-    Ok(match outcome {
-        Observed::BeforeStart(reason) | Observed::Reaped { reason: Some(reason), .. } => Settlement::Stopped(reason),
-        Observed::Reaped { reason: None, observation } => {
-            #[cfg(unix)]
-            {
-                use std::os::unix::process::ExitStatusExt;
-                observation.code().map_or_else(|| Settlement::Signaled(observation.signal().unwrap_or(0)), Settlement::Exited)
-            }
-            #[cfg(windows)]
-            return Ok(Settlement::Exited(crate::windows_child::exit_code(observation)));
-            #[cfg(not(any(unix, windows)))]
-            Settlement::Exited(observation.code().unwrap_or(1))
+    run_admitted_observed(command, stop, |_| {}, |_, _| {})
+}
+
+/// 🔭️ Reports the physical child PID at launch and the verdict after its owned tree settles.
+pub fn run_admitted_observed(command: Command, stop: &impl Fn() -> Option<Stop>,
+    started: impl FnOnce(u32), settled: impl FnOnce(u32, Settlement)) -> io::Result<Settlement>
+{
+    let outcome = run_observed(command, stop, |child| started(child.id()), |child| {
+        let pid = child.id();
+        Ok((pid, child.wait()?))
+    })?;
+    match outcome {
+        Observed::BeforeStart(reason) => Ok(Settlement::Stopped(reason)),
+        Observed::Reaped { reason, observation: (pid, exit) } => {
+            let result = reason.map_or_else(|| observed_exit(exit), Settlement::Stopped);
+            settled(pid, result);
+            Ok(result)
         }
-    })
+    }
+}
+
+fn observed_exit(exit: std::process::ExitStatus) -> Settlement {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        exit.code().map_or_else(|| Settlement::Signaled(exit.signal().unwrap_or(0)), Settlement::Exited)
+    }
+    #[cfg(windows)]
+    { Settlement::Exited(crate::windows_child::exit_code(exit)) }
+    #[cfg(not(any(unix, windows)))]
+    { Settlement::Exited(exit.code().unwrap_or(1)) }
 }
 
 #[cfg(test)]

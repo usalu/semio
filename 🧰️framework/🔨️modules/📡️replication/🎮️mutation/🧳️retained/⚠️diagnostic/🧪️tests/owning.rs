@@ -14,3 +14,9 @@ use semio_framework_value::retained_clone::RetainedCloneSource;
 mod tests;
 #[path="🔢️unsigned/🦀️.rs"]
 mod unsigned_targets_tests;
+#[path="🧩️parts/🦀️.rs"]
+mod parts_tests;
+#[path="📋️targets/🦀️.rs"]
+mod target_list_tests;
+#[path="🪧️details/🦀️.rs"]
+mod details_tests;

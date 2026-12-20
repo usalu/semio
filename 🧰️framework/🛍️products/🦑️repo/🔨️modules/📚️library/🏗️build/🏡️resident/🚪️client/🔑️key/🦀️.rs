@@ -157,7 +157,7 @@ mod tests {
             let kind = row["kind"].as_str().unwrap_or_default();
             fs::create_dir_all(&case).unwrap();
             let folder = if kind == "symlinkDirectory" { &physical } else { &authority };
-            super::super::super::session_store::private_directory(folder).unwrap();
+            semio_framework_agent_sessions::private_directory(folder).unwrap();
             #[cfg(unix)]
             if let Some(mode) = row["directoryMode"].as_u64() {
                 use std::os::unix::fs::PermissionsExt;
@@ -167,7 +167,7 @@ mod tests {
             let key = authority.join("key");
             let length = row["bytes"].as_u64().unwrap_or(LENGTH as u64) as usize;
             let data = vec![90; length];
-            let put = |at, mode| super::super::super::session_store::atomic(at, &data, mode).unwrap();
+            let put = |at, mode| semio_framework_agent_sessions::atomic(at, &data, mode).unwrap();
             match kind {
                 "symlink" => {
                     let target = authority.join("target");

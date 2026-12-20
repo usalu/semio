@@ -3,7 +3,7 @@ use semio_framework::kernel::ActorInstanceLifetime;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetainedWorkPoll, ValueError, retirement::controlled::ControlledRetirement};
 use semio_os_kernel::channel::archive_ingress::{
-    DocumentArchiveIngressLimits, DocumentArchiveIngressSeal, DocumentArchiveParentPages,
+    DocumentArchiveIngressLimits, DocumentArchiveIngressSeal, DocumentArchiveParentPages, FolderDocumentIdentity,
     PagedDocumentArchiveIngress, VerifiedDocumentArchiveParent,
 };
 use semio_os_kernel::channel::archive_ingress::folder_archive_load::{
@@ -19,6 +19,7 @@ const LIMITS: DocumentArchiveIngressLimits = DocumentArchiveIngressLimits {
 struct Intake {
     key: FolderArchiveLoadKey,
     seal: DocumentArchiveIngressSeal,
+    document: FolderDocumentIdentity,
     source: PagedDocumentArchiveIngress,
     verified: Option<VerifiedDocumentArchiveParent>,
     retirement: Option<ControlledRetirement<DocumentArchiveParentPages>>,
@@ -36,6 +37,7 @@ impl MountedFolderArchiveLoad {
         live: ActorInstanceLifetime,
         request: FolderArchiveLoadRequest<'_>,
         admitted_target: bool,
+        witness: Option<(u64, u64)>,
         submit: impl FnOnce(u64, &mut Option<VerifiedDocumentArchiveParent>, &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure>,
         cx: &mut StepContext<'_>,
     ) -> Result<Reply, OriginalTurnFailure> {
@@ -45,17 +47,18 @@ impl MountedFolderArchiveLoad {
             lifetime: live.guest_lifetime,
             ..request.key
         };
-        if let Action::Begin { seal, .. } = request.action {
-            if !admitted_target { return Ok(Reply::Refused); }
+        if let Action::Begin { seal, document, .. } = request.action {
+            if !admitted_target || witness.is_none() { return Ok(Reply::Refused); }
             if let Some(intake) = self.intake.as_ref() {
-                if intake.key != scoped || intake.seal != seal { return Ok(Reply::Refused); }
+                if intake.key != scoped || intake.seal != seal || !intake.document.matches(document) || !intake.document.matches_witness(witness) { return Ok(Reply::Refused); }
             } else {
                 let copy = size_of::<Intake>() + size_of::<Option<Box<Intake>>>();
                 let bytes = size_of::<Intake>();
                 let charge = RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: bytes, ..Default::default() };
                 if cx.should_yield() || cx.fuel_remaining() == 0 || !funded(cx, charge) { return Ok(Reply::Pending); }
                 let source = PagedDocumentArchiveIngress::new(seal, LIMITS)?;
-                self.intake = Some(Box::new(Intake { key: scoped, seal, source, verified: None, retirement: None, submitted: false }));
+                let document = FolderDocumentIdentity::from_label(document, witness.expect("checked document witness")).ok_or_else(|| ValueError::invariant("folder document identity is outside its bounded grammar"))?;
+                self.intake = Some(Box::new(Intake { key: scoped, seal, document, source, verified: None, retirement: None, submitted: false }));
                 cx.consume_retained(charge)?;
                 cx.consume_fuel(1);
             }
@@ -66,6 +69,7 @@ impl MountedFolderArchiveLoad {
             return Ok(if matches!(request.action, Action::Cancel) { Reply::Closed } else { Reply::Refused });
         };
         if intake.key != request.key { return Ok(Reply::Refused); }
+        if !intake.submitted && !matches!(request.action, Action::Cancel) && !intake.document.matches_witness(witness) { return Ok(Reply::Refused); }
 
         match request.action {
             Action::Page { offset, bytes } => {
@@ -82,7 +86,13 @@ impl MountedFolderArchiveLoad {
                 } else { Reply::Pending })
             }
             Action::Finish => {
-                if intake.verified.is_some() { return Ok(Reply::Verified); }
+                if let Some(verified) = intake.verified.as_mut() {
+                    if verified.folder_identity_bound() { return Ok(Reply::Verified); }
+                    let Some((bound, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| verified.bind_folder_identity(&intake.document, effect))? else { return Ok(Reply::Pending) };
+                    cx.consume_work(work);
+                    if let Some(progress) = bound? { cx.consume_retained(progress)?; return Ok(Reply::Verified); }
+                    return Ok(Reply::Pending);
+                }
                 if !intake.source.ready() {
                     let Some((turn, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| intake.source.finish(effect))? else {
                         return Ok(Reply::Pending);
@@ -101,14 +111,14 @@ impl MountedFolderArchiveLoad {
                 if let Some((verified, progress)) = transfer? {
                     intake.verified = Some(verified);
                     cx.consume_retained(progress)?;
-                    return Ok(Reply::Verified);
+                    return Ok(Reply::Pending);
                 }
                 Ok(Reply::Pending)
             }
             Action::Publish => {
                 let operation = intake.key.operation().ok_or_else(|| ValueError::invariant("folder archive lost its admitted operation"))?;
                 if !intake.submitted {
-                    if intake.verified.is_none() { return Ok(Reply::Refused); }
+                    if intake.verified.as_ref().is_none_or(|verified| !verified.folder_identity_bound()) { return Ok(Reply::Refused); }
                     if !submit(operation, &mut intake.verified, cx)? { return Ok(Reply::Pending); }
                     if intake.verified.is_some() {
                         return Err(ValueError::invariant("folder archive recipient did not accept its original pages").into());

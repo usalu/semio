@@ -1,6 +1,7 @@
 import {FLEET_STORE_FULL_REASON_V1,fleetStoreRefusalV1} from "../../🌐️remote-execution/🚀️offload/🈵️store-refusal/🟦️.ts";
 import {LAND_SCRIPT_EXTENSIONS_V1,landResolveSpecifierV1} from "../🧭️resolver/🟦️.ts";
 import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
+import {landJsonReachV1,landMissingJsonFilesV1} from "../🧾️json-reach/🟦️.ts";
 import {landSpawnWaitV1} from "../🪟️overlay/🟦️.ts";
 import {debugProbeAlternativeV1,debugProbesOfV1,type DebugProbeHitV1} from "../../🚧️limits/🐞️probes/🟦️.ts";
 import {limitsTextFitV1,limitsTextV1} from "../../🚧️limits/📖️texts/🟦️.ts";
@@ -374,9 +375,22 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
  const typecheckGate={kind:"typecheck" as const,paths:scripts},lawGate={kind:"tests" as const,paths:limits.gates.suiteLaw.tests},testsGate={kind:"tests" as const,paths:chosen.filter(file=>wanted("tests",file))};
  const pendingTypecheck=scripts.length&&wanted("typecheck")?fleet(typecheckGate):Promise.resolve(undefined),pendingLaw=law&&wanted("suite-law")?fleet(lawGate):Promise.resolve(undefined),pendingTests=testsGate.paths.length?fleet(testsGate):Promise.resolve(undefined);
  const debugRoots=input.changeset.entries.some(entry=>entry.op==="write"&&limits.areas.some(rule=>entry.path.startsWith(rule.prefix+"/")));
- await timed("lock-sync",undefined,async()=>{const {javascriptStaleLockTextsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts"),{javascriptDependencyPatchTextsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🩹️patch-integrity/🟦️.ts"),found=existsSync(join(input.overlay,"package.json"))?[...javascriptStaleLockTextsV1(input.overlay,[language]),...javascriptDependencyPatchTextsV1(input.overlay,[language])]:[];return {passed:!found.length,lines:found};});
+ await timed("lock-sync",undefined,async()=>{
+  if(!existsSync(join(input.overlay,"package.json")))return{passed:true,lines:[]};
+  const {javascriptDependencyPatchTextsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🩹️patch-integrity/🟦️.ts");
+  const patches=javascriptDependencyPatchTextsV1(input.overlay,[language]);
+  if(patches.length)return{passed:false,lines:patches};
+  const {javascriptStaleLockTextsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts");
+  const found=javascriptStaleLockTextsV1(input.overlay,[language]);
+  return{passed:!found.length,lines:found};
+ });
  await timed("debug-lines",debugRoots?undefined:"skip.roots",async()=>{const found=landDebugLinesV1(input.changeset,limits,input.overlay);return {passed:!found.length,lines:found.map(row=>limitsTextFitV1(language,`debug.${row.rule}`,{status:limitsTextV1(language,"status.over"),file:row.file,line:row.line,item:row.item,alternative:debugProbeAlternativeV1(row.file)}))};});
- await timed("dangling-imports",scripts.length?undefined:"skip.scripts",async()=>{const found=landDanglingImportsV1(input.overlay,scripts);return {passed:!found.length,lines:found.map(row=>text("dangling.row",{file:row.file,specifier:row.specifier}))};});
+ const jsonChanged=input.changeset.entries.filter(entry=>entry.path.endsWith(".json")).map(entry=>entry.path),jsonReaders=jsonChanged.length?typecheckImportersV1(input.overlay,jsonChanged,input.cacheDirectory,landTypecheckPolicyV1(input.overlay,limits)).filter(file=>existsSync(resolve(input.overlay,file))):[],reached=[...new Set([...scripts,...jsonReaders])].sort();
+ await timed("dangling-imports",reached.length?undefined:"skip.scripts",async()=>{
+  const reads=landJsonReachV1(input.overlay,reached),missing=landMissingJsonFilesV1(input.overlay,reached),jsonKeys=new Set(missing.map(row=>row.file+"\0"+row.specifier));
+  const found=landDanglingImportsV1(input.overlay,scripts).filter(row=>!jsonKeys.has(row.file+"\0"+row.specifier));
+  return {passed:!found.length&&!missing.length&&!reads.length,lines:[...found.map(row=>text("dangling.row",row)),...missing.map(row=>text("dangling.json-file",row)),...reads.map(row=>text("dangling.json",row))]};
+ });
  await timed("limits",limitPaths.length||limitRemoved.length?undefined:"skip.limits",async()=>{
   const {limitsRunV1,limitsFormatV1,limitsRefusalsV1,limitsTelemetryDirectoryV1}=await import("../../🚧️limits/🟦️.ts"),{limitsBudgetRefusalsV1,limitsBudgetLinesV1}=await import("../../🚧️limits/👷️worker-class/🟦️.ts"),{journalMachineV1,journalSettleV1}=await import("../../📜️change-journal/🟦️.ts"),skipped=await journalSettleV1(input.root,ports.environment??process.env),machine=journalMachineV1(input.root,ports.environment??process.env);
   if(skipped!==undefined)notice(skipped[language]);

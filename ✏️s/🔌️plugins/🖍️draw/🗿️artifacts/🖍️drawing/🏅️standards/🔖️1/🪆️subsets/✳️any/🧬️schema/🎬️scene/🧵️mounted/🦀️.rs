@@ -100,7 +100,7 @@ impl State{
   child!(&self.returned);
   if self.cleanup.as_ref().is_some_and(DocumentVectorRetirement::source_pending){return Ok([0,0,0,1]);}
   child!(&self.paint_cleanup);
-  if self.cancelled{if let Some(child)=&self.publication{let demand=child.close_demand(body)?;return Ok([demand.copy_bytes,demand.capacity_bytes,demand.release_bytes,demand.depth]);}}
+  if self.cancelled{if let Some(child)=&self.publication{if child.terminal_is_empty(){return Ok([0,0,0,1]);}let demand=child.close_demand(body)?;return Ok([demand.copy_bytes,demand.capacity_bytes,demand.release_bytes,demand.depth]);}}
   child!(&self.discard);child!(&self.raw_discard);child!(&self.cleanup);
   Ok([0;4])
  }

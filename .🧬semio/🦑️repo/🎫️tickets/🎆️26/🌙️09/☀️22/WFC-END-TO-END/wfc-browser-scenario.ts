@@ -16,13 +16,14 @@ type Workload = { forms: Form[]; slots?: { count: number; idPrefix: string; colu
 type ReloadSurface = { window: string; surface: string; meaning: string };
 type SurfaceWitness = { pixels: string; accessibility: string };
 type Variant = { reloadSurfaces: ReloadSurface[]; variant: string; port: number; authorWindow: string; previewWindow: string; projection: "canvas" | "grid3d" | "wfc3d"; preview: string; forms: Form[]; workload: Workload; keep?: string; keepWindow?: string };
-type Cases = { schema: string; timeoutMs: number; setupTimeoutMs: number; pauseHoldMs: number; variants: Variant[]; controlCoverage: { pause: string; abort: string; terminalRace: string } };
-type Run = { scope: string; status: string; progress: string };
+type Cases = { schema: string; timeoutMs: number; setupTimeoutMs: number; pauseHoldMs: number; variants: Variant[]; controlCoverage: { pause: string; step: string; partialPreview: string; abort: string; terminalRace: string } };
+type Run = { scope: string; status: string; progress: string; completed: number | null; resolved?: { decided: number; total: number }; nativeStep: string };
 type Context = { folder: string; ledger: string[]; controlsPrepared: boolean };
 const cases = JSON.parse(readFileSync(new URL("./wfc-browser-cases.json", import.meta.url), "utf8")) as Cases;
-if (cases.schema !== "semio.wfc.browser-cases/v1" || cases.timeoutMs > 120000 || cases.setupTimeoutMs > 900000 || cases.controlCoverage.pause !== "observed-held-resumed" || cases.controlCoverage.abort !== "observed-active-aborted" || cases.controlCoverage.terminalRace !== "coverage-gap") throw new Error("WFC browser case contract");
+if (cases.schema !== "semio.wfc.browser-cases/v1" || cases.timeoutMs > 120000 || cases.setupTimeoutMs > 900000 || cases.controlCoverage.pause !== "observed-held-resumed" || cases.controlCoverage.step !== "observed-advanced-held" || cases.controlCoverage.partialPreview !== "observed-while-paused" || cases.controlCoverage.abort !== "observed-active-aborted" || cases.controlCoverage.terminalRace !== "coverage-gap") throw new Error("WFC browser case contract");
 const terminal = /^(Finalized|Abgeschlossen|Aborted|Abgebrochen|Faulted|Failed|Fehlgeschlagen)/u;
 const finalized = /^(Finalized|Abgeschlossen)/u;
+const paused = /^(Paused|Pausiert)/u;
 const ready = /^(Complete, ready to finalize|Fertig, bereit zum Abschließen)/u;
 
 /** 🔭️ Chromium observes the public tool-run ARIA projection, independently of WFC's job implementation. */
@@ -33,8 +34,27 @@ async function readRun(): Promise<Run | null> {
     if (!node) return null;
     const scope = node.getAttribute("data-ui-node-key")!.slice(0, -7);
     const progress = document.querySelector('[data-ui-node-key="' + scope + '.progress"]');
-    return { scope, status: (node.textContent ?? "").trim(), progress: progress?.getAttribute("aria-valuetext") ?? progress?.getAttribute("aria-valuenow") ?? "" };
+    const work = document.querySelector('[data-ui-node-key="' + scope + '.progress-value"]')?.textContent?.trim() ?? "";
+    const completed = /^\d+$/u.test(work) ? Number(work) : null;
+    const resolved = document.querySelector('[data-ui-node-key="' + scope + '.resolved"]')?.textContent?.match(/(\d+)\s*\/\s*(\d+)\s*$/u);
+    const nativeStep = document.querySelector('[data-ui-node-key^="' + scope + '.step."][data-ui-node-key*=".native."]');
+    return {
+      scope,
+      status: (node.textContent ?? "").trim(),
+      progress: completed === null ? progress?.getAttribute("aria-valuetext") ?? "" : work,
+      completed,
+      resolved: resolved ? { decided: Number(resolved[1]), total: Number(resolved[2]) } : undefined,
+      nativeStep: nativeStep?.getAttribute("data-ui-node-key")?.split(".").at(-1) ?? "",
+    };
   });
+}
+
+function samePausedRun(before: Run, after: Run | null): after is Run {
+  return after !== null && before.scope === after.scope && paused.test(before.status) && paused.test(after.status);
+}
+
+export function pausedStepAdvanced(before: Run, after: Run | null): boolean {
+  return samePausedRun(before, after) && before.completed !== null && after.completed === before.completed + 1;
 }
 
 async function control(action: string, scope?: string): Promise<boolean> {
@@ -44,6 +64,15 @@ async function control(action: string, scope?: string): Promise<boolean> {
 
 async function runPanel(): Promise<boolean> {
   return openTab("framework.panel.toolRun");
+}
+
+async function stepWhilePaused(before: Run): Promise<Run | null> {
+  if (!(await control("toolRunStep", before.scope))) return null;
+  const next = await waitUntil(readRun, run => pausedStepAdvanced(before, run) || Boolean(run && (terminal.test(run.status) || ready.test(run.status))), 5000, 25);
+  if (!next.ok || !next.value || !pausedStepAdvanced(before, next.value)) return null;
+  await sleep(cases.pauseHoldMs);
+  const held = await readRun();
+  return samePausedRun(next.value, held) && held.completed === next.value.completed && held.progress === next.value.progress && held.nativeStep === next.value.nativeStep ? held : null;
 }
 
 async function previewDigest(variant: Variant): Promise<string | null> {
@@ -204,6 +233,9 @@ async function solve(variant: Variant): Promise<void> {
   let pauseObserved = false;
   let pauseRaceRecorded = false;
   let resumed = false;
+  let stepped = false;
+  let partialPixels: string | null = null;
+  let partialWorld = false;
   const deadline = startedAt + cases.timeoutMs;
   let run: Run | null = null;
   while (Date.now() < deadline && !cancelled.aborted) {
@@ -217,7 +249,7 @@ async function solve(variant: Variant): Promise<void> {
     if (!pauseRequested && !terminal.test(run.status) && !ready.test(run.status)) {
       pauseRequested = await control("toolRunPause", scope);
       if (pauseRequested) {
-        const held = await waitUntil(readRun, value => value?.scope === scope && (/^(Paused|Pausiert)/u.test(value.status) || terminal.test(value.status) || ready.test(value.status)), 5000, 25);
+        const held = await waitUntil(readRun, value => value?.scope === scope && (paused.test(value.status) || terminal.test(value.status) || ready.test(value.status)), 5000, 25);
         await sleep(cases.pauseHoldMs);
         const later = await readRun();
         if (held.value?.progress) observations.add(held.value.progress);
@@ -225,8 +257,25 @@ async function solve(variant: Variant): Promise<void> {
           pauseRaceRecorded = true;
           note(variant.variant + ".fill.pause-raced-with-completion", { held: held.value, later, coverage: "gap: active pause/resume was not observed" });
         } else {
-          pauseObserved = held.ok && held.value?.scope === scope && later?.scope === scope && /^(Paused|Pausiert)/u.test(held.value.status) && /^(Paused|Pausiert)/u.test(later.status) && held.value.progress === later.progress;
+          pauseObserved = held.ok && held.value?.scope === scope && samePausedRun(held.value, later) && held.value.completed === later.completed && held.value.progress === later.progress && held.value.nativeStep === later.nativeStep;
           verdict(variant.variant + ".fill.pause-holds", pauseObserved, { held: held.value, later });
+          if (pauseObserved && later) {
+            const steppedRun = await stepWhilePaused(later);
+            stepped = steppedRun !== null;
+            if (steppedRun) {
+              if (steppedRun.progress) observations.add(steppedRun.progress);
+              const resolved = steppedRun.resolved;
+              verdict(variant.variant + ".fill.resolved-count-visible", Boolean(resolved && resolved.total > 0 && resolved.decided <= resolved.total), { resolved });
+              if (variant.projection === "canvas") {
+                partialPixels = await previewDigest(variant);
+              } else {
+                const state = await worldProjection(variant);
+                partialWorld = state !== null && state.solved > 0 && state.solved < state.total;
+              }
+              const observed = await runPanel() ? await readRun() : null;
+              stepped = samePausedRun(steppedRun, observed) && observed.completed === steppedRun.completed && observed.progress === steppedRun.progress && observed.nativeStep === steppedRun.nativeStep;
+            }
+          }
           resumed = await control("toolRunResume", scope);
           verdict(variant.variant + ".fill.resume", resumed);
         }
@@ -242,11 +291,14 @@ async function solve(variant: Variant): Promise<void> {
   verdict(variant.variant + ".fill.completes-within-bound", Boolean(run && finalized.test(run.status) && Date.now() <= deadline), { run, boundMs: cases.timeoutMs });
   verdict(variant.variant + ".fill.progress-visible", observations.size > 0, { observations: [...observations].slice(0, 12) });
   verdict(variant.variant + ".fill.progress-advances", observations.size > 1, { observations: [...observations].slice(0, 12) });
+  verdict(variant.variant + ".fill.single-step-advances-and-holds", stepped);
   verdict(variant.variant + ".fill.pause-resume-observed", pauseObserved && resumed, { pauseRequested, pauseObserved, resumed });
   if (!pauseObserved || !resumed) note(variant.variant + ".fill.pause-coverage-gap", { reason: "positive paused hold and resume were not both observed on the configured workload; completion is separate coverage" });
   const rendered = await waitUntil(() => projection(variant, empty, true), value => value, 10000, 250);
   verdict(variant.variant + ".fill.renders-solution", rendered.ok);
   const digest = await previewDigest(variant);
+  const intermediateCanvas = partialPixels !== null && empty !== null && digest !== null && partialPixels !== empty && partialPixels !== digest;
+  verdict(variant.variant + ".fill.partial-preview-while-paused", stepped && (variant.projection === "canvas" ? intermediateCanvas : partialWorld), { empty, partialPixels, digest, partialWorld });
   await runPanel();
   const dismissed = await control("toolRunDismiss", scope);
   const retained = await previewDigest(variant);

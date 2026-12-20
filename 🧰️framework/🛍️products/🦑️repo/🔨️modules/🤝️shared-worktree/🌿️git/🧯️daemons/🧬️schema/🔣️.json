@@ -21,6 +21,23 @@
       "description": "EN/DE: Why an over-bound daemon was kept. unattributed: its repo cannot be told; not-running: git says no daemon runs for the repo; client: a client holds a connection; busy: it is not sleeping or spent processor time; unverified: the clients or its activity cannot be read.",
       "enum": ["unattributed", "not-running", "client", "busy", "unverified"]
     },
+    "Reaping": {
+      "description": "EN: At most one daemon serves a repo, whatever started the others (git starts one for every client that finds none answering while core.fsmonitor=true, and a daemon whose socket file was removed or replaced lives on without serving, holding an FSEvents stream and its batch list). Every checkMilliseconds the daemons of every repo on the machine are grouped by repo and judged, with the age of each from `ps -o etime=`: a group is deferred while its newest daemon is younger than settleMilliseconds (it may be the one that is just taking over the socket) or when an age cannot be read; when git says no daemon runs for the repo (confirmed again confirmMilliseconds later) every daemon of the group is an orphan; when git says one runs, the newest is kept and every older one is superseded. Reaped is SIGTERM, then SIGKILL after graceMilliseconds, only when the process still has the age it was judged at (a reused pid is never signalled); on Windows no age can be read and nothing is reaped. DE: Hoechstens ein Daemon bedient ein Repo, egal was die anderen gestartet hat (git startet einen fuer jeden Client, der bei core.fsmonitor=true keinen antwortenden findet, und ein Daemon, dessen Socket-Datei entfernt oder ersetzt wurde, lebt weiter, ohne zu bedienen, und haelt einen FSEvents-Strom samt Stapelliste). Alle checkMilliseconds werden die Daemons aller Repos des Rechners nach Repo gruppiert und mit ihrem Alter aus `ps -o etime=` beurteilt: eine Gruppe wird zurueckgestellt, solange ihr juengster Daemon juenger als settleMilliseconds ist (er uebernimmt vielleicht gerade den Socket) oder ein Alter nicht lesbar ist; meldet git, dass kein Daemon fuer das Repo laeuft (confirmMilliseconds spaeter nochmals bestaetigt), ist jeder Daemon der Gruppe verwaist; meldet git einen laufenden, bleibt der juengste und jeder aeltere ist abgeloest. Beendet wird mit SIGTERM, nach graceMilliseconds mit SIGKILL, nur wenn der Prozess noch das Alter hat, mit dem er beurteilt wurde (eine wiederverwendete pid wird nie signalisiert); unter Windows ist kein Alter lesbar und nichts wird beendet.",
+      "const": {
+        "checkMilliseconds": 60000,
+        "settleMilliseconds": 30000,
+        "confirmMilliseconds": 5000,
+        "graceMilliseconds": 5000
+      }
+    },
+    "Reaps": {
+      "description": "EN/DE: Why a daemon was reaped. superseded: git runs a daemon for the repo and this one is older than the newest; orphan: git says no daemon runs for the repo.",
+      "enum": ["superseded", "orphan"]
+    },
+    "Defers": {
+      "description": "EN/DE: Why a group of daemons of one repo was left alone. settling: its newest daemon is younger than settleMilliseconds; unverified: an age cannot be read; single: one daemon runs and git says it serves.",
+      "enum": ["settling", "unverified", "single"]
+    },
     "Retirement": {
       "type": "object",
       "additionalProperties": false,

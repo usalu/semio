@@ -2,7 +2,7 @@
 
 use super::*;
 use compliance::{ndp_number, CheckStatus};
-use schema::isolation::{Bilinear, Spectrum, State};
+use schema::isolation::{check_root, Bilinear, Spectrum, State};
 
 type System = model::En1998IsolationSystem;
 
@@ -49,7 +49,8 @@ pub fn check_system(report: &mut CheckReport, annex: AnnexChoice, system: &Syste
     let path = id_sel("isolationSystems", &system.id);
     let (standard, clause, family) = if supported.is_bridge { ("DIN EN 1998-2", ClauseId::new("EN 1998-2", "2", "7"), "en2") } else { ("DIN EN 1998-1", ClauseId::new("EN 1998-1", "1", "10"), "en1") };
     let subject = |field: &str, label: LocalizedCopy| SubjectRef::new(&system.id, format!("{path}.{field}"), label);
-    let id = |tail: &str| format!("en1998.isolation.{}.{tail}", system.id);
+    let root = check_root(&system.id, supported.is_bridge);
+    let id = |tail: &str| format!("{root}.{tail}");
     let law = Bilinear { strength_n: system.strength_n, post_yield_n_per_m: system.stiffness_n_per_m, yield_displacement_m: system.yield_displacement_m };
     if !law.is_valid() {
         let mut check = CheckResult::assess(id("law"), standard, clause.clone(), subject("stiffnessNPerM", lc(&system.id, &system.id)), lc("Bilinear hysteresis of the isolation system", "Bilineare Hysterese des Isolationssystems"))

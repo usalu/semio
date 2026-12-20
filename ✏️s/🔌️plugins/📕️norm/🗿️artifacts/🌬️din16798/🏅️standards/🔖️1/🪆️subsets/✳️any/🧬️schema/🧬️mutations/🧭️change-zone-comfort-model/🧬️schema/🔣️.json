@@ -39,8 +39,8 @@
           "de": "Behaglichkeitsmodell"
         },
         "description": {
-          "en": "fixed_hvac (PMV/PPD) or adaptive (EN 16798-1 Annex B.2).",
-          "de": "fixed_hvac (PMV/PPD) oder adaptive (adaptives Modell nach EN 16798-1 Anhang B.2)."
+          "en": "fixed_hvac (PMV/PPD, seasonal operation unconfirmed), fixed_hvac_seasonal_operating (winter heating and summer mechanical cooling confirmed), fixed_hvac_personal_fan (workplace fan control and adjustable clothing confirmed), or adaptive (EN 16798-1 Annex B.2).",
+          "de": "fixed_hvac (PMV/PPD, saisonaler Betrieb nicht bestätigt), fixed_hvac_seasonal_operating (Winterheizung und mechanische Sommerkühlung bestätigt), fixed_hvac_personal_fan (Ventilatorregelung am Arbeitsplatz und anpassbare Bekleidung bestätigt) oder adaptive (EN 16798-1 Anhang B.2)."
         },
         "group": "comfort",
         "order": 20

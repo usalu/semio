@@ -1,0 +1,5 @@
+# MCP Green Witness Import
+
+The live MCP green module imports `greenAcceptedDigestsV1`, `greenWitnessesWriteV1` and `GreenWitnessV1` from `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🧾️witness/🟦️.ts`. The entire witness directory is currently absent. A tracked-repository search for the three symbols found only their import and usages in the MCP green module; a direct filesystem scan of the green-generation TypeScript and MJS files, including untracked files, found no definitions. The adjacent contracts and MCP green files have active concurrent changes, including untracked observation and compatibility directories.
+
+There is no established canonical equivalent to redirect this import to. No source was modified and no substitute implementation was invented. The concurrent fleet owner must finish publishing the witness module or identify the intended implementation. This is a live-tree observation, not a claim about a captured source snapshot.

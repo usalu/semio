@@ -25,6 +25,7 @@ impl TrustedCatalogPublisher {
         decode_digest(&command.generation_id, "trusted generation id")?;
         let bundle_digest = decode_digest(&command.bundle_sha256, "trusted bundle sha256")?;
         if let Some(expected) = &command.expected_current_sha256 { decode_digest(expected, "trusted expected current sha256")?; }
+        if let Some(digest) = &command.source_cut_digest { decode_digest(digest, "source cut digest")?; }
         let data = TrustedCatalogDataRoot::open_server_owned(data_path)?;
         let owner = data.acquire_publication(context).await?;
         let (observed, revision) = match owner.open_current()? {
@@ -60,7 +61,7 @@ impl TrustedCatalogPublisher {
         }
         let final_bundle = generation.read_regular(&TrustedCatalogRelativePathV1::parse("trusted-catalog.json")?, TRUSTED_BUNDLE_MAX_BYTES, context).await?;
         if sha256(&final_bundle, context).await? != bundle_digest { return Err(catalog("trusted publication bundle changed after candidate verification")); }
-        let pointer = TrustedCatalogCurrentPointerV1 { profile_id: command.profile_id, generation_id: command.generation_id, bundle_sha256: command.bundle_sha256, publication_revision: revision.to_string() };
+        let pointer = TrustedCatalogCurrentPointerV1 { profile_id: command.profile_id, generation_id: command.generation_id, bundle_sha256: command.bundle_sha256, publication_revision: revision.to_string(), source_cut_digest: command.source_cut_digest };
         let current_bytes = pointer.encode()?;
         let current_sha256 = hex_lower(&sha256(&current_bytes, context).await?);
         let sync = owner.replace_current(&command.request_id, &current_bytes, context)?;

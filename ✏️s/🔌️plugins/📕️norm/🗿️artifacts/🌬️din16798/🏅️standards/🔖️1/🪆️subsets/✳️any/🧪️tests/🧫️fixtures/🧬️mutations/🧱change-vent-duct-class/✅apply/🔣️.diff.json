@@ -7,6 +7,12 @@
   "cellarAreaM2": null,
   "cellarVentilationM3H": null,
   "nightSetbackK": null,
+  "envelopePressureTest": null,
+  "clearEnvelopePressureTest": null,
+  "siteWind": null,
+  "clearSiteWind": null,
+  "steadyPressure": null,
+  "clearSteadyPressure": null,
   "zones": {
     "removed": [],
     "inserted": [],
@@ -36,7 +42,11 @@
           "ductClass": "D",
           "ductTestPressurePa": null,
           "ductLeakageM3SM2": null,
-          "designAirflowM3H": null
+          "designAirflowM3H": null,
+          "inspectionEvidence": null,
+          "clearInspectionEvidence": null,
+          "monthlyFanEvidence": null,
+          "clearMonthlyFanEvidence": null
         }
       }
     ]

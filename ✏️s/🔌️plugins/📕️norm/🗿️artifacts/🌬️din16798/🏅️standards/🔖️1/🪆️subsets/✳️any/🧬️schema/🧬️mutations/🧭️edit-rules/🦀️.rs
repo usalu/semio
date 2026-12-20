@@ -11,6 +11,9 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
     set_field_arguments: &[],
     move_item: &[],
     set_field: &[
+        SetFieldRule { path: "envelopePressureTest", kind: "change-envelope-pressure-test", selectors: &[], value: "value" },
+        SetFieldRule { path: "siteWind", kind: "change-site-wind", selectors: &[], value: "value" },
+        SetFieldRule { path: "steadyPressure", kind: "change-steady-pressure", selectors: &[], value: "value" },
         SetFieldRule { path: "zones[].tOpSummerC", kind: "change-zone-t-op-summer", selectors: &[SelectorKey::Id("zoneId")], value: "newTOpSummerC" },
         SetFieldRule { path: "ventSystems[].heatRecoveryEta", kind: "change-vent-heat-recovery", selectors: &[SelectorKey::Id("ventId")], value: "newHeatRecoveryEta" },
         SetFieldRule { path: "ventSystems[].systemType", kind: "change-vent-system-type", selectors: &[SelectorKey::Id("ventId")], value: "newSystemType" },

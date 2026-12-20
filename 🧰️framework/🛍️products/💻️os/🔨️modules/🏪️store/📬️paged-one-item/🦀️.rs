@@ -912,7 +912,7 @@ where
         else{self.custody.pending_receiving_demand().or_else(||(self.closing && self.edit.terminal_is_empty() && !self.custody.terminal_is_empty() && !self.custody.failure_pending() && !self.custody.idle_authority_pending()).then(||self.custody.closing_quote(0).ok().map(|(demand,_)|demand)).flatten())}
     }
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{
-        if self.edit_close_effect.has_pending_recovery(){self.edit_close_effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement)}else if self.edit.has_pending_receiving_recovery(){self.edit.pending_receiving_recovery()}else{self.edit.original_close_pending_recovery()}
+        if self.edit_close_effect.has_pending_recovery(){self.edit_close_effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::retirement)}else if self.edit.has_pending_receiving_recovery(){self.edit.pending_receiving_recovery()}else{self.edit.original_close_pending_recovery()}
     }
     fn finish_receiving_recovery(&mut self,body:usize,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
         if self.edit_close_effect.has_pending_recovery(){return control.finish_retirement_receiving(&mut self.edit_close_effect)}

@@ -1300,6 +1300,18 @@ export function fsmonitorWorktreeV1(lsof:string):string|undefined{
  return undefined;
 }
 
+/** 🧦️ The worktree an fsmonitor daemon serves when its socket is named relative to its directory (git changes into the directory of a socket too long for the address and binds the bare name), read from `lsof -a -p <pid> -Fftn`: the daemon keeps the worktree open as the first numbered directory descriptor, before its parents; `undefined` when none is listed. The caller checks that the directory holds a `.git`. */
+export function fsmonitorWorktreeFromDirsV1(lsof:string):string|undefined{
+ let fd:string|undefined,type:string|undefined;
+ for(const line of lsof.split("\n")){
+  const field=line[0],value=line.slice(1);
+  if(field==="p"||field==="f"){fd=field==="f"?value:undefined;type=undefined;}
+  else if(field==="t")type=value;
+  else if(field==="n"&&fd!==undefined&&/^\d+$/u.test(fd)&&type==="DIR"&&value.startsWith("/"))return value;
+ }
+ return undefined;
+}
+
 /** 👂️ Whether git's fsmonitor daemon of a worktree runs (`git fsmonitor--daemon status` answers 0). */
 export async function fsmonitorRunsV1(worktree:string,signal?:AbortSignal):Promise<boolean>{return (await git(worktree,["fsmonitor--daemon","status"],{signal}))?.code===0;}
 
@@ -1567,6 +1579,60 @@ export async function repairGitShallowV1(worktree:string,now:number,signal?:Abor
   await unlink(file);
   return true;
  }catch{return false;}
+}
+
+/** 🧬️ What the commits of the checked-out line say of the bytes of a path: the set of git blob ids the path held in them (every version, the newest included), `error` when git failed or ran out of time, `no-git` without a `.git` folder where nothing can be decided. */
+export type CommittedBlobsV1=ReadonlySet<string>|"error"|"no-git";
+
+/** 🧬️ Every path any commit of the line touched (one `git log --name-only -z` for the whole line, no commit limit, within `timeoutMilliseconds`), `error` when git failed or ran out of time, `no-git` without a `.git` folder. A path outside this set cannot be a replay of a committed version, so such a put is not asked path by path.
+ * @see ../🎣️tiers/🧬️schema/🔣️.json `ReplayCase` */
+export async function committedPathsV1(worktree:string,options:Readonly<{signal?:AbortSignal;timeoutMilliseconds:number;policy?:AncestryPolicyV1}>):Promise<ReadonlySet<string>|"error"|"no-git"|undefined>{
+ const policy=options.policy??ANCESTRY_POLICY_V1;
+ if(await lstat(join(worktree,".git")).then(()=>false,()=>true))return "no-git";
+ const signal=AbortSignal.any([...options.signal===undefined?[]:[options.signal],AbortSignal.timeout(options.timeoutMilliseconds)]);
+ const quiet={signal,view:true,env:{GIT_OPTIONAL_LOCKS:"0"}};
+ let tip:string|null=null;
+ for(const ref of policy.refs){
+  const outcome=await git(worktree,["--no-optional-locks","rev-parse","--verify","--quiet",`${ref}^{commit}`],quiet);
+  if(outcome===null||signal.aborted||outcome.code>1)return "error";
+  const commit=text(outcome);
+  if(commit!==null&&oidPattern.test(commit)){tip=commit;break;}
+ }
+ if(tip===null)return new Set();
+ const outcome=await git(worktree,["--no-optional-locks","-c","core.quotepath=false","log","--format=","--name-only","--no-renames","--no-color","-z",tip],quiet);
+ if(outcome===null||outcome.code!==0||signal.aborted)return "error";
+ return new Set(outcome.out.toString("utf8").split("\0").map(name=>name.replace(/^\n+|\n+$/gu,"")).filter(name=>name!==""));
+}
+
+/** 🧬️ The blobs every given path held in the commits of the line (the first of `policy.refs` that resolves, no commit limit: one `git log --raw` per path stays cheap, 0.07 s for the replica module of this repository over 792 commits), read with optional locks off so that nothing is written, within `timeoutMilliseconds` and until `signal` aborts; paths after a failure or the end of the time are `error`. A ref that does not resolve (no commit yet) holds no blob. Only committed bytes count: staged or uncommitted work is unknown to it.
+ * @see ../🎣️tiers/🧬️schema/🔣️.json `ReplayCase` */
+export async function committedBlobsV1(worktree:string,paths:readonly string[],options:Readonly<{signal?:AbortSignal;timeoutMilliseconds:number;policy?:AncestryPolicyV1}>):Promise<ReadonlyMap<string,CommittedBlobsV1>>{
+ const answers=new Map<string,CommittedBlobsV1>(),policy=options.policy??ANCESTRY_POLICY_V1,zero="0".repeat(40);
+ if(await lstat(join(worktree,".git")).then(()=>false,()=>true)){for(const path of paths)answers.set(path,"no-git");return answers;}
+ const signal=AbortSignal.any([...options.signal===undefined?[]:[options.signal],AbortSignal.timeout(options.timeoutMilliseconds)]);
+ const quiet={signal,view:true,env:{GIT_OPTIONAL_LOCKS:"0"}};
+ const failed=():void=>{for(const path of paths)if(!answers.has(path))answers.set(path,"error");};
+ let tip:string|null=null;
+ for(const ref of policy.refs){
+  const outcome=await git(worktree,["--no-optional-locks","rev-parse","--verify","--quiet",`${ref}^{commit}`],quiet);
+  if(outcome===null||signal.aborted||outcome.code>1){failed();return answers;}
+  const commit=text(outcome);
+  if(commit!==null&&oidPattern.test(commit)){tip=commit;break;}
+ }
+ for(const path of paths){
+  if(tip===null){answers.set(path,new Set());continue;}
+  const outcome=await git(worktree,["--no-optional-locks","log","--format=%H","--raw","--no-abbrev","--no-renames","--no-color",tip,"--",`:(literal)${path}`],quiet);
+  if(outcome===null||outcome.code!==0||signal.aborted){failed();return answers;}
+  const blobs=new Set<string>();
+  for(const row of outcome.out.toString("utf8").split("\n")){
+   const raw=/^:\d+ \d+ ([0-9a-f]{40,64}) ([0-9a-f]{40,64}) /u.exec(row);
+   if(raw===null)continue;
+   if(raw[1]!==zero)blobs.add(raw[1]!);
+   if(raw[2]!==zero)blobs.add(raw[2]!);
+  }
+  answers.set(path,blobs);
+ }
+ return answers;
 }
 
 /** ♻️ Forgets every cached verdict, signature and retry timer of a worktree (for tests and after a `.git` replacement). */

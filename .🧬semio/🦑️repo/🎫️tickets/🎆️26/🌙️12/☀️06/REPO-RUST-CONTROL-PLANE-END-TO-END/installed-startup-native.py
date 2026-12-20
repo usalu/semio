@@ -34,16 +34,48 @@ def identity(path):
 
 if installed:
     stable = Path(launchers[0]).resolve(strict=True)
-    base = Path.home() / ".local/share/semio/repo"
+    layout = json.loads((repo / "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json").read_bytes())
+    if os.name == "nt":
+        local = Path(os.environ["LOCALAPPDATA"])
+        if not local.is_absolute():
+            sys.exit("Installation requires absolute LOCALAPPDATA")
+        base = local.joinpath(*layout["windowsDirectory"])
+        public = base / layout["windowsPublicDirectory"] / (layout["binaryName"] + layout["windowsExecutableSuffix"])
+    else:
+        base = Path.home().joinpath(*layout["unixReceiptDirectory"])
+        public = Path.home().joinpath(*layout["unixDirectory"], layout["binaryName"])
+    if public.resolve(strict=True) != stable:
+        sys.exit("Sampling requires the configured public launcher")
     active = base / "current.json"
     dispatcher = base / "dispatch-native.json"
-    generation = json.loads(active.read_bytes())["generation"]
-    frontend = base / "g" / generation / f"repo{suffix}"
-    watched = (stable, active, dispatcher, frontend)
-    expected = {path: identity(path) for path in watched}
+    pointer = json.loads(active.read_bytes())
     binding = json.loads(dispatcher.read_bytes())
-    if binding["generation"] != generation or binding["digest"] != expected[stable][-1]:
-        sys.exit("Launcher and generation must match the installed dispatch record")
+    generation = pointer["generation"]
+    anchor = binding["generation"]
+    if any(len(value) != 64 or any(c not in "0123456789abcdef" for c in value) for value in (generation, anchor)):
+        sys.exit("Invalid installed generation identifier")
+    selected = base / "g" / generation
+    anchored = base / "g" / anchor
+    frontend = selected / f"repo{suffix}"
+    anchor_pair = anchored / "pair.json"
+    anchor_receipt = anchored / "release-source.json"
+    pair = json.loads(anchor_pair.read_bytes())
+    if "release" in pair:
+        release = json.loads(anchor_receipt.read_bytes())
+        artifact = anchored / (f"repo-dispatch{suffix}" if "dispatcher" in release else f"repo{suffix}")
+        read_evidence = (anchor_receipt,)
+    else:
+        artifact = anchored / f"repo{suffix}"
+        read_evidence = ()
+    watched = (stable, active, dispatcher, frontend, selected / "pair.json", anchor_pair, artifact, *read_evidence)
+    expected = {path: identity(path) for path in watched}
+    selected_pair = json.loads((selected / "pair.json").read_bytes())
+    if (json.loads(active.read_bytes()) != pointer or json.loads(dispatcher.read_bytes()) != binding
+            or json.loads(anchor_pair.read_bytes()) != pair
+            or ("release" in pair and expected[anchor_receipt][-1] != pair["release"])
+            or binding["digest"] != expected[stable][-1] or binding["digest"] != expected[artifact][-1]
+            or selected_pair["frontend"] != expected[frontend][-1]):
+        sys.exit("Launcher and frontend must match their independent installation records")
 
 with sqlite3.connect(":memory:") as db:
     for line in source.with_name("quantiles.tsv").read_text().splitlines():
@@ -87,6 +119,8 @@ with tempfile.TemporaryDirectory(prefix="sp-", dir=generated) as work:
         sys.exit(0)
     result = subprocess.run([probe, stable, "20", "2000"], cwd=repo, capture_output=True, check=False, timeout=90)
     changed = [path for path in watched if identity(path) != expected[path]]
+    if public.resolve(strict=True) != stable:
+        sys.exit("Public launcher changed during sampling")
     if changed:
         sys.exit(f"Installed identity changed during sampling: {', '.join(map(str, changed))}")
     assert result.returncode == 0, (result.stderr, result.stdout)
@@ -98,7 +132,7 @@ with tempfile.TemporaryDirectory(prefix="sp-", dir=generated) as work:
         assert all(sample["outcome"] == "ok" for sample in row["samples"])
         values = sorted(sample["elapsedUs"] for sample in row["samples"])
         assert row["distribution"] == {"p50Us": values[9], "p95Us": values[18]}
-    print(json.dumps({"generation": generation, "dispatcher": expected[stable][-1], "frontend": expected[frontend][-1], **report}))
+    print(json.dumps({"generation": generation, "dispatcherGeneration": anchor, "dispatcher": expected[stable][-1], "frontend": expected[frontend][-1], **report}))
     if qualified_budgets:
         qualifier = ticket / "installed-public-qualification.py"
         observed = subprocess.run([sys.executable, qualifier, stable, generation, f"--startup-probe={probe}",

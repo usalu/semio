@@ -239,6 +239,13 @@ fn scene_layers_from_evaluated_drawing(handle: &str, drawing: &semio_framework_p
     scene.insert("node", Value::Object(node));
     scene.insert("transform", Value::from([1.0, 0.0, 0.0, 1.0, 0.0, 0.0].into_iter().map(Value::from).collect::<Vec<_>>()));
     scene.insert("opacity", Value::from(1.0));
+    if let Some(fill) = rectangle.fill {
+        let style: Object = [
+            ("kind".into(), Value::from("solid")),
+            ("color".into(), Value::from(fill.into_iter().map(Value::from).collect::<Vec<_>>())),
+        ].into_iter().collect();
+        scene.insert("fill", Value::Object(style));
+    }
     if let Some(stroke) = rectangle.stroke {
         let style: Object = [
             ("color".into(), Value::from(stroke.color.into_iter().map(Value::from).collect::<Vec<_>>())),

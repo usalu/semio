@@ -4,8 +4,9 @@ import fixture from "./attributed-document-effect.json";
 import { expect, mock, test } from "bun:test";
 import { Buffer } from "node:buffer";
 import { encodeHostProgress, decodeHostProgress, encodeHostReceipt, encodeHostReceiptAck } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
+import { TYPED_OPERATION_LANE_HOST_CANCEL } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 const receipt = { receiver: 7, operation: 9007199254740993n, generation: 3n, sequence: 4, attempt: 1, outcome: "ready" as const };
-function page(payload: Uint8Array) { const h = Buffer.alloc(30); h.writeUInt32LE(7, 0); h.writeBigUInt64LE(44n, 4); h.writeBigUInt64LE(5n, 12); h[24] = 1; h[25] = 16; h.writeUInt32LE(payload.length, 26); return { tag: "send-message", val: { target: { tag: "shell", val: "7" }, payload: Array.from(Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), h, payload])) } }; }
+function page(payload: Uint8Array) { const h = Buffer.alloc(30); h.writeUInt32LE(7, 0); h.writeBigUInt64LE(44n, 4); h.writeBigUInt64LE(5n, 12); h[24] = 1; h[25] = TYPED_OPERATION_LANE_HOST_CANCEL; h.writeUInt32LE(payload.length, 26); return { tag: "send-message", val: { target: { tag: "shell", val: "7" }, payload: Array.from(Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), h, payload])) } }; }
 const sent: unknown[][] = [];
 let matched = false, effectMode = false, twoEffects = false, progressMode = false;
 let progressGate = Promise.withResolvers<void>();

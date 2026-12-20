@@ -28,6 +28,59 @@ fn rejects_unknown_directories_without_mutating_them() {
 }
 
 #[test]
+fn locked_roster_and_read_only_projection_follow_serving_and_rebuild() {
+    use serde_json::json;
+    let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
+    let scratch = Scratch::new("resident-ladder");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    let now = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let mut row = case["grant"].clone();
+    row["operation"] = "interactive-service".into();
+    row["admittedAtMs"] = now().saturating_sub(10000).into();
+    let id = row["id"].as_str().unwrap();
+    let grants = root.join(&LAYOUT.grants);
+    let sidecar_file = grants.join(format!("{id}.ladder"));
+    let reader = grant_ladder::Reader::open(&grants).unwrap();
+    tx.write_grant(id, &serde_json::to_vec(&row).unwrap()).unwrap();
+
+    let serving_since = now().saturating_sub(5000);
+    let sidecar = json!({"servingSinceMs": serving_since, "heavy": true});
+    fs::write(&sidecar_file, serde_json::to_vec(&sidecar).unwrap()).unwrap();
+    let mut resident = row.clone();
+    resident["servingSinceMs"] = serving_since.into();
+    resident["heavy"] = true.into();
+    assert_eq!(tx.roster(&|| false).unwrap().grants, vec![resident.clone()]);
+    let mut public = row.clone();
+    reader.project_current(&mut public, now(), &|| false).unwrap();
+    assert_eq!(public, resident);
+
+    let mut wrong_receipt = row.clone();
+    wrong_receipt["startMs"] = 42.into();
+    assert!(reader.project_current(&mut wrong_receipt, now(), &|| false).is_none());
+    assert!(wrong_receipt.get("servingSinceMs").is_none());
+
+    let request = grants.join(format!("{id}.rebuild"));
+    fs::write(&request, b"").unwrap();
+    assert_eq!(tx.roster(&|| false).unwrap().grants, vec![resident]);
+    fs::write(&sidecar_file, br#"{"heavy":true}"#).unwrap();
+    fs::remove_file(&request).unwrap();
+    let mut rebuilt = row.clone();
+    rebuilt["heavy"] = true.into();
+    assert_eq!(tx.roster(&|| false).unwrap().grants, vec![rebuilt.clone()]);
+    let mut public = row.clone();
+    reader.project_current(&mut public, now(), &|| false).unwrap();
+    assert_eq!(public, rebuilt);
+    fs::hard_link(&sidecar_file, grants.join("ladder-proof")).unwrap();
+    assert_eq!(tx.roster(&|| false).unwrap().grants, vec![row.clone()]);
+    let mut public = row.clone();
+    assert!(reader.project_current(&mut public, now(), &|| false).is_none());
+    assert_eq!(public, row);
+    assert_eq!(serde_json::from_slice::<Value>(&fs::read(grants.join(format!("{id}.json"))).unwrap()).unwrap(), row);
+}
+
+#[test]
 fn preserves_other_owners_and_completes_the_queue_to_grant_transition() {
     use serde_json::Value;
     let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
@@ -627,4 +680,40 @@ fn a_row_replaced_under_its_reader_is_contention_and_a_stable_hard_link_stays_re
     fs::hard_link(&target, grants.join("test_job-1.alias")).unwrap();
     let refused = tx.read_stamped_row("grants", "test_job-1.json", 1024).unwrap_err();
     assert_ne!(refused.kind(), io::ErrorKind::WouldBlock, "a stable second link is refused: {refused}");
+}
+
+#[test]
+fn footprint_sample_matches_neutral_vectors() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("footprint-sample.json")).unwrap();
+    for case in cases {
+        let sample = if case["state"] == "unmeasured" { FootprintSample::Unmeasured }
+            else { FootprintSample::from_attempt(case["attempt"].as_u64()) };
+        assert_eq!(sample.attributable(case["overlap"].as_bool().unwrap()), case["attributable"].as_u64(), "{}", case["id"]);
+        if case["state"] == "attempt" {
+            assert_eq!(sample, case["attempt"].as_u64().map_or(FootprintSample::Unknown, FootprintSample::Measured));
+        } else { assert_ne!(sample, FootprintSample::Unknown); }
+    }
+}
+
+#[test]
+fn waiter_unreachable_transition_preserves_identity_and_conditional_custody() {
+    let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
+    let scratch = Scratch::new("unreachable-wire");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let original = case["waiter"].clone();
+    let old = serde_json::to_vec(&original).unwrap();
+    let mut unreachable = original.clone();
+    unreachable["unreachableSinceMs"] = 1000.into();
+    let next = serde_json::to_vec(&unreachable).unwrap();
+    let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    tx.enqueue(&old).unwrap();
+    assert!(tx.revise_waiter(&old, &next).unwrap());
+    assert!(!tx.revise_waiter(&old, &next).unwrap());
+    assert!(!tx.withdraw(&old).unwrap());
+    let mut forged = unreachable.clone();
+    forged["pid"] = 99999.into();
+    assert!(tx.revise_waiter(&next, &serde_json::to_vec(&forged).unwrap()).is_err());
+    assert!(tx.revise_waiter(&next, &old).unwrap());
+    assert!(tx.withdraw(&old).unwrap());
 }

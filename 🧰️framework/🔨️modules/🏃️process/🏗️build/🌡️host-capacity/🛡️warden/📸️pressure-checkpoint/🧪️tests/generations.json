@@ -1,0 +1,98 @@
+[
+  {
+    "name": "historical v1 grant and subject",
+    "version": 1,
+    "subject": "plain",
+    "grant": "plain",
+    "memory": "absent",
+    "valid": true
+  },
+  {
+    "name": "v1 must refuse v2-only subject ownership even without memory",
+    "version": 1,
+    "subject": "v2",
+    "grant": "plain",
+    "memory": "absent",
+    "valid": false
+  },
+  {
+    "name": "v1 must refuse v2-only grant fields even without memory",
+    "version": 1,
+    "subject": "plain",
+    "grant": "v2",
+    "memory": "absent",
+    "valid": false
+  },
+  {
+    "name": "v1 must refuse explicitly null aggregate",
+    "version": 1,
+    "subject": "plain",
+    "grant": "plain",
+    "memory": "null",
+    "valid": false
+  },
+  {
+    "name": "historical v2 can omit memory",
+    "version": 2,
+    "subject": "v2",
+    "grant": "v2",
+    "memory": "absent",
+    "valid": true
+  },
+  {
+    "name": "current v2 can report unavailable aggregate",
+    "version": 2,
+    "subject": "v2",
+    "grant": "v2",
+    "memory": "null",
+    "valid": true
+  },
+  {
+    "name": "current v2 can report observed fixed aggregate",
+    "version": 2,
+    "subject": "v2",
+    "grant": "v2",
+    "memory": "value",
+    "valid": true
+  },
+  {
+    "name": "v2 must refuse absent subject ownership",
+    "version": 2,
+    "subject": "plain",
+    "grant": "v2",
+    "memory": "absent",
+    "valid": false
+  },
+  {
+    "name": "v2 must refuse unused grant without observedStart key",
+    "version": 2,
+    "subject": "v2",
+    "grant": "no-start",
+    "memory": "absent",
+    "valid": false
+  },
+  {
+    "name": "v2 must refuse unused grant without id",
+    "version": 2,
+    "subject": "v2",
+    "grant": "no-id",
+    "memory": "absent",
+    "valid": false
+  },
+  {
+    "name": "v2 must refuse unused grant without parent id",
+    "version": 2,
+    "subject": "v2",
+    "grant": "no-parent",
+    "memory": "absent",
+    "valid": false
+  },
+  {
+    "name": "v2 allows no subject or grant when memory is unavailable",
+    "version": 2,
+    "subject": "empty",
+    "grant": "empty",
+    "memory": "null",
+    "valid": true
+  }
+]

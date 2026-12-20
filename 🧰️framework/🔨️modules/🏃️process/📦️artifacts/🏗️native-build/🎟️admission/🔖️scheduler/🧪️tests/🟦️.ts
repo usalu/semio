@@ -7,7 +7,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
-import {captureSchedulerReceiptV1,detachSchedulerExecutableV1,readSchedulerReceiptV1,schedulerIdentityV1,schedulerDirectoriesV1,schedulerAvailableDirectoriesV1,schedulerInputsV1,schedulerSourceDigestV1,schedulerExecutableMatchesV1,schedulerSelectedManifestV1,schedulerReceiptHoldsV1,writeSchedulerReceiptV1,type SchedulerReceiptV1} from "../🟦️.ts";
+import receiptMisses from "./receipt-misses.json" with {type:"json"};
+import {captureSchedulerReceiptV1,detachSchedulerExecutableV1,inspectSchedulerReceiptExecutablesV1,schedulerReceiptMissLineV1,readSchedulerReceiptV1,schedulerIdentityV1,schedulerDirectoriesV1,schedulerAvailableDirectoriesV1,schedulerInputsV1,schedulerSourceDigestV1,schedulerExecutableMatchesV1,schedulerSelectedManifestV1,schedulerReceiptHoldsV1,writeSchedulerReceiptV1,type SchedulerReceiptV1} from "../🟦️.ts";
 
 const pause=()=>new Promise<void>(done=>setTimeout(done,15));
 for(const row of fixture.environment)test("scheduler identity: "+row.name,()=>{expect(schedulerIdentityV1("t",row.left)===schedulerIdentityV1("t",row.right)).toBe(row.equal);});
@@ -30,10 +31,13 @@ test("scheduler receipt: holds exactly while sources, compiler identity and exec
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("the standalone compiler wrapper receipt covers both physical process owners",()=>{
- const manifest=join(import.meta.dir,"../..","📦️packages","🦀️rust","Cargo.toml");
+test("the standalone compiler wrapper receipt covers physical process ownership and private delivery",()=>{
+ const root=join(import.meta.dir,"../.."),manifest=join(root,"📦️packages","🦀️rust","Cargo.toml");
  const inputs=schedulerInputsV1(manifest);
- expect(new Set(inputs).size).toBe(10);
+ expect(new Set(inputs).size).toBe(13);
+ for(const path of [["🦀️.rs"],["🔌️delivery","🦀️.rs"],["🔌️delivery","🧬️schema","🔣️.json"]]){
+  expect(inputs).toContain(join(root,"🔖️owned-growth",...path));
+ }
  const sources=inputs.map(path=>readFileSync(path,"utf8"));
  for(const witness of ["wait_without_reaping","ChildJob::spawn","pub struct ChildJob","CreateJobObjectW","graceMilliseconds"]){
   expect(sources.some(source=>source.includes(witness))).toBe(true);
@@ -46,10 +50,17 @@ test("scheduler receipt: round-trips through its file and refuses tampering",()=
  const root=mkdtempSync(join(tmpdir(),"scheduler-file-")),manifest=join(root,"Cargo.toml"),binary=join(root,"sched");
  try{
   mkdirSync(join(root,"src"));writeFileSync(manifest,fixture.manifest);writeFileSync(join(root,"Cargo.lock"),fixture.lock);writeFileSync(join(root,"src","bin.rs"),fixture.source);writeFileSync(binary,"x");
-  const receipt=captureSchedulerReceiptV1(schedulerIdentityV1("t",{}),manifest,new Map([["sched",binary]]))!,file=join(root,"receipt.json");
+  const receipt=captureSchedulerReceiptV1(schedulerIdentityV1("t",{}),manifest,new Map([["semio-build-scheduler",binary]]))!,file=join(root,"receipt.json");
   writeSchedulerReceiptV1(file,receipt);
   expect(readSchedulerReceiptV1(file)).toEqual(receipt);
+  const sourceDigest=()=>schedulerSourceDigestV1(manifest);
+  expect(inspectSchedulerReceiptExecutablesV1(file,schedulerIdentityV1("changed",{}),manifest,sourceDigest)).toEqual({reason:"compiler-environment-identity"});
+  expect(inspectSchedulerReceiptExecutablesV1(file,receipt.identity,manifest,()=>{throw Error("source lost");})).toEqual({reason:"source-unreadable"});
+  const inspection=inspectSchedulerReceiptExecutablesV1(file,receipt.identity,manifest,sourceDigest);
+  expect(inspection).toEqual({reason:"executable-self-proof"});
+  expect(schedulerReceiptMissLineV1(inspection.reason!)).toContain("executable-self-proof");
   writeFileSync(file,JSON.stringify({...receipt,extra:1}));
+  expect(inspectSchedulerReceiptExecutablesV1(file,receipt.identity,manifest,sourceDigest)).toEqual({reason:"receipt-unreadable"});
   expect(readSchedulerReceiptV1(file)).toBeUndefined();
   writeFileSync(file,"{");
   expect(readSchedulerReceiptV1(file)).toBeUndefined();
@@ -104,4 +115,18 @@ test("scheduler publication detaches Cargo's hard link and preserves executable 
   writeFileSync(intermediate,"other scheduler generation");
   expect(readFileSync(published,"utf8")).toBe(fixture.source);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("scheduler receipt refuses a publication without the scheduler executable",()=>{
+ const root=mkdtempSync(join(tmpdir(),"scheduler-name-")),manifest=join(root,"Cargo.toml"),binary=join(root,"other"),file=join(root,"receipt.json");
+ try{
+  mkdirSync(join(root,"src"));writeFileSync(manifest,fixture.manifest);writeFileSync(join(root,"Cargo.lock"),fixture.lock);writeFileSync(join(root,"src","bin.rs"),fixture.source);writeFileSync(binary,"x");
+  const identity=schedulerIdentityV1("t",{}),receipt=captureSchedulerReceiptV1(identity,manifest,new Map([["other",binary]]))!;writeSchedulerReceiptV1(file,receipt);let sourceCalls=0;
+  expect(inspectSchedulerReceiptExecutablesV1(file,identity,manifest,()=>{sourceCalls++;return "digest";}).reason).toBe("executable-self-proof");expect(sourceCalls).toBe(0);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("scheduler receipt diagnostics report missing and malformed data without leaking contents",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"scheduler-miss-")),file=join(root,"receipt.json");using db=new Database(":memory:");
+ try{for(const row of receiptMisses){if(row.contents!==null)writeFileSync(file,row.contents);const actual=inspectSchedulerReceiptExecutablesV1(file,"identity",join(root,"Cargo.toml"),()=>"digest"),oracle=db.query("select case when ?1 is null then ?2 else ?3 end reason").get(row.contents,"receipt-missing","receipt-unreadable") as {reason:string};expect(actual.reason).toBe(oracle.reason);expect(actual.reason).toBe(row.reason);const line=schedulerReceiptMissLineV1(actual.reason!);expect(line).not.toContain("secret-invalid");expect(JSON.parse(line.slice("[scheduler-receipt-miss] ".length))).toEqual({version:1,reason:row.reason});}}finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -1,5 +1,7 @@
 {
   "cases": [
+    {"name":"Absent Backing With Kernel Attachment Is Refused","receipt":"absent","backing":"absent","alternate":false,"attached":true,"mounted":false,"exclusive":true,"verdict":"refuse"},
+    {"name":"Receipt Without Attached Backing Is Refused","receipt":"valid","backing":"absent","alternate":false,"attached":true,"mounted":false,"exclusive":true,"verdict":"refuse"},
     {
       "name": "Complete Pair Is Intact",
       "receipt": "valid",

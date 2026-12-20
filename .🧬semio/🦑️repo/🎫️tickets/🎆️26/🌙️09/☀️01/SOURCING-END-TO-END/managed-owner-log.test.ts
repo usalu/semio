@@ -12,5 +12,12 @@ test("managed readiness reads only complete, unambiguous owner lines", async () 
     await expect(awaitManagedOwnerLine(path,() => false,ready,1000)).rejects.toThrow("Managed owner stopped");
     await writeFile(path,"ready first\nready second\n");
     await expect(awaitManagedOwnerLine(path,() => true,ready,1000)).rejects.toThrow("more than once");
+    const laterOutput = "other work\n".repeat(9000);
+    await writeFile(path, `ready before burst\n${laterOutput}`);
+    expect((await awaitManagedOwnerLine(path, () => true, ready, 1000))[1]).toBe("before burst");
+    await writeFile(path, `ready first\n${laterOutput}ready second\n`);
+    await expect(awaitManagedOwnerLine(path, () => true, ready, 1000)).rejects.toThrow("more than once");
+    await writeFile(path, `${"x".repeat(65526)}\nready Prüfung\r\n`);
+    expect((await awaitManagedOwnerLine(path, () => true, ready, 1000))[1]).toBe("Prüfung");
   } finally { await rm(temporary,{recursive:true,force:true}); }
 });

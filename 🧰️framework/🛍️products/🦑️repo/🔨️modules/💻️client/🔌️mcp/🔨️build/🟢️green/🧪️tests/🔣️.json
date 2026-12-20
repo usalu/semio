@@ -1,0 +1,26 @@
+{
+  "prefixBytes": 65535,
+  "cases": [
+    { "name": "boundary-split documents", "expected": true },
+    { "name": "absent document", "omitDocument": 3, "expected": false },
+    { "name": "changed verbatim text", "mutateDocument": 0, "expected": false },
+    { "name": "different retained digest", "differentDigest": true, "expected": false },
+    { "name": "different retained size", "differentSize": true, "expected": false },
+    { "name": "cancelled observation", "cancelled": true, "expected": false }
+  ],
+  "nativeCases": [
+    { "name": "another cut", "wrongCut": true, "calls": 0, "recorded": false },
+    { "name": "another retained member", "wrongMember": true, "calls": 0, "recorded": false },
+    { "name": "wrong retained size", "wrongSize": true, "calls": 0, "recorded": false },
+    { "name": "candidate as worker", "selfWorker": true, "calls": 0, "recorded": true },
+    { "name": "hardlinked candidate as worker", "linkedWorker": true, "calls": 0, "recorded": true },
+    { "name": "identical candidate bytes as worker", "sameDigest": true, "calls": 0, "recorded": true },
+    { "name": "changed installed release receipt", "changedReceipt": true, "calls": 0, "recorded": true },
+    { "name": "unadvertised capability", "noCapability": true, "calls": 1, "recorded": true },
+    { "name": "worker changed during capability probe", "mutatedWorker": true, "calls": 1, "recorded": true },
+    { "name": "wrong native digest", "wrongReply": true, "calls": 2, "recorded": false },
+    { "name": "missing native witness", "missingWitness": true, "calls": 2, "recorded": false },
+    { "name": "cancelled native observation", "cancelNative": true, "calls": 2, "recorded": false },
+    { "name": "qualified independent worker", "calls": 2, "recorded": true }
+  ]
+}

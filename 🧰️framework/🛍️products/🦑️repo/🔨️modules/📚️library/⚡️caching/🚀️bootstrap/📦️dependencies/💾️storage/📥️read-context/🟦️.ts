@@ -53,6 +53,19 @@ export function javascriptDependencyCheckedReadContextV1(workspace:string,store:
 /** 🎟️ Refuses invented dependency stores before any path binding or installer child. */
 export async function requireJavascriptDependencyStorageV1(workspace:string,store:RepositoryCacheStoreV1):Promise<void>{if(store?.invocation===undefined||!sameCallerCheckoutV1(store.invocation.capabilities,workspace))throw refuseCachingV1("invalid","bootstrap.original-javascript-repository-required");requireNativeStorageReservationV1(store.storage,store.control);await store.recheck();if(store.root!==repositoryCacheStorePartitionRootV1(store,workspace,"dependencies"))throw refuseCachingV1("invalid","bootstrap.original-dependencies-partition-required");}
 
+/** 🩺️ Describes the physical provider entry for a missing-provider diagnostic without changing it. */
+export function javascriptDependencyProviderStateV1(directory:string,name:string):string{
+ const path=join(directory,"node_modules",...name.split("/"));
+ try{
+  const entry=lstatSync(path,{throwIfNoEntry:false});if(!entry)return"absent";
+  if(entry.isSymbolicLink()){
+   const target=readlinkSync(path);
+   try{return statSync(path,{throwIfNoEntry:false})?"link":`dangling link to ${target}`;}catch(error){return (error as NodeJS.ErrnoException).code==="ENOTDIR"?`dangling link to ${target}`:`unreadable link to ${target}`;}
+  }
+  return entry.isDirectory()?"directory":entry.isFile()?"file":"other";
+ }catch(error){return ["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??"")?"absent":"unreadable";}
+}
+
 /** 🔗️ The packages of the workspace members a generation was planned for whose provider link (`node_modules/<name>` of the generation root, followed to its target) is absent or dangling: the installer links every member by name, so a generation lacking one never got its cross-tree workspace provider and must be produced again instead of resumed.
  * @see ../🧪️tests/🔗️member-providers */
 export function javascriptDependencyMissingMemberProvidersV1(directory:string,files:readonly Readonly<{path:string;bytes:Uint8Array}>[]):readonly string[]{
@@ -65,13 +78,6 @@ export function javascriptDependencyMissingMemberProvidersV1(directory:string,fi
   if(statSync(join(directory,"node_modules",...name.split("/")),{throwIfNoEntry:false})===undefined)missing.push(name);
  }
  return Object.freeze(missing.sort((left,right)=>Buffer.compare(Buffer.from(left),Buffer.from(right))));
-}
-
-/** 🔬️ What a generation root holds for a provider name, in words that tell a missing link from a link whose target is gone (a source directory absent on this machine): `absent`, `directory`, `link` or `dangling link to <target>`; bounded, never throws.
- * @see ../🧪️tests/🔗️member-providers */
-export function javascriptDependencyProviderStateV1(directory:string,name:string):string{
- const path=join(directory,"node_modules",...name.split("/"));
- try{const facts=lstatSync(path,{throwIfNoEntry:false});if(facts===undefined)return"absent";if(!facts.isSymbolicLink())return facts.isDirectory()?"directory":"file";const target=readlinkSync(path);return statSync(path,{throwIfNoEntry:false})===undefined?"dangling link to "+target.slice(0,200):"link";}catch(error){return"unreadable: "+String((error as NodeJS.ErrnoException)?.code??error).slice(0,40);}
 }
 
 /** 🔗️ The members of a generation directory on disk (`w/<n>/package.json`) without a usable provider link in its root `node_modules`: the same judgement as for a plan, read from the produced files so a gate that trusts receipts can also refuse an incomplete generation.

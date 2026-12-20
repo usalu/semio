@@ -2,6 +2,8 @@ import { strict as assert } from "node:assert";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import journeyRoster from "./journey-step-roster.json";
+import hubRoster from "./journey-hub-step-roster.json";
 import { sourcingAcceptanceCutV1, sourcingIngressManifestMatchesV1, withSourcingAcceptanceSourceV1 } from "./sourcing-acceptance-source.ts";
 
 const ids = ["sourcing", "sourcing-module-beams", "sourcing-module-slabs", "sourcing-module-windows"];
@@ -58,23 +60,37 @@ export function validateLaunchEvidence(launch: any, browser: any, live: any, pri
   return proof;
 }
 
-export function validateVerdicts(rows: unknown) {
+export function validateVerdicts(rows: unknown, suite?: string, env: NodeJS.ProcessEnv = process.env) {
   assert.ok(Array.isArray(rows) && rows.length > 0);
   const languages = new Set<string>();
   for (const row of rows) {
     assert.ok(row && typeof row === "object" && typeof row.step === "string" && row.pass === true);
     assert.ok(row.evidence && typeof row.evidence === "object" && !Array.isArray(row.evidence));
     const match = /^(en|de):\s*(\S.*)$/.exec(row.step);
-    if (match) languages.add(match[1]!);
+    assert.ok(match);
+    languages.add(match[1]!);
   }
   assert.deepEqual([...languages].sort(), ["de", "en"]);
+  if (suite !== undefined) {
+    assert.ok(Object.hasOwn(journeyRoster, suite), "Unknown journey suite");
+    let steps: string[] = [...journeyRoster[suite as keyof typeof journeyRoster]];
+    if (suite === "collaboration") {
+      const hub = env.SOURCING_HUB_SERVE_URL !== undefined;
+      const only = env.SOURCING_HUB_ONLY === "1";
+      const relay = env.SOURCING_RELAY_CONTROL !== undefined;
+      assert.ok(!only || (env.SOURCING_HUB_SERVE_URL && env.SOURCING_RELAY_CONTROL), "Hub-only collaboration requires serve and relay");
+      const extra = hub ? hubRoster.filter(step => (only || !step.startsWith("hub: both browsers execute")) && (relay || !step.startsWith("link:"))) : [];
+      steps = only ? extra : [...steps, ...extra];
+    }
+    assert.deepEqual(rows.map(row => row.step), ["en", "de"].flatMap(language => steps.map(step => `${language}: ${step}`)));
+  }
 }
 
 async function main() {
-  const [mode, baselinePath] = process.argv.slice(2);
+  const [mode, baselinePath, suite] = process.argv.slice(2);
   if (mode === "verdicts") {
     assert.ok(baselinePath);
-    validateVerdicts(JSON.parse(await readFile(baselinePath, "utf8")));
+    validateVerdicts(JSON.parse(await readFile(baselinePath, "utf8")), suite);
     console.log("Journey verdicts verified");
     return;
   }

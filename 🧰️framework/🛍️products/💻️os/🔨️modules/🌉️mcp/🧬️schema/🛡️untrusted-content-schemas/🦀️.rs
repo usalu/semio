@@ -63,8 +63,26 @@ pub struct UntrustedProvenance {
 
 /// 🔏️ `contentSha256` of a byte sequence given as parts (pack then spr for a pair).
 pub fn untrusted_content_sha256(parts: &[&[u8]]) -> String {
-    framework_hash::sha256_hex(&parts.concat())
+    untrusted_content_sha256_cancellable(parts, || false).expect("caller does not cancel")
 }
+
+/// 🛑️ Hashes the concatenated provenance bytes with bounded cancellation checkpoints.
+pub fn untrusted_content_sha256_cancellable(parts: &[&[u8]], mut cancelled: impl FnMut() -> bool) -> Option<String> {
+    let mut hash = framework_hash::Sha256::new();
+    for part in parts {
+        if cancelled() { return None; }
+        for chunk in part.chunks(65_536) {
+            if cancelled() { return None; }
+            hash.update(chunk);
+        }
+    }
+    if cancelled() { return None; }
+    Some(framework_hash::hex_lower(&hash.finalize()))
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
 
 /// 🧷️ The envelope: the only constructor any facet uses to hand document-authored content to an agent.
 pub fn untrusted_content(provenance: &UntrustedProvenance, content: serde_json::Value) -> serde_json::Value {

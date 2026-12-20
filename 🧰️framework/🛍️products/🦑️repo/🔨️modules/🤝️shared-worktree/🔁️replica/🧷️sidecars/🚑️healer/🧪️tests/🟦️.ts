@@ -358,7 +358,7 @@ test("a failed collect-disk keeps a bounded bilingual reason and a summary of wh
  const blocked=Array.from({length:9},(_,index)=>({name:`category-${index}`,bytes:1_073_741_824*(9-index),reason:"census-only"}));
  const call=async(input:{verb:string})=>input.verb==="status"?{status:0,answer:{ok:true,result:{version:1,platform:"macos",wallMs:now,uptimeSeconds:1,load:0,diskFreeBytes:1_073_741_824,bootVersion:1,replicaPid:1,stopped:[],zombies:[]}}}:{status:0,answer:{ok:true,result:{floorBytes:25_769_803_776,freeBeforeBytes:1_073_741_824,freeAfterBytes:1_073_741_824,freedBytes:0,reached:false,steps:[{tier:1,name:"run-logs",bytes:5,files:1},{tier:2,name:"entry-code",bytes:0,files:0}],blocked}}};
  const round=await healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),entry("g1-m07")],revocations:{version:1,entries:[]},pinned:null,call,settleMs:10,nowMs:now});
- const failed=round.rows.find(row=>row.action==="collect-disk"&&row.outcome==="failed");
+ const failed=round.rows.find(row=>row.action==="collect-disk"&&row.outcome==="failed")!;
  expect(failed.detail.reason.en).toContain("blocked by: category-0");
  expect(failed.detail.reason.de).toContain("fehlgeschlagen");
  expect(failed.detail.reason.en.length).toBeLessThanOrEqual(400);

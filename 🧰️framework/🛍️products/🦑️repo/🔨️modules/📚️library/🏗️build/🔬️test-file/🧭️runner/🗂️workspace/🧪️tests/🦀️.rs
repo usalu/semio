@@ -35,6 +35,38 @@ fn single_member_ownership_proves_nested_tests_and_refuses_unowned_files() {
     check(&fixture);
 }
 
+#[test]
+fn component_workspace_fallback_uses_the_portable_cargo_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/cargo-workspace-fallback.json")).unwrap();
+    check(&fixture);
+
+    let mut close = fixture.clone();
+    close["files"]["a/editor/lib.rs"] = json!("#[cfg(test)]\n#[path = \"tool/🧪️tests/🔬️unit/leaf.rs\"]\nmod tests;\n");
+    close["cases"][0] = json!({"file": fixture["file"], "crate": "editor", "kind": "lib", "target": null});
+    assert!(!check(&close).contains_key("a/schema/tests/lib.rs"));
+
+    let mut implicit = fixture.clone();
+    let package = implicit["files"]["a/editor/tool/Cargo.toml"].as_str().unwrap().replace("workspace = \"../..\"\n", "");
+    implicit["files"]["a/editor/tool/Cargo.toml"] = json!(package);
+    implicit["cases"][0] = json!({"file": fixture["file"], "refusal": "runner.cargo-target", "targets": ""});
+    check(&implicit);
+
+    let mut conditional = fixture.clone();
+    let source = conditional["files"]["a/schema/tests/lib.rs"].as_str().unwrap().replace("#[cfg(test)]", "#[cfg(all(test, feature = \"optional\"))]");
+    conditional["files"]["a/schema/tests/lib.rs"] = json!(source);
+    conditional["cases"][0] = json!({"file": fixture["file"], "refusal": "runner.cargo-conditional", "targets": "mirror:null"});
+    check(&conditional);
+
+    let mut ambiguous = fixture.clone();
+    let root = ambiguous["files"]["a/Cargo.toml"].as_str().unwrap().replace("\"schema/tests\"", "\"schema/tests\", \"schema/other\"");
+    let other = ambiguous["files"]["a/schema/tests/Cargo.toml"].as_str().unwrap().replace("name = \"mirror\"", "name = \"other\"");
+    ambiguous["files"]["a/Cargo.toml"] = json!(root);
+    ambiguous["files"]["a/schema/other/Cargo.toml"] = json!(other);
+    ambiguous["files"]["a/schema/other/lib.rs"] = fixture["files"]["a/schema/tests/lib.rs"].clone();
+    ambiguous["cases"][0] = json!({"file": fixture["file"], "refusal": "runner.cargo-ambiguous", "targets": "other:null, mirror:null"});
+    check(&ambiguous);
+}
+
 fn check(fixture: &Value) -> HashMap<String, usize> {
     let rules = json!({"manifest":"Cargo.toml","manifestLocations":[".","📦️packages/🦀️rust"],"arguments":["cargo"]});
     let files = &fixture["files"];

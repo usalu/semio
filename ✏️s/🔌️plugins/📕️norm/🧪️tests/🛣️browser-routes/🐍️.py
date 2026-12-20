@@ -1,5 +1,5 @@
-"""🐍️ Independent oracle of the Norm browser route suite: the case table is closed and complete (15 unique standards, every check, the EN 1992 remedy) and every synthetic evidence row receives the verdict the table names, derived here with plain Python rules (no shared code)."""
-import json,os,re,sys
+"""🐍️ Independent Python and SQLite oracle for Norm browser route selection and evidence verdicts."""
+import json,os,re,sqlite3,sys
 here=os.path.dirname(os.path.abspath(__file__))
 table=json.load(open(os.path.join(here,"🧫️fixtures","🔣️.json"),encoding="utf8"))
 policy=json.load(open(os.path.join(here,"🧬️schema","🔣️.json"),encoding="utf8"))["definitions"]["Policy"]["const"]
@@ -10,6 +10,21 @@ if sorted(r["id"] for r in table["routes"])!=sorted(IDS):bad.append(("ids",[r["i
 for r in table["routes"]:
     if sorted(r["checks"])!=sorted(policy["checks"]):bad.append(("checks",r["id"]))
 rows={r["id"]:r for r in table["routes"]}
+db = sqlite3.connect(":memory:")
+for case in table["routeSelections"]:
+    selected = set(re.findall(r"[^,\s]+(?:\s+[^,\s]+)*", case["input"]))
+    ids = db.execute(
+        "SELECT value FROM json_each(?) WHERE value IN (SELECT value FROM json_each(?)) ORDER BY key",
+        (json.dumps(list(rows)), json.dumps(sorted(selected))),
+    )
+    actual = [route for (route,) in ids]
+    if not selected:
+        actual = "empty"
+    elif len(actual) != len(selected):
+        actual = "unknown"
+    if actual != case["expected"]:
+        bad.append(("route selection", case["input"], actual))
+db.close()
 def untranslated(e,row,en):
     raw=[re.compile(p,re.I) for p in policy["rawKeyPatterns"]];shared=[re.compile(p,re.I) for p in policy["sharedPatterns"]];word=re.compile(policy["wordPattern"],re.I)
     other=set(en["texts"]) if e["locale"]!="en" and en is not None else set()

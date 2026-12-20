@@ -1,0 +1,7 @@
+# Compiler space and custody inspection
+
+The 17:23 component pass required 5030 MiB including its 2048 MiB reserve, with 3859 MiB free on the compiler mount. At the later inspection, the repository lease inventory showed live OS MCP PID 71532 holding the same compiler image and compiler writer shared, and exclusive custody of its own Cargo target, while its artifact plan was progressing. This is not an idle image; no filesystem or process mutation was attempted.
+
+`repo cache gc --help` states that Cargo-owned stores are reported rather than collected by general cache GC. Current live component-driver source invokes `relieveUnitCacheHeadroomV1` under its owned storage control, and wraps the pass in `retryNativeBuildLaneStorageV1` with `lane.recoverStorage(minimum)` for a proved limiting lane. `retryComponentBuildStorageV1` can reopen a contained attempt after its leases settle. Those are the legitimate in-process owner routes; the old failed cut does not establish that they were present there, nor does their presence prove a future resize will succeed under current custody and funding. Inspect the new managed run and its actual growth/reclaim diagnostics before claiming recovery.
+
+Evidence: cache and lease inventory via repo MCP, and source inspections in runs `20261220T181839343Z-22008-4cftg8`, `20261220T181845921Z-22095-6c6zye`, and `20261220T181857805Z-22557-pn1m8b`. No independent cleanup or duplicate build was started.

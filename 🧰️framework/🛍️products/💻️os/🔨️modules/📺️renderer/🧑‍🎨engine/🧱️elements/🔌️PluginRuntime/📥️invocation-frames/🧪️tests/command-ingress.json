@@ -1,0 +1,22 @@
+[
+  {
+    "unit": "a",
+    "count": 524000,
+    "admitted": true
+  },
+  {
+    "unit": "🧬",
+    "count": 131072,
+    "admitted": false
+  },
+  {
+    "unit": "a",
+    "count": 524289,
+    "admitted": false
+  },
+  {
+    "unit": "z",
+    "count": 1,
+    "admitted": true
+  }
+]

@@ -1,0 +1,14 @@
+scenario	observed	settled	classified	pure	cancelled	sequence	source	allowed
+exact	exact	101	101	yes	no	2	same	yes
+duplicate identical	repeated	101	101	yes	no	2	same	yes
+two different units	different	101	101	yes	no	2	same	no
+ordinary admission retry	ordinary	101	101	yes	no	2	same	no
+owned and unrelated	mixed	101	101	yes	no	2	same	no
+malformed marker	malformed	101	101	yes	no	2	same	no
+no evidence	none	101	101	yes	no	2	same	no
+settlement mismatch	exact	75	101	yes	no	2	same	no
+override mismatch	exact	101	75	yes	no	2	same	no
+foreign compiler failure	exact	101	101	no	no	2	same	no
+cancellation	exact	101	101	yes	yes	2	same	no
+stale attempt	exact	101	101	yes	no	3	same	no
+different retained source	exact	101	101	yes	no	2	other	no

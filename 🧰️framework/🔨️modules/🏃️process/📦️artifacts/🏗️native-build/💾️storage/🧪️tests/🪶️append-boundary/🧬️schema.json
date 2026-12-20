@@ -1,0 +1,15 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": ["capacity", "bytes", "writeFailure", "mutation"],
+    "additionalProperties": false,
+    "properties": {
+      "capacity": { "type": "integer", "minimum": 1 },
+      "bytes": { "type": "integer", "minimum": 1 },
+      "writeFailure": { "type": "boolean" },
+      "mutation": { "type": "boolean" }
+    }
+  }
+}

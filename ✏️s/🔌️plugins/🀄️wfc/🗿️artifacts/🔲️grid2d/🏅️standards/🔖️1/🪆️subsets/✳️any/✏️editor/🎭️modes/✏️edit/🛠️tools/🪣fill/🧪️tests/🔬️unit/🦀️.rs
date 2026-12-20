@@ -92,9 +92,23 @@ fn stepping_publishes_a_strictly_increasing_partial_before_the_finish() {
     let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot, ToolRunJobPort::default());
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     let mut partials = Vec::new();
+    let mut observed = job.observed_trace().cloned().collect::<Vec<_>>();
+    let mut expected = std::collections::VecDeque::new();
+    let mut qualifying = 0usize;
     for _ in 0..500_000 {
         let outcome = drive_once(&mut job, &mut driver, 1);
-        if let Some(payload) = tick_payload(outcome) {
+        let current = job.observed_trace().cloned().collect::<Vec<_>>();
+        if current != observed {
+            expected.push_back(current.clone());
+            observed = current;
+            qualifying += 1;
+        }
+        if let Stepped::Tick(bytes) = outcome {
+            let tick = ToolRunTick::decode(&bytes).expect("tick decodes");
+            let payload = tick.payload.as_deref().and_then(Grid2dFillPayload::decode).expect("every preview tick carries a decodable payload");
+            if let Some(trace) = expected.pop_front() {
+                assert_eq!(payload.trace, trace, "each visible solver turn must be published in order");
+            }
             let decided = payload.decided_count();
             if payload.done {
                 assert_eq!(decided, finished);
@@ -103,7 +117,9 @@ fn stepping_publishes_a_strictly_increasing_partial_before_the_finish() {
                 assert_eq!(commit.assignments, oracle.assignments);
                 assert!(!partials.is_empty(), "at least one partial must precede the finish");
                 assert!(partials.iter().any(|&count| count > 0 && count < finished), "need a decided count strictly between 0 and finished: {partials:?}");
-                assert!(partials.windows(2).any(|pair| pair[1] > pair[0]) || partials.iter().any(|&count| count > 0), "a later step must grow the decided count: {partials:?}");
+                assert!(partials.windows(2).any(|pair| pair[1] > pair[0]), "two partial ticks must grow the decided count: {partials:?}");
+                assert!(qualifying >= 2, "fixture must exercise multiple visible solver turns");
+                assert!(expected.is_empty(), "every qualifying turn must be published before completion");
                 close(&mut job, &mut driver);
                 return;
             }
@@ -155,17 +171,111 @@ fn aborting_mid_run_cancels_and_never_dispatches_commit_fill() {
     close(&mut job, &mut driver);
 }
 
+type RuleKey = (String, String, crate::schema::snapshot::WfcDirection2d);
+
+fn independent_rules(snapshot: &crate::schema::snapshot::Grid2dSnapshot) -> std::collections::BTreeMap<RuleKey, bool> {
+    use crate::schema::snapshot::{WfcDirection2d::*, WfcTileSymmetry2d::*};
+    let mut resolved = std::collections::BTreeMap::new();
+    for rule in &snapshot.rules {
+        let key = (rule.tile_a_id.clone(), rule.tile_b_id.clone(), rule.direction);
+        resolved.entry(key).and_modify(|allowed| *allowed |= rule.allowed).or_insert(rule.allowed);
+    }
+    let transforms = [(1, 0, 0, 1), (0, -1, 1, 0), (-1, 0, 0, -1), (0, 1, -1, 0), (-1, 0, 0, 1), (1, 0, 0, -1), (0, 1, 1, 0), (0, -1, -1, 0)];
+    let preserves = |symmetry, index| match symmetry {
+        None | F => index == 0,
+        X => true,
+        I => [0, 2, 4, 5].contains(&index),
+        Diagonal => [0, 2, 6, 7].contains(&index),
+        T => [0, 4].contains(&index),
+        L => [0, 6].contains(&index),
+    };
+    for rule in &snapshot.rules {
+        let Some(a) = snapshot.tiles.iter().find(|tile| tile.id == rule.tile_a_id) else { continue };
+        let Some(b) = snapshot.tiles.iter().find(|tile| tile.id == rule.tile_b_id) else { continue };
+        let (x, y) = match rule.direction { Left => (-1, 0), Right => (1, 0), Top => (0, -1), Bottom => (0, 1) };
+        for (index, &(xx, xy, yx, yy)) in transforms.iter().enumerate() {
+            if !preserves(a.symmetry, index) || !preserves(b.symmetry, index) { continue }
+            let direction = match (xx * x + xy * y, yx * x + yy * y) {
+                (-1, 0) => Left, (1, 0) => Right, (0, -1) => Top, (0, 1) => Bottom, _ => unreachable!(),
+            };
+            resolved.entry((rule.tile_a_id.clone(), rule.tile_b_id.clone(), direction)).or_insert(rule.allowed);
+        }
+    }
+    resolved
+}
+
+fn independent_pair(rules: &std::collections::BTreeMap<RuleKey, bool>, a: &str, b: &str, direction: crate::schema::snapshot::WfcDirection2d) -> bool {
+    use crate::schema::snapshot::WfcDirection2d::*;
+    let inverse = match direction { Left => Right, Right => Left, Top => Bottom, Bottom => Top };
+    rules.get(&(a.into(), b.into(), direction)).copied().unwrap_or(false)
+        || rules.get(&(b.into(), a.into(), inverse)).copied().unwrap_or(false)
+}
+
 #[test]
-fn the_final_payload_matches_solve_with_job_for_pipes() {
-    let snapshot = Arc::new(pipes::document());
-    let oracle = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("pipes solves");
-    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot, ToolRunJobPort::default());
+fn independent_adjacency_obeys_explicit_and_symmetry_precedence() {
+    use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcDirection2d::*, WfcTileSymmetry2d::X};
+    let mut snapshot = pipes::document();
+    for tile in &mut snapshot.tiles { tile.symmetry = X; }
+    let rule = |id: &str, direction, allowed| WfcAdjacencyRule2d { id: id.into(), tile_a_id: "empty".into(), tile_b_id: "pipe-h".into(), direction, allowed };
+    snapshot.rules = vec![rule("allow", Right, true), rule("explicit-deny", Bottom, false)];
+    let resolved = independent_rules(&snapshot);
+    assert!(independent_pair(&resolved, "empty", "pipe-h", Left));
+    assert!(!independent_pair(&resolved, "empty", "pipe-h", Bottom));
+    assert!(independent_pair(&resolved, "pipe-h", "empty", Right));
+    snapshot.rules = vec![rule("first-deny", Right, false), rule("later-allow", Top, true)];
+    let resolved = independent_rules(&snapshot);
+    assert!(!independent_pair(&resolved, "empty", "pipe-h", Left));
+    assert!(independent_pair(&resolved, "empty", "pipe-h", Top));
+}
+
+fn assert_valid_adjacencies(snapshot: &crate::schema::snapshot::Grid2dSnapshot, assignments: &[(u32, u32, String)]) {
+    use crate::schema::snapshot::WfcDirection2d::*;
+    let rules = independent_rules(snapshot);
+    let assigned: std::collections::BTreeMap<_, _> = assignments.iter().map(|(x, y, tile)| ((*x, *y), tile.as_str())).collect();
+    assert_eq!(assigned.len(), assignments.len(), "duplicate assigned cells");
+    assert_eq!(assigned.len(), snapshot.width as usize * snapshot.height as usize - snapshot.masked.len());
+    for pin in &snapshot.pinned { assert_eq!(assigned.get(&(pin.x, pin.y)).copied(), Some(pin.tile_id.as_str())); }
+    let directions = [(-1, 0, Left), (1, 0, Right), (0, -1, Top), (0, 1, Bottom)];
+    let mut edges = 0usize;
+    for y in 0..snapshot.height {
+        for x in 0..snapshot.width {
+            if snapshot.masked.iter().any(|cell| (cell.x, cell.y) == (x, y)) { continue }
+            let a = assigned.get(&(x, y)).expect("open cell is assigned");
+            assert!(snapshot.tiles.iter().any(|tile| tile.id == *a), "undeclared tile {a}");
+            for &(dx, dy, direction) in &directions {
+                let (mut nx, mut ny) = (i64::from(x) + dx, i64::from(y) + dy);
+                if snapshot.periodic_x { nx = nx.rem_euclid(i64::from(snapshot.width)); }
+                if snapshot.periodic_y { ny = ny.rem_euclid(i64::from(snapshot.height)); }
+                if nx < 0 || nx >= i64::from(snapshot.width) || ny < 0 || ny >= i64::from(snapshot.height) { continue }
+                let (nx, ny) = (nx as u32, ny as u32);
+                if snapshot.masked.iter().any(|cell| (cell.x, cell.y) == (nx, ny)) { continue }
+                let b = assigned.get(&(nx, ny)).expect("open neighbour is assigned");
+                assert!(independent_pair(&rules, a, b, direction), "forbidden {direction:?} pair {a}/{b} at {x}:{y} -> {nx}:{ny}");
+                edges += 1;
+            }
+        }
+    }
+    let expected = if snapshot.width == 6 { 116 } else { 240 };
+    assert_eq!(edges, expected, "all directed open faces must be checked");
+}
+
+#[test]
+fn the_final_payload_matches_solve_for_every_example() {
+    for snapshot in [pipes::document(), crate::examples::grid2d::terrain::document()] {
+        assert_final_payload_matches_solve(Arc::new(snapshot));
+    }
+}
+
+fn assert_final_payload_matches_solve(snapshot: Arc<crate::schema::snapshot::Grid2dSnapshot>) {
+    let oracle = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("example solves");
+    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot.clone(), ToolRunJobPort::default());
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     for _ in 0..500_000 {
         let outcome = drive_once(&mut job, &mut driver, 8);
         let terminal = matches!(outcome, Stepped::Complete | Stepped::Cancelled | Stepped::Fault);
         if let Some(payload) = tick_payload(outcome) {
             if payload.done {
+                assert_valid_adjacencies(&snapshot, &payload.as_commit().assignments);
                 assert_eq!(payload.as_commit().assignments, oracle.assignments);
                 assert_eq!(payload.contradiction, oracle.contradiction);
                 close(&mut job, &mut driver);
@@ -303,4 +413,35 @@ fn fill_publishes_progress_after_trace_saturation() {
     driver.close(&mut job);
     assert!(partial, "Fill must publish a live tick after the retained trace fills");
     assert!(complete, "the 768-cell model must finish without a contradiction");
+}
+
+#[test]
+fn one_semantic_step_publishes_one_visible_turn() {
+    let law: serde_json::Value = serde_json::from_str(semio_s_plugin_wfc_engine_oracle::step_context::SEMANTIC_STEP_VECTOR).unwrap();
+    let snapshot = Arc::new(pipes::document());
+    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot, ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    for _ in 0..500_000 {
+        let bytes = driver.step_for_semantic(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL, law["start"].as_u64().unwrap(), |outcome| match outcome {
+            Some(semio_framework_job::JobOutcomeBorrow::PreviewReady { payload, .. }) => Some((0..payload.page_count()).flat_map(|index| payload.page(index).unwrap().to_vec()).collect::<Vec<_>>()),
+            Some(semio_framework_job::JobOutcomeBorrow::Complete { .. } | semio_framework_job::JobOutcomeBorrow::Fault { .. } | semio_framework_job::JobOutcomeBorrow::Cancelled { .. }) => panic!("run ended before a visible semantic step"),
+            _ => None,
+        });
+        if let Some(bytes) = bytes {
+            let tick = ToolRunTick::decode(&bytes).unwrap();
+            let progress = tick.progress.expect("each preview has progress");
+            if progress.completed > law["start"].as_u64().unwrap() {
+                assert_eq!(progress.completed, law["expected"].as_u64().unwrap());
+                assert_eq!(progress.total, None);
+                let decided = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["decidedCounter"].as_u64().unwrap()).expect("decided counter").value;
+                let total = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["totalCounter"].as_u64().unwrap()).expect("total counter").value;
+                assert!(total > 1 && decided <= total, "the resolved projection must remain bounded");
+                assert!(tick.payload.is_some(), "visible work must carry a preview");
+                driver.close(&mut job);
+                return;
+            }
+        }
+    }
+    driver.close(&mut job);
+    panic!("semantic step never published visible work");
 }

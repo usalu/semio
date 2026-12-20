@@ -91,7 +91,7 @@ fn presence_publication_operation<A: ArtifactApp>(operation: semio_framework_job
                 result_page_presented: false,
                 result_sequence: 0,
                 publication_progress: 0,
-                publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
+                publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, publication_recovery_scope: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
                 publication_stall_streak: 0,
                 ui_pending: true,
                 progress: None,
@@ -163,7 +163,7 @@ pub(super) async fn retained_stale_window_publication<A: ArtifactApp, W: semio_p
                 assert_ne!(lane, TypedOperationResultLane::Fault);
                 window_receipt |= lane == TypedOperationResultLane::WindowConfig;
             }
-            let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+            let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close,scope.cx()).expect("original page closes");
             assert!(mounted.acknowledge_result_page(token).unwrap());
             retire_acknowledged_mounted_page(&mut mounted, policy.close, scope.cx());
             if stale || lane == TypedOperationResultLane::Terminal { break; }
@@ -248,7 +248,7 @@ pub(super) async fn retained_cancellation_publication_boundaries<A: ArtifactApp<
                 assert!(!mounted.reject_cancelled_publication().unwrap());
                 assert_eq!(mounted.result_page.as_ref().unwrap().token, page.token);
                 assert_eq!(mounted.result_page.as_ref().unwrap().bytes(), page.bytes());
-                assert!(mounted.acknowledge_result_page(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut page,crate::app_testing::artifact_app_laws::fixture_mounted_policy().close)).unwrap());
+                assert!(mounted.acknowledge_result_page(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut page,crate::app_testing::artifact_app_laws::fixture_mounted_policy().close,cx).expect("original page closes")).unwrap());
                 retire_acknowledged_mounted_page(&mut mounted, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close, cx);
             }
             let mut units = 0;
@@ -269,7 +269,7 @@ pub(super) async fn retained_cancellation_publication_boundaries<A: ArtifactApp<
             assert_eq!(serde_json::json!({ "committed": app.stores.presence_store.generation_now() != 0 }), serde_json::json!({ "committed": case["committed"] }));
             assert_eq!(std::ptr::eq(before.get(), app.stores.presence_store.local()), !case["committed"].as_bool().unwrap());
             assert!(!mounted.ui_pending);
-            let token = artifact_app_laws::close_fixture_result_page(&mut cancelled, mounted_policy.close);
+            let token = artifact_app_laws::close_fixture_result_page(&mut cancelled, mounted_policy.close,cx).expect("original page closes");
             assert!(mounted.acknowledge_result_page(token).unwrap());
             retire_acknowledged_mounted_page(&mut mounted, mounted_policy.close, cx);
             close_mounted(&mut mounted, &app.tools.tool_cancellations, boundary, mounted_policy.close, cx);
@@ -286,7 +286,7 @@ pub(super) async fn retained_cancellation_publication_boundaries<A: ArtifactApp<
                     let mut page = present_mounted_page(&mut next, mounted_policy.preparation, cx).expect("fresh result page presented");
                     let lane = page.lane;
                     assert_ne!(lane, TypedOperationResultLane::Fault);
-                    let token = artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close);
+                    let token = artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close,cx).expect("original page closes");
                     assert!(next.acknowledge_result_page(token).unwrap());
                     retire_acknowledged_mounted_page(&mut next, mounted_policy.close, cx);
                     if lane == TypedOperationResultLane::Terminal { break; }
@@ -475,7 +475,7 @@ pub(super) async fn retained_closing_publication_retires_through_the_publication
         assert!(units < 256, "the cancelled operation must reach its result page within a bounded number of publication units");
     }
     let mut page = present_mounted_page(&mut mounted, mounted_policy.preparation, cx).expect("the cancelled result page presents");
-    let token = artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close);
+    let token = artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close,cx).expect("original page closes");
     assert!(mounted.acknowledge_result_page(token).unwrap());
     retire_acknowledged_mounted_page(&mut mounted, mounted_policy.close, cx);
     close_mounted(&mut mounted, &app.tools.tool_cancellations, "closing", mounted_policy.close, cx);

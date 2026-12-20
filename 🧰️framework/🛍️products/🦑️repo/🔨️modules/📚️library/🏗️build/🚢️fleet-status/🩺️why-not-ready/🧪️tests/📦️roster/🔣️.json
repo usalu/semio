@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "origins": ["g1-m22", "g1-m03", "g1-m10", "g2-m14", "g1-m02"],
+  "parallelism": 2,
+  "sorted": ["g1-m02", "g1-m03", "g1-m10", "g1-m22", "g2-m14"],
+  "firstBatch": ["g1-m02", "g1-m03"],
+  "reverseCompletion": ["g1-m03", "g1-m02"],
+  "stopped": "store-timeout"
+}

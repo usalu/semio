@@ -1,0 +1,3 @@
+# Native Progress Retry Observation
+
+The monitored retry admitted retained publication `5681e243…` and the real client obtained a successful context resolution. Its native source-identity job waited in the repository scheduler behind a peer source-identity job. The peer's capacity request was blocked on an occupied staging key held by a separate managed prototype staging operation, while available memory was above the floor. The identity timeout begins only after admission, so it does not bound this queue wait. The process watchdog reported no output after two minutes without canceling the run. No new source or compiler terminal was observed at the time of this sample.

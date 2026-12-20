@@ -11,12 +11,17 @@ pub use semio_framework_replication_retained_span as span;
 pub use span::RetainedByteSpan;
 pub use semio_framework_replication_retained_key as key;
 pub use key::{RetainedKeyLookup, RetainedKeyedRow,RetainedKeyMatch};
+#[path="🗺️list-plan/🦀️.rs"] pub mod list_plan;
+pub use list_plan::{RetainedListEdits,RetainedListPlace,RetainedListPlan,RetainedListRefusal,RetainedListTake};
+#[path="🪜️list-editor/🦀️.rs"] pub mod list_editor;
+pub use list_editor::{RetainedKeyByteCursor,RetainedKeyBytes,RetainedListDiffApply,retained_pair_key_byte,retained_pair_key_byte_step,retained_pair_key_len};
 #[path="🩹️patch/🦀️.rs"] pub mod patch;
 pub use patch::{RetainedRowPatch,RetainedRowPatchFields,RetainedPatchSource,RetainedRowPatchApply};
 pub use semio_framework_replication_retained_diagnostic::diagnostic;
-pub use diagnostic::{RetainedDiagnosticSpec,RetainedDiagnosticTarget,RetainedDiagnosticPreparation};
+pub use diagnostic::{RetainedDiagnosticSpec,RetainedDiagnosticTarget,RetainedDiagnosticPreparation,RetainedDiagnosticList,RetainedDiagnosticPart,TextReadView};
 #[path="🎛️set-field/🦀️.rs"] pub mod set_field;
 pub use set_field::{RetainedSetField,RetainedSetFieldLeaf,RetainedPatchDiffApply};
+#[path="🌳️typed-root/🦀️.rs"] pub mod typed_root;
 pub use semio_framework_replication_retained_diff as diff;
 pub use diff::{RetainedDiff,RetainedDiffFragment,RetainedDiffSequence,RetainedDiffApply,RetainedDiffOwner,RetainedDiffAdmission,RetainedDiffPreflightAdvance,RetainedDiffPreflightStep,retained_diff_birth_demand,begin_retained_diff,preflight_retained_diff_into,recover_preflight_retained_diff_into,commit_retained_diff};
 

@@ -1,0 +1,5 @@
+# Retained Diff and Runtime Imports
+
+The foreground Rust build failed because mutation-diff omitted `ListDeltaView`, which retained list application imports. Two peer implementations had identical trait signatures: Row, Key, Patch and thirteen borrowed edit accessors. Only the missing trait block was restored in the live owner; a whitespace-normalized signature comparison against both peers passed. Existing retained tests remain untouched. The foreground governed build is the compilation check.
+
+The time-travel acceptance outcome owner was absent and restored from two identical peer copies matching the live caller. The React scan owner was absent; the g1-m21 version matched the live prepared caller, and its missing scan-stage port was restored from the same generation. All direct relative imports resolved. Focused neutral fixture and SQLite oracle tests passed 2/2 in repo light run `20261220T152148755Z-7217-jo9ff4`; an earlier run revealed an SQL correlation bug in the test oracle, corrected before the passing run.

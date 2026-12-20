@@ -13,7 +13,6 @@ pub(super) enum AirflowEvidence {
         dwelling_area_m2: f64,
         basis_l_s_m2: Option<f64>,
     },
-    ResidentialShutdown,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

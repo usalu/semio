@@ -20,6 +20,22 @@
     {
       "name": "changed-roster",
       "accepted": false
+    },
+    {
+      "name": "extra",
+      "accepted": false
+    },
+    {
+      "name": "wrong-source",
+      "accepted": false
+    },
+    {
+      "name": "wrong-owner",
+      "accepted": false
+    },
+    {
+      "name": "wrong-pack-ledger",
+      "accepted": false
     }
   ]
 }

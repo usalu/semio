@@ -19,16 +19,19 @@
           "labelEn": "Extra",
           "labelDe": "Zusatz",
           "usageProfile": "WFH",
-          "areaM2": 140.0,
-          "volumeM3": 364.0,
-          "thetaIHeatC": 20.0,
-          "thetaICoolC": 26.0,
+          "areaM2": 140,
+          "volumeM3": 364,
+          "thetaIHeatC": 20,
+          "thetaICoolC": 26,
           "occupants": 4,
           "internalGainsWM2": 3.5,
-          "lightingPowerWM2": 6.0,
+          "lightingPowerWM2": 6,
           "thermalMassClass": "Medium",
-          "cWirkWhM2k": 90.0,
-          "fanSchedule": null
+          "cWirkWhM2k": 90,
+          "fanSchedule": null,
+          "occupancyProfile": null,
+          "facadeDaylight": null,
+          "lightingRoomIndex": null
         }
       }
     ],
@@ -42,5 +45,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

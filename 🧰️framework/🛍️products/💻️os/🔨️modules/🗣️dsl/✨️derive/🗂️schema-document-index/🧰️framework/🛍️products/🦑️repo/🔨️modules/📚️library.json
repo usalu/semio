@@ -333,7 +333,7 @@
     "semio:graph-member-index:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🧬️schema/🔣️.json",
     "semio:graph-state:project-records:entries": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/📦️project-records/🚚️entry-lane/🧬️schema/🔣️.json",
     "semio:graph-state:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🧬️schema/🔣️.json",
-    "semio:graph:diagnostic-fixture:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧪️fixture/🧬️schema/🔣️.json",
+    "semio:graph:diagnostic-fixture:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧬️schema/🕸️graph-fixture.json",
     "semio:graph:inference-inventory-reuse:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📥️reuse/🧬️schema/🔣️.json",
     "semio:graph:inference:project-nodes:owner-pool:origin-files:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧹️origin-files/🧬️schema/🔣️.json",
     "semio:graph:inference:project-nodes:owner-pool:staging-sweep:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧹️staging-sweep/🧬️schema/🔣️.json",

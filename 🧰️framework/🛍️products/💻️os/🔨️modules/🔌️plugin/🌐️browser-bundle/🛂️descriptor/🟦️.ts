@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { decodePackValue, encodePackValue, packValueToExactJson, type PackValue } from "../../../../📦️packages/🟦️typescript/🟦️.ts";
+import { decodePackValue, encodePackValue, packValueToExactJson, type PackValue } from "@semio-tech/framework/packs";
 import { CATALOG_DESCRIPTOR_MAX_BYTES } from "../../📇️registry/✅️catalog-verification/🟦️.ts";
 import { PLUGIN_HOST_IMPORT } from "../🏗️materialization/🧾️contract/🟦️.ts";
 import type { LocalizedLabel } from "@semio-tech/framework-manifest/generated/ui-axes";

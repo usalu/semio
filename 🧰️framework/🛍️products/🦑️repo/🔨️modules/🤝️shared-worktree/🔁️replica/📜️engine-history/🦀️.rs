@@ -35,23 +35,33 @@ fn append_reassertions(worktree: &Path, text: &str) {
     if let Ok(mut handle) = fs::OpenOptions::new().append(true).create(true).open(worktree.join(".cache").join("f").join("reassert-queue.jsonl")) { let _ = handle.write_all(text.as_bytes()); }
 }
 
-/// 🕳️ Whether a put of `sha256` on no base is a blind republish: the newest event any origin journalled for `path` is a put of other content and an older event of the path carried exactly these bytes. A writer without a register row cannot know what it replaces and a deliberate revert always names the head as its base, so such a put re-asserts old bytes over newer work (a replica that was behind or rebaselining and published its leftover tree). The history of the store is read once per publish turn, into `index`.
-pub fn blind_republish(store: &Path, index: &mut Option<HashMap<String, Vec<(String, Option<String>)>>>, path: &str, sha256: &str) -> bool {
+/// 🕳️ One event of a path in the journal index of `path_journal`: its hlc, the content of a put (`None` for a delete), the mode and the size of a put.
+pub type PathHistory = HashMap<String, Vec<(String, Option<String>, Option<bool>, u64)>>;
+
+/// 🕳️ The newest put of a path in the journal: what a register row of an adopted file is taken from.
+pub struct BlindHead { pub hlc: String, pub sha256: String, pub bytes: u64, pub executable: bool }
+
+/// 🕳️ Whether the origins folder of the store can be listed: when it cannot, the head of a path is unknown and a put that depends on it is held.
+pub fn journal_readable(store: &Path) -> bool { fs::read_dir(store.join("v1").join("origins")).is_ok() }
+
+/// 🕳️ The journal of every origin for `path` as `(hlc, content of a put or None for a delete, mode of a put)` rows, with the newest put of the path: what `blind_put_verdict` (schema `BlindPutCase`) judges a put against, whatever the register and manifest of this machine hold. The history of the store is read once per publish turn, into `index`.
+pub fn path_journal(store: &Path, index: &mut Option<PathHistory>, path: &str) -> (Vec<(String, Option<String>, Option<bool>)>, Option<BlindHead>) {
     let history = index.get_or_insert_with(|| {
-        let mut found: HashMap<String, Vec<(String, Option<String>)>> = HashMap::new();
+        let mut found: PathHistory = HashMap::new();
         let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return found };
         for segment in origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten()) {
             let Ok(text) = fs::read_to_string(segment.path()) else { continue };
             for line in text.lines().filter(|line| !line.contains("\"path\":\".git/") && !line.contains("\"path\":\".cache/")) {
                 let Some(event) = serde_json::from_str::<Value>(line).ok().and_then(|value| Event::from_value(&value).ok()) else { continue };
-                match event.operation { Operation::Put { sha256, .. } => found.entry(event.path).or_default().push((event.hlc, Some(sha256))), Operation::Delete => found.entry(event.path).or_default().push((event.hlc, None)), Operation::Link { .. } => {} }
+                match event.operation { Operation::Put { sha256, bytes, executable } => found.entry(event.path).or_default().push((event.hlc, Some(sha256), Some(executable), bytes)), Operation::Delete => found.entry(event.path).or_default().push((event.hlc, None, None, 0)), Operation::Link { .. } => {} }
             }
         }
         found
     });
-    let Some(events) = history.get(path) else { return false };
-    let Some((newest, Some(head))) = events.iter().max_by(|left, right| left.0.cmp(&right.0)) else { return false };
-    head != sha256 && events.iter().any(|(hlc, held)| hlc < newest && held.as_deref() == Some(sha256))
+    let Some(events) = history.get(path) else { return (vec![], None) };
+    let journal = events.iter().map(|(hlc, held, mode, _)| (hlc.clone(), held.clone(), *mode)).collect();
+    let head = events.iter().max_by(|left, right| left.0.cmp(&right.0)).and_then(|(hlc, held, mode, bytes)| held.as_ref().map(|sha256| BlindHead { hlc: hlc.clone(), sha256: sha256.clone(), bytes: *bytes, executable: mode.unwrap_or(false) }));
+    (journal, head)
 }
 
 /// 📜️ Whether an event of any origin in the store put exactly these bytes at `path`: a blob alone proves nothing, because a daemon killed between staging and publishing leaves its own unpublished bytes there.
@@ -68,6 +78,20 @@ pub fn stored_put_paths(store: &Path) -> HashSet<String> {
 
 /// 🧬️ The content hash of every put some event of any origin in the store carries: blobs without an event are the unpublished bytes of a daemon that died between staging and publishing, not content of others.
 pub fn stored_shas(store: &Path) -> HashSet<String> {
-    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return HashSet::new() };
-    origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().collect::<Vec<_>>()).filter_map(|segment| fs::read_to_string(segment.path()).ok()).flat_map(|text| text.lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).filter_map(|event| match event.operation { Operation::Put { sha256, .. } => Some(sha256), _ => None }).collect::<Vec<_>>()).collect()
+    let mut shas = HashSet::new();
+    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return shas };
+    let segments = origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten());
+    for text in segments.filter_map(|segment| fs::read_to_string(segment.path()).ok()) {
+        shas.extend(text.lines().filter_map(|line| {
+            match Event::from_value(&serde_json::from_str(line).ok()?).ok()?.operation {
+                Operation::Put { sha256, .. } => Some(sha256),
+                _ => None,
+            }
+        }));
+    }
+    shas
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

@@ -51,3 +51,47 @@ fn a_field_larger_than_the_finite_stock_faults_typed_within_bounded_turns(){
  assert!(output.is_none());
  let mut closed=false;for _ in 0..100000{if caller.turn(stock,|cx|cursor.close_original_step(cx)).unwrap(){closed=true;break}}assert!(closed);caller.retire(stock);
 }
+
+/// 📦️ A large Pack or SPR retains its exact bytes while closing each page under the mounted grant.
+#[test]
+fn large_load_parent_is_paged_and_retires_under_the_close_grant() {
+    use semio_framework_value::ByteReadSource;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let law = &fixture["largeArchiveParent"];
+    let period = law["period"].as_u64().unwrap();
+    let stock = RetainedCloneGrant { maximum_release_bytes: law["releaseBytes"].as_u64().unwrap() as usize, ..grant() };
+    let authority = RetainedCloneGrant {
+        maximum_items: 1_000_000, maximum_copy_bytes: 268_435_456,
+        maximum_capacity_bytes: 8 << 20, maximum_release_bytes: 8 << 20, ..stock
+    };
+    for (index, case) in law["cases"].as_array().unwrap().iter().enumerate() {
+        let pack: Vec<_> = (0..case["packBytes"].as_u64().unwrap()).map(|i| (i % period) as u8).collect();
+        let spr: Vec<_> = (0..case["sprBytes"].as_u64().unwrap()).map(|i| ((i + 1) % period) as u8).collect();
+        let paged_pack = case["pagedPack"].as_bool().unwrap();
+        let archive = DocumentArchivePack { parent_pack: pack.clone(), parent_spr: spr.clone(), members: Vec::new() };
+        let command = AppCommand::LoadDocumentArchive { seq: 15, archive };
+        let encoded = semio_framework_async::block_on(encode_app_command(&command)).unwrap();
+        let mut cursor = PagedAppCommandDecodeCursor::new(encoded);
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(820 + index as u64), Generation(1), authority, clock, 1_000_000, 40_000_000);
+        let mut output = None;
+        for _ in 0..100_000 {
+            if caller.turn(stock, |cx| cursor.step_original(&mut output, cx)).unwrap() { break; }
+        }
+        let owner = output.as_mut().expect("large load must decode");
+        let AppCommand::LoadDocumentArchive { archive, .. } = owner.original_command().unwrap() else { panic!("wrong command") };
+        assert_eq!(archive.parent_pack.as_slice(), if paged_pack { &[] } else { pack.as_slice() });
+        assert!(archive.parent_spr.is_empty());
+        let pages = owner.archive_parent_pages_mut().expect("large parent must have its paged owner");
+        assert_eq!(pages.pack.len(), if paged_pack { pack.len() } else { 0 });
+        assert_eq!(pages.spr.len(), spr.len());
+        if paged_pack {
+            assert!(pack.iter().enumerate().all(|(i, b)| pages.pack.byte_at(i) == Some(*b)));
+        }
+        assert!(spr.iter().enumerate().all(|(i, b)| pages.spr.byte_at(i) == Some(*b)));
+        assert!((0..100_000).any(|_| caller.turn(stock, |cx| owner.close_original_step(cx)).unwrap()));
+        assert!(owner.terminal_is_empty());
+        assert!((0..100_000).any(|_| caller.turn(stock, |cx| cursor.close_original_step(cx)).unwrap()));
+        assert!(cursor.terminal_is_empty());
+        caller.retire(stock);
+    }
+}

@@ -14,9 +14,19 @@ message Din18599ZonesPatch {
   optional string thermal_mass_class = 10;
   optional double c_wirk_wh_m2k = 11;
   Din18599ZonesPatchFanScheduleValue fan_schedule = 12;
+  Din18599ZonesPatchOccupancyProfileValue occupancy_profile = 15;
+  Din18599ZonesPatchFacadeDaylightValue facade_daylight = 16;
+  Din18599ZonesPatchLightingRoomIndexValue lighting_room_index = 17;
 }
 
+message Din18599ZonesPatchFacadeDaylightValue { bytes value = 1; }
+message Din18599ZonesPatchLightingRoomIndexValue { bytes value = 1; }
+
 message Din18599ZonesPatchFanScheduleValue {
+  optional string value = 1;
+}
+
+message Din18599ZonesPatchOccupancyProfileValue {
   optional string value = 1;
 }
 
@@ -127,8 +137,17 @@ message Din18599RenewablesPatchPvMonthlyValue {
   bytes value = 1;
 }
 
+message Din18599RenewablesPatchWindProductionValue {
+  bytes value = 1;
+}
+message Din18599RenewablesPatchHeatLedCogenerationValue {
+  bytes value = 1;
+}
+
 message Din18599RenewablesPatch {
   Din18599RenewablesPatchPvMonthlyValue pv_monthly = 4;
+  Din18599RenewablesPatchWindProductionValue wind_production = 5;
+  Din18599RenewablesPatchHeatLedCogenerationValue heat_led_cogeneration = 6;
   optional double pv_area_m2 = 1;
   optional double pv_efficiency = 2;
   optional double solar_thermal_kwh_a = 3;

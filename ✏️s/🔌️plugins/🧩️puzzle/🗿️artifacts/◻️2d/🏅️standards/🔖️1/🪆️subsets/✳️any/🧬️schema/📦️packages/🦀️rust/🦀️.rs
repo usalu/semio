@@ -39,6 +39,8 @@ pub mod standards {
                         #[path = "../../🔺️diff/🦀️.rs"]
                         mod component;
                         pub use component::*;
+                        #[path = "../../🔺️diff/🧳️retained/🦀️.rs"]
+                        pub mod retained;
                     }
                 }
                 #[path = "."]

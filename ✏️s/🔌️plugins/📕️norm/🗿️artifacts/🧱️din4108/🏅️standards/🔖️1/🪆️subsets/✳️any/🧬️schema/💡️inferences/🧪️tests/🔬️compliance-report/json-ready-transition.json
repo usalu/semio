@@ -1,0 +1,10 @@
+{
+  "unitId": "part:zones-none",
+  "resultId": "din4108-2.summer.none",
+  "status": "Fail",
+  "deniedCopyBytes": 0,
+  "before": false,
+  "after": true,
+  "closeDenied": false,
+  "closeAfter": true
+}

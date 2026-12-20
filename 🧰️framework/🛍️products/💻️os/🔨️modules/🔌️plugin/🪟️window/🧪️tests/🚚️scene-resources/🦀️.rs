@@ -237,3 +237,47 @@ fn addressed_raster_pages_keep_the_same_inline_layers_and_scene_manifest() {
     let assembled: Vec<(String, String)> = serde_json::from_str(reader.complete().unwrap()).unwrap();
     assert_eq!(assembled, [(id.to_string(), text)]);
 }
+
+#[test]
+fn text_editor_resource_pages_reconstruct_the_complete_draft() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let law = &fixture["textDraft"];
+    let unit = law["unit"].as_str().unwrap();
+    let repeat = law["repeat"].as_u64().unwrap() as usize;
+    let suffix = law["suffix"].as_str().unwrap();
+    let source = format!("{}{suffix}", unit.repeat(repeat));
+    let mut scene = semio_ui_scene::TextEditorScene::base(source.clone(), Some("json".into()), None);
+    scene.settings_json = Some(r#"{"commit":"explicit"}"#.into());
+    let pages = prepare_scene_pages("scene", &scene, "window").unwrap();
+    let render = |requests: &[semio_framework::TreeWindowRequest]| {
+        let window = WindowResourceRequests { window_id: "window", body_key: "body", requests };
+        let surface = scene_surface_from_pages("scene", SurfaceKind::TextEditor, &pages, "Source", None, &window).unwrap();
+        assert!(nodes(&surface) <= TREE_WINDOW_BODY_NODE_BUDGET);
+        surface
+    };
+    let initial = render(&[]);
+    let Component::Surface(props) = &initial.component else { panic!("expected scene surface") };
+    let spine: semio_ui_scene::TextEditorScene = semio_ui_scene::decode(props).unwrap();
+    assert_eq!(spine.settings_json, scene.settings_json);
+    assert_eq!(spine.lanes[0].bytes as usize, source.len());
+    let lane = &initial.children[0];
+    assert_eq!(lane.key.as_str(), "framework.scene.text.buffer");
+    assert!(!lane.children.is_empty());
+    let mut assembled = String::new();
+    for segment in lane.children.iter() {
+        let resource = window_resource::WindowResourcePage::parse(segment.key.as_str()).unwrap().resource;
+        let mut reader = window_resource::WindowResourceReader::new(resource);
+        while let Some(index) = reader.next() {
+            let request = semio_framework::TreeWindowRequest { body_key: "body".into(), node_key: resource.request_key(), open: None, offset: index, rows: 1 };
+            let surface = render(&[request]);
+            let (page, carrier) = surface.children[0].children.iter()
+                .filter_map(|node| window_resource::WindowResourcePage::parse(node.key.as_str()).map(|page| (page, node)))
+                .find(|(page, _)| page.resource == resource).unwrap();
+            let mut text = String::new();
+            payload(carrier, &mut text);
+            reader.accept(page, &text).unwrap();
+        }
+        assembled.push_str(reader.complete().unwrap());
+    }
+    assert_eq!(assembled, source);
+}

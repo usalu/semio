@@ -1,0 +1,3 @@
+# Validated Snapshot Export
+
+The native build found that the Store barrel exported `ValidatedSnapshotRecordReceiving`, but its codec native-snapshot module did not forward the existing public concrete receiver. Added the missing direct re-export in `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🦀️.rs`. The type implements the paged snapshot receiver and existing boxed regression exercises admission. Store is the sole other production reference found in the OS modules subtree. Frozen cut `9056f09ac14f` has the same missing edge, so a new cut is necessary. Peer read was blocked by the fleet lease module missing `leaseTimeoutHolderOfV1`. No compiler was run; coordinated retry remains the compiler verification.

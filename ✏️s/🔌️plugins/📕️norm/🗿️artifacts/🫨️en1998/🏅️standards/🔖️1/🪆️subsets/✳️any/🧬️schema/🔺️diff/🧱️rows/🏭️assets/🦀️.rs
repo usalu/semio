@@ -37,6 +37,15 @@ impl protocol::list_delta::KeyOf<semio_s_artifact_norm_en1998_model::En1998Tank>
         row.id.clone()
     }
 }
+/// 🔑️ Key extractor of the foreign `En1998TankShellAssessment` rows (`id`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct En1998TankShellAssessmentKey;
+impl protocol::list_delta::KeyOf<semio_s_artifact_norm_en1998_model::En1998TankShellAssessment> for En1998TankShellAssessmentKey {
+    type Key = String;
+    fn key_of(row: &semio_s_artifact_norm_en1998_model::En1998TankShellAssessment) -> String {
+        row.id.clone()
+    }
+}
 /// 🔑️ Key extractor of the foreign `En1998Tower` rows (`id`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct En1998TowerKey;
@@ -90,6 +99,18 @@ protocol::list_delta! {
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 📋️ Keyed row delta of one `En1998Tank` list.
     pub En1998TankDelta { removal: En1998TankRemoval, insertion: En1998TankInsertion, relocation: En1998TankRelocation, modification: En1998TankModification, row: semio_s_artifact_norm_en1998_model::En1998Tank, patch: En1998TankPatch, list: Vec<semio_s_artifact_norm_en1998_model::En1998Tank>, key: String = by En1998TankKey }
+}
+protocol::row_patch! {
+    #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+    /// 🩹 Sparse field patch of one `En1998TankShellAssessment`.
+    pub En1998TankShellAssessmentPatch of semio_s_artifact_norm_en1998_model::En1998TankShellAssessment { set { tank_id: String, scope: String, height_m: f64, roster_source: String, sections: Vec<semio_s_artifact_norm_en1998_model::En1998TankShellSection> } }
+}
+protocol::list_delta! {
+    #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+    /// 📋️ Keyed row delta of one `En1998TankShellAssessment` list.
+    pub En1998TankShellAssessmentDelta { removal: En1998TankShellAssessmentRemoval, insertion: En1998TankShellAssessmentInsertion, relocation: En1998TankShellAssessmentRelocation, modification: En1998TankShellAssessmentModification, row: semio_s_artifact_norm_en1998_model::En1998TankShellAssessment, patch: En1998TankShellAssessmentPatch, list: Vec<semio_s_artifact_norm_en1998_model::En1998TankShellAssessment>, key: String = by En1998TankShellAssessmentKey }
 }
 protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]

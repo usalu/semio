@@ -92,6 +92,64 @@ export function concurrentCollectionV1(input:Readonly<{rows:readonly ConcurrentR
  return Object.freeze({collect:Object.freeze(collect),keep:Object.freeze(keep)});
 }
 
+type ConcurrentRetentionReasonV1 = "current" | "consumer" | "provider" | "binding" | "reader" | "unreferenced";
+export type ConcurrentRetentionRowV1 = Readonly<{
+ name: string;
+ reason: ConcurrentRetentionReasonV1;
+ holders: readonly string[];
+}>;
+
+/** Identifies the first retention reason for each generation. */
+export function concurrentRetentionV1(input: Readonly<{
+ names: readonly string[];
+ current: readonly string[];
+ consumers: readonly Readonly<{ id: string; keys: readonly string[] }>[];
+ bound: readonly string[];
+ live: readonly string[];
+ readers: Readonly<Record<string, readonly string[]>>;
+}>): readonly ConcurrentRetentionRowV1[] {
+ const current = new Set(input.current);
+ const bound = new Set(input.bound);
+ const live = new Set(input.live);
+ const owners = new Map<string, string[]>();
+ for (const consumer of input.consumers) {
+  for (const name of new Set(consumer.keys)) {
+   const holders = owners.get(name);
+   if (holders) holders.push(consumer.id);
+   else owners.set(name, [consumer.id]);
+  }
+ }
+ const row = (name: string, reason: ConcurrentRetentionReasonV1, holders: readonly string[] = []): ConcurrentRetentionRowV1 =>
+  Object.freeze({name, reason, holders: Object.freeze([...holders].sort())});
+ return Object.freeze([...input.names].sort().map(name => {
+  if (current.has(name)) return row(name, "current");
+  const consumers = owners.get(name);
+  if (consumers?.length) return row(name, "consumer", consumers);
+  if (bound.has(name)) return row(name, "provider");
+  if (live.has(name) || live.has(".x" + name)) return row(name, "binding");
+  const readers = input.readers[name];
+  if (readers?.length) return row(name, "reader", readers);
+  return row(name, "unreferenced");
+ }));
+}
+
+/** Counts each reason and lists a bounded sample of held generations. */
+export function concurrentRetentionSummaryV1(
+ rows: readonly ConcurrentRetentionRowV1[],
+ maximumRows = protocol.admission.growth.maximumRetainedRows,
+): string {
+ const counts = new Map<ConcurrentRetentionReasonV1, number>();
+ const held: string[] = [];
+ for (const row of rows) {
+  counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1);
+  if (row.reason === "unreferenced" || held.length >= maximumRows) continue;
+  const holders = row.holders.length ? "[" + row.holders.join(",") + "]" : "";
+  held.push(row.name + "=" + row.reason + holders);
+ }
+ const summary = [...counts.keys()].sort().map(reason => reason + " " + counts.get(reason)).join(", ");
+ return held.length ? summary + "; " + held.join(" ") : summary;
+}
+
 /** 🫙️ Names the retention capsule a lock leaves for an unready generation it moved aside: a dot, `p` and eight hex digits. */
 export const concurrentUnreadyCapsulePatternV1=/^\.p[a-f0-9]{8}$/u;
 /** 🗑️ Decides whether one retention capsule of an unready generation is garbage: exactly its three records, an intent and receipt that name each other, a generation that is not current, and a payload that never became ready. An unready generation is rebuilt from its inputs, so no reader can need it. */
@@ -173,40 +231,16 @@ export function concurrentAdmissionV1(input:Readonly<{scope:string;pointers:read
  return Object.freeze({neededBytes,requiredBytes,freeBytes:input.freeBytes,admitted:input.freeBytes>=requiredBytes});
 }
 
-/** 🏔️ Is what a full dependencies image does about it: grow to `toBytes`, or stay with the reason it cannot (`not-needed` the free bytes already hold the generation, `maximum` the declared ceiling cannot cover the deficit, `host-floor` the host would drop below its free-disk floor). */
-export type ConcurrentGrowthV1=Readonly<{kind:"grow";fromBytes:number;toBytes:number;addedBytes:number}|{kind:"none";reason:"not-needed"|"maximum"|"host-floor"}>;
-/** 🪣️ Decides whether and how far a dependencies image that cannot hold the next generation grows: by whole declared steps (never less than the deficit), aligned, never above the declared maximum, and only while the host keeps its free-disk floor after the whole added extent (a policy sized for 256 GB hosts: 4 GiB steps up to 48 GiB beside a floor of a tenth of the disk). Pure; the Python oracle of the tests agrees.
- * @see ./🧪️tests/growth.test.ts */
-export function concurrentGrowthV1(input:Readonly<{capacityBytes:number;freeBytes:number;requiredBytes:number;hostFreeBytes:number;hostFloorBytes:number}>,policy:Readonly<{stepBytes:number;maximumBytes:number;alignBytes:number}>=protocol.admission.growth):ConcurrentGrowthV1{
- for(const value of Object.values(input))if(!Number.isSafeInteger(value)||value<0)throw Error("Measured byte counts required");
- const deficit=input.requiredBytes-input.freeBytes;
- if(deficit<=0)return Object.freeze({kind:"none",reason:"not-needed"});
- const ceiling=Math.floor(policy.maximumBytes/policy.alignBytes)*policy.alignBytes,toBytes=Math.min(input.capacityBytes+Math.ceil(deficit/policy.stepBytes)*policy.stepBytes,ceiling);
- if(toBytes<=input.capacityBytes||toBytes-input.capacityBytes<deficit)return Object.freeze({kind:"none",reason:"maximum"});
- if(input.hostFreeBytes-(toBytes-input.capacityBytes)<input.hostFloorBytes)return Object.freeze({kind:"none",reason:"host-floor"});
- return Object.freeze({kind:"grow",fromBytes:input.capacityBytes,toBytes,addedBytes:toBytes-input.capacityBytes});
-}
-
-/** 🪵️ Is why one generation directory still holds space in the image, in the order the collector protects them: published by a scope pointer, pinned by a consumer checkout, borrowed by a pinned generation, bound by a live Source link, pinned by a running reader, or none of these (collectable, only young). */
-export type ConcurrentRetentionReasonV1="current"|"consumer"|"provider"|"binding"|"reader"|"unreferenced";
-/** 🧫️ Is one generation with its reason and who holds it (consumer ids or reader process ids). */
-export type ConcurrentRetentionRowV1=Readonly<{name:string;reason:ConcurrentRetentionReasonV1;holders:readonly string[]}>;
-/** 🔬️ Classifies every generation directory by the first reason that keeps it, with the holders behind it; the consumers' keys and the closure `bound` (consumer keys plus generations they borrow from) come from the consumer registry, `readers` from the lease registry. Pure; the Python oracle of the tests agrees.
- * @see ./🧪️tests/retention.test.ts */
-export function concurrentRetentionV1(input:Readonly<{names:readonly string[];current:readonly string[];consumers:readonly Readonly<{id:string;keys:readonly string[]}>[];bound:readonly string[];live:readonly string[];readers:Readonly<Record<string,readonly string[]>>}>):readonly ConcurrentRetentionRowV1[]{
- const compare=(left:string,right:string)=>Buffer.compare(Buffer.from(left),Buffer.from(right)),current=new Set(input.current),bound=new Set(input.bound),live=new Set(input.live);
- return Object.freeze([...input.names].sort(compare).map(name=>{
-  const owners=input.consumers.filter(row=>row.keys.includes(name)).map(row=>row.id).sort(compare),readers=[...input.readers[name]??[]].sort(compare);
-  const row=current.has(name)?{reason:"current" as const,holders:[]}:owners.length?{reason:"consumer" as const,holders:owners}:bound.has(name)?{reason:"provider" as const,holders:[]}:live.has(name)||live.has(".x"+name)?{reason:"binding" as const,holders:[]}:readers.length?{reason:"reader" as const,holders:readers}:{reason:"unreferenced" as const,holders:[]};
-  return Object.freeze({name,reason:row.reason,holders:Object.freeze(row.holders)});
- }));
-}
-/** 🌳️ Renders the retention rows for one log line: the reasons with their counts, then at most `maximumRetainedRows` generations with their holders. */
-export function concurrentRetentionSummaryV1(rows:readonly ConcurrentRetentionRowV1[],maximum:number=protocol.admission.growth.maximumRetainedRows):string{
- const counts=new Map<string,number>();
- for(const row of rows)counts.set(row.reason,(counts.get(row.reason)??0)+1);
- const head=[...counts].sort((left,right)=>Buffer.compare(Buffer.from(left[0]),Buffer.from(right[0]))).map(([reason,count])=>reason+" "+count).join(", "),shown=rows.filter(row=>row.reason!=="unreferenced").slice(0,maximum).map(row=>row.name+"="+row.reason+(row.holders.length?"["+row.holders.join(",")+"]":""));
- return head+(shown.length?"; "+shown.join(" "):"");
+/** 📈️ Plans whole dependency-image growth steps without crossing the declared ceiling or host floor. */
+export function concurrentGrowthV1(input:Readonly<{capacityBytes:number;freeBytes:number;requiredBytes:number;hostFreeBytes:number;hostFloorBytes:number}>,policy:Readonly<{stepBytes:number;maximumBytes:number;alignBytes:number}>=protocol.admission.growth):Readonly<{kind:"none";reason:"not-needed"|"maximum"|"host-floor"}|{kind:"grow";fromBytes:number;toBytes:number;addedBytes:number}>{
+ for(const value of Object.values(input))if(!Number.isSafeInteger(value)||value<0)throw Error("Whole nonnegative byte measurements required");
+ for(const value of Object.values(policy))if(!Number.isSafeInteger(value)||value<=0)throw Error("Positive whole byte growth policy required");
+ const deficit=BigInt(input.requiredBytes)-BigInt(input.freeBytes);if(deficit<=0n)return Object.freeze({kind:"none",reason:"not-needed"});
+ const step=BigInt(policy.stepBytes),align=BigInt(policy.alignBytes),capacity=BigInt(input.capacityBytes),ceiling=BigInt(policy.maximumBytes)/align*align;
+ const requested=capacity+(deficit+step-1n)/step*step,to=requested<ceiling?requested:ceiling,added=to-capacity;
+ if(added<=0n||added<deficit)return Object.freeze({kind:"none",reason:"maximum"});
+ if(BigInt(input.hostFreeBytes)-added<BigInt(input.hostFloorBytes))return Object.freeze({kind:"none",reason:"host-floor"});
+ return Object.freeze({kind:"grow",fromBytes:input.capacityBytes,toBytes:Number(to),addedBytes:Number(added)});
 }
 
 /** 🎭️ Is the closed set of machine roles that size the remote-execution work directory inside the dependencies volume (the cas roles: `worker`, `builder`, `cache-host`). */

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "first-change-then-wait",
+    "steps": [
+      {
+        "result": "changed"
+      },
+      {
+        "result": "wait"
+      },
+      {
+        "result": "unchanged"
+      }
+    ],
+    "cursor": 2,
+    "changed": true
+  },
+  {
+    "id": "both-unchanged",
+    "steps": [
+      {
+        "result": "unchanged"
+      },
+      {
+        "result": "unchanged"
+      }
+    ],
+    "cursor": 2,
+    "changed": false
+  },
+  {
+    "id": "wait-before-first",
+    "steps": [
+      {
+        "result": "wait"
+      }
+    ],
+    "cursor": 0,
+    "changed": false
+  }
+]

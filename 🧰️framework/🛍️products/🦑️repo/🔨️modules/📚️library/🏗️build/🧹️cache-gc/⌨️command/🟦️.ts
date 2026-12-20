@@ -343,7 +343,11 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
    if(owner==="graph"&&id==="graph-inference")return routing.withRequestedIssuedResourceControlV1(phaseControl,CACHE_GC_LIMITS_V1.phaseBudgetMilliseconds,control=>graphReclaim(root,dryRun,language,control,leases,opening,partitions,headroom));
    if(owner==="cargo"&&cacheCargoRouteV1(id,claimed)==="reclaim")return cargoIncrementalReclaim(root,dryRun,language,{...ports,signal:phaseControl.signal},phaseControl,context?.machine??null,context?.reclaimBytes??0).catch(error=>{if(phaseControl.signal.aborted)throw error;return "failed: "+String((error as Error).message);});
    if(owner==="test-evidence"&&id==="test-runs")return testRunsReclaim(root,dryRun,language,phaseControl,invocation).catch(error=>"failed: "+String((error as Error).message));
-   if(owner==="remote-execution")return import("../../🌐️remote-execution/👷️worker/🟦️.ts").then(module=>module.collectRemoteExecutionForLedgerV1(root,dryRun,phaseControl.signal,id,images)).catch(error=>"failed: "+String((error as Error).message));
+   if(owner==="remote-execution"){
+    const reclaim=id==="remote-execution-worker"&&context?.exactSelection?context.reclaimBytes:undefined;
+    const signal=context?.signal===undefined?phaseControl.signal:AbortSignal.any([phaseControl.signal,context.signal]);
+    return import("../../🌐️remote-execution/👷️worker/🟦️.ts").then(module=>module.collectRemoteExecutionForLedgerV1(root,dryRun,signal,id,images,reclaim)).catch(error=>{if(signal.aborted)throw error;return "failed: "+String((error as Error).message);});
+   }
    if(owner==="remote-cache")return import("../../🌐️remote-cache/⌨️command/🟦️.ts").then(module=>module.collectRemoteCacheForLedgerV1(root,dryRun,context?.signal===undefined?phaseControl.signal:AbortSignal.any([phaseControl.signal,context.signal]))).catch(error=>"failed: "+String((error as Error).message));
    return import("../../🔌️backends/🟦️.ts").then(async registry=>registry.buildBackendIdsV1().includes(owner)?routing.withRequestedIssuedResourceControlV1(phaseControl,CACHE_GC_LIMITS_V1.phaseBudgetMilliseconds,async control=>(await(await import("../../🔌️backends/🚚️loading/🟦️.ts")).loadBuildBackendV1(owner)).collectCache?.({root,invocation,phase:control,dryRun,signal:control.signal,area:id,language})):undefined);
   }
@@ -381,11 +385,11 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   return{CACHE_GC_TOOL_PINS_V1,imageRoot:nativeImageRootV1(repositoryCacheBudgetV1(root).partitions[CACHE_GC_TOOL_PINS_V1.partition as "rust"].directory)};
  };
  const verifyToolsAfterCollection=async():Promise<void>=>{
-  const{cacheGcPinsMissingV1,verifyToolsAfterGcV1}=await import("../🛡️tool-pins/🟦️.ts"),{runToolsVerifyV1,runToolchainsSetupV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),{existsSync:present}=await import("node:fs"),pins=await rustPinsV1();
+  const{cacheGcPinsMissingV1,verifySelectedToolsV1,verifyToolsAfterGcV1}=await import("../🛡️tool-pins/🟦️.ts"),{runToolsVerifyV1,runToolchainsSetupV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),{existsSync:present}=await import("node:fs"),pins=await rustPinsV1();
   const ready=await verifyToolsAfterGcV1({
    missing:()=>present(pins.imageRoot)?cacheGcPinsMissingV1(pins.imageRoot):[],
-   verifyRegistry:async()=>(await runToolsVerifyV1(root,phaseControl,[],()=>{},pins.CACHE_GC_TOOL_PINS_V1.setupExcluded))===0,
-   repair:async()=>{await runToolchainsSetupV1(root,invocation,phaseControl,pins.CACHE_GC_TOOL_PINS_V1.setupSelection,pins.CACHE_GC_TOOL_PINS_V1.setupExcluded,false);},
+   verifyRegistry:(names,excluded)=>verifySelectedToolsV1(write=>runToolsVerifyV1(root,phaseControl,names,write,excluded),writeResultLineV1),
+   repair:async(names,excluded)=>{await runToolchainsSetupV1(root,invocation,phaseControl,names,excluded,false);},
    write:writeResultLineV1
   });
   if(!ready)process.exitCode=1;

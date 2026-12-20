@@ -26,7 +26,7 @@ fn run(system: &System, supported: &Supported) -> CheckReport {
 }
 
 fn check<'a>(report: &'a CheckReport, tail: &str) -> &'a CheckResult {
-    report.checks.iter().find(|c| c.id == format!("en1998.isolation.iso-1.{tail}")).unwrap_or_else(|| panic!("{tail} missing"))
+    report.checks.iter().find(|c| c.id == format!("en1998.2.isolation.iso-1.{tail}")).unwrap_or_else(|| panic!("{tail} missing"))
 }
 
 #[test]
@@ -85,9 +85,14 @@ fn parameters_that_are_no_hysteresis_loop_fail_with_a_remedy_per_parameter() {
 #[test]
 fn a_building_reports_the_isolation_shear_as_information() {
     let building = Supported { is_bridge: false, id: "bldg-1".into(), mass_kg: 3.0e5, fixed_period_s: 0.35, shear_rd_n: 0.0 };
-    let report = run(&system(), &building);
-    assert_eq!(check(&report, "shear").status, CheckStatus::Info);
-    near(check(&report, "period").computed.value, 1.1686396311770098 / 0.35);
+    let mut system = system();
+    system.bridge_id.clear();
+    system.building_id = building.id.clone();
+    let report = run(&system, &building);
+    assert!(report.checks.iter().all(|check| check.id.starts_with("en1998.1.isolation.iso-1.")));
+    let check = |tail| report.checks.iter().find(|check| check.id == format!("en1998.1.isolation.iso-1.{tail}")).unwrap();
+    assert_eq!(check("shear").status, CheckStatus::Info);
+    near(check("period").computed.value, 1.1686396311770098 / 0.35);
 }
 
 #[test]

@@ -21,6 +21,8 @@ pub trait OwnedFieldReceiving<T:RetireOwned>:Send+'static{
  fn demands(&self,source:&Option<FieldValue>,body:usize)->Result<RetirementDemand,ValueError>;
  fn select_advance(&self,source:&Option<FieldValue>,body:usize,maximum_work_units:u64)->Result<OwnedAdvanceSelection,ValueError>;
  fn advance_nested(&mut self,source:&mut Option<FieldValue>,native:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->OwnedPoll{let _=(source,native,witness,body,maximum_work_units,grant);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})}
+ fn recovery_pending(&self)->bool{false}
+ fn recover_pending(&mut self,_:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->OwnedPoll{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})}
  fn advance_local(&mut self,source:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll;
  fn is_ready(&self)->bool;
  fn take_work_demand(&self)->Result<u64,ValueError>{Ok(1)}

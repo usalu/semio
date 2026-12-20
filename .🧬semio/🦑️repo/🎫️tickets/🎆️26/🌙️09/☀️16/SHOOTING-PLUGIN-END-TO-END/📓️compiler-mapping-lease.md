@@ -1,0 +1,5 @@
+# Compiler Mapping Lease
+
+`compiler_partition` obtains the queued image read and then the mapping read within an anchored lease namespace. `QueueRegistration::try_publish_reader` requires the ordinary resource database to exist. The process owner `LeaseWriteTransaction::try_acquire` can initialize an absent resource under directory admission, but also takes the exclusive lock of an existing resource without queue registration. An existence check before calling it has a race with another initializer and could take an existing resource ahead of queued writers. `GraphGenerationWriter::try_hold` uses that API as an explicitly admitted writer, not as a read-side publication precedent.
+
+No safe atomic create-only owner API was identified in this pass. A proper repair needs such an API (including retirement, cancellation and competing creator tests) or a sanctioned queued materialization path; blindly initializing from the reader would risk the lease ordering contract. No live lease database, mount or source was changed, and no Cargo work was started.

@@ -1,18 +1,11 @@
 //! 🪢️ Runs a nested exact command under its physical ancestor's retained reservation.
-use super::{io, CommandScope, Error, GatePolicy, HolderSample, Path, Prepared, ReservationMode, ScopedOutcome};
-use semio_framework_capacity_ledger::{BorrowError, BorrowedAdmission, BorrowPurpose, Minimum, Stop};
+use super::{io, CommandScope, Error, GatePolicy, Path, Prepared, ReservationMode, ScopedOutcome};
+use semio_framework_capacity_ledger::{observe_ancestor, BorrowError, BorrowedAdmission, BorrowPurpose, Minimum, Stop};
 
 #[derive(Debug)]
 pub enum InheritedError {
     Admission(Error),
     Execution(BorrowError),
-}
-
-fn observe_ancestor(pid: u64) -> Option<(HolderSample, bool)> {
-    let observation = semio_framework_process_identity::observe_ancestor(pid)?;
-    let owner = observation.owner;
-    Some((HolderSample { pid:owner.pid, start_ms:owner.start_ms, boot_at_ms:owner.boot_at_ms,
-        now_ms:owner.now_ms, observed_megabytes:None }, observation.direct))
 }
 
 /// 🤝 Runs a literal exact command beneath the authority that already holds its CPU and memory.

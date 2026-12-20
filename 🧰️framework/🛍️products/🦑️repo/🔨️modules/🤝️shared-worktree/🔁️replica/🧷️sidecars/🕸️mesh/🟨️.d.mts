@@ -154,6 +154,8 @@ export function meshRebaselineMarkerV1(atMs: number, policy?: MeshRowV1): string
 export function meshListingV1(stream: AsyncIterable<Buffer>, platform?: MeshPlatformV1, policy?: MeshRowV1): Promise<MeshRowV1>;
 /** 📖️ The answer of the gate verb `read`: the files `{paths}` of the stdin JSON, whole and read-only, bounded per call, per file and in all. */
 export function meshReadV1(stream: AsyncIterable<Buffer>, platform?: MeshPlatformV1, policy?: MeshRowV1): Promise<MeshRowV1>;
+/** 🗃️ The answer of the read-only gate verb `lost`: the rounds set aside under `.cache/f/lost`, listed or read by round name. */
+export function meshLostV1(stream: AsyncIterable<Buffer>, platform?: MeshPlatformV1, policy?: MeshRowV1): Promise<MeshRowV1>;
 /** 🧺️ The answer of the gate verb `sweep-lost`: moves the files `{rows}` of the stdin JSON under `<worktree>/.cache/f/lost/<stamp>/`. */
 export function meshSweepLostV1(stream: AsyncIterable<Buffer>, platform?: MeshPlatformV1, policy?: MeshRowV1, nowMs?: number): Promise<MeshRowV1>;
 /** 🔄️ Marks (or with `cancel` unmarks) this worktree for a receive-only rebaseline and restarts the replica. */

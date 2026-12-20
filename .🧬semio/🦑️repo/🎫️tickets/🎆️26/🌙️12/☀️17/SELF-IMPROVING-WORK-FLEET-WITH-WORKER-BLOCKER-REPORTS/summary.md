@@ -222,6 +222,29 @@ The coordinator kept working the ranked blocker list, one family per agent. Ever
 - **Need an operator:** m01 has its readiness roles switched off (g1-server-1071). m05, m08, m12 and m18 are silent or have stuck replicas, and the healer reports them with a fix. m09 was never enrolled, and m19 is retired.
 - **Round 9, in progress:** dependency installer and lock families (11 origins), storage-policy families, and partition-group coherence with live-tree imports.
 
+## Rounds 9–10: fleet-wide families and source-side gates
+
+The ranked list moved from single-worker faults to families seen on many origins. Each family now has a gate at the source, so it cannot spread again.
+
+| Family (reach) | Cause | Fix | Report |
+| --- | --- | --- | --- |
+| Dependency installer and patch (11 origins) | A malformed `nx@23.2.0.patch` lingered on receivers. | An offline patch integrity check runs in preflight and in the `lock-sync` land gate. Bun patch refusals are typed. | `dependency-installer-round9.md` |
+| Chained puts held on receivers (the real cause above) | The publish floor judged every event of a batch against the head at batch start. | Each event is judged against the head advanced within the batch (Rust and TS). An unpublished-edit self-check reports a blocker. | `replica-publish-delay-round9.md` |
+| Silent replica divergence | No one compared receiver heads with the fleet. | Each daemon publishes `heads.json` (bucket digests plus a sample). The coordinator reports per-path divergence and asks for an audited, bounded `reassert-authority`. | `replica-divergence-round9.md` |
+| Storage policy (3–4 origins) | Over-cap growth was refused; the Linux quote never fit; policy skew; `lsof` parse. | A removal-only growth port, a `quote` meter mode, tolerant typed reads. | `storage-policy-round9.md` |
+| Partition group, opaque causes (5–8 origins) | An untyped refusal; a source excerpt taken as the cause; stale `micromamba` pins. | A typed member-naming refusal with exit 75; reporter vectors; repinned digests. | `promotion-imports-round9.md` |
+| Live tree import break (14 origins) | A half-edited schema JSON lost a definition fleet-wide. | The `landJsonReachV1` land gate checks every JSON read; an entry-import test; zero findings framework-wide. | `live-tree-import-round10.md` |
+| No green generation adoptable (11 origins) | Exact contract-digest equality never held for long. | Typed exclusions name each candidate; when the live tree can't be promoted, the newest verified green is adopted. | `live-tree-import-round10.md` |
+| Boot crash loop (m05) | An import-time read of a schema the lagging replica did not have yet. | Bound policies plus a law test over the boot import closure. | `replica-cut-boot-round8.md`, `replica-boot-schema-reads-round8.md` |
+| Worker status, loop healer, adoption | The service waited in its own admission queue; replica sync was paused on m04; an old status service starved m20. | Admission exempted; a `sync-on` healing action; the warden ends stale services. | `worker-faults-round10.md` |
+| Installs hit half-landed peer edits | The door recaptured only when the cited file itself had changed. | The door uses the readiness source-in-flux schema: it waits, recaptures and rebuilds only the affected crates. Cancelled installs name their signal sender. | `install-duration-round10.md` |
+| Type errors after rounds 7–9 | Verified only with bun. | Fixed in the listed files; the residue belongs to in-flight edits of other tickets. | `typecheck-round9.md` |
+
+### Fleet state (12-20, 11:05)
+- **Installed generation:** g1-server runs 1ae43ede, which is published green. The round-10 generation is installing, detached; earlier attempts hit peers' half-landed Rust edits or an external SIGTERM.
+- **Ready:** 5 to 9 workers, depending on transient peer edits. That is why the round-10 green fallback and the in-flux install retry matter most.
+- **Operator only:** m01 (roles off), m22 (likely a macOS consent prompt on its console), the silent machines named by `why-not-ready`, m09 (never enrolled) and m19 (retired).
+
 ## Follow-ups (recorded as blockers or deferred audit items)
 
 - Audit items 12 and 16 are deferred (request constructors; German MCP tool descriptions need a

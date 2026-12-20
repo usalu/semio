@@ -115,6 +115,54 @@
       "age": null
     },
     {
+      "name": "published receipt renumbered",
+      "layout": [
+        "image.json",
+        "fixed.dmg",
+        "m/"
+      ],
+      "imageReceipt": "renumbered",
+      "state": "image-backed",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt mount-device",
+      "layout": [
+        "image.json",
+        "fixed.dmg",
+        "m/"
+      ],
+      "imageReceipt": "mount-device",
+      "state": "published-backing-unverified",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt ancestry",
+      "layout": [
+        "image.json",
+        "fixed.dmg",
+        "m/"
+      ],
+      "imageReceipt": "ancestry",
+      "state": "published-backing-unverified",
+      "publication": "none",
+      "age": null
+    },
+    {
+      "name": "published receipt missing-ancestry",
+      "layout": [
+        "image.json",
+        "fixed.dmg",
+        "m/"
+      ],
+      "imageReceipt": "missing-ancestry",
+      "state": "published-backing-unverified",
+      "publication": "none",
+      "age": null
+    },
+    {
       "name": "published receipt with malformed image identity",
       "layout": [
         "image.json",

@@ -1,0 +1,7 @@
+# Products Image Retry
+
+The image backing wait polls attachment and open handles for 120 seconds. Every 15 seconds it may attempt a polite detach of the exact listed attachment; it never forces detach. A live holder, unavailable inventory or failed holder census blocks resizing. The refusal does not establish which process owns this instance; ownership is being investigated separately.
+
+`repo doctor --only=storage,leases --language=en` is read-only and reported no products finding, but did report a separate missing diagnostics partition backing whose replacement requires verified custody. `repo cache status` and `repo leases status` are read-only; `repo doctor --fix --dry-run` and `repo cache gc --dry-run` preview their respective repairs and collections. The collector protects leased and recent units and leaves fixed images to their owners. Bootstrap image-recovery fixtures explicitly reject `repo-cache-reset:cache-grow-products`; the supported explicit grow route in that fixture is Rust only. No products resize bypass was established.
+
+After the legitimate holder releases the image and the normal storage owner can complete its resize, retry the same verified retained source digest and emitter pin with the prepared BIM launcher. Exact-cut selection protects source identity; it does not confer ownership over a busy products image. No image, process, cache or source was modified in this investigation.

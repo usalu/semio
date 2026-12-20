@@ -1,0 +1,62 @@
+[
+ {
+  "name": "no switch file means sync is on",
+  "file": "absent",
+  "text": null,
+  "enabled": true
+ },
+ {
+  "name": "a deliberate pause is a pause",
+  "file": "text",
+  "text": "{\"version\":1,\"enabled\":false,\"intent\":\"deliberate\"}",
+  "enabled": false
+ },
+ {
+  "name": "a temporary pause is a pause",
+  "file": "text",
+  "text": "{\"version\":1,\"enabled\":false,\"intent\":\"temporary\"}",
+  "enabled": false
+ },
+ {
+  "name": "an unmarked pause is a pause",
+  "file": "text",
+  "text": "{\"version\":1,\"enabled\":false}",
+  "enabled": false
+ },
+ {
+  "name": "an explicit on switch is on",
+  "file": "text",
+  "text": "{\"version\":1,\"enabled\":true}",
+  "enabled": true
+ },
+ {
+  "name": "an empty file is a pause",
+  "file": "text",
+  "text": "",
+  "enabled": false
+ },
+ {
+  "name": "a torn file is a pause",
+  "file": "text",
+  "text": "{\"version\":1,\"enab",
+  "enabled": false
+ },
+ {
+  "name": "an empty object is a pause",
+  "file": "text",
+  "text": "{}",
+  "enabled": false
+ },
+ {
+  "name": "a switch of the wrong type is a pause",
+  "file": "text",
+  "text": "{\"version\":1,\"enabled\":\"yes\"}",
+  "enabled": false
+ },
+ {
+  "name": "a switch that cannot be read is a pause",
+  "file": "directory",
+  "text": null,
+  "enabled": false
+ }
+]

@@ -1,0 +1,5 @@
+# Replication emitter API audit
+
+Frozen emitter run `20261220T101602710Z-25481-w4n4pw` failed six errors: unresolved ListDeltaView, SharedTypedRoot, three diagnostic reexports and native-decoding-loan; two associated Patch errors cascade from ListDeltaView. Live changed during review. At later reads, mutation diff defines ListDeltaView, shared clone contract declares and reexports SharedTypedRoot and SharedRootCursor, retained Cargo moves native-decoding-loan to production dependencies, and diagnostic root exports its newer split list, parts and text modules. These changes were concurrent; no build was run.
+
+Peer m04 diagnostic `7e33f1440f3b80cc72c44a3b06e186b352cc23691e47b435fd8aa98e1e049afb` is a different monolithic implementation; fresh live uses a newer split structure, so replacing it wholesale would discard current work. Peer receipts `20261220T103511113Z-48351-3yffsx`, `20261220T103612735Z-49612-md34my`, and `20261220T103635219Z-49942-qcduy0`. Read-only source review cannot establish the latest combined cut compiles; replay the canonical emitter once a fresh cut is sealed.

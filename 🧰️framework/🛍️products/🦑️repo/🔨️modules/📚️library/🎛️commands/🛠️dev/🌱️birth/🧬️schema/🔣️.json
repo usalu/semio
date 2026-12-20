@@ -206,7 +206,7 @@
         },
         {
           "if": {"properties": {"sourceCutDigest": true}, "required": ["sourceCutDigest"]},
-          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["generation3d", "layout", "raster", "gis2d", "gis3d", "s", "sourcing", "bim", "draw", "cad", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"]}}}
+          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["shooting", "generation3d", "layout", "raster", "gis2d", "gis3d", "s", "sourcing", "bim", "draw", "cad", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"]}}}
         },
         {
           "if": {"properties": {"sourceCutDigest": true, "variant": {"const": "s"}}, "required": ["sourceCutDigest", "variant"]},
@@ -252,7 +252,7 @@
             "type": "object",
             "properties": {
               "variant": {
-                "enum": ["s", "generation3d", "process3d", "layout", "raster", "gis2d", "gis3d", "sourcing", "stdio-xlsx", "bim", "draw", "cad", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"]
+                "enum": ["shooting", "s", "generation3d", "process3d", "layout", "raster", "gis2d", "gis3d", "sourcing", "stdio-xlsx", "bim", "draw", "cad", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"]
               },
               "renderer": {
                 "enum": ["react", "wgpu"]
@@ -269,7 +269,7 @@
             "properties": {"sourceCut": true, "renderer": {"const": "wgpu"}}
           },
           "then": {
-            "properties": {"variant": {"enum": ["generation3d", "raster"]}}
+            "properties": {"variant": {"enum": ["shooting", "generation3d", "raster"]}}
           }
         },
         {

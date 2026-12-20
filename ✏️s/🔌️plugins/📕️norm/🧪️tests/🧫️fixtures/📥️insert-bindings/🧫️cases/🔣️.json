@@ -1010,6 +1010,16 @@
     },
     {
       "family": "🔩️en1993",
+      "path": "cases",
+      "kind": "insert-case",
+      "selectors": [],
+      "index": "index",
+      "item": "case",
+      "source": "🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/📚️table/🦀️.rs",
+      "schema": "🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️insert-case/🧬️schema/🔣️.json"
+    },
+    {
+      "family": "🔩️en1993",
       "path": "coldFormedMembers",
       "kind": "insert-cold-formed-member",
       "selectors": [],
@@ -2445,6 +2455,28 @@
       "item": "criticalRegion",
       "source": "🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
       "schema": "🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕️insert-critical-region/🧬️schema/🔣️.json"
+    },
+    {
+      "family": "🫨️en1998",
+      "path": "tankShellAssessments",
+      "kind": "open-tank-shell-assessment",
+      "selectors": [],
+      "index": "index",
+      "item": "assessment",
+      "source": "🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
+      "schema": "🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️open-tank-shell-assessment/🧬️schema/🔣️.json"
+    },
+    {
+      "family": "🫨️en1998",
+      "path": "tankShellAssessments[].sections",
+      "kind": "document-tank-shell-section",
+      "selectors": [
+        "assessmentId"
+      ],
+      "index": "index",
+      "item": "section",
+      "source": "🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
+      "schema": "🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️document-tank-shell-section/🧬️schema/🔣️.json"
     },
     {
       "family": "⚡️din18599",

@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { Database } from "bun:sqlite";
+import { nativeStorageStateV1, nativeStorageEventV1, nativeStorageUsedBytesV1, readNativeStorageDataV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/🟦️.ts";
+const capacity=17178861568, used=12382699520, extent=12349079552;
+const parent={id:"a".repeat(32),owner:"fixture-parent",kind:"artifact-publication" as const,bytes:used,phase:"reserved" as const};
+let state=nativeStorageEventV1(nativeStorageStateV1(),{type:"reserved",allocation:parent},capacity);
+state=nativeStorageEventV1(state,{type:"committed",id:parent.id},capacity);
+const id="b".repeat(32);
+const event={type:"reserved" as const,allocation:{id,owner:"fixture-child",kind:"compiler-state" as const,bytes:extent,phase:"reserved" as const,child:{version:1 as const,allocation:id,parentIdentity:"[1]",directory:"/fixture/m/child",filesystemBytes:extent,maximumPhysicalBytes:extent-1,policySha256:"c".repeat(64)}}};
+const before=JSON.stringify(state);assert.equal(nativeStorageUsedBytesV1(state),used);
+const db=new Database(":memory:");db.exec("CREATE TABLE allocations(bytes INTEGER NOT NULL); INSERT INTO allocations VALUES (12382699520)");
+const oracle=db.query("SELECT SUM(bytes) AS used, ? - SUM(bytes) AS available, ? > ? - SUM(bytes) AS refused FROM allocations").get(capacity,extent,capacity) as {used:number;available:number;refused:number};db.close();assert.equal(oracle.used,used);assert.equal(oracle.refused,1);
+const start=performance.now();readNativeStorageDataV1("State",state);readNativeStorageDataV1("Event",event);const validationMs=performance.now()-start;
+const begin=performance.now();let error="";try{nativeStorageEventV1(state,event,capacity)}catch(e){error=String(e)}const decisionMs=performance.now()-begin;
+assert.match(error,/Native storage capacity exhausted/);assert.equal(JSON.stringify(state),before);assert.equal(nativeStorageUsedBytesV1(state),used);
+console.log(JSON.stringify({capacity,used,extent,available:oracle.available,shortfall:extent-oracle.available,validationMs,decisionMs,error,stateUnchanged:true}));

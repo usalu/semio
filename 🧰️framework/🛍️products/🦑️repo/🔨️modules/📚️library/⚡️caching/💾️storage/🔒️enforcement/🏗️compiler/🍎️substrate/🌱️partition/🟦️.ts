@@ -9,7 +9,7 @@ import {DARWIN_RUST_COMPILER_SUBSTRATE_V1,requireDarwinRustCompilerSubstrateV1} 
 import {readIssuedScriptProcessEnvelopeV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {openNativeImageStorageV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts";
-import {openPersistentNativeExistingImageRemountingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts";
+import {openPersistentNativeExistingImageV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts";
 import * as persistentNativeOwner from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts";
 import {nativeDirectoryCaseModeV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {nativeImageSparseAdmissionBytesV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts";
@@ -34,7 +34,7 @@ export function recoverDarwinRustCapacityV1(parent:number|null|"missing",child:n
 
 function existingOptionsV1(workspace:string,control:ResourceLeaseControl){const initial=parentOptionsV1(workspace,control),d=initial.declaration,capacity=recoverDarwinRustCapacityV1(readPartitionReceiptBytesV1(initial.options.directory),"missing",d.capacityBytes,d.maximumWorkspaceBytes+d.maximumArtifactBytes+DARWIN_RUST_COMPILER_SUBSTRATE_V1.allocationUnitBytes);return parentOptionsV1(workspace,control,capacity);}
 
-function openExistingParentV1(options:ReturnType<typeof parentOptionsV1>["options"]){return openPersistentNativeExistingImageRemountingV1(options);}
+function openExistingParentV1(options:ReturnType<typeof parentOptionsV1>["options"]){return openPersistentNativeExistingImageV1(options,"remounting");}
 
 function requireExistingChildGeometryV1(declaration:ReturnType<typeof parentOptionsV1>["declaration"]){const receipt=readPartitionReceiptBytesV1(declaration.directory);if(receipt==="missing"||receipt!==declaration.capacityBytes)throw Error("Exact existing Rust child geometry required");}
 

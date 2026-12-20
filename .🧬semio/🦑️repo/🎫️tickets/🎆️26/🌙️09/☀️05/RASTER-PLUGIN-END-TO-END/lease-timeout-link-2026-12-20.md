@@ -1,0 +1,5 @@
+# Lease Timeout Diagnostic Link
+
+The live lease barrel imported a nonexistent `leaseTimeoutHolderOfV1` and type. The current order owner instead provides `leaseHolderOfV1`, which queries the actual registry; retained cut 7906536b1c31 used that same API in this timeout caller. Aligned the caller and inferred its holder type from the real owner, retaining typed bilingual timeout behavior and preserving lease acquisition and refusal. A holder not represented in the registry remains unnamed; no kernel-holder fact is invented.
+
+The live lease barrel and playground stage handler link (run 20261220T155913990Z-21289-owgo04). Focused typed-refusal and bilingual holder-rendering tests passed (runs 20261220T155943154Z-21667-j6zcvo and 20261220T155948935Z-21794-v3bjb4). No lease test references the absent holder symbol or blockerVia. Authenticated g1-m07, g1-m04 and g1-m02 agree on the order owner and none contains the stronger export (run 20261220T160004285Z-22009-2m8v95). No heavy build was run.

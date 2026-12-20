@@ -359,7 +359,7 @@ export function browserActorActionDisposition(request: BrowserActorActionRequest
   };
 }
 
-export type BrowserActorActionPublication = { readonly selectionRequested?: boolean; readonly kind: "ui-intent" | "app-command"; readonly sequence: number; frames: number; started?: BrowserActorOperationStartV1; claimedDownload?: true; commit: BrowserActorActionCommitReceiptV1 | null; readonly refusals: string[]; readonly hostEffects: (readonly number[])[]; readonly historyPatches: (readonly number[])[] };
+export type BrowserActorActionPublication = { readonly owner?: BrowserActorActionRequestV1; readonly selectionRequested?: boolean; readonly kind: "ui-intent" | "app-command"; readonly sequence: number; frames: number; started?: BrowserActorOperationStartV1; claimedDownload?: true; commit: BrowserActorActionCommitReceiptV1 | null; readonly refusals: string[]; readonly hostEffects: (readonly number[])[]; readonly historyPatches: (readonly number[])[] };
 
 /** 🚫️ The guest refused the action (a typed-operation fault page or its `AppFrame::Error` reply) — raised only after the
  * whole turn was answered, so the actor stays open; `detail` is the guest's first fault as the shell displays it. */

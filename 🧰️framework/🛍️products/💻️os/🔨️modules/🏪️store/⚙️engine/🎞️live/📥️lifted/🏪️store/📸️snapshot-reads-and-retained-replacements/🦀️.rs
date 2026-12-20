@@ -72,7 +72,7 @@ where
         if !store_owners.snapshot_read_leases.authority_matches(generation,revision){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original snapshot read differs from its funded Store publication authority"))}
         let owner=self.snapshot_owner(store_wire);
         let lease=store_owners.snapshot_read_leases.try_issue_original(owner.clone()).map_err(|(error,_original)|error.into_value_error())?;
-        Ok(SnapshotRead::new(owner,lease))
+        Ok(SnapshotRead::new_captured(owner,lease,generation,revision))
     }
 
     /// 🪞️ Borrows the authoritative snapshot owner without changing its shared count.

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Release Dependency Capacity Advisory",
+  "$defs": {
+    "Policy": {
+      "const": {
+        "maximumMeasurementAgeMilliseconds": 10000
+      }
+    },
+    "Texts": {
+      "const": {
+        "version": 1,
+        "languages": [
+          "en",
+          "de"
+        ],
+        "messages": {
+          "capacity-observed": {
+            "en": "Dependencies store measured {used} bytes against its {capacity}-byte cap {seconds} s ago. The release will check capacity again before using the store.",
+            "de": "Für den Abhängigkeitsspeicher wurden vor {seconds} s {used} Byte bei einer Obergrenze von {capacity} Byte gemessen. Die Release-Ausführung prüft die Kapazität vor der Nutzung erneut."
+          }
+        }
+      }
+    }
+  }
+}

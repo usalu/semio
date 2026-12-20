@@ -88,7 +88,7 @@ Feature: Apply every typed process.process3d mutation to its committed specifica
       | delete-machine                | ❌delete-machine               | ➖️empties                            |
       | rename-machine                | 🔖rename-machine               | 🏷️retitles-the-saw                                           |
       | change-machine-icon           | 🎨change-machine-icon          | 🪚️swaps                                         |
-      | replace-machine-capabilities  | 🔁replace-machine | 🕳️trades                |
+      | replace-machine-capabilities  | 🔁replace-machine-capabilities | 🕳️trades                |
       | move-stock                    | 📍move-stock                   | 🎈️lifts                                  |
       | change-stock-label            | 🔤change-stock-label           | 🔤️relabels                            |
       | replace-stock-solid           | 🧊replace-stock-solid          | 🧊️reissues                       |
@@ -117,7 +117,7 @@ Feature: Apply every typed process.process3d mutation to its committed specifica
       | delete-machine                | ❌delete-machine               | ➖️empties                            |
       | rename-machine                | 🔖rename-machine               | 🏷️retitles-the-saw                                           |
       | change-machine-icon           | 🎨change-machine-icon          | 🪚️swaps                                         |
-      | replace-machine-capabilities  | 🔁replace-machine | 🕳️trades                |
+      | replace-machine-capabilities  | 🔁replace-machine-capabilities | 🕳️trades                |
       | move-stock                    | 📍move-stock                   | 🎈️lifts                                  |
       | change-stock-label            | 🔤change-stock-label           | 🔤️relabels                            |
       | replace-stock-solid           | 🧊replace-stock-solid          | 🧊️reissues                       |

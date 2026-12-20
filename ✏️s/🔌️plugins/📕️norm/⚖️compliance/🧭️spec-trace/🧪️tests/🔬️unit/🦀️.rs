@@ -67,3 +67,13 @@ fn check_matching_excludes_empty_fragments_and_non_checks() {
     assert!(!Realisation::DesignCase("part.").matches_check_id("project.part.check"));
     assert!(!Realisation::NotModelled(SpecText::new("part.", "part.")).matches_check_id("project.part.check"));
 }
+
+#[test]
+fn qualified_check_selectors_match_the_neutral_ids() {
+    let rows: Vec<(String, String, bool)> = serde_json::from_str(include_str!("🔣️selectors.json")).unwrap();
+    for (selector, id, expected) in rows {
+        assert_eq!(super::matches_check_selector(&selector, &id), expected, "{selector} on {id}");
+    }
+    let report = Emitted::default().with_checks(["en1998.1.block-a.capacityDesign.nodes"]);
+    assert!(!report.emits("en1998.3.*.capacity"));
+}

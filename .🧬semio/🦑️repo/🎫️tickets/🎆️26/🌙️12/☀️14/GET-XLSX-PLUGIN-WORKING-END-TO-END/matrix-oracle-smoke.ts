@@ -1,0 +1,12 @@
+import { strict as assert } from 'node:assert';
+import { join, resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+const root = resolve(import.meta.dir, '../../../../../../..');
+const dir = join(import.meta.dir, '🗑️generated/matrix-oracle-smoke'); mkdirSync(dir, { recursive: true });
+const workbook = join(dir, 'sample.xlsx');
+const create = spawnSync(join(root, '.venv/bin/python'), ['-c', 'import openpyxl,sys; w=openpyxl.Workbook(); w.active["A1"]=7; w.save(sys.argv[1])', workbook], { encoding: 'utf8' });
+assert.equal(create.status, 0, create.stderr);
+const { oracle } = await import(join(root, '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-workbook.ts'));
+const result = oracle(workbook); assert.equal(result.sheets.Sheet.cells.A1.value, 7);
+console.log('matrix oracle actual runToolSyncV1 invocation passed');

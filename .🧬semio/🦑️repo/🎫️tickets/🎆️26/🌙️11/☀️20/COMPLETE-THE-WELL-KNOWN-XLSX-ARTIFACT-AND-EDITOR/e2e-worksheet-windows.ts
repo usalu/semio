@@ -22,6 +22,8 @@ const { page, waitFor } = s;
 const bootDiagnostics: Promise<string>[] = [];
 page.on("console", message => {
   if (message.type() !== "error") return;
+  if (process.env.XLSX_PREBUILT_WORK_TRACE === "1"
+    && /^DIAGF semio_framework_value_native_receiving_frame::NativeReceivingEffect reported=Some\((\d+)\) actual=\1$/u.test(message.text())) return;
   const detail = Promise.all(message.args().map(arg => arg.evaluate(value => {
     return value instanceof Error ? (value.stack ?? value.message) : String(value);
   }).catch(() => ""))).then(args => args.join(" | ") || message.text());
@@ -88,7 +90,11 @@ async function worksheetJourney() {
       await measures.locator('[id$=".measures.unfold"]').click({ timeout: 15_000 });
     }
     await worksheetChoice.click({ timeout: 15_000 });
-    await page.getByRole("option", { name: label, exact: true }).click({ timeout: 15_000 });
+    const option = page.getByRole("option", { name: label, exact: true });
+    const expected = await option.getAttribute("data-value");
+    assert(expected, `Worksheet option ${label} has a value`);
+    await option.click({ timeout: 15_000 });
+    assert(await waitFor(45_000, async () => (await worksheetChoice.getAttribute("data-published-value")) === expected), `Worksheet option ${label} was not published (wanted ${expected}, got ${await worksheetChoice.getAttribute("data-published-value")})`);
     const fold = measures.locator('[id$=".measures.fold"]');
     if (await fold.isVisible()) await fold.click({ timeout: 15_000 });
   };
@@ -215,9 +221,9 @@ async function worksheetJourney() {
   await selectTool.click();
   await pickSheet(targetSheet);
   assert(await showsOnly(targetSheet), "The grid follows further navigator selections.");
-  await command("rename-worksheet", { name: targetSheet, newName: "Journal" });
+  await command("rename-worksheet", { name: targetSheet, value: "Journal" });
   assert(await showsOnly("Journal"), "Renaming a worksheet retains its grid selection.");
-  await command("move-worksheet", { name: "Journal", position: "1" });
+  await command("move-worksheet", { name: "Journal", position: "1" }, "position");
   assert(await showsOnly("Journal"), "Moving a worksheet retains its grid selection.");
   await command("add-worksheet", { name: "Extra" });
   assert(await sheetVisible("Extra"), "Adding a worksheet updates the navigator.");
@@ -327,6 +333,7 @@ async function worksheetJourney() {
   assert.equal(await viewerGrid("Journal").locator('input:not([readonly]), textarea:not([readonly]), [contenteditable="true"]').count(), 0);
   await chooseWorksheet("Journal", viewingGridWindow);
   await viewerSheet(sourceSheet).click();
+  assert(await waitFor(45_000, async () => (await viewerSheet(sourceSheet).getAttribute("aria-selected")) === "true"), "The viewer navigator selects the source worksheet.");
   assert(await waitFor(45_000, () => viewerGrid("Journal").isVisible()), "The pinned viewer retains its worksheet.");
   await chooseWorksheet(locale === "de" ? "Navigator folgen" : "Follow Navigator", viewingGridWindow);
   assert(await waitFor(45_000, () => viewerGrid(sourceSheet).isVisible()), "The viewer resumes following its navigator.");

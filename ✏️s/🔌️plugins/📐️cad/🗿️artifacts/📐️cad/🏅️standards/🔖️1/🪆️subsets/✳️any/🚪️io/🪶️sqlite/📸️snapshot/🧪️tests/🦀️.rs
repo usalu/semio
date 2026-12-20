@@ -54,10 +54,10 @@ fn sqlite_snapshot_cad_parent_all_reference_numeric_slots_preserve_every_raw_wor
 use store::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot::{SqliteDatabase,SqliteDatabaseLimits,SqliteSnapshotControl,SqliteSnapshotPhase,SqliteSnapshotProgress,SnapshotEncoding,export_sqlite_database,import_sqlite_database}};
 fn database(value:&CadSnapshot)->SqliteDatabase{original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|value.to_sqlite_database(sqlite_control)).unwrap()}
 fn restore(value:&SqliteDatabase)->CadSnapshot{original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|CadSnapshot::from_sqlite_database(value, sqlite_control)).unwrap()}
-fn file(value:&CadSnapshot)->Vec<u8>{export_sqlite_database(&database(value),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()}
+pub(super) fn file(value:&CadSnapshot)->Vec<u8>{export_sqlite_database(&database(value),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()}
 fn dialect()->semio_framework_artifact_reference::ArtifactDialect{semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.cad.cad".into(),standard:"1".into(),subset:"*".into()}}
 fn payload(value:&CadSnapshot,encoding:SnapshotEncoding)->store::io_schema::IoPayload{match encoding{SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(value)),SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(value))}}
-fn oracle(script:&str,input:&[u8])->Vec<u8>{use std::{io::Write,process::{Command,Stdio}};let mut child=Command::new("bun").args(["-e",script]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(input).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));output.stdout}
+pub(super) fn oracle(script:&str,input:&[u8])->Vec<u8>{use std::{io::Write,process::{Command,Stdio}};let mut child=Command::new("bun").args(["-e",script]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(input).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));output.stdout}
 fn words(value:&CadSnapshot)->Vec<Option<u64>>{let mut output=Vec::new();for rows in value.references_by_model_definition_id.values(){for row in rows{output.extend(row.origin.map(|v|Some(v.to_bits())));output.extend(row.orientation.map(|q|q.map(|v|Some(v.to_bits()))).unwrap_or([None;4]));output.extend([row.scale.map(f64::to_bits),Some(row.width_world.to_bits()),row.opacity.map(f64::to_bits)]);}}output}
 fn fill(value:&mut CadSnapshot,number:f64){for rows in value.references_by_model_definition_id.values_mut(){for row in rows{row.origin=[number;3];row.orientation=Some([number;4]);row.scale=Some(number);row.width_world=number;row.opacity=Some(number)}}}
 #[test]
@@ -96,7 +96,7 @@ use semio_plugin::{PluginApp,VcsArtifactApp,EditorApp,ViewerApp,plugin_app_close
 use semio_plugin_reactor_app::__semio_dispatch_PluginApp;
 semio_framework_dispatch_macros::dyn_enum_close!{
  /// 📐️ The actual CAD editor and viewer app roster.
- enum SqliteApps:PluginApp{
+ pub(super) enum SqliteApps:PluginApp{
   Editor(VcsArtifactApp<EditorApp<semio_s_artifact_cad_cad_editor::CadPlayApp>,semio_s_artifact_stdio_semio::SemioMembers>),
   Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_cad_cad_viewer::CadViewer>,semio_s_artifact_stdio_semio::SemioMembers>),
  }

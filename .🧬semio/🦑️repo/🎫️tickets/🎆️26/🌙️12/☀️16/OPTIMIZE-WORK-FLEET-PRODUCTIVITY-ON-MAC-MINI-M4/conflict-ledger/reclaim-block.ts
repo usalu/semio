@@ -1,0 +1,26 @@
+test("the blob of a recorded lost edit survives a real reclaim although no head or event names it, an acknowledgement changes nothing, and the blob goes once its record has left the ledger",async()=>{
+ const store=temp("lost-edit"),now=Date.now(),home={directory:temp("lost-local"),storeRoot:store,originId:"b",now:()=>now};
+ await append(store,[put("a",1_700_000_000_000,1,"x.txt","a".repeat(64))]);
+ await snapshotV1(store,"a");
+ const ref=(await listSnapshotsV1(store))[0]!,bytes=new TextEncoder().encode("the lost bytes"),sha=createHash("sha256").update(bytes).digest("hex");
+ const lose=(text:Uint8Array,winner:number)=>({path:"x.txt",loserOrigin:"b",loserSha256:createHash("sha256").update(text).digest("hex"),loserBytes:text.length,winnerOrigin:"a",winnerHlc:hlc(1_700_000_000_000+winner,1,"a"),winnerOperation:"put" as const,winnerSha256:null,reason:"clash" as const,losing:{bytes:text}});
+ await recordConflictStoredV1(home,lose(bytes,0));
+ const old=new Date(now-3*day);utimesSync(blobPathV1(store,sha),old,old);
+ const reclaim=()=>reclaimBlobsV1(store,ref,{now,safetyMilliseconds:day,apply:true});
+ await reclaim();
+ expect(present(store,sha)).toBe(true);
+ expect(await acknowledgeConflictsV1(home)).toBe(1);
+ await reclaim();
+ expect(present(store,sha)).toBe(true);
+ const file=join(home.directory,"conflicts.json"),ledger=JSON.parse(readFileSync(file,"utf8")) as {conflicts:Record<string,unknown>[]};
+ for(let index=0;index<conflictLimitV1-1;index++)ledger.conflicts.push({path:`p${index}.txt`,loserOrigin:"b",loserSha256:createHash("sha256").update(`old${index}`).digest("hex"),loserBytes:4,retrievable:false,winnerOrigin:"a",winnerHlc:hlc(1_600_000_000_000+index,0,"a"),winnerOperation:"put",winnerSha256:null,atMs:now-1000,kept:null});
+ writeFileSync(file,JSON.stringify(ledger));
+ const later={...home,now:()=>now+1000};
+ await recordConflictStoredV1(later,lose(new TextEncoder().encode("a later loss"),5));
+ expect((await readLocalConflictsV1(later)).some(item=>item.loserSha256===sha)).toBe(false);
+ await reclaim();
+ expect(present(store,sha)).toBe(false);
+ expect([...await conflictHashesV1(store)]).toHaveLength(1);
+ const kept=createHash("sha256").update("a later loss").digest("hex");
+ expect(present(store,kept)).toBe(true);
+});

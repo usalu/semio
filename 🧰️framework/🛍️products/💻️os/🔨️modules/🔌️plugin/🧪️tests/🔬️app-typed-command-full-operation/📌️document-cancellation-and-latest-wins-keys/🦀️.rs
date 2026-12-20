@@ -63,7 +63,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                     result_page_presented: false,
                     result_sequence: 0,
                     publication_progress: 0,
-                    publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
+                    publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, publication_recovery_scope: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
                     publication_stall_streak: 0,
                     ui_pending: true,
                     progress: None,
@@ -131,7 +131,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                         for _ in 0..fixture["resultAck"]["preAckPolls"].as_u64().unwrap() {
                             assert!(present_mounted_page(&mut mounted, crate::app_testing::artifact_app_laws::fixture_mounted_policy().preparation, cx).is_none());
                         }
-                        assert!(mounted.acknowledge_result_page(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut presented,crate::app_testing::artifact_app_laws::fixture_mounted_policy().close)).unwrap());
+                        assert!(mounted.acknowledge_result_page(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut presented,crate::app_testing::artifact_app_laws::fixture_mounted_policy().close,cx).expect("original page closes")).unwrap());
                 retire_acknowledged_mounted_page(&mut mounted, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close, cx);
                     } else {
                         assert!(mounted.acknowledge_result_page(receipt.0).unwrap());
@@ -157,7 +157,7 @@ pub(super) async fn retained_document_cancellation<A: ArtifactApp + Default>(fac
                 let actual = serde_json::json!({ "count": observe(&app.stores.store.snapshot_root()), "generation": app.stores.store.generation_now() - generation, "sameRoot": std::sync::Arc::ptr_eq(&before, &app.stores.store.snapshot_root()) });
                 let expected = serde_json::json!({ "count": if committed { 42 } else { 0 }, "generation": u64::from(committed), "sameRoot": !committed });
                 assert_eq!(actual, expected, "{boundary}, delayed ACK={delayed_ack}");
-                let final_token = artifact_app_laws::close_fixture_result_page(&mut final_page, mounted_policy.close);
+                let final_token = artifact_app_laws::close_fixture_result_page(&mut final_page, mounted_policy.close,cx).expect("original page closes");
                  assert!(mounted.acknowledge_result_page(final_token).unwrap());
                 close_mounted(&mut mounted, &app.tools.tool_cancellations, "document cancellation close", mounted_policy.close, cx);
                 assert!(mounted.terminal_is_empty());

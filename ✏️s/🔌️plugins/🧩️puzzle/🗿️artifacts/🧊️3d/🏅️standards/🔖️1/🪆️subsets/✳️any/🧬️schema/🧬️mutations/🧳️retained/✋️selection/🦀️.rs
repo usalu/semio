@@ -7,7 +7,7 @@ use super::index::{Sorter,Sorted,Probe};
 use super::super::{Puzzle3dMutation as M,Puzzle3dSnapshot,Puzzle3dDiff,DragSelection,RotateSelection,ScaleSelection,MoveObject,RotateObject,ScaleObject,MoveTargetVolume,RotateTargetVolume,ScaleTargetVolume,ReplaceAttractionGeometry};
 use semio_s_artifact_puzzle_3d_diff::{Puzzle3dObjectsDelta,Puzzle3dObjectModification,Puzzle3dObjectPatch,Puzzle3dTargetVolumesDelta,Puzzle3dTargetVolumeModification,Puzzle3dTargetVolumePatch,Puzzle3dAttractionsDelta,Puzzle3dAttractionModification,Puzzle3dAttractionPatch};
 use semio_s_artifact_puzzle_3d_model::{Puzzle3dPose,Puzzle3dObject,Puzzle3dTargetVolume,PUZZLE3D_IDENTITY_QUATERNION,puzzle3d_attraction_child_pose,derive_attraction_params,quat_from_axis_angle,quat_mul,puzzle3d_scaled};
-use protocol::list_delta::RowPatch;
+use semio_os_kernel::list_delta::RowPatch;
 use std::collections::TryReserveError;
 use std::mem::size_of;
 

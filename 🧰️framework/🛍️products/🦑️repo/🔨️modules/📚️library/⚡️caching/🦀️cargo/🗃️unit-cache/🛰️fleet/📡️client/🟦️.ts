@@ -1,3 +1,4 @@
+import {AsyncLocalStorage} from "node:async_hooks";
 import {createHash} from "node:crypto";
 import {appendFileSync,mkdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {isAbsolute,join} from "node:path";
@@ -41,6 +42,15 @@ export function readFleetSettingsV1(root:string,environment:Environment):FleetSe
 
 /** 🚦️ Why a request did not give an answer: the server is unreachable or failing, refuses the credential, or does not know the route. */
 export type FleetFaultV1="down"|"denied"|"unsupported";
+type FleetFaultCategoryV1="transport"|"timeout"|"http"|"denied"|"unsupported";
+type FleetFaultObservationV1=Readonly<{category:FleetFaultCategoryV1|"unknown"|"shared-unknown";observedAtMs:number}>;
+type FleetFaultCaptureV1<T>=Readonly<{value:T;fault?:FleetFaultObservationV1}>;
+
+/** 🔎 Attaches only the closed fault observation to the existing journal reason. */
+export function fleetFaultReasonV1(reason:string,observation:FleetFaultObservationV1={category:"unknown",observedAtMs:Date.now()}):string{
+ const {category,observedAtMs}=observation;
+ return reason+" [fleet-fault] "+JSON.stringify({category,observedAtMs});
+}
 /** 📮️ What the server answered to a write: `stored`; `capacity` (507, its store is full: retry after it evicted); `busy` (any other refusal that can pass: 5xx, 429, 401, 403); `refused` (400 or 413: the bytes will never be taken); `down` (no answer); `diverged` and `stale` for an action result only. */
 export type FleetVerdictV1="stored"|"capacity"|"busy"|"refused"|"down"|"diverged"|"stale";
 /** 🎟️ The server's answer to a claim, or the fault that makes the caller compute locally. */
@@ -54,6 +64,7 @@ export interface FleetClientV1{
  readonly settings:FleetSettingsV1;
  usable():boolean;
  state():"ok"|"down"|"denied";
+ observeFault?<T>(work:()=>Promise<T>):Promise<FleetFaultCaptureV1<T>>;
  claimsUsable():boolean;
  getResult(key:string,signal?:AbortSignal):Promise<Uint8Array|"miss"|FleetFaultV1>;
  hasResult(key:string,signal?:AbortSignal):Promise<boolean|undefined>;
@@ -86,7 +97,10 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
  const downNow=createFleetOutageCheckV1(join(settings.stateDirectory,fleet.layout.down),fleet.breaker.downFaults,fleet.breaker.downMilliseconds);
  const gate=createFleetProbeGateV1(settings.stateDirectory,fleet.layout.episode,fleet.layout.probe,fleet.breaker);
  const deniedNow=():boolean=>{const path=join(settings.stateDirectory,fleet.layout.denied);if(!fresh(path,fleet.breaker.deniedMilliseconds))return false;try{return readFileSync(path,"utf8")===settings.identity;}catch{return false;}};
- const mark=(fault:FleetFaultV1)=>{
+ let observations:AsyncLocalStorage<{fault?:FleetFaultObservationV1}>|undefined;
+ const mark=(fault:FleetFaultV1,category:FleetFaultCategoryV1=fault==="down"?"http":fault)=>{
+  const capture=observations?.getStore();
+  if(capture!==undefined)capture.fault??={category,observedAtMs:Date.now()};
   if(fault==="down"){gate.fault();try{mkdirSync(settings.stateDirectory,{recursive:true});appendFileSync(join(settings.stateDirectory,fleet.layout.down),Date.now()+"\n");}catch{}}
   else if(fault==="denied")stamp(settings.stateDirectory,fleet.layout.denied,settings.identity);
   else stamp(settings.stateDirectory,fleet.layout.noClaims);
@@ -102,8 +116,9 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   const started=Date.now(),budget=reachableNow()?fleet.timeouts.rideThroughMilliseconds:0;
   for(let attempt=0;;attempt++){
    if(signal?.aborted)return "down";
+   let deadlineSignal:AbortSignal|undefined;
    try{
-    const answer=await withDeadline(init.transfer?timeout:bounded(timeout),signal,async deadline=>{const response=await request(url,{method,headers:headers(init.headers),signal:deadline,...(init.body===undefined?{}:{body:init.body})});return {status:response.status,body:method==="HEAD"?new Uint8Array(0):new Uint8Array(await response.arrayBuffer())};});
+    const answer=await withDeadline(init.transfer?timeout:bounded(timeout),signal,async deadline=>{deadlineSignal=deadline;const response=await request(url,{method,headers:headers(init.headers),signal:deadline,...(init.body===undefined?{}:{body:init.body})});return {status:response.status,body:method==="HEAD"?new Uint8Array(0):new Uint8Array(await response.arrayBuffer())};});
     if(signal?.aborted)return "down";
     reachable();
     if(answer.status===401||method==="PUT"&&answer.status===403)mark("denied");
@@ -111,7 +126,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    }catch{
     if(signal?.aborted)return "down";
     const wait=Math.min(fleet.timeouts.rideThroughMaximumMilliseconds,fleet.timeouts.rideThroughInitialMilliseconds*2**attempt)*(0.5+Math.random());
-    if(attempt>=(settings.retries??Infinity)||Date.now()-started+wait>budget){try{rmSync(reachablePath,{force:true});}catch{}mark("down");return "down";}
+    if(attempt>=(settings.retries??Infinity)||Date.now()-started+wait>budget){try{rmSync(reachablePath,{force:true});}catch{}const timedOut=deadlineSignal?.aborted===true&&deadlineSignal.reason instanceof DOMException&&deadlineSignal.reason.name==="TimeoutError";mark("down",timedOut?"timeout":"transport");return "down";}
     await sleepUnlessAborted(wait,signal);if(signal?.aborted)return "down";
    }
   }
@@ -131,6 +146,11 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
  return Object.freeze<FleetClientV1>({
   settings,
   state(){return downNow()||gate.open()?"down":deniedNow()?"denied":"ok";},
+  async observeFault<T>(work:()=>Promise<T>):Promise<FleetFaultCaptureV1<T>>{
+   const capture:{fault?:FleetFaultObservationV1}={};
+   const value=await (observations??=new AsyncLocalStorage<{fault?:FleetFaultObservationV1}>()).run(capture,work);
+   return {value,...capture.fault===undefined?{}:{fault:capture.fault}};
+  },
   usable(){return!downNow()&&!deniedNow()&&gate.usable();},
   claimsUsable(){return settings.upload&&!fresh(join(settings.stateDirectory,fleet.layout.noClaims),fleet.breaker.noClaimsMilliseconds);},
   async getResult(key,signal){
@@ -138,7 +158,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    if(typeof answer==="string")return answer;
    if(answer.status===404)return "miss";
    if(busyNow(answer.status))return "miss";
-   if(answer.status!==200){const fault=faultOf(answer.status);mark(fault==="unsupported"?"down":fault);return fault==="unsupported"?"down":fault;}
+   if(answer.status!==200){const fault=faultOf(answer.status);mark(fault==="unsupported"?"down":fault,fault==="down"?"http":fault);return fault==="unsupported"?"down":fault;}
    return answer.body;
   },
   async hasResult(key,signal){

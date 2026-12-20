@@ -2,7 +2,7 @@
 //!
 //! Cut by WP5; WP3 wires this file with one `mod` line in the crate root at the flip. Until `command` exists, `⏪️time-travel/🦀️.rs` mounts it as a child module and re-exports it with `pub use`.
 
-use semio_framework::{ActionArgDef, AppRole, ArgPresentation, ArgSchema, FaultFrom, TreeWindowRequest, mutation_input_defs, registered_input_schema_document};
+use semio_framework::{ActionArgDef, AppRole, FaultFrom, TreeWindowRequest};
 use semio_plugin_decl_app::ArtifactApp;
 #[cfg(test)]
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
@@ -178,29 +178,14 @@ where
     store::os_store::replay::admit_replacement::<P, Mu>(operation, &protocol::InputReplacement::Withdrawn, "").is_ok()
 }
 
-thread_local! {
-    /// 🫙️ Whether a payload schema (by the address and length of its static text) describes an input an editor shows as a
-    /// row ([`time_travel_schema_shows_inputs`]): read once per schema, since every mutation row asks.
-    static TIME_TRAVEL_SCHEMA_SHOWS_INPUTS: std::cell::RefCell<HashMap<(usize, usize), bool>> = std::cell::RefCell::new(HashMap::new());
-}
-
-/// 👁️ Whether the payload schema `schema` describes at least one input a draft editor shows as a row (design §22.20: a
-/// mutation whose inputs are all hidden is not editable, it keeps Withdraw): an input that is not hidden — an object one
-/// through its fields ([`time_travel_input_rows`]). A schema that cannot be read answers `true` and is not remembered:
-/// its editor opens naming why (the referenced documents may register later).
+/// 👁️ Whether the payload schema `schema` of an operation of `Mu` describes at least one input a draft editor shows as a
+/// row (design §22.20: a mutation whose inputs are all hidden is not editable, it keeps Withdraw): read from the leaf's
+/// compiled input declarations (`MutationLeaf::COMPILED_INPUTS`, row-aligned with `Mutation::INPUT_SCHEMAS`), never from
+/// the schema text. A schema no compiled row names, or one whose compilation was refused, answers `true`: its editor opens naming why.
 #[doc(hidden)]
-pub fn time_travel_schema_shows_inputs(schema: &'static str) -> bool {
-    fn shown(input: &ActionArgDef) -> bool {
-        input.presentation != Some(ArgPresentation::Hidden) && !matches!(&input.schema, ArgSchema::Object { fields } if !fields.is_empty() && !fields.iter().any(shown))
-    }
-    let key = (schema.as_ptr() as usize, schema.len());
-    if let Some(known) = TIME_TRAVEL_SCHEMA_SHOWS_INPUTS.with(|cache| cache.borrow().get(&key).copied()) {
-        return known;
-    }
-    let Ok(inputs) = mutation_input_defs(schema, &registered_input_schema_document) else { return true };
-    let shows = inputs.iter().any(shown);
-    TIME_TRAVEL_SCHEMA_SHOWS_INPUTS.with(|cache| cache.borrow_mut().insert(key, shows));
-    shows
+pub fn time_travel_schema_shows_inputs<P, Mu: ::protocol::Mutation<P>>(schema: &'static str) -> bool {
+    let row = Mu::INPUT_SCHEMAS.iter().position(|candidate| *candidate == schema);
+    row.and_then(|row| Mu::COMPILED_INPUTS.get(row).copied().flatten()).is_none_or(|compiled| compiled.shows_inputs)
 }
 
 /// 🏷️ The history label of one document operation in every shell locale: its leaf's `SemanticMutation::label` — never the
@@ -317,7 +302,7 @@ where
         Some(previous) => previous.label.clone(),
         None => label_of(shown),
     };
-    let editable = !viewer && op.unit.is_none() && !shown.may_emit_foreign_steps() && shown.input_schema().is_some_and(time_travel_schema_shows_inputs);
+    let editable = !viewer && op.unit.is_none() && !shown.may_emit_foreign_steps() && shown.input_schema().is_some_and(time_travel_schema_shows_inputs::<P, Mu>);
     let superseded = match op.supersession.map(|supersession| &supersession.replacement) {
         None => false,
         Some(protocol::InputReplacement::Withdrawn) => true,

@@ -443,6 +443,11 @@ pub fn render_snapshot_source<S: ArtifactDsl + ToValue>(doc: &semio_plugin::Arti
     source_draft(snapshot_edit_source(doc.snapshot), labels(locale), Some(window_kit_artifact_publication_revision(doc)?))
 }
 
+/// 📄️ Publishes the complete source draft through the window resource receiver.
+pub fn render_snapshot_source_with_resources<S: ArtifactDsl + ToValue>(doc: &semio_plugin::ArtifactView<'_, S>, locale: Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+    action_text_draft_with_resources(SOURCE_DRAFT_ID, snapshot_edit_source(doc.snapshot), Some("json".into()), REPLACE_SNAPSHOT_SOURCE_ACTION_ID, None, labels(locale), Some(window_kit_artifact_publication_revision(doc)?), Some(requests))
+}
+
 pub(super) fn source_draft(source: String, labels: Labels, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
     text_draft(SOURCE_DRAFT_ID, source, None, labels, publication_revision)
 }

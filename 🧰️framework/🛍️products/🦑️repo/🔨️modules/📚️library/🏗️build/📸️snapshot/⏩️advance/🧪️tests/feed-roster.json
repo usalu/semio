@@ -1,0 +1,22 @@
+[
+  {
+    "manifest": "Cargo.toml",
+    "before": "[workspace]\nmembers=[]\n",
+    "after": "[workspace]\nmembers=[\"cargo-root/member\"]\n",
+    "owner": "cargo-root/member/Cargo.toml",
+    "ownerContents": "[package]\nname=\"member\"\n",
+    "file": "cargo-root/member/src/lib.rs",
+    "fileContents": "cargo\n",
+    "explicitPath": true
+  },
+  {
+    "manifest": "package.json",
+    "before": "{}",
+    "after": "{\"name\":\"root\",\"semio\":{\"workspace\":{\"owners\":[\"*/package.json\"]}}}",
+    "owner": "owner-root/package.json",
+    "ownerContents": "{\"name\":\"owner\"}",
+    "file": "owner-root/src/index.ts",
+    "fileContents": "owner\n",
+    "explicitPath": false
+  }
+]

@@ -45,22 +45,35 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use crate::CadReferenceIndex;
 
 pub(crate) fn exact_child(target: &semio_framework_artifact_reference::ArtifactRef, subset: &str) -> Result<(), String> {
-    if target.dialect.artifact_kind != "s.stdio.semio" || target.dialect.standard != "v1" || target.dialect.subset != subset {
+    if !matches_exact_child(target, subset) {
         return Err(format!("cad child must target s.stdio.semio@v1/{subset}"));
     }
     Ok(())
 }
 
+/// 🎯 Checks the authored child coordinate using only bounded literal comparisons.
+pub(crate) fn matches_exact_child(target: &semio_framework_artifact_reference::ArtifactRef, subset: &str) -> bool {
+    target.dialect.artifact_kind == "s.stdio.semio" && target.dialect.standard == "v1" && target.dialect.subset == subset
+}
+
+/// 🪪 Borrows one authored child coordinate without walking the remaining links.
+pub(crate) fn child_target_at(s: &CadSnapshot, index: usize) -> Option<(Option<&semio_framework_artifact_reference::ArtifactRef>, &'static str)> {
+    let model = [&s.shape_model, &s.building_model, &s.energy_model, &s.structure_classic_model];
+    if let Some(&child) = model.get(index) {
+        return Some((child.as_ref().map(|child| &child.target), "model"));
+    }
+    let index = index - model.len();
+    if let Some(child) = s.drawings.get(index) {
+        return Some((Some(&child.target), "drawing"));
+    }
+    s.breps.get(index - s.drawings.len()).map(|child| (Some(&child.target), "brep"))
+}
+
 /// 🛡️ Every literal child handle retains its independent local identity and exact declared domain.
 pub(crate) fn require_exact_children(s: &CadSnapshot) -> Result<(), String> {
-    for child in [&s.shape_model, &s.building_model, &s.energy_model, &s.structure_classic_model].into_iter().flatten() {
-        exact_child(&child.target, "model")?;
-    }
-    for child in &s.drawings {
-        exact_child(&child.target, "drawing")?;
-    }
-    for child in &s.breps {
-        exact_child(&child.target, "brep")?;
+    for index in 0.. {
+        let Some((target, subset)) = child_target_at(s, index) else { break; };
+        if let Some(target) = target { exact_child(target, subset)?; }
     }
     Ok(())
 }

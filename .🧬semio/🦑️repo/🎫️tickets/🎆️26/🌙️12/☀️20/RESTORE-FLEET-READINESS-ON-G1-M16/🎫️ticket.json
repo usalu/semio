@@ -1,0 +1,18 @@
+{
+  "title": "Restore Fleet Readiness on G1 M16",
+  "emoji": "🛠️",
+  "status": "open",
+  "description": "Safely restore g1-m16 fleet readiness, diagnose snapshot promotion contention, preserve local and remote work, and install worker status after readiness.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 03:47:51",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Safely restore g1-m16 fleet readiness, diagnose snapshot promotion contention, preserve local and remote work, and install worker status after readiness."
+    }
+  ]
+}

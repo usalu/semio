@@ -3,18 +3,27 @@
     "name": "retire a mounted child from its directory parent",
     "parentBackend": "directory",
     "childBackend": "mounted-image",
-    "retireBackend": "mounted-image"
+    "retireBackend": "mounted-image",
+    "path": "ordinary"
   },
   {
     "name": "retire an ordinary directory child",
     "parentBackend": "directory",
     "childBackend": "directory",
-    "retireBackend": "directory"
+    "retireBackend": "directory",
+    "path": "ordinary"
   },
   {
     "name": "retire an ordinary mounted child",
     "parentBackend": "mounted-image",
     "childBackend": "mounted-image",
-    "retireBackend": "mounted-image"
-  }
+    "retireBackend": "mounted-image",
+    "path": "ordinary"
+  },
+  {"name":"pending present child resumes then retires","parentBackend":"directory","childBackend":"mounted-image","retireBackend":"mounted-image","path":"resume-present"},
+  {"name":"pending terminal completion settles and finishes","parentBackend":"directory","childBackend":"mounted-image","retireBackend":"mounted-image","path":"resume-done"},
+  {"name":"new durable completion settles and finishes","parentBackend":"directory","childBackend":"mounted-image","retireBackend":"mounted-image","path":"new-done"},
+  {"name":"absent child settles only through absent authority","parentBackend":"directory","childBackend":"mounted-image","retireBackend":"mounted-image","path":"absent"},
+  {"name":"missing funded operations retain cleanup","parentBackend":"directory","childBackend":"mounted-image","retireBackend":"mounted-image","path":"missing"},
+  {"name":"resume failure retains cleanup","parentBackend":"directory","childBackend":"mounted-image","retireBackend":"mounted-image","path":"resume-fail"}
 ]

@@ -1,0 +1,7 @@
+# Promotion and Verification Follow-up
+
+- The targeted typecheck captured a source snapshot that the tool explicitly warned could mix moments while peers edited. It promoted several sealed entry snapshots, but a preflight entry reported that process 71504 was still promoting after its wait bound. The compiler then held approximately 3.6 GiB while the host memory guard was active. The check was cancelled to release capacity for readiness; it exited 130 and produced no typecheck verdict.
+- At the time of the preflight refusal, `repo fleet status --detail --section=runs` reported process 71504 running for 95 seconds with a 2048 MB grant. This identifies the concurrent promotion reported by that run, not a proven permanent lock holder or root cause.
+- The sealed policy documents bounded waits and the readiness-stage source mode. Its current behavior and the earlier busy-to-green adoption failure still need an end-to-end regression test before that failure can be considered repaired.
+- `repo replica status` showed the incoming queue decrease from 830 to 815 while synchronization remained on; this is progress, not convergence. No restore or acknowledgement was performed.
+- Read-only history lists commits `a4148354808dd81549833809b8df39a44340809e` and `95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e` for the Cargo.toml named in the unavailable conflict. Their contents have not yet been compared with the unavailable SHA-256.

@@ -66,7 +66,12 @@ async function journey(locale: "en" | "de") {
       }
     }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
   });
-  page.on("console", message => { if (message.type() === "error" && !matrix.NOISE.test(message.text())) s.faults.push(`console.error: ${message.text().slice(0, 300)}`); });
+  page.on("console", message => {
+    const text = message.text();
+    const matchingWorkTrace = process.env.XLSX_PREBUILT_WORK_TRACE === "1"
+      && /^DIAGF semio_framework_value_native_receiving_frame::NativeReceivingEffect reported=Some\((\d+)\) actual=\1$/u.test(text);
+    if (message.type() === "error" && !matrix.NOISE.test(text) && !matchingWorkTrace) s.faults.push(`console.error: ${text.slice(0, 300)}`);
+  });
   const alerts = () => page.evaluate(() => (window as unknown as { __journeyAlerts?: string[] }).__journeyAlerts ?? []);
   const state = { initial: "", pinned: "", third: "", checkpoint: "", final: "", firstId: "", secondId: "" };
   let shots = 0;
@@ -148,7 +153,15 @@ async function journey(locale: "en" | "de") {
   const addButton = () => navigator().getByRole("button", { name: new RegExp(`^${escape(L.add)} `, "u") }).first();
   const sheetOrder = () => renameBoxes().evaluateAll(boxes => boxes.map(box => (box as HTMLInputElement).value));
   const orderIs = async (expected: string[], message: string) => assert(await waitFor(45_000, async () => JSON.stringify(await sheetOrder()) === JSON.stringify(expected)), `${message} (navigator lists ${JSON.stringify(await sheetOrder())}, wanted ${JSON.stringify(expected)})`);
-  const selectSheet = (name: string) => press(navigator().getByRole("treeitem").filter({ has: page.getByText(name, { exact: true }) }).getByText(name, { exact: true }).first());
+  const selectSheet = async (name: string) => {
+    const row = navigator().getByRole("treeitem").filter({ has: page.getByText(name, { exact: true }) }).first();
+    try { await press(row.getByText(name, { exact: true }).first()); }
+    catch (error) {
+      const boxes = await row.evaluate(element => [element, ...element.querySelectorAll('[data-slot="tree-label"], input, button')].map(node => { const box = node.getBoundingClientRect(); return { tag: node.tagName, slot: node.getAttribute('data-slot'), text: (node.textContent ?? '').trim().slice(0, 60), x: box.x, y: box.y, width: box.width, height: box.height }; })).catch(() => []);
+      console.log(`[journey ${locale}] DEBUG worksheet ${JSON.stringify(name)} boxes ${JSON.stringify(boxes)} viewport ${JSON.stringify(page.viewportSize())}`);
+      throw error;
+    }
+  };
   const addSheet = async () => {
     let before: string[] = [];
     assert(await waitFor(30_000, async () => { const first = await sheetOrder(); await page.waitForTimeout(250); const second = await sheetOrder(); before = second; return first.length > 0 && JSON.stringify(first) === JSON.stringify(second); }), "the navigator lists a stable, non-empty worksheet order before adding");
@@ -266,7 +279,6 @@ async function journey(locale: "en" | "de") {
       const secondId = await waitFor(45_000, async () => (await s.windowIds()).find(id => !existing.has(id)));
       assert(secondId, "dropping the template creates a second grid window");
       if (await templates.isVisible()) await press(display);
-      await selectSheet(state.initial);
       state.secondId = secondId;
       const second = windowById(secondId);
       assert(await waitFor(45_000, async () => (await shows(windowById(firstId), state.initial)) && (await shows(second, state.initial))), "both grids show the selected worksheet");
@@ -330,7 +342,7 @@ async function journey(locale: "en" | "de") {
     await step("6 source window: text present, Discard restores, Details has no Apply or Discard", async () => {
       await press(dockTab(L.source));
       assert(await waitFor(20_000, async () => (await dockTab(L.source).getAttribute("aria-selected")) === "true"), "the Source tab is selected");
-      const host = page.locator('[data-surface-id$="snapshot-source"]');
+      const host = page.locator('[data-surface-id*="s.stdio.window.snapshot-source"]').first();
       const text = host.locator("textarea:not([disabled])").first();
       assert(await waitFor(45_000, async () => ((await text.inputValue().catch(() => "")).length > 200)), "the Source window holds the document text");
       const original = await text.inputValue();
@@ -338,15 +350,18 @@ async function journey(locale: "en" | "de") {
       assert(!original.includes(state.third), "the source no longer mentions the removed worksheet");
       const apply = host.getByRole("button", { name: L.apply, exact: true }), discard = host.getByRole("button", { name: L.discard, exact: true });
       assert(await apply.isDisabled() && await discard.isDisabled(), "Apply and Discard are disabled while the draft is clean");
-      await text.focus();
-      await page.keyboard.type("x");
+      assert(original.includes("Typed in the second grid"), "the source shows the text typed in the second grid");
+      const discarded = original.replace("Typed in the second grid", "Discard sentinel");
+      JSON.parse(discarded);
+      await text.fill(discarded);
       await page.keyboard.press("Tab");
-      assert(await waitFor(20_000, () => discard.isEnabled()), "typing and leaving the field makes the draft dirty and enables Discard");
+      assert(await waitFor(20_000, () => discard.isEnabled()), "editing valid source and leaving the field makes the draft dirty and enables Discard");
+      await cellEventually(windowById(state.firstId), "A7", "Typed in the second grid", "the valid draft has not changed the worksheet before Apply");
       await shot("source-dirty");
       await press(discard);
       assert(await waitFor(20_000, () => discard.isDisabled()), "Discard cleans the draft");
       assert(await waitFor(20_000, async () => (await text.inputValue()) === original), `Discard restores the document text (shows ${JSON.stringify((await text.inputValue()).slice(0, 12))})`);
-      assert(original.includes("Typed in the second grid"), "the source shows the text typed in the second grid");
+      await cellEventually(windowById(state.firstId), "A7", "Typed in the second grid", "Discard leaves the worksheet unchanged");
       await text.fill(original.replace("Typed in the second grid", "Typed via Source"));
       await page.keyboard.press("Tab");
       assert(await waitFor(20_000, () => apply.isEnabled()), "editing the source and leaving the field enables Apply");

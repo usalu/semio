@@ -55,12 +55,6 @@ pub mod standards {
                             #[path = "../../🔄️rotate-selection/🧪️tests/🧱️repeated-targets/🦀️.rs"]
                             pub mod tests_repeated_targets;
                             #[cfg(test)]
-                            #[path = "../../🔄️rotate-selection/🧪️tests/🔄️turns-two-nodes/🦀️.rs"]
-                            pub mod tests_turns_two_nodes;
-                            #[cfg(test)]
-                            #[path = "../../🔄️rotate-selection/🧪️tests/🎯️skips-the-region/🦀️.rs"]
-                            pub mod tests_skips_the_region;
-                            #[cfg(test)]
                             #[path = "../../🔄️rotate-selection/🧪️tests/⚠️skips-locked-ghost/🦀️.rs"]
                             pub mod tests_skips_locked_ghost;
                             #[cfg(test)]

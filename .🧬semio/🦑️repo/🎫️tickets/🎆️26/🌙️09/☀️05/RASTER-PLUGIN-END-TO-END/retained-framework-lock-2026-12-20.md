@@ -1,0 +1,7 @@
+# Retained Framework lock refusal
+
+The 20:42 retained preparation failed `cargo fetch --locked` on its generated overlay Framework lock. The overlay has already been removed. Retained preparation verifies the overlay lock against the held source cut before and after the locked fetch, and deliberately does not update that immutable lock. Normal preparation instead settles its workspace lock before capture.
+
+The held `a41ccbda8351` cut itself has stale Framework lock inputs: its `semio-os-channel` manifest directly declares `semio-os-channel-projection`, absent as both package and dependency edge in that cut’s Framework lock. Its `semio-os-store-text-io` manifest also declares `semio-framework-value-native-decoding-loan`, absent from that package’s cut lock entry. The current live lock includes both edges. Thus this is a concrete cut inconsistency, not evidence that the overlay alone changed the lock. Other cut and live inputs differ as well.
+
+The supported resolution is to settle the actual live workspace through normal Cargo preparation and capture a fresh coherent cut; editing the old cut or its transient overlay would defeat retained custody. The normal canonical route was already launched by the owner. No source, lock, cut or overlay was modified in this investigation. Evidence: runs `20261220T210103427Z-36264-zszyce`, `20261220T210110253Z-36721-m4h6re`, `20261220T210135428Z-38443-zx49ul`, `20261220T210147394Z-39197-q3cj1c`, and `20261220T210154054Z-39633-stic15`.

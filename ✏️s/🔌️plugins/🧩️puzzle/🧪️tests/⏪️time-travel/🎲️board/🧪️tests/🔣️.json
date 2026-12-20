@@ -1,0 +1,31 @@
+{
+  "selection": [
+    { "published": null, "expected": null },
+    { "published": "", "expected": null },
+    { "published": "[", "expected": null },
+    { "published": "null", "expected": null },
+    { "published": "{}", "expected": null },
+    { "published": "[42]", "expected": null },
+    { "published": "[]", "expected": [] },
+    { "published": "[\"alpha\",\"beta\"]", "expected": ["alpha", "beta"] }
+  ],
+  "position": [
+    { "parsed": false, "count": -1, "published": {}, "expected": null },
+    { "parsed": true, "count": 1, "published": {}, "expected": null },
+    { "parsed": true, "count": 0, "published": null, "expected": null },
+    { "parsed": true, "count": 0, "published": [], "expected": null },
+    { "parsed": true, "count": 1, "published": { "alpha": [3] }, "expected": null },
+    { "parsed": true, "count": 1, "published": { "alpha": [3, "1"] }, "expected": null },
+    { "parsed": true, "count": 0, "published": {}, "expected": {} },
+    { "parsed": true, "count": 1, "published": { "alpha": [3, 1] }, "expected": { "alpha": [3, 1] } }
+  ],
+  "snapshot": { "nodes": [{ "id": "alpha", "x": 3, "y": 1 }], "edges": [] },
+  "frames": [
+    { "before": "cHJlc3M=", "after": "ZHJhZw==", "changed": true },
+    { "before": "cHJlc3M=", "after": "cHJlc3M=", "changed": false },
+    { "before": "cHJlc3M=", "after": null, "changed": false },
+    { "before": null, "after": "ZHJhZw==", "changed": false },
+    { "before": "cHJlc3M=", "after": "", "changed": false },
+    { "before": null, "after": null, "changed": false }
+  ]
+}

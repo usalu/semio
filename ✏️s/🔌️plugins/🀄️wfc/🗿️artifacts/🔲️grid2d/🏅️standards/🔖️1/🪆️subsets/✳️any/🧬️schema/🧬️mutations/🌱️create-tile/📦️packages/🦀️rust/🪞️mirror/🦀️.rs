@@ -41,6 +41,26 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod change_solver {
+                            #[path = "../../../../🎛️change-solver/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🎛️change-solver/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🎛️change-solver/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod change_tile_symmetry {
+                            #[path = "../../../../🪞️change-tile-symmetry/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🪞️change-tile-symmetry/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🪞️change-tile-symmetry/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_tile_weight {
                             #[path = "../../../../⚖️change-tile-weight/🦀️.rs"]
                             mod component;
@@ -60,16 +80,7 @@ pub mod standards {
                             #[path = "../../../../📛️change-tile-label/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
-                        #[path = "."]
-                        pub mod change_rule {
-                            #[path = "../../../../🔀️change-rule/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                            #[path = "../../../../🔀️change-rule/🔺️diff/🦀️.rs"]
-                            pub mod diff;
-                            #[path = "../../../../🔀️change-rule/↩️inverse/🦀️.rs"]
-                            pub mod inverse;
-                        }
+                        pub use semio_s_artifact_wfc_grid2d_rule_mutations::standards::v1::subsets::any::schema::mutations::change_rule;
                         #[path = "."]
                         pub mod change_tile_media {
                             #[path = "../../../../🎨️change-tile-media/🦀️.rs"]
@@ -80,26 +91,8 @@ pub mod standards {
                             #[path = "../../../../🎨️change-tile-media/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
-                        #[path = "."]
-                        pub mod create_rule {
-                            #[path = "../../../../🚦️create-rule/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                            #[path = "../../../../🚦️create-rule/🔺️diff/🦀️.rs"]
-                            pub mod diff;
-                            #[path = "../../../../🚦️create-rule/↩️inverse/🦀️.rs"]
-                            pub mod inverse;
-                        }
-                        #[path = "."]
-                        pub mod delete_rule {
-                            #[path = "../../../../❌delete-rule/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                            #[path = "../../../../❌delete-rule/🔺️diff/🦀️.rs"]
-                            pub mod diff;
-                            #[path = "../../../../❌delete-rule/↩️inverse/🦀️.rs"]
-                            pub mod inverse;
-                        }
+                        pub use semio_s_artifact_wfc_grid2d_rule_mutations::standards::v1::subsets::any::schema::mutations::create_rule;
+                        pub use semio_s_artifact_wfc_grid2d_rule_mutations::standards::v1::subsets::any::schema::mutations::delete_rule;
                         #[path = "."]
                         pub mod pin_cell {
                             #[path = "../../../../📌️pin-cell/🦀️.rs"]

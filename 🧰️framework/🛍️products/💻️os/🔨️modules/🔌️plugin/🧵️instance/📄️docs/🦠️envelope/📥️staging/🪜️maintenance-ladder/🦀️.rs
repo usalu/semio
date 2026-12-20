@@ -162,12 +162,17 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                 RetirementDemand { copy_bytes: length, capacity_bytes: length, ..item }
             }
             ActiveDocumentArchiveLoadPhase::RetireMemberSource => active.member.as_ref().map_or(item, |member| nonzero(member.source_retirement_demands())),
-            ActiveDocumentArchiveLoadPhase::AwaitingMembers | ActiveDocumentArchiveLoadPhase::BeginMember | ActiveDocumentArchiveLoadPhase::AdmitMember | ActiveDocumentArchiveLoadPhase::SealMembers | ActiveDocumentArchiveLoadPhase::AwaitReplacement => item,
+            ActiveDocumentArchiveLoadPhase::AwaitingMembers if active.mounted_archive.is_some() => RetirementDemand { copy_bytes: size_of_val(&active.mounted_archive), ..item },
+            ActiveDocumentArchiveLoadPhase::AwaitingMembers | ActiveDocumentArchiveLoadPhase::BeginMember | ActiveDocumentArchiveLoadPhase::AdmitMember | ActiveDocumentArchiveLoadPhase::SealMembers => item,
+            ActiveDocumentArchiveLoadPhase::AwaitReplacement => RetirementDemand { copy_bytes: size_of::<Option<(u64, [u8; 32])>>(), ..item },
         })
     }
 
     pub(crate) fn drive_document_archive_terminal(&mut self, active: &mut ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, grant: RetainedCloneGrant, cx:&mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         let target = active.terminal_target.ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "recursive document archive terminal cleanup has no target"))?;
+        if let Some(parent)=active.paged_parent.as_mut().filter(|parent|parent.pending_demand().is_some()){
+            return Ok(PluginLifecycleStep::Progress(parent.recover_pending(cx)?));
+        }
         if let Some(handle) = active.replacement {
             if let Some(replacement) = self.store_replacement_jobs.get(handle.operation.0) {
                 active.note_replacement_decoded(replacement.decoded);
@@ -236,6 +241,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         if active.terminal_target.is_some() {
             return self.drive_document_archive_terminal(active, grant,cx);
         }
+        if active.replacement.is_none() && active.picker_authority.is_some_and(|(_,_,revision,_)|revision!=stores.store.content_revision_now()) {
+            return Err(missing("mounted picker archive source revision changed during admission").into());
+        }
+        if active.replacement.is_none() && active.paged_parent.as_ref().is_some_and(|parent| !parent.is_command_backing() && !parent.folder_witness_matches((child_composition.document_incarnation, stores.store.generation_now()))) {
+            return Err(missing("paged folder archive target changed during admission").into());
+        }
         if active.state == ActiveDocumentArchiveLoadState::Pending {
             active.state = ActiveDocumentArchiveLoadState::Running;
             return Ok(PluginLifecycleStep::Progress(item));
@@ -283,12 +294,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             ActiveDocumentArchiveLoadPhase::HydrateParent => {
                 if let Some(parent) = active.paged_parent.as_mut() {
                     if active.hydration.is_none() {
+                        let command_backing = parent.is_command_backing();
                         if !parent.receiver_ready() {
-                            return Ok(PluginLifecycleStep::Progress(parent.advance(cx)?));
+                            let inline=if command_backing{Some(&active.archive.as_ref().ok_or_else(||missing("paged archive parent input owner is absent"))?.parent_pack)}else{None};
+                            return Ok(PluginLifecycleStep::Progress(parent.advance(inline,cx)?));
                         }
                         let history = active.decoded_history.as_ref().ok_or_else(|| missing("paged archive parent history was not decoded"))?;
                         let current = stores.store.envelope();
-                        if history.schema != A::DOCUMENT_SCHEMA || (parent.require_current_document && history.doc_id != current.id) {
+                        if history.schema != A::DOCUMENT_SCHEMA || (!command_backing && !parent.folder_document_matches(&history.doc_id)) {
                             return Err(missing("paged folder archive history changed its document or schema").into());
                         }
                         let (owners, built) = A::persisted_document_store_owners(grant).ok_or_else(|| missing("paged archive requires the app's exact Store owner catalog"))?.map_err(owners_admission_fault)?;
@@ -301,13 +314,21 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                             RetainedCloneProgress::default()
                         };
                         let pages = parent.pages.as_mut().ok_or_else(|| missing("verified Pack owner is absent"))?;
-                        let pack = std::mem::take(&mut pages.pack);
+                        let pack: semio_os_kernel::os_vcs::io::binary::genesis::ArtifactGenesisPack = if command_backing && active.archive.as_ref().is_some_and(|archive|!archive.parent_pack.is_empty()) {
+                            let archive = active.archive.as_mut().ok_or_else(|| missing("paged archive parent input owner is absent"))?;
+                            std::mem::take(&mut archive.parent_pack).into()
+                        } else {
+                            std::mem::take(&mut pages.pack).into()
+                        };
                         let history = active.decoded_history.take().expect("checked original paged archive History");
                         let expected = store::PersistedDocumentHydrationIdentity { id: history.doc_id.clone(), dialect: Some(A::DIALECT.into()) };
+                        let owner = current.owner.clone();
+                        let actor = stores.store.local_actor_id().clone();
+                        let schema = A::DOCUMENT_SCHEMA.to_string();
+                        let target = store::PersistedDocumentHydrationTarget::Envelope;
                         active.hydration = Some(store::RetainedPersistedDocumentHydration::from_verified_pack(
-                            initial, pack, parent.digest(), history, expected, current.owner.clone(),
-                            A::DOCUMENT_SCHEMA.to_string(), owners, cx.operation(), cx.generation(),
-                            u64::MAX, store::PersistedDocumentHydrationTarget::Envelope, stores.store.local_actor_id().clone(),
+                            initial, pack, parent.digest(), history, expected, owner, schema, owners,
+                            cx.operation(), cx.generation(), u64::MAX, target, actor,
                         ));
                         return Ok(PluginLifecycleStep::Progress(built.checked_add(moved).map_err(plugin_retirement_fault)?));
                     }
@@ -405,6 +426,19 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             }
             ActiveDocumentArchiveLoadPhase::AwaitingMembers => {
                 let handle = active.replacement.ok_or_else(|| missing("recursive document archive replacement handle is absent"))?;
+                if let Some(authority) = active.mounted_archive {
+                    let replacement = self.store_replacement_jobs.get_mut(handle.operation.0).ok_or_else(|| missing("mounted archive replacement disappeared before arming"))?;
+                    if replacement.operation != handle.operation || replacement.generation != handle.generation { return Err(missing("mounted archive replacement changed before arming").into()); }
+                    if replacement.mounted_archive.is_none() {
+                        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of_val(&active.mounted_archive), ..Default::default() };
+                        if cx.should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(PluginLifecycleStep::Progress(empty)); }
+                        cx.consume_retained(progress)?;
+                        cx.consume_fuel(1);
+                        replacement.mounted_archive = Some(authority);
+                        return Ok(PluginLifecycleStep::Progress(progress));
+                    }
+                    if replacement.mounted_archive != Some(authority) { return Err(missing("mounted archive replacement authority changed").into()); }
+                }
                 let replacement = self.store_replacement_jobs.get(handle.operation.0);
                 if let Some(replacement) = replacement {
                     active.fold = replacement.fold_progress;
@@ -529,16 +563,27 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     ArtifactEnvelopeDecodeOperationPoll::Cancelled => ActiveDocumentArchiveLoadState::Cancelled,
                     ArtifactEnvelopeDecodeOperationPoll::Fault => ActiveDocumentArchiveLoadState::Fault,
                 };
+                let frontier = if target == ActiveDocumentArchiveLoadState::Ready {
+                    let demand = RetirementDemand { copy_bytes: size_of::<Option<(u64, [u8; 32])>>(), depth: 1, ..Default::default() };
+                    if !cx.retained_work_can_enter(demand) { return Ok(PluginLifecycleStep::Progress(empty)); }
+                    Some(self.artifact_store_replacement_frontier(handle).ok_or_else(|| missing("ready archive replacement lost its committed frontier"))?)
+                } else { None };
                 let refusal = self.artifact_store_replacement_refusal(handle);
                 if !self.acknowledge_artifact_store_replacement(handle)? {
                     return Ok(PluginLifecycleStep::Progress(empty));
+                }
+                let mut progress = item;
+                if let Some(frontier) = frontier {
+                    active.committed_frontier = Some(frontier);
+                    progress.copied_bytes = size_of::<Option<(u64, [u8; 32])>>();
+                    cx.consume_retained(progress)?;
                 }
                 active.replacement = None;
                 if target == ActiveDocumentArchiveLoadState::Fault {
                     active.fault = semio_framework_diagnostic::encode_fault_bytes(&refusal.unwrap_or_else(|| missing("document archive replacement failed closure, authority, or retained publication validation before it recorded a leg")));
                 }
                 active.request_terminal(target);
-                Ok(PluginLifecycleStep::Progress(item))
+                Ok(PluginLifecycleStep::Progress(progress))
             }
             ActiveDocumentArchiveLoadPhase::Terminal => Ok(PluginLifecycleStep::Complete(empty)),
         }

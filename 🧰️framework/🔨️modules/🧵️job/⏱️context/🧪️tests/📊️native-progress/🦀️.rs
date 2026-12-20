@@ -82,3 +82,6 @@ mod stock_relief;
 
 #[path="receiving-admission.rs"]
 mod receiving_admission;
+
+#[path="source-child-return.rs"]
+mod source_child_return;

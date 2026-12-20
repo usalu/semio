@@ -143,13 +143,13 @@ pub fn estimate_events_behind(cursors: &BTreeMap<String, Cursor>, heads: &BTreeM
     total.max(0) as u64
 }
 
-/// 🦘️ The jump of a replica that lags far behind the heads of the store (twin of `jumpIfFar` of the TypeScript replica, the rule is `joiner_jump` over the `JumpCase` vectors): `(looked, jump)`, where `looked` says the newest snapshot was read (the caller notes `now_ms` as its last look) and `jump` that the replica takes the snapshot, which then saves it at least `catch_up_events` events; nothing is read while the rule skips.
+/// 🦘️ The jump of a replica that lags far behind the heads of the store (twin of `jumpIfFar` of the TypeScript replica, the rule is `joiner_jump` over the `JumpCase` vectors): `(probed, jump)`, where `probed` says the store heads were read and `jump` says that the newest snapshot saves at least `catch_up_events` events. The caller budgets the next probe from the completion of this one.
 pub fn joiner_jump_of(store: &Path, origin: &str, cursors: &BTreeMap<String, Cursor>, tried_ms: Option<u64>, now_ms: u64, settings: &Settings) -> (bool, bool) {
     if lag_snapshot::joiner_jump(settings.automatic, now_ms, tried_ms, u64::MAX, None, settings.catch_up_events) == "skip" { return (false, false); }
     let mut heads = BTreeMap::new();
     for name in list_origins(store) { heads.insert(name.clone(), read_head(store, &name).ok().flatten()); }
     let behind = estimate_events_behind(cursors, &heads, Some(origin));
-    if lag_snapshot::joiner_jump(settings.automatic, now_ms, tried_ms, behind, None, settings.catch_up_events) == "skip" { return (false, false); }
+    if lag_snapshot::joiner_jump(settings.automatic, now_ms, tried_ms, behind, None, settings.catch_up_events) == "skip" { return (true, false); }
     let saves = list_snapshots(store).first().map(|newest| behind as i64 - estimate_events_behind(&newest.cursors, &heads, Some(origin)) as i64);
     (true, lag_snapshot::joiner_jump(settings.automatic, now_ms, tried_ms, behind, saves, settings.catch_up_events) == "jump")
 }
@@ -277,14 +277,25 @@ fn restore_trash(store: &Path, only: Option<&[String]>) -> Result<u64, Error> {
 /// 🪆️ Puts back every blob a reclaim that died had set aside in `v1/trash`; the compaction lock must be held.
 pub fn recover_trash(store: &Path) -> Result<u64, Error> { restore_trash(store, None) }
 
-fn conflict_hashes(store: &Path) -> HashSet<String> {
+fn conflict_hashes(store: &Path, cancelled: Cancelled<'_>) -> Result<HashSet<String>, Error> {
     let mut found = HashSet::new();
-    for origin in list_origins(store) {
-        let Some(value) = read_text(&store_paths(store).origins.join(&origin).join("conflicts.json")).ok().flatten().and_then(|text| serde_json::from_str::<Value>(&text).ok()) else { continue };
-        if value["originId"] != origin.as_str() { continue; }
-        for item in value["conflicts"].as_array().into_iter().flatten() { if item["retrievable"] == true { if let Some(sha) = item["loserSha256"].as_str() { found.insert(sha.to_owned()); } } }
+    for entry in fs::read_dir(store_paths(store).origins)? {
+        check(cancelled)?;
+        let entry = entry?;
+        let origin = entry.file_name().to_string_lossy().into_owned();
+        if !is_origin(&origin) || !entry.file_type()?.is_dir() { continue; }
+        let Some(text) = read_text(&entry.path().join("conflicts.json"))? else { continue };
+        let invalid = || io::Error::new(io::ErrorKind::InvalidData, "valid conflict ledger required for reclaim");
+        let value: Value = serde_json::from_str(&text).map_err(|_| invalid())?;
+        if value["version"].as_f64() != Some(1.0) || value["originId"] != origin.as_str() { return Err(invalid().into()); }
+        for item in value["conflicts"].as_array().ok_or_else(invalid)? {
+            check(cancelled)?;
+            let sha = item["loserSha256"].as_str().filter(|sha| is_sha(sha)).ok_or_else(invalid)?;
+            let retrievable = item["retrievable"].as_bool().ok_or_else(invalid)?;
+            if retrievable { found.insert(sha.to_owned()); }
+        }
     }
-    found
+    Ok(found)
 }
 
 fn refresh(store: &Path, seen: &mut BTreeMap<String, Cursor>, referenced: &mut HashSet<String>, cancelled: Cancelled<'_>) -> Result<bool, Error> {
@@ -345,6 +356,7 @@ impl Reclaimer<'_, '_> {
                 match fs::rename(&file, trash.join(&name)) { Ok(()) => held.push(Held { name, sha, mtime, size: info.len() }), Err(error) if error.kind() == io::ErrorKind::NotFound => {} Err(error) => return Err(error.into()) }
             }
             if let Some(hook) = self.options.between.as_mut() { hook(&held.iter().map(|item| item.sha.clone()).collect::<Vec<_>>()); }
+            self.referenced.extend(conflict_hashes(self.store, self.options.cancelled)?);
             let complete = refresh(self.store, &mut self.seen, &mut self.referenced, self.options.cancelled)?;
             while !held.is_empty() {
                 check(self.options.cancelled)?;
@@ -369,7 +381,7 @@ pub fn reclaim_blobs(store: &Path, snapshot: &SnapshotRef, mut options: ReclaimO
     let cancelled = options.cancelled;
     if options.apply { ensure_directory(store, &trash)?; result.restored += restore_trash(store, None)?; }
     let mut set = match options.referenced.take() { Some(given) => given, None => { let mut found = HashSet::new(); scan_snapshot(&snapshot.file, &snapshot.hlc, cancelled, &mut |sha| { found.insert(sha.to_owned()); })?; found } };
-    set.extend(conflict_hashes(store));
+    set.extend(conflict_hashes(store, cancelled)?);
     set.extend(attested_blobs(store, options.now, options.stale_ms));
     semio_framework_replica_delete_breaker::ledger::trash_hashes(store, options.now as u64, semio_framework_replica_delete_breaker::ledger::trash_retention_ms(), &mut |sha| { set.insert(sha.to_owned()); })?;
     let limit = options.now - options.safety_ms;

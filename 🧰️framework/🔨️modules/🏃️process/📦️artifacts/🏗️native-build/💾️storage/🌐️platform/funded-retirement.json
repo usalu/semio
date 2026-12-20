@@ -1,0 +1,11 @@
+[
+ {"case":"resumed terminal settles then finishes","backend":"mounted","resume":"complete","open":false,"failure":"none","expected":["resume","begin","verify","settle","finish"]},
+ {"case":"present child uses the genuine writer","backend":"mounted","resume":"present","open":true,"failure":"none","expected":["resume","open","retire","begin","verify","settle","finish"]},
+ {"case":"child appearing during recovery is refused","backend":"mounted","resume":"present","open":false,"failure":"appeared","expected":["resume","begin"]},
+ {"case":"fresh mounted retirement keeps its returned completion","backend":"mounted","resume":"none","open":true,"failure":"none","expected":["open","retire","begin","verify","settle","finish"]},
+ {"case":"directory parent routes a mounted pending intent","backend":"directory","resume":"complete","open":false,"failure":"none","expected":["resume","begin","verify","settle","finish"]},
+ {"case":"refused completion keeps charge","backend":"mounted","resume":"complete","open":false,"failure":"verify","expected":["resume","begin","verify"]},
+ {"case":"refused recovery keeps charge","backend":"mounted","resume":"complete","open":false,"failure":"resume","expected":["resume","begin"]},
+ {"case":"failed cleanup admission keeps charge","backend":"mounted","resume":"complete","open":false,"failure":"begin","expected":["resume","begin"]},
+ {"case":"directory backend retains legacy writer path","backend":"directory","resume":"none","open":true,"failure":"none","expected":["open","retire","begin","settle-legacy"]}
+]

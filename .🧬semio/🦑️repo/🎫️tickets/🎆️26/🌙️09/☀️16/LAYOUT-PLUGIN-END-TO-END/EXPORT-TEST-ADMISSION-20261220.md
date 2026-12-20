@@ -1,0 +1,7 @@
+# Layout Export Test Admission
+
+The export lib-test closure exceeded its 262,144-byte limit. Six fidelity laws now run from the existing export unit-tests companion through a `fidelity-tests` feature on the original crate. Their original test bodies stay beside the private paint, text and retirement owners. The companion registers each body as a test, and the feature is excluded from the export crate's own test harness. Test-only external oracle dependencies are optional and activated by that feature.
+
+The repository source-closure counter measured production lib at 201,287 bytes, lib-test at 258,601 bytes and the fidelity feature lib at 230,529 bytes. The companion lib-test measured 92,252 bytes. Rustfmt parsed the test bodies and companion. The repository limits check found no over-limit unit and reported the export test unit near the line threshold.
+
+Cargo reconciled the held Hub lockfile in the successor capture. The live Hub lockfile now matches that result byte for byte. Hub, fixture-sweep and bridge have no production consumer of the fidelity feature, so their export lock rows follow the resolved Hub dependency set. The Layout artifact workspace retains the fidelity dependencies for its companion. The bridge no longer carries the three registry rows pulled in solely by the fidelity feature. All four TOML locks passed a full package and dependency-name/version check. Rust test execution remains pending, and the production component build is coordinated separately.

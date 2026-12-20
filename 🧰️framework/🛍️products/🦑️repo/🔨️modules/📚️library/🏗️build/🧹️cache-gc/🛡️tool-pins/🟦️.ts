@@ -12,8 +12,8 @@ export function cacheGcPinTextV1(key:MessageKeyV1,values:Readonly<Record<string,
  return fill(row.en)+" / "+fill(row.de);
 }
 
-/** 📌️ The pinned paths absent under `root`. */
-export function cacheGcPinsMissingV1(root:string):readonly string[]{return CACHE_GC_TOOL_PINS_V1.pins.filter(pin=>!existsSync(join(root,pin)));}
+/** 📌️ Required pinned paths absent under `root`; optional receipt caches stay protected without being required. */
+export function cacheGcPinsMissingV1(root:string):readonly string[]{return CACHE_GC_TOOL_PINS_V1.pins.filter(pin=>!CACHE_GC_TOOL_PINS_V1.optionalPins.includes(pin)&&!existsSync(join(root,pin)));}
 
 /** 🧭️ Whether a collection may remove a pinned tool path and so owes the tool verification: the whole collection and any selection of an area that holds the pins do; a bounded maintenance collection of other areas (scratch, temporary or build caches) never needs the tool registry nor its native dependencies, so the verification stays unloaded. */
 export function cacheGcVerifiesToolsV1(only:ReadonlySet<string>|undefined):boolean{
@@ -30,21 +30,28 @@ export function cacheGcToolSelectionV1(only:ReadonlySet<string>|undefined):reado
 
 export type ToolReadinessPortsV1=Readonly<{
   missing():readonly string[];
-  verifyRegistry():Promise<boolean>;
-  repair():Promise<void>;
+  verifyRegistry(names:readonly string[],excluded:readonly string[]):Promise<boolean>;
+  repair(names:readonly string[],excluded:readonly string[]):Promise<void>;
   write(line:string):void;
   signal?:AbortSignal;
 }>;
 
+/** 🧾️ Keeps the selected-tool report when verification fails. */
+export async function verifySelectedToolsV1(run:(write:(line:string)=>void)=>Promise<number>,write:(line:string)=>void):Promise<boolean>{
+ const lines:string[]=[],code=await run(line=>lines.push(line));
+ if(code!==0)for(const line of lines)write(line);
+ return code===0;
+}
+
 /** 🩺️ Checks the selected tools and the pinned Cargo home after a collection and repairs them through `repo tools setup` when anything is missing, leaving out the tool kinds reclaiming does not need (such as bazel, owned by its backend installer); returns whether they are ready at the end. */
 export async function verifyToolsAfterGcV1(ports:ToolReadinessPortsV1):Promise<boolean>{
- const absent=async()=>{ports.signal?.throwIfAborted();const missing=[...ports.missing()];if(!await ports.verifyRegistry())missing.push("tool registry");ports.signal?.throwIfAborted();return missing;};
+ const absent=async()=>{ports.signal?.throwIfAborted();const missing=[...ports.missing()];if(!await ports.verifyRegistry(CACHE_GC_TOOL_PINS_V1.setupSelection,CACHE_GC_TOOL_PINS_V1.setupExcluded))missing.push("tool registry");ports.signal?.throwIfAborted();return missing;};
  ports.write(cacheGcPinTextV1("skipped",{kinds:CACHE_GC_TOOL_PINS_V1.setupExcluded.join(", ")}));
  ports.signal?.throwIfAborted();const before=[...ports.missing()];
  if(before.length===0){const result=await absent();if(result.length===0){ports.write(cacheGcPinTextV1("ready"));return true;}before.push(...result);}
  ports.write(cacheGcPinTextV1("repairing",{missing:before.join(", ")}));
  let reason="";
- try{await ports.repair();ports.signal?.throwIfAborted();}catch(error){ports.signal?.throwIfAborted();reason=String((error as Error).message);}
+ try{await ports.repair(CACHE_GC_TOOL_PINS_V1.setupSelection,CACHE_GC_TOOL_PINS_V1.setupExcluded);ports.signal?.throwIfAborted();}catch(error){ports.signal?.throwIfAborted();reason=String((error as Error).message);}
  const after=await absent();
  if(after.length===0){ports.write(cacheGcPinTextV1("repaired"));return true;}
  ports.write(cacheGcPinTextV1("failed",{missing:after.join(", "),reason:reason===""?"-":reason}));

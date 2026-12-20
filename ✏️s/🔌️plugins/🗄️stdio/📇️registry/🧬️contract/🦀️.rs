@@ -45,7 +45,7 @@ pub mod editing {
     };
     pub use semio_s_artifact_stdio_contract_editing_details as details;
     pub use semio_s_artifact_stdio_contract_editing_details::{
-        render_file_source_editor, render_snapshot_details, render_snapshot_details_provider_revisioned, snapshot_details_split_layout, snapshot_details_window_definition, snapshot_source_window_definition, render_snapshot_source, render_snapshot_source_provider_revisioned, DslSnapshotDetailsProvider, SnapshotDetailPathSegment,
+        render_file_source_editor, render_snapshot_details, render_snapshot_details_provider_revisioned, snapshot_details_split_layout, snapshot_details_window_definition, snapshot_source_window_definition, render_snapshot_source, render_snapshot_source_with_resources, render_snapshot_source_provider_revisioned, DslSnapshotDetailsProvider, SnapshotDetailPathSegment,
         SnapshotDetailItemCapabilities, SnapshotDetailPresentation, SnapshotDetailValue, SnapshotDetailVariant, SnapshotDetailsProvider, SNAPSHOT_DETAILS_BODY_KEY, SNAPSHOT_DETAILS_WINDOW_KIND_ID, SNAPSHOT_SOURCE_BODY_KEY, SNAPSHOT_SOURCE_WINDOW_KIND_ID,
     };
     pub use semio_s_artifact_stdio_contract_editing_artifact_tree_view as artifact_tree_view;

@@ -109,3 +109,9 @@ pub fn default_build_tool(root: &std::path::Path) -> std::io::Result<String> {
 pub fn build_launcher_paths(root: &std::path::Path) -> Vec<std::path::PathBuf> {
     build_policy_contract()["$defs"]["BuildPolicyAuthority"]["const"]["launchers"].as_array().expect("neutral build launchers").iter().map(|path| root.join(path.as_str().expect("neutral build launcher path"))).collect()
 }
+
+#[path = "fresh_direct.rs"]
+pub mod fresh_direct;
+
+#[path = "native_graph_output.rs"]
+pub mod native_graph_output;

@@ -1,0 +1,1 @@
+{"version":1,"volumeMiB":65536,"freeMiB":40960,"declaredMiB":32768,"needMiB":26624,"sharePercent":20,"imageVolumePercent":12,"cases":[{"backend":"mounted-image","capacityMiB":7864},{"backend":"directory-partition","capacityMiB":26624}]}

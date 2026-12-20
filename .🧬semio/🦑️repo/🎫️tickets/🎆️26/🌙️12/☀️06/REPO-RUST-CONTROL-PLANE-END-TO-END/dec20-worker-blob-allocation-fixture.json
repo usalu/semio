@@ -1,0 +1,40 @@
+[
+  {
+    "name": "dry measured zero and shared inode",
+    "dryRun": true,
+    "maximum": 200,
+    "rows": [
+      {"name":"old-sparse","size":120,"blocks":0,"nlink":1,"age":1200000},
+      {"name":"old-linked","size":100,"blocks":32,"nlink":2,"age":1100000},
+      {"name":"old-unused","size":80,"blocks":16,"nlink":1,"age":900000},
+      {"name":"recent","size":100,"blocks":10,"nlink":1,"age":3000}
+    ],
+    "selected":["old-sparse","old-linked"],
+    "attempts":[],
+    "report":{"count":2,"logicalBytes":220,"observedAllocatedBytes":0,"observedAllocationCount":1}
+  },
+  {
+    "name": "live recheck excludes renewed and vanished paths",
+    "dryRun": false,
+    "maximum": 200,
+    "rows": [
+      {"name":"old-mutated","size":120,"blocks":1,"nlink":1,"age":1200000,"again":{"size":123,"blocks":4}},
+      {"name":"old-renewed","size":100,"blocks":2,"nlink":1,"age":1100000,"again":{"size":110,"age":200}},
+      {"name":"old-vanished","size":80,"blocks":8,"nlink":1,"age":1000000,"vanishes":true},
+      {"name":"old-unknown","size":100,"nlink":1,"age":900000},
+      {"name":"recent","size":100,"blocks":10,"nlink":1,"age":3000}
+    ],
+    "selected":["old-mutated","old-unknown"],
+    "attempts":["old-mutated","old-vanished","old-unknown"],
+    "report":{"count":2,"logicalBytes":223,"observedAllocatedBytes":2048,"observedAllocationCount":1}
+  },
+  {
+    "name":"within bound",
+    "dryRun": false,
+    "maximum":200,
+    "rows":[{"name":"old-safe","size":120,"blocks":4,"nlink":1,"age":1200000}],
+    "selected":[],
+    "attempts":[],
+    "report":{"count":0,"logicalBytes":0,"observedAllocatedBytes":0,"observedAllocationCount":0}
+  }
+]

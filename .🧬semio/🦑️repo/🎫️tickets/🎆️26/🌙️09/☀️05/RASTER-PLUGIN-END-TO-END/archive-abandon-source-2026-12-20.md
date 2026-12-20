@@ -1,0 +1,7 @@
+# Archive Abandon Source Failure
+
+Native cut `88dba1982097` and browser cut `3ead2f4ad255` contained the same ill-typed `make()?` in custody construction: `built` accepts a ValueError callback while the factory returned OriginalTurnFailure. `runtime_instance_cell` actually returns a Fault from its temporary immutable borrow or missing instance.
+
+Changed `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs` and `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs`: the already-present lease guard precedes a fallible source preflight; its original Fault becomes the normal OriginalTurnFailure. The infallible box allocation and publication remain within the existing admitted `built` callback with unchanged demand and receipt. The source lookup temporarily borrows and clones an Arc, without allocating the lease box. The construction callback does not erase, stringify or clone the failure.
+
+The current manifest custody tests cover archive lease publication and retirement (`🧪️tests/🦀️.rs`); no targeted test or compiler was run during this repair. Coordinated native and browser builds started after the changes, and their immutable capture and runtime results remain pending. Preflight now runs on lease-absent turns even when construction is not yet funded; it retains no lease candidate between turns. Both source claims remain held through capture.

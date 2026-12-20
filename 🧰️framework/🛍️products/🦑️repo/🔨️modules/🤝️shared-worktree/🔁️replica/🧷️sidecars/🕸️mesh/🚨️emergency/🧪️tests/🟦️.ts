@@ -55,12 +55,31 @@ const build=()=>{
 const fake=(worktree:string,over:Partial<EmergencyPortsV1>&{rows?:{pid:number;command:string;path:string}[];mounts?:{device:string;path:string}[]|null}={}):{ports:EmergencyPortsV1;bytes:()=>number;start:number}=>{
  const real=emergencyPortsV1(policy,()=>0),size=()=>["p","n","o"].reduce((sum,name)=>sum+real.size(join(worktree,".cache","b",name),Date.now()+10_000).bytes,0)+real.size(join(worktree,".r","u"),Date.now()+10_000).bytes+[...readdirSync(join(worktree,".cache","b"))].filter(name=>name.startsWith("birth-")).reduce((sum,name)=>sum+real.size(join(worktree,".cache","b",name),Date.now()+10_000).bytes,0);
  const start=size(),{rows=[],mounts=[],...rest}=over;
- const ports:EmergencyPortsV1={...real,free:()=>10*GIB-start+(start-size()),open:()=>rows,mounts:()=>mounts,self:[],...rest};
+ const ports:EmergencyPortsV1={...real,free:()=>10*GIB-start+(start-size()),open:()=>rows,mounts:()=>mounts,attachments:()=>[],self:[],...rest};
  return{ports,bytes:size,start};
 };
 const request=(worktree:string,extra:object={})=>({worktree,policy,prefix:meshPolicyV1.disk.retainedBirthPrefix,floorBytes:24*GIB,targetBytes:32*GIB,nowMs:Date.now(),deadline:Date.now()+30_000,...extra});
 const siblings=(worktree:string)=>readdirSync(join(worktree,".cache","b")).filter(name=>name.startsWith("birth-"));
 const states=(rows:readonly EmergencyRowV1[])=>Object.fromEntries(rows.map(row=>[row.id,row.state]));
+
+test("kernel attached or unknown images never lose their backing",()=>{
+ const oracle=spawnSync("python3",["-I","-c",`import json,sys; print(json.dumps([x["attachment"] in ("other","none") for x in json.load(sys.stdin)]))`],{input:JSON.stringify(vectors.attachmentCases),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);const expected=JSON.parse(oracle.stdout) as boolean[];
+ for(const [index,sample] of vectors.attachmentCases.entries()){
+  const worktree=build(),base=join(worktree,".cache","b","p"),backing=join(base,"fixed.dmg"),mount={device:"/dev/disk25s1",path:join(base,"m")};file(backing,4096);let mounted=sample.mounted;
+  const attachments=()=>sample.attachment==="unknown"?null:sample.attachment==="own"?[backing]:sample.attachment==="other"?[join(worktree,"other.dmg")]:[];
+  const {ports}=fake(worktree,{mounts:mounted?[mount]:[],attachments,umount:()=>{mounted=false;return true;}});
+  const active={...ports,mounts:()=>mounted?[mount]:[]};
+  emergencyCollectV1(request(worktree),active);expect(!existsSync(base),sample.name).toBe(sample.removed);expect(sample.removed,sample.name).toBe(expected[index]);
+ }
+});
+
+test("an attachment appearing after rename keeps the retained backing",()=>{
+ const worktree=build(),base=join(worktree,".cache","b","p"),backing=join(base,"fixed.dmg");file(backing,4096);let calls=0;
+ const {ports}=fake(worktree,{attachments:()=>++calls===1?[]:[backing]});
+ const result=emergencyCollectV1(request(worktree),ports),row=result.rows.find(item=>item.id==="products")!;
+ expect(row.state).toBe("kept");const retained=siblings(worktree);expect(retained.length).toBeGreaterThan(0);expect(retained.some(name=>existsSync(join(worktree,".cache","b",name,"fixed.dmg")))).toBe(true);
+});
 
 test("idle partitions and the unit cache go, tools, leases and the control directory never",()=>{
  const worktree=build(),{ports}=fake(worktree),seen:EmergencyRowV1[]=[];

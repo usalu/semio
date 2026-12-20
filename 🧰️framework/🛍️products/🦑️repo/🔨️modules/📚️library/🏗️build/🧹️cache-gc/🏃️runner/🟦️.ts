@@ -31,7 +31,7 @@ export type CacheRunnerPortsV1=Readonly<{
  mountPoints?():Promise<readonly string[]>;
  platform?:NodeJS.Platform;
  images?:CacheImagesV1;
- delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean;reclaimBytes?:number;signal?:AbortSignal}>):Promise<string|undefined>;
+ delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean;exactSelection?:boolean;reclaimBytes?:number;signal?:AbortSignal}>):Promise<string|undefined>;
  inodeFacts?(target:InodePressureV1):number|null;
  inodeBoundary?(target:InodePressureV1,base:string,unit:string):InodeBoundaryV1;
  charges?():readonly Readonly<{partition:string;receipt:number;policy:number}>[];
@@ -509,7 +509,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
   for(const row of deferred){
    let answer:string|undefined;const began=Date.now(),first=row.partition===undefined?undefined:refused.get(row.partition);
     if(first!==undefined){failed.push({target:row.id,name:row.owner,message:first});notes[row.slot]="";continue;}
-   try{answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined,reclaimBytes:request.reclaimBytes??0,signal:ports.signal}):undefined;}catch(error){if(ports.signal.aborted)throw error;const message=String((error as Error).message??error);failed.push({target:row.id,name:row.owner,message});if(row.partition!==undefined&&/\binvalid caching\.storage\./u.test(message))refused.set(row.partition,message);}finally{seconds[row.id]=(seconds[row.id]??0)+(Date.now()-began)/1000;}
+   try{answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined,exactSelection:request.only?.size===1&&request.only.has(row.id),reclaimBytes:request.reclaimBytes??0,signal:ports.signal}):undefined;}catch(error){if(ports.signal.aborted)throw error;const message=String((error as Error).message??error);failed.push({target:row.id,name:row.owner,message});if(row.partition!==undefined&&/\binvalid caching\.storage\./u.test(message))refused.set(row.partition,message);}finally{seconds[row.id]=(seconds[row.id]??0)+(Date.now()-began)/1000;}
    if(answer!==undefined){delegated.push({owner:row.owner,text:answer});notes[row.slot]=text("gc.owner",{owner:row.owner,text:answer});}else notes[row.slot]=text("gc.managed",{id:row.id,owner:row.owner});
   }
   const normalPlans=planCacheCollectionV1(targets,now,request.reclaimBytes??0,request.reclaimFiles??0),plans=request.inodePressure===undefined?normalPlans:inodePressurePlansV1(targets,normalPlans,now),removed:CacheRemovalV1[]=[],gone=new Map<string,number>(),goneNames=new Set<string>();let kept=0,freed=0;

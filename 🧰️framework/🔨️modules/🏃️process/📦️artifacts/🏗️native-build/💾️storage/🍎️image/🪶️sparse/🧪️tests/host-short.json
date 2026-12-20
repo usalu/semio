@@ -1,0 +1,9 @@
+[
+  {"error":"hdiutil exited with status 22 signal null","free":99,"image":100,"short":true},
+  {"error":"hdiutil exited with status 22 signal null","free":100,"image":100,"short":false},
+  {"error":"hdiutil exited with status 35 signal null","free":99,"image":100,"short":false},
+  {"error":"hdiutil exited with status 22 signal null","free":-1,"image":100,"short":false},
+  {"error":"hdiutil exited with status 22 signal null\ninvalid size","free":99,"image":100,"short":true},
+  {"error":"hdiutil exited with status 35 signal null\n exited with status 22 signal null","free":99,"image":100,"short":false},
+  {"error":"hdiutil exited with status 22 signal nullish","free":99,"image":100,"short":false}
+]

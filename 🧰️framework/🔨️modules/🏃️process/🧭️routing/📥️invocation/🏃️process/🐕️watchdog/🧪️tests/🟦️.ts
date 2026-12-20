@@ -110,7 +110,8 @@ test("an interrupt or a termination ends the process with the conventional exit 
     for (const text of contains) { expect(err, name).toContain(text); expect(oracle.err, name).toContain(text); }
     for (const text of absent) expect(err, name).not.toContain(text);
     expect(err, name).not.toMatch(/\berror:|\bat interrupt\b|Bun v\d|^\s*\d+ \|/mu);
-    expect(err.split("\n").filter(line => line.trim() !== "").length, name).toBeLessThanOrEqual(2 * contains.length);
+    expect(err.split("\n").filter(line => line.trim() !== "").length, name).toBeLessThanOrEqual(2 * contains.length + (signal === "SIGTERM" ? contains.length : 0));
+    if (signal === "SIGTERM") { expect(err, name).toContain("by no repo tool"); expect(err, name).toContain("von keinem repo-Werkzeug"); }
   }
 }, 60_000);
 test("a stalled worker thread aborts its own work and never exits the service process",()=>{

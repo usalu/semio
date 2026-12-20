@@ -563,6 +563,8 @@ export type UiTranslationSchema = {
       readonly iconRenderFailed: UiLabelValue;
       readonly documentPlaceholder: UiLabelValue;
       readonly languageDocument: UiLabelValue;
+      readonly sourcePage: UiLabelValue;
+      readonly sourceDraftTooLarge: UiLabelValue;
       readonly iconShot: UiLabelValue;
       readonly projection: UiLabelValue;
       readonly frameVisible: UiLabelValue;
@@ -618,6 +620,14 @@ export type UiTranslationSchema = {
       readonly showAllSuggestions: UiLabelValue;
     };
     readonly nodeGraph: {
+      readonly connectPorts: UiLabelValue;
+      readonly sourceNode: UiLabelValue;
+      readonly sourcePort: UiLabelValue;
+      readonly targetNode: UiLabelValue;
+      readonly targetPort: UiLabelValue;
+      readonly choosePort: UiLabelValue;
+      readonly connect: UiLabelValue;
+      readonly cancelConnection: UiLabelValue;
       readonly fitGraph: UiLabelValue;
       readonly incompatiblePorts: UiLabelValue;
       readonly portType: {

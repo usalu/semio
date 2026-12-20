@@ -177,7 +177,7 @@ pub(super) fn prepare_print_custody(root:&Path, frontend:&Path, registry:&Value,
     super::source_materialization::configure(&mut command,frontend);
     super::snapshot_inventory::configure(&mut command,frontend);
     super::source_digests::configure(&mut command);
-    super::fleet::configure_reader(&mut command,frontend);
+    semio_framework_repo_fleet_status_readers::native::configure_reader(&mut command,frontend);
     Some(command)
 }
 
@@ -294,7 +294,7 @@ pub(super) fn prepare_workspace(root: &Path, registry: &Value, args: &[String], 
         Namespace::Managed => Some(Ok(())),
         Namespace::Detached if !allow_detached => deny("workspaceDetached", root.join("node_modules"), root.display()),
         Namespace::Drifted if !allow_detached => {
-            if let Some(code) = super::build_request::reinstall::heal(args) { return Some(Err(code)); }
+            if let Some(code) = crate::repo_cli::build_request::reinstall::heal(args) { return Some(Err(code)); }
             deny("workspaceDrifted", root.join(namespace::rejected_declaration(root).unwrap_or("node_modules")), root.display())
         }
         Namespace::Detached | Namespace::Drifted => Some(Ok(())),
@@ -530,7 +530,6 @@ pub fn verify_handoff() -> Result<Option<RegistryHandoff>, String> {
     })
 }
 
-mod fresh_direct;
 pub(crate) mod native_graph;
 mod selected_source;
 mod stage_lock;
@@ -564,7 +563,7 @@ fn serve_fresh_direct(root: &Path, args: &[String], registry: &Value, env: versi
     if stop() { return finish(run, 130); }
     if !admitted { return None; }
     let mode = env("SEMIO_BUILD_MODE");
-    let result = semio_framework_repo_profile::phase(PHASE, None, || fresh_direct::attempt(
+    let result = semio_framework_repo_profile::phase(PHASE, None, || semio_framework_repo_library_build_graph::fresh_direct::attempt(
         words, mode.as_deref(), &stop, |plan| selected_source::plan(root, plan, &stop),
     ));
     let document = match result {
@@ -650,7 +649,7 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
             && requests.is_none_or(|declared| declared.contains(&request));
         let fresh_plan = (kind == "build" && build_owner == Some("run") && input.tail.is_empty() && !selected_runtime
             && !super::entrypoint::promotion_requested(&env))
-            .then(|| fresh_direct::words(args, &env, || super::build_queries::pinned_inputs::plan_words(args, &env))).flatten();
+            .then(|| semio_framework_repo_library_build_graph::fresh_direct::words(args, &env, || super::build_queries::pinned_inputs::plan_words(args, &env))).flatten();
         let task_cache = kind == "build" && input.tail.is_empty() && !selected_runtime
             && task_cache_status::selects(args, &registry.document, &env);
         let pinned = (accepts("pinned-inputs") && !selected_runtime).then(|| {
@@ -726,7 +725,7 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
             super::snapshot_inventory::configure(&mut command, &executable);
             super::source_digests::configure(&mut command);
             super::build_queries::current_plan::configure(&mut command);
-            super::fleet::configure_reader(&mut command, &executable);
+            semio_framework_repo_fleet_status_readers::native::configure_reader(&mut command, &executable);
             let head = args.iter().map(String::as_str).take_while(|word| *word != "--");
             let dry_run = head.clone().any(|word| matches!(word, "--dry-run" | "--dry-run=true" | "--graph") || word.starts_with("--graph="));
             let owner = build_owner;

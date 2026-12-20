@@ -9,7 +9,7 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, OccupancyType, Quantity, QuantityKind, Remedy, RemedyBound, SubjectRef};
-use semio_s_artifact_norm_din16798_model::{VentSystemDocument, ZoneDocument};
+use semio_s_artifact_norm_din16798_model::{VentSystemDocument, ZoneDocument, EnvelopePressureTestEvidence, SiteWindEvidence, SteadyPressureEvidence};
 use framework_schema::ArtifactSchema;
 
 //#region 🔖️Artifact
@@ -39,6 +39,12 @@ pub struct Din16798Artifact {
     pub cellar_ventilation_m3_h: f64,
     #[state(artifact)]
     pub night_setback_k: f64,
+    #[state(artifact)]
+    pub envelope_pressure_test: Option<EnvelopePressureTestEvidence>,
+    #[state(artifact)]
+    pub site_wind: Option<SiteWindEvidence>,
+    #[state(artifact)]
+    pub steady_pressure: Option<SteadyPressureEvidence>,
 }
 //#endregion 🔖️Artifact
 
@@ -56,6 +62,9 @@ impl Din16798Artifact {
             cellar_area_m2: self.cellar_area_m2,
             cellar_ventilation_m3_h: self.cellar_ventilation_m3_h,
             night_setback_k: self.night_setback_k,
+            envelope_pressure_test: self.envelope_pressure_test.clone(),
+            site_wind: self.site_wind.clone(),
+            steady_pressure: self.steady_pressure.clone(),
         }
     }
     pub fn from_snapshot(snapshot: semio_s_artifact_norm_din16798_model::Din16798Snapshot) -> Self {
@@ -70,6 +79,9 @@ impl Din16798Artifact {
             cellar_area_m2: snapshot.cellar_area_m2,
             cellar_ventilation_m3_h: snapshot.cellar_ventilation_m3_h,
             night_setback_k: snapshot.night_setback_k,
+            envelope_pressure_test: snapshot.envelope_pressure_test,
+            site_wind: snapshot.site_wind,
+            steady_pressure: snapshot.steady_pressure,
         }
     }
 }

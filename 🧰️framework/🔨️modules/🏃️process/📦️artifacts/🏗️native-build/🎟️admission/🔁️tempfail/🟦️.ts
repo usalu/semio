@@ -15,9 +15,23 @@ export function failureLineV1(text:string):boolean|undefined{
  * @see ../🧬️schema/🔣️.json */
 export const ADMISSION_BOUNDS_V1=schema.definitions.Policy.const.bounds;
 
+/** 🧾️ Summarizes one Cargo attempt for retry without retaining its output. */
+export class TempfailOutputV1{
+ private waited=false;
+ private failed=false;
+ line(text:string):void{
+  const verdict=failureLineV1(text);
+  if(verdict===true)this.waited=true;
+  if(verdict===false)this.failed=true;
+ }
+ get onlyTempfail():boolean{return this.waited&&!this.failed;}
+}
+
 /** 🧮️ Whether a failed run ended only on units that waited too long: at least one such unit and no other failure. */
 export function onlyTempfailV1(lines:readonly string[]):boolean{
- const facts=lines.map(failureLineV1);return facts.includes(true)&&!facts.includes(false);
+ const output=new TempfailOutputV1();
+ for(const line of lines)output.line(line);
+ return output.onlyTempfail;
 }
 
 /** ⏳️ The pause before run `round` (1 based) after a run that failed only on waiting units: doubles from `tempfailPauseMilliseconds` up to `tempfailPauseMaximumMilliseconds`. */
@@ -27,11 +41,11 @@ export function tempfailPauseV1(round:number):number{
 
 /** 🔁️ Runs a build, and again after a pause (told in both languages) while it failed only on units that waited for admission or memory. The runs have no limit of count or time: a unit that waits for memory the host only does not have yet is never a failure of the build (the units that can never fit end in a final refusal, not in this tag); success, a failure of another kind and cancellation (130, never retried) end it.
  * @see ../🧪️tests/⌛️deadlines/tempfail.json */
-export async function retryWhenTempfailV1<T extends Readonly<{status:number;lines:readonly string[]}>>(input:Readonly<{run:()=>Promise<T>;wait:(milliseconds:number)=>Promise<void>;cancelled:()=>boolean;report:(text:string)=>void}>):Promise<T|Readonly<{status:130}>>{
+export async function retryWhenTempfailV1<T extends Readonly<{status:number;onlyTempfail:boolean}>>(input:Readonly<{run:()=>Promise<T>;wait:(milliseconds:number)=>Promise<void>;cancelled:()=>boolean;report:(text:string)=>void}>):Promise<T|Readonly<{status:130}>>{
  let round=0;
  for(;;){
   const outcome=await input.run();round++;
-  if(outcome.status===0||input.cancelled()||!onlyTempfailV1(outcome.lines))return outcome;
+  if(outcome.status===0||input.cancelled()||!outcome.onlyTempfail)return outcome;
   const pause=tempfailPauseV1(round);
   input.report(`units wait for compiler admission or memory and ended so that Cargo frees its unit locks; running the build again in ${Math.round(pause/1000)} s (run ${round}), no time limit, finished units are kept, cancel to stop / Einheiten warten auf Compiler-Zulassung oder Speicher und endeten, damit Cargo seine Einheiten-Sperren freigibt; der Build läuft in ${Math.round(pause/1000)} s erneut (Lauf ${round}), ohne Zeitgrenze, fertige Einheiten bleiben erhalten, zum Beenden abbrechen`);
   await input.wait(pause);if(input.cancelled())return{status:130};
@@ -62,6 +76,8 @@ export function isCargoAdmissionTempfailEvidenceV1(value:unknown):value is Cargo
  return typeof value==="object"&&row!==null&&Object.keys(row).length===Object.keys(expected).length&&Object.keys(expected).every(name=>row[name]===expected[name]);
 }
 
+const unsettledFailures=new WeakSet<object>();
+
 const TEMPFAIL_KEYS_V1:ReadonlySet<string>=new Set([`${NATIVE_BUILD_TEXTS_V1.id}.native-build.cargo-artifact-build`,`${NATIVE_BUILD_TEXTS_V1.id}.component-pass.native-build-failed-only-on-compiler-admission-tempfail`]);
 
 /** 🔎️ Recognizes a failed Cargo artifact build by its root cause: the typed evidence (`isCargoAdmissionTempfailEvidenceV1`) on the `cause` of an `AdmissionTempfailErrorV1` or of a refusal with code `failed` and one of the keys `native-build.cargo-artifact-build`, `component-pass.native-build-failed-only-on-compiler-admission-tempfail`, found along the chain of causes, so the later refusal of a closed owner (`Original process admission closed - first failure: ...`, which carries the first failure as its cause) is judged by the failure it only repeats. Message text is never read.
@@ -70,14 +86,19 @@ export function isArtifactCompilerTempfailV1(error:unknown):boolean{
  const seen=new Set<unknown>();
  for(let row=error;typeof row==="object"&&row!==null&&!seen.has(row)&&seen.size<32;row=(row as {cause?:unknown}).cause){
   seen.add(row);
+  if(unsettledFailures.has(row))return false;
   if(isCargoAdmissionTempfailEvidenceV1((row as {cause?:unknown}).cause)&&(row instanceof AdmissionTempfailErrorV1||isRepoErrorV1(row)&&row.code==="failed"&&TEMPFAIL_KEYS_V1.has(row.key)))return true;
  }
  return false;
 }
 
+/** 🛑️ Preserves an escaped admission failure while preventing any outer retry of its already-failed issued operation. */
+export function rejectUnsettledArtifactCompilerTempfailV1(error:unknown):never{if(isArtifactCompilerTempfailV1(error)&&typeof error==="object"&&error!==null)unsettledFailures.add(error);throw error;}
+
 /** 🔁️ A failed Cargo pass that ended only on units that waited too long for compiler admission or memory (`[admission-tempfail]`): its `cause` is the typed evidence, so the run is entered again by the progress policy of `retryArtifactCompilerTempfailV1`; recognized through `isArtifactCompilerTempfailV1` like every other carrier of the evidence. */
 export class AdmissionTempfailErrorV1 extends Error{
- constructor(message:string,readonly original?:unknown){super(message,{cause:cargoAdmissionTempfailEvidenceV1()});this.name="AdmissionTempfailErrorV1";}
+ readonly original?:unknown;
+ constructor(message:string,original?:unknown){super(message,{cause:cargoAdmissionTempfailEvidenceV1()});this.name="AdmissionTempfailErrorV1";this.original=original;}
 }
 
 /** 🧮️ Collects the failure facts of the output lines of one Cargo run (`failureLineV1`, plus any plain compiler error line): `only` once a unit waited too long and nothing else failed. */
@@ -107,7 +128,13 @@ export const finishedUnitsV1=():number=>finishedUnits.count;
  * @see ../🧪️tests/🔁️tempfail/🟦️.ts */
 export async function retryArtifactCompilerTempfailV1<T>(run:()=>Promise<T>,ports:Readonly<{check():void;signal?:AbortSignal;report?:(text:string)=>void;wait?:(milliseconds:number)=>Promise<void>;progress?:()=>number}>):Promise<T>{
  const progress=ports.progress??finishedUnitsV1,report=ports.report??(text=>{process.stderr.write(text+"\n");});
- const wait=ports.wait??((milliseconds:number)=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);ports.signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});}));
+ const signal=ports.signal;
+ const wait=ports.wait??((milliseconds:number)=>new Promise<void>(resolve=>{
+  if(signal?.aborted){resolve();return;}
+  const finish=()=>{clearTimeout(timer);signal?.removeEventListener("abort",finish);resolve();};
+  const timer=setTimeout(finish,milliseconds);
+  signal?.addEventListener("abort",finish,{once:true});
+ }));
  let seen=progress(),stalled=0,runs=0;
  for(;;){
   try{return await run();}catch(error){

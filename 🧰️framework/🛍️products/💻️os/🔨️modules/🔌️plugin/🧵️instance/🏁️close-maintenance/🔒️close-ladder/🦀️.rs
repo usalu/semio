@@ -96,9 +96,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             CloseRung::ToolLeaseAdmission => self.media.original_tool_lease_close_demands(&self.tools, body),
             CloseRung::DocumentWindowAdmission => Ok(self.pending.document_window_admission_demands()),
             CloseRung::CancellationIssuer => self.tools.tool_cancellations.retirement_demands(body),
-            CloseRung::FinalBackings => self.ladder_ref().mounted_final_backing_demand(body)?.ok_or_else(uncovered_close_frontier),
-            CloseRung::Uncovered => if self.close_terminal_is_empty(){Ok(Default::default())}else{Err(uncovered_close_frontier())},
+            CloseRung::FinalBackings => self.ladder_ref().mounted_final_backing_demand(body)?.ok_or_else(||self.uncovered_close_frontier("final-backings")),
+            CloseRung::Uncovered => if self.close_terminal_is_empty(){Ok(Default::default())}else{Err(self.uncovered_close_frontier("uncovered"))},
         }
+    }
+
+    fn uncovered_close_frontier(&self, rung: &str) -> ValueError {
+        let blockers: String = self.close_blockers_debug().chars().take(2048).collect();
+        ValueError::new(semio_framework_value::ValueRefusalKind::UnsupportedOwner, format!("plugin close retains an original frontier without its granted owner authority: {rung}; {blockers}"))
     }
 
 
@@ -252,15 +257,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             CloseRung::ToolLeaseAdmission=>self.media.close_original_tool_lease(&mut self.tools, cx, grant).map_err(Into::into),
             CloseRung::DocumentWindowAdmission=>self.pending.close_document_window_admission(cx, true).map(ToolOperations::<A>::lifecycle_retained),
             CloseRung::CancellationIssuer=>{let parent=cx.original_source_parent()?;let step=self.tools.tool_cancellations.close_step(parent,cx)?;Ok(match step{semio_framework_job::InteractiveJobCloseStep::Pending{progress}=>RetainedCloneStep::Progress(progress),semio_framework_job::InteractiveJobCloseStep::Complete{progress}=>RetainedCloneStep::Complete(progress),semio_framework_job::InteractiveJobCloseStep::Blocked=>RetainedCloneStep::Progress(Default::default())})},
-            CloseRung::FinalBackings=>self.ladder_ctx().release_mounted_final_backing(cx,grant)?.ok_or_else(||uncovered_close_frontier().into()),
-            CloseRung::Uncovered=>if self.shared().close_terminal_is_empty(){Ok(RetainedCloneStep::Complete(idle))}else{Err(uncovered_close_frontier().into())},
+            CloseRung::FinalBackings=>self.ladder_ctx().release_mounted_final_backing(cx,grant)?.ok_or_else(||self.shared().uncovered_close_frontier("final-backings").into()),
+            CloseRung::Uncovered=>if self.shared().close_terminal_is_empty(){Ok(RetainedCloneStep::Complete(idle))}else{Err(self.shared().uncovered_close_frontier("uncovered").into())},
         }
     }}
-
-fn uncovered_close_frontier() -> ValueError {
-    ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "plugin close retains an original frontier without its granted owner authority")
-}
-
 
 fn widest_demand(left: RetirementDemand, right: RetirementDemand) -> RetirementDemand {
     RetirementDemand { copy_bytes: left.copy_bytes.max(right.copy_bytes), capacity_bytes: left.capacity_bytes.max(right.capacity_bytes), release_bytes: left.release_bytes.max(right.release_bytes), depth: left.depth.max(right.depth) }

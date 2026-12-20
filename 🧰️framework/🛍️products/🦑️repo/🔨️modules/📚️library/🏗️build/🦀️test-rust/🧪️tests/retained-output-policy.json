@@ -1,0 +1,21 @@
+{
+  "maximumBytes": 16777216,
+  "limits": [
+    {
+      "bytes": 0,
+      "accepted": false
+    },
+    {
+      "bytes": 1,
+      "accepted": true
+    },
+    {
+      "bytes": 16777216,
+      "accepted": true
+    },
+    {
+      "bytes": 16777217,
+      "accepted": false
+    }
+  ]
+}

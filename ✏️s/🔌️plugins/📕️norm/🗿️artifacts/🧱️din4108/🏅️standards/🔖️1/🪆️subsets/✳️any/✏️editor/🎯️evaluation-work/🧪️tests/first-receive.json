@@ -1,0 +1,27 @@
+[
+  {
+    "generation": 1,
+    "window": "diagnostic-a",
+    "values": [
+      63,
+      32
+    ],
+    "expected": 63
+  },
+  {
+    "generation": 1,
+    "window": "diagnostic-b",
+    "values": [
+      34
+    ],
+    "expected": 34
+  },
+  {
+    "generation": 2,
+    "window": "diagnostic-a",
+    "values": [
+      36
+    ],
+    "expected": 36
+  }
+]

@@ -67,7 +67,7 @@ async fn selection_class_and_constraints_round_trip() {
     let after_add = round_trip(&base, &add);
     assert_eq!(after_add.selection.constraints.len(), base.selection.constraints.len() + 1);
 
-    let remove = Iso16757Mutation::RemoveSelectionConstraint(remove_selection_constraint::mutation::RemoveSelectionConstraint { index: 0 });
+    let remove = Iso16757Mutation::RemoveSelectionConstraint(remove_selection_constraint::mutation::RemoveSelectionConstraint { index: 0, expected_id: base.selection.constraints[0].id.clone() });
     let after_remove = round_trip(&base, &remove);
     assert_eq!(after_remove.selection.constraints.len(), base.selection.constraints.len() - 1);
 }

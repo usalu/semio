@@ -2,7 +2,7 @@ import {isAbsolute,relative,resolve,sep} from "node:path";
 import {realpathSync} from "node:fs";
 import {withLocalHubHostTaskV1,withRetainedLocalHubSourceV1,type LocalHubHostV1,type LocalHubHostContextV1} from "../../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import {componentSnapshotPlanV1} from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
-import {prepareRetainedComponentClaimV1,sealRetainedComponentClaimV1,withRetainedComponentClaimV1,type RetainedComponentClaimV1} from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained/🟦️.ts";
+import {prepareRetainedComponentClaimV1,sealRetainedComponentClaimV1,withRetainedComponentClaimV1,withPreparedRetainedComponentFactoryClaimV1,type RetainedComponentClaimV1,type RetainedComponentFactoryClaimV1} from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🔏️retained/🟦️.ts";
 import {withRepositoryCargoPreparationV1,repositoryCargoPreparationStorageV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import {withPreparedNativeCargoBatchV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts";
 import {withRetainedSourceCutPreparationOverlayV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
@@ -26,6 +26,16 @@ export function withRetainedHubComponentClaimV1<T>(host:LocalHubHostV1,control:C
    });
    return withRetainedComponentClaimV1(claim,invocation,cutControl,actual=>body(actual,Object.freeze({...context,control:cutControl})));
   });
+ }));
+}
+
+/** 🏭️ Borrows the exact factory claim while its retained Hub source remains held. */
+export function withRetainedHubFactoryClaimV1<T>(host:LocalHubHostV1,control:CompilerAdmissionControl,pluginIds:ReadonlySet<string>,body:(claim:RetainedComponentFactoryClaimV1,context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{
+ return withRetainedLocalHubSourceV1(host,control,source=>withLocalHubHostTaskV1(host,control,async context=>{
+  const {workspace,invocation}=context,authority=readNativeCallerAuthorityV1(invocation.capabilities);
+  if(authority.original.buildMode!=="release"||!pluginIds.size||typeof body!=="function")throw Error("Actual selected release Hub factories required");
+  const selection=new Set(pluginIds);
+  return withPreparedRetainedComponentFactoryClaimV1(workspace,invocation,{sourceRoot:source.root,sourceDigest:source.digest},selection,(claim,phase)=>body(claim,Object.freeze({...context,control:phase})));
  }));
 }
 

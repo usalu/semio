@@ -1,0 +1,7 @@
+# Publication media dependency lock synchronization
+
+The latest WFC2D, WFC3D and Grid3D native retries stopped at `--locked` resolution. A read-only manifest audit of the five WFC artifact locks found one missing non-optional local dependency edge common to all five: `semio-plugin-instance-natural-publication` now requires `semio-plugin-document-media`. Both existing root and hub locks contain the edge. All 176 tracked locks containing the publication package already contained the media package and at least all of its hub-reference dependencies; 169 lacked the edge and seven already had it. Only the missing edge was inserted in those 169 tracked locks. No package record, transitive dependency, or migration script was introduced.
+
+An independent Bun TOML parse checked all 176 applicable tracked locks and found no missing publication edge or media record (run `20261220T180650127Z-92032-kbku06`). The read-only `lock-manifest-audit.py` compares each of the five WFC locks with live non-optional local normal/build dependencies and now reports zero missing rows (run `20261220T180655239Z-92070-sxr3pu`). Its scope excludes optional features, dev dependencies and registry version resolution; it is not Cargo’s resolver and cannot establish complete lock correctness.
+
+No native build, direct compiler ingress, or unlocked Cargo run was used. Fresh authenticated `repo cargo --locked` resolution remains required to prove the actual retry, and live replica changes can alter the manifests or locks later.

@@ -77,23 +77,35 @@ impl Store {
         let generations = self.root.join(name("directory"));
         let generation = generations.join(id);
         let locks = hold_directory(&generation);
-        let marker = locks.join(std::process::id().to_string());
+        let marker = locks.join(RULES["holdFile"].as_str().expect("retirement hold filename"));
         if !path_bound(&marker) { return Err(refused("Installation generation hold exceeds path bound")); }
-        let _publication = self.lock(&mut |_| Ok(()))?;
+        let _publication = self.lock_publication(File::try_lock_shared, &mut |_| Ok(()))?;
         directory(&generations)?;
         directory(&generation)?;
-        match fs::create_dir(&locks) {
+        match directory(&locks) {
             Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                match fs::create_dir(&locks) {
+                    Ok(()) => {}
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                    Err(error) => return Err(error),
+                }
+                directory(&locks)?;
+            }
             Err(error) => return Err(error),
         }
-        directory(&locks)?;
-        match create_file(&marker, false) {
-            Ok(_) => {}
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+        let lock = match open_path(&marker, true) {
+            Ok(lock) => lock,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                match create_file(&marker, false) {
+                    Ok(_) => {}
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                    Err(error) => return Err(error),
+                }
+                open_path(&marker, true)?
+            }
             Err(error) => return Err(error),
-        }
-        let lock = open_path(&marker, true)?;
+        };
         lock.lock_shared()?;
         Ok(Hold { _lock: lock })
     }

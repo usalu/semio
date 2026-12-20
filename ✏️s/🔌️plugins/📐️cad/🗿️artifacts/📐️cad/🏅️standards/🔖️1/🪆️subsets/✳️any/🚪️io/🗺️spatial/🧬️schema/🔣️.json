@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/v1/spatial-modelspace.json",
+  "title": "CAD Spatial Modelspace",
+  "type": "object",
+  "required": ["schema", "revision", "models", "breps"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "spatial.modelspace" },
+    "revision": { "const": 1 },
+    "models": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["id", "childId", "semioModel"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "enum": ["spatial.shape", "aec.building", "aec.building.energy", "aec.building.structure.classic"] },
+          "childId": { "type": "string", "minLength": 1 },
+          "semioModel": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/semio/v1/model/artifact.json" }
+        }
+      }
+    },
+    "breps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["childId", "snapshot"],
+        "additionalProperties": false,
+        "properties": {
+          "childId": { "type": "string", "minLength": 1 },
+          "snapshot": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/semio/v1/brep/artifact.json" }
+        }
+      }
+    }
+  }
+}

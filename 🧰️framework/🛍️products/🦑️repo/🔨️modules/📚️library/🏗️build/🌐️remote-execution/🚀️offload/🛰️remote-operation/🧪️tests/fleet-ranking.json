@@ -92,5 +92,6 @@
       "available": 4096
     }
   ],
-  "observationFailure": {"reader": "/checkout/$&/long-component/long-component/long-component/long-component/long-component/long-component/long-component/long-component/long-component/repo", "en": "it ended without a complete answer", "de": "er endete ohne vollständige Antwort"}
+  "observationFailure": {"reader": "/checkout/$&/long-component/long-component/long-component/long-component/long-component/long-component/long-component/long-component/long-component/repo", "en": "it ended without a complete answer", "de": "er endete ohne vollständige Antwort"},
+ "schedulerObservation": [{"cancelBefore": false, "expectedError": "TimeoutError", "expectedRequests": 1}, {"cancelBefore": true, "expectedError": "AbortError", "expectedRequests": 0}]
 }

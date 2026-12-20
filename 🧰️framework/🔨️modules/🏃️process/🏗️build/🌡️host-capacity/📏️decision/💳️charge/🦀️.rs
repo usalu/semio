@@ -5,7 +5,7 @@ use serde_json::Value;
 fn fixed_scope(grant:&Value)->bool{grant.text("rebuildScopeMode")=="fixed-retained"}
 
 pub(super) fn retains(grant:&Value)->bool{
-    !grant.yes("quiet")&&(grant.yes("retainReservation")||grant.has("mandatoryMegabytes")||grant.text("operation")=="graph-plan")
+    !grant.yes("quiet")&&(grant.yes("retainReservation")||grant.yes("footprintUnknown")||grant.has("mandatoryMegabytes")||grant.text("operation")=="graph-plan")
 }
 
 pub(super) fn ramping(memory:&Value,grant:&Value,now:Number)->bool{
@@ -90,6 +90,7 @@ fn kept_by_age(memory:&Value,grant:&Value,now:Number)->Number{
 }
 
 pub(super) fn kept(memory:&Value,grant:&Value,now:Number)->Number{
+    if grant.yes("footprintUnknown"){return reserved(grant);}
     kept_before_idle(memory,grant,now).min(idle(memory,grant,now).unwrap_or(Number::INFINITY)).min(unobserved(memory,grant,now).unwrap_or(Number::INFINITY)).max(unit_peak(memory,grant))
 }
 
@@ -107,7 +108,7 @@ fn settled(memory:&Value,grant:&Value,now:Number)->Number{
 /// @see ../🟦️.ts (`unobservedHostMegabytesV1`)
 pub(super) fn unobserved(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     let rules=memory.get("unobserved")?;
-    if grant.optional("observedMegabytes").is_some()||fixed_scope(grant)||grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
+    if grant.yes("footprintUnknown")||grant.optional("observedMegabytes").is_some()||fixed_scope(grant)||grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
         ||age(grant,now)<rules.number("afterMilliseconds"){return None;}
     Some(reserved(grant).min(rules.number("keepMegabytes").max(fraction(reserved(grant),rules.number("keepBasisPoints")).ceil())))
 }
@@ -134,7 +135,7 @@ fn elastic(memory:&Value,grant:&Value,now:Number)->Option<Number>{
 }
 
 pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
-    if fixed_scope(grant){return reserved(grant);}
+    if fixed_scope(grant)||grant.yes("footprintUnknown"){return reserved(grant);}
     if grant.has("mandatoryMegabytes"){return grant.number("mandatoryMegabytes").max(observed(grant)).max(unit_peak(memory,grant));}
     settled(memory,grant,now).min(elastic(memory,grant,now).unwrap_or_else(||reserved(grant)))
         .min(idle(memory,grant,now).unwrap_or_else(||reserved(grant)))
@@ -147,6 +148,7 @@ pub(super) struct Charge<'a>{pub memory:&'a Value,pub share:Number,pub now:Numbe
 
 impl Charge<'_>{
     pub(super) fn reservation(&self,grant:&Value)->Number{
+        if grant.yes("footprintUnknown"){return reserved(grant);}
         let base=if retains(grant){charged(self.memory,grant,self.now)}
             else if ramping(self.memory,grant,self.now){kept(self.memory,grant,self.now)}else{unit_peak(self.memory,grant)};
         let peak=grant.optional("peakMegabytes").zip(grant.optional("observedMegabytes"));
@@ -158,6 +160,7 @@ impl Charge<'_>{
     }
 
     pub fn unrealized(&self,grant:&Value,held:Number)->Number{
+        if grant.yes("footprintUnknown"){return reserved(grant);}
         let full=self.reservation(grant);
         let raw=(full-held).max(0.);
         let raw=match self.memory.optional("rampLookaheadMilliseconds").filter(|_|ramping(self.memory,grant,self.now)&&!fixed_scope(grant)){
@@ -179,6 +182,7 @@ impl Charge<'_>{
     }
 
     pub fn committed_with(&self,grant:&Value,held:Option<Number>)->Number{
+        if grant.yes("footprintUnknown"){return reserved(grant);}
         if retains(grant)||ramping(self.memory,grant,self.now){self.reservation(grant).max(held.unwrap_or(0.))}
         else{held.unwrap_or_else(||unobserved(self.memory,grant,self.now).unwrap_or_else(||reserved(grant))).max(unit_peak(self.memory,grant))}
     }

@@ -83,7 +83,8 @@
           ],
           "plain": [
             "--json",
-            "--deep"
+            "--deep",
+            "--local"
           ]
         },
         "run": {
@@ -218,6 +219,141 @@
       "description": "EN: `--since` and `--until` are epoch milliseconds or an ISO 8601 time with an offset (`Z`, `+01:00`); a time without offset counts as UTC. DE: `--since` und `--until` sind Epochen-Millisekunden oder eine ISO-8601-Zeit mit Versatz (`Z`, `+01:00`); eine Zeit ohne Versatz gilt als UTC.",
       "const": {
         "maximumMilliseconds": 9007199254740991
+      }
+    },
+    "LocalStatusPolicy": {
+      "description": "EN: Maximum bytes per local receipt. DE: Höchstgröße je lokalem Beleg in Bytes.",
+      "const": {
+        "maximumReceiptBytes": 16384
+      }
+    },
+    "LocalStatus": {
+      "description": "EN: Local daemon and supervisor observations from bounded receipts, with the staged binary recorded separately. A missing or unverified observation is null or unavailable. DE: Lokale Daemon- und Supervisor-Beobachtungen aus größenbegrenzten Belegen; die bereitgestellte Binärdatei wird separat erfasst. Eine fehlende oder unbestätigte Beobachtung ist null oder nicht verfügbar.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "source",
+        "scope",
+        "observedAtMs",
+        "daemon",
+        "supervisor",
+        "ready",
+        "stagedNative"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "source": {
+          "const": "native"
+        },
+        "scope": {
+          "const": "local"
+        },
+        "observedAtMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "daemon": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pid",
+                "startMs",
+                "phase",
+                "beatAgeMs"
+              ],
+              "properties": {
+                "pid": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "startMs": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "phase": {
+                  "enum": [
+                    "boot",
+                    "open",
+                    "run"
+                  ]
+                },
+                "beatAgeMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          ]
+        },
+        "supervisor": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pid",
+                "childStartedMs",
+                "native"
+              ],
+              "properties": {
+                "pid": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "childStartedMs": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "native": {
+                  "type": "boolean"
+                }
+              }
+            }
+          ]
+        },
+        "ready": {
+          "enum": [
+            "ready",
+            "waiting",
+            "unavailable"
+          ]
+        },
+        "stagedNative": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sha256",
+                "atMs"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "atMs": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          ]
+        }
       }
     },
     "Status": {

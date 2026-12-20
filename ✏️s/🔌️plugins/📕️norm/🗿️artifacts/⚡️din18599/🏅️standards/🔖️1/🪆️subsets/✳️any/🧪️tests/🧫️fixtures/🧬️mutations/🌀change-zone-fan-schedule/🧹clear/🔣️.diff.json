@@ -30,7 +30,10 @@
           "cWirkWhM2k": null,
           "fanSchedule": {
             "value": null
-          }
+          },
+          "facadeDaylight": null,
+          "lightingRoomIndex": null,
+          "occupancyProfile": null
         }
       }
     ]

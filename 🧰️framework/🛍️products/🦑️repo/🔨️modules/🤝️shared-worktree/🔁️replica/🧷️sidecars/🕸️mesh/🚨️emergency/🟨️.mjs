@@ -4,7 +4,7 @@
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,renameSync,rmdirSync,statSync,unlinkSync} from "node:fs";
-import {basename,dirname,join,sep} from "node:path";
+import {basename,dirname,isAbsolute,join,sep} from "node:path";
 
 const blocks=info=>info.blocks===undefined?info.size:info.blocks*512;
 const under=(path,root)=>path===root||path.startsWith(root+sep);
@@ -103,6 +103,19 @@ export function emergencyPortsV1(policy,free,environment=process.env){
   fresh:()=>{cache=undefined;},
   open,
   mounts,
+  attachments:()=>{
+   try{
+    if(process.platform==="darwin"){
+     const info=run("/usr/bin/hdiutil",["info","-plist"],policy.holdersMilliseconds);if(info.status!==0||info.error)return null;
+     const converted=spawnSync("/usr/bin/plutil",["-convert","json","-o","-","--","-"],{input:info.stdout,encoding:"utf8",timeout:policy.holdersMilliseconds,maxBuffer:256*2**20,windowsHide:true});if(converted.status!==0||converted.error)return null;
+     const images=JSON.parse(converted.stdout).images;if(!Array.isArray(images)||images.some(row=>!row||typeof row["image-path"]!=="string"||!isAbsolute(row["image-path"])))return null;return images.map(row=>row["image-path"]);
+    }
+    if(process.platform==="linux"){
+     const info=run("losetup",["--json","--list","--output","BACK-FILE"],policy.holdersMilliseconds);if(info.status!==0||info.error)return null;
+     const images=JSON.parse(info.stdout).loopdevices;if(!Array.isArray(images)||images.some(row=>!row||typeof row["back-file"]!=="string"||!isAbsolute(row["back-file"])))return null;return images.map(row=>row["back-file"]);
+    }
+   }catch{}return null;
+  },
   self:[process.pid,process.ppid],
   table:()=>{if(process.platform==="win32")return null;const ran=run("ps",["-axo","pid=,ppid=,command="],policy.holdersMilliseconds);return ran.status===0?emergencyParseTableV1(ran.stdout):null;},
   wait:ms=>{Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms);},
@@ -211,7 +224,7 @@ export function emergencyCollectV1(request,ports,say=()=>{}){
   const safe=(afterRelease=false)=>{
    ports.fresh();
    if(!item.stamp||ports.stamp(item.path)!==item.stamp)return false;
-   if(item.kind!=="tree"){const observed=ports.mounts();if(observed===null||(!item.mounted||afterRelease)&&observed.some(mount=>item.names.some(name=>under(mount.path,name))))return false;}
+   if(item.kind!=="tree"){const observed=ports.mounts();if(observed===null||(!item.mounted||afterRelease)&&observed.some(mount=>item.names.some(name=>under(mount.path,name))))return false;if(!item.mounted||afterRelease){const attached=ports.attachments();if(attached===null||attached.some(path=>item.names.some(name=>under(path,name)||under(ports.realpath(path),ports.realpath(name)))))return false;}}
    const fresh=ports.open(),currentLeases=emergencyLeasesV1(worktree,policy,ports,Date.now());
    if(fresh===null||currentLeases===null)return false;
    const relevant=fresh.filter(row=>row.fd==="cwd"||!policy.releaseCommands.includes(row.command));
@@ -237,6 +250,7 @@ export function emergencyCollectV1(request,ports,say=()=>{}){
    if(ports.exists(destination)){push(item,"failed","mesh.emergency-failed",{error:"the sibling name is taken"});continue;}
    try{ports.rename(item.path,destination);}catch(error){push(item,"failed","mesh.emergency-failed",{error:String(error?.code??error?.message??error)});continue;}
   }
+  const attached=ports.attachments();if(attached===null||attached.some(path=>[...item.names,destination].some(name=>under(path,name)||under(ports.realpath(path),ports.realpath(name))))){push(item,"kept","mesh.emergency-held",{holders:item.who});continue;}
   const done=ports.empty(destination,deadline,cancelled);bytes+=done.bytes;files+=done.files;
   if(done.done)ports.remove(destination);
   push(item,done.done?"removed":"timed-out",done.done?(released?"mesh.emergency-released":"mesh.emergency-removed"):"mesh.emergency-timed-out",{sibling},done.bytes);

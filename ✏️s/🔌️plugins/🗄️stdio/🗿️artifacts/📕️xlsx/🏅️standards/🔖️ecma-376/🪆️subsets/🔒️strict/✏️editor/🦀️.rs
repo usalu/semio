@@ -284,11 +284,13 @@ impl ArtifactEditor for XlsxStrictEditor {
                 &semio_plugin::TreeWindows::for_body(view_state, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY),
             )
             .map(semio_plugin::built_to_component_tree),
-            semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_source(
-                doc,
-                view_state.locale
-            )
-            .map(semio_plugin::built_to_component_tree),
+            semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_BODY_KEY => {
+                let rendered = match semio_plugin::WindowResourceRequests::scene(view_state, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_BODY_KEY) {
+                    Some(requests) => semio_s_artifact_stdio_contract::editing::render_snapshot_source_with_resources(doc, view_state.locale, &requests),
+                    None => semio_s_artifact_stdio_contract::editing::render_snapshot_source(doc, view_state.locale),
+                };
+                rendered.map(semio_plugin::built_to_component_tree)
+            },
             _ => semio_plugin::built_text_to_component_tree(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_editor_labels(view_state.locale).unknown_body.fill(&[("body", body_key)])),
         }
     }

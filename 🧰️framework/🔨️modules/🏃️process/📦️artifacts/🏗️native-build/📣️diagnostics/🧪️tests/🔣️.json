@@ -1,0 +1,16 @@
+{
+  "records": [
+    {"reason":"compiler-artifact","package_id":"registry+index#serde@1.0.0","target":{"name":"serde","kind":["lib"]},"filenames":["/owned/serde.rlib"],"fresh":false},
+    {"reason":"build-script-executed","package_id":"registry+index#serde@1.0.0","cfgs":["feature_flag"],"out_dir":"/owned/generated"},
+    {"reason":"compiler-message","message":{"level":"error","rendered":"error[E0000]: sample error\n"}},
+    {"reason":"build-finished","success":true},
+    {"reason":"unexpected"}
+  ],
+  "cases": [
+    {"name":"release shares receipt destination","artifactRoot":"/owned","output":"diagnostics","echo":[]},
+    {"name":"explicit artifact evidence stream","artifactRoot":"/owned","output":"compiler-records","echo":[0,1]},
+    {"name":"artifact evidence destination absent","artifactRoot":null,"output":"compiler-records","echo":[]},
+    {"name":"artifact evidence destination alone","artifactRoot":"/owned","echo":[0,1]},
+    {"name":"regular diagnostic invocation","artifactRoot":null,"echo":[]}
+  ]
+}

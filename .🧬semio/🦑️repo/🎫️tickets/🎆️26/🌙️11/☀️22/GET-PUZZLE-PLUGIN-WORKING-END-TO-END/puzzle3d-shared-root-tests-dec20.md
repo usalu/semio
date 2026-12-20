@@ -1,0 +1,5 @@
+# Puzzle 3D shared-root law registration
+
+The existing six play-root tests are registered under the play snapshot owner with `#[cfg(test)]`. The editor-snapshot package declares its two first-party test-only dependencies, `semio-framework-value-clone-source-testing` and `semio-framework-value-testing-allocator`; both appear in the existing hub and 3D locks, but no lockfile was changed here. The old note that the tests were unmounted was removed.
+
+An independent read check verified both dependency paths and names, the test module and shared-law paths, and the fixture: 40 original objects, 39 edited objects, eight cut cases and two deep cuts. This is not a typecheck or runtime result. The canonical managed test request is `SEMIO_LANGUAGE=en repo cargo --store=shared --configuration=prototype --parallelism=1 -- test --manifest-path '🌎️hub/Cargo.toml' -p semio-s-artifact-puzzle-3d-editor-snapshot --lib shared_root_tests`, after the owning lock is updated through its normal process. No Cargo build or test was started during this task.

@@ -79,6 +79,7 @@ function reclaimStale(path:string,observedAt:number):void{
 /** 📈️ The measurements a grant wrote about itself beside its row (`<id>.stats`, schema `GrantStats`) and its priority ladder declarations (`<id>.ladder`, schema `GrantLadder`), merged into the row the decision reads; a missing or malformed sidecar leaves the row as it is, which charges its whole reservation. */
 function withGrantStatsV1(directory:string,row:HostGrantV1):HostGrantV1{
  const ladder=readJson(join(directory,"grants",`${row.id}.ladder`)),grant=isHostCapacityV1("GrantLadder",ladder)?mergeHostGrantLadderV1(row,ladder as HostGrantLadderV1):row;
+ if(grant.footprintUnknown===true)return grant;
  const stats=readJson(join(directory,"grants",`${grant.id}.stats`));
  if(!isHostCapacityV1("GrantStats",stats))return grant;
  const {observedTree,...facts}=stats as HostGrantStatsV1;

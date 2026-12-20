@@ -1,9 +1,13 @@
 import {afterAll,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
+import {createServer} from "node:net";
+import {once} from "node:events";
 import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {wrapRustcV1} from "../../📜️script.ts";
+import {nativeSessionChainEnvironmentV1} from "../../🔗️native-chain/🟦️.ts";
+import replay from "../💓️broker-renewal/replay.json" with {type:"json"};
 import {leakedRootKindsV1} from "../../🛰️fleet/🟦️.ts";
 import {drainUploadsV1} from "../../🛰️fleet/📤️uploader/🟦️.ts";
 import {spoolLengthV1} from "../../🛰️fleet/📏️spool-size/🟦️.ts";
@@ -146,3 +150,30 @@ test("final-only offered unit reports the exact fallback reason",async()=>{
  try{process.stderr.write=((chunk:unknown)=>{diagnostic+=String(chunk);return true;}) as typeof process.stderr.write;const result=await compile(cwd,cache,"first","offered",{CARGO_PRIMARY_PACKAGE:"1",SEMIO_OFFLOAD:"finals",SEMIO_BUILD_PASS_PLACEMENT:"fleet-only",SEMIO_REMOTE_EXECUTION_SCHEDULER:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:"",SEMIO_REMOTE_CACHE_ENDPOINT:""},true);expect(result.result.outcome).toBe("miss");}finally{process.stderr.write=write;if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
  const lines=diagnostic.split("\n").filter(line=>line.startsWith("[unit-cache] final-placement "));expect(lines).toHaveLength(1);expect(JSON.parse(lines[0]!.slice(lines[0]!.indexOf("{")))).toMatchObject({crate:"offered",primary:true,linked:true,outcome:"offer:toolchain-missing"});
 },20000);
+
+test("a verified native cache restore sends no replay request to its broker",async()=>{
+ const root=join(base,"native-replay"),cwd=join(root,"checkout"),cache=join(root,"cache"),previous=process.env.SEMIO_CAS_ROOT;
+ const endpoint=process.platform==="win32"?String.raw`\\.\pipe\semio-unit-replay-`+process.pid:join(base,"r.sock"),requests:string[]=[];
+ const broker=createServer(socket=>{socket.once("data",chunk=>{requests.push(String(JSON.parse(chunk.toString()).op));socket.end('{"v":1,"op":"verdict","admitted":true}\n');});});
+ broker.listen(endpoint);await once(broker,"listening");
+ process.env.SEMIO_CAS_ROOT=join(root,"cas");
+ try{
+  const cold=await compile(cwd,cache,"cold","portable");
+  expect(cold.result.outcome).toBe("miss");
+  const block=nativeSessionChainEnvironmentV1("unused",{cacheRoot:cache,lane:"warm",laneRoot:join(cache,"l","warm"),scheduler:"native",compiler:"rustc",toolchain:"test",focus:[],slots:0,workspaceRoot:cwd},{SEMIO_UNIT_CACHE_REMOTE:"off"});
+  const native=replay.find(row=>row.mode==="unsupported")!;
+  expect(block.SEMIO_UNIT_CACHE_BROKER_REPLAY).toBe(native.mode);
+  const served=await compile(cwd,cache,"warm","portable",{SEMIO_BUILD_BROKER:endpoint,SEMIO_BUILD_PASS:"fixture",SEMIO_UNIT_CACHE_BROKER_REPLAY:block.SEMIO_UNIT_CACHE_BROKER_REPLAY});
+  expect(served.result.outcome).toBe("local-hit");
+  expect(served.result.key).toBe(cold.result.key);
+  expect(readFileSync(served.artifact,"utf8")).toBe("portable");
+  expect(requests).toEqual(native.requests);
+  const control=await compile(cwd,cache,"control","portable",{SEMIO_BUILD_BROKER:endpoint,SEMIO_BUILD_PASS:"fixture",SEMIO_UNIT_CACHE_BROKER_REPLAY:"on"});
+  expect(control.result.outcome).toBe("local-hit");
+  expect(control.result.key).toBe(served.result.key);
+  expect(requests).toEqual(["cached"]);
+ }finally{
+  await new Promise<void>(done=>broker.close(()=>done()));
+  if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;
+ }
+});

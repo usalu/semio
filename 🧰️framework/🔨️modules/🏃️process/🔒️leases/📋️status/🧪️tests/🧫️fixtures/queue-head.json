@@ -1,0 +1,39 @@
+{
+  "resource": "native-storage:[1,2,3,4]",
+  "head": {
+    "pid": 41,
+    "task": 11,
+    "arrival": 1001
+  },
+  "follower": {
+    "pid": 77,
+    "task": 12,
+    "arrival": 1002
+  },
+  "cases": [
+    {
+      "hold": null,
+      "holders": [],
+      "headBlockers": [],
+      "followerBlockers": [
+        "41/11"
+      ]
+    },
+    {
+      "hold": {
+        "pid": 41,
+        "task": 21
+      },
+      "holders": [
+        41
+      ],
+      "headBlockers": [
+        "41/21"
+      ],
+      "followerBlockers": [
+        "41/11",
+        "41/21"
+      ]
+    }
+  ]
+}

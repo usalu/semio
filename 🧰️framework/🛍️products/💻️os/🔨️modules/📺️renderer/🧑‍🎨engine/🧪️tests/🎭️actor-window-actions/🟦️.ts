@@ -39,13 +39,18 @@ describe("actor window actions", () => {
       if (!ts.isJsxAttribute(attribute) || attribute.name.getText(tree) !== "store" || !attribute.initializer || !ts.isJsxExpression(attribute.initializer)) return [];
       const expression = attribute.initializer.expression;
       if (!expression || !ts.isBinaryExpression(expression) || !ts.isBinaryExpression(expression.left) || expression.left.left.getText(tree) !== "browserActorStore") return [];
-      return [expression];
+      return [{ expression, window }];
     }));
-    expect(primaryStores).toHaveLength(1);
-    expect(primaryStores[0]!.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
-    expect(ts.isBinaryExpression(primaryStores[0]!.left) && primaryStores[0]!.left.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
-    expect(ts.isBinaryExpression(primaryStores[0]!.left) && primaryStores[0]!.left.right.getText(tree)).toBe("windowUiByWindowId[kind.id]?.store");
-    expect(ts.isCallExpression(primaryStores[0]!.right) && primaryStores[0]!.right.expression.getText(tree)).toBe("builtNodeStoreFor");
+    expect(primaryStores).toHaveLength(2);
+    for (const [index, id] of ["kind.id", "instance.id"].entries()) {
+      const { expression, window } = primaryStores[index]!;
+      expect(expression.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
+      expect(ts.isBinaryExpression(expression.left) && expression.left.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
+      expect(ts.isBinaryExpression(expression.left) && expression.left.right.getText(tree)).toBe(`windowUiByWindowId[${id}]?.store`);
+      expect(ts.isCallExpression(expression.right) && expression.right.expression.getText(tree)).toBe("builtNodeStoreFor");
+      const intent = window.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "onIntent");
+      expect(intent?.getText(tree)).toBe(`onIntent={primaryWindowIntent(${id})}`);
+    }
     expect(documentTransferTabsSource).toContain("{ stores: new Map(currentBrowserActorUi.panels), onIntent: browserActorPanelIntent, onAction: onActionStable }");
   });
 

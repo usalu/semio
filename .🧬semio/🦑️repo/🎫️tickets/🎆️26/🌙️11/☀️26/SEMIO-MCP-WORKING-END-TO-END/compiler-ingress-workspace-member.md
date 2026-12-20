@@ -1,0 +1,7 @@
+# Compiler Ingress Workspace Member
+
+After the duplicate workspace-member repair, the managed native build found the newly declared compiler-ingress workspace member had no Cargo manifest. The existing Rust source, policy and fixture were present and repo-cli already includes that source as an inline module. No standalone crate name was authored; following sibling package naming, the new manifest names it `semio-framework-repo-compiler-ingress`, points its library at the existing source, inherits the root workspace metadata and lints, and uses the existing workspace `serde_json` dependency. The repo-cli inclusion and compiler enforcement were not changed.
+
+A source-level check was red before the manifest existed. Bun TOML parsing and a SQLite comparison then confirmed the package name and source path; filesystem checks confirmed that both the workspace and source resolve exactly. The existing ingress schema and issued-storage Bun fixtures passed two tests and six assertions. The coordinator independently confirmed the manifest paths and started the ordinary native retry; no Cargo build was started by this repair.
+
+That real retry passed workspace selection and Cargo metadata/unit-graph preparation, then entered the shared qf3ff80 Cargo lane and emitted compiler artifacts. Its current compiler growth request is waiting for host capacity; this observation does not yet establish a completed native publication.

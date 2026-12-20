@@ -23,10 +23,25 @@ async fn de_office_compliant_example_passes() {
 async fn the_fire_load_check_uses_exactly_the_chosen_basis_and_cites_it() {
     use semio_s_artifact_norm_en1991_model::FireLoadBasis;
     use semio_s_artifact_norm_en1991_examples::example_subjects::en_fire_parametric_compliant;
-    let fire_load = |doc: &En1991Snapshot| evaluate(doc).checks.into_iter().find(|c| c.id == "en1991.1-2.fire-load").expect("fire-load check");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("fire-load-units.json")).unwrap();
+    let check_id = fixture["check"].as_str().unwrap();
+    let symbol = fixture["unit"].as_str().unwrap();
+    let unit = semio_s_plugin_norm_compliance::UnitId::ALL.iter().copied().find(|unit| unit.symbol() == symbol).unwrap();
+    let kind = unit.quantity_kind().unwrap();
+    let assumed = fixture["assumed"].as_f64().unwrap();
+    let fire_load = |doc: &En1991Snapshot| evaluate(doc).checks.into_iter().find(|c| c.id == check_id).expect("fire-load check");
     let table = En1991Snapshot { annex: AnnexChoice::En, fire_load_basis: FireLoadBasis::OccupancyTable, fire_load_density_qf: 900.0e6, ..en_fire_parametric_compliant() };
     let user = En1991Snapshot { fire_load_basis: FireLoadBasis::UserSpecified, ..table.clone() };
     let (by_table, by_user) = (fire_load(&table), fire_load(&user));
+    for check in [&by_table, &by_user] {
+        assert_eq!(check.computed.kind, kind);
+        assert_eq!(check.limit.kind, kind);
+    }
+    let lower = En1991Snapshot { assumed_qf_d: assumed, ..user.clone() };
+    let failed = fire_load(&lower);
+    let remedy = failed.remedies.first().expect("fire-load density remedy");
+    assert_eq!(remedy.current, semio_s_plugin_norm_compliance::Quantity::new(kind, assumed));
+    assert_eq!(remedy.required.kind, kind);
     assert!(by_table.explanation.en.contains("Table E.4 row \"office\"") && by_table.explanation.de.contains("Tabelle E.4 Zeile \"office\""), "{}", by_table.explanation.en);
     assert!(by_user.explanation.en.contains("user-specified q_f,k = 900 MJ/m²") && by_user.explanation.de.contains("vorgegebenes q_f,k = 900 MJ/m²"), "{}", by_user.explanation.en);
     assert!((by_user.computed.value / by_table.computed.value - 900.0 / 511.0).abs() < 1e-9, "the required load is q_f,k of the chosen basis, never the larger of both");
@@ -766,6 +781,10 @@ async fn scope_aware_perturbation_of_editable_leaves() {
             if !assign_at(&mut j, &path, "", leaf, height_hint) {
                 continue;
             }
+            if leaf == "mixedTerrainDistance" {
+                let own = j["terrainCategory"].as_u64().unwrap_or(2);
+                j["mixedTerrainUpwind"] = serde_json::json!(if own == 1 { 3 } else { 1 });
+            }
             let Ok(perturbed) = serde_json::from_value::<En1991Snapshot>(j) else { continue };
             let after = evaluate(&perturbed);
             let delta = baseline.checks.len() != after.checks.len()
@@ -1065,7 +1084,10 @@ fn claims_document(tank: bool) -> En1991Snapshot {
 async fn every_spec_id_is_traced_to_a_check_the_documents_or_design_cases_emit() {
     let mut lowland = de_office_compliant();
     lowland.north_german_lowland_snow = true;
-    let documents = [claims_document(false), claims_document(true), En1991Snapshot::example(AnnexChoice::De), de_office_compliant(), lowland, semio_s_artifact_norm_en1991_examples::example_subjects::de_bridge_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::en_fire_parametric_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::de_accidental_variants(), multi_fail_noncompliant(), wave_3_document(), wave_6_document(), En1991Snapshot::full_showcase()];
+    let stepped = wave_3_document();
+    let parapet_roof = semio_s_artifact_norm_en1991_model::RoofArea { has_parapet: true, parapet_height: 0.6, ..stepped.roofs[0].clone() };
+    let parapeted = En1991Snapshot { roofs: vec![parapet_roof], ..stepped };
+    let documents = [parapeted, claims_document(false), claims_document(true), En1991Snapshot::example(AnnexChoice::De), de_office_compliant(), lowland, semio_s_artifact_norm_en1991_examples::example_subjects::de_bridge_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::en_fire_parametric_compliant(), semio_s_artifact_norm_en1991_examples::example_subjects::de_accidental_variants(), multi_fail_noncompliant(), wave_3_document(), wave_6_document(), En1991Snapshot::full_showcase()];
     let emitted = documents
         .iter()
         .fold(semio_s_plugin_norm_compliance::spec_trace::Emitted::default(), |emitted, doc| emitted.with_checks(evaluate(doc).checks.into_iter().map(|c| c.id)))

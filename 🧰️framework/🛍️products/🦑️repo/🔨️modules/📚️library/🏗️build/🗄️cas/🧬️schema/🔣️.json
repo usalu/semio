@@ -76,6 +76,7 @@
         "walkConcurrency": 8,
         "walkBuffer": 8192,
         "fanOutHexLength": 2,
+      "sliceMilliseconds": 240000, "sliceShards": 8, "sliceConcurrency": 4, "sliceCooldownMs": 60000,
         "areas": [
           {
             "id": "graph-memo",

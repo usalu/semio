@@ -369,12 +369,13 @@ fn part26_uses_the_efficiency_code_range_for_the_selected_date() {
 }
 
 fn check_published_field_cases(sheet: u16, fixture: &str) {
-    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, NativeRecord, RecordFamilyId};
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice, NativeRecord, RecordFamilyId};
 
     for line in fixture.lines().skip(1) {
         let [case, family, date, count, edits, expected]: [&str; 6] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
         let date: u32 = date.parse().unwrap();
         let mut document = conforming_blatt_dataset(sheet);
+        if sheet == 4 { document.edition_profile.cold_insert("4".into(), EditionProfileChoice::Current); }
         document.correction_as_of = EditionId::new((date / 100) as u16, (date % 100) as u8);
         let mut fields = vec![String::new(); count.parse().unwrap()];
         fields[0] = family.into();
@@ -431,6 +432,22 @@ fn check_published_field_cases(sheet: u16, fixture: &str) {
             assert!(check.unwrap().explanation.en.contains(&format!("[{}]", expected.replace(',', ", "))), "{case}");
         }
         assert!(report.unverified().any(|check| check.id.starts_with(&format!("vdi3805.{sheet}.recordSchema."))), "{case}");
+    }
+}
+
+#[test]
+fn part4_material_description_requires_current_edition() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice, NativeRecord, RecordFamilyId};
+    for (profile, expected) in [(Some(EditionProfileChoice::Current), CheckStatus::Fail), (Some(EditionProfileChoice::Legacy), CheckStatus::Pass), (None, CheckStatus::Pass)] {
+        let mut document = conforming_blatt_dataset(4);
+        document.correction_as_of = EditionId::new(2022, 7);
+        if let Some(profile) = profile { document.edition_profile.cold_insert("4".into(), profile); } else { document.edition_profile.cold_remove("4"); }
+        let product = &mut document.catalog.products[0];
+        let id = format!("vdi3805.4.record.710.04.{}.{}", product.id, product.records.len());
+        product.records.push(NativeRecord { family: RecordFamilyId("710.04".into()), fields: vec!["710.04".into(), "1".into(), "".into(), "".into(), "1".into(), "Plastic".into()], extensions: Default::default() });
+        document.catalog.file.record_count += 1;
+        let report = evaluate(&document);
+        assert_eq!(report.checks.iter().find(|check| check.id == id).map(|check| check.status), Some(expected));
     }
 }
 
@@ -630,4 +647,191 @@ fn corrected_sheet_lifecycles_and_citations() {
     assert_eq!(SHEET_ENTRIES[36].domains, &[Domain::Ventilation]);
     assert_eq!(SHEET_ENTRIES[39].domains, &[Domain::Sanitary]);
     assert_eq!(SHEET_ENTRIES[42].domains, &[Domain::Heating]);
+}
+
+#[test]
+fn part29_interfaces_follow_current_edition_and_correction_date() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice};
+    use semio_s_plugin_norm_compliance::CheckStatus;
+
+    let mut document = conforming_blatt_dataset(29);
+    let interfaces = |document: &semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot| {
+        evaluate(document).checks.into_iter().filter(|row| row.id.starts_with("vdi3805.29.functionInterface.")).collect::<Vec<_>>()
+    };
+    document.edition_profile.cold_insert("29".into(), EditionProfileChoice::Current);
+    document.correction_as_of = EditionId::new(2026, 3);
+    assert!(interfaces(&document).is_empty());
+    document.correction_as_of = EditionId::new(2026, 4);
+    let checks = interfaces(&document);
+    assert_eq!(checks.len(), 4);
+    assert!(checks.iter().all(|row| row.status == CheckStatus::Info));
+    assert!(checks[2].explanation.en.contains("P29_MaxBetriebstemperatur(LifeTime, MaxPressure, MaxTemp)"));
+    assert!(checks[3].explanation.de.contains("MaxPressure · Ausgabe · hPa"));
+    document.edition_profile.cold_remove("29");
+    assert!(interfaces(&document).is_empty());
+}
+
+#[test]
+fn part5_native_air_direction_disclosure_follows_edition_and_correction_date() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice, NativeRecord, RecordFamilyId};
+    for line in include_str!("../🔬️unit/🧫️fixtures/part05-air-direction.tsv").lines().skip(1) {
+        let [case, sheet, profile, date, family, payload, code, expected]: [&str; 8] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        let sheet = sheet.parse().unwrap();
+        let date: u32 = date.parse().unwrap();
+        let mut document = conforming_blatt_dataset(sheet);
+        document.correction_as_of = EditionId::new((date / 100) as u16, (date % 100) as u8);
+        match profile {
+            "current" => { document.edition_profile.cold_insert("5".into(), EditionProfileChoice::Current); }
+            "legacy" => { document.edition_profile.cold_insert("5".into(), EditionProfileChoice::Legacy); }
+            "none" => { document.edition_profile.cold_remove("5"); }
+            _ => panic!("unknown fixture profile"),
+        }
+        let product = &mut document.catalog.products[0];
+        let id = format!("vdi3805.5.airDirection.{}.{}", product.id, product.records.len());
+        product.records.push(NativeRecord { family: RecordFamilyId(family.into()), fields: vec![payload.into(), "1".into(), code.into(), "10".into(), "20".into()], extensions: Default::default() });
+        document.catalog.file.record_count += 1;
+        let result = evaluate(&document).checks.into_iter().find(|check| check.id == id);
+        if expected == "none" { assert!(result.is_none(), "{case}"); continue; }
+        let result = result.expect(case);
+        assert_eq!(result.status, CheckStatus::Info, "{case}");
+        let entry = result.explanation.en.contains("outlet to the room");
+        let exit = result.explanation.en.contains("room to the outlet");
+        assert_eq!((entry, exit), (expected != "exit", expected != "entry"), "{case}");
+        assert!(!result.explanation.de.is_empty(), "{case}");
+    }
+}
+
+#[test]
+fn part24_connection_basis_requires_matching_native_record_and_current_edition() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice, NativeRecord, RecordFamilyId};
+    for line in include_str!("../🔬️unit/🧫️fixtures/part24-connection-basis.tsv").lines().skip(1) {
+        let [case, sheet, profile, date, family, payload, expected]: [&str; 7] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        let date: u32 = date.parse().unwrap();
+        let mut document = conforming_blatt_dataset(sheet.parse().unwrap());
+        document.correction_as_of = EditionId::new((date / 100) as u16, (date % 100) as u8);
+        match profile {
+            "current" => { document.edition_profile.cold_insert("24".into(), EditionProfileChoice::Current); }
+            "legacy" => { document.edition_profile.cold_insert("24".into(), EditionProfileChoice::Legacy); }
+            "none" => { document.edition_profile.cold_remove("24"); }
+            _ => panic!("unknown fixture profile"),
+        }
+        let product = &mut document.catalog.products[0];
+        let id = format!("vdi3805.24.connectionDesignationBasis.{}.{}", product.id, product.records.len());
+        product.records.push(NativeRecord { family: RecordFamilyId(family.into()), fields: vec![payload.into(), "opaque".into(), "AD".into(), "MSA".into()], extensions: Default::default() });
+        document.catalog.file.record_count += 1;
+        let before = document.clone();
+        let result = evaluate(&document).checks.into_iter().find(|check| check.id == id);
+        assert_eq!(document, before, "{case}");
+        assert_eq!(result.as_ref().map(|check| check.status), if expected == "yes" { Some(CheckStatus::UnverifiedBasis) } else { None }, "{case}");
+        if let Some(result) = result {
+            for token in ["ADP", "MSA"] { assert!(result.explanation.en.contains(token) && result.explanation.de.contains(token), "{case}: {token}"); }
+        }
+    }
+}
+
+#[test]
+fn part18_native_fitting_diameter_follows_edition_and_date() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice, NativeRecord, RecordFamilyId};
+    for line in include_str!("../../🧱️sheet-checks/🔩️part18-fitting/cases.tsv").lines().skip(1) {
+        let c: Vec<_> = line.split('\t').collect();
+        let sheet = c[0].parse().unwrap();
+        let mut document = conforming_blatt_dataset(sheet);
+        document.correction_as_of = EditionId::new(c[2].parse().unwrap(), c[3].parse().unwrap());
+        if c[1] == "1" { document.edition_profile.cold_insert("18".into(), EditionProfileChoice::Current); }
+        else { document.edition_profile.cold_insert("18".into(), EditionProfileChoice::Legacy); }
+        let product = &mut document.catalog.products[0];
+        let id = format!("vdi3805.18.fittingDiameter.{}.{}", product.id, product.records.len());
+        product.records.push(NativeRecord { family: RecordFamilyId(c[4].into()), fields: vec![c[4].into(), "1".into(), "".into(), "".into(), "".into(), c[5].into(), "25".into()], extensions: Default::default() });
+        document.catalog.file.record_count += 1;
+        let result = evaluate(&document).checks.into_iter().find(|check| check.id == id);
+        match c[6] {
+            "Scope" => assert!(result.is_none(), "{line}"),
+            "Unverified" => assert_eq!(result.unwrap().status, CheckStatus::UnverifiedBasis, "{line}"),
+            "Nominal" | "Outside" => {
+                let result = result.unwrap();
+                assert_eq!(result.status, CheckStatus::Info, "{line}");
+                assert!(result.explanation.en.contains(if c[6] == "Nominal" { "nominal diameter" } else { "outside pipe diameter" }), "{line}");
+            }
+            _ => panic!("unknown fixture verdict"),
+        }
+    }
+}
+
+#[test]
+fn part18_fitting_requires_profile_and_native_record_marker() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice, NativeRecord, RecordFamilyId};
+    let mut document = conforming_blatt_dataset(18);
+    document.correction_as_of = EditionId::new(2020, 1);
+    document.edition_profile.cold_remove("18");
+    let product = &mut document.catalog.products[0];
+    let id = format!("vdi3805.18.fittingDiameter.{}.{}", product.id, product.records.len());
+    product.records.push(NativeRecord { family: RecordFamilyId("710.12".into()), fields: vec!["710.12".into(), "1".into(), "".into(), "".into(), "".into(), "DN".into()], extensions: Default::default() });
+    document.catalog.file.record_count += 1;
+    assert!(!evaluate(&document).checks.iter().any(|check| check.id == id));
+    document.edition_profile.cold_insert("18".into(), EditionProfileChoice::Current);
+    document.catalog.products[0].records.last_mut().unwrap().fields[0] = "710.11".into();
+    assert!(!evaluate(&document).checks.iter().any(|check| check.id == id));
+}
+
+
+#[test]
+fn part22_storage_connection_basis_requires_matching_native_record_and_current_edition() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice, NativeRecord, RecordFamilyId};
+    for line in include_str!("../🔬️unit/🧫️fixtures/part22-storage-connection.tsv").lines().skip(1) {
+        let [case, sheet, profile, date, family, payload, expected]: [&str; 7] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        let date: u32 = date.parse().unwrap();
+        let mut document = conforming_blatt_dataset(sheet.parse().unwrap());
+        document.correction_as_of = EditionId::new((date / 100) as u16, (date % 100) as u8);
+        match profile {
+            "current" => { document.edition_profile.cold_insert("22".into(), EditionProfileChoice::Current); }
+            "legacy" => { document.edition_profile.cold_insert("22".into(), EditionProfileChoice::Legacy); }
+            "none" => { document.edition_profile.cold_remove("22"); }
+            _ => panic!("unknown fixture profile"),
+        }
+        let product = &mut document.catalog.products[0];
+        let id = format!("vdi3805.22.storageConnectionBasis.{}.{}", product.id, product.records.len());
+        if family != "missing" {
+            product.records.push(NativeRecord { family: RecordFamilyId(family.into()), fields: vec![payload.into(), "opaque".into(), "VSP".into()], extensions: Default::default() });
+            document.catalog.file.record_count += 1;
+        }
+        let before = document.clone();
+        let result = evaluate(&document).checks.into_iter().find(|check| check.id == id);
+        assert_eq!(document, before, "{case}");
+        assert_eq!(result.as_ref().map(|check| check.status), if expected == "yes" { Some(CheckStatus::UnverifiedBasis) } else { None }, "{case}");
+        if let Some(result) = result {
+            for token in ["VSP", "RSP"] { assert!(result.explanation.en.contains(token) && result.explanation.de.contains(token), "{case}: {token}"); }
+        }
+    }
+}
+
+
+#[test]
+fn part22_temperature_basis_requires_applicable_populated_native_record() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice, NativeRecord, RecordFamilyId};
+    for line in include_str!("../🔬️unit/🧫️fixtures/part22-temperature-basis.tsv").lines().skip(1) {
+        let [case, sheet, profile, date, family, payload, value, expected]: [&str; 8] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        let date: u32 = date.parse().unwrap();
+        let mut document = conforming_blatt_dataset(sheet.parse().unwrap());
+        document.correction_as_of = EditionId::new((date / 100) as u16, (date % 100) as u8);
+        match profile {
+            "current" => { document.edition_profile.cold_insert("22".into(), EditionProfileChoice::Current); }
+            "legacy" => { document.edition_profile.cold_insert("22".into(), EditionProfileChoice::Legacy); }
+            "none" => { document.edition_profile.cold_remove("22"); }
+            _ => panic!("unknown fixture profile"),
+        }
+        let product = &mut document.catalog.products[0];
+        let id = format!("vdi3805.22.temperatureBasis.{}.{}", product.id, product.records.len());
+        if family != "missing" {
+            product.records.push(NativeRecord { family: RecordFamilyId(family.into()), fields: vec![payload.into(), "1".into(), "1".into(), value.into()], extensions: Default::default() });
+            document.catalog.file.record_count += 1;
+        }
+        let before = document.clone();
+        let result = evaluate(&document).checks.into_iter().find(|check| check.id == id);
+        assert_eq!(document, before, "{case}");
+        assert_eq!(result.as_ref().map(|check| check.status), if expected == "yes" { Some(CheckStatus::UnverifiedBasis) } else { None }, "{case}");
+        if let Some(result) = result {
+            assert!(result.explanation.en.contains("inlet") && result.explanation.en.contains("fluid"), "{case}");
+            assert!(result.explanation.de.contains("Lufteintritt") && result.explanation.de.contains("Vorlauf"), "{case}");
+        }
+    }
 }

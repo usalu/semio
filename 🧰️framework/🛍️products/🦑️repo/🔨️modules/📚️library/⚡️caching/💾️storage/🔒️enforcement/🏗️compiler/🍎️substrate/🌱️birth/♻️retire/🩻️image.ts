@@ -40,14 +40,21 @@ function run(program:string,args:readonly string[],control:ResourceLeaseControl)
  }));
 }
 
-/** 🩻️ Whether the mounted image passes a read-only live filesystem check (`fsck_apfs -n -l` of the device that backs the image root); only a failing check means corrupt, a check that cannot run or does not finish counts as healthy so that an uncertain answer never retires an image. A cancellation propagates. */
-export async function compilerImageHealthyV1(directory:string,control:ResourceLeaseControl):Promise<boolean>{
+/** 🩻️ Whether a successful filesystem check names a physical disk device. */
+export function compilerCheckHealthyV1(device:string|undefined,status:number|null):boolean{return device!==undefined&&/^\/dev\/disk[0-9]+s[0-9]+$/u.test(device)&&status===0;}
+
+async function compilerImageCheckV1(directory:string,control:ResourceLeaseControl):Promise<boolean|undefined>{
  checkResourceLeaseControl(control);
  const listing=await run("/bin/df",["-P",nativeImageRootV1(directory)],control);
  control.signal.throwIfAborted();
  const device=listing.status===0?listing.stdout.trim().split("\n").pop()?.split(/\s+/u)[0]:undefined;
- if(device===undefined||!/^\/dev\/disk[0-9]+s[0-9]+$/u.test(device))return true;
+ if(device===undefined||!/^\/dev\/disk[0-9]+s[0-9]+$/u.test(device))return undefined;
  const check=await run("/sbin/fsck_apfs",["-n","-l",device],control);
  control.signal.throwIfAborted();
- return check.status===null||check.status===0;
+ return check.status===null?undefined:compilerCheckHealthyV1(device,check.status);
 }
+
+/** 🩺️ Conservatively retains an image when its read-only filesystem check cannot decide. */
+export async function compilerImageHealthyV1(directory:string,control:ResourceLeaseControl):Promise<boolean>{return await compilerImageCheckV1(directory,control)!==false;}
+/** 🔐️ Requires a completed successful read-only check before shared recovery. */
+export async function compilerImageVerifiedHealthyV1(directory:string,control:ResourceLeaseControl):Promise<boolean>{return await compilerImageCheckV1(directory,control)===true;}

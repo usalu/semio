@@ -3,6 +3,16 @@
   "$id": "schema://repo.cargo/UnitCacheFleetV1",
   "title": "Fleet tier of the Cargo compile-unit cache: platform identity, portable unit manifest, upload spool, claims and counters",
   "definitions": {
+    "BreakerObservation": {
+      "description": "Bounded diagnostic of an individual lookup fault or of a shared breaker with no recorded cause.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "observedAtMs"],
+      "properties": {
+        "category": {"enum": ["transport", "timeout", "http", "denied", "unsupported", "unknown", "shared-unknown"]},
+        "observedAtMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Foreground Promotion Worker Custody Cases",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "generation",
+      "cancellation",
+      "binding",
+      "pin"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "generation": {
+        "enum": [
+          "current",
+          "previous",
+          "evicted",
+          "damaged"
+        ]
+      },
+      "cancellation": {
+        "enum": [
+          "none",
+          "before-start",
+          "while-alive",
+          "after-close"
+        ]
+      },
+      "binding": {
+        "enum": [
+          "exact",
+          "wrong-root",
+          "wrong-owner",
+          "wrong-digest"
+        ]
+      },
+      "pin": {
+        "type": "boolean"
+      }
+    }
+  }
+}

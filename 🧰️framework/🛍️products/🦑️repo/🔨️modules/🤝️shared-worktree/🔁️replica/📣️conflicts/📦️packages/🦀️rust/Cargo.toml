@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-replica-conflicts"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The conflict ledger of a replica: the losing bytes of an overwritten edit as a verified blob, the durable local ledger and its published copy, byte-compatible with the TypeScript replica"
+
+[package.metadata.semio]
+role = "framework"
+id = "replica-conflicts"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash.workspace = true
+semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[dev-dependencies]

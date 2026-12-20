@@ -1,5 +1,6 @@
+import {runBoundedOffloadPhaseV1} from "../🚀️offload/🔌️client/⏱️phase/🟦️.ts";
 import {resolveRemoteExecutionEndpointV1,resolveRemoteExecutionSchedulerV1} from "../🧭️endpoint/🟦️.ts";
-import {readRemoteExecutionPolicyV1,requireRemoteExecutionShapeV1} from "../🟦️.ts";
+import {readRemoteExecutionPolicyV1,requireRemoteExecutionShapeV1,type RemoteExecutionDemandReportV1} from "../🟦️.ts";
 import fleetStatusSchema from "../../🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
 import type {FleetRetentionFactV1} from "../../🚢️fleet-status/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -38,20 +39,76 @@ export async function readFleetCacheFactsV1(request:()=>Promise<Response>):Promi
  }catch{return {facts:{},fault:{kind:"malformed"}};}
 }
 
+/** 📣️ Reports one closed demand observation through the existing scheduler submit credential. */
+export async function reportRemoteExecutionDemandV1(context:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;timeoutMilliseconds?:number}>,report:RemoteExecutionDemandReportV1,fetcher:typeof fetch=fetch):Promise<void>{
+ const signal=AbortSignal.any([AbortSignal.timeout(context.timeoutMilliseconds??3000),...(context.signal?[context.signal]:[])]);
+ signal.throwIfAborted();
+ requireRemoteExecutionShapeV1("DemandReport",report,"Closed demand report required");
+ const endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
+ if(endpoint===undefined)return;
+ const scheduler=(await resolveRemoteExecutionSchedulerV1(context,endpoint))?.url;
+ signal.throwIfAborted();
+ if(scheduler===undefined)throw refuseBuildV1("invalid","remote-execution.the-scheduler-endpoint-is-not-a-url",{endpoint});
+ const {remoteCacheFetchV1}=await import("../../🌐️remote-cache/🛰️fleet/🟦️.ts");
+ const environment={...context.environment,SEMIO_WORKSPACE_ROOT:context.root};
+ const workerToken=environment[readRemoteExecutionPolicyV1().environment.workerToken];
+ const headers=new Headers({"content-type":"application/json"});
+ if(workerToken)headers.set("authorization",`Bearer ${workerToken}`);
+ const submit=remoteCacheFetchV1(environment,{root:context.root,base:fetcher,audience:"execution",roleOf:()=>"submit",retryRefused:false,maximumResponseBytes:1024});
+ signal.throwIfAborted();
+ const response=await submit(`${scheduler.replace(/\/+$/u,"")}/v1/fleet/demand`,{method:"POST",headers,body:JSON.stringify(report),signal});
+ void response.body?.cancel().catch(()=>{});
+ signal.throwIfAborted();
+ if(!response.ok)throw refuseBuildV1("failed","remote-execution.the-scheduler-answered",{status:String(response.status)});
+}
+
 /** 📡️ Reads only the signed and validated scheduler load table. */
 export async function readRemoteExecutionFleetLoadV1(context:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;timeoutMilliseconds?:number}>,fetcher:typeof fetch=fetch){
- const policy=readRemoteExecutionPolicyV1(),endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
- if(endpoint===undefined)return undefined;
- const {remoteCacheFetchV1}=await import("../../🌐️remote-cache/🛰️fleet/🟦️.ts");
- const environment={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},workerToken=context.environment[policy.environment.workerToken];
- const scheduler=(await resolveRemoteExecutionSchedulerV1(context,endpoint))?.url,timeout=context.timeoutMilliseconds??3000;
- if(scheduler===undefined)throw refuseBuildV1("invalid","remote-execution.the-scheduler-endpoint-is-not-a-url",{endpoint:String(endpoint)});
- const signal=():AbortSignal=>AbortSignal.any([...context.signal?[context.signal]:[],AbortSignal.timeout(timeout)]),headers:Record<string,string>=workerToken?{authorization:`Bearer ${workerToken}`}:{},schedulerCall=remoteCacheFetchV1(environment,{root:context.root,base:fetcher,audience:"execution",roleOf:()=>"submit"});
- const response=await schedulerCall(`${scheduler.replace(/\/+$/u,"")}/v1/fleet/load`,{signal:signal(),headers});
- if(!response.ok){await response.body?.cancel();throw refuseBuildV1("failed","remote-execution.the-scheduler-answered",{status:String(response.status)});}
- const table=await response.json() as {expireSeconds:number;machines:readonly {origin:string;platform:{key:string};capacity:{cores:number};pressure:RemoteExecutionFleetMachineV1["pressure"];freeMegabytes:number;availableMegabytes?:number;load:number|null;running:number;queued:number;headroom:boolean;ageSeconds:number;code?:string;claim?:{width?:NonNullable<RemoteExecutionFleetMachineV1["width"]>};worker:{state:RemoteExecutionFleetMachineV1["worker"];why?:{code:string;en:string;de:string}};offloadedIn:number;offloadedOut:number;refused:number;counters:{unit:{localHit:number;remoteHit:number;miss:number;skipped?:number};skipReasons?:Record<string,number>;keySamples?:{blob:string;count:number;atMs:number}}}[];queued:number;executing:number;refusals?:readonly {cause:string;count:number}[];counters:{offloadRejected:number;refused:number;retried:number}};
- requireRemoteExecutionShapeV1("FleetLoad",table,"Closed fleet load required");
- return {scheduler,table};
+ const cancelled=context.signal??new AbortController().signal;
+ const phase=await runBoundedOffloadPhaseV1(async signal=>{
+  const policy=readRemoteExecutionPolicyV1(),endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
+  if(endpoint===undefined)return undefined;
+  const {remoteCacheFetchV1}=await import("../../🌐️remote-cache/🛰️fleet/🟦️.ts");
+  const environment={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},workerToken=context.environment[policy.environment.workerToken];
+  const scheduler=(await resolveRemoteExecutionSchedulerV1(context,endpoint))?.url;
+  signal.throwIfAborted();
+  if(scheduler===undefined)throw refuseBuildV1("invalid","remote-execution.the-scheduler-endpoint-is-not-a-url",{endpoint:String(endpoint)});
+  const headers:Record<string,string>=workerToken?{authorization:`Bearer ${workerToken}`}:{},schedulerCall=remoteCacheFetchV1(environment,{root:context.root,base:fetcher,audience:"execution",roleOf:()=>"submit"});
+  const response=await schedulerCall(`${scheduler.replace(/\/+$/u,"")}/v1/fleet/load`,{signal,headers});
+  if(signal.aborted){
+   void response.body?.cancel().catch(()=>{});
+   signal.throwIfAborted();
+  }
+  if(!response.ok){await response.body?.cancel();throw refuseBuildV1("failed","remote-execution.the-scheduler-answered",{status:String(response.status)});}
+  const table=await response.json() as {expireSeconds:number;machines:readonly {origin:string;platform:{key:string};capacity:{cores:number};pressure:RemoteExecutionFleetMachineV1["pressure"];freeMegabytes:number;availableMegabytes?:number;load:number|null;running:number;queued:number;headroom:boolean;ageSeconds:number;code?:string;claim?:{width?:NonNullable<RemoteExecutionFleetMachineV1["width"]>};worker:{state:RemoteExecutionFleetMachineV1["worker"];why?:{code:string;en:string;de:string}};offloadedIn:number;offloadedOut:number;refused:number;counters:{unit:{localHit:number;remoteHit:number;miss:number;skipped?:number};skipReasons?:Record<string,number>;keySamples?:{blob:string;count:number;atMs:number}}}[];queued:number;executing:number;refusals?:readonly {cause:string;count:number}[];counters:{offloadRejected:number;refused:number;retried:number}};
+  signal.throwIfAborted();
+  requireRemoteExecutionShapeV1("FleetLoad",table,"Closed fleet load required");
+  return {scheduler,table};
+ },{cancelled,milliseconds:context.timeoutMilliseconds??3000});
+ cancelled.throwIfAborted();
+ if(phase.kind!=="done")throw new DOMException("The scheduler load observation timed out","TimeoutError");
+ return phase.value;
+}
+
+/** 📣️ Tells the scheduler that an operation of this machine found no room (`POST /v1/fleet/demand`, `DemandReport` of the schema), so the workers that could have taken it stop holding room for their own background work; best effort, bounded by `timeoutMilliseconds`, `false` when no scheduler answered. */
+export async function reportRemoteExecutionDemandV1(context:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;timeoutMilliseconds?:number}>,report:RemoteExecutionDemandReportV1,fetcher:typeof fetch=fetch):Promise<boolean>{
+ requireRemoteExecutionShapeV1("DemandReport",report,"Closed demand report required");
+ const cancelled=context.signal??new AbortController().signal;
+ try{
+  const phase=await runBoundedOffloadPhaseV1(async signal=>{
+   const policy=readRemoteExecutionPolicyV1(),endpoint=resolveRemoteExecutionEndpointV1(context)?.endpoint;
+   if(endpoint===undefined)return false;
+   const {remoteCacheFetchV1}=await import("../../🌐️remote-cache/🛰️fleet/🟦️.ts");
+   const environment={...context.environment,SEMIO_WORKSPACE_ROOT:context.root},workerToken=context.environment[policy.environment.workerToken];
+   const scheduler=(await resolveRemoteExecutionSchedulerV1(context,endpoint))?.url;
+   if(scheduler===undefined)return false;
+   const headers:Record<string,string>={"content-type":"application/json",...workerToken?{authorization:`Bearer ${workerToken}`}:{}},schedulerCall=remoteCacheFetchV1(environment,{root:context.root,base:fetcher,audience:"execution",roleOf:()=>"submit"});
+   const response=await schedulerCall(`${scheduler.replace(/\/+$/u,"")}/v1/fleet/demand`,{method:"POST",signal,headers,body:JSON.stringify(report)});
+   await response.body?.cancel().catch(()=>{});
+   return response.ok;
+  },{cancelled,milliseconds:context.timeoutMilliseconds??1500});
+  return phase.kind==="done"&&phase.value===true;
+ }catch{return false;}
 }
 
 /** 📊️ Asks the scheduler of the fleet for its live table (`GET /v1/fleet/load`) and the cache server for its counters and claim table (`GET /status`), both with the fleet credential and a timeout; `undefined` when no scheduler is published, an error when the scheduler does not answer. */

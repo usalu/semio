@@ -1,0 +1,3 @@
+# Disk Collection Plan
+
+At about 28.3 GiB free, the broad cache collector dry run proposed compiler-cache eviction and an undeclared `raster-react-dev-data` entry. It reported no replica-lost removal, but the undeclared entry cannot be assumed disposable user data. A narrower `unit-cache` dry run proposed zero removals and reported `withNativeDirectorySharedReadV1 is not defined` in the Cargo report. No collection was applied. Continue monitoring free space and rerun a narrowly scoped plan after the checkout and tool implementation are coherent; do not remove preserved or undeclared data to make room.

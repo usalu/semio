@@ -1,0 +1,5 @@
+# glTF Format Owner Recovery, December 20
+
+The full Hub preparation failed because Process3D declared `semio-s-artifact-stdio-gltf-formats` at a missing path. The current glTF artifact also reexported this missing owner without declaring it. Git commit `934560b5ec91127e4c031536c645729861fb1f51` preserves the previous schema constants, validation and format descriptor implementation; the new small format owner carries those same definitions and reads the existing glTF schema files. The glTF workspace now includes it and its artifact declares it. Process3D calls the split crate its manifest already declares.
+
+Python TOML and path inspection confirmed both dependency paths point to the new manifest, its workspace and lib resolve, and both schema inputs exist. The glTF Cargo.lock already contained the new format package and artifact dependency. The full Hub lock initially lacked the package and corresponding glTF and Process3D edges; the standard launch owns normal lock reconciliation. No native compiler was launched for this change and no full build result is claimed.

@@ -24,6 +24,7 @@ name = "semio_os_store_testing_prelude"
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding-continuation = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-store-engine-checkpoint-graph = { path = "../../../../⚙️engine/🌳️checkpoint-graph/📦️packages/🦀️rust" }
 semio-framework-composition-admission = { path = "../../../../../../../../🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }

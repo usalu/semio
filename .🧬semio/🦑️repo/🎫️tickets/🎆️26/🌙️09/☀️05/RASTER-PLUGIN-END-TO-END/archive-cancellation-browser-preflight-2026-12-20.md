@@ -1,0 +1,7 @@
+# Mounted Archive Cancellation Preflight
+
+The existing Raster Playwright workflow exports and imports a real editable archive but has no cancellation branch. Its optional archive trace rewrites the fetched module to log progress; it is not a real operation gate.
+
+The document load path creates a documentTransfer task and publishes archive-load progress. TaskManager rows expose data-semio-task-manager-lane="documentTransfer", data-semio-document-load-instance, data-semio-document-load-operation and data-semio-document-load-state, plus a progressbar and a data-semio-task-manager-cancel button. The button aborts the task signal; the document-load owner settles cancellation and reports a cancelled notice.
+
+A mounted scenario can pre-open Tasks, import an actual saved archive via the existing chooser, wait for the real load row and progress, cancel that row, then check the cancelled notice and row retirement, unchanged original document and exported pixels, and absence of an imported instance. This is not deterministic with the current small fixture: the load may finish before Playwright observes or clicks. A real, cancellable application-boundary gate or a demonstrably long bounded fixture is needed to guarantee a running operation at the click; no existing such gate was established. Avoid route rewriting to simulate cancellation, since it would replace the behavior under test. No browser or compiler was started.

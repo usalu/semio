@@ -1,0 +1,51 @@
+[
+  {
+    "id": "unmeasured",
+    "state": "unmeasured",
+    "attempt": null,
+    "overlap": false,
+    "attributable": null
+  },
+  {
+    "id": "unknown",
+    "state": "attempt",
+    "attempt": null,
+    "overlap": false,
+    "attributable": null
+  },
+  {
+    "id": "unknown-overlap",
+    "state": "attempt",
+    "attempt": null,
+    "overlap": true,
+    "attributable": null
+  },
+  {
+    "id": "zero",
+    "state": "attempt",
+    "attempt": 0,
+    "overlap": false,
+    "attributable": 0
+  },
+  {
+    "id": "zero-overlap",
+    "state": "attempt",
+    "attempt": 0,
+    "overlap": true,
+    "attributable": null
+  },
+  {
+    "id": "positive",
+    "state": "attempt",
+    "attempt": 512,
+    "overlap": false,
+    "attributable": 512
+  },
+  {
+    "id": "credited-overlap",
+    "state": "attempt",
+    "attempt": 512,
+    "overlap": true,
+    "attributable": null
+  }
+]

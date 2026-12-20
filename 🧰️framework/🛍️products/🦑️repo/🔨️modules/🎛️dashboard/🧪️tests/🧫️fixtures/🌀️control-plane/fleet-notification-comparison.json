@@ -1,0 +1,12 @@
+{
+  "histories": {"matching": true, "different": false, "equal_copy": true},
+  "watches": [
+    {"previous": null, "heartbeat": false, "deliver": true, "compared": null},
+    {"previous": "matching", "heartbeat": true, "deliver": true, "compared": null},
+    {"previous": "matching", "heartbeat": false, "deliver": false, "compared": "matching"},
+    {"previous": "matching", "heartbeat": false, "deliver": false, "compared": "matching"},
+    {"previous": "different", "heartbeat": false, "deliver": true, "compared": "different"},
+    {"previous": "different", "heartbeat": true, "deliver": true, "compared": "different"},
+    {"previous": "equal_copy", "heartbeat": false, "deliver": false, "compared": "equal_copy"}
+  ]
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "name": "retains both locally selected nodes when the guest still reports an older selection",
+    "guest": ["old"],
+    "painted": ["alpha", "beta"],
+    "hits": [{ "domain": "node", "id": "beta", "label": "Beta", "generality": 0 }],
+    "selection": ["alpha", "beta"],
+    "replacement": false
+  },
+  {
+    "name": "selects a clicked node after the painted selection was cleared",
+    "guest": ["old"],
+    "painted": [],
+    "hits": [{ "domain": "node", "id": "old", "label": "Old", "generality": 0 }],
+    "selection": ["old"],
+    "replacement": true
+  },
+  {
+    "name": "changes the painted selection and the menu target together for a new node",
+    "guest": [],
+    "painted": ["alpha", "beta"],
+    "hits": [{ "domain": "node", "id": "gamma", "label": "Gamma", "generality": 0 }],
+    "selection": ["gamma"],
+    "replacement": true
+  },
+  {
+    "name": "retains the selected node when an edge and backdrop are also under the pointer",
+    "guest": ["old"],
+    "painted": ["alpha", "beta"],
+    "hits": [
+      { "domain": "node", "id": "beta", "label": "Beta", "generality": 0 },
+      { "domain": "edge", "id": "edge-1", "label": "Edge", "generality": 1 },
+      { "domain": "region", "id": "backdrop", "label": "Backdrop", "generality": 3 }
+    ],
+    "selection": ["alpha", "beta"],
+    "replacement": false
+  },
+  {
+    "name": "selects the pointer's handle ahead of its node and backdrop",
+    "guest": ["alpha"],
+    "painted": ["alpha"],
+    "hits": [
+      { "domain": "handle", "id": "alpha:grip", "label": "Grip", "generality": 2 },
+      { "domain": "node", "id": "alpha", "label": "Alpha", "generality": 0 },
+      { "domain": "region", "id": "backdrop", "label": "Backdrop", "generality": 3 }
+    ],
+    "selection": ["alpha:grip"],
+    "replacement": true
+  },
+  {
+    "name": "uses the backdrop when it is the only hit",
+    "guest": ["alpha"],
+    "painted": ["alpha"],
+    "hits": [{ "domain": "region", "id": "backdrop", "label": "Backdrop", "generality": 3 }],
+    "selection": ["backdrop"],
+    "replacement": true
+  }
+]

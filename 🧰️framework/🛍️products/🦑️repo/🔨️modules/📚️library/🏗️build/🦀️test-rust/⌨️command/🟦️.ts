@@ -131,17 +131,17 @@ export async function runTestRustCliV1(root:string,args:readonly string[],enviro
     const judge=async(parts:readonly TestRustPartV1[])=>{
      context.signal.throwIfAborted();
      const lines:string[]=[];
-     await run(testRustArgumentsV1(target,parts,rules),root,ungranted(child),context.signal,line=>{lines.push(line);notice(line);});
+     const exitCode=await run(testRustArgumentsV1(target,parts,rules),root,ungranted(child),context.signal,line=>{lines.push(line);notice(line);});
      context.signal.throwIfAborted();
-     return testRustVerdictsV1(lines,parts,rules,owners);
+     return {exitCode,results:testRustVerdictsV1(lines,parts,rules,owners)};
     };
-    const judged=[...await judge(all)],retry=new Map<string,number[]>();
+    const initial=await judge(all),judged=[...initial.results],retry=new Map<string,number[]>();
     for(const [index,part] of all.entries()){
      if(judged[index]!.verdict!=="split"||!all.some(other=>other.binary===part.binary&&other.package!==part.package))continue;
      const indices=retry.get(part.package)??[];indices.push(index);retry.set(part.package,indices);
     }
     for(const indices of retry.values()){
-     const results=await judge(indices.map(index=>all[index]!));
+     const {results}=await judge(indices.map(index=>all[index]!));
      indices.forEach((index,offset)=>{judged[index]=results[offset]!;});
     }
     let offset=0;
@@ -150,6 +150,10 @@ export async function runTestRustCliV1(root:string,args:readonly string[],enviro
     if(entries.length===1){
      ownVerdict=verdicts[0]!.verdict;
      const unmatched=verdicts[0]!.unmatched;
+     if(ownVerdict==="split"&&unmatched.length===0&&initial.exitCode!==0){
+      ownVerdict="failed";
+      notice(testRustTextV1(language,"invocationFailed",{exitCode:initial.exitCode}));
+     }
      if(ownVerdict!=="ok")throw Error(ownVerdict==="split"?testRustTextV1(language,unmatched.length>0?"unmatched":"notRun",{filters:unmatched.join(", ")}):"test-rust failed");
      return;
     }

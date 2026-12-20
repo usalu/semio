@@ -10,6 +10,7 @@ fn described(node: &BuiltNode) -> String {
 }
 
 fn body(scene: &RemodelingSnapshot, labels: &RemodelingLabels) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     described(&render(scene, labels, &semio_plugin::TreeWindows::unhosted()).expect("the artifact tree builds"))
 }
 

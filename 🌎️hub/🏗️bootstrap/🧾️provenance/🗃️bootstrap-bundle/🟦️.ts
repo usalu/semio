@@ -37,8 +37,8 @@ import { trustedBootstrapReadRegular } from "../🧭️bootstrap-selection/🟦�
 
 export type TrustedBootstrapBundleV1=Readonly<{profileId:string;generationId:string;bundleSha256:string;bundlePath:string}>;
 export type TrustedBootstrapMaterializationV1 = TrustedBootstrapBundleV1&Readonly<{producerPath:string}>;
-export type TrustedBootstrapCurrentPointerV1 = Readonly<{ profileId: string; generationId: string; bundleSha256: string; publicationRevision: string }>;
-export type TrustedBootstrapPublishedV1 = TrustedBootstrapBundleV1 & Readonly<{ publicationRevision: string; currentSha256: string }>;
+export type TrustedBootstrapCurrentPointerV1 = Readonly<{ profileId: string; generationId: string; bundleSha256: string; publicationRevision: string; sourceCutDigest?: string }>;
+export type TrustedBootstrapPublishedV1 = TrustedBootstrapBundleV1 & Readonly<{ publicationRevision: string; currentSha256: string; sourceCutDigest?: string }>;
 
 export function trustedBootstrapWriteNew(path: string, bytes: Uint8Array, check: () => void): void {
   check();

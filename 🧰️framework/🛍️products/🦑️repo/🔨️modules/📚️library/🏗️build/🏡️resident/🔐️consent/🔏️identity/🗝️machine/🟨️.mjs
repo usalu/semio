@@ -4,7 +4,7 @@
  * @see https://www.openssl.org/docs/man3.0/man1/openssl-req.html the certificate request */
 import {execFileSync} from "node:child_process";
 import {X509Certificate,randomBytes} from "node:crypto";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {closeSync,constants,existsSync,fstatSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {homedir,hostname} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -32,17 +32,34 @@ export const subjectV1=name=>machine.subject.replace("{host}",String(name).repla
 /** 📜️ The OpenSSL configuration of the certificate: a distinguished name and the extensions of the policy (not a CA, digital signature, code signing, all critical). */
 export const certificateConfigurationV1=subject=>["[req]","distinguished_name=dn","x509_extensions=ext","prompt=no","[dn]",`CN=${subject}`,"[ext]",...machine.extensions,""].join("\n");
 
-const stateOf=paths=>{
+const stateOf=source=>{
  try{
-  const value=JSON.parse(readFileSync(paths.state,"utf8"));
+  const value=JSON.parse(readFileSync(source,"utf8"));
   return value?.version===2&&/^[0-9a-f]{40}$/u.test(value.sha1)&&typeof value.keychain==="string"?value:undefined;
  }catch{return undefined;}
 };
 
+/** Reads the published signer fingerprint without opening the password or keychain. */
+export function readMachineSigningFingerprintV1({home=homedir(),platform=process.platform}={}){
+ if(!policy.platforms.includes(platform))return undefined;
+ const {state}=pathsV1(home);
+ try{
+  const named=lstatSync(state);
+  if(!named.isFile())return undefined;
+  const handle=openSync(state,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
+  try{
+   const matches=actual=>actual.isFile()&&actual.dev===named.dev&&actual.ino===named.ino&&actual.size===named.size&&actual.mtimeMs===named.mtimeMs&&actual.ctimeMs===named.ctimeMs;
+   if(!matches(fstatSync(handle)))return undefined;
+   const fingerprint=stateOf(handle)?.sha1;
+   return matches(lstatSync(state))?fingerprint:undefined;
+  }finally{closeSync(handle);}
+ }catch{return undefined;}
+}
+
 /** 🪪️ The identity of this machine as recorded: `{sha1,keychain,password,subject,notAfter}`, `undefined` when it was never created or a part is missing. Reads three small files, runs nothing. */
 export function readMachineIdentityV1({home=homedir(),platform=process.platform}={}){
  if(!policy.platforms.includes(platform))return undefined;
- const paths=pathsV1(home),state=stateOf(paths);
+ const paths=pathsV1(home),state=stateOf(paths.state);
  if(state===undefined||!existsSync(paths.keychain))return undefined;
  try{return Object.freeze({sha1:state.sha1,keychain:paths.keychain,password:readFileSync(paths.password,"utf8").trim(),subject:state.subject,notAfter:state.notAfter});}catch{return undefined;}
 }

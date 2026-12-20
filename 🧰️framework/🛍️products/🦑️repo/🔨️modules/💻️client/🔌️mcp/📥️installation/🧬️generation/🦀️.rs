@@ -331,18 +331,29 @@ impl Store {
     }
 
     fn lock(&self, check: &mut impl FnMut(Progress) -> io::Result<()>) -> io::Result<File> {
+        self.lock_publication(File::try_lock, check)
+    }
+
+    fn lock_publication(&self, try_lock: fn(&File) -> Result<(), TryLockError>,
+        check: &mut impl FnMut(Progress) -> io::Result<()>) -> io::Result<File> {
         let path = self.root.join(name("lock"));
-        match create_file(&path, false) {
-            Ok(file) => { file.sync_all()?; }
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+        let lock = match open_path(&path, true) {
+            Ok(lock) => lock,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                match create_file(&path, false) {
+                    Ok(file) => file.sync_all()?,
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                    Err(error) => return Err(error),
+                }
+                open_path(&path, true)?
+            }
             Err(error) => return Err(error),
-        }
-        let lock = open_path(&path, true)?;
+        };
         if lock.metadata()?.len() != 0 { return Err(refused("Managed installer lock required")); }
         let deadline = Instant::now() + Duration::from_secs(60);
         loop {
             check(Progress::Waiting)?;
-            match lock.try_lock() {
+            match try_lock(&lock) {
                 Ok(()) => return Ok(lock),
                 Err(TryLockError::WouldBlock) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(10)),
                 Err(TryLockError::WouldBlock) => return Err(io::Error::new(io::ErrorKind::TimedOut, "Installer lock is busy")),

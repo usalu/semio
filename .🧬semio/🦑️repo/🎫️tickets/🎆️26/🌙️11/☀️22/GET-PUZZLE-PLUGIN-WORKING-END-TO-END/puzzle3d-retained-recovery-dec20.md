@@ -1,0 +1,39 @@
+# Puzzle 3D retained compilation
+
+The full offline WASIp2 check, run `20261220T091445950Z-14-w9k17r`, compiled the store-space schema after restoring the derive's `shows_inputs` flag. It reached the Puzzle 3D editor snapshot and exited 101. The current play-root adapter required three missing capabilities of the typed snapshot: funded clone, funded diff, and funded mutation.
+
+The typed snapshot and its document records now derive the framework's funded clone. Puzzle3dScale keeps its existing scalar owner. The 3D diff and mutation crate roots now mount their authored retained owners. The mutation manifest also registers the authored `retained-mutation` integration test, with its testing feature. The editor-snapshot check in progress is `20261220T092122056Z-20-wid3sm`.
+
+The hub lock adds the local selection-index package. Pinned offline Cargo refreshed the 3D, 5D, and Puzzle bridge locks. Their registry package records are identical before and after the update. The 2D lock refresh still cannot resolve the exact sparse index record for `aes` 0.9.4. The aggregate fixture-sweep dry run identified additional unrelated local process packages and was left at the planning stage.
+
+The scoped strict source-limit command recorded zero over-limit units and three near-limit units, including 3D mutations at 3,207 of 4,000 active lines. The command returned 1 for the near-limit results. The log is `🗑️generated/puzzle3d-retained-limits-dec20.log`.
+
+The existing mutation's selection and refusal paths reference the richer funded diagnostic contract. The live framework diagnostic code predates it. The prepared implementation and API documentation are in `ready/detail-diagnostic.new.rs` and `diagnostic-list-api-dec13.md`. This remains part of the compilation recovery.
+
+The focused editor check exited 101 in the new selection-index dependency. Cargo reported eight errors for the absent `RetainedDiagnosticPart`, `RetainedDiagnosticSpec::fixed`, and `RetainedDiagnosticSpec::with_parts` interfaces. The rich diagnostic candidate uses an earlier ownership API, so it requires reconciliation with current funded close behavior and both fixed and structured diagnostic laws. A separate diff-only WASIp2 check is run `20261220T092720408Z-20-gf80ul`.
+
+The six authored 3D shared-root tests are now mounted in the editor snapshot crate. Their test-only dependencies were settled in the hub lock. See [the test registration and command](puzzle3d-shared-root-tests-dec20.md). They have yet to run.
+
+The first focused diff check hit `ENOSPC` while compiling a dependency. The filesystem subsequently reported more than 300,000 free inodes and over 100 GiB of free blocks, allowing retry `20261220T093033212Z-14-wlnbfd`. That retry typechecked the 3D model crate with the restored funded clone. It reached the 3D diff and found an invalid replication crate alias and two nested-list invocations unsupported by the live `retained_row_patch!` macro. Cargo now assigns the intended `replication` alias to the package whose native library name is `protocol`. The two nested patches need the historically authored funded list implementation for vortices and kind compatibility.
+
+The restored rich diagnostic owner passed all 23 native Rust ownership laws in `🗑️generated/diagnostic-law-host-final-dec20.log`. The fixture now accounts for one additional paid close-start turn per field under the current field-owner API. Existing fixed callers in dependent artifacts use the equivalent const constructor.
+
+The corresponding Bun diagnostic roster law and its fixture schema also passed all four cases after updating them to the same 32 paid turns. The framework code already contains the desired list editor and nested diff owner, but their modules and the nested patch contract are absent from the live crate root. A compile check of the remounted 2D owners has the same dependency on the list-diff macro. See [the 2D mount](puzzle2d-retained-mount-dec20.md).
+
+The framework nested-list owner and exports now mount. The list delta macro exposes the actual original removal, move, insertion, and modification vectors through a borrowed view, without allocating or cloning their entries. Its isolated owner typecheck and three list-planning laws passed. The two selected nested-list laws exited on the original-close loan boundary because their historical test driver always passed `None` even when central commit selected original control. Their behavior remains under validation.
+
+The next full component check reached the 3D diff and reported missing row key implementations and a framework generated-storage collision with the authored field named `source`. The collision was repaired and its native ownership regression passed. The 3D rows now borrow their IDs directly, and compatibility pairs are length-prefixed for unambiguous borrowed comparison. The top-level compatibility list has its own funded route beside the scalar metadata patch, so it participates in preflight, commit, and close. A new component check is in progress.
+
+Variable-size 2D text chunks now advance through the borrowed key comparison with a retained chunk cursor. The 2D row and compatibility-pair owners forward the byte-step API. Their new paged Unicode and pair tests parse and await Cargo execution. Component check `20261220T095018119Z-13-gffn9i` is the current attempt with the bounded readers.
+
+The diagnostic host work-grant and same-source receiving laws passed 5 and 6 cases respectively. The exact-grant sparse patch regression for an authored field named `source` passed. A current-mode probe repaired the nested-list fixture's incorrect commit ingress. The full nested test then exposed the generic standalone patch missing its nest. The actual 3D router now owns its top-level compatibility list directly, while the separate generic single-row owner is still under repair.
+
+The isolated Vec and PagedList nested-list matrices now pass both selected laws. They compare with the cold algebra and fixture outcomes and exercise cancellation before every turn. This test selection excludes the known-failing generic singleton holder and an older alias-loan case. The results are in `🗑️generated/nested-list-matrix-only-dec20.log`.
+
+The current bounded-key run compiled the 3D model and diff and reached the newly mounted 3D mutation owner. The next reported failures were that its retained helpers and RowPatch trait had been imported from the wrong facade. Those imports were corrected. The full retry is run `20261220T095524651Z-13-hqfwjp`. The 3D router also now forwards the selected close-Birth child quote.
+
+The framework source-boundary scan is back to zero over-limit findings after reconciling its one exact local paged-diagnostic dependency against the Cargo-generated hub lock. The retained crate remains near the limit at 3,720 active lines. The framework resolver's missing sparse records have not changed.
+
+The import retry stopped while creating a Cargo fingerprint file, with no Rust code diagnostic for that unit. An exclusive temporary-file probe confirmed the specific directory was writable afterward, and the next retry resumed at one job. Run `20261220T100058131Z-15-t46u8c` reached the plugin runtime and found another uncompiled live-source mismatch in `semio-plugin-instance-close-maintenance`: the caller refers to a mounted-backing query absent from the current `LadderRef`. That owner is now under repair.
+
+The focused Puzzle 3D editor snapshot check finished successfully for WASIp2 with the pinned prototype profile, run `20261220T100302023Z-13-4c1jmi`. Its checked closure includes the 3D model, diff, and mutation crates. The runtime close-maintenance owner now exposes the occupied-mounted-backing diagnostic through the same terminal occupancy checks. The new focused occupancy law parses and does not have a run result yet. Full component retry is `20261220T101442630Z-13-raaxl2`.

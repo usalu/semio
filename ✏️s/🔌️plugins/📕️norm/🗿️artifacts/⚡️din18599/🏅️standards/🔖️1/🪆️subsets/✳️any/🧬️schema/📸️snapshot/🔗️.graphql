@@ -1,11 +1,59 @@
 # 🧬️ Din18599Snapshot schema — every field with its state class.
 
+enum OccupancyProfile {
+  individualOffice2018
+  groupOffice2018
+  openPlanOffice2018
+  meetingAndSeminar2018
+  serviceCounterHall2018
+  retail2018
+  refrigeratedFoodRetail2018
+  schoolClassroom2018
+  lectureHallAuditorium2018
+  patientBedroom2018
+  hotelRoom2018
+  canteen2018
+  restaurant2018
+  commercialKitchen2018
+  kitchenSupport2018
+  washrooms2018
+  otherOccupiedRoom2018
+  ancillaryRoom2018
+  circulation2018
+  storageTechnicalArchive2018
+  dataCentre2018
+  industrialHeavyWork2018
+  industrialMediumWork2018
+  industrialLightWork2018
+  spectatorArea2018
+  theatreFoyer2018
+  theatreStage2018
+  exhibitionAndCongress2018
+  museumConservation2018
+  libraryReading2018
+  libraryOpenAccess2018
+  libraryStorage2018
+  sportsHall2018
+  privateCarPark2018
+  publicCarPark2018
+  sauna2018
+  fitness2018
+  laboratory2018
+  diagnosisTreatment2018
+  specialistCare2018
+  generalCareCirculation2018
+  healthcarePractice2018
+  logisticsHall2018
+}
+
 enum FanOperatingSchedule {
   individualOffice2018
   groupOffice2018
   classroomOrKindergarten2018
 }
 
+type FacadeDaylightEvidence { roomDepthM: Float! roomWidthM: Float! openingWidthM: Float! lintelHeightM: Float! workPlaneHeightM: Float! allowExtendedDepth: Boolean! reference: String! }
+type LightingRoomIndexEvidence { roomLengthM: Float! roomWidthM: Float! luminaireHeightM: Float! workPlaneHeightM: Float! reference: String! }
 type ThermalZone {
   id: String! @state(class: ARTIFACT)
   labelEn: String! @state(class: ARTIFACT)
@@ -21,6 +69,9 @@ type ThermalZone {
   thermalMassClass: String! @state(class: ARTIFACT)
   cWirkWhM2k: Float! @state(class: ARTIFACT)
   fanSchedule: FanOperatingSchedule @state(class: ARTIFACT)
+  occupancyProfile: OccupancyProfile @state(class: ARTIFACT)
+  facadeDaylight: FacadeDaylightEvidence @state(class: ARTIFACT)
+  lightingRoomIndex: LightingRoomIndexEvidence @state(class: ARTIFACT)
 }
 
 type EnvelopeElement {
@@ -79,11 +130,30 @@ type PvMonthlyEvidence {
   planeIrradiationKwhM2: [Float!]! @state(class: ARTIFACT)
 }
 
+type HeatLedCogenerationEvidence { heatLed: Boolean! annualDeliveredHeatKwh: Float! networkEfficiency: Float! cogenerationHeatShare: Float! electricityToHeatRatio: Float! cogenerationTotalEfficiency: Float! peakHeatEfficiency: Float! reference: String! }
+type WindPowerClass {
+  upperMps: Float
+  netPowerKw: Float!
+}
+
+type WindProductionEvidence {
+  nearBuilding: Boolean!
+  hubHeightM: Float!
+  heightExponent: Float!
+  ratedPowerKw: Float!
+  windSpeedAt10mMps: [Float!]!
+  windSource: String!
+  powerSource: String!
+  powerClasses: [WindPowerClass!]!
+}
+
 type Renewables {
   pvAreaM2: Float! @state(class: ARTIFACT)
   pvEfficiency: Float! @state(class: ARTIFACT)
   solarThermalKwhA: Float! @state(class: ARTIFACT)
   pvMonthly: PvMonthlyEvidence @state(class: ARTIFACT)
+  windProduction: WindProductionEvidence @state(class: ARTIFACT)
+  heatLedCogeneration: HeatLedCogenerationEvidence @state(class: ARTIFACT)
 }
 
 type MonthlyClimate {

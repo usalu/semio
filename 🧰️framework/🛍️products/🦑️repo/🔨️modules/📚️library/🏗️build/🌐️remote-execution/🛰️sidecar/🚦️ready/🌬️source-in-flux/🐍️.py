@@ -9,7 +9,10 @@ VECTORS=json.load(open(sys.argv[2],encoding="utf-8"))
 def relative(path,root):
     path=path.replace("\\","/")
     base=re.sub(r"/+$","",root.replace("\\","/"))
-    if base!="" and path.startswith(base+"/"):
+    cut=re.match(POLICY["snapshotRoot"],path)
+    if cut:
+        rel=path[cut.end():]
+    elif base!="" and path.startswith(base+"/"):
         rel=path[len(base)+1:]
     elif path.startswith("/") or re.match(r"^[A-Za-z]:/",path):
         return None
@@ -19,14 +22,13 @@ def relative(path,root):
         return None
     return rel
 
-def classify(lines,root,ages):
+def faults(lines,root):
     pending=None
-    def judge(code,file):
+    found=[]
+    def add(code,file,replica):
         rel=relative(file,root)
-        if rel is None:
-            return None
-        age=ages.get(rel)
-        return {"file":rel,"code":code,"ageMs":age} if age is not None and age<=POLICY["recentMilliseconds"] else None
+        if rel is not None:
+            found.append({"file":rel,"code":code,"replica":replica})
     for line in lines:
         line=re.sub(r"\x1b\[[0-9;]*m","",line)
         for rule in POLICY["rules"]:
@@ -39,15 +41,29 @@ def classify(lines,root,ages):
             elif rule["kind"]=="file":
                 if pending is None:
                     continue
-                found=judge(pending,(match.group(rule["fileGroup"]) or "")+rule.get("fileSuffix",""))
+                add(pending,(match.group(rule["fileGroup"]) or "")+rule.get("fileSuffix",""),False)
                 pending=None
-                if found:
-                    return found
             else:
-                found=judge(code,(match.group(rule["fileGroup"]) or "")+rule.get("fileSuffix",""))
-                if found:
-                    return found
+                add(code,(match.group(rule["fileGroup"]) or "")+rule.get("fileSuffix",""),bool(rule.get("replica")))
             break
+    return found
+
+def classify(lines,root,ages,tree_age):
+    for fault in faults(lines,root):
+        known=[]
+        if fault["file"] in ages:
+            known.append(ages[fault["file"]])
+        if fault["replica"]:
+            directory=fault["file"]
+            while "/" in directory:
+                directory=directory.rsplit("/",1)[0]
+                if directory in ages:
+                    known.append(ages[directory])
+                    break
+            if tree_age is not None:
+                known.append(tree_age)
+        if known and min(known)<=POLICY["recentMilliseconds"]:
+            return {"file":fault["file"],"code":fault["code"],"ageMs":min(known)}
     return None
 
 def settle(changed,now,since):
@@ -60,6 +76,7 @@ def settle(changed,now,since):
     return max(1,min(POLICY["settleMilliseconds"]-quiet,POLICY["settleMaximumMilliseconds"]-held,POLICY["settlePollMilliseconds"]))
 
 print(json.dumps({
-    "classify":[classify(row["lines"],row["root"],row["ages"]) for row in VECTORS["classify"]],
+    "faults":[faults(row["lines"],row["root"]) for row in VECTORS["faults"]],
+    "classify":[classify(row["lines"],row["root"],row["ages"],row.get("treeAgeMs")) for row in VECTORS["classify"]],
     "settle":[settle(row.get("changedMs"),row["now"],row.get("waitingSinceMs")) for row in VECTORS["settle"]]
 }))

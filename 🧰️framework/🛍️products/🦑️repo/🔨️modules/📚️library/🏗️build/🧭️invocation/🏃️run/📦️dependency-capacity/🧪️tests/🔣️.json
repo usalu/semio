@@ -1,0 +1,293 @@
+{
+  "selection": [
+    {
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": true
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install:release"
+      ],
+      "tool": "semio",
+      "mode": "release",
+      "selected": true
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--configuration=release"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": true
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "tool": "nx",
+      "mode": "prototype",
+      "selected": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "tool": "nx",
+      "mode": null,
+      "selected": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "tool": "bazel",
+      "mode": "release",
+      "selected": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--dry-run"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--graph=graph.json"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--",
+        "--dry-run"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": true
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:test"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": false
+    },
+    {
+      "args": [
+        "run-many",
+        "repo-mcp:install"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": false
+    }
+  ],
+  "observations": [
+    {
+      "source": "owned",
+      "age": 0,
+      "used": 110,
+      "cap": 100,
+      "language": "en",
+      "result": "advisory"
+    },
+    {
+      "source": "owned",
+      "age": 10000,
+      "used": 110,
+      "cap": 100,
+      "language": "de",
+      "result": "advisory"
+    },
+    {
+      "source": "owned",
+      "age": 10001,
+      "used": 110,
+      "cap": 100,
+      "language": "en",
+      "result": "silent"
+    },
+    {
+      "source": "owned",
+      "age": -1,
+      "used": 110,
+      "cap": 100,
+      "language": "en",
+      "result": "silent"
+    },
+    {
+      "source": "owned",
+      "age": 5,
+      "used": 100,
+      "cap": 100,
+      "language": "en",
+      "result": "silent"
+    },
+    {
+      "source": "owned",
+      "age": 5,
+      "used": 110,
+      "cap": 0,
+      "language": "en",
+      "result": "silent"
+    },
+    {
+      "source": "owned",
+      "age": 5,
+      "used": 110.5,
+      "cap": 100,
+      "language": "en",
+      "result": "silent"
+    },
+    {
+      "source": "missing",
+      "age": 0,
+      "used": 110,
+      "cap": 100,
+      "language": "en",
+      "result": "silent"
+    },
+    {
+      "source": "busy",
+      "age": 0,
+      "used": 110,
+      "cap": 100,
+      "language": "en",
+      "result": "silent"
+    },
+    {
+      "source": "cancelled",
+      "age": 0,
+      "used": 110,
+      "cap": 100,
+      "language": "en",
+      "result": "cancelled"
+    },
+    {
+      "source": "before",
+      "age": 0,
+      "used": 110,
+      "cap": 100,
+      "language": "en",
+      "result": "cancelled"
+    }
+  ],
+  "planning": [
+    {
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--configuration=release",
+        "--output=static",
+        "--source=live"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": true,
+      "handoff": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install:release",
+        "--output=static"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": true,
+      "handoff": false
+    },
+    {
+      "args": [
+        "--tool=semio",
+        "run",
+        "repo-mcp:install",
+        "--configuration=release",
+        "--output=static"
+      ],
+      "tool": "semio",
+      "mode": "release",
+      "selected": true,
+      "handoff": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--configuration=release",
+        "--output=static",
+        "--dry-run"
+      ],
+      "tool": "nx",
+      "mode": "release",
+      "selected": false,
+      "handoff": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "tool": null,
+      "mode": null,
+      "selected": false,
+      "handoff": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--configuration=release",
+        "--output=static"
+      ],
+      "tool": null,
+      "mode": null,
+      "selected": false,
+      "handoff": true
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--help"
+      ],
+      "tool": null,
+      "mode": null,
+      "selected": false,
+      "handoff": false
+    },
+    {
+      "args": [
+        "run",
+        "repo-mcp:test"
+      ],
+      "tool": "nx",
+      "mode": "prototype",
+      "selected": false,
+      "handoff": false
+    }
+  ]
+}

@@ -1,11 +1,14 @@
 /** 🏁️ Laws of the program route's settlement: two inputs sent back to back both reach a typed ledger outcome; a stale one is rerun against the latest root a bounded number of times. */
-import { describe, expect, test } from "bun:test";
+const bunTestModule = "bun:test";
+const { describe, expect, test } = await (process.versions.bun ? import(/* @vite-ignore */ bunTestModule) : import("vitest"));
 import { syncShellLabelLocale } from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import Ajv from "ajv";
 import noticeFixture from "./🔣️.json" with { type: "json" };
 import { SemioFaultError } from "@semio-tech/framework";
 import { createInputLedgerV1, inputRefusedV1, type InputOriginV1, type InputRefusalReasonV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { dispatchDirectBrowserActorAction, dispatchProgramAction } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
+import { cancelOperationTaskV1, operationTasksSnapshotV1 } from "../../🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts";
+import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 
 const stale = new SemioFaultError({ origin: "framework", code: "interactive-job.stale", severity: "error", message: "stale", scope: {}, retryable: true });
 
@@ -17,19 +20,23 @@ function harness(currentOwner = true) {
   const notices: string[] = [];
   const refusalLevels: string[] = [];
   let throwStale = 0;
-  let throwNotice = false;
+  let throwNotice = false, earlyCompletion = false, live = currentOwner;
+  const completions = new Set<(event: { instanceId: number; operation: bigint }) => void>();
+  const cancellations: unknown[] = [];
+  const emit = (operation: bigint) => { for (const listener of [...completions]) listener({ instanceId: 1, operation }); };
   const plugin = {
-    handleCommand: async (_instance: number, invocation: string) => { if (throwStale > 0) { throwStale -= 1; throw stale; } if (throwNotice) throw new SemioFaultError({ origin: "app", code: "sample.frame.invalid", severity: "error", message: "invalid frame", scope: {}, retryable: false }); return ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }); },
+    handleCommand: async (_instance: number, invocation: string) => { if (throwStale > 0) { throwStale -= 1; throw stale; } if (throwNotice) throw new SemioFaultError({ origin: "app", code: "sample.frame.invalid", severity: "error", message: "invalid frame", scope: {}, retryable: false }); if (earlyCompletion) emit(BigInt(JSON.parse(invocation).arguments.operation)); return ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }); },
     handleAction: async () => { throw new Error("commands only"); },
     subscribeOperationTerminals: () => () => {},
+    subscribeOperationCompletions: (_instance: number, listener: (event: { instanceId: number; operation: bigint }) => void) => { completions.add(listener); return () => { completions.delete(listener); }; },
   };
-  const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean) => {
+  const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean, lifecycle?: ActionDispatchLifecycleV1) => {
     const action = { controllerId: "c", action: "setFilterModule", commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: "setFilterModule" }, args: { operation } } as const;
     const entry = ledger.issue(action, { windowId: null, origin });
     const outcomeOf = (outcome: Parameters<typeof ledger.settle>[0]) => { ledger.settle(outcome); return outcome; };
     return dispatchProgramAction({
       sessionWorkRef: { current: { begin: () => () => {} } },
-      isCurrentEffectOwner: () => currentOwner,
+      isCurrentEffectOwner: () => live,
       applyHistoryPatch: () => {},
       applyLeftoverInteractionView: () => {},
       historyStore: { get: () => ({ entries: {} }) },
@@ -49,8 +56,8 @@ function harness(currentOwner = true) {
       dispatchWindowId: undefined,
       entry,
       actionOwner: {},
-      lifecycle: undefined,
-      onAction: async () => { throw new Error("no follow-up"); },
+      lifecycle,
+      onAction: async (action: unknown) => { cancellations.push(action); return { kind: "applied", inputSeq: 0 }; },
       actionOrigin: undefined,
       hostWindowId: undefined,
       passiveLoadCancellation,
@@ -61,8 +68,71 @@ function harness(currentOwner = true) {
       propagateFailure: false,
     } as never);
   };
-  return { dispatch, settlers, ledger, notices, refusalLevels, failNotice: () => { throwNotice = true; }, failNextInvocations: (count: number) => { throwStale = count; } };
+  return { dispatch, settlers, ledger, notices, refusalLevels, cancellations, emit, retire: () => { live = false; }, completeEarly: () => { earlyCompletion = true; }, subscriptions: () => completions.size, failNotice: () => { throwNotice = true; }, failNextInvocations: (count: number) => { throwStale = count; } };
 }
+
+test("titled operation remains cancellable until its real completion", async () => {
+  const h = harness();
+  const run = h.dispatch("81", "user", undefined, { taskTitle: "Image edit", started: () => {} });
+  await new Promise(resolve => setTimeout(resolve, 350));
+  const task = operationTasksSnapshotV1().find(row => row.title === "Image edit");
+  expect(task?.owner).toBe("sourcing");
+  expect(task?.actionId).toBe("setFilterModule");
+  expect(cancelOperationTaskV1(task!.id)).toBe(true);
+  await Promise.resolve();
+  expect(h.cancellations).toMatchObject([{ action: "cancelTypedOperation", args: { operationId: "0000000000000051", generation: "0000000000000001" } }]);
+  h.settlers.get("81")!(null);
+  expect((await run).kind).toBe("refused");
+  expect(operationTasksSnapshotV1().some(row => row.id === task!.id)).toBe(true);
+  h.emit(82n);
+  expect(operationTasksSnapshotV1().some(row => row.id === task!.id)).toBe(true);
+  h.emit(81n);
+  expect(operationTasksSnapshotV1().some(row => row.id === task!.id)).toBe(false);
+  expect(h.subscriptions()).toBe(0);
+});
+
+test("retired owner cannot cancel its previously admitted task", async () => {
+  const h = harness();
+  const run = h.dispatch("83", "user", undefined, { taskTitle: "Retiring edit", started: () => {} });
+  await new Promise(resolve => setTimeout(resolve, 350));
+  const task = operationTasksSnapshotV1().find(row => row.title === "Retiring edit");
+  expect(task).toBeDefined();
+  h.retire();
+  expect(cancelOperationTaskV1(task!.id)).toBe(false);
+  expect(h.cancellations).toHaveLength(0);
+  expect(operationTasksSnapshotV1().some(row => row.id === task!.id)).toBe(false);
+  h.settlers.get("83")!(null);
+  expect((await run).kind).toBe("refused");
+  expect(h.subscriptions()).toBe(0);
+});
+
+test("stale retry replaces its titled task with the new admitted operation", async () => {
+  const h = harness();
+  const run = h.dispatch("84", "user", undefined, { taskTitle: "Retry edit", started: () => {} });
+  await new Promise(resolve => setTimeout(resolve, 350));
+  const first = operationTasksSnapshotV1().find(row => row.title === "Retry edit");
+  expect(first).toBeDefined();
+  h.settlers.get("84")!({ operation: 84n, revision: 0n, fault: stale });
+  await new Promise(resolve => setTimeout(resolve, 350));
+  const second = operationTasksSnapshotV1().find(row => row.title === "Retry edit");
+  expect(second).toBeDefined();
+  expect(second!.id).not.toBe(first!.id);
+  expect(h.subscriptions()).toBe(1);
+  h.settlers.get("84")!({ operation: 84n, revision: 2n });
+  expect((await run).kind).toBe("applied");
+  expect(h.subscriptions()).toBe(0);
+  expect(operationTasksSnapshotV1().some(row => row.title === "Retry edit")).toBe(false);
+});
+
+test("completion arriving during dispatch does not leave a titled task", async () => {
+  const h = harness(); h.completeEarly();
+  const run = h.dispatch("82", "user", undefined, { taskTitle: "Bildbearbeitung", started: () => {} });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  h.settlers.get("82")!({ operation: 82n, revision: 1n });
+  expect((await run).kind).toBe("applied");
+  expect(h.subscriptions()).toBe(0);
+  expect(operationTasksSnapshotV1().some(row => row.title === "Bildbearbeitung")).toBe(false);
+});
 
 describe("program route settlement", () => {
   test("a stale second input reruns against the latest root and applies", async () => {

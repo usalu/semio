@@ -58,26 +58,8 @@ pub mod standards {
                             #[path = "../../../../📐️resize-slot/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
-                        #[path = "."]
-                        pub mod connect_slots {
-                            #[path = "../../../../🔗️connect-slots/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                            #[path = "../../../../🔗️connect-slots/🔺️diff/🦀️.rs"]
-                            pub mod diff;
-                            #[path = "../../../../🔗️connect-slots/↩️inverse/🦀️.rs"]
-                            pub mod inverse;
-                        }
-                        #[path = "."]
-                        pub mod disconnect_slots {
-                            #[path = "../../../../✂️disconnect-slots/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                            #[path = "../../../../✂️disconnect-slots/🔺️diff/🦀️.rs"]
-                            pub mod diff;
-                            #[path = "../../../../✂️disconnect-slots/↩️inverse/🦀️.rs"]
-                            pub mod inverse;
-                        }
+                        pub use semio_s_artifact_wfc_3d_slot_connections::standards::v1::subsets::any::schema::mutations::connect_slots;
+                        pub use semio_s_artifact_wfc_3d_slot_connections::standards::v1::subsets::any::schema::mutations::disconnect_slots;
                         #[path = "."]
                         pub mod pin_slot {
                             #[path = "../../../../📌️pin-slot/🦀️.rs"]

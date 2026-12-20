@@ -272,3 +272,7 @@ impl<'de> serde::Deserialize<'de> for Puzzle3dPlaySnapshot {
     }
 }
 //#endregion 🧪️TestSerde
+
+#[cfg(test)]
+#[path = "🧪️shared-root.rs"]
+mod shared_root_tests;

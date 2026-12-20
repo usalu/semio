@@ -8,7 +8,7 @@ fn shared_scheduler_books_the_policy_selected_jobs_and_actual_memory() {
     let (gate,policy)=setup();
     let root=std::env::temp_dir();
     let now=1_000_000;
-    let owner=HolderSample{pid:u64::from(std::process::id()),start_ms:now-50,boot_at_ms:now-900_000,now_ms:now,observed_megabytes:None};
+    let owner=HolderSample{pid:u64::from(std::process::id()),start_ms:now-50,boot_at_ms:now-900_000,now_ms:now,footprint: semio_framework_capacity_ledger::FootprintSample::Unmeasured};
     for row in cases() {
         let n=|name|row[name].as_u64().unwrap();
         let args=[format!("--operation={}",row["operation"].as_str().unwrap()).into(),format!("--jobs={}",n("wantedJobs")).into(),

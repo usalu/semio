@@ -1,0 +1,11 @@
+# Shared Schema Duplicate Keys
+
+A Bun bundle of the trampoline tests exposed duplicate JSON keys in three shared schemas. The duplicate-key oracle failed before the repair (run 20261220T224516255Z-28486-wiqk10).
+
+The store-receipt Entry schema had two allOf properties: the earlier required a scoped published path when a store is present, and the later required the Rust path and directory kind. Both predicates are now retained in one array. Its identical store property was deduplicated. The two recovered-witness definitions had the same fields and equivalent lowercase hexadecimal patterns; the later definition was retained. The remote-operation catalogue had two English and two German why.no-room values; the longer corresponding messages were retained, preserving both interpolation fields and the more detailed explanation.
+
+A language-agnostic schema list and entry fixture now back the project test. Python's duplicate-key parser and the TypeScript parser both find no duplicates in the three schemas. The repository validator and Ajv independently agree on seven valid and invalid receipt-entry cases (run 20261220T224633763Z-34442-0rzihn). The test module bundles with its imports (run 20261220T224652206Z-35997-0qrqu2). These targeted checks do not replace the managed test suite or cross-platform runtime validation; blocker g1-m12-1085 remains open until those complete.
+
+The initial TypeScript duplicate-key checker compared raw token spelling and missed equivalent escaped keys. A five-case language-neutral fixture exposed this before the checker was fixed (run 20261220T224911851Z-45028-keqhzx). The actual test helper now compares decoded string names and passes all five cases plus the three live schemas (run 20261220T224953197Z-47806-u90o3e). Python independently agrees with all five cases and finds no duplicates (run 20261220T224931177Z-46235-llgg60). The seven receipt cases and a fresh test-module bundle also pass targeted checks; the managed suite remains pending.
+
+The full trampoline test dependency graph bundled successfully without the earlier duplicate-key warnings after using an output directory (4,267 modules; run 20261220T225018228Z-49675-gyid9p). Bundling is not test execution.

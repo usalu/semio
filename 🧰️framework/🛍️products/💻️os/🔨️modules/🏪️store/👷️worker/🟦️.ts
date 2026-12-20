@@ -500,6 +500,7 @@ function handleTsRequest(request: BackboneWorkerRequest): void {
         post({ ...result, clientInstanceId });
         if (state?.openClientInstanceId === clientInstanceId && state.browserActorReservation === reservation) {
           reservation?.markClaimedDownloadReplyPosted(result);
+          reservation?.markOperationReplyPosted(result);
           if (action.commitWitness) reservation?.markWitnessReplyPosted(result);
         }
       })();

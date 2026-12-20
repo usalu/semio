@@ -2,7 +2,8 @@
  * @see ../🛬️materialise/🟦️.ts
  * @see ./🧫️fixtures/🛡️base-guard.json */
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,seedV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
@@ -15,10 +16,10 @@ const put=(root:string,path:string,text:string,ageSeconds=0):void=>{const file=j
 const fast={pollMilliseconds:10,scanSeconds:3600,walkSeconds:3600,sweepMilliseconds:3_600_000,watch:false,debounceMilliseconds:5,persistMilliseconds:0,attestMilliseconds:100};
 const options=(name:string,store:string):ReplicaOptionsV1=>{const code=temp(`${name}-code`);put(code,"x/🟦️.ts","export const a=1;\n");return {worktree:temp(name),storeRoot:store,originId:`g1-${name}`,groupId:"g1",codeRoot:code,git:{present:true,head:"refs/heads/main",commit:"a".repeat(40),indexTree:"c".repeat(40)},...fast} as ReplicaOptionsV1;};
 
-type Fixture=Readonly<{path:string;base:string;newest:string;cases:readonly Readonly<{name:string;disk:string;diskAgeSeconds:number;appliedAgeSeconds:number;published:boolean;expect:Readonly<{receiver:string;sender:string;kept:boolean}>}>[]}>;
+type Fixture=Readonly<{path:string;base:string;newest:string;cases:readonly Readonly<{name:string;disk:string;diskAgeSeconds:number;appliedAgeSeconds:number;published:boolean;knownFailure?:string;expect:Readonly<{receiver:string;sender:string;kept:boolean;ledgerLoser?:"disk";conflict?:boolean}>}>[]}>;
 const fixture=JSON.parse(readFileSync(join(import.meta.dirname,"🧫️fixtures","🛡️base-guard.json"),"utf8")) as Fixture;
 
-for(const row of fixture.cases)test(row.name,async()=>{
+for(const row of fixture.cases)(row.knownFailure?test.failing:test)(row.knownFailure?`${row.name} (known failure: ${row.knownFailure})`:row.name,async()=>{
  const store=temp("store"),sender=options("sender",store),receiver=options("receiver",store);
  put(sender.worktree,fixture.path,fixture.base);
  await seedV1(sender);
@@ -34,8 +35,17 @@ for(const row of fixture.cases)test(row.name,async()=>{
   await followOnceV1(second);
   expect(events.some(event=>event.event==="held-back"&&event.path===fixture.path)).toBe(row.expect.kept);
   await publishOnceV1(second);
+  await followOnceV1(second);
   await followOnceV1(first);
   expect(readFileSync(join(receiver.worktree,fixture.path),"utf8")).toBe(row.expect.receiver);
   expect(readFileSync(join(sender.worktree,fixture.path),"utf8")).toBe(row.expect.sender);
+  if(row.expect.conflict)expect(events.some(event=>event.path===fixture.path&&(event.message??"").includes("Konflikt"))).toBe(true);
+  if(row.expect.ledgerLoser==="disk"){
+   const sha=createHash("sha256").update(row.disk).digest("hex");
+   const ledger=JSON.parse(readFileSync(join(receiver.worktree,".cache","f","conflicts.json"),"utf8")) as {conflicts:{path:string;loserSha256:string;retrievable:boolean}[]};
+   expect(ledger.conflicts.filter(record=>record.path===fixture.path&&record.loserSha256===sha&&record.retrievable).length).toBe(1);
+   const blobs=(directory:string):string[]=>readdirSync(directory,{withFileTypes:true}).flatMap(item=>item.isDirectory()?blobs(join(directory,item.name)):[join(directory,item.name)]);
+   expect(existsSync(store)&&blobs(store).some(file=>file.endsWith(sha))).toBe(true);
+  }
  }finally{await closeReplicaV1(first);await closeReplicaV1(second);}
 });

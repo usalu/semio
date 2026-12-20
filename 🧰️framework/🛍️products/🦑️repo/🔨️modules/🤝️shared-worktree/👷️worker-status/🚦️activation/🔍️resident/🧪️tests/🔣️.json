@@ -1,0 +1,366 @@
+{
+  "request": {
+    "generation": "current",
+    "implementation": "installed",
+    "client": "required",
+    "accepted": true,
+    "megabytes": 384
+  },
+  "custody": {
+    "generation": "current",
+    "grant": {
+      "id": "ownedgrant",
+      "operation": "interactive-service",
+      "state": "held",
+      "retained": true,
+      "megabytes": 384,
+      "owner": {
+        "pid": 10,
+        "startMs": 100,
+        "bootAtMs": 90,
+        "parentPid": 1
+      }
+    },
+    "bun": {
+      "pid": 20,
+      "startMs": 105,
+      "bootAtMs": 90,
+      "parentPid": 10
+    },
+    "client": {
+      "pid": 30,
+      "startMs": 110,
+      "bootAtMs": 90,
+      "parentPid": 20
+    }
+  },
+  "answer": {
+    "generation": "current",
+    "implementation": "installed",
+    "pid": 20,
+    "peer": {
+      "pid": 20,
+      "startMs": 105,
+      "bootAtMs": 90,
+      "parentPid": 10
+    },
+    "draining": false,
+    "clientState": "running",
+    "clientPid": 30
+  },
+  "cases": [
+    {
+      "name": "owned tree and service agree",
+      "patch": [],
+      "expected": "ready"
+    },
+    {
+      "name": "launch not accepted",
+      "patch": [
+        [
+          "request.accepted",
+          false
+        ]
+      ],
+      "expected": "staged"
+    },
+    {
+      "name": "previous owned generation",
+      "patch": [
+        [
+          "before.generation",
+          "previous"
+        ],
+        [
+          "after.generation",
+          "previous"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "retroactive booking",
+      "patch": [
+        [
+          "before.grant.state",
+          "synthetic"
+        ],
+        [
+          "after.grant.state",
+          "synthetic"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "foreign booking",
+      "patch": [
+        [
+          "before.grant.state",
+          "foreign"
+        ],
+        [
+          "after.grant.state",
+          "foreign"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "lent after socket answer",
+      "patch": [
+        [
+          "after.grant.state",
+          "lent"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "not a resident grant",
+      "patch": [
+        [
+          "before.grant.operation",
+          "command"
+        ],
+        [
+          "after.grant.operation",
+          "command"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "insufficient exact reservation",
+      "patch": [
+        [
+          "before.grant.megabytes",
+          383
+        ],
+        [
+          "after.grant.megabytes",
+          383
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "different reservation amount",
+      "patch": [
+        [
+          "before.grant.megabytes",
+          385
+        ],
+        [
+          "after.grant.megabytes",
+          385
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "unretained reservation",
+      "patch": [
+        [
+          "before.grant.retained",
+          false
+        ],
+        [
+          "after.grant.retained",
+          false
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "native grant replaced",
+      "patch": [
+        [
+          "after.grant.id",
+          "othergrant"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "Bun PID reused",
+      "patch": [
+        [
+          "after.bun.startMs",
+          106
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "socket claimed Bun PID with other peer",
+      "patch": [
+        [
+          "answer.peer.pid",
+          21
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "socket from previous generation",
+      "patch": [
+        [
+          "answer.generation",
+          "previous"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "wrong service implementation",
+      "patch": [
+        [
+          "answer.implementation",
+          "previous"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "client reparented from acquired grant",
+      "patch": [
+        [
+          "before.client.parentPid",
+          99
+        ],
+        [
+          "after.client.parentPid",
+          99
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "Bun reparented from acquired grant",
+      "patch": [
+        [
+          "before.bun.parentPid",
+          99
+        ],
+        [
+          "after.bun.parentPid",
+          99
+        ],
+        [
+          "answer.peer.parentPid",
+          99
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "client on different boot",
+      "patch": [
+        [
+          "before.client.bootAtMs",
+          91
+        ],
+        [
+          "after.client.bootAtMs",
+          91
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "client still starting",
+      "patch": [
+        [
+          "answer.clientState",
+          "starting"
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "draining answers identity",
+      "patch": [
+        [
+          "answer.draining",
+          true
+        ]
+      ],
+      "expected": "pending"
+    },
+    {
+      "name": "configured no client",
+      "patch": [
+        [
+          "request.client",
+          "none"
+        ],
+        [
+          "before.client",
+          null
+        ],
+        [
+          "after.client",
+          null
+        ],
+        [
+          "answer.clientState",
+          "none"
+        ],
+        [
+          "answer.clientPid",
+          null
+        ]
+      ],
+      "expected": "ready"
+    },
+    {
+      "name": "configured headless",
+      "patch": [
+        [
+          "request.client",
+          "headless"
+        ],
+        [
+          "before.client",
+          null
+        ],
+        [
+          "after.client",
+          null
+        ],
+        [
+          "answer.clientState",
+          "headless"
+        ],
+        [
+          "answer.clientPid",
+          null
+        ]
+      ],
+      "expected": "ready"
+    },
+    {
+      "name": "missing required client",
+      "patch": [
+        [
+          "before.client",
+          null
+        ],
+        [
+          "after.client",
+          null
+        ],
+        [
+          "answer.clientState",
+          "missing"
+        ],
+        [
+          "answer.clientPid",
+          null
+        ]
+      ],
+      "expected": "pending"
+    }
+  ]
+}

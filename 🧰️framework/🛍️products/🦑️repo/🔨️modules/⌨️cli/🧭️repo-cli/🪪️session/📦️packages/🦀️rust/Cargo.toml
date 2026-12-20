@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-cli-session-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native agent-session commands over the process-owned agent-session registry."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+semio-framework-agent-sessions = { path = "../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-repo-run-record = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../🔖️version/📦️packages/🦀️rust" }
+semio-framework-repo-metrics = { path = "../../../../../📊️metrics/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }

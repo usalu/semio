@@ -1,0 +1,101 @@
+[
+  {
+    "name": "absolute live missing module settles after one worker",
+    "scope": "live",
+    "snapshot": false,
+    "arrival": "absent",
+    "outcome": "slice-import-missing",
+    "starts": 1,
+    "wait": true
+  },
+  {
+    "name": "absolute live module waits even when the request has a snapshot",
+    "scope": "live",
+    "snapshot": true,
+    "arrival": "absent",
+    "outcome": "slice-import-missing",
+    "starts": 1,
+    "wait": true
+  },
+  {
+    "name": "exact file appearance resumes once",
+    "scope": "live",
+    "snapshot": false,
+    "arrival": "land",
+    "outcome": "done",
+    "starts": 2,
+    "wait": true
+  },
+  {
+    "name": "a suffix candidate does not satisfy an absolute missing path",
+    "scope": "live",
+    "snapshot": false,
+    "arrival": "suffix",
+    "outcome": "slice-import-missing",
+    "starts": 1,
+    "wait": true
+  },
+  {
+    "name": "path-only wait cancels without restart",
+    "scope": "live",
+    "snapshot": false,
+    "arrival": "cancel",
+    "outcome": "aborted",
+    "starts": 1,
+    "wait": true
+  },
+  {
+    "name": "a frozen-only path does not enter the live wait",
+    "scope": "frozen",
+    "snapshot": true,
+    "arrival": "absent",
+    "outcome": "done",
+    "starts": 2,
+    "wait": false
+  },
+  {
+    "name": "a package name does not enter the live wait",
+    "scope": "package",
+    "snapshot": false,
+    "arrival": "absent",
+    "outcome": "done",
+    "starts": 2,
+    "wait": false
+  },
+  {
+    "name": "an outside absolute path does not enter the live wait",
+    "scope": "external",
+    "snapshot": false,
+    "arrival": "absent",
+    "outcome": "done",
+    "starts": 2,
+    "wait": false
+  },
+  {
+    "name": "a symlinked parent outside the checkout does not enter the live wait",
+    "scope": "escape",
+    "snapshot": false,
+    "arrival": "absent",
+    "outcome": "done",
+    "starts": 2,
+    "wait": false
+  },
+  {
+    "name": "absolute node_modules is outside live source custody",
+    "scope": "dependency",
+    "snapshot": false,
+    "arrival": "absent",
+    "outcome": "done",
+    "starts": 2,
+    "wait": false
+  },
+  {
+    "name": "an escaped parent during the wait refuses without restarting",
+    "scope": "live",
+    "snapshot": false,
+    "arrival": "replace-parent",
+    "outcome": "slice-import-missing",
+    "starts": 1,
+    "wait": true
+  }
+]

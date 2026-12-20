@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {createFormatStampsV1,formatStampProtocolV1} from "../../../🧷️format-stamps/🟨️.mjs";
-import {laneBoundPathV1} from "../🟨️.mjs";
+import {isSnapshotLaneRootV1,laneBoundPathV1} from "../🟨️.mjs";
 import policy from "../../🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -20,6 +20,16 @@ const environmentOf=(directory:string,mode:string):Record<string,string>=>{
  if(mode==="none")return {};
  return {[policy.environment.receipt]:receipt(directory,mode,live,snapshot),SEMIO_WORKSPACE_ROOT:mode==="foreign"?"/elsewhere":snapshot};
 };
+
+test("the snapshot root predicate admits only the lane named by the receipt and workspace",()=>{
+ const environment=environmentOf(scratch(),"root");
+ const {live,snapshot}=fixture.lane;
+ expect(isSnapshotLaneRootV1(snapshot,environment)).toBe(true);
+ expect(isSnapshotLaneRootV1(live,environment)).toBe(false);
+ expect(isSnapshotLaneRootV1(snapshot,{...environment,SEMIO_WORKSPACE_ROOT:live})).toBe(false);
+ expect(laneBoundPathV1(live,{...environment,SEMIO_WORKSPACE_ROOT:live})).toBe(live);
+ expect(isSnapshotLaneRootV1(snapshot,environmentOf(scratch(),"digest"))).toBe(false);
+});
 
 fixture.paths.forEach((row,index)=>test(row.name+" as an independent pathlib oracle binds it",()=>{
  const bound=laneBoundPathV1(row.path,environmentOf(scratch(),row.mode));

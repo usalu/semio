@@ -75,11 +75,11 @@ pub fn raise_power_remedy(path: &str, entity_id: &str, label_en: &str, label_de:
 }
 
 /// 🔋 Remedy raising an assumed fire load density to the required value.
-pub fn raise_energy_remedy(path: &str, entity_id: &str, label_en: &str, label_de: &str, current: f64, required: f64) -> Remedy {
+pub fn raise_fire_load_remedy(path: &str, entity_id: &str, label_en: &str, label_de: &str, current: f64, required: f64) -> Remedy {
     Remedy::at_least(
         SubjectRef::new(entity_id, path, copy(label_en, label_de)),
-        Quantity::new(QuantityKind::Energy, current),
-        Quantity::new(QuantityKind::Energy, required),
+        Quantity::new(QuantityKind::EnergyPerArea, current),
+        Quantity::new(QuantityKind::EnergyPerArea, required),
         copy(
             &format!("Raise assumed {label_en} from {:.0} MJ/m² to at least {:.0} MJ/m².", current / 1e6, required / 1e6),
             &format!("Angenommenen Wert ({label_de}) von {:.0} MJ/m² auf mindestens {:.0} MJ/m² erhöhen.", current / 1e6, required / 1e6),

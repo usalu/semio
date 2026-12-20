@@ -5,7 +5,7 @@ mod tools;
 use super::{accepts, imports, path_matches, text, JsonValue, Serialize, Value, POLICY};
 use super::{metadata, Workspace};
 
-fn lists(suite: &JsonValue, field: &str, value: &str) -> bool {
+pub(super) fn lists(suite: &JsonValue, field: &str, value: &str) -> bool {
     suite[field].as_array().is_some_and(|rows| rows.iter().any(|row| row == value))
 }
 

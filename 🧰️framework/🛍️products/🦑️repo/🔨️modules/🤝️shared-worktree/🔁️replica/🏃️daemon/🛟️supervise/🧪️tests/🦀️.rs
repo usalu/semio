@@ -331,3 +331,27 @@ fn a_daemon_opened_on_an_unreadable_topology_gains_its_sidecars_once_the_topolog
     assert_eq!(supervision.sidecar_rows().iter().map(|row| row["name"].clone()).collect::<Vec<_>>(), vec![json!("worker")]);
     supervision.close(now());
 }
+
+#[test]
+fn a_tree_whose_sidecar_roles_lack_a_file_is_not_shared_and_a_whole_one_seals_the_closure_of_every_role() {
+    let (root, store) = (scratch("roles"), scratch("roles-store"));
+    module(&root, "export const x = 1;");
+    let roles = seal_roles();
+    let directory = roles.directory().split('/').fold(root.clone(), |base, part| base.join(part));
+    let put = |path: &Path, text: &str| { fs::create_dir_all(path.parent().unwrap()).unwrap(); fs::write(path, text).unwrap(); };
+    put(&directory.join("🟦️.ts"), "import \"./🚦️ready/🟦️.ts\";\n");
+    for entry in roles.entries().iter().skip(1) { put(&entry.split('/').fold(root.clone(), |base, part| base.join(part)), "export const role = 1;\n"); }
+    let ready = directory.join("🚦️ready").join("🟦️.ts");
+    put(&ready, "import data from \"./🔣️.json\" with {type:\"json\"};\nexport const f = () => [data, new URL(\"../🧪️fixture/🧫️x.json\", import.meta.url)];\n");
+    let refused = share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 0, now()).unwrap_err();
+    assert!(refused.starts_with("incomplete-tree:") && refused.ends_with("🚦️ready/🔣️.json"), "{refused}");
+    put(&directory.join("🚦️ready").join("🔣️.json"), "{}");
+    let refused = share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 0, now()).unwrap_err();
+    assert!(refused.contains(" reads ") && refused.ends_with("🧪️fixture/🧫️x.json"), "{refused}");
+    assert!(code::list(&root).is_empty() && code::list_store(&store).is_empty());
+    put(&directory.join("🧪️fixture").join("🧫️x.json"), "{}");
+    let published = share_code(&root, &store, "g1-m01", &"0".repeat(64), 4, 0, now()).unwrap().expect("published");
+    let seal: Value = serde_json::from_str(&fs::read_to_string(code::store_directory(&store).join(&published).join("sealed.json")).unwrap()).unwrap();
+    let paths: Vec<&str> = seal["files"].as_array().unwrap().iter().filter_map(|file| file["path"].as_str()).collect();
+    for name in ["🟦️.ts", "🚦️ready/🔣️.json", "🧪️fixture/🧫️x.json", "🚦️ready/🟦️.ts"] { assert!(paths.contains(&format!("{}/{name}", roles.directory()).as_str()), "{name}: {paths:?}"); }
+}

@@ -1,0 +1,9 @@
+# Capacity Charge Detail
+
+The native status command now has an explicit machine-readable view, `repo capacity status --json --charges`. It keeps the aggregate charge and the first 32 active rows in stable grant-ID order from the queue evaluation that actually selected the result. It includes the host sample time, decision time, counts, truncation flag, credited memory, committed and unrealized charges, and the basis of prospective parent-loan or light-lane rows. It reuses the already observed roster and skips the session, cache, disk and estimate sections. Default and compact status leave this projection disabled. The authored catalogue, both generated catalogues and the MCP build surface describe the option.
+
+A failed owner footprint remains reserved even when the queue considers a priority install. The install exception previously added back all unrealized memory and the commitment of null measurements, including failed ones. The decision now excludes failed measurements from both kinds of install credit. The new neutral regression failed before the change and passed afterwards. The existing never-measured install fixtures still pass.
+
+The Rust evaluator, unit tests, light-lane integration target and install integration target type-checked with compiler dependency custody. The native command and reader sources parsed. A SQLite oracle and Ajv verified the bounded response contract. Four catalogue parity tests passed 509 assertions, and 14 focused install, footprint and lane tests passed 83 assertions. The direct installed CLI fixture is still pending. The active release uses an earlier source cut.
+
+The native capacity status and native ledger roster also gained a shared authenticated serving-sidecar reader. Its focused Bun, SQLite and Ajv fixtures passed 68 assertions. The integration case covers actual ready and rebuild sidecars and awaits native execution. [Serving-sidecar verification](dec20-native-capacity-ladder-projection.md)

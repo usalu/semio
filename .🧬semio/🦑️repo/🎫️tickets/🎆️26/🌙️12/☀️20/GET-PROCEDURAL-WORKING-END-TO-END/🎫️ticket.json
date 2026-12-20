@@ -1,0 +1,20 @@
+{
+  "title": "Get Procedural Working End to End",
+  "emoji": "🌀",
+  "status": "open",
+  "description": "Verify and repair s host loading and artifact exposure for both generation 2D and generation 3D, including engines and editor/viewer surfaces. The existing open 3D-only ticket covers a subset of this integration scope.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-PROCEDURAL",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 00:47:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Verify and repair s host loading and artifact exposure for both generation 2D and generation 3D, including engines and editor/viewer surfaces. The existing open 3D-only ticket covers a subset of this integration scope.",
+      "llm": "codex",
+      "effort": "medium"
+    }
+  ]
+}

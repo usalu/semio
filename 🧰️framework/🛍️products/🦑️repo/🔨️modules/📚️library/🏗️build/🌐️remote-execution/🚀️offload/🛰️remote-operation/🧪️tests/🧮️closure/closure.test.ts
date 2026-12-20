@@ -107,7 +107,8 @@ test("the request schema accepts a closure and refuses malformed ones",()=>{
 
 const workerOf=(held:()=>readonly RemoteClosureEntryV1[],extra:object={})=>{
  const log:string[]=[];
- const operations=createRemoteOperationsV1({root:"/checkout",replica:{origin:"g1-m04",cut:async()=>base.cut,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>undefined},repo:"/bin/repo",environment:{PATH:"/bin"},capabilities:["cargo"],available:async()=>20000,waitMilliseconds:20,pollMilliseconds:5,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory:"/nonexistent-remote-operations",closure:async()=>held(),note:line=>{log.push(line);},...extra});
+ const table=new Map([["cargo build",{id:"cargo build",prefix:["cargo","build"],spec:{mode:"allowed" as const,execution:"command" as const,capability:"cargo",memoryMegabytes:6144,seconds:3600,arguments:[{name:"configuration",kind:"choice" as const,flag:"--configuration",values:["release"]},{name:"target",kind:"token" as const,flag:"--target",pattern:"^[a-z0-9-]+$"},{name:"packages",kind:"token" as const,flag:"--packages",pattern:"^[a-z0-9-]+$"},{name:"workspace",kind:"paths" as const,min:1,max:1}]}}]]);
+ const operations=createRemoteOperationsV1({root:"/checkout",replica:{origin:"g1-m04",cut:async()=>base.cut,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>undefined},repo:"/bin/repo",environment:{PATH:"/bin"},table,capabilities:["cargo"],available:async()=>20000,waitMilliseconds:20,pollMilliseconds:5,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory:"/nonexistent-remote-operations",closure:async()=>held(),note:line=>{log.push(line);},...extra});
  return{operations,log};
 };
 const entriesWant:RemoteClosureEntryV1[]=entriesOf({"ws/Cargo.toml":"w","ws/a/Cargo.toml":"a","lib/Cargo.toml":"l"},{},["ws/Cargo.toml","ws/a/Cargo.toml","lib/Cargo.toml"]);

@@ -91,9 +91,23 @@ fn stepping_publishes_a_strictly_increasing_partial_before_the_finish() {
     let (operation, generation, cancel) = (semio_framework_job::allocate_operation_id(), Generation(1), semio_framework_job::root_cancel_token());
     let mut driver = TestJobDriver::new(operation, generation);
     let mut partials = Vec::new();
+    let mut observed = job.observed_trace().cloned().collect::<Vec<_>>();
+    let mut expected = std::collections::VecDeque::new();
+    let mut qualifying = 0usize;
     for _ in 0..500_000 {
         let outcome = drive_once(&mut job, &mut driver, 1);
-        if let Some(payload) = tick_payload(outcome) {
+        let current = job.observed_trace().cloned().collect::<Vec<_>>();
+        if current != observed {
+            expected.push_back(current.clone());
+            observed = current;
+            qualifying += 1;
+        }
+        if let Stepped::Tick(bytes) = outcome {
+            let tick = ToolRunTick::decode(&bytes).expect("tick decodes");
+            let payload = tick.payload.as_deref().and_then(Grid3dFillPayload::decode).expect("every preview tick carries a decodable payload");
+            if let Some(trace) = expected.pop_front() {
+                assert_eq!(payload.trace, trace, "each visible solver turn must be published in order");
+            }
             let decided = payload.decided_count();
             if payload.done {
                 assert_eq!(decided, finished);
@@ -104,7 +118,9 @@ fn stepping_publishes_a_strictly_increasing_partial_before_the_finish() {
                 want.sort_by_key(|row| (row.z, row.y, row.x));
                 assert_eq!(got, want);
                 assert!(partials.iter().any(|&count| count > 0 && count < finished), "need a decided count strictly between 0 and finished: {partials:?}");
-                assert!(partials.windows(2).any(|pair| pair[1] > pair[0]) || partials.iter().any(|&count| count > 0), "a later step must grow the decided count: {partials:?}");
+                assert!(partials.windows(2).any(|pair| pair[1] > pair[0]), "two partial ticks must grow the decided count: {partials:?}");
+                assert!(qualifying >= 2, "fixture must exercise multiple visible solver turns");
+                assert!(expected.is_empty(), "every qualifying turn must be published before completion");
                 driver.close(&mut job);
                 return;
             }
@@ -146,7 +162,12 @@ fn aborting_mid_run_cancels_and_never_stores_residency() {
 
 #[test]
 fn grid3d_axis_completed_fill_matches_rules_and_reference() {
-    let snapshot = Arc::new(crate::examples::blocks::snapshot());
+    for (snapshot, blocks) in [(crate::examples::blocks::snapshot(), true), (crate::examples::pipes_3d::snapshot(), false)] {
+        assert_final_payload_matches_solve(Arc::new(snapshot), blocks);
+    }
+}
+
+fn assert_final_payload_matches_solve(snapshot: Arc<crate::schema::snapshot::Grid3dSnapshot>, blocks: bool) {
     let oracle = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("blocks solves");
     let port=semio_plugin::ToolRunJobPort::default();
     let mut job = Grid3dFillRunJob::new(identity(), snapshot.clone(), port.clone());
@@ -161,7 +182,7 @@ fn grid3d_axis_completed_fill_matches_rules_and_reference() {
                 got.sort_by_key(|row| (row.z, row.y, row.x));
                 want.sort_by_key(|row| (row.z, row.y, row.x));
                 assert_eq!(got, want);
-                assert_eq!(got.len(), 47);
+                if blocks { assert_eq!(got.len(), 47); }
                 let mut vertical_pairs = 0;
                 for below in &got {
                     if let Some(above) = got.iter().find(|row| row.x == below.x && row.y == below.y + 1 && row.z == below.z) {
@@ -169,7 +190,7 @@ fn grid3d_axis_completed_fill_matches_rules_and_reference() {
                         assert!(snapshot.rules.iter().any(|rule| rule.direction == crate::schema::snapshot::Grid3dDirection::Top && rule.allowed && rule.tile_a_id == below.tile_id && rule.tile_b_id == above.tile_id), "invalid vertical pair: {below:?} then {above:?}");
                     }
                 }
-                assert_eq!(vertical_pairs, 31);
+                if blocks { assert_eq!(vertical_pairs, 31); }
                 assert_eq!(payload.contradiction, !oracle.satisfiable);
                 assert!(port.has_effects(), "completion dispatches the instance-local transient commit");
                 assert_eq!(payload.source_revision, identity().base_revision);
@@ -258,4 +279,35 @@ fn fill_publishes_progress_after_trace_saturation() {
     driver.close(&mut job);
     assert!(partial, "Fill must publish a live tick after the retained trace fills");
     assert!(complete, "the 768-cell model must finish without a contradiction");
+}
+
+#[test]
+fn one_semantic_step_publishes_one_visible_turn() {
+    let law: serde_json::Value = serde_json::from_str(semio_s_plugin_wfc_engine_oracle::step_context::SEMANTIC_STEP_VECTOR).unwrap();
+    let snapshot = Arc::new(crate::examples::blocks::snapshot());
+    let mut job = Grid3dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    for _ in 0..500_000 {
+        let bytes = driver.step_for_semantic(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL, law["start"].as_u64().unwrap(), |outcome| match outcome {
+            Some(semio_framework_job::JobOutcomeBorrow::PreviewReady { payload, .. }) => Some((0..payload.page_count()).flat_map(|index| payload.page(index).unwrap().to_vec()).collect::<Vec<_>>()),
+            Some(semio_framework_job::JobOutcomeBorrow::Complete { .. } | semio_framework_job::JobOutcomeBorrow::Fault { .. } | semio_framework_job::JobOutcomeBorrow::Cancelled { .. }) => panic!("run ended before a visible semantic step"),
+            _ => None,
+        });
+        if let Some(bytes) = bytes {
+            let tick = ToolRunTick::decode(&bytes).unwrap();
+            let progress = tick.progress.expect("each preview has progress");
+            if progress.completed > law["start"].as_u64().unwrap() {
+                assert_eq!(progress.completed, law["expected"].as_u64().unwrap());
+                assert_eq!(progress.total, None);
+                let decided = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["decidedCounter"].as_u64().unwrap()).expect("decided counter").value;
+                let total = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["totalCounter"].as_u64().unwrap()).expect("total counter").value;
+                assert!(total > 1 && decided <= total, "the resolved projection must remain bounded");
+                assert!(tick.payload.is_some(), "visible work must carry a preview");
+                driver.close(&mut job);
+                return;
+            }
+        }
+    }
+    driver.close(&mut job);
+    panic!("semantic step never published visible work");
 }

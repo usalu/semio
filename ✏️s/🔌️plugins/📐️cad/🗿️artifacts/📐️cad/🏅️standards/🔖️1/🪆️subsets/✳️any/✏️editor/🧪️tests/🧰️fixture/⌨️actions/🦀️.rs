@@ -1,4 +1,5 @@
 //! ⌨️ The cad action fixture library: the action/command dispatch drivers, the reserved-admission settlement, the registered app constructor, the store-constructor and close drivers and the declared-action bridge law, instantiated ONCE for `EditorApp<CadPlayApp>` behind non-generic `#[inline(never)]` functions with boxed futures. Split from the dispatch fixture so that each library stays under the memory ceiling.
+#![recursion_limit = "256"]
 
 use semio_plugin::{ActionMeta, EditorApp};
 use semio_s_artifact_cad_cad_editor::CadPlayApp;

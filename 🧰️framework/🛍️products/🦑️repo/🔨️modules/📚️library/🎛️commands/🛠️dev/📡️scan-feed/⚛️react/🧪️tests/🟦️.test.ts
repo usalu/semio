@@ -1,0 +1,5 @@
+import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import fixture from "./🔣️.json";
+import {reactPlaygroundGeneratorTargetsV1} from "../🟦️.ts";
+test("React scan selects only owned generators in the selected Cargo closure",()=>{using db=new Database(":memory:");let roots:readonly string[]=[];const targets=reactPlaygroundGeneratorTargetsV1(fixture.entries,new Set(fixture.selected),fixture.owners,fixture.support,fixture.contracts,selected=>{roots=selected;return{crates:selected.map(directory=>({directory})),unsupported:[]};});const expected=db.query("select json_extract(c.value,'$.target') target from json_each(?1) c where json_extract(c.value,'$.ownership')='owned' and exists(select 1 from json_each(c.value,'$.nativeConsumers') n where n.value in (select r.value from json_each(?2) r))").all(JSON.stringify(fixture.contracts),JSON.stringify(fixture.expectedRoots)) as {target:string}[];expect(roots).toEqual(fixture.expectedRoots);expect([...targets]).toEqual(fixture.expectedTargets);expect(expected.map(row=>row.target)).toEqual(fixture.expectedTargets);});

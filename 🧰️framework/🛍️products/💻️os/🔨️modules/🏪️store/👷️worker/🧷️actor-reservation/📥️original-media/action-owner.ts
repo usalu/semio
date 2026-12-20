@@ -3,8 +3,12 @@ export type PickerIssuedAction = Readonly<{ activationGeneration: bigint; sequen
 type Current = Readonly<{ child: object | null; activationGeneration: bigint; closed: boolean }>;
 export class PickerActionRegistry {
   private readonly actions = new Map<number, Readonly<{ child: object; action: PickerIssuedAction }>>();
-  constructor(private readonly current: () => Current, private readonly authorized: (child: object, action: PickerIssuedAction) => boolean, private readonly capacity = 64) {
+  private readonly current: () => Current;
+  private readonly authorized: (child: object, action: PickerIssuedAction) => boolean;
+  private readonly capacity: number;
+  constructor(current: () => Current, authorized: (child: object, action: PickerIssuedAction) => boolean, capacity = 64) {
     if (!Number.isSafeInteger(capacity) || capacity < 1) throw new Error("picker-action.invalid-capacity");
+    this.current = current; this.authorized = authorized; this.capacity = capacity;
   }
   issue(child: object, action: PickerIssuedAction): void {
     const active = this.current();

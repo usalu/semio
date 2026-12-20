@@ -5,7 +5,7 @@ import { documentBackboneEffectV1 } from "@semio-tech/framework/backbone/binding
 import { type BrowserActorCommandBackboneEnvelopeV1, type BrowserActorCommandPublicationV1, encodeBrowserActorHostEffectV1, decodeBrowserActorIntentPublicationV1, decodeBrowserActorCommandPublicationV1, decodeBrowserActorUnsolicitedPublicationV1, requireBrowserActorCommandBackboneProjectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
 import { wireSpawnJob, typedOperationResult, typedOperationPageAnswerV1, claimedDownloadMetadata, TYPED_OPERATION_LANE_COMMIT_WITNESS } from "@semio-tech/framework-actor/wire-turn";
-import { TYPED_OPERATION_LANE_WINDOW_SELECTION } from "@semio-tech/framework-actor/wire-turn/turn-result";
+import { TYPED_OPERATION_LANE_WINDOW_SELECTION, TYPED_OPERATION_LANE_TERMINAL, TYPED_OPERATION_LANE_FAULT } from "@semio-tech/framework-actor/wire-turn/turn-result";
 import { faultDisplayMessage, decodePackValue } from "../../../../../🟦️";
 import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, parseBrowserActorHostEffectBytesV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { HISTORY_TRANSITION_DIFF_SCHEMA } from "@semio-tech/framework-replication";
@@ -44,6 +44,7 @@ export class ReservationTurnEffects {
       commandEnvelopes: BrowserActorCommandBackboneEnvelopeV1[] = [];
     const refusals: string[] = [];
     const downloads: { token: NonNullable<ReturnType<typeof typedOperationResult>>["token"]; descriptor: NonNullable<ReturnType<typeof claimedDownloadMetadata>> }[] = [];
+    const terminalPages: { page: NonNullable<ReturnType<typeof typedOperationResult>>; acknowledgement: object; fault?: string }[] = [];
     let mutations = 0,
       publications = 0,
       artifactPages = 0,
@@ -95,9 +96,12 @@ export class ReservationTurnEffects {
             if (descriptor !== null) downloads.push({ token: page.token, descriptor });
           }
           const answer = typedOperationPageAnswerV1(page);
-          if (answer.refused) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
+          const fault = answer.refused ? new TextDecoder().decode(page.payload) : undefined;
           if (answer.artifact) artifactPages += 1;
-          acknowledgements.push({ tag: "message", val: { source: { tag: "shell", val: page.token.receiver }, payload: Uint8Array.from(answer.acknowledgement.payload.payload) } });
+          const acknowledgement = { tag: "message", val: { source: { tag: "shell", val: page.token.receiver }, payload: Uint8Array.from(answer.acknowledgement.payload.payload) } };
+          acknowledgements.push(acknowledgement);
+          if (page.lane === TYPED_OPERATION_LANE_TERMINAL || page.lane === TYPED_OPERATION_LANE_FAULT) terminalPages.push({ page, acknowledgement, fault });
+          else if (fault !== undefined) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
           continue;
         }
         if (mode === "control") receipts.push(payload);
@@ -173,7 +177,12 @@ export class ReservationTurnEffects {
       if (typeof source !== "object" || source.child !== this.session.child) throw new Error("action-owner-mismatch");
       source.assertCurrent();
       mode.started = started;
+      if (mode.owner !== undefined) this.session.operationCompletions.started(source.child, mode.owner, started);
       if(mode.selectionRequested && typeof source==="object" && this.session.windowSelectionReceiver().matches(source.child,mode.sequence) && !this.session.windowSelectionReceiver().bindStarted(source.child,started)) throw new Error("selection: operation start mismatch");
+    }
+    for (const { page, acknowledgement, fault } of terminalPages) {
+      const admitted = typeof source === "object" && source.child === this.session.child && (source.assertCurrent(), this.session.operationCompletions.observe(source.child, page.token, acknowledgement, fault));
+      if (!admitted && fault !== undefined) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
     }
     if (downloads.length !== 0) {
       if (typeof source !== "object" || source.child !== this.session.child) throw new Error("claimed-download-foreign-source");

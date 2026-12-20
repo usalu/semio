@@ -311,6 +311,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         E::interaction_topology(doc, cfg)
     }
+    fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
+        E::snapshot_interaction_topology()
+    }
     fn document_open_selection() -> Option<fn(&Self::Snapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
         E::document_open_selection()
     }
@@ -435,6 +438,18 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn decode_natural_file(bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
         E::decode_natural_file(bytes)
     }
+    fn original_archive_media_type(port: &str, format_kind: &str) -> Option<semio_framework::MediaType> {
+        E::original_archive_media_type(port, format_kind)
+    }
+
+    fn begin_original_archive_media(
+        target: semio_plugin_decl_app::OriginalMediaArchiveTarget<'_>, media: &Media,
+        receiver: &mut Option<Box<dyn semio_plugin_decl_app::OriginalMediaArchiveProducer>>,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        E::begin_original_archive_media(target, media, receiver, cx)
+    }
+
     fn accepts_original_structured_media(port:&str,schema:&str,media_type:&MediaType)->bool{E::accepts_original_structured_media(port,schema,media_type)}
     async fn media_ports() -> Vec<MediaPortSpec> {
         E::media_ports().await

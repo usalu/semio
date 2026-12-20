@@ -1,0 +1,24 @@
+[
+  {
+    "committed": true,
+    "fail": null,
+    "events": [
+      "register",
+      "adopt"
+    ]
+  },
+  {
+    "committed": true,
+    "fail": "register",
+    "events": [
+      "register"
+    ]
+  },
+  {
+    "committed": false,
+    "fail": "observe",
+    "events": [
+      "observe"
+    ]
+  }
+]

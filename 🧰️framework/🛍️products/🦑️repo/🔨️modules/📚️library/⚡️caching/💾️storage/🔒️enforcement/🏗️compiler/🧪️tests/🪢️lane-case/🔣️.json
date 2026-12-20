@@ -1,0 +1,1 @@
+[{"id":"mounted-sensitive","backend":"mounted-image","sensitive":true},{"id":"mounted-folding","backend":"mounted-image","sensitive":false},{"id":"directory-sensitive","backend":"directory-partition","sensitive":true},{"id":"directory-folding","backend":"directory-partition","sensitive":false},{"id":"unknown","backend":"other","sensitive":true}]

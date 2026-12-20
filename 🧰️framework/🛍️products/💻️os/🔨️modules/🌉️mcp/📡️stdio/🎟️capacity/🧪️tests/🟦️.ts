@@ -13,7 +13,7 @@ test("a launcher build holds a retained grant, carries it in the environment and
   seen.operation=options.request.operation;seen.retain=options.request.retainReservation;seen.label=options.request.label;seen.signalLinked=options.control.signal===abort.signal;
   return body({id:"grant1",jobs:1,cpu:1,reservedMegabytes:1024,plan:{} as never,inherited:false,adopted:false,bypassed:false,environment:{SEMIO_HOST_GRANT:"grant1"}});
  };
- const value=await withMcpBuildCapacityV1("mcp build",abort.signal,()=>{},async()=>{seen.duringGrant=environment.SEMIO_HOST_GRANT;return 7;},{gate,environment,directory:"/nonexistent"});
+ const value=await withMcpBuildCapacityV1("mcp build",abort.signal,()=>{},async admitted=>{seen.duringGrant=admitted.SEMIO_HOST_GRANT;expect(environment.SEMIO_HOST_GRANT).toBeUndefined();return 7;},{gate,environment,directory:"/nonexistent"});
  expect(value).toBe(7);
  expect(seen).toEqual({operation:"command",retain:true,label:"mcp build",signalLinked:true,duringGrant:"grant1"});
  expect(environment.SEMIO_HOST_GRANT).toBeUndefined();

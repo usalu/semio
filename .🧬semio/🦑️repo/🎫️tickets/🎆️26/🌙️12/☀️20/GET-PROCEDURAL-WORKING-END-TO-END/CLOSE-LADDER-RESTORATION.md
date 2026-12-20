@@ -1,0 +1,5 @@
+# Close ladder fixture restoration
+
+Restored the native close-ladder test to use the shared Guest and its original caller, pinned reactor state, event custody and poll APIs. The generation2d law loads and renders the real demo; the generation3d law loads and renders Box Fillet. Both check the exact captured, accepted and retired identity and sequence, admitted close generation, terminal owner release and retire the fixture host. The fixture-driven multi-document retained-session cost law remains, now rendering through Guest.
+
+Static review checked the lifetime and receipt types are Copy and support exact equality, the preview source constants exist, and the shared Guest exposes the called methods. The underlying shared Guest and manifest were not modified. No native compile or integration test was run; its actual reactor scheduling, fixture cleanup and scene rendering remain unverified. The boot-deadline and idle-turns sibling tests have separately reverted to the obsolete reactor API; they are outside this edit.

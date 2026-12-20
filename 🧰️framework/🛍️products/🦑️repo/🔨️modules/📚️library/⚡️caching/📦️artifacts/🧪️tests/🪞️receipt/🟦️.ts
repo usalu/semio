@@ -3,7 +3,7 @@ import {mkdtempSync,mkdirSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import fixture from "./🔣️.json" with {type:"json"};
-import {artifactReceiptPathV1} from "../../🧾️receipt-path/🟦️.ts";
+import {artifactReceiptPathV1,artifactReceiptLocationV1} from "../../🧾️receipt-path/🟦️.ts";
 import {observeStoreContentV1,verifyStoreReceiptV1} from "../../../../🏗️build/🧾️store-receipt/🟨️.mjs";
 
 test("publication receipt uses only a physically identical workspace cache alias",async()=>{
@@ -26,4 +26,9 @@ test("publication receipt uses only a physically identical workspace cache alias
   expect(artifactReceiptPathV1(workspace,physical,"products")).toBe(physical);
   await expect(observeStoreContentV1(workspace,artifactReceiptPathV1(workspace,physical,"products"))).rejects.toThrow();
  }finally{if(prior===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;else process.env.SEMIO_MACHINE_STATE_DIRECTORY=prior;rmSync(base,{recursive:true,force:true});}
+});
+
+test("snapshot publication receipt observes the issued original machine workspace",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"receipt-snapshot-")),live=join(base,"live"),snapshot=join(base,"snapshot"),physical=join(live,fixture.snapshotReceiptPath),caller={workspaceRoot:snapshot,originalRoot:live};
+ try{mkdirSync(physical,{recursive:true});mkdirSync(snapshot);writeFileSync(join(physical,"unit"),fixture.payload);const {workspace:root,path}=artifactReceiptLocationV1(caller,snapshot,physical,"products"),entry=await observeStoreContentV1(root,path);expect(root).toBe(live);expect(entry.path).toBe(fixture.snapshotReceiptPath);expect(entry.sha256).toBe(fixture.snapshotTreeSha256);expect((await verifyStoreReceiptV1(live,{version:1,project:"test",target:"build",entries:[entry],links:[]})).state).toBe("valid");await expect(observeStoreContentV1(snapshot,physical)).rejects.toThrow();}finally{rmSync(base,{recursive:true,force:true});}
 });

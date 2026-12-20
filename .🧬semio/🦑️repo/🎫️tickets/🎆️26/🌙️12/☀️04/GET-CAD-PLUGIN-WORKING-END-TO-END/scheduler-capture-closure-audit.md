@@ -1,0 +1,3 @@
+# Scheduler Capture Closure Audit
+
+The live `native-build/🎟️admission/🟦️.ts` imports the absent `🔖️scheduler/📥️capture/🟦️.ts` and invokes `captureSchedulerOutputV1` in `buildSchedulerV1`. Its result must provide the executable map, diagnostic text and executable overflow indicator; the caller checks scheduler existence, bounded receipt, source proof and storage before publishing the receipt. No other live definition or same-path file in the accessible cache inventory was found. This is not a demonstrably dead import or a clear relocation, and substituting an unrelated capture utility without proving those contracts would be unsafe. Coordinate restoration with its owner; no source changes or builds were made.

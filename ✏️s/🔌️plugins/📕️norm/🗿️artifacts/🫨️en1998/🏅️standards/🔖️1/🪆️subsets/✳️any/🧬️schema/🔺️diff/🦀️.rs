@@ -16,7 +16,7 @@ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 pub use semio_s_artifact_norm_en1998_diff_rows_buildings::{En1998BuildingDelta, En1998BuildingPatch, En1998CriticalRegionDelta, En1998CriticalRegionDeltaKey, En1998CriticalRegionPatch, En1998DiaphragmDelta, En1998DiaphragmDeltaKey, En1998DiaphragmPatch, En1998MemberDelta, En1998MemberPatch, En1998StoreyDelta, En1998StoreyPatch, En1998SystemDelta, En1998SystemPatch, En1998TieBeamDelta, En1998TieBeamDeltaKey, En1998TieBeamPatch};
 pub use semio_s_artifact_norm_en1998_diff_rows_bridges::{En1998BearingDelta, En1998BearingDeltaKey, En1998BearingPatch, En1998BridgeDelta, En1998BridgePatch, En1998IsolationSystemDelta, En1998IsolationSystemDeltaKey, En1998IsolationSystemPatch, En1998JointDelta, En1998JointDeltaKey, En1998JointPatch, En1998PierBaseDelta, En1998PierBaseDeltaKey, En1998PierBasePatch, En1998PierDelta, En1998PierDeltaKey, En1998PierPatch};
 pub use semio_s_artifact_norm_en1998_diff_rows_geotechnical::{En1998AccelerogramDelta, En1998AccelerogramDeltaKey, En1998AccelerogramPatch, En1998FoundationDelta, En1998FoundationPatch, En1998RetainingWallDelta, En1998RetainingWallPatch, En1998SlopeDelta, En1998SlopeDeltaKey, En1998SlopePatch, En1998SoilLayerDelta, En1998SoilLayerPatch};
-pub use semio_s_artifact_norm_en1998_diff_rows_assets::{En1998AssessmentDelta, En1998AssessmentPatch, En1998PlacementDelta, En1998PlacementPatch, En1998SiloDelta, En1998SiloPatch, En1998TankDelta, En1998TankPatch, En1998TowerDelta, En1998TowerPatch};
+pub use semio_s_artifact_norm_en1998_diff_rows_assets::{En1998AssessmentDelta, En1998AssessmentPatch, En1998PlacementDelta, En1998PlacementPatch, En1998SiloDelta, En1998SiloPatch, En1998TankDelta, En1998TankPatch, En1998TankShellAssessmentDelta, En1998TankShellAssessmentPatch, En1998TowerDelta, En1998TowerPatch};
 pub use semio_s_artifact_norm_en1998_diff_rows_loads::{En1998VariableActionPatch, En1998VariableActionDelta};
 //#endregion 🧱️RowGroups
 
@@ -74,6 +74,8 @@ pub struct En1998Diff {
     pub critical_regions: En1998CriticalRegionDelta,
     #[state(artifact)]
     pub cases: semio_s_plugin_norm_compliance::design_case::CaseRowDelta,
+    #[state(artifact)]
+    pub tank_shell_assessments: En1998TankShellAssessmentDelta,
 }
 //#endregion 🔖️Diff
 
@@ -92,6 +94,7 @@ impl protocol::ColdMutationDiff<En1998Snapshot> for En1998Diff {
         self.assessments.absorb(other.assessments);
         self.silos.absorb(other.silos);
         self.tanks.absorb(other.tanks);
+        self.tank_shell_assessments.absorb(other.tank_shell_assessments);
         self.foundations.absorb(other.foundations);
         self.retaining_walls.absorb(other.retaining_walls);
         self.towers.absorb(other.towers);
@@ -123,6 +126,7 @@ impl protocol::ColdMutationDiff<En1998Snapshot> for En1998Diff {
         next.assessments = self.assessments.commit_onto(&base.assessments, capability).map_err(|error| error.under(["assessments"]))?;
         next.silos = self.silos.commit_onto(&base.silos, capability).map_err(|error| error.under(["silos"]))?;
         next.tanks = self.tanks.commit_onto(&base.tanks, capability).map_err(|error| error.under(["tanks"]))?;
+        next.tank_shell_assessments = self.tank_shell_assessments.commit_onto(&base.tank_shell_assessments, capability).map_err(|error| error.under(["tankShellAssessments"]))?;
         next.foundations = self.foundations.commit_onto(&base.foundations, capability).map_err(|error| error.under(["foundations"]))?;
         next.retaining_walls = self.retaining_walls.commit_onto(&base.retaining_walls, capability).map_err(|error| error.under(["retainingWalls"]))?;
         next.towers = self.towers.commit_onto(&base.towers, capability).map_err(|error| error.under(["towers"]))?;
@@ -152,6 +156,7 @@ impl DiffAlgebra<En1998Snapshot> for En1998Diff {
             && self.assessments.is_empty()
             && self.silos.is_empty()
             && self.tanks.is_empty()
+            && self.tank_shell_assessments.is_empty()
             && self.foundations.is_empty()
             && self.retaining_walls.is_empty()
             && self.towers.is_empty()
@@ -180,6 +185,7 @@ impl protocol::ColdDiffAlgebra<En1998Snapshot> for En1998Diff {
             assessments: self.assessments.inverse(&base.assessments),
             silos: self.silos.inverse(&base.silos),
             tanks: self.tanks.inverse(&base.tanks),
+            tank_shell_assessments: self.tank_shell_assessments.inverse(&base.tank_shell_assessments),
             foundations: self.foundations.inverse(&base.foundations),
             retaining_walls: self.retaining_walls.inverse(&base.retaining_walls),
             towers: self.towers.inverse(&base.towers),

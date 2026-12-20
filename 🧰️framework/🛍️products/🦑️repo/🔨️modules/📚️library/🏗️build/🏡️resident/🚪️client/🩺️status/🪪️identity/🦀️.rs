@@ -44,10 +44,12 @@ fn implementation_from(root: &Path, env: Environment<'_>, mut read: impl FnMut(&
 pub(super) struct Runtime {
     pub(super) directory: PathBuf,
     pub(super) endpoint: PathBuf,
+    pub(super) state: PathBuf,
+    pub(super) tag: String,
 }
 
 pub(super) fn checkout(start: &Path) -> Option<PathBuf> {
-    let start = super::super::super::session_store::physical(start);
+    let start = semio_framework_agent_sessions::physical(start);
     if !start.is_absolute() || start.to_str().is_none() { return None; }
     Some(start.ancestors().find(|ancestor| ancestor.join(".git").exists() || ancestor.join(".🧬semio").exists())
         .map_or_else(|| start.clone(), Path::to_owned))
@@ -73,7 +75,7 @@ pub(super) fn runtime(implementation: &str, checkout: &Path, env: Environment<'_
         let base = env("LOCALAPPDATA").filter(|value| !value.is_empty()).map_or_else(std::env::temp_dir, PathBuf::from);
         (machine_state::normalize(&base.join("semio").join("repo").join("host")), PathBuf::from(format!(r"\\.\pipe\semio-repo-host--1-{tag}")))
     };
-    Some(Runtime { directory, endpoint })
+    Some(Runtime { directory, endpoint, state, tag })
 }
 
 #[cfg(test)]

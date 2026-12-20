@@ -6,6 +6,7 @@ import {captureResourceLeaseCandidateV1,requireResourceLeaseCandidateV1,readOwne
 import { createHash, randomBytes } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import {beginLeaseOrderV1,classifyLeaseResourceV1,forgetLeaseV1,currentLeaseLineageV1,heldLeasesV1,holdsSharedInProcessV1,leaseOrderPolicyV1,leaseTaskIdV1,leaseHolderOfV1,formatLeaseTimeoutV1,type LeaseOrderGuardV1} from "./🧭️order/🟦️.ts";
+import {leaseUnpublishedHolderV1} from "./🔎️holders/🟦️.ts";
 export {LeaseOrderErrorV1,formatLeaseViolationV1,leaseInheritanceEnvironmentV1,leaseInvocationChainV1,otherLeaseHoldersV1,withLeaseTaskV1} from "./🧭️order/🟦️.ts";
 import {readIssuedResourceControlCapabilitiesV1,requireIssuedResourceControlV1,requireAcceptedPhysicalCleanupDescendantV1,requireAcceptedPhysicalCleanupControlV1,checkAcceptedPhysicalCleanupV1,noteAcceptedPhysicalCleanupProgressV1,readAcceptedPhysicalCleanupV1,requireIssuedResourceControlRefinementV1,requireIssuedResourceControlDescendantV1,withAcceptedPhysicalCleanupOperationV1,closeAcceptedPhysicalCleanupChildrenV1} from "./🦥️routing/🟦️.ts";
 import type {AcceptedPhysicalCleanupV1} from "../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
@@ -50,6 +51,9 @@ export function resourceLeasePathV1(directory: string, resource: string, ticket?
   return path;
 }
 
+/** 🔭️ Finds the registered holder or an unpublished queue or open-file holder. */
+export function leaseTimeoutHolderOfV1(directory:string,database:string,resource:string,mode:"shared"|"exclusive"){return leaseHolderOfV1(directory,resource,mode)??leaseUnpublishedHolderV1(database,mode);}
+
 /** 🚧️ A lease wait that ran out. The message stays `Resource lease timed out: <resource>`, which callers match; the bilingual `texts` (resource, mode, seconds waited, the holder's pid, command and age) are looked up in the lease registry when a boundary first reads them, so a try-lock that is meant to miss pays nothing. @see ./🧭️order/🟦️.ts */
 export class ResourceLeaseTimeoutErrorV1 extends Error {
   readonly code = "SEMIO_LEASE_TIMEOUT";
@@ -58,23 +62,28 @@ export class ResourceLeaseTimeoutErrorV1 extends Error {
   readonly directory: string;
   readonly waitedMilliseconds: number;
   #texts: Readonly<{en: string; de: string}> | undefined;
-  constructor(request: Readonly<{directory: string; resource: string; mode?: string}>, waitedMilliseconds: number, cause?: unknown) {
+  constructor(request: Readonly<{directory: string; resource: string; mode?: string; timeoutMs?: number}>, waitedMilliseconds: number, cause?: unknown) {
     super("Resource lease timed out: " + request.resource, cause === undefined ? undefined : {cause});
     this.name = "ResourceLeaseTimeoutErrorV1";
     this.resource = request.resource;
     this.mode = request.mode ?? "exclusive";
     this.directory = request.directory;
     this.waitedMilliseconds = waitedMilliseconds;
+    if (waitedMilliseconds > 0 && request.timeoutMs !== 0) void this.holder;
   }
-  #holder: {value: ReturnType<typeof leaseHolderOfV1>} | undefined;
-  get holder(): ReturnType<typeof leaseHolderOfV1> {
-    this.#holder ??= {value: leaseHolderOfV1(this.directory, this.resource, this.mode === "shared" ? "shared" : "exclusive")};
+  #holder: {value: ReturnType<typeof leaseTimeoutHolderOfV1>} | undefined;
+  get holder(): ReturnType<typeof leaseTimeoutHolderOfV1> {
+    if (this.#holder === undefined) {
+      let value: ReturnType<typeof leaseTimeoutHolderOfV1>;
+      try { value = leaseTimeoutHolderOfV1(this.directory, resourceLeasePathV1(this.directory, this.resource), this.resource, this.mode === "shared" ? "shared" : "exclusive"); } catch {}
+      this.#holder = {value};
+    }
     return this.#holder.value;
   }
   get texts(): Readonly<{en: string; de: string}> {
     if (this.#texts === undefined) {
       const holder = this.holder, seconds = Math.max(0, Math.round(this.waitedMilliseconds / 1000));
-      const row = {resource: this.resource, mode: this.mode, seconds, ...holder === undefined ? {} : {blockerPid: holder.pid, blockerHeldSeconds: holder.heldSeconds, ...holder.command === undefined ? {} : {blockerCommand: holder.command}, ...holder.self === true ? {blockerSelf: true as const} : {}, ...holder.progress === undefined ? {} : {blockerProgress: holder.progress}}};
+      const row = {resource: this.resource, mode: this.mode, seconds, ...holder === undefined ? {} : {blockerPid: holder.pid, ...holder.heldSeconds === undefined ? {} : {blockerHeldSeconds: holder.heldSeconds}, ...holder.command === undefined ? {} : {blockerCommand: holder.command}, ..."self" in holder && holder.self === true ? {blockerSelf: true as const} : {}, ..."via" in holder ? {blockerVia: holder.via} : {}, ..."progress" in holder && holder.progress !== undefined ? {blockerProgress: holder.progress} : {}}};
       this.#texts = Object.freeze({en: formatLeaseTimeoutV1("en", row), de: formatLeaseTimeoutV1("de", row)});
     }
     return this.#texts;
@@ -376,8 +385,29 @@ export function existingResourceLeasesPublishedV1(directory:string,resources:rea
  return [admissionResource,...resources].every(resource=>captureResourceLeaseCandidateV1(root,basename(resourceLeasePathV1(root,resource)))!==undefined);
 }
 
-/** 📖️ Holds an already published shared lease without creating, initializing, touching, or recovering any lease path. */
+/** 🔒️ Whether a failure is the lock of a busy holder (SQLite busy, the database is locked), the one failure a reader of an existing lease may wait out. */
+export const leaseBusyFailureV1=(error:unknown):boolean=>{const code=error as{code?:string;errcode?:number;errno?:number;message?:string}|null;return code?.code==="SQLITE_BUSY"||code?.errcode===5||code?.errno===5||/database is locked/iu.test(String(code?.message??""));};
+/** ⏳️ Repeats `attempt` while it fails as busy, pausing from `initialMilliseconds` doubling up to `maximumMilliseconds`, until `patienceMilliseconds` are spent; any other failure ends it at once and a holder that outlasts the patience is `onGiveUp`'s refusal. The clock and the pause are seams for tests. */
+export async function waitOutBusyLeaseV1<T>(attempt:()=>Promise<T>,rule:Readonly<{patienceMilliseconds:number;initialMilliseconds:number;maximumMilliseconds:number}>,signal:AbortSignal,onGiveUp:(cause:unknown)=>Error,now:()=>number=Date.now,pause:(milliseconds:number,signal:AbortSignal)=>Promise<unknown>=(milliseconds,abort)=>delay(milliseconds,undefined,{signal:abort})):Promise<T>{
+ const started=now();
+ for(let step=rule.initialMilliseconds;;step=Math.min(rule.maximumMilliseconds,step*2)){
+  try{return await attempt();}
+  catch(error){
+   if(!leaseBusyFailureV1(error))throw error;
+   signal.throwIfAborted();
+   const left=rule.patienceMilliseconds-(now()-started);
+   if(left<=0)throw onGiveUp(error);
+   await pause(Math.min(step,left),signal).catch(failure=>{signal.throwIfAborted();throw failure;});
+  }
+ }
+}
+/** 📖️ Holds an already published shared lease without creating, initializing, touching, or recovering any lease path, and waits out a holder that is only busy for a moment: every try is a fresh non-queued one (the admission gate is released between tries, nothing queues, so a writer is never starved), repeated at the gate poll pace for at most `existingSharedPatienceMilliseconds`; a holder that outlasts it is the typed `ResourceLeaseTimeoutErrorV1` naming the holder, never a raw lock error.
+ * @see ./🧭️order/🧬️schema/🔣️.json the gate policy */
 export async function acquireExistingSharedResourceLeaseV1(input:Readonly<{directory:string;resource:string;signal:AbortSignal;control:ResourceLeaseControl}>):Promise<ResourceLease>{
+ const gate=leaseOrderPolicyV1().gate,patienceMilliseconds=gate.existingSharedPatienceMilliseconds??0,started=Date.now();
+ return waitOutBusyLeaseV1(()=>acquireExistingSharedOnceV1(input),{patienceMilliseconds,initialMilliseconds:gate.pollInitialMilliseconds,maximumMilliseconds:gate.pollMaximumMilliseconds},input.signal,cause=>leaseTimeoutErrorV1({...input,mode:"shared",timeoutMs:patienceMilliseconds},started,cause));
+}
+async function acquireExistingSharedOnceV1(input:Readonly<{directory:string;resource:string;signal:AbortSignal;control:ResourceLeaseControl}>):Promise<ResourceLease>{
  const options:LeaseOptions=Object.freeze({...input,mode:"shared",timeoutMs:0});requireIssuedResourceControlV1(options.control!);checkResourceLeaseControl(options.control!);if(options.signal!==options.control!.signal||typeof options.resource!=="string"||!options.resource.length||options.resource.length>4096||options.resource.includes("\0")||internalLeaseResource(options.resource))throw Error("Exact existing resource reader required");
  const directory=resolve(options.directory),order=orderGuard(options,false);let gate:ResourceLease|undefined,lease:ResourceLease|undefined,failed=false,failure:unknown;
  const open=async(resource:string):Promise<ResourceLease>=>{

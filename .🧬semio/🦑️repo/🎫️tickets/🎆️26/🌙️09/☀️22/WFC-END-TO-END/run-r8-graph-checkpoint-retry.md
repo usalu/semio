@@ -1,0 +1,5 @@
+# MCP Graph Checkpoint Retry
+
+Run 20261220T050235698Z-74333-njxotn reported 122 durable owner checkpoints before the worker exceeded its 5276 MB grant, then requested a smaller step 2/6 and received 2854 MB. The replacement initially reported zero restored with only 20 observations. Graph load createGraphInventoryAwaitReportV1 initializes each worker’s memo/checkpoint/discovery outcome counters at zero and increments them only when an owner lookup completes; the early zero is not a count of the persisted store and cannot prove checkpoints were lost. Prior durable writes also do not guarantee later validation accepts every checkpoint.
+
+Later messages show 226620 verified memo rows, one memoized owner and 169640 source observations, still zero restored checkpoints at the sampled moment. This proves memo activity, not checkpoint restoration or loss. Await subsequent completed owner outcomes and terminal result before diagnosing reuse; no build or process intervention was performed in this review.

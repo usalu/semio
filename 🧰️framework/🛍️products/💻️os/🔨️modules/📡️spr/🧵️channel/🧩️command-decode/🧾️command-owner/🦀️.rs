@@ -60,22 +60,40 @@ pub struct DecodedAppCommandOwner {
     pub(super) close_stage: u8,
     pub(super) archive_close: Option<PagedDocumentArchiveDecode>,
     pub(super) original_close:Option<semio_framework_value::retirement::controlled::ControlledRetirement<AppCommand>>,
+    pub(super) archive_parent_pages: Option<semio_os_channel_archive_ingress::DocumentArchiveParentPages>,
+    pub(super) archive_parent_close: Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_os_channel_archive_ingress::DocumentArchiveParentPages>>,
 }
 
 impl std::fmt::Debug for DecodedAppCommandOwner{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{f.debug_struct("DecodedAppCommandOwner").field("command",&self.command).field("close_stage",&self.close_stage).field("archive_close",&self.archive_close).field("original_close",&self.original_close.is_some()).finish()}}
 
 impl DecodedAppCommandOwner {
     pub fn new(command: AppCommand) -> Self {
-        Self { command: Some(command), close_stage: 0, archive_close: None,original_close:None }
+        Self { command: Some(command), close_stage: 0, archive_close: None,original_close:None,archive_parent_pages:None,archive_parent_close:None }
     }
 
     pub fn original_command(&self) -> Option<&AppCommand> { self.command.as_ref() }
     pub fn original_command_mut(&mut self) -> Option<&mut AppCommand> { self.command.as_mut() }
 
+    /// 📦️ Borrows the original paged parent owner for its exact archive-load handoff.
+    pub fn archive_parent_pages_mut(&mut self) -> Option<&mut semio_os_channel_archive_ingress::DocumentArchiveParentPages> {
+        self.archive_parent_pages.as_mut()
+    }
+
     pub fn close_original_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         use semio_framework_value::{RetainedCloneProgress as P,retirement::{RetireOwned,controlled::ControlledRetirement},retained_clone::retained_clone_grant_admits};
         let grant=cx.retained_grant();if cx.retirement_should_yield(){return Ok(false)}
         if self.archive_close.is_some(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"command retirement cannot combine two active frontiers").into())}
+        if self.archive_parent_pages.is_some() && self.archive_parent_close.is_none(){
+            let bytes=size_of::<Option<semio_os_channel_archive_ingress::DocumentArchiveParentPages>>()+size_of::<Option<ControlledRetirement<semio_os_channel_archive_ingress::DocumentArchiveParentPages>>>();
+            let demand=semio_framework_value::RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
+            if cx.fuel_remaining()<1||!retained_clone_grant_admits(grant,demand){return Ok(false)}
+            cx.consume_retained(P{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
+            self.archive_parent_close=Some(ControlledRetirement::retain(self.archive_parent_pages.take().unwrap()));return Ok(false)
+        }
+        if let Some(owner)=self.archive_parent_close.as_mut(){
+            if owner.terminal_is_empty(){let bytes=size_of::<Option<ControlledRetirement<semio_os_channel_archive_ingress::DocumentArchiveParentPages>>>();let demand=semio_framework_value::RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};if cx.fuel_remaining()<1||!retained_clone_grant_admits(grant,demand){return Ok(false)}cx.consume_retained(P{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);self.archive_parent_close.take();return Ok(false)}
+            let demand=owner.next_demand(grant.maximum_copy_bytes)?;let work=owner.next_computational_work(grant.maximum_copy_bytes)?;if cx.fuel_remaining()<work||!retained_clone_grant_admits(grant,demand){return Ok(false)}super::original_cursor::close_controlled(owner,cx)?;return Ok(false)
+        }
         if self.original_close.is_none(){
             if self.command.is_none(){return Ok(true)}if !AppCommand::controlled_retirement_supported(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"command has no complete controlled field graph").into())}
             let bytes=size_of::<Option<AppCommand>>()+size_of::<Option<ControlledRetirement<AppCommand>>>();let d=semio_framework_value::RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};if cx.fuel_remaining()<1||!retained_clone_grant_admits(grant,d){return Ok(false)}
@@ -92,6 +110,7 @@ impl DecodedAppCommandOwner {
     }
 
     pub fn close_step(&mut self, maximum_bytes: usize) -> (bool, usize, usize) {
+        if self.archive_parent_pages.is_some() || self.archive_parent_close.is_some() { return (false,0,0) }
         if self.original_close.is_some(){return (false,0,0)}
         let Some(command) = self.command.as_mut() else {
             return (true, 0, 0);
@@ -190,7 +209,7 @@ impl DecodedAppCommandOwner {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.command.is_none()&&self.original_close.is_none()&&self.archive_close.is_none()
+        self.command.is_none()&&self.original_close.is_none()&&self.archive_close.is_none()&&self.archive_parent_pages.is_none()&&self.archive_parent_close.is_none()
     }
 }
 

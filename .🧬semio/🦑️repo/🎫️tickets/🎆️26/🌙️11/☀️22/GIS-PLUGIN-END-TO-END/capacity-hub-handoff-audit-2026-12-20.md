@@ -1,0 +1,5 @@
+# Capacity and Hub Handoff Audit
+
+PID 74035 is a Git fsmonitor process listening on the current worktree socket, as confirmed by lsof. At inspection its elapsed time was 1 day 11 hours and RSS 221472 KiB. The normal helper policy in shared-worktree/🌿️git/🧯️daemons/🟦️.ts:72 requires an above-bound footprint, confirmed running state, no socket clients, sleeping state and unchanged CPU during a window, followed by another client check. These conditions have not been established for the process. The replica has a separate periodic bound at replica/🟦️.ts:4676.
+
+The Rust build scheduler tick at build/🗓️scheduler/⏱️tick/🦀️.rs:92–125 has lane and share eligibility and bounded backfill with memory, aging, head reservation and running-light limits. It has not been established that this scheduler owns the distinct host-capacity door queue. Thus this source does not establish a safe action or explain the observed 512 MB wait. A normal supported admission path and the deployed door ordering remain unverified. Reads 20261220T071914760Z-73978-babdwv, 20261220T071921715Z-74257-dmwlaw and 20261220T071945898Z-75539-12vqu7.

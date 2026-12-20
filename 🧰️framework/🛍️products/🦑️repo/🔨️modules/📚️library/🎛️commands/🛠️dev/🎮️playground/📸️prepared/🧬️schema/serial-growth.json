@@ -2,6 +2,30 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Prepared serial compiler growth policy",
   "definitions": {
+    "Fixture": {
+      "type": "object",
+      "required": ["version", "cases"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "const": 1 },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["variant", "renderer", "profile", "jobs", "offload", "enabled"],
+            "additionalProperties": false,
+            "properties": {
+              "variant": { "type": "string" },
+              "renderer": { "type": "string" },
+              "profile": { "type": "string" },
+              "jobs": { "type": "string" },
+              "offload": { "type": "string" },
+              "enabled": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
     "Policy": {
       "const": {
         "jobs": "1",

@@ -20,15 +20,20 @@ fn an_idle_scope_holding_the_last_source_items_is_freed_by_the_stalled_gate(){
  assert!(done);super::close(caller,decoder);
 }
 
-/// 🪙️ A scope that holds its whole credit asks for no further receiving headroom.
+/// 🪙️ A held scope keeps its existing stock when admission is requested again.
 #[test]
-fn receiving_headroom_follows_the_credit_the_context_holds(){
+fn held_receiving_scope_does_not_claim_stock_twice(){
  let mut caller=caller();caller.birth_returns(stock());let mut decoder=caller.admitted_decoder();
  let wide=RetainedCloneGrant{maximum_items:100000,..stock()};
  let mut done=false;
  for _ in 0..64{if done{break}caller.turn_with_decoder(wide,&mut decoder,|cx|{
   if !cx.original_receiving_scope_held()&&!cx.admit_original_receiving_scope()?{return Ok(())}
-  assert_eq!(cx.original_receiving_headroom_now()?,(0,0,0),"a scope holding its credit needs no further headroom");
+  let serial=cx.original_receiving_scope_serial().unwrap();
+  let held=testkit::return_budget_snapshot(cx).held_items;
+  assert!(held>0);
+  assert!(!cx.admit_original_receiving_scope()?);
+  assert_eq!(cx.original_receiving_scope_serial(),Some(serial));
+  assert_eq!(testkit::return_budget_snapshot(cx).held_items,held);
   done=true;Ok(())
  }).unwrap();}
  assert!(done);super::close(caller,decoder);

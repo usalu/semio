@@ -1,0 +1,10 @@
+# Codec Fix Authorship Inventory
+
+Directly authored or extended during the assigned work, with paths relative to repository root:
+
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🟦️.ts`, `🔣️schema.json`, `🟦️.test.ts`, and `🔣️cases.json` in that same intent directory: durable closed intent mechanics and neutral fixture. Bun test passed one test and 13 checks with SQLite oracle, run `20261220T090655718Z-34058-127xk9`. See `funded-retirement-intent-2026-12-20.md`. Later additional test files in the tree are not attributed here.
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🟦️.ts`, `🧬️schema/🔣️.json`, `🧪️tests/🟦️.ts`, and `🧪️tests/witness.json` under that claim directory: recovered creator witness and neutral tests. Bun run `20261220T085536662Z-22171-5aqgxc` passed two tests; independent Python checked dangling-link behavior. See `creator-witness-2026-12-20.md`. The separate `witness.test.ts` is not attributed here.
+- `🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🧪️tests/🦀️.rs` and `pair-keys.json` in the same tests directory: the pair-key law and neutral framing cases; Python struct oracle run `20261220T101036428Z-29652-odl3a5` passed. Rust test was not run at that point. The pair-key owner and list-delta bridge were exact peer restorations, not newly authored implementations, and are excluded from this direct-authorship list. See `retained-pair-key-recovery-2026-12-20.md`.
+- `storage-capacity-replay.ts` in this ticket: synthetic detached replay; run `20261220T083835242Z-97997-4zmiq8` passed with SQLite arithmetic oracle. It is an input script, not a product source change; see `storage-capacity-replay-2026-12-20.md`.
+
+The available evidence does not establish direct authorship of lease projections or a separate original replay product source by this agent; those are omitted. Existing report files retain fuller behavioral scope and limitations. File presence does not establish that current bytes are unchanged since the recorded runs.

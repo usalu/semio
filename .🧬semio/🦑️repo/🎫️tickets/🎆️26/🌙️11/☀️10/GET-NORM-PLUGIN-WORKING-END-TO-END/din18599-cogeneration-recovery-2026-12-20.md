@@ -1,0 +1,11 @@
+# DIN 18599 Cogeneration Recovery
+
+The mounted update-renewables diff imported a missing cogeneration patch and accessed missing snapshot fields. The checks test package dev-depends on the aggregate schema and its mutations, so this is a native checks-test and editor build blocker. The editor set-field command also referenced an unmounted cogeneration draft. The authored annual evidence schema, project fixture, 13 neutral vectors, accounting kernel and localized draft were already present.
+
+Restored the authored evidence to the snapshot and sparse update including set, clear and undo, mirrored the JSON, TypeScript, GraphQL and Protobuf representations, mounted the editor draft and resolver, and exposed a separate informational annual report. The result does not enter the building balance. SQLite now preserves all six binary64 input words, heat-led flag and project reference in a renewables-owned table; the native record admission, row count and encoding bounds include the new record.
+
+The new test first reproduced missing persistence in `20261220T024202930Z-47807-4dk8b1`. Independent SQLite verified all 13 annual calculation vectors in `20261220T024828356Z-62059-n40bsz`. The complete SQLite suite passed 52 tests and 1,360 assertions in `20261220T024833722Z-62202-hv2fhz`; the later focused wire and persistence tests passed in `20261220T024933298Z-64095-cnghe0`, including distinct set, clear and untouched sparse states. The fixture corpus gate `20261220T024728206Z-60281-lzy2rx` passed with 19 intended negative inputs.
+
+The native checks selector is `compliance_tests::cogeneration_evidence_reports_and_clears` in package `semio-s-artifact-norm-din18599-checks`; the editor selector is `cogeneration_draft_saves_and_clears_the_evidence` in package `semio-s-artifact-norm-din18599-editor`, integration target `behavior`. Neither has compiled or run because the managed Cargo ingress is unavailable. The aggregate mutation GraphQL and Protobuf and other pre-existing schema mirrors retain wider unrelated drift; these tests do not establish hosted browser behavior.
+
+The follow-up SQLite run `20261220T025039870Z-66284-z2lzd0` passed two tests and 11 assertions, adding refusal of a foreign renewables owner and an independent SQLite query for a preserved NaN payload. These are storage tests, not validation of physical cogeneration input.

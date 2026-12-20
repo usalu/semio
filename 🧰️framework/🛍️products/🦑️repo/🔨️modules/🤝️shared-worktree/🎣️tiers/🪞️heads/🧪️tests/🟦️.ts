@@ -26,17 +26,17 @@ for(const row of fixture.hashes)test(`fnv vector ${JSON.stringify(row.text)}`,()
  expect(headsFnv32V1(row.text)).toBe(row.fnv32);
  expect(headsBucketV1(row.text)).toBe(row.bucket);
 });
-for(const row of fixture.summaries)test(`summary vector: ${row.name}`,()=>{expect(headsSummaryV1(row.rows,row.limit)).toEqual(row.expected);});
-for(const row of fixture.relations)test(`relation vector: ${row.name}`,()=>{expect(headsRelationV1(row.left,row.right)).toBe(row.expected);});
+for(const row of fixture.summaries)test(`summary vector: ${row.name}`,()=>{expect<unknown>(headsSummaryV1(row.rows,row.limit)).toEqual(row.expected);});
+for(const row of fixture.relations)test(`relation vector: ${row.name}`,()=>{expect<string>(headsRelationV1(row.left as Parameters<typeof headsRelationV1>[0],row.right as Parameters<typeof headsRelationV1>[1])).toBe(row.expected);});
 for(const row of fixture.compares)test(`compare vector: ${row.name}`,()=>{
  const one=record(row.reference.originId,row.reference.cursors,row.reference.rows,row.limit),two=record(row.other.originId,row.other.cursors,row.other.rows,row.limit);
- expect(headsCompareV1(one,two)).toEqual(row.expected);
+ expect<unknown>(headsCompareV1(one,two)).toEqual(row.expected);
 });
 for(const row of fixture.findings)test(`findings vector: ${row.name}`,()=>{
  const records=row.records.map(item=>record(item.originId,item.cursors,item.rows,row.limit,row.nowMs-item.ageMs));
- expect(headsFindingsV1(records,row.nowMs)).toEqual(row.expected);
+ expect<unknown>(headsFindingsV1(records,row.nowMs)).toEqual(row.expected);
 });
-for(const row of fixture.heals)test(`heal vector: ${row.name}`,()=>{expect(headsHealVerdictV1(row.input)).toBe(row.expected);});
+for(const row of fixture.heals)test(`heal vector: ${row.name}`,()=>{expect<string>(headsHealVerdictV1(row.input as Parameters<typeof headsHealVerdictV1>[0])).toBe(row.expected);});
 
 test("every verdict of the schema is exercised by the vectors",()=>{
  const seen=new Set(fixture.heals.map(row=>row.expected));

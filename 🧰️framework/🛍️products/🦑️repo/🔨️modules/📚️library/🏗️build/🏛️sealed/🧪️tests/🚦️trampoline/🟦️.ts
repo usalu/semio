@@ -20,6 +20,8 @@ import hostPolicy from"../../../🏡️resident/🧬️schema/🔣️.json";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
 import loaderFixture from "../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🧪️tests/🔣️.json" with {type:"json"};
 import refreshAdmission from "./refresh-admission.json" with {type:"json"};
+import busyPromotionCases from "./busy-promotion.json" with {type:"json"};
+import busyPromotionSuccess from "./busy-promotion-success.json" with {type:"json"};
 
 const script=fileURLToPath(new URL("../🧫️fixtures/📜️trampoline.ts",import.meta.url)),roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -278,13 +280,47 @@ test("a promote run promotes the whole generation: the door and every kernel of 
  }finally{process.exitCode=exit??0;}
 });
 
+test("an install retries busy promotion only for green adoption and releases each capacity grant",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,db=new Database(":memory:");
+ const policy={...testPolicyV1,lock:{...testPolicyV1.lock,pollMilliseconds:1}};
+ try{for(const row of busyPromotionCases){let calls=0,grants=0,held=false;process.exitCode=0;
+  const oracle=db.query("select case when ?2 then coalesce((select cast(key as integer)+1 from json_each(?1) where value<>'busy' order by cast(key as integer) limit 1),json_array_length(?1)) else 1 end as calls").get(JSON.stringify(row.statuses),Number(row.retry)) as {calls:number};
+  await startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_INSTALL_SOURCE:row.source},{entry:fixtureEntryV1,policy,promotionCapacity:async(env,_say,signal,work)=>{expect(held).toBe(false);held=true;grants++;try{return await work(env,signal??new AbortController().signal);}finally{held=false;}},promote:async()=>({status:row.statuses[calls++] as "busy"|"blocked",pointer:{digest:"a".repeat(64)}})});
+  expect(calls,row.name).toBe(oracle.calls);expect(calls,row.name).toBe(row.calls);expect(grants,row.name).toBe(row.calls);expect(held).toBe(false);expect(process.exitCode,row.name).toBe(row.exit);
+ }}finally{process.exitCode=exit??0;db.close();}
+});
+
+test("a busy green promotion retries and launches the exact captured source",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),{readSealedReceiptV1}=await import("../../🟦️.ts"),root=await fresh(),exit=process.exitCode,db=new Database(":memory:"),marker=joinTrampolineV1(root,"launched.txt"),entryFile=joinTrampolineV1(root,fixtureEntryV1),source=readFileSync(entryFile,"utf8");let calls=0,status:string|undefined;
+ const policy={...testPolicyV1,lock:{...testPolicyV1.lock,pollMilliseconds:1}};
+ try{
+  const oracle=db.query("select json_array_length(?1) as calls, json_extract(?1,'$[#-1]') as final").get(JSON.stringify(busyPromotionSuccess.statuses)) as {calls:number;final:string};
+  expect(source).toContain('import{writeSync}from"node:fs"');expect(source).toContain('console.log("DOOR "+v');
+  writeFileSync(entryFile,source.replace('import{writeSync}from"node:fs"','import{writeSync,writeFileSync}from"node:fs"').replace('console.log("DOOR "+v','if(process.env.FIXTURE_LAUNCHED)writeFileSync(process.env.FIXTURE_LAUNCHED,"yes");console.log("DOOR "+v'));
+  process.exitCode=0;
+  await startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_INSTALL_SOURCE:"green",FIXTURE_LAUNCHED:marker},{entry:fixtureEntryV1,policy,promotionCapacity:(env,_say,signal,work)=>work(env,signal??new AbortController().signal),promote:async()=>{if(++calls===1)return{status:"busy"};const outcome=await resolveSealedImplementationV1(root,sealedEntryOfV1(root,fixtureEntryV1,policy),{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy,current:true});status=outcome.status;return outcome;}});
+  const store=sealedEntryOfV1(root,fixtureEntryV1,policy),pointer=readSealedPointerV1(store)!;
+  expect(calls).toBe(oracle.calls);expect(calls).toBe(busyPromotionSuccess.calls);expect(status).toBe(oracle.final);expect(readSealedReceiptV1(store,pointer.digest)?.exactSource).toBe(true);expect(process.exitCode).toBe(busyPromotionSuccess.exit);expect(readFileSync(marker,"utf8")).toBe(busyPromotionSuccess.marker);
+ }finally{process.exitCode=exit??0;db.close();}
+});
+
+test("a green install can cancel while waiting between busy promotions",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,prior=new Set(process.listeners("SIGINT"));let calls=0;
+ const policy={...testPolicyV1,lock:{...testPolicyV1.lock,pollMilliseconds:1000}};
+ try{
+  await startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_INSTALL_SOURCE:"green"},{entry:fixtureEntryV1,policy,promotionCapacity:async(env,_say,signal,work)=>{const result=await work(env,signal??new AbortController().signal);const attached=process.listeners("SIGINT").filter(listener=>!prior.has(listener));if(attached.length!==1)throw Error("expected one promotion signal listener");setTimeout(()=>attached[0]!("SIGINT"),10);return result;},promote:async()=>{calls++;return{status:"busy",pointer:{digest:"a".repeat(64)}};}});
+  expect(calls).toBe(1);expect(process.exitCode).toBe(130);
+ }finally{process.exitCode=exit??0;}
+});
+
 test("a current command promotes with the wait demand and refuses (exit 75) when no promotion succeeded; an ordinary command asks no demand",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,demands:unknown[]=[];
+ const promotionCapacity:NonNullable<import("../../🚦️trampoline/🟦️.ts").TrampolineOptionsV1["promotionCapacity"]>=(environment,_write,signal,work)=>work(environment,signal??new AbortController().signal);
  try{
-  await startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"busy",pointer:{digest:"a".repeat(64)}};}});
+  await startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed"},{promotionCapacity,promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"busy",pointer:{digest:"a".repeat(64)}};}});
   expect(process.exitCode).toBe(75);expect(demands.length).toBeGreaterThan(0);expect(demands.every(value=>value===true)).toBe(true);
   process.exitCode=0;demands.length=0;
-  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{SEMIO_REPO_SEAL:"sealed"},{promotionCapacity,promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
   expect(demands.length).toBeGreaterThan(0);expect(demands.every(value=>value===undefined)).toBe(true);
  }finally{process.exitCode=exit??0;}
 });
@@ -296,7 +332,7 @@ test("a command that runs other repo commands pins the door and every kernel of 
   for(const row of kernelFixture.nestingCases){
    const root=await fresh(),calls:string[]=[];
    await startImplementationV1(root,["repo",...row.args],{SEMIO_REPO_SEAL:"sealed"},{promotionCapacity,promote:async(_root,entry)=>{calls.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
-   const model=db.query<{n:number},[number,number]>("SELECT CASE WHEN ?1 THEN ?2 + 1 ELSE 2 END AS n").get(Number(row.nests),total)!.n;
+   const model=db.query<{n:number},[number,number,number]>("SELECT CASE WHEN ?3 THEN 0 WHEN ?1 THEN ?2 + 1 ELSE 2 END AS n").get(Number(row.nests),total,Number(row.args[0]==="fleet"&&row.args[1]==="status"))!.n;
    expect(new Set(calls).size,row.args.join(" ")).toBe(model);
   }
   const nested=await fresh(),inner:string[]=[],outer:string[]=[];
@@ -377,14 +413,14 @@ test("a cold named fleet run launches once with only its pinned runtime and cann
 },30_000);
 
 test("a current command never adopts the stale partition pin of the process that started it: it promotes first, an ordinary command still keeps the strict inherited admission",async()=>{
- const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,demands:unknown[]=[],pinned={SEMIO_REPO_SEAL:"sealed",SEMIO_SEALED_PARTITION_PIN:"pin-of-a-stale-parent",SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:"a".repeat(64),SEMIO_SEALED_DOOR_DIGEST:"b".repeat(64)};
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,demands:unknown[]=[],{ownedPinEnvironmentV1}=await import("../../🪪️pin-scope/🟦️.ts"),pinned=ownedPinEnvironmentV1({SEMIO_REPO_SEAL:"sealed",SEMIO_SEALED_PARTITION_PIN:"pin-of-a-stale-parent",SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:"a".repeat(64),SEMIO_SEALED_DOOR_DIGEST:"b".repeat(64)});
  try{
-  const seen:Record<string,string|undefined>[]=[];
-  await startImplementationV1(root,["repo","run","repo-mcp:install"],{...pinned},{promote:async(_root,_entry,environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);seen.push({...environment});return{status:"busy",pointer:{digest:"a".repeat(64)}};}});
+  const seen:Record<string,string|undefined>[]=[],promotionCapacity:import("../../🚦️trampoline/🟦️.ts").TrampolineOptionsV1["promotionCapacity"]=(env,_say,signal,work)=>work(env,signal??new AbortController().signal);
+  await startImplementationV1(root,["repo","run","repo-mcp:install"],{...pinned},{promotionCapacity,promote:async(_root,_entry,environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);seen.push({...environment});return{status:"busy",pointer:{digest:"a".repeat(64)}};}});
   expect(process.exitCode).toBe(75);expect(demands.length).toBeGreaterThan(0);expect(demands.every(value=>value===true)).toBe(true);
   for(const environment of seen)for(const name of["SEMIO_SEALED_PARTITION_PIN","SEMIO_SEALED_PARTITION_ROOT","SEMIO_SEALED_PARTITION_DIGEST","SEMIO_SEALED_DOOR_DIGEST"])expect(environment[name],name).toBeUndefined();
   process.exitCode=0;demands.length=0;
-  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{...pinned},{promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{...pinned},{promotionCapacity,promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
   expect(process.exitCode).toBe(1);expect(demands).toEqual([]);
  }finally{process.exitCode=exit??0;}
 });

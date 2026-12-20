@@ -105,6 +105,13 @@
         "null"
       ],
       "minimum": 0
+    },
+    "cause": {
+      "type": "string"
+    },
+    "repeated": {
+      "type": "integer",
+      "minimum": 1
     }
   }
 }

@@ -24,11 +24,11 @@ export type MatrixLocalizedV1=Readonly<{en:string;de:string}>;
  * @see ../🏷️labels/🟦️.ts */
 export type MatrixTargetV1=Readonly<{role:string;id?:string;name?:string;exact?:boolean;pattern?:string;nth?:number;within?:MatrixTargetV1}>;
 /** 🌍️ One run of a matrix: its language and the product catalogues its label references read from. */
-export type MatrixRunV1=Readonly<{language:MatrixLanguageV1;labels:LabelCataloguesV1;verifyDownload?:MatrixDownloadVerifierV1}>;
+export type MatrixRunV1=Readonly<{language:MatrixLanguageV1;labels:LabelCataloguesV1;verifyDownload?:MatrixDownloadVerifierV1;verify?:Readonly<Record<string,MatrixVerifierV1>>}>;
 /** 🔬️ What an `expect` step requires of its target. */
 export type MatrixStateV1=Readonly<{visible?:boolean;count?:number;pressed?:string;selected?:string;expanded?:string;checked?:string;disabled?:boolean;busy?:string;value?:string;text?:string}>;
 /** 🪜️ One step of a row. */
-export type MatrixStepV1=Readonly<{do:"click";target:MatrixTargetV1}|{do:"press";target:MatrixTargetV1;key:string;times?:number}|{do:"fill";target:MatrixTargetV1;text:MatrixLocalizedV1}|{do:"expect";target:MatrixTargetV1;state:MatrixStateV1}|{do:"download";target:MatrixTargetV1;key:string;extension:string;minBytes?:number}>;
+export type MatrixStepV1=Readonly<{do:"click";target:MatrixTargetV1}|{do:"press";target:MatrixTargetV1;key:string;times?:number}|{do:"fill";target:MatrixTargetV1;text:MatrixLocalizedV1}|{do:"expect";target:MatrixTargetV1;state:MatrixStateV1}|{do:"download";target:MatrixTargetV1;key:string;extension:string;minBytes?:number}|{do:"verify";id:string}>;
 /** 📋️ One row: what a user does in order; `budgetMs` is the deadline of each step. */
 export type MatrixRowV1=Readonly<{id:string;description:MatrixLocalizedV1;budgetMs:number;steps:readonly MatrixStepV1[]}>;
 /** 🧮️ A whole matrix: the app, its mount phases and landmarks, and its rows. */
@@ -41,6 +41,9 @@ export type MatrixObservedV1=Readonly<{pressed:string|null;selected:string|null;
 export type MatrixDownloadV1=Readonly<{filename:string;bytes:number;content?:Uint8Array}>;
 /** 🔍️ Checks the bounded payload of a download that passed the matrix's filename and size requirements. */
 export type MatrixDownloadVerifierV1=(file:Readonly<{filename:string;content:Uint8Array}>,signal:AbortSignal)=>void|Promise<void>;
+
+/** 🔎️ Checks an observation on the mounted page. Throwing describes the unmet expectation until it passes or the step expires. */
+export type MatrixVerifierV1=(page:MatrixPageV1,signal:AbortSignal)=>void|Promise<void>;
 
 /** 🖥️ The page a row drives; implemented over Playwright by `openMatrixPageV1`, replaceable in tests. Every locator is a role and a name. */
 export interface MatrixPageV1{
@@ -197,6 +200,19 @@ function compare(target:AccessibleTargetV1,state:MatrixStateV1,observed:MatrixOb
 }
 
 async function runStep(page:MatrixPageV1,step:MatrixStepV1,run:MatrixRunV1,signal:AbortSignal):Promise<void>{
+ if(step.do==="verify"){
+  const verify=run.verify;
+  if(verify===undefined||!Object.hasOwn(verify,step.id))throw refusal("step.verify-missing",{id:step.id});
+  const observe=verify[step.id]!;
+  await settle(page,signal,async()=>{
+   try{await observe(page,signal);}
+   catch(error){
+    signal.throwIfAborted();
+    throw refusal("step.verify",{id:step.id,hint:(error instanceof Error?error.message:String(error)).slice(0,200)});
+   }
+  });
+  return;
+ }
  const target=localizeTargetV1(step.target,run);
  if(step.do==="expect"){
   const {visible,count,...rest}=step.state;

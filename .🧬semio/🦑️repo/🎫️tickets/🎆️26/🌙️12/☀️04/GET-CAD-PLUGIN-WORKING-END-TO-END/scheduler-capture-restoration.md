@@ -1,0 +1,7 @@
+# Scheduler Capture Restoration
+
+The live scheduler admission import failed because its `🔖️scheduler/📥️capture/🟦️.ts` owner was missing (`20261220T100515142Z-27395-ptkeix`). The retained `2f384c1a851306e6` caller read Cargo output inline but did not bound its line buffers or executable map, so copying it verbatim would not satisfy the present caller's overflow contract.
+
+The restored owner drains both Cargo streams concurrently using the existing bounded UTF-8 line reader. Its schema declares per-line, line-count and diagnostic limits; executable count and field limits come from the scheduler receipt schema. It refuses oversized records through the existing reader, records ambiguous or oversized executable evidence as overflow, accepts an unterminated final line, and propagates stream errors. The caller retains its owned child cancellation, settlement, source proof, storage and receipt checks. Diagnostics are retained up to the declared line and character limits. No receipt is created by capture.
+
+Live admission import succeeded (`20261220T100625482Z-28878-umaktr`). The neutral fixture, SQLite artifact oracle, cross-chunk and roster/line bounds, stream error and existing receipt refusal tests passed: 4 tests and 19 assertions (`20261220T100734745Z-31419-33srtn`). The pre-existing receipt test imported the admission parent instead of its scheduler owner; its path was corrected. No native compilation or full scheduler launch was run.

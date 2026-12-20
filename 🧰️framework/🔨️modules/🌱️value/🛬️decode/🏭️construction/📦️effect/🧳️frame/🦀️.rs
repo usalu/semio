@@ -327,7 +327,7 @@ impl<E:NativeReceivingEffectError> NativeReceivingEffect<E>{
   if let Some(state)=self.allocation.as_mut(){state.start_operation()?}else{self.unallocated_started=true}
   let before=self.recorded_work();let maximum=control.pending_work();let mut scope=PerformedScope{control,receipt:&mut self.performed,claim:&mut self.work_claim,action:self.work_action};
   let turn={let sink=scope.receipt.as_mut().expect("original performed receipt issued");let mut effect=crate::RetainedAllocationEffect::new(grant,maximum,&mut self.actual,sink);operation(&mut *scope.control,&mut effect)};drop(scope);
-  self.retain_child(turn);self.reconcile_performed(control)?;let actual=self.recorded_work().checked_sub(before).expect("original producer work regressed");eprintln!("DIAGF {} reported={:?} actual={actual}",std::any::type_name::<Self>(),self.relay.child_ref().map(|t|t.work));if self.relay.child_ref().is_some_and(|turn|turn.work!=actual)&&self.receipt_primary.work_refusal.is_none(){self.receipt_primary.work_refusal=Some(ValueError::literal(ValueRefusalKind::InvariantViolated,"receiving work report differs from its original performed receipt"))}Ok(())
+  self.retain_child(turn);self.reconcile_performed(control)?;let actual=self.recorded_work().checked_sub(before).expect("original producer work regressed");if self.relay.child_ref().is_some_and(|turn|turn.work!=actual)&&self.receipt_primary.work_refusal.is_none(){self.receipt_primary.work_refusal=Some(ValueError::literal(ValueRefusalKind::InvariantViolated,"receiving work report differs from its original performed receipt"))}Ok(())
  }
 
  /// 🧳️ Recovers the same resident producer and transfers only its validated original reply.

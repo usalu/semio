@@ -26,7 +26,7 @@ export function planJourneys(args: string[], inherited: Environment, here: strin
     return {
       name,
       env: { ...env, JOURNEY: name, JOURNEY_ARTIFACTS: join(out, name) },
-      command: fundedByParent ? journey : ["repo", "capacity", "run", `--memory=${memory}`, "--cpu=2", "--", ...journey],
+      command: fundedByParent ? journey : [env.SEMIO_REPO_BINARY || "repo", "capacity", "run", `--memory=${memory}`, "--cpu=2", "--", ...journey],
     };
   });
 }

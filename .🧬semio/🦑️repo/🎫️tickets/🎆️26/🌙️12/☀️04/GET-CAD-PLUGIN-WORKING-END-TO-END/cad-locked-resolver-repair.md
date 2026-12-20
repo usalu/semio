@@ -1,0 +1,5 @@
+# CAD locked resolver repair
+
+The native run `20261220T220320717Z-66199-n6qfpd` stopped before compilation because the CAD workspace lock needed an update. The live lock was byte-identical to both earlier `native-lock` candidates. Among local package manifests newer than that lock, the mandatory direct dependency newly declared by `semio-framework-dsl-record-receiving-owned` is `semio-framework-value-native-decoding-loan`; the package already has a lock stanza. The other recent apparent candidate, `base64_codec`, resolves through the workspace alias to `semio-framework-io-base64`, which was already present in CAD I/O's lock dependencies.
+
+Added the one missing decoding-loan edge to the receiving-owned package. Comparison against the preserved candidate confirms that this is the only lockfile byte change; no registry versions or package stanzas changed. The repo-managed isolated offline workspace resolver dry-run waited for a tool-query capacity grant and was cancelled to avoid competing with the fresh native retry. It did not verify the lock, so the next native `--locked` run remains the authoritative acceptance check.

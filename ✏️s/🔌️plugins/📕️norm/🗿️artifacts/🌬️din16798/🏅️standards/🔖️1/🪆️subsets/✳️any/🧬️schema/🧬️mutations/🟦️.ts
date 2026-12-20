@@ -2,6 +2,9 @@
  * by `📇️registry/🧬️contract/🏭️generator/🟦️.ts`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireExternal, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+import { type ChangeEnvelopePressureTest, parseChangeEnvelopePressureTest } from "./📐️change-envelope-pressure-test/🧬️schema/🟦️.ts";
+import { type ChangeSiteWind, parseChangeSiteWind } from "./💨️change-site-wind/🧬️schema/🟦️.ts";
+import { type ChangeSteadyPressure, parseChangeSteadyPressure } from "./🌀️change-steady-pressure/🧬️schema/🟦️.ts";
 import { type ChangeVentFanRunHours, parseChangeVentFanRunHours } from "./⏱️change-vent-fan-run-hours/🧬️schema/🟦️.ts";
 import { type ChangeZoneTOpSummer, parseChangeZoneTOpSummer } from "./☀️change-zone-t-op-summer/🧬️schema/🟦️.ts";
 import { type ChangeVentHeatRecovery, parseChangeVentHeatRecovery } from "./♻️change-vent-heat-recovery/🧬️schema/🟦️.ts";
@@ -64,6 +67,9 @@ import { type ChangeZoneId, parseChangeZoneId } from "./🆔️change-zone-id/�
 import { type InsertVentSystem, parseInsertVentSystem } from "./🆕️insert-vent-system/🧬️schema/🟦️.ts";
 
 export type Din16798Mutation =
+  | { ChangeEnvelopePressureTest: ChangeEnvelopePressureTest }
+  | { ChangeSiteWind: ChangeSiteWind }
+  | { ChangeSteadyPressure: ChangeSteadyPressure }
   | { ChangeAnnex: ChangeAnnex }
   | { ChangeThetaRm: ChangeThetaRm }
   | { ChangeOutdoorCo2: ChangeOutdoorCo2 }
@@ -126,6 +132,9 @@ export type Din16798Mutation =
   | { ClearZoneUnoccupiedVentilation: ClearZoneUnoccupiedVentilation };
 
 export const parseDin16798Mutation: NormWireReader<Din16798Mutation> = normWireExternal<Din16798Mutation>({
+  ChangeEnvelopePressureTest: parseChangeEnvelopePressureTest,
+  ChangeSiteWind: parseChangeSiteWind,
+  ChangeSteadyPressure: parseChangeSteadyPressure,
   ChangeAnnex: parseChangeAnnex,
   ChangeThetaRm: parseChangeThetaRm,
   ChangeOutdoorCo2: parseChangeOutdoorCo2,

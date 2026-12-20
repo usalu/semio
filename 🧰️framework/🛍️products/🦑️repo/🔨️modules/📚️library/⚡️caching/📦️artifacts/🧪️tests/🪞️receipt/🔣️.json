@@ -1,5 +1,7 @@
 {
   "physicalChild": "b/p",
   "receiptPath": ".cache/b/p/m/b/p",
-  "payload": "payload"
+  "payload": "payload",
+  "snapshotReceiptPath": ".cache/b/p/m/browser",
+  "snapshotTreeSha256": "e465871835abb7979e9617e20bc6f443433e0b1e9793e5fc18eff4ef6edaba17"
 }

@@ -16,7 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [features]
-testkit = ["semio-os-infinite-board-normal-focus/testkit", "semio-os-infinite-board-normal-gestures/testkit", "semio-os-infinite-board-normal-scene/testkit", "semio-s-artifact-puzzle-2d-tambour-single-storey/testkit", "semio-s-artifact-puzzle-2d-tambour-end-storeys/testkit", "semio-s-artifact-puzzle-2d-engine/testkit", "semio-s-artifact-puzzle-2d-graph-manifest/testkit", "semio-s-artifact-puzzle-2d-records/testkit"]
+testkit = ["semio-os-infinite-board-normal-focus/testkit", "semio-os-infinite-board-normal-gestures/testkit", "semio-os-infinite-board-normal-scene/testkit", "semio-s-artifact-puzzle-2d-tambour-single-storey/testkit", "semio-s-artifact-puzzle-2d-tambour-end-storeys/testkit", "semio-s-artifact-puzzle-2d-engine/testkit", "semio-s-artifact-puzzle-2d-graph-manifest/testkit", "semio-s-artifact-puzzle-2d-records/testkit", "semio-s-plugin-puzzle-jobs/testing"]
 
 [dependencies]
 semio-os-infinite-board-normal-focus = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🎯️focus/📦️packages/🦀️rust" }

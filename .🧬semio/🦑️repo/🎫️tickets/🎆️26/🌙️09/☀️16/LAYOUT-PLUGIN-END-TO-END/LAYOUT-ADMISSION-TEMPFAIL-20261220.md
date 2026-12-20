@@ -1,0 +1,5 @@
+# Layout Admission Tempfail
+
+In w0Ln6L5 at cut 25d89eee9f22, Layout mutations requested 2747 MB against a 2048 MB grant. The 699 MB growth initially waited on host free memory and competing reservations, and was granted after 29 seconds. The broker continued to show roughly 2086–2185 MB available budget while another unit ran; after 120 seconds the wrapper returned exit 75 and reported the mutation as not run, not a Rust compile error. Independent units continued.
+
+The previous wcPmQb5 report compiled the same wasm32-wasip2 prototype+cgu-16 library at 2170 MB peak, but its p9beffe artifact directory is absent and its artifact suffix differs from the current requested artifact; equivalence is unproven and no substitution is justified. The product driver wraps its contained component pass in the existing typed tempfail retry. The pass emits retry evidence only when the failure is exclusively admission tempfail with no cancellation or independent driver, stage or job failure. No process or build was stopped in this audit.

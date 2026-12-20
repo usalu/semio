@@ -1330,6 +1330,7 @@ dependencies = [
  "semio-framework-dsl-record-ownership",
  "semio-framework-io-control",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-native-storage",
@@ -2828,6 +2829,7 @@ dependencies = [
  "semio-framework-replication-mutation-messages",
  "semio-framework-replication-retained-field",
  "semio-framework-value",
+ "semio-framework-value-paged-text",
 ]
 
 [[package]]
@@ -2962,6 +2964,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-testing-admission",
  "semio-os-kernel",
@@ -4056,6 +4059,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-projection",
  "serde",
  "serde_json",
 ]
@@ -4082,6 +4086,10 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
 ]
+
+[[package]]
+name = "semio-os-channel-projection"
+version = "0.1.0"
 
 [[package]]
 name = "semio-os-command"
@@ -6008,6 +6016,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-persistent",
  "semio-os-pack",
  "semio-os-semio",
@@ -6430,7 +6439,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-os-kernel",
  "semio-plugin-child",
  "semio-plugin-composition-emission",
@@ -7519,6 +7528,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-document-media",
  "semio-plugin-ownership",
 ]
 
@@ -8968,6 +8978,7 @@ dependencies = [
  "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-os-store-operation-wire",
@@ -9336,6 +9347,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+ "semio-s-artifact-process-process3d-measure-records",
  "semio-ui-locale",
 ]
 
@@ -9534,7 +9546,7 @@ dependencies = [
  "semio-s-artifact-process-process3d-model",
  "semio-s-artifact-process-process3d-model-diff",
  "semio-s-artifact-process-process3d-mutations",
- "semio-s-artifact-stdio-gltf",
+ "semio-s-artifact-stdio-gltf-formats",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-obj",
  "semio-s-artifact-stdio-step",
@@ -9588,6 +9600,38 @@ dependencies = [
  "semio-s-artifact-process-process3d-cut-planning",
  "semio-s-artifact-process-process3d-records",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-process-process3d-machine-recipes"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-s-artifact-process-process3d-document-records",
+]
+
+[[package]]
+name = "semio-s-artifact-process-process3d-measure-records"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dispatch-macros",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-registry",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-ui-locale",
 ]
 
 [[package]]
@@ -9890,6 +9934,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-artifact-process-process3d-document-records",
+ "semio-s-artifact-process-process3d-machine-recipes",
  "semio-ui-locale",
 ]
 
@@ -10380,849 +10425,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-gltf"
+name = "semio-s-artifact-stdio-gltf-formats"
 version = "0.1.0"
 dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-os-command",
- "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-gltf-inferences",
- "semio-s-artifact-stdio-gltf-model",
- "semio-s-artifact-stdio-gltf-mutations",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-exports-graphql"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-exports-json"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-exports-proto"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-exports-rust"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-exports-typescript"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-adjacency",
- "semio-s-artifact-stdio-gltf-inferences-aspect-ratios",
- "semio-s-artifact-stdio-gltf-inferences-centroid",
- "semio-s-artifact-stdio-gltf-inferences-clearance",
- "semio-s-artifact-stdio-gltf-inferences-compactness",
- "semio-s-artifact-stdio-gltf-inferences-concavity",
- "semio-s-artifact-stdio-gltf-inferences-connected",
- "semio-s-artifact-stdio-gltf-inferences-curvature",
- "semio-s-artifact-stdio-gltf-inferences-exposed-area",
- "semio-s-artifact-stdio-gltf-inferences-flatness",
- "semio-s-artifact-stdio-gltf-inferences-footprint-area",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-inferences",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-projection-tests",
- "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
- "semio-s-artifact-stdio-gltf-inferences-roughness",
- "semio-s-artifact-stdio-gltf-inferences-symmetry",
- "semio-s-artifact-stdio-gltf-inferences-thickness",
- "semio-s-artifact-stdio-gltf-inferences-topology",
- "semio-s-artifact-stdio-gltf-inferences-volume",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-adjacency"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-aspect-ratios",
- "semio-s-artifact-stdio-gltf-inferences-centroid",
- "semio-s-artifact-stdio-gltf-inferences-connected",
- "semio-s-artifact-stdio-gltf-inferences-exposed-area",
- "semio-s-artifact-stdio-gltf-inferences-flatness",
- "semio-s-artifact-stdio-gltf-inferences-footprint-area",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
- "semio-s-artifact-stdio-gltf-inferences-volume",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-aspect-ratios"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-centroid"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-connected",
- "semio-s-artifact-stdio-gltf-inferences-exposed-area",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-clearance"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-aspect-ratios",
- "semio-s-artifact-stdio-gltf-inferences-centroid",
- "semio-s-artifact-stdio-gltf-inferences-compactness",
- "semio-s-artifact-stdio-gltf-inferences-concavity",
- "semio-s-artifact-stdio-gltf-inferences-curvature",
- "semio-s-artifact-stdio-gltf-inferences-flatness",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-volume",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-compactness"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-concavity"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-connected"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-exposed-area",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-curvature"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-exposed-area"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-flatness"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-footprint-area"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-connected",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-geometry-core"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-adjacency",
- "semio-s-artifact-stdio-gltf-inferences-centroid",
- "semio-s-artifact-stdio-gltf-inferences-clearance",
- "semio-s-artifact-stdio-gltf-inferences-compactness",
- "semio-s-artifact-stdio-gltf-inferences-concavity",
- "semio-s-artifact-stdio-gltf-inferences-connected",
- "semio-s-artifact-stdio-gltf-inferences-curvature",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-roughness",
- "semio-s-artifact-stdio-gltf-inferences-symmetry",
- "semio-s-artifact-stdio-gltf-inferences-thickness",
- "semio-s-artifact-stdio-gltf-inferences-topology",
- "semio-s-artifact-stdio-gltf-inferences-volume",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-modules"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-projection-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-inferences",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-repetition-ratio"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-connected",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-roughness"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-flatness",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-symmetry"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-footprint-area",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-thickness"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-topology"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-adjacency",
- "semio-s-artifact-stdio-gltf-inferences-clearance",
- "semio-s-artifact-stdio-gltf-inferences-footprint-area",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
- "semio-s-artifact-stdio-gltf-inferences-thickness",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-volume"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-exposed-area",
- "semio-s-artifact-stdio-gltf-inferences-geometry-core",
- "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-model"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-exports-graphql",
- "semio-s-artifact-stdio-gltf-exports-json",
- "semio-s-artifact-stdio-gltf-exports-proto",
- "semio-s-artifact-stdio-gltf-exports-rust",
- "semio-s-artifact-stdio-gltf-exports-typescript",
- "semio-s-artifact-stdio-gltf-model-diff-aggregate",
- "semio-s-artifact-stdio-gltf-model-schema",
- "semio-s-artifact-stdio-gltf-model-snapshot",
- "semio-s-artifact-stdio-gltf-model-snapshot-root",
- "semio-s-artifact-stdio-gltf-model-v2-0",
- "semio-s-artifact-stdio-gltf-model-wire",
- "semio-s-artifact-stdio-gltf-model-wire-2",
- "semio-s-artifact-stdio-json",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-model-diff-aggregate"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-exports-graphql",
- "semio-s-artifact-stdio-gltf-exports-json",
- "semio-s-artifact-stdio-gltf-exports-proto",
- "semio-s-artifact-stdio-gltf-exports-rust",
- "semio-s-artifact-stdio-gltf-exports-typescript",
- "semio-s-artifact-stdio-gltf-model-schema",
- "semio-s-artifact-stdio-gltf-model-snapshot",
- "semio-s-artifact-stdio-gltf-model-snapshot-root",
- "semio-s-artifact-stdio-gltf-model-wire",
- "semio-s-artifact-stdio-gltf-model-wire-2",
- "semio-s-artifact-stdio-json",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-model-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-exports-graphql",
- "semio-s-artifact-stdio-gltf-exports-json",
- "semio-s-artifact-stdio-gltf-exports-proto",
- "semio-s-artifact-stdio-gltf-exports-rust",
- "semio-s-artifact-stdio-gltf-exports-typescript",
- "semio-s-artifact-stdio-gltf-model-snapshot",
- "semio-s-artifact-stdio-gltf-model-snapshot-root",
- "semio-s-artifact-stdio-json",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-model-snapshot"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-exports-graphql",
- "semio-s-artifact-stdio-gltf-exports-json",
- "semio-s-artifact-stdio-gltf-exports-proto",
- "semio-s-artifact-stdio-gltf-exports-rust",
- "semio-s-artifact-stdio-gltf-exports-typescript",
- "semio-s-artifact-stdio-gltf-model-v2-0",
- "semio-s-artifact-stdio-json",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-model-snapshot-root"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-exports-graphql",
- "semio-s-artifact-stdio-gltf-exports-json",
- "semio-s-artifact-stdio-gltf-exports-proto",
- "semio-s-artifact-stdio-gltf-exports-rust",
- "semio-s-artifact-stdio-gltf-exports-typescript",
- "semio-s-artifact-stdio-gltf-model-snapshot",
- "semio-s-artifact-stdio-json",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-model-v2-0"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-exports-graphql",
- "semio-s-artifact-stdio-gltf-exports-json",
- "semio-s-artifact-stdio-gltf-exports-proto",
- "semio-s-artifact-stdio-gltf-exports-rust",
- "semio-s-artifact-stdio-gltf-exports-typescript",
- "semio-s-artifact-stdio-json",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-model-wire"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-exports-graphql",
- "semio-s-artifact-stdio-gltf-exports-json",
- "semio-s-artifact-stdio-gltf-exports-proto",
- "semio-s-artifact-stdio-gltf-exports-rust",
- "semio-s-artifact-stdio-gltf-exports-typescript",
- "semio-s-artifact-stdio-gltf-model-schema",
- "semio-s-artifact-stdio-gltf-model-snapshot",
- "semio-s-artifact-stdio-json",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-model-wire-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-exports-graphql",
- "semio-s-artifact-stdio-gltf-exports-json",
- "semio-s-artifact-stdio-gltf-exports-proto",
- "semio-s-artifact-stdio-gltf-exports-rust",
- "semio-s-artifact-stdio-gltf-exports-typescript",
- "semio-s-artifact-stdio-gltf-model-schema",
- "semio-s-artifact-stdio-gltf-model-snapshot",
- "semio-s-artifact-stdio-json",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-model",
- "semio-s-artifact-stdio-gltf-mutations-add-required",
- "semio-s-artifact-stdio-gltf-mutations-mut-any",
- "semio-s-artifact-stdio-gltf-mutations-mut-any-2",
- "semio-s-artifact-stdio-gltf-mutations-mut-any-3",
- "semio-s-artifact-stdio-gltf-mutations-mutations",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-mutations-add-required"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-model",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-mutations-mut-any"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-model",
- "semio-s-artifact-stdio-gltf-mutations-add-required",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-mutations-mut-any-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-model",
- "semio-s-artifact-stdio-gltf-mutations-add-required",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-mutations-mut-any-3"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-model",
- "semio-s-artifact-stdio-gltf-mutations-add-required",
- "semio-s-artifact-stdio-gltf-mutations-mut-any-2",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-mutations-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-s-artifact-stdio-gltf-model",
- "semio-s-artifact-stdio-gltf-mutations-add-required",
- "semio-s-artifact-stdio-gltf-mutations-mut-any",
- "semio-s-artifact-stdio-gltf-mutations-mut-any-2",
- "semio-s-artifact-stdio-gltf-mutations-mut-any-3",
- "semio-ui-locale",
 ]
 
 [[package]]

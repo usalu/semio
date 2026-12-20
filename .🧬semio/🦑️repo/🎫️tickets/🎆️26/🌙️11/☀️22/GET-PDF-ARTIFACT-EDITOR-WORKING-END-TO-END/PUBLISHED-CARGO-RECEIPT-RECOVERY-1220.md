@@ -1,0 +1,7 @@
+# Published Cargo Receipt Recovery
+
+Direct managed playground session 49070 exited 75 after generated admission when native-build imported a missing published receipt custody module. It was absent live and from checked held cuts. Signed g1-m17 supplied module SHA-256 `c60a56673e8b2f767cd2fa419465a892556ba9a26d432073dfea928d2dde0eae`, schema `6766a2f5e5694b8aeff47915b8a796b7d804030cb5bc763bdb409c7282148b0e`, and its authored neutral fixture and tests. Other checked peers did not have the module. All four files were restored byte-for-byte.
+
+The original peer caller passes both the current operation control and `view.control`, the issued reservation control, to the five-argument receipt owner. Live caller had only four arguments. The fifth was restored exactly from the peer; this retains the owner's existing reservation, refinement, physical ancestry, shared lease and recheck requirements. No signature, source custody, or publication guards were removed.
+
+Peer tests failed first because the module was absent (run `20261220T142146231Z-65871-o76vsn`), then passed 3 tests and 18 assertions (`20261220T142159921Z-66218-uqnhjd`): Ajv locator validation, physical ancestry and replaced-link refusal, and fabricated reservation refusal before visitor execution. The actual live native-build importer loaded in `20261220T142205579Z-66483-xuzx1c`; scoped limits passed. No storage cleanup, publication or additional launch was executed. Blocker `g1-m12-1007` remains pending managed launch verification.

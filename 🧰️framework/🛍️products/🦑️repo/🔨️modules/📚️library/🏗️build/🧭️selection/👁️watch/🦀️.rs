@@ -1,6 +1,6 @@
 //! 🚦️ Native front-door admission for a public watch callback.
 
-use super::build_request;
+use crate::repo_cli::build_request;
 use serde_json::Value;
 
 const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");

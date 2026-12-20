@@ -286,6 +286,8 @@ fn an_absent_fixture_meta_member_never_empties_the_typed_authority() {
 /// browser's first pick landed on the leftover and then vanished from the Inspection panel.
 #[test]
 fn interaction_topology_names_every_id_the_world_lane_paints() {
+    use semio_s_artifact_puzzle_3d_editor_snapshot::{Puzzle3dReference, Puzzle3dTargetVolume};
+
     let mut divergent = empty_scene_snapshot();
     divergent.objects.clone_from(&CONCRETE_FOREST_EXAMPLE_SNAPSHOT.objects);
     divergent.meta.kind_compatibility = Some(semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([("target".to_string(), semio_framework_value::DslValue::String("b-l".to_string()))])]));
@@ -293,13 +295,49 @@ fn interaction_topology_names_every_id_the_world_lane_paints() {
     let refusal=<semio_s_artifact_puzzle_3d_model::snapshot::Puzzle3dSnapshot as semio_framework_value::FromValue>::from_value(semio_framework_value::DslValue::from(&projection));
     assert!(refusal.is_err(),"invalid catalogs must refuse rather than discard objects");
     divergent.meta.kind_compatibility=None;
+    let mut probe = divergent.objects.first().expect("concrete forest has objects").clone();
+    probe.id = "probe-object".into();
+    probe.vortices = vec![
+        Puzzle3dVortex { id: "local".into(), ..Default::default() },
+        Puzzle3dVortex { id: "qualified:port".into(), ..Default::default() },
+    ];
+    divergent.objects.push(probe);
+    divergent.attractions.push(Puzzle3dAttraction {
+        id: "probe-attraction".into(),
+        attracting: "probe-object:local".into(),
+        attracted: "qualified:port".into(),
+        ..Default::default()
+    });
+    divergent.target_volumes.push(Puzzle3dTargetVolume { id: "probe-volume".into(), ..Default::default() });
+    divergent.references.push(Puzzle3dReference { id: "probe-reference".into(), ..Default::default() });
+    divergent.meta.kind_catalogs = Some(semio_framework_value::DslValue::from(&json!({
+        "objects": [{ "id": "catalog-kind-b" }, { "id": "catalog-kind-a" }]
+    })));
     let snapshot=Puzzle3dPlaySnapshot::new(puzzle3d_snapshot_from_host_snapshot(&divergent).expect("valid host admits"));
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
     let config = Puzzle3dConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let topology = Puzzle3dPlayApp::interaction_topology(&doc, &cfg).expect("valid retained interaction scene_snapshot");
+    let editor_topology = <Puzzle3dPlayApp as semio_plugin::ArtifactEditor>::snapshot_interaction_topology().expect("puzzle opts into snapshot topology")(&snapshot).expect("snapshot topology");
+    let mounted_topology = <semio_plugin::EditorApp<Puzzle3dPlayApp> as semio_plugin::ArtifactApp>::snapshot_interaction_topology().expect("editor wrapper forwards snapshot topology")(&snapshot).expect("mounted snapshot topology");
+    assert_eq!(topology, editor_topology);
+    assert_eq!(topology, mounted_topology);
     let domain = topology.domains.get(PUZZLE3D_INTERACTION_DOMAIN).expect("the vortex domain is declared");
+    let actual_tail: Vec<_> = domain.ordered.iter()
+        .skip_while(|node| node.id != "probe-object")
+        .map(|node| (node.id.as_str(), node.granularity.as_str(), node.parent.as_deref()))
+        .collect();
+    assert_eq!(actual_tail, [
+        ("probe-object", PUZZLE3D_GRANULARITY_OBJECT, None),
+        ("probe-object:local", PUZZLE3D_GRANULARITY_VORTEX, Some("probe-object")),
+        ("qualified:port", PUZZLE3D_GRANULARITY_VORTEX, Some("probe-object")),
+        ("probe-attraction", PUZZLE3D_GRANULARITY_ATTRACTION, None),
+        ("probe-volume", PUZZLE3D_GRANULARITY_TARGET_VOLUME, None),
+        ("probe-reference", PUZZLE3D_GRANULARITY_REFERENCE, None),
+        ("catalog-kind-b", PUZZLE3D_GRANULARITY_KIND, None),
+        ("catalog-kind-a", PUZZLE3D_GRANULARITY_KIND, None),
+    ]);
     let ids: Vec<&str> = domain.ordered.iter().map(|node| node.id.as_str()).collect();
     for object in &divergent.objects {
         assert!(ids.contains(&object.id.as_str()), "a painted object must be pickable: {} missing from {ids:?}", object.id);

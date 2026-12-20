@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "id": "fresh signed worker request",
+      "worker": "g1-worker",
+      "platform": "darwin-arm64",
+      "age": 0,
+      "ends": 5000,
+      "signer": "submit",
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "id": "another named worker",
+      "worker": "g1-other",
+      "platform": "darwin-arm64",
+      "age": 0,
+      "ends": 5000,
+      "signer": "submit",
+      "change": "none",
+      "accepted": false
+    },
+    {
+      "id": "other native platform",
+      "worker": "g1-worker",
+      "platform": "linux-x64",
+      "age": 0,
+      "ends": 5000,
+      "signer": "submit",
+      "change": "none",
+      "accepted": false
+    },
+    {
+      "id": "expired",
+      "worker": "g1-worker",
+      "platform": "darwin-arm64",
+      "age": 10000,
+      "ends": -1,
+      "signer": "submit",
+      "change": "none",
+      "accepted": false
+    },
+    {
+      "id": "future",
+      "worker": "g1-worker",
+      "platform": "darwin-arm64",
+      "age": -1000,
+      "ends": 5000,
+      "signer": "submit",
+      "change": "none",
+      "accepted": false
+    },
+    {
+      "id": "other role",
+      "worker": "g1-worker",
+      "platform": "darwin-arm64",
+      "age": 0,
+      "ends": 5000,
+      "signer": "worker",
+      "change": "none",
+      "accepted": false
+    },
+    {
+      "id": "replica watermarks changed after signing",
+      "worker": "g1-worker",
+      "platform": "darwin-arm64",
+      "age": 0,
+      "ends": 5000,
+      "signer": "submit",
+      "change": "cut",
+      "accepted": false
+    },
+    {
+      "id": "exact Rust selector changed after signing",
+      "worker": "g1-worker",
+      "platform": "darwin-arm64",
+      "age": 0,
+      "ends": 5000,
+      "signer": "submit",
+      "change": "selector",
+      "accepted": false
+    }
+  ]
+}

@@ -21,13 +21,13 @@ describe("signed release binary",()=>{
    const classify=oracle.query<{outcome:string},[string,string|null]>("SELECT CASE WHEN ?1 = 'darwin' AND ?2 IS NOT 'off' THEN 'refuse' ELSE 'original' END AS outcome");
    const source=join(directory,"compiler-output");
    writeFileSync(source,"original compiler output",{flag:"wx",mode:0o755});
-   const before=sha(source),signedIdentity=releaseArtifactIdentityV1(before,"darwin",{SEMIO_REPO_SIGNING:"auto"});
+   const before=sha(source),signedIdentity=releaseArtifactIdentityV1(before,"darwin",{SEMIO_REPO_SIGNING:"auto"},"a".repeat(40));
    expect(signedIdentity).not.toBe(before);
    for(const row of modes){
     expect(classify.get(row.platform,row.mode)?.outcome).toBe(row.outcome);
     const evidence=factsOf(source),facts={...evidence,binary:{...evidence.binary,name:row.name}};
     const environment:Record<string,string>=row.mode===null?{}:{SEMIO_REPO_SIGNING:row.mode};
-    expect(releaseArtifactIdentityV1(before,row.platform,environment)).toBe(row.outcome==="refuse"?signedIdentity:before);
+    expect(releaseArtifactIdentityV1(before,row.platform,environment,"a".repeat(40))).toBe(row.outcome==="refuse"?signedIdentity:before);
     const tools:string[]=[];
     const result=signedReleaseBinaryV1(source,facts,directory,{platform:row.platform,environment,home:join(directory,"stub"),run:tool=>{tools.push(tool);return {status:1,output:"boom"};}});
     if(row.outcome==="refuse"){

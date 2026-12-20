@@ -50,6 +50,18 @@
       }
     },
     {
+      "id": "linux-nearest-existing-ancestor",
+      "flavor": "posix",
+      "root": "/mnt/work/semio",
+      "home": "/home/dev",
+      "environment": {},
+      "devices": {
+        "/mnt/work/semio": 11,
+        "/mnt/work": 11,
+        "/home/dev": 2
+      }
+    },
+    {
       "id": "declared-directory-wins",
       "flavor": "posix",
       "root": "/home/dev/semio",
@@ -79,6 +91,18 @@
         "SEMIO_LAND_CACHE": "D:\\cache"
       },
       "devices": {}
+    },
+    {
+      "id": "windows-nearest-unc-share",
+      "flavor": "win32",
+      "root": "\\\\build\\work\\semio",
+      "home": "C:\\Users\\dev",
+      "environment": {},
+      "devices": {
+        "\\\\build\\work\\semio": 12,
+        "\\\\build\\work\\": 12,
+        "C:\\Users\\dev": 2
+      }
     }
   ]
 }

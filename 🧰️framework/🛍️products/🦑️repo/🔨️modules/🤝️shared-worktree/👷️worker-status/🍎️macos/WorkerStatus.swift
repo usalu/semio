@@ -157,6 +157,7 @@ final class StatusController: NSObject, NSApplicationDelegate, NSTableViewDataSo
     private let machineItem = NSMenuItem()
     private let machines = MachinesPane()
     private let storage = StoragePane()
+    private let accounts = AccountsPane()
     private var machinesTimer: Timer?
     private var window: NSWindow?
     private let table = NSTableView()
@@ -375,8 +376,13 @@ final class StatusController: NSObject, NSApplicationDelegate, NSTableViewDataSo
         tabs.addTabViewItem(historyTab)
         tabs.addTabViewItem(machinesTab)
         tabs.addTabViewItem(storageTab)
+        let accountsTab = NSTabViewItem(identifier: "accounts")
+        accountsTab.label = L("Tool accounts", "Werkzeugkonten")
+        accountsTab.view = accounts.view
+        tabs.addTabViewItem(accountsTab)
         tabs.addTabViewItem(topologyTab)
         storage.read()
+        accounts.read()
         let content = NSStackView(views: [summary, tabs])
         content.orientation = .vertical
         content.alignment = .leading
@@ -389,7 +395,7 @@ final class StatusController: NSObject, NSApplicationDelegate, NSTableViewDataSo
         return window
     }
 
-    func windowWillClose(_ notification: Notification) { cancelTopology() }
+    func windowWillClose(_ notification: Notification) { cancelTopology(); accounts.forget() }
 
     func controlTextDidChange(_ notification: Notification) {
         NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(filterChanged), object: nil)
@@ -505,6 +511,9 @@ func selfTest(_ path: String) -> Int32 {
         Int64((record.text("stdout") ?? "").utf8.count) == expected.number("stdoutBytes"),
         Presentation.transcript(record).contains(record.text("stdout") ?? "\u{1}"),
         TopologyNode.tree(["groups": [["id": "g1", "roles": ["cache": "g1-server"], "ports": [:], "peerGroups": ["g2"], "storeProtocol": "nfs"]], "workers": []]).count == 2,
+        AccountsPane.state(["supported": true, "installed": true, "signedIn": false]) == L("Sign in", "Anmelden"),
+        AccountsPane.state(["supported": true, "installed": false]) == L("Not installed", "Nicht installiert"),
+        AccountsPane.rows(["catalog": [["id": "codex-cli", "name": "Codex CLI"]], "accounts": ["tools": [["id": "codex-cli", "signedIn": true]]]]).first?.flag("signedIn") == true,
     ]
     return checks.allSatisfy { $0 } ? 0 : 1
 }

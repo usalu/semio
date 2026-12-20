@@ -1,0 +1,5 @@
+# glTF Projection Dependency
+
+The held e670e795f8f5 manifests contain a normal dependency chain from semio-hub-process-component through semio-hub-process, semio-s-artifact-process-process3d, semio-s-artifact-process-process3d-io, semio-s-artifact-stdio-gltf and semio-s-artifact-stdio-gltf-inferences to semio-s-artifact-stdio-gltf-inferences-projection-tests. The last edge appears under [dependencies], without optional gating.
+
+The projection-tests package library root reexports the actual decoded-accessor inference projection and inference schema. Its actual projection_tests module is gated by #[cfg(test)]. The parent inferences library independently reexports the same production projection directly from the decoded-accessor owner and does not refer to the projection-tests crate. Thus its normal parent dependency compiles a test wrapper even for the component, while the actual test body is excluded. No runtime use of the wrapper was found in the parent library. A removal must still check workspace callers and tests against the live tree and reconcile locks before a new source cut.

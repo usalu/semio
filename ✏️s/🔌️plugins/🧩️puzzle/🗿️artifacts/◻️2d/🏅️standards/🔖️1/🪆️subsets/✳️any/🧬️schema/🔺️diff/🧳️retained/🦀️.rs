@@ -1,9 +1,10 @@
 //! 🧳️ Funded sparse application of the Puzzle2d row-patch fragments: meta, node scalars, edges, target regions and kind compatibility exchange through the shared row patch under the central capability.
 use super::{Puzzle2dDiff,Puzzle2dKindCompatibilityKey,Puzzle2dHandlePatch,Puzzle2dEdgePatch,Puzzle2dEdgesDelta,Puzzle2dKindCompatibilityPatch,Puzzle2dNodePatch,Puzzle2dTargetRegionPatch,Puzzle2dHandlesDelta,Puzzle2dKindCompatibilityDelta,Puzzle2dMetaPatch,Puzzle2dNodesDelta,Puzzle2dTargetRegionsDelta};
-use crate::standards::v1::subsets::any::schema::records::{kind_pair_key_byte,kind_pair_key_len,Puzzle2dHandle,Puzzle2dCompatSpecificity,Puzzle2dEdge,Puzzle2dKindCatalogs,Puzzle2dKindCompatibility,Puzzle2dMeta,Puzzle2dNode,Puzzle2dNodeAnchor,Puzzle2dTargetRegion};
+use crate::standards::v1::subsets::any::schema::records::{kind_pair_key_byte,kind_pair_key_byte_step,kind_pair_key_len,Puzzle2dHandle,Puzzle2dCompatSpecificity,Puzzle2dEdge,Puzzle2dKindCatalogs,Puzzle2dKindCompatibility,Puzzle2dMeta,Puzzle2dNode,Puzzle2dNodeAnchor,Puzzle2dTargetRegion};
 use crate::Puzzle2dSnapshot;
 use protocol::{RetainedDiff,ApplyCapability,MutationMessage,RetainedDiffFragment,RetainedDiffApply,RetainedDiffPreflightAdvance,retained_mutation_demand_fits};
-use replication::retained::{Done,Flight,Reply,RetainedKeyBytes,RetainedListDiffApply,RetainedListEdits,RetainedListStore,RetainedPatchDiffApply,conclude};
+use replication::retained::{Done,Flight,Reply,RetainedKeyBytes,RetainedListDiffApply,RetainedListEdits,RetainedPatchDiffApply,conclude};
+use replication::retained::list_editor::RetainedListStore;
 use replication::retained_routed;
 use semio_framework_value_persistent::list::PagedList;
 use semio_framework_value::{OriginalRetirementCloseLoan,OriginalRetirementOutcome,OriginalRetirementPoll,RetainedAllocationEffect,RetirementDemand,RetainedWorkOutcome,RetirementPollExit,ValueError,ValueRefusalKind,paged::PagedUtf8,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneRef,RetainedCloneStep}};
@@ -24,7 +25,7 @@ protocol::retained_row_patch!(pub retained_edge_fields for Puzzle2dEdgePatch => 
 protocol::retained_row_patch!(pub retained_target_region_fields for Puzzle2dTargetRegionPatch => Puzzle2dTargetRegion { x: f64, y: f64, width: f64, height: f64, label: Option<Text>, hidden: bool, locked: bool });
 protocol::retained_row_patch!(pub retained_kind_compatibility_fields for Puzzle2dKindCompatibilityPatch => Puzzle2dKindCompatibility { bidirectional: bool, important: bool, specificity: Puzzle2dCompatSpecificity });
 
-impl RetainedKeyBytes for Puzzle2dKindCompatibilityKey{fn key_len(&self)->usize{kind_pair_key_len(&self.source,&self.target)}fn key_byte(&self,at:usize)->u8{kind_pair_key_byte(&self.source,&self.target,at)}}
+impl RetainedKeyBytes for Puzzle2dKindCompatibilityKey{fn key_len(&self)->usize{kind_pair_key_len(&self.source,&self.target)}fn key_byte(&self,at:usize)->u8{kind_pair_key_byte(&self.source,&self.target,at)}fn key_byte_step(&self,at:usize,cursor:&mut protocol::RetainedKeyByteCursor)->std::task::Poll<u8>{kind_pair_key_byte_step(&self.source,&self.target,at,cursor)}}
 type List<R>=PagedList<R,{usize::MAX}>;
 protocol::retained_list_diff_fragment!(Puzzle2dEdgesDelta,Puzzle2dEdge,List<Puzzle2dEdge>);
 protocol::retained_list_diff_fragment!(Puzzle2dTargetRegionsDelta,Puzzle2dTargetRegion,List<Puzzle2dTargetRegion>);
@@ -57,3 +58,24 @@ macro_rules! retained_list_edits{($($delta:ty),*)=>{$(
  }
 )*}}
 retained_list_edits!(Puzzle2dHandlesDelta,Puzzle2dNodesDelta,Puzzle2dEdgesDelta,Puzzle2dTargetRegionsDelta,Puzzle2dKindCompatibilityDelta);
+
+#[cfg(test)]
+mod retained_key_step_tests {
+    use super::*;
+
+    #[test]
+    fn compatibility_key_steps_across_both_paged_halves() {
+        let key = Puzzle2dKindCompatibilityKey { source: "🧩ä".repeat(1500).into(), target: "β🌎".repeat(1500).into() };
+        let mut cursor = protocol::RetainedKeyByteCursor::default();
+        let mut pending = 0;
+        for at in 0..key.key_len() {
+            loop {
+                match key.key_byte_step(at, &mut cursor) {
+                    std::task::Poll::Ready(byte) => { assert_eq!(byte, key.key_byte(at)); break; }
+                    std::task::Poll::Pending => { pending += 1; assert!(pending <= key.key_len()); }
+                }
+            }
+        }
+        assert!(pending >= 2);
+    }
+}

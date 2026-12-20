@@ -1,0 +1,61 @@
+# Current Puzzle publication and React acceptance, 2026-12-20
+
+`puzzle-current-acceptance-dec20.sh` is a syntax-checked, fail-fast sequence of registered targets. Run it once the shared launcher promotion and build admission are coordinated. It publishes Preview2 and shard support, the managed browser Wasm package, and the Puzzle WASIp2 component. It executes the real `test-guest-io` actor fixture under the current model receipt, activates all three React variants, and runs each owning lifecycle target in English and German. Read-only execution of the current production inference confirmed `semio-hub-puzzle-component:component` and its `.🧾️store/component.json` output in run `20261220T122452609Z-13-zpvkhm`. The inference did not start a build or produce a Store receipt. The guest target explicitly uses `SEMIO_TEST_LEVEL=quick` because the default fundamental 15 s budget cannot cover the fixture's 120 s deadline. The declared Puzzle quick budget is 1,200 s. The guest target builds its own authenticated component closure and verifies the retained model again after the native test.
+
+The script defaults the CLI to `SEMIO_LANGUAGE=en` because the execution environment has no selected language. An explicit `SEMIO_LANGUAGE` still wins, and the browser targets each select English and German themselves.
+
+## Receipt and prerequisite observations
+
+- The existing `@semio-tech/framework-plugin-web:support` receipt names shard and Preview2 vendor directories under `.cache/b/p/m/browser/prototype`, but both outputs and the entire parent directory are absent. It is not evidence of installed support.
+- The expected managed Puzzle `wasm.json`, component receipt, component module, wasm-package marker, and all three React activation receipt paths are absent at the runbook locations. The target's own receipt and source validation remains authoritative; absence at these locations is not a claim about every possible historical cache generation.
+- The installed Preview2 shim is 0.30.0; production `requirePreview2DependencyIdentityV1` accepted its installed identity against the current lock. The production Preview2 vendor materializer succeeded into isolated ticket scratch, yielding 15 top-level entries. This is a dependency compatibility check, not a managed support publication. `@bytecodealliance/jco` 1.39.0 and Playwright packages are present; browser/process execution has not been verified by this check.
+- The guest-IO orchestration unit test had an outdated mock expecting the caller budget function by identity. The real driver intentionally wraps the retained model control. The fixture now supplies a distinct retained-model budget and asserts its returned value. Bun passes 1 test and 7 assertions. This test mocks the component and native execution; it does not exercise a guest.
+
+## Managed support attempts
+
+The registered `@semio-tech/framework-plugin-web:support` target has no declared task dependencies. Its documented owner-only route, `repo run @semio-tech/framework-plugin-web:support --exclude-dependencies`, finished a consistent 196,526-file source snapshot and passed the Cargo-manifest and launcher-import preflights. Run `20261220T065735542Z-13-faii80` then failed with `EROFS` while creating `/run/user/1000/semio-repo`. Direct invocation of the owner's script required an original parent Script process invocation.
+
+Retry `20261220T070340665Z-14-dp3iry` used a fresh writable `XDG_RUNTIME_DIR` under `/tmp`. It recorded source digest `sha256:e7a22b72d803` and reached graph service startup. The service failed to listen at the Unix socket. A separate minimal socket probe in writable scratch reproduced `EPERM` on bind/listen. Logs are `🗑️generated/dec20-owned-support.log`, `🗑️generated/dec20-script-support.log` and `🗑️generated/dec20-owned-support-runtime.log`.
+
+The current Puzzle Wasm receipt is still absent. The managed support receipt does not yet verify the published files. The browser package, component, guest fixture, three React activations, and six installed browser journeys remain unverified.
+
+## Later verification
+
+The direct playground command published the Preview2 vendor and shard worker before the font prerequisite. The graph target's earlier Store receipt no longer matches the published shard. The acceptance script now supplies prototype mode by default. The current registered Wasm retry still stopped at the graph service socket. The Cargo registry recovery and native component attempts are recorded in [locked-cargo-registry-dec20.md](locked-cargo-registry-dec20.md). The Puzzle 2D journey dispatch fix and its focused tests are recorded in [time-travel-step-dispatch-dec20.md](time-travel-step-dispatch-dec20.md).
+
+The pinned native Cargo planner resolved the actual `wasm32-unknown-unknown` prototype browser component with the repository's `browser-module` profile renderer. The read-only unit graph has 1,611 units, 1,314 of them browser-target units, and one root, the `semio_hub_puzzle_component` cdylib. No compilation or binding publication occurred in that planning run. The separate WASIp2 compile work is recorded in [the Puzzle 3D retained recovery report](puzzle3d-retained-recovery-dec20.md). A fresh fleet remote-cache probe still reported HTTP 503.
+
+The pinned nightly has the `wasm32-unknown-unknown` target libraries. The locally installed binding executable reports `wasm-bindgen 0.2.129`, matching the browser unit graph's resolved `wasm-bindgen@0.2.129`. This checks the tools for a later native build and binding run.
+
+Current Storybook discovery through the repository's Bun runtime listed all 20 Puzzle cases across two files. See `🗑️generated/puzzle-playwright-discovery-bun-dec20.log`. Direct Node discovery failed while loading a TypeScript ESM dependency. The Bun invocation follows the repository's declared Playwright discovery runtime. These are Storybook discovery results only. The six installed lifecycle journeys require the later publication and activation stages.
+
+
+## Native compile progress
+
+The 3D editor snapshot passed the locked prototype WASIp2 typecheck in run `20261220T100302023Z-13-4c1jmi`. This check covered the live 3D model, diff, and retained mutation owners. The full component check was admitted as run `20261220T102013139Z-13-8bnrdx`.
+
+The browser compile uses the authored `browser-module` prototype profile and the repository's 16 MiB Wasm stack and `getrandom` backend selection. It keeps its own target and intermediate directories. Its first locked invocation reached Cargo and identified a stale local dependency of the Draw member-wire crate. Regenerating the browser unit graph offline added only `semio-framework-value-native-decoding-loan` under that local crate. No lock packages or nonlocal registry and Git rows changed. The lock comparison and successful unit graph are in `🗑️generated/browser-lock-audit-dec20.zd3Zri`. The browser build was retried with `--locked`.
+
+Local compiler output from either target requires its own artifact inspection. The registered consumer still requires the live source and artifact evidence from the managed run.
+
+The later full WASIp2 check reached the 2D play-snapshot authority. Its board projection and entity index were absent from the source closure. The authored cache behavior and retirement owners were restored and still need typechecking. The generic 2D retained engine passed native typechecking and is registered in the real 2D workspace. Its enum adapter and three lower owners still require build results. See [the 2D engine and test registration](2d-retained-engine-registration-dec20.md).
+
+Concurrent checkout changes removed several compiler inputs still referenced by live manifests. Original source was recovered by comparing the tracked objects and the archived sealed snapshot. The restored stdio codec compiled in the running browser build. See [the compile input recovery record](compile-input-recovery-dec20.md).
+
+The new scheduler source records Linux PID namespaces. Its focused tests passed. The supported Cargo tool command reached the compiler under the repository's pinned toolchain and capacity lease. During launcher promotion it exposed a missing remote heartbeat response bound, which has now passed focused tests. The refreshed remote cache probe still returned HTTP 503. See [the scheduler custody record](scheduler-pid-custody-dec20.md).
+
+Run `20261220T110047617Z-13-qfvfuq` completed the full locked prototype `wasm32-wasip2` typecheck of `semio-hub-puzzle-component` in 20m 52s. Its dependency closure included all three Puzzle variants, including the restored 2D board projection and entity index. The subsequent Cargo build requests code generation and linking under the same prototype profile and locked workspace. The component binary and guest acceptance remain pending.
+
+Browser code generation in run `20261220T102411745Z-13-ta7gsg` stopped when `rustc` received SIGTERM while compiling the DWG snapshot object crate. The log shows no source error for that crate. The retry uses the same browser target directory and prototype profile through the pinned repository Cargo tool. The current native WASIp2 link uses the pinned tool too, with its own WASIp2 target directory. Both builds were still compiling at 12:07 UTC.
+
+The live project definitions confirm that each lifecycle target depends on its matching React prototype activation and invokes the scenario with `--activated --renderer react --locales en,de`. These are six installed-browser runs. The local Wasm smoke script exercises the generated bindings in Node. It checks 2D board sessions and geometry and parses the authored Concrete Forest DSL examples through the 3D and 5D bindings. The smoke script still requires the linked browser core and generated bindings.
+
+The first current WASIp2 link attempt, run `20261220T112651939Z-14-fn8cqn`, stopped compiling the 3D retained diff because the macro expansion still used an internal field named `source`, which collided with the declared domain field. The live macro already gives its internal state the distinct name `patch_source`. The focused host law for the declared `source` field passed after that correction in `20261220T115124794Z-13-if8jjp`. A fresh WASIp2 invocation uses the warm target directory and the fixed macro. The installed Node 24.22.3 exposes both JavaScript Promise Integration APIs used by the local component verifier, and the installed JCO reports 1.39.0. The fleet cache health check at 12:11 UTC still returned HTTP 503 with stale fleet facts.
+
+Browser retry `20261220T114906013Z-16-goqf0f` reached the plugin runtime and stopped at a forwarding method for paged archive commands. The decoded command owner has no paged-archive field or accessor, and there were no callers of the forwarder. Removing that method restores the existing command custody interface. The original recursive wire command still carries its Pack, SPR, and members through `DocumentArchivePack`. A new browser build is using the retained target directory.
+
+The next WASIp2 and browser jobs ended on SIGTERM without a Rust source diagnostic. A WASIp2 retry under an explicit capacity reservation reached admission, then the nested registered tool refused the inherited partition. The browser retry retains the same locked profile and target directory and uses the pinned native compiler directly under that reservation. The WASIp2 retry follows the browser job so the two code-generation jobs do not compete for memory.
+
+The 2D enum, edge adapter, handle pair, literal inverse core and retained-engine composition passed the staged integration typecheck with `testkit` in `20261220T133026835Z-13-1h8eks`. The browser compiler was still running at 13:48 UTC and had compiled the 3D model and Puzzle job owner. The staged enum manifest is reserved for the next compiler invocation so the current process finishes with the graph it resolved.
+
+The fleet archive restore now verifies bytes before passing the open archive to tar. Seven built-artifact laws and eight additional fleet restore laws passed, including a zero-install consumer, damaged archive cleanup and cancellation. See [the fleet archive restore record](fleet-archive-restore-dec20.md). These fixture stores are independent of the configured fleet endpoint.

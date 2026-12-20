@@ -341,7 +341,7 @@ pub fn modify<R,S:RetainedListStore<R>,P:RetainedRowPatch<R>>(store:&mut S,at:us
 
 
 #[path="🔀️diff/🦀️.rs"] mod diff_apply;
-pub use diff_apply::{RetainedKeyBytes,RetainedListDiffApply,ListNest,RetainedNestedList};
+pub use diff_apply::{RetainedKeyByteCursor,RetainedKeyBytes,RetainedListDiffApply,ListNest,RetainedNestedList,retained_pair_key_byte,retained_pair_key_byte_step,retained_pair_key_len};
 
 impl<R:RetireOwned,S:RetainedListStore<R>> Drop for RetainedListEditor<R,S>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"list editor requires funded closure")}}
 

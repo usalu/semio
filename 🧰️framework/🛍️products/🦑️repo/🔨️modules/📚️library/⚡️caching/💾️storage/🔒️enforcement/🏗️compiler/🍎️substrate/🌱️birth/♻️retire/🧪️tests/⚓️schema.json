@@ -1,0 +1,17 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": ["capacity", "rows", "selected"],
+    "additionalProperties": false,
+    "properties": {
+      "capacity": { "type": "integer", "minimum": 1 },
+      "rows": {
+        "type": "array",
+        "items": { "enum": ["obsolete", "retiring", "active", "foreign-owner", "foreign-policy", "foreign-parent", "foreign-path", "foreign-geometry", "foreign-charge", "rebound", "unborn", "artifact", "other-obsolete"] }
+      },
+      "selected": { "enum": ["obsolete", "retiring", "rebound", null] }
+    }
+  }
+}

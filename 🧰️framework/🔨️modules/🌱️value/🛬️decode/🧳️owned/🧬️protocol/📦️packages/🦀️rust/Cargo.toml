@@ -31,6 +31,9 @@ semio-framework-value-retirement = { path = "../../../../../♻️retirement/�
 semio-framework-value-native-decoding-loan = { path = "../../../../♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-value-native-decode-handoff = { path = "../../../../📦️handoff/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding-continuation = { path = "../../../../🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+semio-framework-value-native-receiving-frame = { path = "../../../../🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust" }
 semio-framework-value-clone-source-testing = { path = "../../../../../🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../../🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-framework-value-testing-effect-bank = { path = "../../../../../🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }

@@ -151,11 +151,11 @@ fn vector(kind: &str) -> Vector {
             outcome: include_str!("../🧫️fixtures/🧬️mutations/🎨change-machine-icon/🪚️swaps/🎯️outcome/🔣️.json"),
         },
         "replace-machine-capabilities" => Vector {
-            before: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine/🕳️trades/📸️snapshot/⬅️before/🔣️.json"),
-            mutation: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine/🕳️trades/🦠️mutation/🔣️.json"),
-            after: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine/🕳️trades/📸️snapshot/➡️after/🔣️.json"),
-            diff: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine/🕳️trades/🔺️diff/🔣️.json"),
-            outcome: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine/🕳️trades/🎯️outcome/🔣️.json"),
+            before: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine-capabilities/🕳️trades/📸️snapshot/⬅️before/🔣️.json"),
+            mutation: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine-capabilities/🕳️trades/🦠️mutation/🔣️.json"),
+            after: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine-capabilities/🕳️trades/📸️snapshot/➡️after/🔣️.json"),
+            diff: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine-capabilities/🕳️trades/🔺️diff/🔣️.json"),
+            outcome: include_str!("../🧫️fixtures/🧬️mutations/🔁replace-machine-capabilities/🕳️trades/🎯️outcome/🔣️.json"),
         },
         "move-stock" => Vector {
             before: include_str!("../🧫️fixtures/🧬️mutations/📍move-stock/🎈️lifts/📸️snapshot/⬅️before/🔣️.json"),

@@ -634,6 +634,7 @@
         "../🧬️schema/🔣️.json",
         "../../📡️sampling/🟦️.ts",
         "../🤝️handover/🟦️.ts",
+        "../🤝️handover/🧬️schema/🔣️.json",
         "../📡️sample/🟦️.ts",
         "../📡️sample/🧬️schema/🔣️.json",
         "../../🪟️native-memory/🟦️.ts",
@@ -919,6 +920,12 @@
           "type": "integer",
           "minimum": 0
         },
+        "residentKilobytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Optional same-census RSS on POSIX or working set on Windows, kept independently of the admission charge."
+        },
         "memoryKilobytes": {
           "type": "integer",
           "minimum": 0
@@ -938,6 +945,12 @@
         "cpuSeconds": {
           "type": "number",
           "minimum": 0
+        },
+        "birthEpochMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8640000000000000,
+          "description": "Windows process birth in epoch milliseconds, observed on the existing census handle."
         },
         "start": {
           "type": "string"
@@ -1512,7 +1525,7 @@
       }
     },
     "PressureCheckpointPolicy": {
-      "const": {"prefix": "pressure-checkpoint", "bucketMilliseconds": 30000, "buckets": 21, "maximumBytes": 4096, "maximumRows": 16}
+      "const": {"prefix": "pressure-checkpoint", "bucketMilliseconds": 30000, "buckets": 21, "maximumBytes": 4096, "maximumRows": 16, "maximumLinks": 4, "maximumAncestorDepth": 32, "maximumCensusRows": 16384}
     },
     "PressureHistory": {
       "type": "object",
@@ -1534,8 +1547,22 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "atMs", "code", "level", "trigger", "hold", "host", "subjects", "omittedSubjects", "grants", "omittedGrants"],
+      "allOf": [
+        {
+          "if": {"properties": {"version": {"const": 2}}},
+          "then": {"properties": {
+            "subjects": {"type": "array", "items": {"type": "object", "properties": {"ownership": true}, "required": ["ownership"]}},
+            "grants": {"type": "array", "items": {"type": "object", "properties": {"id": true, "parentId": true, "observedStart": true}, "required": ["id", "parentId", "observedStart"]}}
+          }},
+          "else": {"properties": {
+            "memory": false,
+            "subjects": {"type": "array", "items": {"type": "object", "properties": {"ownership": false}}},
+            "grants": {"type": "array", "items": {"type": "object", "properties": {"id": false, "parentId": false, "observedStart": false}}}
+          }}
+        }
+      ],
       "properties": {
-        "version": {"const": 1},
+        "version": {"enum": [1, 2]},
         "atMs": {"type": "integer", "minimum": 1},
         "startedAtMs": {"type": "integer", "minimum": 1, "description": "Start of the concurrent host and process-table observation; atMs is its completion bound, not an exact sample time."},
         "code": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
@@ -1543,10 +1570,31 @@
         "trigger": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Trigger"}]},
         "hold": {"type": "boolean"},
         "host": {"$ref": "#/definitions/Host"},
+        "memory": {"$ref": "#/definitions/CheckpointMemory"},
         "subjects": {"type": "array", "maxItems": 16, "items": {"$ref": "#/definitions/CheckpointSubject"}},
         "omittedSubjects": {"type": "integer", "minimum": 0},
         "grants": {"type": "array", "maxItems": 16, "items": {"$ref": "#/definitions/CheckpointGrant"}},
         "omittedGrants": {"type": "integer", "minimum": 0}
+      }
+    },
+    "CheckpointMemory": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "description": "Same-census resident memory totals in KiB. Null means no bounded sample. Categories are descriptive and carry no admission authority. Summed resident sets may include shared mappings more than once.",
+      "required": ["managed", "unmanaged", "unknown"],
+      "properties": {
+        "managed": {"$ref": "#/definitions/CheckpointMemoryCategory"},
+        "unmanaged": {"$ref": "#/definitions/CheckpointMemoryCategory"},
+        "unknown": {"$ref": "#/definitions/CheckpointMemoryCategory"}
+      }
+    },
+    "CheckpointMemoryCategory": {
+      "type": "object", "additionalProperties": false,
+      "required": ["processes", "missingResident", "residentKilobytes", "overflow"],
+      "properties": {
+        "processes": {"type": "integer", "minimum": 0, "maximum": 16384},
+        "missingResident": {"type": "integer", "minimum": 0, "maximum": 16384},
+        "residentKilobytes": {"type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991},
+        "overflow": {"type": "boolean"}
       }
     },
     "CheckpointSubject": {
@@ -1558,7 +1606,25 @@
         "kind": {"type": "string", "maxLength": 32, "pattern": "^[A-Za-z0-9._-]{1,64}$"},
         "scope": {"enum": ["process", "group", "tree"]},
         "megabytes": {"type": "number", "minimum": 0},
-        "residentMegabytes": {"type": ["number", "null"], "minimum": 0}
+        "residentMegabytes": {"type": ["number", "null"], "minimum": 0},
+        "ownership": {"$ref": "#/definitions/CheckpointOwnership"}
+      }
+    },
+    "CheckpointOwnership": {
+      "type": "object", "additionalProperties": false,
+      "required": ["links", "omitted", "unverified"],
+      "properties": {
+        "links": {"type": "array", "maxItems": 4, "items": {"$ref": "#/definitions/CheckpointGrantLink"}},
+        "omitted": {"type": "integer", "minimum": 0, "description": "Matched associations that did not fit the retained grant rows or link limit."},
+        "unverified": {"type": "boolean", "description": "A sampled birth or part of the ancestry could not be verified. No links with this flag set does not establish that the subject had no grant."}
+      }
+    },
+    "CheckpointGrantLink": {
+      "type": "object", "additionalProperties": false,
+      "required": ["grant", "depth"],
+      "properties": {
+        "grant": {"type": "integer", "minimum": 0, "maximum": 15, "description": "Index in this checkpoint's grants array."},
+        "depth": {"type": "integer", "minimum": 0, "maximum": 32, "description": "Zero links to the sampled subject itself, positive values count sampled parent edges."}
       }
     },
     "CheckpointGrant": {
@@ -1567,7 +1633,10 @@
       "properties": {
         "pid": {"type": "integer", "minimum": 1},
         "startMs": {"type": ["number", "null"], "minimum": 0},
-        "reservedMegabytes": {"type": "number", "minimum": 0}
+        "reservedMegabytes": {"type": "number", "minimum": 0},
+        "id": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9._-]{1,64}$"},
+        "parentId": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9._-]{1,64}$", "description": "Parent grant ID declared in the ledger, independent of the sampled ancestry links."},
+         "observedStart": {"type": ["string", "null"], "minLength": 1, "maxLength": 64, "description": "Matched process birth at census resolution. POSIX uses local process-table text. Windows uses canonical UTC time at millisecond precision."}
       }
     },
     "IncidentGrants": {

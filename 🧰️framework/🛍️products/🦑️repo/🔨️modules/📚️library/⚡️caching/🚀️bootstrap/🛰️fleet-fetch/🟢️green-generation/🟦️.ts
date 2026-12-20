@@ -20,8 +20,8 @@ export type GreenReceiptV1=Readonly<{version:1;triple:string;kind:"native-repo";
 
 /** 🧾️ A receipt before it is signed: everything the signature covers. */
 export type GreenReceiptBodyV1=Omit<GreenReceiptV1,"signature">;
-/** 🎯️ What a consumer needs: a source cut it prefers when one is published, the instant before which no generation counts, and the digests of the contract files of its checkout (every one must equal the receipt's, so only generations that the checkout does not refuse with `[stale-binary-contract]` count). */
-export type GreenNeedV1=Readonly<{sourceClosure?:string;notBeforeMs?:number;contracts?:Readonly<Record<string,string>>}>;
+/** 🎯️ What a consumer needs: a source cut it prefers when one is published, the instant before which no generation counts, and the digests of the contract files of its checkout (every one must equal the receipt's or be one of the digests `accepts` lists for its path, the contracts of older generations that the binary still reads as proven by {@link greenAcceptedDigestsV1}, so only generations that the checkout does not refuse with `[stale-binary-contract]` count). */
+export type GreenNeedV1=Readonly<{sourceClosure?:string;notBeforeMs?:number;contracts?:Readonly<Record<string,string>>;accepts?:Readonly<Record<string,readonly string[]>>}>;
 /** 🔢️ What the selection decides: `adopt` (install the first of `order`, the rest are fallbacks), `current` (the installed binary already is the first) or `build` (nothing usable, `reason` says why). `order` holds binary digests. */
 export type GreenDecisionV1=Readonly<{action:"adopt"|"current"|"build";order:readonly string[];reason?:string}>;
 
@@ -46,9 +46,8 @@ export const greenPayloadIdentityV1=(row:Pick<GreenReceiptV1,"binary"|"release"|
 
 /** 🧮️ The one rule of selection (a receipt counts only when its signature value is in `verified`, the set the caller proved against the fleet registry with `greenVerifiedV1`): of the receipts of this host class, only those that passed their smoke, are not older than the maximum age and not older than the floor, and (when the checkout's contract digests are given) were built against exactly those contract files count. With `installedStale` (the installed binary was refused for the checkout's contract) the installed binary and every receipt not newer than the installed one's own are dropped, so the installed generation is never `current` and a reinstall never loops on it. A receipt of the needed source cut comes first, then the newest first (ties by binary digest); a binary twice is listed once. The installed binary being the first one means `current`; no receipt left means `build` with the first reason that emptied the list. A pure function.
  * @see ./🧪️tests/🔣️.json @see ./🧪️tests/🐍️.py */
-export function greenSelectV1(input:Readonly<{receipts:readonly GreenReceiptV1[];verified:ReadonlySet<string>;triple:string;installedBinary?:string;installedRelease?:string;installedStale?:boolean;need?:GreenNeedV1;nowMs:number}>):GreenDecisionV1{
- const need=input.need??{},floor=need.notBeforeMs??0,installedAt=input.installedStale===true&&input.installedBinary!==undefined?Math.max(0,...input.receipts.filter(row=>row.triple===input.triple&&row.binary.sha256===input.installedBinary&&greenReceiptVerifiedV1(row,input.verified)).map(row=>row.publishedAtMs)):0;
- const stages:readonly [string,(row:GreenReceiptV1)=>boolean][]=[["none",row=>row.triple===input.triple],["notGreen",usable],["badSignature",row=>greenReceiptVerifiedV1(row,input.verified)],["tooOld",row=>input.nowMs-row.publishedAtMs<=policy.maximumAgeMilliseconds],["notAfter",row=>row.publishedAtMs>=floor],["incompatible",row=>need.contracts===undefined||Object.entries(need.contracts).every(([path,digest])=>row.contracts[path]===digest)],["noNewer",row=>input.installedStale!==true||(row.binary.sha256!==input.installedBinary&&row.publishedAtMs>installedAt)]];
+export function greenSelectV1(input:Readonly<{receipts:readonly GreenReceiptV1[];verified:ReadonlySet<string>;triple:string;installedBinary?:string;installedRelease?:string;installedStale?:boolean;need?:GreenNeedV1;nowMs:number;waive?:readonly GreenPredicateV1[]}>):GreenDecisionV1{
+ const need=input.need??{},stages=greenStagesV1(input);
  let rows=[...input.receipts];
  for(const [reason,keep] of stages){
   rows=rows.filter(keep);
@@ -62,6 +61,39 @@ export function greenSelectV1(input:Readonly<{receipts:readonly GreenReceiptV1[]
  rows.sort((left,right)=>Number(need.sourceClosure!==undefined&&right.sourceClosure===need.sourceClosure)-Number(need.sourceClosure!==undefined&&left.sourceClosure===need.sourceClosure)||newest(left,right));
  const order=[...new Set(rows.map(greenPayloadIdentityV1))];
  return {action:input.installedBinary===rows[0]!.binary.sha256&&(input.installedRelease===undefined||input.installedRelease===rows[0]!.release.sha256)?"current":"adopt",order};
+}
+
+/** 🚫️ The predicates a green candidate must pass, in the order the selection applies them. */
+export type GreenPredicateV1=(typeof GREEN_PREDICATES_V1)[number];
+/** 🚫️ The names of the predicates of the selection, authored in the schema (`Predicates`). @see ./🧬️schema/🔣️.json */
+export const GREEN_PREDICATES_V1=schema.definitions.PredicateOrder.const as readonly ["none","notGreen","badSignature","tooOld","notAfter","incompatible","noNewer"];
+
+const greenStagesV1=(input:Readonly<{receipts:readonly GreenReceiptV1[];verified:ReadonlySet<string>;triple:string;installedBinary?:string;installedStale?:boolean;need?:GreenNeedV1;nowMs:number;waive?:readonly GreenPredicateV1[]}>):readonly (readonly [GreenPredicateV1,(row:GreenReceiptV1)=>boolean])[]=>{
+ const need=input.need??{},floor=need.notBeforeMs??0,installedAt=input.installedStale===true&&input.installedBinary!==undefined?Math.max(0,...input.receipts.filter(row=>row.triple===input.triple&&row.binary.sha256===input.installedBinary&&greenReceiptVerifiedV1(row,input.verified)).map(row=>row.publishedAtMs)):0;
+ const stages:readonly (readonly [GreenPredicateV1,(row:GreenReceiptV1)=>boolean])[]=[["none",row=>row.triple===input.triple],["notGreen",usable],["badSignature",row=>greenReceiptVerifiedV1(row,input.verified)],["tooOld",row=>input.nowMs-row.publishedAtMs<=policy.maximumAgeMilliseconds],["notAfter",row=>row.publishedAtMs>=floor],["incompatible",row=>need.contracts===undefined||Object.entries(need.contracts).every(([path,digest])=>row.contracts[path]===digest||need.accepts?.[path]?.includes(row.contracts[path]!)===true)],["noNewer",row=>input.installedStale!==true||(row.binary.sha256!==input.installedBinary&&row.publishedAtMs>installedAt)]];
+ return stages.map(([name,keep])=>[name,input.waive?.includes(name)===true?()=>true:keep] as const);
+};
+
+/** 🧾️ Why one green candidate was left out: the first predicate it failed (`predicate`, its text is `Predicates` of the schema) and, for `incompatible`, the contract files whose digest differs from the checkout's. */
+export type GreenExclusionV1=Readonly<{generation:string;binary:string;publishedAtMs:number;publisher:string;predicate:GreenPredicateV1;paths:readonly string[]}>;
+
+/** 🚫️ The typed reason every receipt of the store is excluded from the selection, newest first, in the order of the predicates of {@link greenSelectV1}; a receipt that passes every predicate has no row. A pure function with the same input as the selection.
+ * @see ./🧪️tests/🚫️exclusions/🟦️.ts */
+export function greenExclusionsV1(input:Parameters<typeof greenSelectV1>[0]):readonly GreenExclusionV1[]{
+ const stages=greenStagesV1(input),contracts=input.need?.contracts,rows:GreenExclusionV1[]=[];
+ for(const row of [...input.receipts].sort(newest)){
+  const failed=stages.find(([,keep])=>!keep(row));
+  if(failed===undefined)continue;
+  const paths=failed[0]==="incompatible"&&contracts!==undefined?Object.entries(contracts).filter(([path,digest])=>row.contracts[path]!==digest&&input.need?.accepts?.[path]?.includes(row.contracts[path]!)!==true).map(([path])=>path).sort():[];
+  rows.push({generation:row.generation,binary:row.binary.sha256,publishedAtMs:row.publishedAtMs,publisher:row.publisher,predicate:failed[0],paths});
+ }
+ return Object.freeze(rows);
+}
+
+/** 🗣️ The bilingual line that names one exclusion: the generation, its publisher and the predicate with its text (and the differing contract files, as `<n> file(s)`). */
+export function greenExclusionTextV1(row:GreenExclusionV1,environment:Readonly<Record<string,string|undefined>>=process.env):string{
+ const predicate=schema.definitions.Predicates.const[row.predicate],say=(language:"en"|"de")=>greenTextV1("excluded",{generation:row.generation.slice(0,12),publisher:row.publisher,predicate:row.predicate,paths:String(row.paths.length),reason:predicate[language]},{SEMIO_LANGUAGE:language}),language=environment.SEMIO_LANGUAGE;
+ return language==="en"||language==="de"?say(language):say("en")+" / "+say("de");
 }
 
 const directoryOf=(storeRoot:string,triple:string)=>join(storeRoot,...policy.directory,triple);

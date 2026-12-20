@@ -1,0 +1,9 @@
+{
+  "request": {"range": "5m", "columns": 16},
+  "watches": [
+    {"id": 1, "request": {"range": "5m", "columns": 16}, "due": true, "store": "saved_unavailable", "shared": true},
+    {"id": 2, "request": {"range": "5m", "columns": 16}, "due": true, "store": "saved_unavailable", "shared": true},
+    {"id": 3, "request": {"range": "1h", "columns": 16}, "due": true, "store": "unavailable", "shared": false},
+    {"id": 4, "request": {"range": "5m", "columns": 16}, "due": false, "store": null, "shared": false}
+  ]
+}

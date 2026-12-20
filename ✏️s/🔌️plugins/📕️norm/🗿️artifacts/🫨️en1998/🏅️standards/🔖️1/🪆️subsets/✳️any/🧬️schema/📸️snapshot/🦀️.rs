@@ -89,6 +89,9 @@ pub struct En1998Snapshot {
     #[dsl(table)]
     #[state(artifact)]
     pub cases: Vec<CaseRow>,
+    #[dsl(table)]
+    #[state(artifact)]
+    pub tank_shell_assessments: Vec<En1998TankShellAssessment>,
 }
 //#endregion 🔖️Snapshot
 
@@ -248,6 +251,7 @@ impl En1998Snapshot {
             isolation_systems: vec![],
             pier_bases: vec![],
             critical_regions: vec![],
+            tank_shell_assessments: vec![],
             cases: vec![],
         }
     }
@@ -1355,6 +1359,56 @@ pub struct En1998Tank {
     pub v_rd_n: f64,
     pub shell_strength_mpa: f64,
     pub shell_thickness_m: f64,
+}
+
+/// 🛢️ One documented constant-thickness steel tank wall course.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct En1998TankShellSection {
+    pub id: String,
+    #[dsl(unit = "m")]
+    pub bottom_m: f64,
+    #[dsl(unit = "m")]
+    pub top_m: f64,
+    pub source: String,
+    #[dsl(unit = "m")]
+    pub radius_m: f64,
+    #[dsl(unit = "m")]
+    pub thickness_m: f64,
+    #[dsl(unit = "Pa")]
+    pub modulus_pa: f64,
+    #[dsl(unit = "Pa")]
+    pub yield_pa: f64,
+    #[dsl(unit = "Pa")]
+    pub min_pressure_pa: f64,
+    #[dsl(unit = "Pa")]
+    pub max_pressure_pa: f64,
+    pub quality: String,
+    #[dsl(unit = "Pa")]
+    pub elastic_demand_pa: f64,
+    #[dsl(unit = "Pa")]
+    pub plastic_demand_pa: f64,
+    pub elastic_coverage_source: String,
+}
+
+/// 📋️ A tank's documented steel shell section assessment.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct En1998TankShellAssessment {
+    pub id: String,
+    pub tank_id: String,
+    pub scope: String,
+    #[dsl(unit = "m")]
+    pub height_m: f64,
+    pub roster_source: String,
+    #[dsl(table)]
+    pub sections: Vec<En1998TankShellSection>,
 }
 
 /// 🪨 Foundation for EN 1998-5.

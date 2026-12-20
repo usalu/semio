@@ -17,6 +17,19 @@ use semio_s_artifact_layout_layout_model::PageOverride;
 use std::sync::Arc;
 
 
+#[test]
+fn portable_fill_stroke_rotation_and_alpha_match_tiny_skia() { semio_s_artifact_layout_layout_engine_export::fidelity_tests::portable_fill_stroke_rotation_and_alpha_match_tiny_skia(); }
+#[test]
+fn actual_shaped_glyph_outlines_match_original_font_ttf_parser() { semio_s_artifact_layout_layout_engine_export::fidelity_tests::actual_shaped_glyph_outlines_match_original_font_ttf_parser(); }
+#[test]
+fn portable_rgba_proxy_rotation_and_source_over_preserve_pixels() { semio_s_artifact_layout_layout_engine_export::fidelity_tests::portable_rgba_proxy_rotation_and_source_over_preserve_pixels(); }
+#[test]
+fn glyph_preparation_checkpoint_replays_and_cancels_with_funded_retirement() { semio_s_artifact_layout_layout_engine_export::fidelity_tests::glyph_preparation_checkpoint_replays_and_cancels_with_funded_retirement(); }
+#[test]
+fn export_plan_carries_text_frame_rotation_without_blueprint_chrome() { semio_s_artifact_layout_layout_engine_export::fidelity_tests::export_plan_carries_text_frame_rotation_without_blueprint_chrome(); }
+#[test]
+fn fidelity_original_close_dispatch_handles_present_and_absent_state() { semio_s_artifact_layout_layout_engine_export::fidelity_tests::fidelity_original_close_dispatch_handles_present_and_absent_state(); }
+
 #[path = "../📦️formats/🦀️.rs"]
 mod format_job_tests;
 #[path = "../🎨️fidelity/📤️formats.rs"]

@@ -5,6 +5,12 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 export const dependencyHealContractV1 = JSON.parse(readFileSync(new URL("./🔣️.json", import.meta.url), "utf8"));
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 const lockedVersion = (lock, name) => new RegExp(`^ {4}"${escaped(name)}": \\[\\s*"${escaped(name)}@([^"]+)"`, "mu").exec(lock)?.[1];
+/** 🔁️ A missing locked bootstrap package can be repaired without changing captured source. */
+export function missingLockedBootstrapV1(root,message){
+ const name=/Cannot find (?:module|package) ['"]([^'"]+)['"]/u.exec(message)?.[1];
+ if(!name||!dependencyHealContractV1.keyPackages.includes(name))return false;
+ try{return lockedVersion(readFileSync(join(root,dependencyHealContractV1.lockFile),"utf8"),name)!==undefined;}catch{return false;}
+}
 const installedVersion = (modules, name) => { try { return JSON.parse(readFileSync(join(modules, name, dependencyHealContractV1.manifestFile), "utf8")).version; } catch { return undefined; } };
 const members = (directory) => { try { const list = JSON.parse(readFileSync(join(directory, dependencyHealContractV1.manifestFile), "utf8")).workspaces; return Array.isArray(list) ? list.filter((entry) => typeof entry === "string" && !/[*?{}[\]!]/u.test(entry)) : []; } catch { return []; } };
 
@@ -55,12 +61,35 @@ export function inspectDependencyTreeV1(root) {
 /** 📋️ What one repair installs: every locked key package of the sealed front door, as `name@version`, exactly when one of them is missing or at another version; everything else the normal `dependencies ensure` repairs once the front door runs. */
 export const dependencyHealPlanV1 = (seen) => seen.packages.some((row) => row.state === "missing" || row.state === "version") ? seen.packages.filter((row) => row.locked !== undefined).map((row) => `${row.name}@${row.locked}`) : [];
 
+const lockedKeyPackages = (lock) => dependencyHealContractV1.keyPackages.flatMap((name) => {
+  const version = lockedVersion(lock, name);
+  return version === undefined ? [] : [name + "@" + version];
+});
+
+/** 📌️ Reads the exact locked bootstrap package plan without walking dependency scopes. */
+export function lockedDependencyBootstrapPlanV1(root) {
+  try { return lockedKeyPackages(readFileSync(join(root, dependencyHealContractV1.lockFile), "utf8")); }
+  catch { return []; }
+}
+
 /** 🩹️ Makes the sealed front door importable before it imports any installed package: only the key packages are bootstrapped, outside every storage partition. A tree the front door can already import costs one inspection and is left to the normal ensure path. */
 export async function healDependencyTreeV1(root, options = {}) {
   const contract = dependencyHealContractV1, environment = options.environment ?? process.env;
   if (environment[contract.bypassVariable] === contract.bypassValue) return { status: "bypassed" };
   const seen = inspectDependencyTreeV1(root);
-  if (seen.status !== "damaged") return { status: seen.status };
+  if (seen.status === "ok") return { status: "ok" };
+  if (typeof options.bootstrapRoot === "string") {
+    const live=resolve(options.bootstrapRoot),sameLock=()=>{try{return readFileSync(join(root,contract.lockFile)).equals(readFileSync(join(live,contract.lockFile)));}catch{return false;}};
+    if(sameLock()){
+      const packages=lockedDependencyBootstrapPlanV1(root);
+      options.signal?.throwIfAborted();
+      const repair=await import("./🩹️repair/🟨️.mjs");
+      options.signal?.throwIfAborted();
+      const directory=repair.dependencyHealBootstrapV1(live,packages);
+      if(directory!==undefined&&sameLock())return {status:"ready",packages,directory};
+    }
+  }
+  if (seen.status === "cold") return { status: "cold" };
   const plan=dependencyHealPlanV1(seen);if(plan.length===0)return {status:"deferred"};
   options.signal?.throwIfAborted();
   const repair=await import("./🩹️repair/🟨️.mjs"),directory=repair.dependencyHealBootstrapV1(resolve(root),plan);

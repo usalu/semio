@@ -37,16 +37,42 @@ pub struct DocumentArchiveParentPages {
     pub spr: DocumentArchivePages,
 }
 
+/// 🪪 The bounded document identity carried by an authenticated folder Begin.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FolderDocumentIdentity { bytes: [u8; 2048], length: usize, witness: (u64, u64) }
+
+impl FolderDocumentIdentity {
+    pub fn from_label(label: &str, witness: (u64, u64)) -> Option<Self> {
+        if label.is_empty() || label.len() > 2048 || label.chars().count() > 512 || label.chars().any(char::is_control) { return None; }
+        let mut bytes = [0; 2048];
+        bytes[..label.len()].copy_from_slice(label.as_bytes());
+        Some(Self { bytes, length: label.len(), witness })
+    }
+    pub fn matches(&self, label: &str) -> bool { &self.bytes[..self.length] == label.as_bytes() }
+    pub fn matches_witness(&self, witness: Option<(u64, u64)>) -> bool { witness == Some(self.witness) }
+}
+
 /// 🔏 Only exact, verified version-1 parent pages can receive this token.
 pub struct VerifiedDocumentArchiveParent {
     pages: DocumentArchiveParentPages,
     seal: DocumentArchiveIngressSeal,
+    folder_identity: Option<FolderDocumentIdentity>,
 }
 
 impl VerifiedDocumentArchiveParent {
     pub fn seal(&self) -> DocumentArchiveIngressSeal { self.seal }
     pub fn spr_len(&self) -> usize { self.pages.spr.len() }
+    pub fn folder_identity_bound(&self) -> bool { self.folder_identity.is_some() }
+    pub fn folder_witness_matches(&self, witness: Option<(u64, u64)>) -> bool { self.folder_identity.as_ref().is_some_and(|identity| identity.matches_witness(witness)) }
     pub fn into_pages(self) -> DocumentArchiveParentPages { self.pages }
+    pub fn into_folder_parts(self) -> (DocumentArchiveParentPages, Option<FolderDocumentIdentity>) { (self.pages, self.folder_identity) }
+    pub fn bind_folder_identity(&mut self, identity: &FolderDocumentIdentity, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        if self.folder_identity.is_some() { return Err(invalid("verified folder identity is already bound")); }
+        let copy = size_of::<Option<FolderDocumentIdentity>>();
+        if !pay(effect, copy, 1, 1)? { return Ok(None); }
+        self.folder_identity = Some(identity.clone());
+        Ok(Some(receipt(copy)))
+    }
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -271,7 +297,7 @@ impl PagedDocumentArchiveIngress {
             return Ok(None);
         }
         self.phase = Phase::Taken;
-        Ok(Some((VerifiedDocumentArchiveParent { pages: std::mem::take(&mut self.pages), seal: self.seal }, receipt(copy))))
+        Ok(Some((VerifiedDocumentArchiveParent { pages: std::mem::take(&mut self.pages), seal: self.seal, folder_identity: None }, receipt(copy))))
     }
 
     /// 🪦 Refused or cancelled input moves to the actual bounded retirement recipient.

@@ -12,8 +12,9 @@ import {createPhysicalCargoSourceReaderV1} from "../../🎟️admission/📖️r
 import {selectRustSourceV1} from "../../🟦️.ts";
 import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
 
-function selected(unit:CargoCompilationUnitV1,observation:CargoUnitObservationV1):boolean {
- const {message}=observation,target=message.target as {name?:unknown;src_path?:unknown}|undefined;
+/** 🎯️ Matches one Cargo event to the exact selected generated-input compiler unit. */
+export function cargoGeneratedCompilerUnitMatchesV1(unit:CargoCompilationUnitV1,message:Readonly<Record<string,unknown>>):boolean {
+ const target=message.target as {name?:unknown;src_path?:unknown}|undefined;
  return message.package_id===unit.packageId&&typeof message.manifest_path==="string"&&resolve(message.manifest_path)===resolve(unit.manifest)&&
   target?.name===unit.name&&typeof target.src_path==="string"&&resolve(target.src_path)===resolve(unit.entry)&&
   Array.isArray(message.features)&&JSON.stringify([...message.features].sort())===JSON.stringify([...unit.features].sort());
@@ -21,7 +22,7 @@ function selected(unit:CargoCompilationUnitV1,observation:CargoUnitObservationV1
 
 /** 🔬️ Matches generated inputs to the selected compiler target and Cargo's own successful build-script output directory. */
 export function cargoGeneratedInputWitnessesV1(unit:CargoCompilationUnitV1,files:ReadonlyMap<string,boolean>,compiled:readonly CargoUnitObservationV1[],scripts:readonly Readonly<Record<string,unknown>>[],root:string):readonly Readonly<{path:string;rustSource:boolean;sha256:string;blake3:string;length:number}>[]{
- const targets=compiled.filter(row=>selected(unit,row)),directories=new Set<string>();
+ const targets=compiled.filter(row=>cargoGeneratedCompilerUnitMatchesV1(unit,row.message)),directories=new Set<string>();
  for(const row of scripts){
   if(row.reason!=="build-script-executed"||row.package_id!==unit.packageId||typeof row.out_dir!=="string"||!isAbsolute(row.out_dir))continue;
   directories.add(requireNativeStoragePathV1(root,row.out_dir));

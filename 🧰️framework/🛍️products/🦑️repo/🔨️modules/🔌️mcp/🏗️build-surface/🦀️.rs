@@ -53,10 +53,9 @@ impl BuildTool {
     /// 📋️ Identifies the task plan selected by the authored dry-run binding.
     pub fn returns_plan(&self) -> bool { self.operation == "run" && self.bound.get("--dry-run").and_then(Value::as_bool) == Some(true) }
 
-    /// 📊️ Identifies the public remote-cache report selected by the bound JSON command.
+    /// 📊️ Identifies the public remote-cache report, which the status command prints as JSON unless --text is given.
     pub(crate) fn returns_remote_cache_status(&self) -> bool {
         self.remote.is_none() && self.operation == "remote-cache" && self.subcommand == "status"
-            && self.bound.get("--json").and_then(Value::as_bool) == Some(true)
     }
 
     /// 🧾️ Identifies the local cache status command that accepts an exact action selector.
@@ -323,6 +322,28 @@ fn derive(catalogue: &Catalogue, policy: &BuildPolicy, spec: &ToolSpec) -> Resul
         required.sort_unstable();
         Schema { required, ..Default::default() }
     }).collect();
+    if let Some(flags) = &spec.exclusive_flags {
+        let schema = &mut tool.schema.input_schema;
+        let fields:Vec<_> = flags.iter().map(|flag| property(flag)).collect();
+        let unique:BTreeSet<_> = fields.iter().collect();
+        if fields.len() < 2 || unique.len() != fields.len() || !fields.iter().all(|field| {
+            !schema.required.contains(field) && schema.properties.get(field).is_some_and(|property|
+                property.kind == "boolean" && property.default_value.is_none())
+        }) {
+            return Err(invalid(format!("tool {name} needs distinct optional boolean flags without defaults for exclusiveFlags")));
+        }
+        schema.definitions.insert("enabled".into(), super::J::from_value(&json!({"const":true})));
+        let conflicts = fields.iter().enumerate().flat_map(|(index,left)| {
+            fields[index+1..].iter().map(move |right| {
+                let required=vec![left.clone(),right.clone()];
+                let properties=required.iter().map(|field|(field.clone(),Schema{
+                    reference:"#/definitions/enabled".into(), ..Default::default()
+                })).collect();
+                Schema {required,properties,..Default::default()}
+            })
+        }).collect();
+        schema.not = Some(Box::new(Schema { any_of:conflicts, ..Default::default() }));
+    }
     Ok(tool)
 }
 

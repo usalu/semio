@@ -1,0 +1,15 @@
+# Queued Fixes Test
+
+The local recovery reclaim implementation reached digest 237d6f9168dec593d18db762f9e46d2eef745a2b7f0c2f132430489e01cfdc5d. A later checkpoint comparison showed both trampoline implementation and test matching their queued checkpoint values, as well as the reclaim implementation, declaration and test. Some adjacent emergency files still differed, and checkpoint rows may be stale relative to the WAL or later events.
+
+Started `repo test-file` for the trampoline and reclaim suites. The live build tool initially reported an unresolved export and fell back to a stored generation while the checkout was changing. The runner captured source snapshot ba7021a4d498 and pinned its tool code; it then waited for promotion PID 3678 and, after no suitable snapshot was available within ten seconds, continued into another promotion. The command remains live and is waiting to grow its memory reservation. No passing result has been observed. Preserve and poll its existing session 10979 rather than restarting it.
+
+The original recovery guard remained live. The fleet worker briefly reported dependencies stage 3/6 running, with a memory-guard hold; this is not yet a completed setup.
+
+The runner subsequently promoted its component snapshots. The reclaim test file passed 20 tests on the captured snapshot; this result alone has not been checked for coverage of the newer proof policy. The promotion test is still live in Bun PID 15864, invoked with a 300-second timeout, after more than six minutes; a one-second sample showed its main thread predominantly waiting in kevent. No final verdict has been emitted. The parent test session is 10979; do not restart it solely because the observation took longer than expected.
+
+Checkpoint generation 3567 contained 815 queue rows: 632 under units, 112 under .git, 51 under the plugin tree, 16 under tickets and four elsewhere. Several sampled rows are ignored artifacts or long copied ticket paths. This checkpoint does not account for subsequent WAL or journal changes and is not proof of convergence or of the disposition of every item. The daemon remained live and the worker reported ready.
+
+The full test-file command ended with exit 1: the trampoline suite exceeded its 420-second runner deadline, while the reclaim suite passed 20 tests. Two of 4,357 recorded inputs changed during that run, so its result is limited to snapshot ba7021a4d498.
+
+A separate bounded live-tree Bun run selected only the two green-install busy/cancellation tests; both passed in 223 ms, with 26 tests filtered out. The test file SHA-256 was e40a2e3499afcf83548a04b0f6438379120b43a58f78b3aaadf7fa046d107ab1 immediately before and e40a2e3499afcf83548a04b0f6438379120b43a58f78b3aaadf7fa046d107ab1 immediately after; the implementation hash after was 1798f28697dc9500401824e4fc401756763cc1f36cd540857785e3e92ef70c63. This checks only those two behaviors and does not replace a full stable-snapshot suite. The ticket generated directory used for test temporary files was removed.

@@ -44,13 +44,19 @@ export type RemoteExecutionPollAnswerV1=Readonly<{version:1;task:RemoteExecution
 export type RemoteExecutionHeartbeatV1=Readonly<{version:1;running:readonly string[];usage?:readonly Readonly<{task:string;megabytes:number}>[]}>;
 
 /** 🫀️ The scheduler's answer to a heartbeat: whether it still knows the worker and which tasks to abandon. */
-export type RemoteExecutionHeartbeatAnswerV1=Readonly<{version:1;known:boolean;cancel:readonly string[]}>;
+export type RemoteExecutionHeartbeatAnswerV1=Readonly<{version:1;known:boolean;cancel:readonly string[];demand?:RemoteExecutionDemandV1}>;
+
+/** 📣️ What the scheduler holds that wants one worker (`Demand` of the schema): operations queued for it, pinned to it and declined for lack of room it could have taken, within the window. */
+export type RemoteExecutionDemandV1=Readonly<{version:1;queued:number;pinned:number;declined:number;windowSeconds:number}>;
+
+/** 📣️ A requester's report that an operation of it found no room (`DemandReport` of the schema). */
+export type RemoteExecutionDemandReportV1=Readonly<{version:1;requester:string;operation:string;megabytes:number;pin?:string}>;
 
 /** 🚦️ A task outcome in the vocabulary of gRPC; `missing` lists inputs the worker could not find. */
 export type RemoteExecutionTaskStatusV1=Readonly<{code:number;message:string;missing?:readonly RemoteExecutionDigestV1[]}>;
 
 /** 🏁️ A worker's report of one task. */
-export type RemoteExecutionTaskResultV1=Readonly<{version:1;outcome:"completed"|"failed"|"cancelled"|"refused";status:RemoteExecutionTaskStatusV1;actionResult:string|null;refusal?:RemoteExecutionRefusalV1|null}>;
+export type RemoteExecutionTaskResultV1=Readonly<{version:1;outcome:"completed"|"failed"|"cancelled"|"refused";status:RemoteExecutionTaskStatusV1;actionResult:string|null;refusal?:RemoteExecutionRefusalV1|null;refusalMegabytes?:import("./🌡️load/🟦️.ts").RemoteExecutionRefusalMegabytesV1}>;
 
 const definitions=schema.definitions;
 

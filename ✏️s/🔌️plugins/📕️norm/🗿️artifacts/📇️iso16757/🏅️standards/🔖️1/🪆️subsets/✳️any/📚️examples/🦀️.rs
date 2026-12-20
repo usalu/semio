@@ -13,6 +13,8 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod broken;
 #[path = "🎬️demo/🦀️.rs"]
 pub mod demo;
+#[path = "📦️ifc-box/🦀️.rs"]
+pub mod ifc_box;
 #[cfg(test)]
 #[path = "🧪️tests/🗜️pack-twins/🦀️.rs"]
 mod pack_twins;

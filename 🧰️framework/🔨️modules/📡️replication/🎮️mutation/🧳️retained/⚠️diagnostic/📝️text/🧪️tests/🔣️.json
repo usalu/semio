@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"text":"Aé🙂Z","body":1,"expected":"Aé🙂Z"},{"text":"","body":1,"expected":""},{"text":"ascii","body":2,"expected":"ascii"}]}

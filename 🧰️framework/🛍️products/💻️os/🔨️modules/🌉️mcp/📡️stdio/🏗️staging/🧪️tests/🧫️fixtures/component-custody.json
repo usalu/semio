@@ -4,7 +4,7 @@
     "binaryOverride": null,
     "catalog": "catalog",
     "modelsAvailable": true,
-    "staged": ["mcp:build:prototype", "catalog:generate:prototype"],
+    "staged": ["catalog:generate:prototype", "mcp:build:prototype"],
     "active": ["native", "models"]
   },
   {
@@ -20,7 +20,7 @@
     "binaryOverride": null,
     "catalog": "catalog",
     "modelsAvailable": false,
-    "staged": ["mcp:build:prototype", "catalog:generate:prototype"],
+    "staged": ["catalog:generate:prototype", "mcp:build:prototype"],
     "active": ["native"]
   },
   {

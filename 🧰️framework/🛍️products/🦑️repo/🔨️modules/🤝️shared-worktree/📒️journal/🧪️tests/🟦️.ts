@@ -377,6 +377,16 @@ describe("staging files that a killed process left in the store",()=>{
  });
 });
 
+test("staging reclamation preserves displaced origin files",async()=>{
+ const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/🛡️displaced-staging.json"),"utf8")) as {files:string[];kept:string[];removed:number};
+ const {minimatch}=require("minimatch") as typeof import("minimatch");
+ expect(fixture.files.filter(name=>minimatch(name,"{.nfs*,*-displaced,*.displaced}",{dot:true})).sort()).toEqual(fixture.kept);
+ const store=temporary(),{tmp}=storePathsV1(store);mkdirSync(tmp,{recursive:true});
+ for(const name of fixture.files)writeFileSync(join(tmp,name),"x");
+ expect(await reclaimStagingV1(store,{olderThanMilliseconds:1,now:Date.now()+3_600_000})).toEqual({files:fixture.removed,bytes:fixture.removed});
+ expect(readdirSync(tmp).sort()).toEqual(fixture.kept);
+});
+
 describe("blob repair and tombstone lifetime",()=>{
  test("a blob that does not hash to its name is replaced from a source with the right bytes, an intact blob is left alone and a wrong source writes nothing",async()=>{
   const store=join(temporary(),"store"),source=join(temporary(),"source.txt");

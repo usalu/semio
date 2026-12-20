@@ -128,6 +128,21 @@ type Din16798Snapshot {
   cellarAreaM2: Float!
   cellarVentilationM3H: Float!
   nightSetbackK: Float!
+  envelopePressureTest: Din16798EnvelopePressureTestEvidence
+  siteWind: Din16798SiteWindEvidence
+  steadyPressure: Din16798SteadyPressureEvidence
+}
+
+type Din16798SiteWindEvidence { referenceWindSpeedMps: Float! siteRoughnessFactor: Float! siteTopographyFactor: Float! meteorologicalRoughnessFactor: Float! meteorologicalTopographyFactor: Float! weatherReference: String! exposureReference: String! }
+type Din16798SteadyPressurePath { id: String! kind: String! heightM: Float! windPressureCoefficient: Float! flowCoefficientM3HPaN: Float! pressureExponent: Float! reference: String! }
+type Din16798SteadyPressureEvidence { zoneId: String! referenceTemperatureK: Float! referenceDensityKgM3: Float! outsideTemperatureK: Float! insideTemperatureK: Float! supplyKgH: Float! extractKgH: Float! paths: [Din16798SteadyPressurePath!]! conditionReference: String! siteWindWeatherReference: String! }
+
+type Din16798EnvelopePressureTestEvidence {
+  permeabilityM3HM2: Float!
+  referenceAreaM2: Float!
+  referencePressurePa: Float!
+  pressureExponent: Float!
+  testReference: String!
 }
 
 type Din16798LocalThermalComfortEvidence {

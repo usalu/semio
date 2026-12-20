@@ -19,9 +19,6 @@ pub mod standards {
                     pub mod snapshot {
                         pub use semio_s_artifact_puzzle_2d_snapshot::standards::v1::subsets::any::schema::snapshot::*;
                         pub use semio_s_artifact_puzzle_2d_snapshot::standards::v1::subsets::any::schema::snapshot::*;
-                        #[cfg(test)]
-                        #[path = "../../../🦀️.rs"]
-                        pub mod retained_clone_tests;
                     }
                     pub use semio_s_artifact_puzzle_2d_schema::standards::v1::subsets::any::schema::diff;
                     #[path = "."]
@@ -48,6 +45,8 @@ pub mod standards {
                         #[path = "../../../../../../🧬️mutations/🦀️.rs"]
                         mod component;
                         pub use component::*;
+                        #[path = "../../../../../../🧬️mutations/🧳️retained/🦀️.rs"]
+                        pub mod retained;
                         pub use self::base_mutations::selection;
                         #[path = "."]
                         pub mod create_node {

@@ -1,0 +1,8 @@
+[
+  {"case":"native worker owns financed area","path":"managed","home":"managed","worker":1200,"ledger":550,"bound":550},
+  {"case":"worker explicitly selects smaller bound","path":"managed","home":"managed","worker":300,"ledger":550,"bound":300},
+  {"case":"checkout collector owns declared area","path":"checkout","home":"checkout","worker":1200,"ledger":50,"bound":50},
+  {"case":"external checkout home is separate","path":"external","home":"checkout","worker":1200,"ledger":50,"bound":1200},
+  {"case":"area has no declared ceiling","path":"managed","home":"managed","worker":1200,"ledger":null,"bound":1200},
+  {"case":"zero remaining area budget stays zero","path":"managed","home":"managed","worker":1200,"ledger":0,"bound":0}
+]

@@ -1,10 +1,12 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
+import {Database} from "bun:sqlite";
 import {mkdirSync,mkdtempSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {runCapacityCommandV1} from "../../🟦️.ts";
 import {agentSessionAddressV1,agentSessionStoreV1,deriveAgentSessionV1,openAgentSessionV1} from "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
 import fixture from "./report.json" with {type:"json"};
+import chargeFixture from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💳️charge-report/🔣️.json" with {type:"json"};
 import diskSchema from "../../../🧹️disk-watermark/🧬️schema/🔣️.json" with {type:"json"};
 import waitSchema from "../../../⏳️unit-waits/🧬️schema/🔣️.json" with {type:"json"};
 import diskPolicy from "../../../🧹️disk-watermark/🔣️.json" with {type:"json"};
@@ -53,6 +55,14 @@ test.skipIf(!executable||!output)("the direct capacity CLI matches independent r
   expect(observedTime).toBeGreaterThanOrEqual(now);
   expect(observedTime).toBeLessThanOrEqual(Date.now());
   if(actual!==undefined&&actual.host.atMs!==now)writeAt(directory,"sample.json",{host:actual.host,swappedOutMegabytes:0});
+  if(part==="json"){
+   const detail=JSON.parse(native(["--charges","--json"],environment));
+   const validDetail=ajv.compile({definitions:reportSchema.definitions,$ref:"#/definitions/ChargesReport"});
+   expect(validDetail(detail),JSON.stringify(validDetail.errors)).toBe(true);
+   expect(detail.grantCharges.rows.some((row:{id:string})=>row.id===fixture.grant.id)).toBe(true);
+   expect(detail.grantCharges.rows.length).toBeLessThanOrEqual(hostSchema.definitions.Protocol.const.maximumChargeRows);
+  }
+
   expect(await runCapacityCommandV1(["status",...args],{directory,environment,now:()=>observedTime,write:line=>oracle.push(line)})).toBe(0);
   if(part==="json"){
    expect(valid(actual),JSON.stringify(valid.errors)).toBe(true);
@@ -84,4 +94,18 @@ test.skipIf(!executable||!output)("malformed optional publications remain untouc
  expect(actual).toEqual(JSON.parse(oracle.join("\n")));
  expect(actual).toMatchObject({disk:null,warden:null,sessions:[],unitWaits:[],estimates:{version:1,classes:{}}});
  for(const [path,value] of Object.entries(bad))expect(await Bun.file(path).text()).toBe(value);
+});
+
+test("the bounded charge response distinguishes full totals from returned rows",()=>{
+ const db=new Database(":memory:");
+ const fixture=chargeFixture;
+ const sum=db.query("select sum(?1) as committedMegabytes,sum(?1-case when value%2=0 then ?2 else 0 end) as unrealizedMegabytes from json_each(?3)").get(fixture.reserved,fixture.known,JSON.stringify(Array.from({length:fixture.active},(_,i)=>i)));
+ db.close();
+ expect(sum).toEqual({committedMegabytes:fixture.committed,unrealizedMegabytes:fixture.unrealized});
+ const rows=Array.from({length:fixture.limit},(_,i)=>({id:"grant-"+String(i).padStart(2,"0"),basis:"grant",reservedMegabytes:fixture.reserved,creditedMegabytes:i%2===0?fixture.known:null,committedMegabytes:fixture.reserved,unrealizedMegabytes:fixture.reserved-(i%2===0?fixture.known:0)}));
+ const detail={sampleAtMs:fixture.sampleAtMs,headroomMegabytes:1000,grantCharges:{decisionAtMs:fixture.decisionAtMs,activeCount:fixture.active,nestedGrants:fixture.nested,lentGrants:fixture.lent,truncated:true,...sum,rows}};
+ const ajv=new Ajv({strict:false});ajv.addSchema(hostSchema);
+ const valid=ajv.compile({definitions:reportSchema.definitions,$ref:"#/definitions/ChargesReport"});
+ expect(valid(detail),JSON.stringify(valid.errors)).toBe(true);
+ expect(valid({...detail,grantCharges:{...detail.grantCharges,rows:[...rows,rows[0]]}})).toBe(false);
 });

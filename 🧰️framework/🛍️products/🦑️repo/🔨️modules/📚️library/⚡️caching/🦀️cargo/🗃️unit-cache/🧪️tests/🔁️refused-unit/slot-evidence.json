@@ -1,0 +1,5 @@
+[
+  {"name":"live holder","older":"none","expected":{"requested":1,"priorPrefix":0,"unavailable":1,"brokerPreview":"not-queried"}},
+  {"name":"older live waiter","older":"valid","expected":{"requested":1,"priorPrefix":1,"unavailable":0,"brokerPreview":"not-queried"}},
+  {"name":"unreadable older ticket","older":"unreadable","expected":{"requested":1,"priorPrefix":null,"unavailable":0,"brokerPreview":"not-queried"}}
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "case": "pending-only",
+    "refused": true
+  },
+  {
+    "case": "stale-cas",
+    "refused": true
+  },
+  {
+    "case": "absent",
+    "refused": false
+  },
+  {
+    "case": "terminal-finish",
+    "refused": false
+  }
+]

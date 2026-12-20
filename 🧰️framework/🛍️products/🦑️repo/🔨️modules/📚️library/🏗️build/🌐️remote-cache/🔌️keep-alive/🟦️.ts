@@ -23,7 +23,8 @@ class Gate{
  active=0;
  readonly waiting:Waiter[]=[];
  maximumQueued=0;
- constructor(readonly limit:number){}
+ readonly limit:number;
+ constructor(limit:number){this.limit=limit;}
  acquire(signal:AbortSignal|undefined):Promise<()=>void>{
   signal?.throwIfAborted();
   if(this.active<this.limit){this.active++;return Promise.resolve(this.releaser());}

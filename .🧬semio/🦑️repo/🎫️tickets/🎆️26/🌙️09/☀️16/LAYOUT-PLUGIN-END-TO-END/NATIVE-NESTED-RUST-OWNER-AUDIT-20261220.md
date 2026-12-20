@@ -1,0 +1,7 @@
+# Native Nested Rust Owner Audit
+
+The Darwin Rust compiler partition caller requests `withPersistentNativeNestedDirectoryV1` from the process-native cleanup command module. No such definition or export exists in the live framework tree; the caller checks for it and refuses with `SEMIO_NATIVE_NESTED_OWNER_UNAVAILABLE` before opening the parent or child. The nearby nested-directory JSON declares directory `r` and create/existing modes, but does not implement authority.
+
+The actual `withPersistentNativeChildStorageV1` retains a ready persistent parent through ordinary child open, body and close; `withPersistentNativeRecoveredMountedChildV1` requires an already-mounted committed child and mapping custody. `withPersistentNativeFundedChildStorageV1` has an additional funding envelope and staged creator custody. None has the requested mode signature or has been proven equivalent for setup birth or reopen; substituting one would require a separately designed and tested authority and lifecycle.
+
+Authenticated fleet mesh listing of g1-m02 shows the corresponding command source is 209,149 bytes and the nested-directory JSON is present. The mesh read response exceeded its result cap, so peer implementation content was not established; no assertion of its absence is made. A direct CLI read queued behind promotion/capacity and was cancelled. No storage operation, provisioning, or source edit was performed.

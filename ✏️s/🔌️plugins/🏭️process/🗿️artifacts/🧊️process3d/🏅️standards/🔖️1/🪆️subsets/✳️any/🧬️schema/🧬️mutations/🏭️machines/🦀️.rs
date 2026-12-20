@@ -46,12 +46,12 @@ pub mod change_machine_icon {
 }
 #[path = "."]
 pub mod replace_machine_capabilities {
-    #[path = "../🔁replace-machine/🦀️.rs"]
+    #[path = "../🔁replace-machine-capabilities/🦀️.rs"]
     mod component;
     pub use component::*;
-    #[path = "../🔁replace-machine/🔺️diff/🦀️.rs"]
+    #[path = "../🔁replace-machine-capabilities/🔺️diff/🦀️.rs"]
     pub mod diff;
-    #[path = "../🔁replace-machine/↩️inverse/🦀️.rs"]
+    #[path = "../🔁replace-machine-capabilities/↩️inverse/🦀️.rs"]
     pub mod inverse;
 }
 //#endregion 🧩️Modules

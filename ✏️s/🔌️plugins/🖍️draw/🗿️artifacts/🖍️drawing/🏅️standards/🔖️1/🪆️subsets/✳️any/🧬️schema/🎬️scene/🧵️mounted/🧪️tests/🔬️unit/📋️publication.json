@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "id": "complete scene can retire",
+      "steps": [
+        { "action": "poll", "state": "pending" },
+        { "action": "complete", "state": "ready" },
+        { "action": "cancel", "state": "retiring" },
+        { "action": "retire", "state": "closed" }
+      ]
+    },
+    {
+      "id": "unfunded turns keep the scene private",
+      "steps": [
+        { "action": "deny", "state": "pending" },
+        { "action": "poll", "state": "pending" },
+        { "action": "deny", "state": "pending" },
+        { "action": "complete", "state": "ready" }
+      ]
+    },
+    {
+      "id": "stale source preserves unpublished work",
+      "steps": [
+        { "action": "poll", "state": "pending" },
+        { "action": "stale", "state": "pending" },
+        { "action": "poll", "state": "pending" },
+        { "action": "stale", "state": "pending" },
+        { "action": "cancel", "state": "retiring" },
+        { "action": "retire", "state": "closed" }
+      ]
+    },
+    {
+      "id": "cancellation before work begins",
+      "steps": [
+        { "action": "cancel", "state": "retiring" },
+        { "action": "retire", "state": "closed" }
+      ]
+    }
+  ]
+}

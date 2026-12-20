@@ -29,6 +29,8 @@ fn original_contiguous_bytes_keep_exact_birth_fill_and_return_on_the_same_source
  let mut original=original_payload::OriginalTestPayload::admit_single_page(OperationId(96004),Generation(10),JobPayloadStream::CommitOutput,b"original contiguous",JOB_PAYLOAD_PAGE_BYTES);original.birth_returns();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:32768,maximum_release_bytes:1048576,maximum_depth:64};let mut bytes=None;
  for denied in[RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_capacity_bytes:16384,..grant},RetainedCloneGrant{maximum_depth:0,..grant}]{let(answer,heap)=original_payload::observe(||original.original_turn(denied,|_,cx|OriginalContiguousJobBytes::admit(length,&mut bytes,cx)));assert!(!answer.unwrap());assert!(bytes.is_none());assert_eq!(heap,(0,0));}
  let mut heap=(0,0);let mut receipted=(0,0);for turn in 0..64{let(answer,turn_heap,receipt)=original.original_construction_turn(original_payload::BIRTH,|_,cx|cx.with_original_work_loan(reservation_work(cx).max(construction_work(length)),cx.original_absolute_deadline_us(),|cx|OriginalContiguousJobBytes::admit(length,&mut bytes,cx)));heap=(heap.0+turn_heap.0,heap.1+turn_heap.1);receipted=(receipted.0+receipt.retained_capacity_bytes,receipted.1+receipt.released_bytes);if answer.unwrap(){break}assert!(turn<63);}assert_eq!(heap,(length,0));assert_eq!(receipted,heap);assert!(bytes.as_ref().unwrap().ready());let source=original.caller.turn(grant,|cx|Ok(cx.original_source_parent()?.source_identity()?)).unwrap();
+ let quote=bytes.as_ref().unwrap().retirement_demands();assert_eq!(quote.release_bytes,length);assert_eq!(quote.depth,1);
+ let(answer,heap)=original_payload::observe(||original.original_turn(RetainedCloneGrant{maximum_release_bytes:length-1,..grant},|_,cx|bytes.as_mut().unwrap().retire_step(cx)));assert!(!answer.unwrap());assert_eq!(heap,(0,0));assert!(bytes.as_ref().unwrap().ready());
  let data:Vec<u8>=(0..length).map(|index|(index%251)as u8).collect();
  let append_page_bytes=law["appendPageBytes"].as_u64().unwrap() as usize;
  let committed_lengths=law["committedLengths"].as_array().unwrap();
@@ -53,6 +55,50 @@ fn original_contiguous_bytes_keep_exact_birth_fill_and_return_on_the_same_source
  for denied in[RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_release_bytes:16384,..grant},RetainedCloneGrant{maximum_depth:0,..grant}]{let(answer,heap)=original_payload::observe(||original.original_turn(denied,|_,cx|CONTIGUOUS_RETURNS.close_returned_step(cx)));assert_eq!(answer.unwrap().progress(),Default::default());assert_eq!(heap,(0,0));assert!(CONTIGUOUS_RETURNS.retains_source(source));}
  let mut released=0;for turn in 0..24{if !CONTIGUOUS_RETURNS.retains_source(source){break}let(answer,heap)=original_payload::observe(||original.original_turn(RetainedCloneGrant{maximum_items:3,..grant},|_,cx|CONTIGUOUS_RETURNS.close_returned_step(cx)));let step=answer.unwrap();assert!(!matches!(step,InteractiveJobCloseStep::Complete{..}));let progress=step.progress();assert_eq!(heap,(progress.retained_capacity_bytes,progress.released_bytes));released+=heap.1;assert!(turn<23)}assert_eq!(released,law["supplierReleaseBytes"].as_u64().unwrap()as usize);drop(reservation);original.close();assert_eq!(original_payload::observe(||drop(original)).1,(0,0));
 }
+
+#[test]
+fn original_contiguous_take_preserves_backing_and_refuses_foreign_or_unfunded_turns(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("../📦️bytes/🔣️.json")).unwrap();let length=law["capacityBytes"].as_u64().unwrap()as usize;
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:32768,maximum_release_bytes:1048576,maximum_depth:64};
+ let mut original=original_payload::OriginalTestPayload::admit_single_page(OperationId(96005),Generation(10),JobPayloadStream::CommitOutput,b"contiguous take",JOB_PAYLOAD_PAGE_BYTES);original.birth_returns();let mut bytes=None;
+ for _ in 0..64{let(answer,_,_)=original.original_construction_turn(original_payload::BIRTH,|_,cx|cx.with_original_work_loan(reservation_work(cx).max(construction_work(length)),cx.original_absolute_deadline_us(),|cx|OriginalContiguousJobBytes::admit(length,&mut bytes,cx)));if answer.unwrap(){break}}assert!(bytes.as_ref().unwrap().ready());
+ let data:Vec<u8>=(0..length).map(|index|(index%251)as u8).collect();for part in data.chunks(4096){for _ in 0..64{if original.original_turn(grant,|_,cx|bytes.as_mut().unwrap().append(part,cx)).unwrap(){break}}}assert!(bytes.as_ref().unwrap().complete());
+ let pointer=bytes.as_ref().unwrap().borrowed_bytes().unwrap().as_ptr();let mut output=None;
+ let mut foreign=original_payload::OriginalTestPayload::admit_single_page(OperationId(96005),Generation(10),JobPayloadStream::CommitOutput,b"foreign",JOB_PAYLOAD_PAGE_BYTES);
+ let(answer,heap)=original_payload::observe(||foreign.original_turn(grant,|_,cx|bytes.as_mut().unwrap().take_into(&mut output,cx)));assert!(answer.is_err());assert_eq!(heap,(0,0));assert!(output.is_none());assert_eq!(bytes.as_ref().unwrap().borrowed_bytes().unwrap().as_ptr(),pointer);foreign.close();
+ let(answer,heap)=original_payload::observe(||original.original_turn(RetainedCloneGrant{maximum_items:0,..grant},|_,cx|bytes.as_mut().unwrap().take_into(&mut output,cx)));assert!(!answer.unwrap());assert_eq!(heap,(0,0));assert!(output.is_none());assert_eq!(bytes.as_ref().unwrap().borrowed_bytes().unwrap().as_ptr(),pointer);
+ for at in 0..128{if original.original_turn(grant,|_,cx|bytes.as_mut().unwrap().take_into(&mut output,cx)).unwrap(){break}assert!(at<127)}let value=output.take().unwrap();assert_eq!(value.as_ptr(),pointer);assert_eq!(value,data);assert!(bytes.as_ref().unwrap().terminal_is_empty());drop(bytes.take());
+ let demand=RetirementDemand{release_bytes:value.capacity(),depth:1,..Default::default()};let mut value=Some(value);original.original_turn(grant,|_,cx|cx.with_original_retirement(|cx|{close_original_retained_step(cx,demand,|_|{drop(value.take());semio_framework_value_retained_clone::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..Default::default()})),work:1}})?;Ok(())})).unwrap();original.close();
+}
+thread_local!{
+ static CONTIGUOUS_CLOCK_CUT:std::cell::Cell<Option<usize>>=const{std::cell::Cell::new(None)};
+ static CONTIGUOUS_CLOCK_INTERRUPTED:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};
+}
+fn contiguous_cut_clock()->Option<u64>{CONTIGUOUS_CLOCK_CUT.with(|left|{if let Some(reads)=left.get(){left.set(reads.checked_sub(1));if reads==0{CONTIGUOUS_CLOCK_INTERRUPTED.with(|hit|hit.set(true));return None}}Some(1000)})}
+
+#[test]
+fn cancelled_contiguous_append_settles_interrupted_admission_before_backing_release(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("../📦️bytes/🔣️.json")).unwrap();let length=law["capacityBytes"].as_u64().unwrap() as usize;let chunk=law["appendPageBytes"].as_u64().unwrap() as usize;
+ let stock=RetainedCloneGrant{maximum_items:1<<24,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:64};
+ let grant=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:65536,maximum_capacity_bytes:32768,maximum_release_bytes:1048576,maximum_depth:64};
+ let data:Vec<u8>=(0..chunk).map(|i|(i%251)as u8).collect();let mut interrupted=0;
+ for cut in 0..64{
+  CONTIGUOUS_CLOCK_CUT.with(|left|left.set(None));CONTIGUOUS_CLOCK_INTERRUPTED.with(|hit|hit.set(false));
+  let mut caller=OriginalJobFixtureCaller::admit(OperationId(96006),Generation(10),stock,contiguous_cut_clock,1<<40,1<<28);caller.birth_returns(grant);let mut decoder=OriginalJobDecodeOwner::empty();let mut bytes=None;
+  for at in 0..128{let done=caller.turn_with_decoder(OriginalJobFixtureCaller::refreshed(grant),&mut decoder,|cx|cx.with_retained_loan(grant,|cx|cx.with_original_work_loan(reservation_work(cx).max(construction_work(length)),cx.original_absolute_deadline_us(),|cx|OriginalContiguousJobBytes::admit(length,&mut bytes,cx)))).unwrap();if done{break}assert!(at<127)}
+  let owner=bytes.as_ref().unwrap();assert!(owner.ready());let pointer=owner.borrowed_bytes().unwrap().as_ptr();assert_eq!(owner.retained_length(),0);
+  CONTIGUOUS_CLOCK_CUT.with(|left|left.set(Some(cut)));
+  let done=caller.turn_with_decoder(OriginalJobFixtureCaller::refreshed(grant),&mut decoder,|cx|cx.with_retained_loan(grant,|cx|bytes.as_mut().unwrap().append(&data,cx))).unwrap();
+  CONTIGUOUS_CLOCK_CUT.with(|left|left.set(None));
+  let hit=CONTIGUOUS_CLOCK_INTERRUPTED.with(|hit|hit.get());let held=!done&&bytes.as_ref().unwrap().retirement_demands().release_bytes==0;
+  if held&&hit{interrupted+=1;assert_eq!(bytes.as_ref().unwrap().borrowed_bytes().unwrap().as_ptr(),pointer);assert_eq!(bytes.as_ref().unwrap().borrowed_bytes().unwrap(),&[])}
+  caller.cancel().cancel_now();let mut released=0;
+  for at in 0..512{if bytes.as_ref().unwrap().terminal_is_empty(){break}let demand=bytes.as_ref().unwrap().retirement_demands();let had_backing=bytes.as_ref().unwrap().borrowed_bytes().is_some();let(answer,heap)=original_payload::observe(||caller.turn_with_decoder(OriginalJobFixtureCaller::refreshed(grant),&mut decoder,|cx|cx.with_retained_loan(grant,|cx|cx.with_original_retirement(|cx|bytes.as_mut().unwrap().retire_step(cx)))));answer.unwrap();if had_backing&&demand.release_bytes==0{assert_eq!(heap.1,0,"interrupted admission must settle before releasing its backing");assert_eq!(bytes.as_ref().unwrap().borrowed_bytes().unwrap().as_ptr(),pointer)}if had_backing&&bytes.as_ref().unwrap().borrowed_bytes().is_none(){released+=heap.1;}assert!(at<511,"interrupted contiguous close stalled")}
+  assert_eq!(released,length);drop(bytes.take());for at in 0..128{if decoder.terminal_is_empty(){break}caller.refreshed_turn(grant,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();assert!(at<127)}caller.retire(stock);
+ }
+ assert!(interrupted>0,"clock cut roster must observe a real pending append admission");
+}
+
 static ORDERED_RETURNS:OriginalJobPageReturnRegistry<3>=OriginalJobPageReturnRegistry::new();
 static WAKE_SOURCE:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
 static WAKE_COUNT:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);

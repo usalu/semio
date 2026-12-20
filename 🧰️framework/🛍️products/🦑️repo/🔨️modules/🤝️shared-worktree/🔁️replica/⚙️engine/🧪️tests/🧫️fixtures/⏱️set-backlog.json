@@ -1,0 +1,27 @@
+{
+  "description": "EN: A joiner applies a journal of one origin whose events are all members of marked change sets (`sets` sets of `members` puts each, every set marked with `{id, size}` like the grouping publisher does). A bounded follow turn (`sliceMilliseconds`) judges and commits as many sets as fit into half of its slice, so the backlog needs at most `maxTurns` turns, and no turn takes longer than `maxTurnFactor` times the slice. A set whose first event is older than the horizon (900 s) is released without a look at the disk and its members apply like plain files (`aged`, no commit ledger rows). The tree digest and the number of paths come from the independent Python oracle. Before the fix a turn judged every open set (one disk hash per member) and committed one set, so 430 open sets kept the workers 100 to 450 seconds in one turn and a backlog of 35 000 events never drained. DE: Ein Beitretender wendet ein Journal eines Ursprungs an, dessen Ereignisse alle Mitglieder markierter Änderungssätze sind (`sets` Sätze zu je `members` Puts, jeder mit `{id, size}` markiert wie vom gruppierenden Publisher). Ein begrenzter Follow-Turn (`sliceMilliseconds`) beurteilt und übernimmt so viele Sätze, wie in die Hälfte seines Slice passen; der Rückstau braucht höchstens `maxTurns` Turns und kein Turn dauert länger als `maxTurnFactor` mal der Slice. Ein Satz, dessen erstes Ereignis älter als der Horizont (900 s) ist, wird ohne Blick auf die Platte freigegeben und seine Mitglieder werden wie einzelne Dateien angewendet (`aged`, keine Ledger-Zeilen). Baum-Digest und Pfadzahl stammen vom unabhängigen Python-Orakel.",
+  "origin": "g1-m02",
+  "sets": 240,
+  "members": 10,
+  "directories": 40,
+  "sliceMilliseconds": 2000,
+  "maxTurnFactor": 4,
+  "cases": [
+    {
+      "name": "fresh",
+      "ageSeconds": 5,
+      "maxTurns": 60,
+      "committed": true
+    },
+    {
+      "name": "aged",
+      "ageSeconds": 7200,
+      "maxTurns": 12,
+      "committed": false
+    }
+  ],
+  "expected": {
+    "paths": 2400,
+    "treeDigest": "5d683fc63c56189a17975a3dd6b099e5858804dffb284a2de293ec3bc2fd6399"
+  }
+}

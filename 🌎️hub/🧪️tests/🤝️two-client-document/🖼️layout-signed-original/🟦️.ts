@@ -1,5 +1,6 @@
 /** 📐️ A genuine two-client Layout root, under the retained Hub and trusted-catalog authorities. */
 import { createHash, randomBytes } from "node:crypto";
+import { SIGNED_ORIGINAL_COMPLETION_MARKER_V1 } from "../../../🧪️testing/🎛️run/🧾️completion/🟦️.ts";
 import { cadSessionActorMatchesV1 } from "../📐️cad-authenticated-root/🧬️session/🟦️.ts";
 import { cadCreationReplayMatchesV1 } from "../📐️cad-authenticated-root/🧬️creation/🟦️.ts";
 import { cadForeignExchangeRefusedV1 } from "../📐️cad-authenticated-root/🧬️exchange/🟦️.ts";
@@ -155,5 +156,6 @@ describe.skipIf(process.env.HUB_E2E !== "1" || process.env.HUB_LAYOUT_SIGNED_ORI
         { snapshotSources: true },
       );
     });
+    console.log(SIGNED_ORIGINAL_COMPLETION_MARKER_V1);
   }, HUB_CAD_ROOT_TEST_MILLISECONDS_V1);
 });

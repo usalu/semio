@@ -633,7 +633,7 @@ async fn dsl_declares_the_ground_truth_camera_and_the_full_frame_table() {
     assert_eq!(stream.camera_id.as_deref(), Some(CAMERA_ID));
     assert_eq!(stream.frames.len(), frames().count(), "the DSL frame table must list every committed frame");
     for (frame, (asset_id, _)) in stream.frames.iter().zip(frames()) {
-        assert_eq!(frame.asset_id, asset_id);
+        assert_eq!(frame.asset_id, *asset_id);
         assert!((frame.timestamp_ms - f64::from(frame.index) * 1000.0 / FPS_HINT).abs() < 1e-6);
     }
     assert_eq!(truth.centers.len(), frames().count());

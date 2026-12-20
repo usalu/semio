@@ -8,8 +8,10 @@ import { Surface } from "@semio-tech/ui-react";
 // #region 🔌️Adapters
 import { useCallback, useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
+import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
+import { COMMAND_INGRESS_CAPACITY_FAULT } from "../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
 import { Button, ContextMenuController, ContextMenuTriggerButton, Input, SharedBorderRow, SharedBorderRowCell, Textarea, useLabel, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
-import { textEditorActions, type ActionDescriptor, type ActionDispatchLifecycleV1, type ComponentSceneHostProps, type ContextMenuItemSpec, type PluginContextMenuRequest, type TextEditorScene } from "@semio-tech/framework";
+import { DRAFT_SPLICES_ARGUMENT, textEditorActions, type ActionDescriptor, type ActionDispatchLifecycleV1, type ComponentSceneHostProps, type ContextMenuItemSpec, type PluginContextMenuRequest, type TextEditorScene } from "@semio-tech/framework";
 import { useLocalDocumentOwnerV1, useLocalDocumentWindowV1 } from "../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { useClient } from "@semio-tech/framework-os-node-graph-rs/index";
 import { openSurfaceContextMenu, mapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
@@ -17,6 +19,7 @@ import { parseSceneJsonField } from "../🗣️Interpreter/🌉️scene-host-con
 import { TextPeerCaretsOverlayV1 } from "../👕️canvas-presence/🟦️.tsx";
 import type { EditorDiagnostic, GrammarToken, PickTarget, SpanRange, TextEditorExplicitDraftSettings, TextEditorExplicitDraftState, WasmEditorSurfaceProps } from "./🏷️editor-types/🟦️.ts";
 import { acquireRetainedTextEditorDraftV1, publishRetainedTextEditorDraftV1, retainedTextEditorDraftKeyV1 } from "./📌️retained-drafts/🟦️.ts";
+import { PagedDraft } from "./📄️draft-pages/🟦️.tsx";
 import { HighlightedBuffer, ignoreInputSinkChange } from "./🖍️buffer-and-edit-helpers/🟦️.tsx";
 import { documentHistoryChord, isTextEditingKey, TAB_TRAP_ANNOUNCEMENTS_V1, tabTrapStepV1, type TabTrapStateV1 } from "./🚫️edit-refusals-and-keys/🟦️.ts";
 import { createTouchSelectionV1 } from "./👆️touch-selection/🟦️.ts";
@@ -533,6 +536,7 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   const [canvasUnavailable, setCanvasUnavailable] = useState(false);
   const useTextFallback = useCallback(() => setCanvasUnavailable(true), []);
   const explicitDraft = useMemo(() => parseTextEditorExplicitDraftSettings(scene?.settingsJson), [scene?.settingsJson]);
+  const publishesSplices = explicitDraft?.editArgument === DRAFT_SPLICES_ARGUMENT;
   const draftScope = JSON.stringify([node.controllerId, node.surfaceId, explicitDraft?.editAction, explicitDraft?.editArgument, Object.entries(explicitDraft?.editArguments ?? {}).filter(([key]) => key !== "revision")]);
   const publication = { scope: draftScope, buffer: scene?.buffer ?? "", revision: explicitDraft?.publicationRevision ?? "" };
   const publicationRef = useRef(publication);
@@ -540,9 +544,9 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   const mountedRef = useRef(true);
   const retainsExplicitDraft = explicitDraft !== null && localDocumentOwner?.active === true;
   const retainedDraft = useMemo(() => retainsExplicitDraft && localDocumentOwner
-    ? acquireRetainedTextEditorDraftV1(localDocumentOwner, retainedTextEditorDraftKeyV1(localDocumentWindow, draftScope), createTextEditorExplicitDraft(draftScope, publication.buffer, publication.revision))
-    : null, [draftScope, localDocumentOwner, localDocumentWindow, retainsExplicitDraft]);
-  const [draftState, setDraftState] = useState<TextEditorExplicitDraftState>(() => retainedDraft?.state ?? createTextEditorExplicitDraft(draftScope, publication.buffer, publication.revision));
+    ? acquireRetainedTextEditorDraftV1(localDocumentOwner, retainedTextEditorDraftKeyV1(localDocumentWindow, draftScope), createTextEditorExplicitDraft(draftScope, publication.buffer, publication.revision, publishesSplices))
+    : null, [draftScope, localDocumentOwner, localDocumentWindow, retainsExplicitDraft, publishesSplices]);
+  const [draftState, setDraftState] = useState<TextEditorExplicitDraftState>(() => retainedDraft?.state ?? createTextEditorExplicitDraft(draftScope, publication.buffer, publication.revision, publishesSplices));
   const draftStateRef = useRef(draftState);
   const updateDraft = (next: TextEditorExplicitDraftState) => {
     draftStateRef.current = next;
@@ -588,24 +592,35 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
   const emptySceneLabel = useLabel("ui.host.emptyScene");
   const documentPlaceholderLabel = useLabel("ui.host.documentPlaceholder");
   const languageDocumentLabel = useLabel("ui.host.languageDocument", { language: scene?.language });
+  const sourcePageLabel = useLabel("ui.host.sourcePage");
+  const previousPageLabel = useLabel("ui.docs.navigation.previous");
+  const nextPageLabel = useLabel("ui.docs.navigation.next");
   const sourceTooLongLabel = useLabel("ui.host.sourceTextTooLong");
+  const draftTooLargeLabel = useLabel("ui.host.sourceDraftTooLarge");
   const discardSourceLabel = useLabel("ui.host.inputDraftDiscard");
 
   if (!scene) return <div className="semio-text-editor-empty">{emptySceneLabel}</div>;
   const authoredReadOnly = parseJsonOr<{ readonly readOnly?: unknown } | null>(scene.settingsJson, null)?.readOnly;
   const readOnly = valueSource?.readOnly ?? (typeof authoredReadOnly === "boolean" ? authoredReadOnly : undefined);
 
-  const currentDraft = draftState.surfaceId === draftScope ? draftState : createTextEditorExplicitDraft(draftScope, scene.buffer, publication.revision);
+  const currentDraft = draftState.surfaceId === draftScope ? draftState : createTextEditorExplicitDraft(draftScope, scene.buffer, publication.revision, publishesSplices);
   const draft = explicitDraft ? currentDraft.draft : currentSourceDraft?.text ?? scene.buffer;
   const pending = currentDraft.pending !== null;
-  const failure = currentSourceDraft?.refused ? sourceTooLongLabel : explicitDraft && (currentDraft.conflicted || currentDraft.failed) ? currentDraft.conflicted ? explicitDraft.conflictLabel : textEditorExplicitDraftFailureV1(explicitDraft, currentDraft.diagnostic) : null;
+  const draftFailure = currentDraft.diagnostic?.code === COMMAND_INGRESS_CAPACITY_FAULT
+    ? draftTooLargeLabel
+    : explicitDraft ? textEditorExplicitDraftFailureV1(explicitDraft, currentDraft.diagnostic) : null;
+  const failure = currentSourceDraft?.refused ? sourceTooLongLabel
+    : currentDraft.conflicted ? explicitDraft?.conflictLabel
+    : currentDraft.failed ? draftFailure : null;
   const statusId = `${node.surfaceId}.draft-status`;
   const displayedScene = explicitDraft || currentSourceDraft ? { ...scene, buffer: draft } : scene;
+  const bufferBytes = scene.lanes?.find(lane => lane.lane === "buffer")?.bytes ?? scene.buffer.length;
+  const largeDraft = explicitDraft !== null && bufferBytes > WINDOW_RESOURCE.maximumBytes;
   const changeDraft = (text: string) => {
     updateDraft(changeTextEditorExplicitDraft(draftStateRef.current, draftScope, scene.buffer, text, publication.revision));
   };
   const discardDraft = () => {
-    if (!draftStateRef.current.pending) updateDraft(createTextEditorExplicitDraft(draftScope, scene.buffer, publication.revision));
+    if (!draftStateRef.current.pending) updateDraft(createTextEditorExplicitDraft(draftScope, scene.buffer, publication.revision, publishesSplices));
   };
   const applyDraft = async () => {
     if (!explicitDraft) return;
@@ -644,13 +659,15 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
 
   return (
     <Surface className="semio-text-editor-host flex h-full min-h-[16rem] w-full flex-col" data-surface-id={node.surfaceId} data-dirty={explicitDraft && currentDraft.dirty ? "true" : "false"} aria-busy={explicitDraft && pending || undefined}>
-      {isClient && !canvasUnavailable ? (
+      {largeDraft ? (
+        <PagedDraft value={draft} onChange={changeDraft} readOnly={readOnly === true} label={valueSource?.label ?? (scene.language ? languageDocumentLabel : documentPlaceholderLabel)} pageLabel={sourcePageLabel} previousLabel={previousPageLabel} nextLabel={nextPageLabel} descriptionId={failure ? statusId : undefined} invalid={Boolean(failure)} />
+      ) : isClient && !canvasUnavailable ? (
         <WasmEditorSurface onAttachFailure={useTextFallback} scene={displayedScene} controllerId={node.controllerId} surfaceId={node.surfaceId} onAction={sourceOnAction} onSourceCommit={valueSource ? commitSource : undefined} label={valueSource?.label} readOnly={readOnly} explicitDraft={explicitDraft} explicitDraftDirty={currentDraft.dirty} descriptionId={failure ? statusId : undefined} invalid={Boolean(failure)} onDraftChange={valueSource ? changeSource : changeDraft} requestContextMenu={requestContextMenu} />
       ) : (
         <div className="relative min-h-0 flex-1">
           <HighlightedBuffer buffer={draft} tokens={tokens} />
           <Textarea
-            className="relative min-h-0 flex-1 resize-none bg-transparent font-mono text-xs text-transparent caret-foreground"
+            className="relative min-h-0 flex-1 resize-none bg-transparent font-mono text-xs caret-foreground text-transparent"
             id={`${node.surfaceId}.editor`}
             lazy={!explicitDraft}
             rows={24}

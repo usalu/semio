@@ -5,6 +5,10 @@
 //! browser build's folder door over the dev host's backbone route (shared corpus `🧫️wgpu-backbone-folder-door`).
 
 use semio_renderer_wgpu_fixtures::shell::host_test_shell;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_shell_doc_open::ShellDocumentOpenAnswer;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_shell_surfaces::ShellDetached;
 use semio_os_config::io::text::mutations::{decode_local_folders_config_mutation_json};
 use super::*;
 use semio_framework::kernel::{HistoryEntry, HistoryPatch};
@@ -70,6 +74,73 @@ thread_local! {
     static LOADED: std::cell::RefCell<Vec<protocol::DocumentArchivePack>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+static DETACHED_LOADED: std::sync::Mutex<Vec<protocol::DocumentArchivePack>> = std::sync::Mutex::new(Vec::new());
+
+#[cfg(not(target_arch = "wasm32"))]
+struct FolderFixture { instance: u32, expected: Vec<u8>, key: Option<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadKey>, offset: usize, phase: u8 }
+#[cfg(not(target_arch = "wasm32"))]
+static FOLDER_FIXTURE: std::sync::Mutex<Option<FolderFixture>> = std::sync::Mutex::new(None);
+
+#[cfg(not(target_arch = "wasm32"))]
+fn folder_fixture_exchange(request: protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadRequest<'_>) -> Result<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadReply, String> {
+    use protocol::channel::archive_ingress::folder_archive_load::{FolderArchiveLoadAction as Action, FolderArchiveLoadReply as Reply};
+    let mut slot = FOLDER_FIXTURE.lock().unwrap();
+    let fixture = slot.as_mut().ok_or("folder fixture is absent")?;
+    match request.action {
+        Action::Begin { seal, document, schema } => {
+            assert_eq!(fixture.phase, 0); assert_eq!(request.key.instance, fixture.instance); assert_eq!((request.key.activation, request.key.lifetime), (0, 0));
+            assert!(request.key.operation().is_some()); assert_eq!((document, schema), ("doc-7", FOLDER_TEST_SCHEMA)); assert_eq!(seal.bytes, fixture.expected.len());
+            fixture.key = Some(protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadKey { activation: 1, lifetime: 1, ..request.key }); fixture.phase = 1;
+            Ok(Reply::Admitted { activation: 1, lifetime: 1 })
+        }
+        Action::Page { offset, bytes } => {
+            assert_eq!(fixture.phase, 1); assert_eq!(Some(request.key), fixture.key); assert_eq!(offset as usize, fixture.offset);
+            let end = fixture.offset.checked_add(bytes.len()).ok_or("folder fixture extent overflow")?;
+            assert_eq!(fixture.expected.get(fixture.offset..end), Some(bytes)); fixture.offset = end;
+            Ok(Reply::Received { through: u32::try_from(end).map_err(|_| "folder fixture extent overflow")? })
+        }
+        Action::Finish => { assert_eq!(fixture.phase, 1); assert_eq!(Some(request.key), fixture.key); assert_eq!(fixture.offset, fixture.expected.len()); fixture.phase = 2; Ok(Reply::Verified) }
+        Action::Publish => { assert_eq!(fixture.phase, 2); assert_eq!(Some(request.key), fixture.key); fixture.phase = 3; Ok(Reply::Submitted) }
+        Action::Cancel => { assert_eq!(Some(request.key), fixture.key); fixture.phase = 4; Ok(Reply::Closed) }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn folder_fixture_finish(instance: u32, operation: u64, cancelled: bool) -> Result<protocol::DocumentArchiveLoadOutcome, String> {
+    let mut slot = FOLDER_FIXTURE.lock().unwrap(); let fixture = slot.as_mut().ok_or("folder fixture is absent")?;
+    assert_eq!(fixture.phase, 3); assert_eq!(instance, fixture.instance); assert_eq!(Some(operation), fixture.key.and_then(|key| key.operation()));
+    if cancelled { fixture.phase = 4; return Ok(protocol::DocumentArchiveLoadOutcome::Cancelled); }
+    let archive = semio_framework_async::poll::resolve_ready(protocol::decode_document_archive_bytes(&fixture.expected)).map_err(|error| error.to_string())?;
+    DETACHED_LOADED.lock().unwrap().push(archive); fixture.phase = 4; Ok(protocol::DocumentArchiveLoadOutcome::Ready)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn detached_restored_program() -> semio_renderer_wgpu_program_bridge::ProgramFixtureDocument {
+    semio_renderer_wgpu_program_bridge::ProgramFixtureDocument {
+        load: |_, archive| { DETACHED_LOADED.lock().unwrap().push(archive.clone()); Ok(()) },
+        folder_exchange: Some(folder_fixture_exchange),
+        folder_finish: Some(folder_fixture_finish),
+        ..restored_program()
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn take_detached_folder(shell: &mut ShellState) -> Result<bool, String> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        let opening = shell.opening.document_opening.as_ref().expect("folder opening");
+        if let Some(answer) = opening.pending.as_ref().and_then(ShellDetached::take) {
+            let ShellDocumentOpenAnswer::FolderRestored { result, custody_unresolved, .. } = answer.unwrap() else { panic!("folder answer") };
+            assert!(!custody_unresolved);
+            shell.opening.document_opening = None;
+            return result;
+        }
+        assert!(std::time::Instant::now() < deadline, "detached folder restore did not answer");
+        std::thread::yield_now();
+    }
+}
+
 fn history_row(seq: u64) -> HistoryEntry {
     HistoryEntry { edit_id: Some(format!("e-{seq}")), applied: true, ..HistoryEntry::new(seq, "apply", LocalizedLabel::native("Apply", "Anwenden"), "mutation") }
 }
@@ -88,6 +159,10 @@ fn restored_program() -> semio_renderer_wgpu_program_bridge::ProgramFixtureDocum
         },
         archive: |_| Ok(program_archive()),
         history: |_| Ok(HistoryPatch { cursor: 2, upserts: vec![history_row(2), history_row(1)], current_checkpoint_id: Some("cp-2".into()), ..Default::default() }),
+        #[cfg(not(target_arch = "wasm32"))]
+        folder_exchange: None,
+        #[cfg(not(target_arch = "wasm32"))]
+        folder_finish: None,
     }
 }
 //#endregion 🧰️Harness
@@ -175,6 +250,7 @@ fn the_config_payload_fixtures_read_as_their_mutations() {
 /// takes that folder up once, without a gesture, and restoring the folder's archive brings the program's history rows
 /// and head back; a failed reattach is offered on the band instead of retried. A detach forgets it, so the next restart
 /// has no binding and offers nothing. A program holding no document is told so and nothing is remembered.
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_remembered_folder_comes_back_after_a_restart_and_a_detach_forgets_it() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
@@ -206,12 +282,18 @@ fn a_remembered_folder_comes_back_after_a_restart_and_a_detach_forgets_it() {
     restarted.history.local_folder_reattach_tried = Some("doc-7".into());
     assert_eq!(restarted.docs.direct_reattach_candidate(&restarted.history, &restarted.sync), None, "a reattach that ran is not retried");
     assert_eq!(restarted.docs.folder_reconnect_band_offer(&restarted.history, &restarted.sync), Some(binding.clone()), "a failed reattach is offered on the band");
-    restarted.plugins.plugins.iter_mut().find(|program| program.plugin_id == binding.plugin_id).expect("the session's program").install_fixture_document(restored_program());
+    DETACHED_LOADED.lock().unwrap().clear();
+    *FOLDER_FIXTURE.lock().unwrap() = Some(FolderFixture { instance: restarted.docs.session.as_ref().expect("session").instance_id, expected: bytes.clone(), key: None, offset: 0, phase: 0 });
+    restarted.plugins.plugins.iter_mut().find(|program| program.plugin_id == binding.plugin_id).expect("the session's program").install_fixture_document(detached_restored_program());
     assert_eq!(semio_framework_async::block_on(WindowActionsCtx::of(&mut restarted).restore_folder_archive(&path, "doc-7")), Ok(true));
-    assert_eq!(LOADED.with(|loaded| loaded.borrow().clone()), vec![archive], "the folder's own archive reached the program");
+    assert_eq!(take_detached_folder(&mut restarted), Ok(true));
+    assert_eq!(*DETACHED_LOADED.lock().unwrap(), vec![archive], "the folder's own archive reached the program");
+    assert_eq!(FOLDER_FIXTURE.lock().unwrap().as_ref().unwrap().phase, 4, "the paged operation reached its matching terminal response");
+    semio_framework_async::block_on(SessionCtx::of(&mut restarted).refresh_history_snapshot());
     assert_eq!(history_rows_oldest_first(&restarted.history.history_entries).into_iter().map(|entry| entry.key()).collect::<Vec<_>>(), ["edit:e-1", "edit:e-2"], "the rows are the archive's");
     assert_eq!(restarted.history.history_current_checkpoint_id.as_deref(), Some("cp-2"), "the head is the archive's");
-    assert_eq!(semio_framework_async::block_on(WindowActionsCtx::of(&mut restarted).restore_folder_archive(&path, "doc-other")), Ok(false), "a folder holding no archive for the document restores nothing");
+    assert_eq!(semio_framework_async::block_on(WindowActionsCtx::of(&mut restarted).restore_folder_archive(&path, "doc-other")), Ok(true));
+    assert_eq!(take_detached_folder(&mut restarted), Ok(false), "a folder holding no archive for the document restores nothing");
 
     restarted.history.forget_local_folder("doc-7");
     retire_shell_documents(&mut restarted);

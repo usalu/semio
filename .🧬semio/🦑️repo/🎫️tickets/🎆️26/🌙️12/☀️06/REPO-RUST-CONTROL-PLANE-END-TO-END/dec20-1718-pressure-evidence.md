@@ -1,0 +1,9 @@
+# 17:18 pressure evidence
+
+Read-only bounded retained checkpoints and one sanitized process snapshot. Coordinator reports 17:19:50 UTC Darwin pressure warn, Warden PID 10074/code c7c57ee13e622296 guard hold, 35,144 additional swap-out pages at 16 KiB (about 549 MiB cumulative traffic), and no Cargo grant in the fresh ledger. That traffic is not a simultaneous RSS peak or per-process attribution.
+
+A retained v2 checkpoint at 17:18:32.036 UTC recorded host pressure warn, 3,475 MiB available, 6,518 MiB compressed, 1,320 MiB swap used and 2.66 MiB/s swap-out. Its largest listed tree subject PID 8233 was 982 MiB, PID 9844 was 505 MiB and PID 736 was 437 MiB. A separate PID 22705 was 527 MiB and foreign-git-read PID 21437 was 353 MiB. These bounded subject rows may overlap and are not additive host totals or exact physical attribution.
+
+At 17:20:40 a sanitized process listing showed PIDs 8233, 9844 and 736 still present under three distinct dev mcp stdio os roots under Codex; PID 26912 was under a fourth. Earlier PID 22705 and foreign-git PID 21437 were no longer in the sampled list. Graph service PID 19541 was separately present. We did not independently verify start/boot identity across the historical and current observations; a present PID relationship is corroboration, not an authenticated event-time join. Grant-link depths can describe ancestor/descendant overlap; do not sum overlapping subject trees or infer every reported grant is additive. Current live tree, compressed pages and swap have different scopes.
+
+At 17:20:31.590 UTC a later checkpoint showed warn, 4,673 MiB available, 5,698 MiB compressed and 0.33 MiB/s swap-out. These samples do not establish which process caused the warning, whether the peak was captured, or the causal effect of a particular reservation. No process, queue, service or host state was changed.

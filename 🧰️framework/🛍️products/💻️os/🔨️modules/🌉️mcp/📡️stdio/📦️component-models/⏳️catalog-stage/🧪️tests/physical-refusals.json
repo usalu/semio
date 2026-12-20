@@ -1,0 +1,6 @@
+[
+ {"code":"changed","retry":true},
+ {"code":"io","retry":false},
+ {"code":"not-regular","retry":false},
+ {"code":"deadline","retry":false}
+]

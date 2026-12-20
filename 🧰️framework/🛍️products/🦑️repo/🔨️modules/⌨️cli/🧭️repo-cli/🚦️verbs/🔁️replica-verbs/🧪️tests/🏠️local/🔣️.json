@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "base": {
+    "now": 420000,
+    "lock": {
+      "version": 1,
+      "pid": 42,
+      "startMs": 400000
+    },
+    "beat": {
+      "version": 1,
+      "pid": 42,
+      "startMs": 400000,
+      "parent": 7,
+      "phase": "run",
+      "wallMs": 419000
+    },
+    "boot": {
+      "version": 1,
+      "pid": 7,
+      "wallMs": 419100,
+      "child": {
+        "pid": 42,
+        "startedMs": 399999,
+        "native": true
+      }
+    },
+    "marker": {
+      "pid": 42,
+      "waiting": false
+    },
+    "markerModified": 411000,
+    "gate": {
+      "version": 1,
+      "ok": true,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "atMs": 399000
+    },
+    "birth": {
+      "parent": 7,
+      "startMs": 399995
+    }
+  },
+  "cases": [
+    {
+      "name": "Exact lock, pulse, kernel birth, supervisor child and ready receipt",
+      "patch": {},
+      "expected": {
+        "daemon": true,
+        "supervisor": true,
+        "ready": "ready",
+        "staged": true
+      }
+    },
+    {
+      "name": "Stale beat cannot attest a running daemon",
+      "patch": {
+        "beat": {
+          "version": 1,
+          "pid": 42,
+          "startMs": 400000,
+          "parent": 7,
+          "phase": "run",
+          "wallMs": 399000
+        }
+      },
+      "expected": {
+        "daemon": false,
+        "supervisor": false,
+        "ready": "unavailable",
+        "staged": true
+      }
+    },
+    {
+      "name": "Reused PID cannot inherit local receipts",
+      "patch": {
+        "birth": {
+          "parent": 7,
+          "startMs": 410000
+        }
+      },
+      "expected": {
+        "daemon": false,
+        "supervisor": false,
+        "ready": "unavailable",
+        "staged": true
+      }
+    },
+    {
+      "name": "Fresh heartbeat with a mismatched holder cannot verify the daemon",
+      "patch": {
+        "lock": {
+          "version": 1,
+          "pid": 17,
+          "startMs": 400000
+        }
+      },
+      "expected": {
+        "daemon": false,
+        "supervisor": false,
+        "ready": "unavailable",
+        "staged": true
+      }
+    },
+    {
+      "name": "Missing kernel observation fails closed",
+      "patch": {
+        "birth": null
+      },
+      "expected": {
+        "daemon": false,
+        "supervisor": false,
+        "ready": "unavailable",
+        "staged": true
+      }
+    },
+    {
+      "name": "Different kernel parent invalidates supervisor binding",
+      "patch": {
+        "birth": {
+          "parent": 9,
+          "startMs": 399995
+        }
+      },
+      "expected": {
+        "daemon": true,
+        "supervisor": false,
+        "ready": "ready",
+        "staged": true
+      }
+    },
+    {
+      "name": "Stale ready marker with current PID predates the holder",
+      "patch": {
+        "markerModified": 399999
+      },
+      "expected": {
+        "daemon": true,
+        "supervisor": true,
+        "ready": "unavailable",
+        "staged": true
+      }
+    },
+    {
+      "name": "Waiting marker remains waiting",
+      "patch": {
+        "marker": {
+          "pid": 42,
+          "waiting": true
+        }
+      },
+      "expected": {
+        "daemon": true,
+        "supervisor": true,
+        "ready": "waiting",
+        "staged": true
+      }
+    },
+    {
+      "name": "A staged binary is separate from locally observed daemon identity",
+      "patch": {
+        "gate": {
+          "version": 1,
+          "ok": true,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "atMs": 415000
+        }
+      },
+      "expected": {
+        "daemon": true,
+        "supervisor": true,
+        "ready": "ready",
+        "staged": true
+      }
+    },
+    {
+      "name": "A failed staging gate is unavailable",
+      "patch": {
+        "gate": {
+          "version": 1,
+          "ok": false,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "atMs": 399000
+        }
+      },
+      "expected": {
+        "daemon": true,
+        "supervisor": true,
+        "ready": "ready",
+        "staged": false
+      }
+    },
+    {
+      "name": "A different workspace has no matching boot or stage receipts",
+      "patch": {
+        "boot": null,
+        "gate": null
+      },
+      "expected": {
+        "daemon": true,
+        "supervisor": false,
+        "ready": "ready",
+        "staged": false
+      }
+    }
+  ]
+}

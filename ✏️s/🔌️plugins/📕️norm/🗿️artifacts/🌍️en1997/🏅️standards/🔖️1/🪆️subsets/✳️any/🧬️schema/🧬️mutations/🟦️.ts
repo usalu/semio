@@ -80,14 +80,15 @@ import { type ChangePileGroupSingleRes, parseChangePileGroupSingleRes } from "./
 import { type ChangePileGroupSpacing, parseChangePileGroupSpacing } from "./🏗️change-pile-group-spacing/🧬️schema/🟦️.ts";
 import { type ChangeStructureId, parseChangeStructureId } from "./🏗️change-structure-id/🧬️schema/🟦️.ts";
 import { type ChangeFootingBaseInclDeg, parseChangeFootingBaseInclDeg } from "./🏛️change-footing-base-incl-deg/🧬️schema/🟦️.ts";
+import { type ChangeFootingInterface, parseChangeFootingInterface } from "./🏛️change-footing-interface/🧬️schema/🟦️.ts";
 import { type ChangeFootingLength, parseChangeFootingLength } from "./🏛️change-footing-length/🧬️schema/🟦️.ts";
 import { type ChangeFootingSettlementLimit, parseChangeFootingSettlementLimit } from "./🏛️change-footing-settlement-limit/🧬️schema/🟦️.ts";
-import { type ChangeFootingInterface, parseChangeFootingInterface } from "./🏛️change-footing-interface/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseDesignSituation, parseChangeLoadCaseDesignSituation } from "./🏛️change-load-case-design-situation/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseHorizPermanent, parseChangeLoadCaseHorizPermanent } from "./🏛️change-load-case-horiz-permanent/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseHorizVariable, parseChangeLoadCaseHorizVariable } from "./🏛️change-load-case-horiz-variable/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseMomentPermanent, parseChangeLoadCaseMomentPermanent } from "./🏛️change-load-case-moment-permanent/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseMomentVariable, parseChangeLoadCaseMomentVariable } from "./🏛️change-load-case-moment-variable/🧬️schema/🟦️.ts";
+import { type ChangeLoadCasePrecautions, parseChangeLoadCasePrecautions } from "./🏛️change-load-case-precautions/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseVerticalPerm, parseChangeLoadCaseVerticalPerm } from "./🏛️change-load-case-vertical-perm/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseVerticalVar, parseChangeLoadCaseVerticalVar } from "./🏛️change-load-case-vertical-var/🧬️schema/🟦️.ts";
 import { type ChangeCaseLabelDe, parseChangeCaseLabelDe } from "./🏷️change-case-label-de/🧬️schema/🟦️.ts";
@@ -273,6 +274,7 @@ export type En1997Mutation =
   | ChangeLoadCaseHorizVariable
   | ChangeLoadCaseMomentPermanent
   | ChangeLoadCaseMomentVariable
+  | ChangeLoadCasePrecautions
   | ChangePilePileType
   | ChangePileDiameter
   | ChangePileAlphaS
@@ -483,6 +485,7 @@ export const parseEn1997Mutation: NormWireReader<En1997Mutation> = normWireTagge
   changeLoadCaseHorizVariable: parseChangeLoadCaseHorizVariable,
   changeLoadCaseMomentPermanent: parseChangeLoadCaseMomentPermanent,
   changeLoadCaseMomentVariable: parseChangeLoadCaseMomentVariable,
+  changeLoadCasePrecautions: parseChangeLoadCasePrecautions,
   changePilePileType: parseChangePilePileType,
   changePileDiameter: parseChangePileDiameter,
   changePileAlphaS: parseChangePileAlphaS,

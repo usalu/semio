@@ -5,5 +5,10 @@
     {"name": "a torn current falls back to the first previous", "generations": ["c", "p1", "p2"], "broken": ["c"], "runs": "p1", "rank": 1},
     {"name": "only the second previous is intact", "generations": ["c", "p1", "p2"], "broken": ["c", "p1"], "runs": "p2", "rank": 2},
     {"name": "nothing intact answers the retry exit", "generations": ["c"], "broken": ["c"], "runs": null, "exit": 75}
+  ],
+  "rescueLifecycle": [
+    {"name":"the owned rescue survives until successful child settlement","ownership":"owned","exit":0,"directories":[true,false,true]},
+    {"name":"the owned rescue is released when the child rejects","ownership":"owned","exit":null,"directories":[true,false,true]},
+    {"name":"a borrowed rescue survives child settlement","ownership":"borrowed","exit":9,"directories":[true,true,true]}
   ]
 }

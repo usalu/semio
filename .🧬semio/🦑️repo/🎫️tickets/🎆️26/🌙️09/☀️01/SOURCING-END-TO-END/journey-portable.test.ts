@@ -13,7 +13,7 @@ test("suite arguments and inherited filter follow the independent fixture", () =
       const inherited = row.planCpu === null ? {} : { SEMIO_HOST_CAPACITY_PLAN: JSON.stringify({
         version: 1, id: "abcdef0123456789abcdef0123456789", jobs: 1, cpu: row.planCpu, memoryMegabytes: 3840, fixedMegabytes: 0, floorMegabytes: 3276,
       }) };
-      const plan = planJourneys(row.args, { ...inherited, STEPS: "focused", LANGS: "en de", JOURNEY_MEMORY: "1234", HISTORY_MEMORY: "5678" }, "/ticket", "/output", "/managed/bun", row.planCpu !== null);
+      const plan = planJourneys(row.args, { ...inherited, SEMIO_REPO_BINARY: row.repoBinary, STEPS: "focused", LANGS: "en de", JOURNEY_MEMORY: "1234", HISTORY_MEMORY: "5678" }, "/ticket", "/output", "/managed/bun", row.planCpu !== null);
       expect(plan.map(run => run.name)).toEqual(row.names);
       const reserve = admission.get(row.planCpu)?.reserve;
       for (const run of plan) {
@@ -22,7 +22,7 @@ test("suite arguments and inherited filter follow the independent fixture", () =
         expect(run.env.JOURNEY_ARTIFACTS).toBe(join("/output", run.name));
         const journey = ["/managed/bun", join("/ticket", run.name === "journey" ? "sourcing-journey.ts" : `journey-${run.name}.ts`), "en", "de"];
         expect(run.command).toEqual(reserve
-          ? ["repo", "capacity", "run", `--memory=${run.name === "history" ? "5678" : "1234"}`, `--cpu=${row.expectedCpu}`, "--", ...journey]
+          ? [row.repoBinary ?? "repo", "capacity", "run", `--memory=${run.name === "history" ? "5678" : "1234"}`, `--cpu=${row.expectedCpu}`, "--", ...journey]
           : journey);
         expect(run.env.SEMIO_HOST_CAPACITY_PLAN).toBe(inherited.SEMIO_HOST_CAPACITY_PLAN);
       }

@@ -39,7 +39,10 @@
           16
         ]
       }
-    }
+    },
+    "windProduction": null,
+    "heatLedCogeneration": null
   },
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

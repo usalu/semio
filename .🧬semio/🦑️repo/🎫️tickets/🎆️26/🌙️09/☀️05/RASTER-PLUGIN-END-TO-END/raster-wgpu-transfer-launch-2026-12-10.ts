@@ -64,6 +64,58 @@ async function upload(page: Page, action: string, file: { name: string; mimeType
   console.log("WGPU_TRANSFER_PICKER_RELEASED", action);
 }
 
+async function verifyExamples(page: Page) {
+  const descriptor = process.argv[3];
+  assert(descriptor, "Pass the retained Raster composition descriptor");
+  const manifest = JSON.parse(await readFile(descriptor, "utf8")).manifest;
+  const examples = manifest.examples as { id: string; label: { native: { en: string } }; artifactJson: string }[];
+  const asset = process.argv[4];
+  assert(asset, "Pass the retained Raster example PNG");
+  const fixture = await sharp(await readFile(asset)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert(fixture.info.width > 0 && fixture.info.height > 0, "Example fixture has no pixels");
+  const palette = (data: Uint8Array) => {
+    const result = new Set<string>();
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+      if (data[i + 3]! > 240 && Math.max(r, g, b) - Math.min(r, g, b) > 40)
+        result.add([r, g, b].map(v => Math.floor(v / 64)).join(":"));
+    }
+    return result;
+  };
+  const expectedPalette = palette(fixture.data);
+  assert(expectedPalette.size >= 2, "Example fixture has insufficient colored pixels");
+  assert(examples.length > 0, "Raster advertises no examples");
+  for (const example of [...examples, examples.find(item => item.id === "demo")!]) {
+    assert(example, "Raster Demo example is absent");
+    assert(/image=semio-emblem(?:\s|\})/.test(example.artifactJson), "Example needs an independently supplied image fixture: " + example.id);
+    const id = /schema=raster\.document id=([^\s]+)/.exec(example.artifactJson)?.[1];
+    assert(id, "Missing document identity for " + example.id);
+    await physical(page, node => node.key === "playground.navbar.fixture", "Example picker");
+    const found = await until(page, state => nodes(state).some(node => node.label === example.label.native.en && node.actionable), "Example option unavailable: " + example.id, 30_000);
+    const option = nodes(found).find(node => node.label === example.label.native.en && node.actionable)!;
+    if (option.windowId === "shell.chrome" && option.rect) await physical(page, node => node.key === option.key, example.label.native.en);
+    else await activate(page, option.role, example.label.native.en);
+    const images = (document: any): string[] => (document?.layers ?? []).flatMap((item: any) => [...(item.imageKey ? [item.imageKey] : []), ...images({ layers: item.children })]);
+    const state = await until(page, state => {
+      const composite = images(state.composite), navigator = images(state.navigator);
+      return state.composite?.id === id && state.navigator?.id === id && composite.length > 0 && JSON.stringify(composite) === JSON.stringify(navigator) && nodes(state).some(node => node.key === "playground.navbar.fixture" && node.label === example.label.native.en);
+    }, "Example did not load in both windows: " + example.id);
+    const compositeImages = images(state.composite);
+    assert(compositeImages.length > 0, "Example has no loaded images: " + example.id);
+    assert.deepEqual(compositeImages, images(state.navigator), "Window image sources differ: " + example.id);
+    const composite = await area(page, "raster-composite"), navigator = await area(page, "raster-navigator");
+    const deadline = Date.now() + 30_000;
+    let rendered = false;
+    while (Date.now() < deadline) {
+      const shared = (data: Uint8Array) => [...palette(data)].filter(color => expectedPalette.has(color)).length;
+      if (shared((await pixels(page, composite)).png.data) >= 2 && shared((await pixels(page, navigator)).png.data) >= 2) { rendered = true; break; }
+      await page.waitForTimeout(250);
+    }
+    assert(rendered, "Example pixels unavailable in both windows: " + example.id);
+    console.log("WGPU_TRANSFER_EXAMPLE", JSON.stringify({ example: example.id, document: id, images: compositeImages }));
+  }
+}
+
 async function importFixture() {
   const green = [23, 120, 80, 255] as const;
   if (process.env.RASTER_WGPU_PAGED !== "1") {
@@ -187,6 +239,7 @@ try {
   const page = await setup();
   await until(page, value => value.composite?.id === initialExampleId && value.navigator?.id === initialExampleId,
     "The Raster example did not reach both panes");
+  await verifyExamples(page);
   const archiveOnly = process.env.RASTER_WGPU_ARCHIVE_ONLY === "1";
   const demo = archiveOnly || process.env.RASTER_WGPU_IMPORT_ONLY === "1" ? undefined : await exportedPng(page);
 

@@ -15,7 +15,7 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_plugin_norm_compliance::NormHost;
-use crate::commands::{apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities};
+use crate::commands::{export_ifc_geometry, export_step_geometry, apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities};
 use crate::handcrafted::{Context as HandcraftedContext, Surface};
 use crate::windows::standard::{standard, ChecksWindowConfigOwner};
 use crate::windows::{diagrams, viewport};
@@ -87,6 +87,8 @@ semio_plugin::app_commands! {
         "pasteEntities" as "paste-entities" => paste_entities::PasteEntities,
         "moveEntity" as "move-entity" => move_entity::MoveEntity,
         "deleteEntities" as "delete-entities" => delete_entities::DeleteEntities,
+        "exportIfcGeometry" as "export-ifc-geometry" => export_ifc_geometry::ExportIfcGeometry,
+        "exportStepGeometry" as "export-step-geometry" => export_step_geometry::ExportStepGeometry,
     }
 }
 //#endregion 🔖️Commands
@@ -98,7 +100,7 @@ pub struct Iso16757PlayApp;
 impl ArtifactEditor for Iso16757PlayApp {
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
-        vec![semio_s_artifact_norm_iso16757_examples::demo::source(), semio_s_artifact_norm_iso16757_examples::broken::source()]
+        vec![semio_s_artifact_norm_iso16757_examples::demo::source(), semio_s_artifact_norm_iso16757_examples::broken::source(), semio_s_artifact_norm_iso16757_examples::ifc_box::source()]
     }
     type Snapshot = Iso16757Snapshot;
     type Mutation = Iso16757Mutation;
@@ -131,22 +133,33 @@ impl ArtifactEditor for Iso16757PlayApp {
     semio_s_plugin_norm_app_surface::norm_exact_store_ownership!(live);
 
     fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, semio_plugin::EditorApp<Self>>) -> Result<(), Fault> {
-        Iso16757BoundedCommandJobFactory::register(registry)
+        Iso16757BoundedCommandJobFactory::register(registry)?;
+        let controller = registry.controller_id().to_string();
+        registry.register(ifc_geometry_route::IsoGeometryExportFactory::new(&controller))?;
+        registry.register(step_work::StepGeometryExportFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        if let Some(original) = request.as_ref() {
+            if original.tool_id == step_work::TOOL_ID {
+                return step_work::StepGeometryExportFactory::admit(request, output, cx);
+            }
+            if original.tool_id == ifc_geometry_route::TOOL_ID {
+                return ifc_geometry_route::IsoGeometryExportFactory::admit(request, output, cx);
+            }
+        }
         semio_s_plugin_norm_app_surface::build_norm_tool_job::<Self>(request, output, cx)
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: semio_plugin::EditorApp<Iso16757PlayApp>,
-        owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.norm.iso16757@1/*#editor",
-        artifact_schema: "semio.norm.iso16757/v1",
-        factory: "Iso16757BoundedCommandJobFactory",
-        factory_type: Iso16757BoundedCommandJobFactory,
-        contract: semio_s_plugin_norm_app_surface::norm_bounded_contract(),
-        tools: ["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"]
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+        type Owner = semio_plugin::EditorApp<Iso16757PlayApp>;
+        let file = "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs";
+        let mut proofs: Vec<_> = semio_s_plugin_norm_app_surface::NORM_EDITOR_TOOL_IDS.iter().map(|&id|
+            semio_plugin::ArtifactBoundedFirstStepProof::new::<Owner>(file, CONTROLLER_ID, "Iso16757BoundedCommandJobFactory", id, DOCUMENT_SCHEMA, semio_s_plugin_norm_app_surface::norm_bounded_contract()).with_factory_type::<Owner, Iso16757BoundedCommandJobFactory>()
+        ).collect();
+        proofs.push(semio_plugin::ArtifactBoundedFirstStepProof::new::<Owner>(file, CONTROLLER_ID, "IsoGeometryExportFactory", ifc_geometry_route::TOOL_ID, DOCUMENT_SCHEMA, ifc_geometry_route::contract()).with_factory_type::<Owner, ifc_geometry_route::IsoGeometryExportFactory>());
+        proofs.push(semio_plugin::ArtifactBoundedFirstStepProof::new::<Owner>(file, CONTROLLER_ID, "StepGeometryExportFactory", step_work::TOOL_ID, DOCUMENT_SCHEMA, step_work::contract()).with_factory_type::<Owner, step_work::StepGeometryExportFactory>());
+        proofs
     }
 
     /// 📎️ Norm application config and presence facets are both empty; Results windows register their own config.
@@ -180,7 +193,7 @@ impl ArtifactEditor for Iso16757PlayApp {
         command.command_id()
     }
 
-    semio_s_plugin_norm_app_surface::norm_command_from_action!(Iso16757Command, live, semio_s_artifact_norm_iso16757_io::text::snapshot::decode_iso16757_snapshot_json);
+    semio_s_plugin_norm_app_surface::norm_command_from_action!(Iso16757Command, live, semio_s_artifact_norm_iso16757_io::text::snapshot::decode_iso16757_snapshot_json, action = "exportIfcGeometry" => geometry_export_action, action = "exportStepGeometry" => step_geometry_export_action);
 
     semio_s_plugin_norm_app_surface::norm_context_menu!();
 
@@ -232,7 +245,7 @@ impl ArtifactEditor for Iso16757PlayApp {
 
 //#region 🪄️LiveRender
 fn render_body(body_key: &str, doc: &ArtifactView<'_, Iso16757Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let live = semio_s_plugin_norm_app_surface::LiveView::<Iso16757Family>::with_lanes(doc.snapshot.clone(), semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient, &semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref()));
+    let live = semio_s_plugin_norm_app_surface::LiveView::<Iso16757Family>::with_mounted_lanes(doc, view_state, semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient);
     let host = &live.host;
     let selection = &live.selection;
     let selected = live.inspected_check();
@@ -247,7 +260,10 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Iso16757Snapshot>, cfg: &C
             let tree = crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::Play, document, report: host.report(), picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) })?;
             match role {
                 crate::handcrafted::GEOMETRY => symbolic_draft::render(tree, document, picked, view_state.locale, semio_plugin::app::artifact_render_publication_revision(doc)?),
-                crate::handcrafted::SHEET => type5_evidence::render(tree, document, picked, view_state.locale, semio_plugin::app::artifact_render_publication_revision(doc)?),
+                crate::handcrafted::SHEET => {
+                    let tree = type5_evidence::render(tree, document, picked, view_state.locale, semio_plugin::app::artifact_render_publication_revision(doc)?)?;
+                    selection_draft::render(tree, view_state.locale, semio_plugin::app::artifact_render_publication_revision(doc)?)
+                },
                 _ => Ok(tree),
             }
         },
@@ -274,6 +290,25 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(Iso16757PlayApp, Iso16757Comm
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_live_acceptance!(Iso16757PlayApp, entities = live_entities, layout = derived);
 //#endregion 🫧️LiveEditor
+
+#[path = "📤️ifc-geometry-route/🦀️.rs"]
+mod ifc_geometry_route;
+
+/// 🎯️ Requires the schema-authored explicit geometry identifier.
+fn geometry_export_id(args: Option<&semio_framework_value::DslValue>) -> Result<&str, Fault> {
+    match args {
+        Some(semio_framework_value::DslValue::Object(entries)) if entries.len() == 1 => args.and_then(|value| value.get("geometryId")).and_then(semio_framework_value::DslValue::as_str),
+        _ => None,
+    }.filter(|id| !id.is_empty() && id.chars().count() <= 256).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.iso16757.geometry-id"), "A single nonempty geometryId is required"))
+}
+
+fn geometry_export_action(args: Option<&semio_framework_value::DslValue>) -> Result<Iso16757Command, Fault> {
+    Ok(Iso16757Command::ExportIfcGeometry(export_ifc_geometry::ExportIfcGeometry { geometry_id: geometry_export_id(args)?.to_owned() }))
+}
+
+fn step_geometry_export_action(args: Option<&semio_framework_value::DslValue>) -> Result<Iso16757Command, Fault> {
+    Ok(Iso16757Command::ExportStepGeometry(export_step_geometry::ExportStepGeometry { geometry_id: geometry_export_id(args)?.to_owned() }))
+}
 
 //#region 🧵️RetainedCommands
 semio_s_plugin_norm_app_surface::norm_owned_tool_job_factory!(Iso16757BoundedCommandJobFactory, Iso16757PlayApp);
@@ -355,6 +390,8 @@ impl semio_s_plugin_norm_compliance::NormFamily for Iso16757Family {
     }
 }
 
+semio_s_plugin_norm_compliance::norm_evaluation_family!(Iso16757Family, semio_s_artifact_norm_iso16757_inferences);
+
 pub type Host = NormHost<Iso16757Family>;
 //#endregion 🧩️ComplianceFamily
 
@@ -380,6 +417,10 @@ pub fn create_iso16757_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
+            .command(semio_plugin::CommandDefinition::new_catalog("exportIfcGeometry", LocalizedLabel::native("Download IFC geometry", "IFC-Geometrie herunterladen"), "document", semio_plugin::ActionKind::View).with_args(vec![semio_plugin::ActionArgDef::text("geometryId", LocalizedLabel::native("Geometry", "Geometrie")).required()]))
+            .action_interactive_job("exportIfcGeometry", InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::new_catalog(step_work::TOOL_ID, LocalizedLabel::native("Download STEP geometry", "STEP-Geometrie herunterladen"), "document", semio_plugin::ActionKind::View).with_args(vec![semio_plugin::ActionArgDef::text("geometryId", LocalizedLabel::native("Geometry", "Geometrie")).required()]))
+            .action_interactive_job(step_work::TOOL_ID, InteractiveJobClassification::Migrated)
             .view_action("setSelectedCheckId", LocalizedLabel::native("Set Selected Check", "Ausgewählte Prüfung setzen"))
             .action_interactive_job("setSelectedCheckId", InteractiveJobClassification::Migrated)
             
@@ -441,7 +482,7 @@ pub fn create_iso16757_app() -> semio_plugin::AppDefinition {
             .command(
                 semio_plugin::CommandDefinition::new_catalog("evaluateUnits", LocalizedLabel::native("Evaluate Units", "Einheiten auswerten"), "document", semio_plugin::ActionKind::View)
                     .with_args(vec![
-                        semio_plugin::ActionArgDef::any("units", LocalizedLabel::native("Units", "Einheiten")),
+                        semio_plugin::ActionArgDef::text_list("units", LocalizedLabel::native("Units", "Einheiten")),
                         semio_plugin::ActionArgDef::text("reason", LocalizedLabel::native("Reason", "Anlass")),
                     ]),
             )
@@ -517,16 +558,32 @@ mod example;
 //#endregion 🪢️TaxonomyMounts
 
 //#region 🪢️Mounts
-#[path = "🏷️field-meta/🦀️.rs"]
-pub mod field_meta;
+pub use semio_s_artifact_norm_iso16757_field_meta as field_meta;
 #[path = "📐️symbolic-draft/🦀️.rs"]
 mod symbolic_draft;
 #[path = "🔍️type5-evidence/🦀️.rs"]
 mod type5_evidence;
+#[path = "🎯️selection-draft/🦀️.rs"]
+mod selection_draft;
 #[path = "🧮️incremental/🦀️.rs"]
 pub mod incremental;
+#[path = "📐️static-box/🦀️.rs"]
+mod static_box;
+#[path = "📤️step-output/🦀️.rs"]
+mod step_output;
+#[path = "📤️step-session/🦀️.rs"]
+mod step_session;
+#[path = "📤️step-work/🦀️.rs"]
+mod step_work;
+#[cfg(test)]
+#[path = "📤️step-custody/🧪️tests/🦀️.rs"]
+mod step_custody_tests;
 #[path = "."]
 pub mod commands {
+    #[path = "🎮️commands/📤️export-ifc-geometry/🦀️.rs"]
+    pub mod export_ifc_geometry;
+    #[path = "🎮️commands/📤️export-step-geometry/🦀️.rs"]
+    pub mod export_step_geometry;
     #[path = "🎮️commands/🩹apply-remedy/🦀️.rs"]
     pub mod apply_remedy;
     #[path = "🎮️commands/➕insert-item/🦀️.rs"]
@@ -553,8 +610,7 @@ pub mod windows {
     #[path = "🪟️windows/🧊️viewport/🦀️.rs"]
     pub mod viewport;
 }
-#[path = "../🖐️handcrafted/🦀️.rs"]
-pub mod handcrafted;
+pub use semio_s_artifact_norm_iso16757_handcrafted as handcrafted;
 #[path = "."]
 pub mod panels {
     #[path = "📌️panels/📚️catalogue/🦀️.rs"]
@@ -578,3 +634,7 @@ pub mod presence {
 #[cfg(test)]
 #[path = "🧪️tests/🧩️nested/🦀️.rs"]
 mod nested_business_tests;
+
+#[cfg(test)]
+#[path = "📤️ifc-geometry-route/🧪️tests/🦀️.rs"]
+mod ifc_geometry_route_tests;

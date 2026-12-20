@@ -1,0 +1,11 @@
+{
+  "description": "EN: how long a leftover compiler image stays held by a live process before the birth ends the wait: the number of judgements in which the holder is still there, and what the judgement says once it ended. DE: wie lange ein übrig gebliebenes Compiler-Abbild von einem lebenden Prozess gehalten bleibt, bevor die Geburt das Warten beendet.",
+  "rows": [
+    { "name": "no holder at all", "heldJudgements": 0, "after": "adopt" },
+    { "name": "a holder that ends at once", "heldJudgements": 1, "after": "adopt" },
+    { "name": "a holder that ends after a minute", "heldJudgements": 60, "after": "adopt" },
+    { "name": "a holder that ends just before the wait is over", "heldJudgements": 89, "after": "adopt" },
+    { "name": "a holder that ends exactly when the wait is over", "heldJudgements": 90, "after": "adopt" },
+    { "name": "a holder that outlasts the wait", "heldJudgements": 1000000, "after": "adopt" }
+  ]
+}

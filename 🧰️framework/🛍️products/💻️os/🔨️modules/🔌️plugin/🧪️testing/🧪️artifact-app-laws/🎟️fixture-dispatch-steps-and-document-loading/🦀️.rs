@@ -555,6 +555,17 @@ where
             return Err(semio_framework_value::ValueError::invariant("the paged archive ingress made no progress within its original caller bound").into());
         }
     }
+    let document = PluginApp::document_identity(app).ok_or_else(|| semio_framework_value::ValueError::invariant("paged fixture lacks its document identity"))?;
+    let witness = PluginApp::document_witness_state(app).ok_or_else(|| semio_framework_value::ValueError::invariant("paged fixture lacks its document witness"))?;
+    let folder_identity = protocol::channel::archive_ingress::FolderDocumentIdentity::from_label(&document, witness).ok_or_else(|| semio_framework_value::ValueError::invariant("paged fixture document identity is outside folder grammar"))?;
+    for _ in 0..OriginalFixtureCaller::maximum_turns() {
+        fixture_renew_turn(cx, fresh, fresh_grant)?;
+        let grant = cx.retained_grant();
+        let Some((bound, work)) = cx.with_original_effect(grant, |_, effect| verified.as_mut().expect("verified fixture owner").bind_folder_identity(&folder_identity, effect))? else { continue };
+        cx.consume_work(work);
+        if let Some(progress) = bound? { cx.consume_retained(progress)?; break; }
+    }
+    if verified.as_ref().is_none_or(|owner| !owner.folder_identity_bound()) { return Err(semio_framework_value::ValueError::invariant("paged fixture identity exceeded its original caller bound").into()); }
     let mut admitted = false;
     for _ in 0..OriginalFixtureCaller::maximum_turns() {
         fixture_renew_turn(cx, fresh, fresh_grant)?;

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "fresh",
+    "exact": true,
+    "captured": 12,
+    "tree": "fresh",
+    "started": 10,
+    "valid": true,
+    "adopt": true
+  },
+  {
+    "name": "old capture",
+    "exact": true,
+    "captured": 9,
+    "tree": "fresh",
+    "started": 10,
+    "valid": true,
+    "adopt": false
+  },
+  {
+    "name": "drift",
+    "exact": true,
+    "captured": 12,
+    "tree": "stale",
+    "started": 10,
+    "valid": true,
+    "adopt": false
+  },
+  {
+    "name": "missing capture",
+    "exact": true,
+    "captured": null,
+    "tree": "fresh",
+    "started": 10,
+    "valid": false,
+    "adopt": false
+  },
+  {
+    "name": "missing tree",
+    "exact": true,
+    "captured": 12,
+    "tree": "missing",
+    "started": 10,
+    "valid": false,
+    "adopt": false
+  },
+  {
+    "name": "ordinary",
+    "exact": false,
+    "captured": 12,
+    "tree": "fresh",
+    "started": 10,
+    "valid": true,
+    "adopt": false
+  }
+]

@@ -1,11 +1,13 @@
 import schema from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧬️schema/🔣️.json" with {type:"json"};
 
-/** ⏱️ The maximum lifetime of optional MCP source identity work. */
-export const mcpIdentityMaximumMillisecondsV1=schema.definitions.Policy.const.identityMaximumMilliseconds;
+/** ⏱️ The distinct admission and computation budgets of optional MCP source identity. */
+export const mcpIdentityBudgetV1=Object.freeze({admissionMilliseconds:schema.definitions.Policy.const.identityAdmissionMilliseconds,computeMilliseconds:schema.definitions.Policy.const.identityMaximumMilliseconds});
 
-/** 🎟️ Starts the identity budget only after admission. */
-export function admittedMcpIdentityV1(signal:AbortSignal,maximumMilliseconds:number,admit:(body:()=>Promise<string|undefined>)=>Promise<string|undefined>,compute:(signal:AbortSignal)=>Promise<string|undefined>):Promise<string|undefined>{
- return admit(()=>boundedMcpIdentityV1(signal,maximumMilliseconds,compute));
+/** 🎟️ Bounds admission independently and starts the computation budget only once admitted. */
+export async function admittedMcpIdentityV1(signal:AbortSignal,budget:Readonly<{admissionMilliseconds:number;computeMilliseconds:number}>,admit:(signal:AbortSignal,body:()=>Promise<string|undefined>)=>Promise<string|undefined>,compute:(signal:AbortSignal)=>Promise<string|undefined>):Promise<string|undefined>{
+ signal.throwIfAborted();if(!Number.isSafeInteger(budget.admissionMilliseconds)||budget.admissionMilliseconds<1||!Number.isSafeInteger(budget.computeMilliseconds)||budget.computeMilliseconds<1)throw Error("Finite MCP identity budgets required");
+ const timeout=new AbortController(),timer=setTimeout(()=>timeout.abort(),budget.admissionMilliseconds),queued=AbortSignal.any([signal,timeout.signal]);
+ try{const value=await admit(queued,()=>{queued.throwIfAborted();clearTimeout(timer);return boundedMcpIdentityV1(queued,budget.computeMilliseconds,compute);});signal.throwIfAborted();return timeout.signal.aborted?undefined:value;}catch(error){signal.throwIfAborted();if(timeout.signal.aborted)return undefined;throw error;}finally{clearTimeout(timer);}
 }
 
 /** ⏳️ Bounds optional identity work while joining its cancellation before returning. */

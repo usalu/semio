@@ -267,6 +267,28 @@
       "subsetDirectoryName": "✳️any",
       "vectors": [
         {
+          "mutationId": "rename-layout",
+          "sourceMutationDirectoryName": "✏️rename-layout",
+          "mutationDirectoryName": "✏️rename-layout",
+          "scenarios": [
+            {
+              "id": "renames-the-document",
+              "directoryName": "🏷️renames"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-print-target",
+          "sourceMutationDirectoryName": "🖨️change-print-target",
+          "mutationDirectoryName": "🖨️change-print-target",
+          "scenarios": [
+            {
+              "id": "sets-a-cmyk-print-target",
+              "directoryName": "🖨️sets"
+            }
+          ]
+        },
+        {
           "mutationId": "change-data-fields",
           "sourceMutationDirectoryName": "🧾change-data-fields",
           "mutationDirectoryName": "🧾change-data-fields",
@@ -278,13 +300,231 @@
           ]
         },
         {
-          "mutationId": "change-frame-columns",
-          "sourceMutationDirectoryName": "🔢change-frame-columns",
-          "mutationDirectoryName": "🔢change-frame-columns",
+          "mutationId": "create-page",
+          "sourceMutationDirectoryName": "🌱create-page",
+          "mutationDirectoryName": "🌱create-page",
           "scenarios": [
             {
-              "id": "splits-the-text-frame-into-two-columns",
-              "directoryName": "🔤️splits"
+              "id": "appends-page-3",
+              "directoryName": "➕️appends-page-3"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-page",
+          "sourceMutationDirectoryName": "🗑️delete-page",
+          "mutationDirectoryName": "🗑️delete-page",
+          "scenarios": [
+            {
+              "id": "removes-page-2",
+              "directoryName": "🚫️removes-page-2"
+            },
+            {
+              "id": "removes-a-middle-row",
+              "directoryName": "📍️removes-a-middle-row"
+            }
+          ]
+        },
+        {
+          "mutationId": "rename-page",
+          "sourceMutationDirectoryName": "🏷️rename-page",
+          "mutationDirectoryName": "🏷️rename-page",
+          "scenarios": [
+            {
+              "id": "renames-page-1",
+              "directoryName": "🏷️renames-page-1"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-page-width",
+          "sourceMutationDirectoryName": "↔️change-page-width",
+          "mutationDirectoryName": "↔️change-page-width",
+          "scenarios": [
+            {
+              "id": "widens-page-1",
+              "directoryName": "↔️widens-page-1"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-page-height",
+          "sourceMutationDirectoryName": "↕️change-page-height",
+          "mutationDirectoryName": "↕️change-page-height",
+          "scenarios": [
+            {
+              "id": "lengthens-page-1",
+              "directoryName": "↕️lengthens"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-page-margins",
+          "sourceMutationDirectoryName": "📐update-page-margins",
+          "mutationDirectoryName": "📐update-page-margins",
+          "scenarios": [
+            {
+              "id": "sets-asymmetric-margins-on-page-1",
+              "directoryName": "📐️sets"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-page-columns",
+          "sourceMutationDirectoryName": "🏛️update-page-columns",
+          "mutationDirectoryName": "🏛️update-page-columns",
+          "scenarios": [
+            {
+              "id": "splits-page-1-into-three-columns",
+              "directoryName": "🏛️splits"
+            }
+          ]
+        },
+        {
+          "mutationId": "reorder-pages",
+          "sourceMutationDirectoryName": "🔀reorder-pages",
+          "mutationDirectoryName": "🔀reorder-pages",
+          "scenarios": [
+            {
+              "id": "moves-page-1-behind-page-2",
+              "directoryName": "🔀️moves"
+            },
+            {
+              "id": "moves-a-middle-row",
+              "directoryName": "📍️moves-a-middle-row"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-story",
+          "sourceMutationDirectoryName": "📖create-story",
+          "mutationDirectoryName": "📖create-story",
+          "scenarios": [
+            {
+              "id": "appends-story-3",
+              "directoryName": "📖️appends-story-3"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-story",
+          "sourceMutationDirectoryName": "📕delete-story",
+          "mutationDirectoryName": "📕delete-story",
+          "scenarios": [
+            {
+              "id": "removes-story-2",
+              "directoryName": "🚫️removes-story-2"
+            },
+            {
+              "id": "removes-a-middle-row",
+              "directoryName": "📍️removes-a-middle-row"
+            }
+          ]
+        },
+        {
+          "mutationId": "edit-story",
+          "sourceMutationDirectoryName": "✍️edit-story",
+          "mutationDirectoryName": "✍️edit-story",
+          "scenarios": [
+            {
+              "id": "rewrites-story-1-body",
+              "directoryName": "📝️rewrites-story-1-body"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-link",
+          "sourceMutationDirectoryName": "🖇️create-link",
+          "mutationDirectoryName": "🖇️create-link",
+          "scenarios": [
+            {
+              "id": "appends-link-3",
+              "directoryName": "🔗️appends-link-3"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-link",
+          "sourceMutationDirectoryName": "✂️delete-link",
+          "mutationDirectoryName": "✂️delete-link",
+          "scenarios": [
+            {
+              "id": "removes-link-2",
+              "directoryName": "🔗️removes-link-2"
+            },
+            {
+              "id": "removes-a-middle-row",
+              "directoryName": "📍️removes-a-middle-row"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-link-path",
+          "sourceMutationDirectoryName": "🛤️change-link-path",
+          "mutationDirectoryName": "🛤️change-link-path",
+          "scenarios": [
+            {
+              "id": "relinks-link-1-to-a-new-file",
+              "directoryName": "🔗️relinks"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-frame",
+          "sourceMutationDirectoryName": "➕create-frame",
+          "mutationDirectoryName": "➕create-frame",
+          "scenarios": [
+            {
+              "id": "inserts-a-rect-frame-at-index-1",
+              "directoryName": "🔲️inserts"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-frame",
+          "sourceMutationDirectoryName": "➖delete-frame",
+          "mutationDirectoryName": "➖delete-frame",
+          "scenarios": [
+            {
+              "id": "removes-the-text-frame-and-its-layer-membership",
+              "directoryName": "🚫️removes"
+            },
+            {
+              "id": "removes-a-middle-row",
+              "directoryName": "📍️removes-a-middle-row"
+            }
+          ]
+        },
+        {
+          "mutationId": "move-frame",
+          "sourceMutationDirectoryName": "🕹️move-frame",
+          "mutationDirectoryName": "🕹️move-frame",
+          "scenarios": [
+            {
+              "id": "moves-the-rect-frame",
+              "directoryName": "📍️moves-the-rect-frame"
+            }
+          ]
+        },
+        {
+          "mutationId": "resize-frame",
+          "sourceMutationDirectoryName": "📏resize-frame",
+          "mutationDirectoryName": "📏resize-frame",
+          "scenarios": [
+            {
+              "id": "resizes-the-rect-frame",
+              "directoryName": "📐️resizes-the-rect-frame"
+            }
+          ]
+        },
+        {
+          "mutationId": "rotate-frame",
+          "sourceMutationDirectoryName": "🔄️rotate-frame",
+          "mutationDirectoryName": "🔄️rotate-frame",
+          "scenarios": [
+            {
+              "id": "rotates-the-rect-frame",
+              "directoryName": "🌀️rotates"
             }
           ]
         },
@@ -322,253 +562,211 @@
           ]
         },
         {
-          "mutationId": "change-link-path",
-          "sourceMutationDirectoryName": "🛤️change-link-path",
-          "mutationDirectoryName": "🛤️change-link-path",
+          "mutationId": "change-frame-columns",
+          "sourceMutationDirectoryName": "🔢change-frame-columns",
+          "mutationDirectoryName": "🔢change-frame-columns",
           "scenarios": [
             {
-              "id": "relinks-link-1-to-a-new-file",
-              "directoryName": "🔗️relinks"
+              "id": "splits-the-text-frame-into-two-columns",
+              "directoryName": "🔤️splits"
             }
           ]
         },
         {
-          "mutationId": "change-page-height",
-          "sourceMutationDirectoryName": "↕️change-page-height",
-          "mutationDirectoryName": "↕️change-page-height",
+          "mutationId": "update-grid",
+          "sourceMutationDirectoryName": "📐update-grid",
+          "mutationDirectoryName": "📐update-grid",
           "scenarios": [
             {
-              "id": "lengthens-page-1",
-              "directoryName": "↕️lengthens"
-            }
-          ]
-        },
-        {
-          "mutationId": "change-page-width",
-          "sourceMutationDirectoryName": "↔️change-page-width",
-          "mutationDirectoryName": "↔️change-page-width",
-          "scenarios": [
-            {
-              "id": "widens-page-1",
-              "directoryName": "↔️widens-page-1"
-            }
-          ]
-        },
-        {
-          "mutationId": "change-print-target",
-          "sourceMutationDirectoryName": "🖨️change-print-target",
-          "mutationDirectoryName": "🖨️change-print-target",
-          "scenarios": [
-            {
-              "id": "sets-a-cmyk-print-target",
-              "directoryName": "🖨️sets"
-            }
-          ]
-        },
-        {
-          "mutationId": "create-frame",
-          "sourceMutationDirectoryName": "➕create-frame",
-          "mutationDirectoryName": "➕create-frame",
-          "scenarios": [
-            {
-              "id": "inserts-a-rect-frame-at-index-1",
-              "directoryName": "🔲️inserts"
-            }
-          ]
-        },
-        {
-          "mutationId": "create-link",
-          "sourceMutationDirectoryName": "🖇️create-link",
-          "mutationDirectoryName": "🖇️create-link",
-          "scenarios": [
-            {
-              "id": "appends-link-3",
-              "directoryName": "🔗️appends-link-3"
-            }
-          ]
-        },
-        {
-          "mutationId": "create-page",
-          "sourceMutationDirectoryName": "🌱create-page",
-          "mutationDirectoryName": "🌱create-page",
-          "scenarios": [
-            {
-              "id": "appends-page-3",
-              "directoryName": "➕️appends-page-3"
-            }
-          ]
-        },
-        {
-          "mutationId": "create-story",
-          "sourceMutationDirectoryName": "📖create-story",
-          "mutationDirectoryName": "📖create-story",
-          "scenarios": [
-            {
-              "id": "appends-story-3",
-              "directoryName": "📖️appends-story-3"
-            }
-          ]
-        },
-        {
-          "mutationId": "delete-frame",
-          "sourceMutationDirectoryName": "➖delete-frame",
-          "mutationDirectoryName": "➖delete-frame",
-          "scenarios": [
-            {
-              "id": "removes-the-text-frame-and-its-layer-membership",
-              "directoryName": "🚫️removes"
-            },
-            {
-              "id": "removes-a-middle-row",
-              "directoryName": "📍️removes-a-middle-row"
-            }
-          ]
-        },
-        {
-          "mutationId": "delete-link",
-          "sourceMutationDirectoryName": "✂️delete-link",
-          "mutationDirectoryName": "✂️delete-link",
-          "scenarios": [
-            {
-              "id": "removes-link-2",
-              "directoryName": "🔗️removes-link-2"
-            },
-            {
-              "id": "removes-a-middle-row",
-              "directoryName": "📍️removes-a-middle-row"
-            }
-          ]
-        },
-        {
-          "mutationId": "delete-page",
-          "sourceMutationDirectoryName": "🗑️delete-page",
-          "mutationDirectoryName": "🗑️delete-page",
-          "scenarios": [
-            {
-              "id": "removes-page-2",
-              "directoryName": "🚫️removes-page-2"
-            },
-            {
-              "id": "removes-a-middle-row",
-              "directoryName": "📍️removes-a-middle-row"
-            }
-          ]
-        },
-        {
-          "mutationId": "delete-story",
-          "sourceMutationDirectoryName": "📕delete-story",
-          "mutationDirectoryName": "📕delete-story",
-          "scenarios": [
-            {
-              "id": "removes-story-2",
-              "directoryName": "🚫️removes-story-2"
-            },
-            {
-              "id": "removes-a-middle-row",
-              "directoryName": "📍️removes-a-middle-row"
-            }
-          ]
-        },
-        {
-          "mutationId": "edit-story",
-          "sourceMutationDirectoryName": "✍️edit-story",
-          "mutationDirectoryName": "✍️edit-story",
-          "scenarios": [
-            {
-              "id": "rewrites-story-1-body",
-              "directoryName": "📝️rewrites-story-1-body"
-            }
-          ]
-        },
-        {
-          "mutationId": "move-frame",
-          "sourceMutationDirectoryName": "🕹️move-frame",
-          "mutationDirectoryName": "🕹️move-frame",
-          "scenarios": [
-            {
-              "id": "moves-the-rect-frame",
-              "directoryName": "📍️moves-the-rect-frame"
-            }
-          ]
-        },
-        {
-          "mutationId": "rename-layout",
-          "sourceMutationDirectoryName": "✏️rename-layout",
-          "mutationDirectoryName": "✏️rename-layout",
-          "scenarios": [
-            {
-              "id": "renames-the-document",
-              "directoryName": "🏷️renames"
-            }
-          ]
-        },
-        {
-          "mutationId": "rename-page",
-          "sourceMutationDirectoryName": "🏷️rename-page",
-          "mutationDirectoryName": "🏷️rename-page",
-          "scenarios": [
-            {
-              "id": "renames-page-1",
-              "directoryName": "🏷️renames-page-1"
-            }
-          ]
-        },
-        {
-          "mutationId": "reorder-pages",
-          "sourceMutationDirectoryName": "🔀reorder-pages",
-          "mutationDirectoryName": "🔀reorder-pages",
-          "scenarios": [
-            {
-              "id": "moves-page-1-behind-page-2",
-              "directoryName": "🔀️moves"
-            },
-            {
-              "id": "moves-a-middle-row",
-              "directoryName": "📍️moves-a-middle-row"
-            }
-          ]
-        },
-        {
-          "mutationId": "resize-frame",
-          "sourceMutationDirectoryName": "📏resize-frame",
-          "mutationDirectoryName": "📏resize-frame",
-          "scenarios": [
-            {
-              "id": "resizes-the-rect-frame",
-              "directoryName": "📐️resizes-the-rect-frame"
-            }
-          ]
-        },
-        {
-          "mutationId": "update-page-columns",
-          "sourceMutationDirectoryName": "🏛️update-page-columns",
-          "mutationDirectoryName": "🏛️update-page-columns",
-          "scenarios": [
-            {
-              "id": "splits-page-1-into-three-columns",
-              "directoryName": "🏛️splits"
-            }
-          ]
-        },
-        {
-          "mutationId": "update-page-margins",
-          "sourceMutationDirectoryName": "📐update-page-margins",
-          "mutationDirectoryName": "📐update-page-margins",
-          "scenarios": [
-            {
-              "id": "sets-asymmetric-margins-on-page-1",
+              "id": "sets",
               "directoryName": "📐️sets"
             }
           ]
         },
         {
-          "mutationId": "rotate-frame",
-          "sourceMutationDirectoryName": "🔄️rotate-frame",
-          "mutationDirectoryName": "🔄️rotate-frame",
+          "mutationId": "set-frame-flags",
+          "sourceMutationDirectoryName": "🔒set-frame-flags",
+          "mutationDirectoryName": "🔒set-frame-flags",
           "scenarios": [
             {
-              "id": "rotates-the-rect-frame",
-              "directoryName": "🌀️rotates"
+              "id": "locks-frame-1",
+              "directoryName": "🔒️locks-frame-1"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-paragraph-style",
+          "sourceMutationDirectoryName": "📝️update-paragraph-style",
+          "mutationDirectoryName": "📝️update-paragraph-style",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-text-frame",
+          "sourceMutationDirectoryName": "📑️update-text-frame",
+          "mutationDirectoryName": "📑️update-text-frame",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-layer",
+          "sourceMutationDirectoryName": "🗂️update-layer",
+          "mutationDirectoryName": "🗂️update-layer",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-character-style",
+          "sourceMutationDirectoryName": "🖋️create-character-style",
+          "mutationDirectoryName": "🖋️create-character-style",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-character-style",
+          "sourceMutationDirectoryName": "🗑️delete-character-style",
+          "mutationDirectoryName": "🗑️delete-character-style",
+          "scenarios": [
+            {
+              "id": "removes-a-middle-row",
+              "directoryName": "📍️removes-a-middle-row"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-character-style",
+          "sourceMutationDirectoryName": "🎨️update-character-style",
+          "mutationDirectoryName": "🎨️update-character-style",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-parent-page",
+          "sourceMutationDirectoryName": "📖️update-parent-page",
+          "mutationDirectoryName": "📖️update-parent-page",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-spread",
+          "sourceMutationDirectoryName": "📓️update-spread",
+          "mutationDirectoryName": "📓️update-spread",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-page-parent",
+          "sourceMutationDirectoryName": "🗄️set-page-parent",
+          "mutationDirectoryName": "🗄️set-page-parent",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-page-guides",
+          "sourceMutationDirectoryName": "📐️set-page-guides",
+          "mutationDirectoryName": "📐️set-page-guides",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-story-runs",
+          "sourceMutationDirectoryName": "✒️set-story-runs",
+          "mutationDirectoryName": "✒️set-story-runs",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-link",
+          "sourceMutationDirectoryName": "🎚️update-link",
+          "mutationDirectoryName": "🎚️update-link",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-page-overrides",
+          "sourceMutationDirectoryName": "📎set-page-overrides",
+          "mutationDirectoryName": "📎set-page-overrides",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-layer",
+          "sourceMutationDirectoryName": "📑create-layer",
+          "mutationDirectoryName": "📑create-layer",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-frame-layer",
+          "sourceMutationDirectoryName": "🧲set-frame-layer",
+          "mutationDirectoryName": "🧲set-frame-layer",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
+          "mutationId": "reorder-frame",
+          "sourceMutationDirectoryName": "🪜reorder-frame",
+          "mutationDirectoryName": "🪜reorder-frame",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
             }
           ]
         },
@@ -660,43 +858,9 @@
               "directoryName": "🫓️refuses"
             }
           ]
-        },
-        {
-          "mutationId": "update-grid",
-          "sourceMutationDirectoryName": "📐update-grid",
-          "mutationDirectoryName": "📐update-grid",
-          "scenarios": [
-            {
-              "id": "sets",
-              "directoryName": "📐️sets"
-            }
-          ]
-        },
-        {
-          "mutationId": "set-frame-flags",
-          "sourceMutationDirectoryName": "🔒set-frame-flags",
-          "mutationDirectoryName": "🔒set-frame-flags",
-          "scenarios": [
-            {
-              "id": "locks-frame-1",
-              "directoryName": "🔒️locks-frame-1"
-            }
-          ]
-        },
-        {
-          "mutationId": "delete-character-style",
-          "sourceMutationDirectoryName": "🗑️delete-character-style",
-          "mutationDirectoryName": "🗑️delete-character-style",
-          "scenarios": [
-            {
-              "id": "removes-a-middle-row",
-              "directoryName": "📍️removes-a-middle-row"
-            }
-          ]
         }
       ],
       "kinds": [
-        "set-page-background-drawing",
         "rename-layout",
         "change-print-target",
         "change-data-fields",
@@ -753,7 +917,8 @@
         "set-page-spread",
         "reorder-layer",
         "set-parent-page-content",
-        "replace-document"
+        "replace-document",
+        "set-page-background-drawing"
       ]
     }
   ],
@@ -767,9 +932,49 @@
       "subsetDirectoryName": "✳️any",
       "mutations": [
         {
+          "id": "rename-layout",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "rename-layout",
+            "bridgeVersion": 1,
+            "variant": "RenameLayout"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-print-target",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-print-target",
+            "bridgeVersion": 1,
+            "variant": "ChangePrintTarget"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "change-data-fields",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op"
@@ -787,18 +992,385 @@
           ]
         },
         {
-          "id": "change-frame-columns",
+          "id": "create-page",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-page",
+            "bridgeVersion": 1,
+            "variant": "CreatePage"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "delete-page",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-page",
+            "bridgeVersion": 1,
+            "variant": "DeletePage"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "rename-page",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-frame-columns",
+            "operation": "rename-page",
             "bridgeVersion": 1,
-            "variant": "ChangeFrameColumns"
+            "variant": "RenamePage"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-page-width",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-page-width",
+            "bridgeVersion": 1,
+            "variant": "ChangePageWidth"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-page-height",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-page-height",
+            "bridgeVersion": 1,
+            "variant": "ChangePageHeight"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-page-margins",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-page-margins",
+            "bridgeVersion": 1,
+            "variant": "UpdatePageMargins"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-page-columns",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-page-columns",
+            "bridgeVersion": 1,
+            "variant": "UpdatePageColumns"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "reorder-pages",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "reorder-pages",
+            "bridgeVersion": 1,
+            "variant": "ReorderPages"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "create-story",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-story",
+            "bridgeVersion": 1,
+            "variant": "CreateStory"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "delete-story",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-story",
+            "bridgeVersion": 1,
+            "variant": "DeleteStory"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "edit-story",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "edit-story",
+            "bridgeVersion": 1,
+            "variant": "EditStory"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "create-link",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-link",
+            "bridgeVersion": 1,
+            "variant": "CreateLink"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "delete-link",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-link",
+            "bridgeVersion": 1,
+            "variant": "DeleteLink"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-link-path",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-link-path",
+            "bridgeVersion": 1,
+            "variant": "ChangeLinkPath"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "create-frame",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-frame",
+            "bridgeVersion": 1,
+            "variant": "CreateFrame"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "delete-frame",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "delete-frame",
+            "bridgeVersion": 1,
+            "variant": "DeleteFrame"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "move-frame",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "move-frame",
+            "bridgeVersion": 1,
+            "variant": "MoveFrame"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "resize-frame",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "resize-frame",
+            "bridgeVersion": 1,
+            "variant": "ResizeFrame"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "rotate-frame",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "rotate-frame",
+            "bridgeVersion": 1,
+            "variant": "RotateFrame"
           },
           "oracleRequirements": [
             {
@@ -810,7 +1382,7 @@
         {
           "id": "change-frame-fill",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -831,7 +1403,7 @@
         {
           "id": "change-frame-stroke",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -852,7 +1424,7 @@
         {
           "id": "change-frame-wrap-mode",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -871,18 +1443,18 @@
           ]
         },
         {
-          "id": "change-link-path",
+          "id": "change-frame-columns",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-link-path",
+            "operation": "change-frame-columns",
             "bridgeVersion": 1,
-            "variant": "ChangeLinkPath"
+            "variant": "ChangeFrameColumns"
           },
           "oracleRequirements": [
             {
@@ -892,18 +1464,18 @@
           ]
         },
         {
-          "id": "change-page-height",
+          "id": "update-grid",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-page-height",
+            "operation": "update-grid",
             "bridgeVersion": 1,
-            "variant": "ChangePageHeight"
+            "variant": "UpdateGrid"
           },
           "oracleRequirements": [
             {
@@ -913,18 +1485,18 @@
           ]
         },
         {
-          "id": "change-page-width",
+          "id": "set-frame-flags",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-page-width",
+            "operation": "set-frame-flags",
             "bridgeVersion": 1,
-            "variant": "ChangePageWidth"
+            "variant": "SetFrameFlags"
           },
           "oracleRequirements": [
             {
@@ -934,198 +1506,18 @@
           ]
         },
         {
-          "id": "change-print-target",
+          "id": "update-paragraph-style",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "no-op"
-          ],
-          "productionDispatch": {
-            "operation": "change-print-target",
-            "bridgeVersion": 1,
-            "variant": "ChangePrintTarget"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "create-frame",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "rejected",
-            "applied"
-          ],
-          "productionDispatch": {
-            "operation": "create-frame",
-            "bridgeVersion": 1,
-            "variant": "CreateFrame"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "create-link",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "rejected"
-          ],
-          "productionDispatch": {
-            "operation": "create-link",
-            "bridgeVersion": 1,
-            "variant": "CreateLink"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "create-page",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "rejected"
-          ],
-          "productionDispatch": {
-            "operation": "create-page",
-            "bridgeVersion": 1,
-            "variant": "CreatePage"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "create-story",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "rejected"
-          ],
-          "productionDispatch": {
-            "operation": "create-story",
-            "bridgeVersion": 1,
-            "variant": "CreateStory"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "delete-frame",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "rejected",
-            "applied"
-          ],
-          "productionDispatch": {
-            "operation": "delete-frame",
-            "bridgeVersion": 1,
-            "variant": "DeleteFrame"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "delete-link",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "rejected",
-            "applied"
-          ],
-          "productionDispatch": {
-            "operation": "delete-link",
-            "bridgeVersion": 1,
-            "variant": "DeleteLink"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "delete-page",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "rejected",
-            "applied"
-          ],
-          "productionDispatch": {
-            "operation": "delete-page",
-            "bridgeVersion": 1,
-            "variant": "DeletePage"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "delete-story",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "rejected",
-            "applied"
-          ],
-          "productionDispatch": {
-            "operation": "delete-story",
-            "bridgeVersion": 1,
-            "variant": "DeleteStory"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "edit-story",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "edit-story",
+            "operation": "update-paragraph-style",
             "bridgeVersion": 1,
-            "variant": "EditStory"
+            "variant": "UpdateParagraphStyle"
           },
           "oracleRequirements": [
             {
@@ -1135,58 +1527,18 @@
           ]
         },
         {
-          "id": "move-frame",
+          "id": "update-text-frame",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "rejected",
-            "applied"
-          ],
-          "productionDispatch": {
-            "operation": "move-frame",
-            "bridgeVersion": 1,
-            "variant": "MoveFrame"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "rename-layout",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "applied",
-            "no-op"
-          ],
-          "productionDispatch": {
-            "operation": "rename-layout",
-            "bridgeVersion": 1,
-            "variant": "RenameLayout"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "rename-page",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "rename-page",
+            "operation": "update-text-frame",
             "bridgeVersion": 1,
-            "variant": "RenamePage"
+            "variant": "UpdateTextFrame"
           },
           "oracleRequirements": [
             {
@@ -1196,18 +1548,18 @@
           ]
         },
         {
-          "id": "reorder-pages",
+          "id": "update-layer",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "reorder-pages",
+            "operation": "update-layer",
             "bridgeVersion": 1,
-            "variant": "ReorderPages"
+            "variant": "UpdateLayer"
           },
           "oracleRequirements": [
             {
@@ -1217,58 +1569,18 @@
           ]
         },
         {
-          "id": "resize-frame",
+          "id": "create-character-style",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "rejected",
-            "applied"
-          ],
-          "productionDispatch": {
-            "operation": "resize-frame",
-            "bridgeVersion": 1,
-            "variant": "ResizeFrame"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "rotate-frame",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
-          "outcomes": [
-            "rejected",
-            "applied"
-          ],
-          "productionDispatch": {
-            "operation": "rotate-frame",
-            "bridgeVersion": 1,
-            "variant": "RotateFrame"
-          },
-          "oracleRequirements": [
-            {
-              "capability": "layout-1-mutate",
-              "qualifyingKind": "verified-native-second-implementation"
-            }
-          ]
-        },
-        {
-          "id": "update-page-columns",
-          "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "update-page-columns",
+            "operation": "create-character-style",
             "bridgeVersion": 1,
-            "variant": "UpdatePageColumns"
+            "variant": "CreateCharacterStyle"
           },
           "oracleRequirements": [
             {
@@ -1278,18 +1590,249 @@
           ]
         },
         {
-          "id": "update-page-margins",
+          "id": "delete-character-style",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "update-page-margins",
+            "operation": "delete-character-style",
             "bridgeVersion": 1,
-            "variant": "UpdatePageMargins"
+            "variant": "DeleteCharacterStyle"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-character-style",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-character-style",
+            "bridgeVersion": 1,
+            "variant": "UpdateCharacterStyle"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-parent-page",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-parent-page",
+            "bridgeVersion": 1,
+            "variant": "UpdateParentPage"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-spread",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-spread",
+            "bridgeVersion": 1,
+            "variant": "UpdateSpread"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-page-parent",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-page-parent",
+            "bridgeVersion": 1,
+            "variant": "SetPageParent"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-page-guides",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-page-guides",
+            "bridgeVersion": 1,
+            "variant": "SetPageGuides"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-story-runs",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-story-runs",
+            "bridgeVersion": 1,
+            "variant": "SetStoryRuns"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-link",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-link",
+            "bridgeVersion": 1,
+            "variant": "UpdateLink"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-page-overrides",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-page-overrides",
+            "bridgeVersion": 1,
+            "variant": "SetPageOverrides"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "create-layer",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "create-layer",
+            "bridgeVersion": 1,
+            "variant": "CreateLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-frame-layer",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-frame-layer",
+            "bridgeVersion": 1,
+            "variant": "SetFrameLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "reorder-frame",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "reorder-frame",
+            "bridgeVersion": 1,
+            "variant": "ReorderFrame"
           },
           "oracleRequirements": [
             {
@@ -1301,7 +1844,7 @@
         {
           "id": "drag-frames",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1322,7 +1865,7 @@
         {
           "id": "rotate-frames",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1343,7 +1886,7 @@
         {
           "id": "scale-frames",
           "capability": "layout-1-mutate",
-          "payloadSchema": "🧬️.schema.json",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1363,8 +1906,8 @@
         },
         {
           "id": "create-paragraph-style",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/📝️create-paragraph-style/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1377,16 +1920,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "delete-paragraph-style",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/🗑️delete-paragraph-style/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1399,16 +1941,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "create-parent-page",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/📖️create-parent-page/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1421,16 +1962,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "delete-parent-page",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/🗑️delete-parent-page/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1443,16 +1983,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "create-spread",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/📓️create-spread/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1465,16 +2004,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "delete-spread",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/🗑️delete-spread/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1487,16 +2025,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "set-page-spread",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/📓️set-page-spread/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1509,16 +2046,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "reorder-layer",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/🪜️reorder-layer/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1531,16 +2067,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "set-parent-page-content",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/📖️set-parent-page-content/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1553,16 +2088,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "replace-document",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/📄️replace-document/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1575,16 +2109,15 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         },
         {
           "id": "set-page-background-drawing",
-          "capability": "layout-structure-mutate",
-          "payloadSchema": "../🧬️schema/🧬️mutations/🖊️set-page-background-drawing/🧬️schema/🔣️.json",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
             "no-op",
@@ -1597,9 +2130,8 @@
           },
           "oracleRequirements": [
             {
-              "capability": "layout-structure-mutate",
-              "qualifyingKind": "third-party-library",
-              "oracle": "layout-structure-json-patch"
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
             }
           ]
         }

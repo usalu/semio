@@ -18,6 +18,7 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework-agent-sessions = { path = "../../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
 semio-framework-capacity-decision = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust" }
+semio-framework-capacity-ledger = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📦️packages/🦀️rust" }
 semio-framework-capacity-sampling = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust" }
 semio-framework-process-identity = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 semio-framework-process-lease-status = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }

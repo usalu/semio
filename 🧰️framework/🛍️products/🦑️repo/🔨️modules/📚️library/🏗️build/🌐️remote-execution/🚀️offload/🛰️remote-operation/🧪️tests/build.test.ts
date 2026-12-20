@@ -1,12 +1,12 @@
 /** 🏗️ Contract: the fleet operation `cargo build` is declared by the catalogue (a subcommand next to `cargo check`), refuses what it does not declare, builds the command line of `repo cargo build` from typed arguments, keeps the output folder on the requester, pins the manifest and lock of the workspace, and a worker answers the `.wasm` files of the named packages as digests of the content store.
  * @see ../📦️artifacts/🟦️.ts */
 import{createHash}from"node:crypto";
-import{mkdtempSync,rmSync,writeFileSync}from"node:fs";
+import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{expect,test}from"bun:test";
 import type{RemoteExecutionContentV1}from"../../../🗄️content/🟦️.ts";
-import{remoteRunArgumentsV1}from"../⌨️command/🟦️.ts";
+import{remoteRunArgumentsV1,runFleetRunCliV1}from"../⌨️command/🟦️.ts";
 import{remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1}from"../📐️policy/🟦️.ts";
 import{createRemoteOperationsV1}from"../👷️worker/🟦️.ts";
 
@@ -20,6 +20,7 @@ test("the catalogue declares cargo check and cargo build as two remote operation
  const row=table.get("cargo build")!;
  expect(row.prefix).toEqual(["cargo","build"]);
  expect(row.spec.arguments.map(item=>item.kind)).toEqual(["choice","choice","token","output","paths"]);
+ expect(row.spec.memoryMegabytes).toBe(2048);
 });
 
 test("the command line of a build is built from typed arguments and the output folder never leaves the requester",()=>{
@@ -68,4 +69,12 @@ test("a finished build answers the wasm files of the named packages as digests o
   const failed=await run.finish({exitCode:101,stdout:new Uint8Array(),stderr:new TextEncoder().encode("error[E0432]")});
   expect(JSON.parse(new TextDecoder().decode(failed.stdout))).toMatchObject({status:"failed",fault:{code:"failed"}});
  }finally{rmSync(staging,{recursive:true,force:true});}
+});
+
+
+test("fleet build downloads artifacts to the requester output without shipping its path",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"semio-build-cli-")),workspace=join(root,"ws","leaf"),output=join(root,"local-output");mkdirSync(workspace,{recursive:true});writeFileSync(join(workspace,"Cargo.toml"),"[workspace]\n");writeFileSync(join(workspace,"Cargo.lock"),"version = 4\n");
+ let wire:any,received:string|undefined;const artifact={path:"wasm32-wasip2/release/a.wasm",sha256:"a".repeat(64),bytes:1},content={} as RemoteExecutionContentV1;
+ const own={scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{replica:{origin:"requester",cut:async()=>cut,ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},candidates:async()=>[{origin:"g1-m04"}],fleetWorkers:async()=>({own:"requester",workers:[{origin:"g1-m04",properties:[{name:"OSFamily",value:"linux"},{name:"Arch",value:"amd64"}],concurrency:1,running:0,draining:false}]}),openSession:async()=>({endpoint:"http://fixture.invalid",content,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),lock:async()=>"current" as const,ship:async({spec}:any)=>{wire=JSON.parse((await import("node:fs")).readFileSync(spec.files.values().next().value,"utf8"));return{digest:{hash:"a",size_bytes:1},files:1,bytes:1,uploaded:1,repair:async()=>{},release:async()=>{}}},execute:async()=>({kind:"done" as const,actionResult:{},cached:false,origin:"g1-m04"}),read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify({version:1,kind:"operation",origin:"g1-m04",operation:"cargo build",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},artifacts:[artifact]}))}),fetchArtifacts:async(input:any)=>{received=input.output;return[join(input.output,artifact.path)];}}};
+ try{const lines:string[]=[];expect(await runFleetRunCliV1(root,["run","--on=g1-m04","cargo","build","--configuration=release","--target=wasm32-wasip2","--packages=semio-a-component","--output="+output,"ws/leaf"],{SEMIO_LANGUAGE:"en"},line=>lines.push(line),own as never)).toBe(0);expect(received).toBe(output);expect(wire.operation.arguments).not.toHaveProperty("output");}finally{rmSync(root,{recursive:true,force:true});}
 });

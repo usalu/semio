@@ -1,0 +1,4 @@
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import ts from "typescript";
+const dir="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧪️tests/",text=readFileSync(dir+"schema-keys.test.ts","utf8"),source=ts.createSourceFile("test.ts",text,ts.ScriptTarget.Latest,true),node=source.statements.find(x=>ts.isFunctionDeclaration(x)&&x.name?.text==="duplicateKeysV1"),code=ts.transpileModule(node.getText(source)+";return duplicateKeysV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,fn=new Function("ts",code)(ts),cases=JSON.parse(readFileSync(dir+"schema-keys.json"));for(const row of cases.cases)assert.deepEqual(fn(row.text),row.duplicates,row.name);for(const path of cases.schemas)assert.deepEqual(fn(readFileSync(dir+path,"utf8")),[],path);console.log("duplicate-key function passes",cases.cases.length,"cases and",cases.schemas.length,"schemas");

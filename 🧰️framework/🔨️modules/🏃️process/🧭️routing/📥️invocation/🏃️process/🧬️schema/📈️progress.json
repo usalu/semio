@@ -123,6 +123,7 @@
       ]
     },
     "sourceAdmission": {
+      "minimumPublicationMilliseconds": 250,
       "resourcePrefix": "cargo:source-admission:",
       "maximumResourceCharacters": 1024,
       "maximumCommandCharacters": 256,
@@ -460,14 +461,24 @@
       ],
       "counterPattern": "^(?:[1-9][0-9]*)$",
       "maximumCompleted": 200000,
+      "releaseUnits": {
+        "resourcePrefix": "cargo:release-compile:units:",
+        "countPattern": "^(?:0|[1-9][0-9]*)$",
+        "labels": {
+          "en": "{command} · Release compiler units observed by {seconds} s: {restored} restored, {compiled} compiled, {failed} failed",
+          "de": "{command} · Bis Sekunde {seconds} beobachtete Release-Compilereinheiten: {restored} wiederhergestellt, {compiled} kompiliert, {failed} fehlgeschlagen"
+        }
+      },
       "countLabels": {
         "en": {
           "source:implementation-closure": "{command} · Reading the sources of the build implementation: {completed} files",
+          "cargo:release-compile:artifacts": "{command} · Release Cargo reported {completed} newly built artifacts by {seconds} s in this attempt",
           "nx:source-index": "{command} · Reading build tool index: {completed} entries",
           "nx:source-verification": "{command} · Verifying build tools: {completed} entries"
         },
         "de": {
           "source:implementation-closure": "{command} · Quellen der Build-Implementierung lesen: {completed} Dateien",
+          "cargo:release-compile:artifacts": "{command} · Release-Cargo meldete bis Sekunde {seconds} dieses Versuchs {completed} neu gebaute Artefakte",
           "nx:source-index": "{command} · Build-Werkzeugindex lesen: {completed} Einträge",
           "nx:source-verification": "{command} · Build-Werkzeuge prüfen: {completed} Einträge"
         }
@@ -691,6 +702,7 @@
     }
   },
   "definitions": {
+    "SourceCadenceFixture": {"type":"object","additionalProperties":false,"required":["steps","expected"],"properties":{"steps":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["at","unit","phase"],"properties":{"at":{"type":"integer","minimum":0},"unit":{"type":"integer","minimum":1},"phase":{"enum":["cfg","read","complete"]}}}},"expected":{"type":"array","minItems":1,"items":{"type":"integer","minimum":1}}}},
     "ProviderClockCases": {
       "type": "array",
       "items": {

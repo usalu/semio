@@ -33,8 +33,11 @@ export {remoteExecutionWorkerWhyOfErrorV1,remoteExecutionWorkerWhyOfMessageV1,re
 /** 📡️ What every machine sends to the scheduler every few seconds (`LoadReport` of the schema). */
 export type RemoteExecutionLoadReportV1=Readonly<{version:1;origin:string;platform:RemoteExecutionPlatformIdentityV1;capacity:Readonly<{cores:number;memoryMegabytes:number}>;running:number;queued:number;pressure:"normal"|"warn"|"critical";freeMegabytes:number;load:number|null;headroom:boolean;need?:RemoteExecutionNeedReportV1;wallMs:number;worker:RemoteExecutionWorkerStateV1;counters:RemoteExecutionMachineCountersV1}>;
 
-/** ⚖️ The verdict of the admission of one more remote action; a refusal by the declared need carries `why`, its numbers in English and German. */
-export type RemoteExecutionAdmissionV1=Readonly<{admit:true}>|Readonly<{admit:false;reason:RemoteExecutionRefusalV1;why?:string}>;
+/** 📏️ The memory a refusal measured and the action needed, in megabytes: what the scheduler and the requester name instead of the free text of the worker. */
+export type RemoteExecutionRefusalMegabytesV1=Readonly<{measured:number;needed:number}>;
+
+/** ⚖️ The verdict of the admission of one more remote action; a refusal by the declared need carries `why` (its numbers in English and German) and `megabytes`. */
+export type RemoteExecutionAdmissionV1=Readonly<{admit:true}>|Readonly<{admit:false;reason:RemoteExecutionRefusalV1;why?:string;megabytes?:RemoteExecutionRefusalMegabytesV1}>;
 
 /** 🔭️ What the admission looks at: the host sample, the local ledger and queue of the host capacity gate. */
 export type RemoteExecutionHostViewV1=Pick<HostCapacityStatusV1,"host"|"grants"|"waiters">&Readonly<{asks?:readonly HostAskV1[];stage?:ReadyStageClaimV1}>;

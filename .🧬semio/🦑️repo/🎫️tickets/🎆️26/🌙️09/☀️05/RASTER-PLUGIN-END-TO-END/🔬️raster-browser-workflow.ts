@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { importPayloadChunks } from "@semio-tech/framework";
 import { decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
 import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID } from "@semio-tech/framework-manifest/definitions-action-ids-and-shell-brand";
-import { dismissIntroduction, unfoldActionsRail } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
+import { dismissIntroduction, seatLocale, unfoldActionsRail } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
 
 const address = process.argv[2];
 assert(address, "Pass the managed Raster React address");
@@ -27,13 +27,20 @@ async function boot(page: Page) {
   const dump = async (label: string) => console.log("[STATE]", label, JSON.stringify(await page.evaluate(() => ({ windows: Array.from(document.querySelectorAll("[data-window-id], [id*='window']")).slice(0, 40).map(e => ({ id: e.id, window: e.getAttribute("data-window-id") })), surfaces: Array.from(document.querySelectorAll("[data-surface-id]")).map(e => e.getAttribute("data-surface-id")), text: document.body.innerText.slice(0, 6000) }))));
   await dump("shell-ready");
   await dismissIntroduction(page);
-  console.log("[STAGE] locale seated; waiting for Composite and Navigator");
+  console.log("[STAGE] introduction dismissed; waiting for Composite and Navigator");
   await dump("locale-seated");
   const surfaces = [composite, navigator];
   try {
     await Promise.all(surfaces.map(selector => page.locator(selector).first().locator("canvas").first().waitFor({ state: "visible", timeout: 30_000 })));
   }
   catch (error) { await dump("canvas-timeout").catch(() => undefined); throw error; }
+  const englishExample = page.getByRole("combobox", { name: "Example", exact: true }).filter({ visible: true }).first();
+  if (!await englishExample.isVisible()) {
+    const result = await seatLocale(page, "en");
+    console.log("[STAGE] English locale selection", result);
+  }
+  await englishExample.waitFor({ state: "visible", timeout: 30_000 });
+  console.log("[STAGE] English Example control visible");
   assert.deepEqual(archiveLoadFailures, [], "Raster editor archive load must retain the original caller's work authority");
   if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1") {
     await page.waitForFunction((selectors) => selectors.every(selector => {
@@ -135,6 +142,68 @@ async function waitForCanvasColor(surface: Locator, target: readonly [number, nu
     if (matches >= 16) return { x: x / matches / info.width, y: y / matches / info.height };
   }
   assert.fail(`The visible Raster canvas did not show RGB ${target.join(", ")}`);
+}
+
+async function verifyExampleWindows(page: Page) {
+  const fixture = new URL("../../../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🎬️demo/🖼️semio-emblem.png", import.meta.url);
+  const decoded = await sharp(await readFile(fixture)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert(decoded.info.width > 0 && decoded.info.height > 0);
+  const palette = (data: Uint8Array) => {
+    const result = new Set<string>();
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+      if (data[i + 3]! > 240 && Math.max(r, g, b) - Math.min(r, g, b) > 40) result.add([r, g, b].map(v => Math.floor(v / 64)).join(":"));
+    }
+    return result;
+  };
+  const expected = palette(decoded.data);
+  assert(expected.size >= 2, "Example fixture has insufficient colored pixels");
+  const check = async (role: string, kinds: readonly string[], layerName: string) => {
+    for (const kind of kinds) {
+      const selector = `[data-surface-role=${JSON.stringify(role)}][data-surface-window-kind-id=${JSON.stringify(kind)}] [data-layers-json]`;
+      const host = page.locator(selector).filter({ visible: true }).first();
+      await page.waitForFunction(({ selector, name }) => {
+        return Array.from(document.querySelectorAll(selector)).some(element => {
+          if (!element.getClientRects().length) return false;
+          const layers = JSON.parse(element.getAttribute("data-layers-json") ?? "[]") as { name?: string; imageKey?: string }[];
+          const assets = JSON.parse(element.getAttribute("data-assets-json") ?? "{}") as Record<string, { width: number; height: number }>;
+          return layers.some(layer => {
+            const asset = layer.imageKey ? assets[layer.imageKey] : undefined;
+            return layer.name === name && asset && asset.width > 0 && asset.height > 0;
+          });
+        });
+      }, { selector, name: layerName }, { timeout: 90_000 });
+      const canvas = host.locator("canvas").first();
+      await canvas.waitFor({ state: "visible", timeout: 30_000 });
+      const deadline = Date.now() + 30_000;
+      let matched = false;
+      while (Date.now() < deadline) {
+        const pixels = await sharp(await canvas.screenshot({ animations: "disabled", timeout: 10_000 })).ensureAlpha().raw().toBuffer();
+        if ([...palette(pixels)].filter(color => expected.has(color)).length >= 2) { matched = true; break; }
+        await page.waitForTimeout(250);
+      }
+      assert(matched, `${role} ${kind} did not render the example fixture`);
+    }
+  };
+  const example = page.getByRole("combobox", { name: "Example", exact: true }).filter({ visible: true });
+  const fixtures = new Map([["Demo", "Backdrop"], ["Emblem Study", "Emblem"]]);
+  const options = page.getByRole("listbox").getByRole("option");
+  for (const [label, layerName] of fixtures) {
+    await example.click();
+    await options.first().waitFor({ state: "visible", timeout: 15_000 });
+    assert.deepEqual((await options.allTextContents()).map(text => text.trim()).sort(),
+      ["No example", ...fixtures.keys()].sort(), "The example picker must expose the full Raster example registry");
+    await page.getByRole("listbox").getByRole("option", { name: label, exact: true }).click();
+    await check("editor", ["raster-composite", "raster-navigator"], layerName);
+    await page.locator('[id="playground.navbar.roles.viewer"]').press("Enter");
+    await check("viewer", ["framework.window.image", "raster-view-navigator"], layerName);
+    await page.locator('[id="playground.navbar.roles.editor"]').press("Enter");
+    await check("editor", ["raster-composite", "raster-navigator"], layerName);
+    console.log("[STAGE] React example content verified in editor and viewer", label);
+  }
+  await example.click();
+  await page.getByRole("listbox").getByRole("option", { name: "Demo", exact: true }).click();
+  await check("editor", ["raster-composite", "raster-navigator"], "Backdrop");
 }
 
 async function importPng(page: Page) {
@@ -428,6 +497,7 @@ try {
   page.on("pageerror", (error) => { errors.push(error.message); console.log("[PAGEERROR]", error.message); });
   await recordBrowserDiagnostics(page);
   await boot(page);
+  if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1" && process.env.RASTER_WORKFLOW_PROBE_IMPORT !== "1") await verifyExampleWindows(page);
   if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1" && process.env.RASTER_WORKFLOW_PROBE_IMPORT !== "1") {
     const selectionFixture = new URL("../../../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🖱️selection/🔣️.json", import.meta.url);
     const {demoOpenLayerId} = JSON.parse(await readFile(selectionFixture, "utf8"));
@@ -447,7 +517,7 @@ try {
       : Object.keys(layers) };
   });
   console.log("[DEBUG] Raster initial compositor", canvasWitness);
-  const example = page.getByRole("combobox", { name: "Example", exact: true });
+  const example = page.getByRole("combobox", { name: "Example", exact: true }).filter({ visible: true });
   console.log("[STAGE] selecting No example");
   await example.press("ArrowDown");
   await page.getByRole("listbox").getByRole("option", { name: "No example", exact: true }).click({force:true});

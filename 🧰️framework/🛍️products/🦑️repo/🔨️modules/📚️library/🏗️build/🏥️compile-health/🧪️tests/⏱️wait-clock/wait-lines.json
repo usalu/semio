@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "line": "[tools] cargo waits for machine capacity.",
+      "queued": true
+    },
+    {
+      "line": "[tools] cargo wartet auf Rechnerkapazität.",
+      "queued": true
+    },
+    {
+      "line": "[tools] rustup waits for machine capacity.",
+      "queued": true
+    },
+    {
+      "line": "[tools] cargo running (1 s).",
+      "queued": false
+    },
+    {
+      "line": "[tools] cargo läuft (1 s).",
+      "queued": false
+    },
+    {
+      "line": "warning: cargo waits for machine capacity.",
+      "queued": null
+    }
+  ]
+}

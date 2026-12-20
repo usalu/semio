@@ -149,6 +149,308 @@
    ]
   }
  ],
+ "roleClosure": [
+  {
+   "name": "a role closure follows static, dynamic and type imports and literal reads, JSON included",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "import{a}from\"./a/🟦️.ts\";\nimport type {T} from \"./t.ts\";\nexport const lazy=()=>import(\"./lazy.ts\");\n"
+    },
+    {
+     "path": "s/a/🟦️.ts",
+     "text": "import data from \"./🔣️.json\" with {type:\"json\"};\nexport const a=data;\nexport const r=new URL(\"../r/🧬️schema/🔣️.json\",import.meta.url);\n"
+    },
+    {
+     "path": "s/a/🔣️.json",
+     "text": "{}"
+    },
+    {
+     "path": "s/r/🧬️schema/🔣️.json",
+     "text": "{}"
+    },
+    {
+     "path": "s/t.ts",
+     "text": "export type T=1;\n"
+    },
+    {
+     "path": "s/lazy.ts",
+     "text": "export const l=1;\n"
+    },
+    {
+     "path": "s/unrelated.ts",
+     "text": "export const u=1;\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/a/🔣️.json",
+     "s/a/🟦️.ts",
+     "s/lazy.ts",
+     "s/r/🧬️schema/🔣️.json",
+     "s/t.ts",
+     "s/🟦️.ts"
+    ],
+    "holes": []
+   }
+  },
+  {
+   "name": "a minified static import of a missing JSON file is a hole",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "import{x}from\"./x/🟦️.ts\";export const y=x;\n"
+    },
+    {
+     "path": "s/x/🟦️.ts",
+     "text": "import schema from \"./🔣️.json\" with {type:\"json\"};export const x=schema;\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/x/🟦️.ts",
+     "s/🟦️.ts"
+    ],
+    "holes": [
+     {
+      "kind": "import",
+      "path": "s/x/🟦️.ts",
+      "target": "s/x/🔣️.json"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a literal read of a missing fixture file is a hole",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "export const f=new URL(\"./🧪️fixture/🧬️schema/🔣️.json\",import.meta.url);\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/🟦️.ts"
+    ],
+    "holes": [
+     {
+      "kind": "read",
+      "path": "s/🟦️.ts",
+      "target": "s/🧪️fixture/🧬️schema/🔣️.json"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a lazy import, a computed read, another extension and an absolute address are no hole",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "export const a=()=>import(\"./gone.ts\");\nexport const b=new URL(`./${name}.json`,import.meta.url);\nexport const c=new URL(\"./picture.png\",import.meta.url);\nexport const d=new URL(\"https://example.org/x.json\");\nexport const e=new URL(\"./part.json\"+suffix,import.meta.url);\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/🟦️.ts"
+    ],
+    "holes": []
+   }
+  },
+  {
+   "name": "a type-only import and a type-only re-export of missing files are no hole, a star re-export is followed",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "export*from\"./e.ts\";\nexport type {Q} from \"./gone-type.ts\";\nimport type{R}from\"./gone-type-two.ts\";\n"
+    },
+    {
+     "path": "s/e.ts",
+     "text": "export const e=1;\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/e.ts",
+     "s/🟦️.ts"
+    ],
+    "holes": []
+   }
+  },
+  {
+   "name": "an entry that is not in the tree is a hole without an importing file",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "export const a=1;\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts",
+    "s/gone/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/🟦️.ts"
+    ],
+    "holes": [
+     {
+      "kind": "import",
+      "path": "",
+      "target": "s/gone/🟦️.ts"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a code file that is read at run time is followed and its own hole counts",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "export const c=new URL(\"./c.mjs\",import.meta.url);\n"
+    },
+    {
+     "path": "s/c.mjs",
+     "text": "import \"./d.json\" with {type:\"json\"};\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/c.mjs",
+     "s/🟦️.ts"
+    ],
+    "holes": [
+     {
+      "kind": "import",
+      "path": "s/c.mjs",
+      "target": "s/d.json"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a mention in a comment is neither read nor followed, and a tests directory is not entered",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "/** the docs name `new URL(\"./x.json\", base)` and `import a from \"./gone.ts\"`. */\n// import \"./gone-too.ts\";\nimport \"./live.ts\";\nimport \"./🧪️tests/helper.ts\";\nexport const k=1;\n"
+    },
+    {
+     "path": "s/live.ts",
+     "text": "export const live=1;\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/live.ts",
+     "s/🟦️.ts"
+    ],
+    "holes": []
+   }
+  },
+  {
+   "name": "a hole behind a lazy import is no hole and the files that exist there are carried",
+   "files": [
+    {
+     "path": "s/🟦️.ts",
+     "text": "export const l=()=>import(\"./lazy.ts\");\n"
+    },
+    {
+     "path": "s/lazy.ts",
+     "text": "import \"./gone.json\" with {type:\"json\"};\nimport \"./there.ts\";\n"
+    },
+    {
+     "path": "s/there.ts",
+     "text": "export const t=1;\n"
+    }
+   ],
+   "entries": [
+    "s/🟦️.ts"
+   ],
+   "extensions": [
+    ".json",
+    ".mjs",
+    ".js",
+    ".ts"
+   ],
+   "expected": {
+    "files": [
+     "s/lazy.ts",
+     "s/there.ts",
+     "s/🟦️.ts"
+    ],
+    "holes": []
+   }
+  }
+ ],
  "texts": [
   {
    "name": "complete catalogue",

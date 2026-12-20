@@ -13,7 +13,7 @@ import { directoryCommandRequestJson, sealDirectoryCommandRequestV1 } from "@sem
 
 import Ajv from "ajv";
 import { type ChildProcessByStdio, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import type { Readable } from "node:stream";
@@ -34,29 +34,28 @@ const SCHEMA_CATALOG_PATH = "🧰️framework/🛍️products/🦑️repo/🔨�
 
 type SchemaCatalogScope = { readonly path: string; readonly formats: Readonly<Record<string, string>>; readonly dependsOn: readonly string[] };
 
-let schemaCatalogScopes: Readonly<Record<string, SchemaCatalogScope>> | undefined;
+type SchemaRootCache = { readonly scopes: Readonly<Record<string, SchemaCatalogScope>>; readonly ajv: Ajv; readonly moduleIds: Map<string, string>; readonly registeredIds: Set<string> };
+const schemaRoots = new Map<string, SchemaRootCache>();
 
-/** 📇️ Reads the generated catalog for requested scopes and their declared dependencies. */
-function schemaCatalog(repoRoot: string): Readonly<Record<string, SchemaCatalogScope>> {
-  if (schemaCatalogScopes) return schemaCatalogScopes;
-  return schemaCatalogScopes = (JSON.parse(readFileSync(join(repoRoot, SCHEMA_CATALOG_PATH), "utf8")) as { readonly scopes: Record<string, SchemaCatalogScope> }).scopes;
+/** 📇️ Retains each checkout's catalog and strict schema validator, including the format annotation. */
+function schemaRootCache(repoRoot: string): SchemaRootCache {
+  const cached = schemaRoots.get(repoRoot);
+  if (cached) return cached;
+  const scopes = (JSON.parse(readFileSync(join(repoRoot, SCHEMA_CATALOG_PATH), "utf8")) as { readonly scopes: Record<string, SchemaCatalogScope> }).scopes;
+  const ajv = new Ajv({ strict: true, allErrors: true }).addKeyword({ keyword: "x-semio-formats", metaSchema: { type: "array", minItems: 1, items: { type: "string" } } });
+  const state = { scopes, ajv, moduleIds: new Map<string, string>(), registeredIds: new Set<string>() };
+  schemaRoots.set(repoRoot, state);
+  return state;
 }
 
 /** 🗂️ Module file of one scope id, taken from the catalog with no nearest-parent or glob search. */
 function schemaModulePath(repoRoot: string, scope: string): string {
-  const entry = schemaCatalog(repoRoot)[scope];
+  const entry = schemaRootCache(repoRoot).scopes[scope];
   if (entry === undefined) throw new Error(`scope ${scope} is absent from ${SCHEMA_CATALOG_PATH}`);
   const file = entry.formats["🔣️jsonschema"];
   if (file === undefined) throw new Error(`scope ${scope} provides no JSON Schema format`);
   return `${entry.path}/${file}`;
 }
-
-// 🏷️Execution contract §B: an export that is only ever validated declares the formats it truly
-// exists in. It is an annotation, never a constraint, so the strict validator is taught the keyword
-// rather than being loosened — an unknown keyword must still be an error everywhere else.
-const schemaAjv = new Ajv({ strict: true, allErrors: true }).addKeyword({ keyword: "x-semio-formats", metaSchema: { type: "array", minItems: 1, items: { type: "string" } } });
-const schemaModuleIds = new Map<string, string>();
-const registeredSchemaIds = new Set<string>();
 
 const SCHEMA_ID_PREFIX = "https://json.schemas.assets.semio-tech.com/";
 
@@ -85,8 +84,9 @@ function schemaReferences(document: unknown, ownId: string): readonly string[] {
 
 /** 🔗️ Loads a catalogued scope or the exact sibling facet named by a schema reference. */
 function schemaModuleId(repoRoot: string, scope: string, requestedId?: string): string {
+  const { scopes, ajv, moduleIds, registeredIds } = schemaRootCache(repoRoot);
   const key = requestedId ?? scope;
-  const cached = schemaModuleIds.get(key);
+  const cached = moduleIds.get(key);
   if (cached !== undefined) return cached;
   const indexed = join(repoRoot, schemaModulePath(repoRoot, scope));
   let candidate = indexed;
@@ -103,10 +103,10 @@ function schemaModuleId(repoRoot: string, scope: string, requestedId?: string): 
   if (document.$schema !== "http://json-schema.org/draft-07/schema#") throw new Error(`${scope} module must declare the draft-07 dialect`);
   if (typeof document.$id !== "string" || !document.$id.startsWith(SCHEMA_ID_PREFIX)) throw new Error(`${scope} module must declare a semio.tech $id`);
   if (scope.startsWith("hub.") && !document.$id.startsWith(`${SCHEMA_ID_PREFIX}hub/`)) throw new Error(`${scope} module must declare a hub $id`);
-  schemaModuleIds.set(key, document.$id);
-  for (const dependency of schemaCatalog(repoRoot)[scope]?.dependsOn ?? []) schemaModuleId(repoRoot, dependency);
+  moduleIds.set(key, document.$id);
+  for (const dependency of scopes[scope]?.dependsOn ?? []) schemaModuleId(repoRoot, dependency);
   for (const id of schemaReferences(document, document.$id)) schemaModuleId(repoRoot, schemaScopeOfId(id), id);
-  if (!registeredSchemaIds.has(document.$id)) { schemaAjv.addSchema(document); registeredSchemaIds.add(document.$id); }
+  if (!registeredIds.has(document.$id)) { ajv.addSchema(document); registeredIds.add(document.$id); }
   return document.$id;
 }
 
@@ -115,8 +115,9 @@ export function hubSchemaExport(repoRoot: string, uri: string): (value: unknown)
   const match = /^schema:\/\/([a-z0-9.-]+)\/([A-Z][A-Za-z0-9]*)$/.exec(uri);
   if (!match) throw new Error(`malformed schema export uri ${uri}`);
   const [, scope, exportId] = match;
-  const id = schemaModuleId(repoRoot, scope!);
-  const validate = schemaAjv.getSchema(`${id}#/$defs/${exportId}`);
+  const root = realpathSync(repoRoot);
+  const id = schemaModuleId(root, scope!);
+  const validate = schemaRootCache(root).ajv.getSchema(`${id}#/$defs/${exportId}`);
   if (!validate) throw new Error(`${scope} exports no ${exportId}`);
   return (value: unknown): boolean => validate(value) as boolean;
 }

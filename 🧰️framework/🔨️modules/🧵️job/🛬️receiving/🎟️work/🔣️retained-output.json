@@ -1,0 +1,26 @@
+[
+  {
+    "call": "ok",
+    "retained": true,
+    "scopeRefusal": false,
+    "refused": false
+  },
+  {
+    "call": "ok",
+    "retained": true,
+    "scopeRefusal": true,
+    "refused": true
+  },
+  {
+    "call": "error",
+    "retained": true,
+    "scopeRefusal": false,
+    "refused": true
+  },
+  {
+    "call": "error",
+    "retained": false,
+    "scopeRefusal": false,
+    "refused": true
+  }
+]

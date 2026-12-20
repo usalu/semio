@@ -1,0 +1,6 @@
+[
+  {"exitCode":1,"binaryStarted":false,"expected":"execution"},
+  {"exitCode":101,"binaryStarted":false,"expected":"execution"},
+  {"exitCode":1,"binaryStarted":true,"expected":"unmatched"},
+  {"exitCode":0,"binaryStarted":false,"expected":"absent"}
+]

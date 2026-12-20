@@ -22,7 +22,7 @@ import type { createContributionsAndBackbone } from "../🧲️contributions-and
 import { globalInstanceIds } from "./🧰️module-instance-ids/🟦️.ts";
 
 /** 🧷️ Assembles the plugin handle over the closure state of the earlier groups. */
-export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes }: { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
+export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects }: { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
   const timerOwners = new Map<number, () => void>();
   const handle: WgpuPluginHandle = {
     pluginId,
@@ -104,6 +104,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       const retirement = Promise.resolve().then(async () => {
         await opening?.then(() => {}, () => {});
         if (actorIdByInstance.get(instanceId) !== actorId) return;
+        retireHostDocumentEffects(instanceId);
         channelByInstance.get(instanceId)?.dispose();
         const lifecycle = lifecycleByInstance.get(instanceId);
         const route = uiRouteByInstance.get(instanceId);
@@ -151,7 +152,11 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       if (failed) throw new Error(`importAppMedia failed: ${faultDisplayMessage(failed.Error.fault, decodePackValue)}`);
       if (!frames.some((frame) => "Done" in frame)) throw new Error("importAppMedia failed: missing completion receipt");
     },
-    loadAppDocumentArchive: (instanceId, archive, signal) => requireChannel(instanceId).loadDocumentArchive(decodeDocumentArchiveBytes(archive), signal),
+    adoptHostDocumentEffect,
+    takeAttributedDocumentEffect,
+    acknowledgeHostDocumentOutcome,
+    notifyHostDocumentProgress,
+    loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(decodeDocumentArchiveBytes(archive), signal, progress),
     readAppDocumentArchive: async (instanceId) => encodeDocumentArchiveBytes(await requireChannel(instanceId).readDocumentArchive()),
     readHistory: async (instanceId) => {
       const frames = await requireChannel(instanceId).readHistory();

@@ -1,0 +1,7 @@
+{
+  "signatureLabel": "retained-rust-worker-qualification-v1",
+  "maximumAgeMilliseconds": 300000,
+  "implementationProperty": "semio-retained-rust-runtime",
+  "compilerProperty": "semio-retained-rust-compiler",
+  "expiryProperty": "semio-retained-rust-until"
+}

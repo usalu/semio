@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "confirmed",
+      "progress",
+      "work",
+      "available"
+    ],
+    "properties": {
+      "confirmed": {
+        "type": "boolean"
+      },
+      "progress": {
+        "type": "boolean"
+      },
+      "work": {
+        "type": "boolean"
+      },
+      "available": {
+        "type": "boolean"
+      }
+    }
+  }
+}

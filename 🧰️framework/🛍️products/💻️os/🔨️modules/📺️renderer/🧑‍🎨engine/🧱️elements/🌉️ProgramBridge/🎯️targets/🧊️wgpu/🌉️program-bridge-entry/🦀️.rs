@@ -71,6 +71,10 @@ pub struct ProgramFixtureDocument {
     pub load: fn(u32, &protocol::DocumentArchivePack) -> Result<(), String>,
     pub archive: fn(u32) -> Result<protocol::DocumentArchivePack, String>,
     pub history: fn(u32) -> Result<semio_framework::kernel::HistoryPatch, String>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub folder_exchange: Option<for<'a> fn(protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadRequest<'a>) -> Result<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadReply, String>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub folder_finish: Option<fn(u32, u64, bool) -> Result<protocol::DocumentArchiveLoadOutcome, String>>,
 }
 
 impl ProgramBridgeEntry {
@@ -339,7 +343,7 @@ impl ProgramBridgeEntry {
         #[cfg(not(target_arch="wasm32"))]
         {self.load_app_document_archive_observed(id,&archive,||cancelled.load(Ordering::Acquire),|_|{}).await?;native_handle_doors::remember_document_pack(id,pack,spr);Ok(())}
         #[cfg(target_arch="wasm32")]
-        {let bytes=protocol::encode_document_archive_bytes(&archive).map_err(|error|error.to_string())?;let args=Array::new();args.push(&JsValue::from_f64(f64::from(id)));args.push(&js_sys::Uint8Array::from(bytes.as_slice()));args.push(&JsValue::from_str(&origin.operation));args.push(&JsValue::from_str(&origin.generation));let ProgramBridgeBackend::Js(handle)=&self.backend;call_js(handle,"loadAppDocumentArchive",&args).await.map(|_|()).map_err(ProgramFault::from)}
+        {let bytes=protocol::encode_document_archive_bytes(&archive).map_err(|error|error.to_string())?;let args=Array::new();args.push(&JsValue::from_f64(f64::from(id)));args.push(&js_sys::Uint8Array::from(bytes.as_slice()));args.push(&JsValue::from_str(&origin.operation));args.push(&JsValue::from_str(&origin.generation));args.push(&JsValue::from_f64(f64::from(origin.sequence)));args.push(&JsValue::from_f64(f64::from(origin.attempt)));let ProgramBridgeBackend::Js(handle)=&self.backend;call_js(handle,"loadAppDocumentArchive",&args).await.map(|_|()).map_err(ProgramFault::from)}
     }
 
     /// 🛑️ Cancels an operation's browser load.
@@ -504,6 +508,8 @@ impl ProgramBridgeEntry {
     pub async fn exchange_folder_archive(
         &self, request: protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadRequest<'_>,
     ) -> Result<protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadReply, String> {
+        #[cfg(any(test, feature = "testkit"))]
+        if let Some(exchange) = self.fixture_document.and_then(|document| document.folder_exchange) { return exchange(request); }
         use protocol::channel::archive_ingress::folder_archive_load::FolderArchiveLoadReply as Reply;
         use semio_framework::kernel::{Event, FolderArchiveLoadEvent, MessageEndpoint, PluginInstanceId};
         let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
@@ -522,11 +528,33 @@ impl ProgramBridgeEntry {
         Ok(answer.unwrap_or(Reply::Pending))
     }
 
-    /// 🧾 Uses the ordinary archive status and acknowledgment path after a verified page transfer.
+    /// 🧾 Drives the transferred archive through status, cancellation and acknowledgement.
     #[cfg(not(target_arch = "wasm32"))]
-    pub async fn finish_paged_folder_archive(&self, instance: u32, operation: u64) -> Result<(), ProgramFault> {
+    pub async fn finish_paged_folder_archive(&self, instance: u32, operation: u64, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<protocol::DocumentArchiveLoadOutcome, ProgramFault> {
+        #[cfg(any(test, feature = "testkit"))]
+        if let Some(finish) = self.fixture_document.and_then(|document| document.folder_finish) { return finish(instance, operation, cancelled()).map_err(ProgramFault::from); }
         let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
-        wasm_program_exchange::drive_app_document_archive(client, instance, protocol::DocumentArchiveLoadHost::admitted(operation)).await
+        wasm_program_exchange::drive_archive_outcome(client, instance, protocol::DocumentArchiveLoadHost::admitted(operation), cancelled, progress).await.map(|(outcome, _)| outcome)
+    }
+
+    /// 🔎️ Checks whether a folder transfer reached the exact document operation owner.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn paged_folder_archive_present(&self, instance: u32, operation: u64) -> Result<bool, ProgramFault> {
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        wasm_program_exchange::archive_operation_present(client, instance, operation).await
+    }
+
+    /// 📂️ Loads a bounded folder archive with an acknowledged terminal outcome.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn load_folder_archive(&self, instance: u32, archive: &protocol::DocumentArchivePack, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<protocol::DocumentArchiveLoadOutcome, ProgramFault> {
+        #[cfg(any(test, feature = "testkit"))]
+        if let Some(document) = self.fixture_document {
+            if cancelled() { return Ok(protocol::DocumentArchiveLoadOutcome::Cancelled); }
+            (document.load)(instance, archive).map_err(ProgramFault::from)?;
+            return Ok(protocol::DocumentArchiveLoadOutcome::Ready);
+        }
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        wasm_program_exchange::drive_archive_outcome(client, instance, protocol::DocumentArchiveLoadHost::new(archive.clone()), cancelled, progress).await.map(|(outcome, _)| outcome)
     }
 
     pub async fn load_app_document_archive(&self, instance_id: u32, archive: &protocol::DocumentArchivePack) -> Result<(), ProgramFault> {

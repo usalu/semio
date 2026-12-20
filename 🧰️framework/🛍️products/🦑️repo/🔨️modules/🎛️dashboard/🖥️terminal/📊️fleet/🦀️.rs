@@ -22,6 +22,7 @@ pub use dashboard_terminal_fleet_view::*;
 #[derive(Default)]
 pub struct FleetState {
     snapshot: Option<Snapshot>,
+    origin_order: Option<Vec<usize>>,
     status: Option<StatusView>,
     revision: u64,
     pub watching: Option<Request>,
@@ -35,8 +36,26 @@ impl FleetState {
     pub fn status(&self) -> Option<&StatusView> { self.status.as_ref() }
 
     fn update(&mut self, snapshot: Option<Snapshot>) {
+        self.origin_order = snapshot.as_ref().and_then(|snapshot| {
+            let rows = &snapshot.rows;
+            if rows.windows(2).all(|pair| pair[0].origin <= pair[1].origin) { return None; }
+            let mut order: Vec<_> = (0..rows.len()).collect();
+            order.sort_unstable_by(|&left, &right| rows[left].origin.cmp(&rows[right].origin).then(left.cmp(&right)));
+            Some(order)
+        });
         self.snapshot = snapshot;
         self.revision = self.revision.wrapping_add(1);
+    }
+
+    fn row(&self, origin: &str) -> Option<&Row> {
+        let rows = &self.snapshot.as_ref()?.rows;
+        let row = if let Some(order) = &self.origin_order {
+            let position = order.partition_point(|&index| rows[index].origin.as_str() < origin);
+            rows.get(*order.get(position)?)
+        } else {
+            rows.get(rows.partition_point(|row| row.origin.as_str() < origin))
+        };
+        row.filter(|row| row.origin == origin)
     }
 
     fn set_status(&mut self, status: Option<StatusView>) {
@@ -175,7 +194,7 @@ impl Dashboard {
     pub fn fleet_worker_row(&self, index: usize, origin: &str, cached: &str) -> (String, Option<Status>, bool) {
         let Some(view) = self.fleet_view(index) else { return (String::new(), None, false) };
         let Some(snapshot) = self.fleet.snapshot.as_ref() else { return (String::new(), None, false) };
-        let Some(row) = snapshot.row(origin) else { return (String::new(), None, false) };
+        let Some(row) = self.fleet.row(origin) else { return (String::new(), None, false) };
         let rendered = if cached.is_empty() {
             let text = self.text();
             let labels = chart_labels(self.locale);
@@ -255,6 +274,32 @@ impl Dashboard {
 #[cfg(test)]
 mod observation_tests {
     use super::*;
+
+    #[test]
+    fn fleet_row_lookup_keeps_the_first_exact_origin_across_snapshot_updates() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/📊️fleet/origin-lookup.json")).unwrap();
+        let request = Request { range: Range::Minutes5, columns: 16, origin: None };
+        let mut state = FleetState::default();
+        for case in fixture.as_array().unwrap() {
+            let snapshot = case["rows"].as_array().map(|origins| {
+                let mut snapshot = dashboard_fleet::read_snapshot(None, &request, 1_800_000_000_000);
+                snapshot.rows = origins.iter().map(|origin| Row::empty(origin.as_str().unwrap())).collect();
+                snapshot
+            });
+            let original_order = snapshot.as_ref().map(|snapshot| snapshot.rows.clone());
+            state.update(snapshot);
+            assert_eq!(state.origin_order.is_some(), case["indexed"].as_bool().unwrap(), "{}", case["name"]);
+            assert_eq!(state.snapshot.as_ref().map(|snapshot| &snapshot.rows), original_order.as_ref());
+            for (origin, position) in case["positions"].as_object().unwrap() {
+                let expected = position.as_u64().map(|index| &state.snapshot.as_ref().unwrap().rows[index as usize]);
+                match (state.row(origin), expected) {
+                    (Some(actual), Some(expected)) => assert!(std::ptr::eq(actual, expected), "{origin} in {}", case["name"]),
+                    (None, None) => {}
+                    _ => panic!("unexpected lookup for {origin} in {}", case["name"]),
+                }
+            }
+        }
+    }
 
     #[test]
     fn readiness_progress_names_its_scope_without_a_fleet_total_in_both_languages() {

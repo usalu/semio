@@ -46,12 +46,39 @@ export function hostEffectKey(token:HostEffectToken):string{encodeHostCancel(tok
 export function hostReceiptMatchesV1(request:Uint8Array,response:Uint8Array):boolean{const a=decodeHostReceipt(request),b=decodeHostReceiptAck(response);return a!==null&&b!==null&&hostEffectKey(a)===hostEffectKey(b)&&a.outcome===b.outcome;}
 /** 📬️ Retains bounded effect custody through delivery and exact terminal settlement. */
 export class HostEffectLedger{
- readonly #entries=new Map<string,{claimed:boolean;settled:boolean}>();
- constructor(readonly capacity=4096){if(!Number.isSafeInteger(capacity)||capacity<1)throw Error("host-effect.capacity");}
- adopt(key:string):void{if(this.#entries.has(key))return;if(this.#entries.size>=this.capacity)throw Error("host-effect.capacity");this.#entries.set(key,{claimed:false,settled:false});}
+ readonly #entries=new Map<string,{readonly controller:AbortController;claimed:boolean;settled:boolean;finished:boolean}>();
+ readonly capacity:number;
+ constructor(capacity=4096){
+  if(!Number.isSafeInteger(capacity)||capacity<1)throw Error("host-effect.capacity");
+  this.capacity=capacity;
+ }
+ #entry(key:string){
+  const found=this.#entries.get(key);
+  if(found)return found;
+  if(this.#entries.size>=this.capacity){
+   for(const [finishedKey,entry] of this.#entries){
+    if(entry.finished){this.#entries.delete(finishedKey);break;}
+   }
+   if(this.#entries.size>=this.capacity)return undefined;
+  }
+  const entry={controller:new AbortController(),claimed:false,settled:false,finished:false};
+  this.#entries.set(key,entry);
+  return entry;
+ }
+ adopt(key:string):void{if(!this.#entry(key))throw Error("host-effect.capacity");}
  claim(key:string):boolean{this.adopt(key);const entry=this.#entries.get(key)!;if(entry.claimed||entry.settled)return false;entry.claimed=true;return true;}
  has(key:string):boolean{return this.#entries.has(key);}
  settled(key:string):boolean{return this.#entries.get(key)?.settled===true;}
  settle(key:string):void{const entry=this.#entries.get(key);if(!entry)throw Error("host-effect.unowned");entry.settled=true;}
- retire():void{this.#entries.clear();}
+ /** 🛑️ Admits exact-key cancellation even when delivery has yet to claim it. */
+ admit(key:string):boolean{const entry=this.#entry(key);if(!entry)return false;entry.controller.abort();return true;}
+ /** 📡️ Returns the cancellation signal held with this effect's custody. */
+ signal(key:string):AbortSignal{this.adopt(key);return this.#entries.get(key)!.controller.signal;}
+ /** 🏁️ Releases the capacity of an ended load when a later effect needs the slot. */
+ finish(key:string):void{const entry=this.#entries.get(key);if(entry?.claimed)entry.finished=true;}
+ retire():void{
+  const entries=[...this.#entries.values()];
+  this.#entries.clear();
+  for(const entry of entries)entry.controller.abort();
+ }
 }

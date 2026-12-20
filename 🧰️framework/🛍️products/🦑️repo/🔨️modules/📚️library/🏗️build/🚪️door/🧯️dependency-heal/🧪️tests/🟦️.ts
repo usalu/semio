@@ -6,10 +6,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { compileJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { dependencyHealContractV1, dependencyHealPlanV1, healDependencyTreeV1, inspectDependencyTreeV1 } from "../🟨️.mjs";
-import { dependencyHealArgumentsV1, dependencyHealBootstrapV1, dependencyHealTextV1, registerDependencyHealResolverV1 } from "../🩹️repair/🟨️.mjs";
+import { dependencyHealArgumentsV1, dependencyHealBootstrapV1, dependencyHealChildEnvironmentV1, dependencyHealTextV1, registerDependencyHealResolverV1 } from "../🩹️repair/🟨️.mjs";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import fixture from "./🔣️.json" with { type: "json" };
 import bootstrapCases from "./bootstrap-reuse.json" with { type: "json" };
+import retainedBootstrapCases from "./retained-bootstrap.json" with { type: "json" };
 
 const kind = process.platform === "win32" ? "junction" : "dir";
 const stampFile = [".cache", "b", "c", "dependency-stamp.v1.json"];
@@ -86,6 +87,42 @@ for (const row of fixture.scenarios) test(`self-heal scenario ${row.id}: our dec
     if (row.result === "deferred") expect(inspectDependencyTreeV1(root).status).toBe("damaged");
     if (row.id === "foreign-link") expect(existsSync(join(root, "outside"))).toBe(false);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a cold retained root reuses a complete bootstrap only for its exact lock", async () => {
+ const live=worktree({".":"vanished",extra:"vanished"}),held=worktree({".":"cold",extra:"cold"});
+ try{
+  const verified=await healDependencyTreeV1(live,{environment:{LANG:"en"},write:()=>{},run:async(_command:string,_args:readonly string[],cwd:string)=>{for(const[name,version]of Object.entries(fixture.locked))install(cwd,name,version);}});
+  using db=new Database(":memory:");
+  const lock=join(held,"bun.lock");
+  for(const row of retainedBootstrapCases){
+   writeFileSync(join(live,"bun.lock"),row.heldLock==="different-bytes"?Buffer.concat([Buffer.from(fixture.lock),Buffer.from([0x80])]):fixture.lock);
+   if(row.heldLock==="missing")rmSync(lock);
+   else writeFileSync(lock,row.heldLock==="different-bytes"?Buffer.concat([Buffer.from(fixture.lock),Buffer.from([0x81])]):row.heldLock==="same"?fixture.lock:row.heldLock==="different-other"?fixture.lock+"\n":fixture.lock.replaceAll(fixture.locked.typescript,"1.0.0"));
+   const oracle=db.query("select coalesce(?1 = ?2, 0) as ready").get(existsSync(lock)?readFileSync(lock):null,readFileSync(join(live,"bun.lock"))) as {ready:number};
+   expect(Boolean(oracle.ready),row.name).toBe(row.ready);
+   const outcome=await healDependencyTreeV1(held,{bootstrapRoot:live,run:async()=>{throw new Error("retained reuse does not install");}});
+   expect(outcome.status,row.name).toBe(row.ready?"ready":"cold");
+   expect(outcome.directory,row.name).toBe(row.ready?verified.directory:undefined);
+  }
+  writeFileSync(join(live,"bun.lock"),fixture.lock);writeFileSync(lock,fixture.lock);
+  const cancelled=new AbortController();cancelled.abort();
+  await expect(healDependencyTreeV1(held,{bootstrapRoot:live,signal:cancelled.signal})).rejects.toMatchObject({name:"AbortError"});
+  expect(existsSync(join(held,...dependencyHealContractV1.bootstrap.directory))).toBe(false);
+ }finally{rmSync(live,{recursive:true,force:true});rmSync(held,{recursive:true,force:true});}
+});
+
+test("candidate children inherit only the verified locked bootstrap", async () => {
+ const root=worktree({".":"vanished",extra:"vanished"});
+ try {
+  const healed=await healDependencyTreeV1(root,{environment:{LANG:"en"},write:()=>{},run:async(_c:string,_a:readonly string[],cwd:string)=>{for(const[name,version]of Object.entries(fixture.locked))install(cwd,name,version);}});
+  const child=dependencyHealChildEnvironmentV1(root,{KEEP:"yes"});
+  expect(child.KEEP).toBe("yes");expect(child.NODE_PATH).toBe(join(healed.directory!,"node_modules"));
+  const resolved=spawnSync(process.execPath,["-e","require('@iarna/toml');require('typescript')"],{cwd:root,env:child as NodeJS.ProcessEnv,encoding:"utf8"});
+  expect(resolved.status,resolved.stderr).toBe(0);
+  rmSync(join(healed.directory!,"node_modules","typescript","index.js"));
+  expect(dependencyHealChildEnvironmentV1(root,{KEEP:"yes"}).NODE_PATH).toBeUndefined();
+ } finally { rmSync(root,{recursive:true,force:true}); }
 });
 
 test("a complete private bootstrap is reused without clearing dependency stamps", async () => {

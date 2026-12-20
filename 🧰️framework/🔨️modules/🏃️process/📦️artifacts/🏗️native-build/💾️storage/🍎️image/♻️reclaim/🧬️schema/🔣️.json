@@ -187,6 +187,10 @@
         "latched": {
           "type": "boolean"
         },
+        "mountTableDevice": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+(?:s[0-9]+)*$"
+        },
         "holders": {
           "type": "integer",
           "minimum": 0,

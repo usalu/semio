@@ -23,7 +23,7 @@ import imports from"./📥️import.json";
 import{SLICE_REPORT_POLICY_V1,registerSliceReportSourceV1,writeSliceReportV1}from"../../../🧠️memory/📋️slice-report/🟨️.mjs";
 import{requireNativePlatformImageWriterV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import receiverCorpus from"../../../📥️inputs/💾️storage/🧪️fixture/🧫️cases.json";
-import fixtureSchema from"../../../📥️inputs/💾️storage/🧪️fixture/🧬️schema/🔣️.json";
+import fixtureSchema from"../../../📥️inputs/💾️storage/🧬️schema/🕸️graph-fixture.json";
 import{declareLibraryBuildTestEnvelopeV1}from"../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 import{privateRepositoryWorkspaceV1}from"../../../../🧪️testing/🧫️private-repository/🟦️.ts";
 const repository=await privateRepositoryWorkspaceV1();

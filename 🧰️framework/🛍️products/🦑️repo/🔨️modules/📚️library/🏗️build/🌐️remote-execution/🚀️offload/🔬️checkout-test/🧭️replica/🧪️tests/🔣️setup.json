@@ -13,5 +13,6 @@
   {"id":"requested-withheld","ageMs":1000,"withheld":"tools","allow":false},
   {"id":"different-capability-withheld","ageMs":1000,"withheld":"cargo","allow":true},
   {"id":"wrong-platform","ageMs":1000,"platform":"linux","allow":false},
+  {"id":"refreshing-with-current-sidecar-beat","ageMs":89999,"refreshing":true,"allow":true},
   {"id":"refreshing-but-silent","ageMs":90000,"refreshing":true,"allow":false}
 ]

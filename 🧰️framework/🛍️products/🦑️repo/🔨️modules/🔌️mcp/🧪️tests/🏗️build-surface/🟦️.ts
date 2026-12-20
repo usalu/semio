@@ -73,7 +73,15 @@ function inputSchema(spec: any): Record<string, unknown> {
   for (const name of spec.environment ?? []) properties[name] = { type: "string", enum: policy.environment[name].enum };
   for (const global of policy.globals) properties[global.input] = { type: "string", enum: closedValues(catalogue.flags.find((row: any) => row.name === global.flag).valueName) };
   properties[policy.identity.argument] = { type: "string", minLength: 1, pattern: policy.identity.pattern };
-  return { type: "object", properties, required, additionalProperties: false, ...(spec.anyOf ? { anyOf: spec.anyOf.map((group: string[]) => ({ required: group.map(property) })) } : {}) };
+  const excluded = spec.exclusiveFlags?.map(property) as string[] | undefined;
+  const conflicts = excluded?.flatMap((left,index)=>excluded.slice(index+1).map(right=>({
+   required:[left,right],properties:{[left]:{const:true},[right]:{const:true}},
+  })));
+  return {
+    type: "object", properties, required, additionalProperties: false,
+    ...(spec.anyOf ? { anyOf: spec.anyOf.map((group: string[]) => ({ required: group.map(property) })) } : {}),
+    ...(conflicts ? { not: { anyOf:conflicts } } : {})
+  };
 }
 
 function fleetSchemas(): Map<string, Record<string, unknown>> {

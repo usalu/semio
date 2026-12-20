@@ -13,7 +13,9 @@ class PublishingInstallScript extends InstallScript {
   await super.run(segments);
   const [{publishGreenRepoReleaseV1,greenInstalledV1},{fleetFetchContextV1},{canonicalMcpBinV1},{homedir}]=await Promise.all([import("./🔨️build/🟢️green/🟦️.ts"),import("../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts"),import("../../📚️library/📦️packages/🟦️typescript/🚨️policy/🖥️cli/🟦️.ts"),import("node:os")]);
   const active=greenInstalledV1(homedir());
-  if(active!==undefined)await publishGreenRepoReleaseV1({binary:canonicalMcpBinV1(this.repoRoot,"release"),context:fleetFetchContextV1(process.env,this.repoRoot),generation:active.generation});
+  const [{nativeReleaseOriginV1},{readFleetMachineV1}]=await Promise.all([import("./📥️installation/🟦️.ts"),import("../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts")]);
+  if(active!==undefined&&!nativeReleaseOriginV1(readFleetMachineV1(this.repoRoot)))console.log("[repo] This worker publishes no green generation; only the server of the group releases one / Dieser Arbeiter veröffentlicht keine grüne Generation; nur der Server der Gruppe gibt eine frei");
+  else if(active!==undefined)await publishGreenRepoReleaseV1({binary:canonicalMcpBinV1(this.repoRoot,"release"),context:fleetFetchContextV1(process.env,this.repoRoot),generation:active.generation});
  }
 }
 

@@ -1,6 +1,9 @@
 /** 🔁️ Contract: a native Cargo artifact build that failed only on units that waited too long for compiler admission runs again while every run finishes units and stops after the stalled runs of the schema; its root cause is the typed evidence, also behind a later refusal of the closed owner; any other failure and a cancellation never run again.
  * @see ../../🔁️tempfail/🟦️.ts */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import {getEventListeners} from "node:events";
+import backoff from "./🔣️.json" with {type:"json"};
 import Ajv from "ajv";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {refuseNativeBuildV1} from "../../../📖️texts/🟦️.ts";
@@ -86,3 +89,35 @@ test("the progress of a run is the units Cargo started that no admission refused
   for(const line of ["   Compiling cfg-if v1.0.5","   Compiling kurbo v0.13.1","   Compiling semio-framework-x v0.1.0",memoryWait.replace("semio_s_artifact_bim_model","kurbo"),"semio-build-scheduler: semio_framework_x (host): compiler broker refused admission: [admission-tempfail] waited 120 s"])row.line(line);
   expect(row.finished).toBe(1);expect(row.only).toBe(true);
 });
+
+test("retry backoff releases its only abort listener when elapsed or cancelled",async()=>{
+  const sqlite=new Database(":memory:");
+  try{
+    const rows=sqlite.query("SELECT CASE WHEN json_extract(value, '$.active') AND NOT json_extract(value, '$.settled') THEN 1 ELSE 0 END AS listeners FROM json_each(?)").all(JSON.stringify(backoff));
+    expect(rows).toEqual(backoff.map(({listeners})=>({listeners})));
+  }finally{sqlite.close();}
+  const actual:number[]=[];
+  for(const outcome of ["elapsed","aborted","already-aborted"]){
+    const controller=new AbortController(),stop=Error("cancelled"),failure=failed(waited,true);
+    const count=()=>getEventListeners(controller.signal,"abort").length;
+    let runs=0;
+    const retry=retryArtifactCompilerTempfailV1(async()=>{
+      if(++runs===1)throw failure;
+      return "built";
+    },{
+      signal:controller.signal,
+      check:()=>{if(controller.signal.aborted)throw stop;},
+      report:()=>{
+        if(outcome==="already-aborted"){controller.abort();return;}
+        queueMicrotask(()=>{
+          actual.push(count());
+          if(outcome==="aborted")controller.abort();
+        });
+      },
+    });
+    if(outcome==="elapsed")expect(await retry).toBe("built");
+    else await expect(retry).rejects.toBe(stop);
+    actual.push(count());
+  }
+  expect(actual).toEqual(backoff.map(({listeners})=>listeners));
+},13000);

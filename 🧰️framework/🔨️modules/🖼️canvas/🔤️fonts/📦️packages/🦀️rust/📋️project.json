@@ -6,10 +6,8 @@
   ],
   "targets": {
     "build": {
-      "cache": true,
-      "outputs": [
-        "{projectRoot}/.🧾️store/build.json"
-      ],
+      "cache": false,
+      "outputs": [],
       "inputs": [
         "production",
         "^production"

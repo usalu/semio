@@ -14,6 +14,7 @@ static COMPILED:CompiledMutationInputDefinitions=CompiledMutationInputDefinition
  semantic_kind:"fixture.insert",schema_sha256:[2;32],document_sha256:&[],framework_document_sha256:&[],
  definitions_json:Ok(include_str!("../../../../../🧪️tests/🧫️fixtures/🪺️inspector-pages/definitions.json")),
  seed_definitions_json:Ok(include_str!("../../../../../🧪️tests/🧫️fixtures/🪺️inspector-pages/seeds.json")),
+ shows_inputs:true,
 };
 static ARRAY:CompiledMutationInputDefinitions=CompiledMutationInputDefinitions{
  definitions_json:Ok(include_str!("../../../../../🧪️tests/🧫️fixtures/🪺️inspector-pages/definitions-array.json")),

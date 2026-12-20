@@ -79,15 +79,16 @@ pub fn idle(root:&Path,grant:&Value,now:u64)->Option<Value>{host_capacity::idle_
 pub fn observe(root:&Path,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
     let Some(policy)=checkout::served(root) else{return Ok(None)};
     let Some(directory)=host_capacity::directory(env) else{return Ok(None)};
-    observe_with_policy(&directory,&policy,env,cancelled)
+    observe_with_policy(&directory,&policy,env,cancelled,false)
 }
 
-fn observe_with_policy(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool)->Result<Option<host_capacity::Observation>,i32>{
+fn observe_with_policy(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,cancelled:&dyn Fn()->bool,charges:bool)->Result<Option<host_capacity::Observation>,i32>{
     let limits=&host_capacity::SCHEMA["definitions"]["Limits"]["const"];
     let deadline=Instant::now()+Duration::from_millis(limits["commandTimeoutMilliseconds"].as_u64().unwrap());
     let interrupted=std::cell::Cell::new(None);
     let query=|binary:&str,args:&[&str]|platform_query(binary,args,&|sig|interrupted.set(Some(sig)));
-    let observation=host_capacity::read(directory,policy,env,&session_store::now,&query,&||cancelled()||interrupted.get().is_some()||Instant::now()>=deadline);
+    let read=if charges {host_capacity::read_with_charges} else {host_capacity::read};
+    let observation=read(directory,policy,env,&session_store::now,&query,&||cancelled()||interrupted.get().is_some()||Instant::now()>=deadline);
     if let Some(signal)=interrupted.get(){return Err(128+signal);}
     if cancelled()||Instant::now()>=deadline{return Err(1);}
     Ok(observation)
@@ -249,10 +250,12 @@ pub fn try_run(args:&[String])->Option<i32> {
             .and_then(|report|serde_json::to_vec(&report).ok())
     }else{
         let policy=checkout::served(root)?;
-        let source=match observe_with_policy(&directory,&policy,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
+        let source=match observe_with_policy(&directory,&policy,&env,&cancelled,mode==Mode::Charges){Ok(source)=>source?,Err(code)=>return Some(code)};
         let now=session_store::now();
         if mode==Mode::Summary {
             serde_json::to_vec(&status::compact(source,&directory,now,&policy)).ok()
+        }else if mode==Mode::Charges {
+            serde_json::to_vec(&status::charges(source)?).ok()
         }else{
             status::model(source,&directory,root,&policy,&env,now,mode,&cancelled).and_then(|report| {
                 if mode==Mode::Json{serde_json::to_vec_pretty(&report).ok()}
@@ -290,7 +293,8 @@ mod authority_tests{
         let cases: Value = serde_json::from_str(include_str!("📋️status/🧪️tests/arguments.json")).unwrap();
         for row in cases.as_array().unwrap() {
             let arguments: Vec<_> = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect();
-            let expected=if row["summary"]==true {Some(Mode::Summary)}
+            let expected=if row["charges"]==true {Some(Mode::Charges)}
+                else if row["summary"]==true {Some(Mode::Summary)}
                 else if row["pressureHistory"]==true {Some(Mode::PressureHistory)}
                 else {row["json"].as_bool().map(|json|if json{Mode::Json}else{Mode::Text})};
             assert_eq!(status_arguments(&arguments), expected, "{}", row["name"]);

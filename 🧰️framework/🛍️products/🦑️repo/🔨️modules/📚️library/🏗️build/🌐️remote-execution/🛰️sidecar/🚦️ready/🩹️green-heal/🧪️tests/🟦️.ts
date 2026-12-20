@@ -9,7 +9,7 @@ import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "../🧪️vectors.json" with {type:"json"};
-import {GREEN_HEAL_POLICY_V1 as P,awaitGreenHealV1,beatGreenHealV1,claimGreenHealV1,createGreenHealV1,endGreenHealV1,greenHealAwaitDecideV1,greenHealBackoffV1,greenHealBlockerRequestV1,greenHealDecideV1,greenHealDirectoryV1,greenHealRankV1,greenHealSetV1,greenHealSettleV1,greenHealViewV1,readGreenHealV1,type GreenHealBuildV1,type GreenHealObservationV1,type GreenHealPortsV1,type GreenHealStatusV1} from "../🟦️.ts";
+import {GREEN_HEAL_POLICY_V1 as P,awaitGreenHealV1,beatGreenHealV1,claimGreenHealV1,createGreenHealV1,endGreenHealV1,greenHealAwaitDecideV1,greenHealBackoffV1,greenHealBlockerRequestV1,greenHealDecideV1,greenHealDirectoryV1,greenHealNeedSinceV1,greenHealRankV1,greenHealSetV1,greenHealSettleV1,greenHealViewV1,readGreenHealV1,type GreenHealBuildV1,type GreenHealObservationV1,type GreenHealPortsV1,type GreenHealStatusV1} from "../🟦️.ts";
 import {awaitGreenHealInstallV1,runGreenHealBuildV1} from "../🔌️real/🟦️.ts";
 
 const scratch:string[]=[];
@@ -26,6 +26,7 @@ test("the set, the rank, the back-off, the settle window, the view and the decis
  vectors.ranks.forEach((row,index)=>{const got=greenHealRankV1(row.set,row.origin);expect(got,row.name).toBe(row.expected);expect(got,row.name).toBe(expected.ranks![index]);expect(got).toBeGreaterThanOrEqual(0);expect(got).toBeLessThan(1);});
  vectors.backoffs.forEach((row,index)=>{const got=greenHealBackoffV1(row.failures);expect(got,row.name).toBe(row.expected);expect(got,row.name).toBe(expected.backoffs![index]);});
  vectors.settles.forEach((row,index)=>{const got=greenHealSettleV1(row);expect(got,row.name).toBe(row.expected);expect(got,row.name).toBe(expected.settles![index]);});
+ vectors.needSinces.forEach((row,index)=>{const got=greenHealNeedSinceV1(row);expect(got,row.name).toBe(row.expected);expect(got,row.name).toBe(expected.needSinces![index]);});
  vectors.views.forEach((row,index)=>{const got=JSON.parse(JSON.stringify(greenHealViewV1(recordsOf(row.records as never))));expect(got,row.name).toEqual(row.expected);expect(got,row.name).toEqual(expected.views![index]);});
  vectors.awaits.forEach((row,index)=>{const {name,expected:want,...input}=row,got=greenHealAwaitDecideV1(input as never);expect(got,name).toEqual(want);expect(got,name).toEqual(expected.awaits![index]);});
  vectors.decisions.forEach((row,index)=>{const {name,expected:want,...input}=row,got=greenHealDecideV1(input as never);expect(got,name).toEqual(want);expect(got,name).toEqual(expected.decisions![index]);});
@@ -261,4 +262,13 @@ test("the real install wait builds at once on a machine of no fleet or with the 
  const result=await awaitGreenHealInstallV1({root:temporary("green-heal-root-"),storeRoot:undefined,source:"green",adopt:async()=>{adopts++;return{state:"build"};},check:()=>{},say:()=>{}});
  expect(result).toEqual({adoption:undefined,reason:"none"});expect(adopts).toBe(0);
  expect(await awaitGreenHealInstallV1({root:temporary("green-heal-root-"),storeRoot:temporary("green-heal-store-"),source:"green",environment:{SEMIO_GREEN_HEAL:"off"},adopt:async()=>({state:"build"}),check:()=>{},say:()=>{}})).toEqual({adoption:undefined,reason:"none"});
+});
+
+test("a restarted watcher counts the settle bound from the contract edit, not from its own start, and a stage-scoped tree key lets foreign edits go",async()=>{
+ const w=world(),edited=w.clock.now-P.settleMaximumMilliseconds-60_000,restarted=host(w,"g1-m01",published,{policy:{electionWindowMilliseconds:0},needSince:()=>edited,tree:async()=>`t${w.clock.now}`});
+ await restarted.tick(true);await restarted.idle();
+ expect(w.builds,"the tree key never repeats, the need is older than the bound: no wait").toEqual(["g1-m01"]);
+ const fresh=world(),young=host(fresh,"g1-m01",published,{policy:{electionWindowMilliseconds:0},needSince:()=>fresh.clock.now,tree:async()=>`t${fresh.clock.now}`});
+ await quietly(fresh,[young],P.settleMilliseconds+30_000);await young.idle();
+ expect(fresh.builds,"a young need with a moving tree key still waits").toEqual([]);
 });

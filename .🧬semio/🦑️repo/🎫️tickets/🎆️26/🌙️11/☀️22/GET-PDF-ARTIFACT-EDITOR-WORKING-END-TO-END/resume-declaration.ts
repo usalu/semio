@@ -1,0 +1,24 @@
+import { resolve } from "node:path";
+import Ajv from "ajv";
+
+const root = process.cwd();
+if (root !== "/Users/ueli/Documents/semio") throw Error("Exact workspace required");
+if (process.env.SEMIO_LAND_CACHE !== undefined) throw Error("Plain snapshot backing requires SEMIO_LAND_CACHE unset");
+if (process.env.SEMIO_SCRIPT_PROCESS_INVOCATION !== undefined || process.env.SEMIO_SCRIPT_CAPABILITIES !== undefined) throw Error("Fresh unissued environment required");
+const base = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library";
+const caller = await import(resolve(root, base, "🏗️build/📥️caller/🟦️.ts"));
+const invocation = await import(resolve(root, base, "🏗️build/🧭️invocation/🟦️.ts"));
+const birth = await import(resolve(root, base, "🎛️commands/🛠️dev/🌱️birth/🟦️.ts"));
+const schema = (await import(resolve(root, base, "🏗️build/🧬️schema/📥️authoring.json"), { with: { type: "json" } })).default;
+const argv = ["dev", "playground", "stdio-pdf-1-7", "react", "prototype", "--source-cut=2aba05853cf22c96d98aabb91900c3e8bf67d0035afa9d703e118bd23b5d4e70"];
+const effective = { ...process.env, SEMIO_BUILD_MODE: "prototype" };
+if (process.env.SEMIO_BUILD_MODE !== undefined && process.env.SEMIO_BUILD_MODE !== "prototype") throw Error("Prototype profile required");
+const { tool } = invocation.parseBuildInvocationV1([], effective);
+const original = caller.createNativeBuildCallerCapabilitiesV1(root, argv, tool, effective);
+const declaration = { ...original, native: { ...original.native, child: { ...original.native.child, maximumElapsedMilliseconds: 43200000 } } };
+if (!new Ajv({ strict: true }).compile(schema)(declaration)) throw Error("Authoring schema refused");
+const admitted = await birth.rootDevPlaygroundFreshCapabilitiesV1(root, argv, { ...effective, SEMIO_SCRIPT_CAPABILITIES: JSON.stringify(declaration) });
+if (JSON.stringify(admitted) !== JSON.stringify(declaration) || JSON.stringify(declaration.arguments) !== JSON.stringify(["repo", ...argv]) || JSON.stringify(declaration.selection) !== JSON.stringify(["repo", ...argv]) || JSON.stringify(declaration.launches) !== JSON.stringify([["repo", ...argv]])) throw Error("Exact request and launch required");
+if (process.argv.slice(2).length > 1 || process.argv[2] !== undefined && process.argv[2] !== "--check") throw Error("Only --check is supported");
+if (process.argv[2] === "--check") console.log("validated exact fresh declaration; no launch");
+else process.stdout.write(JSON.stringify(declaration));

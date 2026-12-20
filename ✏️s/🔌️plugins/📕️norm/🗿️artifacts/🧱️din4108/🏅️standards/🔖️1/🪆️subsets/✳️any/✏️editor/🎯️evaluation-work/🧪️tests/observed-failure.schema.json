@@ -8,6 +8,7 @@
     "context",
     "receipt",
     "source",
+    "scope",
     "observation",
     "settlement",
     "callback"
@@ -24,6 +25,9 @@
     },
     "source": {
       "const": "original source refusal"
+    },
+    "scope": {
+      "const": "original scope refusal"
     },
     "observation": {
       "const": "original observation refusal"

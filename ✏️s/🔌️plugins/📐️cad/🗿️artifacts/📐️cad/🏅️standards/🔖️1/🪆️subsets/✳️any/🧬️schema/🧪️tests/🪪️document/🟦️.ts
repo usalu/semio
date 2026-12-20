@@ -37,7 +37,7 @@ export function testCadDocumentContractOracle(): void {
     validDocuments: [{ input: vectors.document, output: vectors.document }, { input: mismatchedChild, output: mismatchedChild }],
     invalidDocuments, invalidDiffs: vectors.invalidDiffs,
     mutationRoots: [fileURLToPath(new URL("../../../🧪️tests/🧫️fixtures/🧬️mutations", import.meta.url))],
-    committed: { snapshots: 42, diffs: 21 },
+    committed: { snapshots: 104, diffs: 36 },
   });
   assert.deepEqual(parseCadSnapshot(mismatchedChild), mismatchedChild);
   assert.deepEqual(parseCadDiff(vectors.diff), vectors.diff);

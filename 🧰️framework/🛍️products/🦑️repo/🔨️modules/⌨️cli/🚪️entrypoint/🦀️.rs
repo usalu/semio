@@ -78,7 +78,7 @@ fn repository(mut original: Vec<OsString>) {
     if local_query {
         if let Some(code) = entrypoint::run_native_build(&argv) { finish(code); }
     }
-    if let Some(root) = gated.as_ref() { let _ = profile::phase("mesh.ensure",None,|| repo_cli::mesh_ensure::ensure(root)); }
+    if let Some(root) = gated.as_ref() { let _ = profile::phase("mesh.ensure",None,|| semio_framework_repo_cli_mesh_ensure::ensure(root)); }
     if unicode {
         if let Some(code) = repo_cli::install_flight(&argv) { finish(code); }
     }
@@ -194,6 +194,10 @@ fn dispatch_private_worker(original: &[OsString]) {
     if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--read-lease-status-") {
         let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
         if let Some(code) = repo_cli::lease_status::worker::try_run(original, &stop) { std::process::exit(code); }
+    }
+    if (1..=2).contains(&original.len()) && original[0].as_encoded_bytes().starts_with(b"--observe-green-contracts-") {
+        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+        if let Some(code) = semio_framework_repo_green_contract_observation::try_run(original, &stop) { std::process::exit(code); }
     }
     if let Some(code) = semio_framework_repo_typecheck_command::compiler::try_run(original) { std::process::exit(code); }
     if let Some(code) = semio_framework_repo_typecheck_command::local::try_run(original) { std::process::exit(code); }

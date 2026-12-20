@@ -1,7 +1,7 @@
 /** 📐️ Layout editor — Blueprint window: typed twin of `🦀️.rs`'s view-model. The window's persisted state is the generated
- * `LayoutWindowConfig` (`../🎚️config/🧬️schema/🟦️`); this twin only names the window kind, its body and its surface. */
+ * `LayoutWindowConfig` (`./🎚️config/🧬️schema/🟦️`); this twin only names the window kind, its body and its surface. */
 
-import type { LayoutWindowConfig } from "../🎚️config/🧬️schema/🟦️";
+import type { LayoutWindowConfig } from "./🎚️config/🧬️schema/🟦️";
 
 /** ✏️ The Blueprint window's typed view-model — mirrors the Rust `render()` boundary's inputs. */
 export interface LayoutBlueprintViewModel {

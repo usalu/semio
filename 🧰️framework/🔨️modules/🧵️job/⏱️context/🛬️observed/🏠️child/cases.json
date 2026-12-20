@@ -1,0 +1,30 @@
+[
+  {
+    "field": "none",
+    "vacant": true
+  },
+  {
+    "field": "demand",
+    "vacant": false
+  },
+  {
+    "field": "grant",
+    "vacant": false
+  },
+  {
+    "field": "work",
+    "vacant": false
+  },
+  {
+    "field": "ceiling",
+    "vacant": false
+  },
+  {
+    "field": "request",
+    "vacant": false
+  },
+  {
+    "field": "tag",
+    "vacant": false
+  }
+]

@@ -3,6 +3,7 @@
   "const": {
     "version": 1,
     "purpose": "native-build-diagnostics",
+    "compilerRecords": {"diagnostics":"diagnostics","machine":"compiler-records","reasons":["compiler-artifact","build-script-executed"]},
     "labels": {
       "en": {
         "diagnosticsHidden": "[cargo] {count} diagnostic line(s) not shown",

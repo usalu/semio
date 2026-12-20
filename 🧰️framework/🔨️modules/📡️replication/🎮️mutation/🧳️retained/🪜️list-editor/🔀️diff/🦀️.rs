@@ -8,30 +8,112 @@ use semio_framework_value::retained_clone::{RetainedClone,RetainedCloneClose,Ret
 use semio_framework_value::retirement::RetireOwned;
 use semio_framework_value::{OriginalRetirementCloseLoan,OriginalRetirementFailure,OriginalRetirementOutcome,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetirementDemand,RetirementPollExit,ValueError,ValueRefusalKind};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
+use semio_framework_value::paged::Utf8Text;
 use std::marker::PhantomData;
 use std::mem::{size_of,ManuallyDrop};
+use std::task::Poll;
 
 fn invalid(reason:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,reason)}
-const SCAN_BYTES:usize=6*size_of::<usize>();
+const SCAN_BYTES:usize=size_of::<Scan>();
 fn scan_demand()->RetirementDemand{RetirementDemand{copy_bytes:SCAN_BYTES,depth:1,..Default::default()}}
 
-/// 🔑️ A key or a row identity read one byte per funded turn, so that a comparison never allocates and never clones.
+/// 🧷️ Keeps a position in one borrowed key as its scan advances through text chunks.
+#[derive(Default)]
+pub struct RetainedKeyByteCursor {
+    chunk: usize,
+    chunk_start: usize,
+    second: bool,
+}
+
+/// 🔑️ A borrowed key or row identity. Comparison never allocates or clones.
 pub trait RetainedKeyBytes{
  /// 📏️ The number of bytes of the key.
  fn key_len(&self)->usize;
  /// 🔢️ The byte at `at`, which is below `key_len`.
  fn key_byte(&self,at:usize)->u8;
+ /// ▶️ Reads the selected byte or advances one storage chunk toward it.
+ /// Reuse the cursor for the same key with a nondecreasing byte index.
+ fn key_byte_step(&self,at:usize,_:&mut RetainedKeyByteCursor)->Poll<u8>{Poll::Ready(self.key_byte(at))}
 }
 impl RetainedKeyBytes for String{fn key_len(&self)->usize{self.len()}fn key_byte(&self,at:usize)->u8{self.as_bytes()[at]}}
+impl RetainedKeyBytes for str{fn key_len(&self)->usize{self.len()}fn key_byte(&self,at:usize)->u8{self.as_bytes()[at]}}
 impl RetainedKeyBytes for u64{fn key_len(&self)->usize{size_of::<u64>()}fn key_byte(&self,at:usize)->u8{self.to_be_bytes()[at]}}
+impl<const N: usize> RetainedKeyBytes for semio_framework_value::paged::PagedUtf8<N> {
+    fn key_len(&self) -> usize { self.len() }
+    fn key_byte(&self, at: usize) -> u8 {
+        self.bytes().nth(at).expect("key byte is within the quoted length")
+    }
+    fn key_byte_step(&self, at: usize, cursor: &mut RetainedKeyByteCursor) -> Poll<u8> {
+        let chunk = self.text_chunk(cursor.chunk).expect("key byte is within the quoted length");
+        if let Some(byte) = chunk.as_bytes().get(at - cursor.chunk_start) {
+            return Poll::Ready(*byte);
+        }
+        cursor.chunk += 1;
+        cursor.chunk_start += chunk.len();
+        Poll::Pending
+    }
+}
 
-fn compare<A:RetainedKeyBytes+?Sized,B:RetainedKeyBytes+?Sized>(offset:&mut usize,left:&A,right:&B)->Option<bool>{
- let len=left.key_len();
- if len!=right.key_len(){*offset=0;return Some(false)}
- if len==0{*offset=0;return Some(true)}
- if left.key_byte(*offset)!=right.key_byte(*offset){*offset=0;return Some(false)}
- *offset+=1;
- if *offset==len{*offset=0;Some(true)}else{None}
+/// 🔑️ Frames the first key by its byte length so distinct splits remain distinct identities.
+pub fn retained_pair_key_len<K: RetainedKeyBytes + ?Sized>(first: &K, second: &K) -> usize {
+    size_of::<u64>() + first.key_len() + second.key_len()
+}
+
+/// 🔢️ Reads one byte from the length prefix or one of the borrowed keys in the pair.
+pub fn retained_pair_key_byte<K: RetainedKeyBytes + ?Sized>(first: &K, second: &K, at: usize) -> u8 {
+    let first_len = first.key_len();
+    let Some(offset) = at.checked_sub(size_of::<u64>()) else {
+        return (first_len as u64).to_be_bytes()[at];
+    };
+    match offset.checked_sub(first_len) {
+        Some(second_offset) => second.key_byte(second_offset),
+        None => first.key_byte(offset),
+    }
+}
+
+/// ▶️ Advances one original byte or storage chunk in a length-framed pair.
+pub fn retained_pair_key_byte_step<K: RetainedKeyBytes + ?Sized>(first: &K, second: &K, at: usize, cursor: &mut RetainedKeyByteCursor) -> Poll<u8> {
+    let first_len = first.key_len();
+    let Some(offset) = at.checked_sub(size_of::<u64>()) else {
+        return Poll::Ready((first_len as u64).to_be_bytes()[at]);
+    };
+    if offset < first_len {
+        return first.key_byte_step(offset, cursor);
+    }
+    if !cursor.second {
+        *cursor = RetainedKeyByteCursor { second: true, ..Default::default() };
+    }
+    second.key_byte_step(offset - first_len, cursor)
+}
+
+#[derive(Default)]
+struct KeyComparison {
+    offset: usize,
+    left: RetainedKeyByteCursor,
+    right: RetainedKeyByteCursor,
+}
+
+impl KeyComparison {
+    fn compare<A: RetainedKeyBytes + ?Sized, B: RetainedKeyBytes + ?Sized>(&mut self, left: &A, right: &B) -> Option<bool> {
+        let len = left.key_len();
+        if len != right.key_len() {
+            *self = Self::default();
+            return Some(false);
+        }
+        if len == 0 {
+            *self = Self::default();
+            return Some(true);
+        }
+        let left = left.key_byte_step(self.offset, &mut self.left);
+        let right = right.key_byte_step(self.offset, &mut self.right);
+        let (Poll::Ready(left), Poll::Ready(right)) = (left, right) else { return None };
+        if left != right || self.offset + 1 == len {
+            *self = Self::default();
+            return Some(left == right);
+        }
+        self.offset += 1;
+        None
+    }
 }
 
 type Refusal=(&'static str,&'static str);
@@ -81,14 +163,14 @@ fn candidate<'a,R,S:RetainedListStore<R>,D:ListDeltaView<Row=R>>(d:&'a D,o:&'a S
 }
 
 #[derive(Default)]
-struct Scan{phase:Phase,i:usize,j:usize,off:usize,hit:Option<usize>}
+struct Scan{phase:Phase,i:usize,j:usize,key:KeyComparison,hit:Option<usize>}
 impl Scan{
- fn found(&mut self){self.i+=1;self.j=0;self.off=0}
+ fn found(&mut self){self.i+=1;self.j=0;self.key=KeyComparison::default()}
  fn find_step<R,S:RetainedListStore<R>,D:ListDeltaView<Row=R>>(&mut self,d:&D,o:&S,plan:&RetainedListPlan<'_,Edits<'_,D>>,m:usize)->Find where R:RetainedKeyBytes,D::Key:RetainedKeyBytes{
   match candidate(d,o,plan,self.j){
    Cand::End=>Find::Absent,
    Cand::Skip=>{self.j+=1;Find::More}
-   Cand::Row{row,target,..}=>match compare(&mut self.off,d.modified_key(m),row){None=>Find::More,Some(false)=>{self.j+=1;Find::More}Some(true)=>Find::Found(target)},
+   Cand::Row{row,target,..}=>match self.key.compare(d.modified_key(m),row){None=>Find::More,Some(false)=>{self.j+=1;Find::More}Some(true)=>Find::Found(target)},
   }
  }
  fn unit<R,S:RetainedListStore<R>,D:ListDeltaView<Row=R>>(&mut self,d:&D,o:&S)->Unit where R:RetainedKeyBytes,D::Key:RetainedKeyBytes{
@@ -98,7 +180,7 @@ impl Scan{
     if self.i>=d.removed_len(){self.phase=Phase::Moved;self.i=0;return Unit::Go}
     let at=d.removed_index(self.i);
     let Some(row)=o.row(at)else{return Unit::Refuse(MISSING_REMOVED)};
-    match compare(&mut self.off,d.removed_key(self.i),row){
+    match self.key.compare(d.removed_key(self.i),row){
      None=>{}
      Some(false)=>return Unit::Refuse(MISSING_REMOVED),
      Some(true)=>{if (0..self.i).any(|j|d.removed_index(j)==at){return Unit::Refuse(DUPLICATE_REMOVED)}self.i+=1}
@@ -108,22 +190,22 @@ impl Scan{
     if self.i>=d.moved_len(){self.phase=Phase::Slots;self.i=0;return Unit::Go}
     let at=d.moved_from(self.i);
     let Some(row)=o.row(at)else{return Unit::Refuse(MISSING_MOVED)};
-    match compare(&mut self.off,d.moved_key(self.i),row){
+    match self.key.compare(d.moved_key(self.i),row){
      None=>{}
      Some(false)=>return Unit::Refuse(MISSING_MOVED),
      Some(true)=>{if (0..d.removed_len()).any(|j|d.removed_index(j)==at)||(0..self.i).any(|j|d.moved_from(j)==at){return Unit::Refuse(DUPLICATE_MOVED)}self.i+=1}
     }
    }
-   Phase::Slots=>{match plan.validate(){Ok(())=>{self.phase=Phase::Dupes;self.i=0;self.j=0;self.off=0}Err(refusal)=>return Unit::Refuse(slot_refusal(refusal))}}
+   Phase::Slots=>{match plan.validate(){Ok(())=>{self.phase=Phase::Dupes;self.i=0;self.j=0;self.key=KeyComparison::default()}Err(refusal)=>return Unit::Refuse(slot_refusal(refusal))}}
    Phase::Dupes=>{
     if self.i>=d.inserted_len(){
      if self.hit.is_some(){return Unit::Refuse(SAME_KEY)}
-     self.phase=Phase::Modified;self.i=0;self.j=0;self.off=0;return Unit::Go
+     self.phase=Phase::Modified;self.i=0;self.j=0;self.key=KeyComparison::default();return Unit::Go
     }
-    if self.j>=o.len()+self.i{self.i+=1;self.j=0;self.off=0;return Unit::Go}
+    if self.j>=o.len()+self.i{self.i+=1;self.j=0;self.key=KeyComparison::default();return Unit::Go}
     match candidate(d,o,&plan,self.j){
      Cand::Skip|Cand::End=>self.j+=1,
-     Cand::Row{row,after,..}=>match compare(&mut self.off,d.inserted_row(self.i),row){
+     Cand::Row{row,after,..}=>match self.key.compare(d.inserted_row(self.i),row){
       None=>{}
       Some(false)=>self.j+=1,
       Some(true)=>{let at=d.inserted_index(self.i).max(after);self.hit=Some(self.hit.map_or(at,|first|first.min(at)));self.j+=1}
@@ -311,7 +393,7 @@ impl<R,S,D> RetainedListDiffApply<R,S,D>where R:RetireOwned+RetainedClone+Retain
     progress=step.progress();
     if matches!(route,4|5)&&self.field.as_ref().is_some_and(|field|field.terminal_is_empty()){self.field=None}
     if matches!(route,9|10)&&matches!(step,RetainedCloneStep::Complete(_)){self.nest_done=true}
-    if matches!(route,7|8)&&self.patch.terminal_is_empty(){self.patch=RetainedRowPatchApply::new();self.target=None;self.nest_done=false;self.modification+=1;self.scan.j=0;self.scan.off=0}
+    if matches!(route,7|8)&&self.patch.terminal_is_empty(){self.patch=RetainedRowPatchApply::new();self.target=None;self.nest_done=false;self.modification+=1;self.scan.j=0;self.scan.key=KeyComparison::default()}
    }else{
     match sel{
      Sel::HandOver=>{let editor=self.editor.as_mut().ok_or_else(||invalid("typed list commit lost its child"))?;let step=native_child(effect,&mut work,|e,r|editor.stage_from(self.field.as_mut().ok_or_else(||invalid("typed list commit lost its field"))?,e,r))??;progress=step.progress()}
@@ -319,7 +401,7 @@ impl<R,S,D> RetainedListDiffApply<R,S,D>where R:RetireOwned+RetainedClone+Retain
      Sel::FieldBegin=>{let turn=self.field.as_mut().ok_or_else(||invalid("typed list commit lost its field"))?.begin_close_paid(effect);work+=turn.work;progress=turn.result?}
      Sel::PatchBegin=>{let turn=self.patch.begin_close_paid(effect);work+=turn.work;progress=turn.result?}
      Sel::NestBegin=>{work=1;self.nest.begin_close();self.nest.release_if_closed()}
-     Sel::Find=>{work=1;match self.scan.find_step(d,o,&plan,m){Find::More=>{}Find::Found(found)=>{self.target=Some(found);self.scan.j=0;self.scan.off=0}Find::Absent=>return Err(invalid("typed list modification vanished after preflight").into())}}
+     Sel::Find=>{work=1;match self.scan.find_step(d,o,&plan,m){Find::More=>{}Find::Found(found)=>{self.target=Some(found);self.scan.j=0;self.scan.key=KeyComparison::default()}Find::Absent=>return Err(invalid("typed list modification vanished after preflight").into())}}
      Sel::Exchange=>{let at=Self::after_index(&plan,d,target.ok_or_else(||invalid("typed list commit lost its child"))?)?;let turn=modify(post,at,&mut self.patch,capability,effect);work+=turn.work;progress=turn.result?.progress()}
      Sel::Done=>work=1,
      Sel::Edit|Sel::Prepare|Sel::FieldClose|Sel::Stage|Sel::PatchClose|Sel::Nest|Sel::NestClose=>return Err(invalid("typed list commit selected a routed turn without a route").into()),

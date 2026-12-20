@@ -2,10 +2,10 @@
 
 use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
 
-/// 🧭️ Traceability of the DIN V 18599 target spec: 29 ids, each with its clause, entity and realisation.
+/// 🧭️ Traceability of the DIN V 18599 target spec: 32 ids, each with its clause, entity and realisation.
 pub const TABLE: SpecTraceTable = SpecTraceTable { code: "din18599", standard: "DIN V 18599", spec: ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/NORM-ARTIFACTS-FEATURE-COMPLETE-COMPLIANCE-ASSESSMENTS/din18599-normative-scope-2026-11-21.md", spec_ids: SPEC_IDS, items: ITEMS };
 
-const SPEC_IDS: &[&str] = &["DE-01", "DE-02", "DE-03", "DE-04", "DE-05", "DE-06", "DE-07", "DE-08", "DE-09", "DE-10", "DE-11", "DE-12", "DE-13", "DE-14", "DE-15", "DE-16", "DE-17", "DE-18", "DE-19", "DE-20", "DE-21", "DE-22", "DE-23", "DE-24-SFP", "DE-25-PV", "DE-26-FAN-SCHEDULE", "DE-27-REFERENCE-SYSTEMS", "DE-28-THERMAL-BRIDGES", "DE-29-AIR-TREATMENT"];
+const SPEC_IDS: &[&str] = &["DE-01", "DE-02", "DE-03", "DE-04", "DE-05", "DE-06", "DE-07", "DE-08", "DE-09", "DE-10", "DE-11", "DE-12", "DE-13", "DE-14", "DE-15", "DE-16", "DE-17", "DE-18", "DE-19", "DE-20", "DE-21", "DE-22", "DE-23", "DE-24-SFP", "DE-25-PV", "DE-26-FAN-SCHEDULE", "DE-27-REFERENCE-SYSTEMS", "DE-28-THERMAL-BRIDGES", "DE-29-AIR-TREATMENT", "DE-36-WIND-PRODUCTION", "DE-34-FACADE-DAYLIGHT", "DE-35-LIGHTING-ROOM-INDEX"];
 
 const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("DE-01", "DIN V 18599-1:2018-09 / DIN V 18599-10:2018-09", "Building / Zone", Realisation::Check(&["din18599.1.net-floor-area", "din18599.1.heated-volume", "din18599.1.climate-composition"]), SpecText::new("The report checks recorded reference areas, volume and selection of climate data.", "Der Bericht prüft erfasste Bezugsflächen, Volumen und die Auswahl der Klimadaten.")),
@@ -37,13 +37,16 @@ const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("DE-27-REFERENCE-SYSTEMS", "GModG Annex 1 items 6–10", "Residential reference building", Realisation::Check(&["din18599.geg.qp", "din18599.2.heating-demand"]), SpecText::new("The reference uses central extract ventilation, no cooling, natural-gas heating for domestic hot water and class C automation. The reference fan energy and domestic hot-water system still need full calculation.", "Die Referenz nutzt zentrale Abluft, keine Kühlung, Erdgaswärme für Trinkwarmwasser und Automation der Klasse C. Ventilatorenergie und Warmwassersystem der Referenz sind noch vollständig zu berechnen.")),
     SpecTrace::new("DE-28-THERMAL-BRIDGES", "DIN V 18599-2:2018-09 §6.2.5 b)", "Building envelope / thermal bridges", Realisation::Check(&["din18599.2.6.2.5.thermal_bridge_correction"]), SpecText::new("Enter category equivalence and documented bridge lengths and Ψ values in Properties. The monthly balance uses the extended thermal-bridge correction when the evidence is complete.", "Kategoriegleichwertigkeit sowie nachgewiesene Wärmebrückenlängen und Ψ-Werte unter Eigenschaften eingeben. Bei vollständigem Nachweis verwendet die Monatsbilanz den erweiterten Wärmebrückenzuschlag.")),
     SpecTrace::new("DE-29-AIR-TREATMENT", "DIN V 18599-3:2018-09 §7.5", "VentilationSystem", Realisation::Check(&["din18599.3.7.5.documented-air-treatment"]), SpecText::new("Reports a separately documented corrected indicator and supplied airflow for one process and annual or monthly period, without adding it to the building energy balance.", "Zeigt einen separat belegten korrigierten Kennwert und Zuluftvolumenstrom für einen Prozess und Jahres- oder Monatszeitraum, ohne Addition zur Gebäudebilanz.")),
+    SpecTrace::new("DE-36-WIND-PRODUCTION", "DIN V 18599-9:2018-09 §6", "Wind production evidence", Realisation::Check(&["din18599.9.wind.annual", "din18599.9.wind.month."]), SpecText::new("Reports annual and monthly wind generation from documented wind and turbine evidence; electricity allocation is outside this calculation.", "Zeigt jährliche und monatliche Windstromerzeugung aus dokumentierten Wind- und Turbinennachweisen; die Stromzuordnung ist nicht Teil dieser Berechnung.")),
+    SpecTrace::new("DE-34-FACADE-DAYLIGHT", "DIN V 18599-4:2018-09", "Single-façade daylight evidence", Realisation::Check(&["din18599.4.facade-daylight."]), SpecText::new("Reports the daylight-served area of a documented rectangular zone calculation area.", "Zeigt die tageslichtversorgte Fläche eines dokumentierten rechteckigen Zonenbereichs.")),
+    SpecTrace::new("DE-35-LIGHTING-ROOM-INDEX", "DIN V 18599-4:2018-09", "Artificial-light geometry", Realisation::Check(&["din18599.4.lighting-room-index."]), SpecText::new("Reports the geometric room index of a documented rectangular calculation area.", "Zeigt den geometrischen Raumindex eines dokumentierten rechteckigen Berechnungsbereichs.")),
 ];
 
 /// 📑️ Ordered overview sections and their associated trace rows.
 pub const SECTIONS: &[SpecTraceSection] = &[
     SpecTraceSection { id: "spec-trace-building-zone", designation: None, title: SpecText::new("Building, zones and climate", "Gebäude, Zonen und Klima"), rows: &[0, 1, 27, 9, 15, 18, 25] },
-    SpecTraceSection { id: "spec-trace-building-systems", designation: None, title: SpecText::new("Building services and energy use", "Anlagentechnik und Energiebedarf"), rows: &[2, 3, 4, 5, 6, 7, 10, 19, 23, 28] },
-    SpecTraceSection { id: "spec-trace-generation", designation: None, title: SpecText::new("Energy generation and allocation", "Energieerzeugung und Anrechnung"), rows: &[8, 17, 20, 24] },
+    SpecTraceSection { id: "spec-trace-building-systems", designation: None, title: SpecText::new("Building services and energy use", "Anlagentechnik und Energiebedarf"), rows: &[2, 3, 4, 5, 6, 7, 10, 19, 23, 28, 30, 31] },
+    SpecTraceSection { id: "spec-trace-generation", designation: None, title: SpecText::new("Energy generation and allocation", "Energieerzeugung und Anrechnung"), rows: &[8, 17, 20, 24, 29] },
     SpecTraceSection { id: "spec-trace-editions", designation: None, title: SpecText::new("Residential method and newer editions", "Wohngebäudeverfahren und neuere Ausgaben"), rows: &[11, 13, 14] },
     SpecTraceSection { id: "spec-trace-statutory-balance", designation: None, title: SpecText::new("Statutory energy and envelope assessment", "Gesetzliche Energie- und Hüllenbewertung"), rows: &[12, 16, 21, 22, 26] },
 ];

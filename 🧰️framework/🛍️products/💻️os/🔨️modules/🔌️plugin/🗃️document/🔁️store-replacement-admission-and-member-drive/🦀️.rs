@@ -76,6 +76,7 @@ where
             committed: false,
             committed_frontier: None,
             mounted_genesis: None,
+            mounted_archive: None,
             refusal: None,
             wait_gate: None,
             fold_progress: (0, 0),

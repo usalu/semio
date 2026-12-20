@@ -17,5 +17,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

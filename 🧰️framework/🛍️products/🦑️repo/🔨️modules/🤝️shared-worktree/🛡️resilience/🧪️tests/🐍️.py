@@ -34,6 +34,58 @@ def closure(root,entries):
             if target not in seen and os.path.isfile(target): queue.append(target)
     return sorted(extra,key=lambda p:p.encode("utf-8"))
 
+STATIC=re.compile(r"^[ \t]*(?:import|export)(?:\s+(?!type\b)|\s*(?=[{*]))[^\"';]*?\bfrom\s*[\"']([^\"']+)[\"']|^[ \t]*import\s*[\"']([^\"']+)[\"']",re.M)
+
+def reads(text,extensions):
+    found=[]; at=0
+    while True:
+        at=text.find("new",at)
+        if at<0: return found
+        match=re.compile(r"new\s+URL\(\s*([\"'])(\.{1,2}/[^\"'`$]+)\1\s*[,)]").match(text,at)
+        if match and (at==0 or not (text[at-1].isalnum() or text[at-1]=="_")) and any(match.group(2).endswith(e) for e in extensions): found.append(match.group(2))
+        at+=3
+
+def role_closure(root,entries,extensions):
+    cache={}
+    def rel_of(path): return os.path.relpath(path,root).replace(os.sep,"/")
+    def scan(file):
+        if file in cache: return cache[file]
+        if not os.path.isfile(file):
+            cache[file]=None; return None
+        required=set(); readset=set(); optional=set()
+        if file.endswith((".ts",".js",".mjs")):
+            text=open(file,encoding="utf8").read()
+            text=re.sub(r"^[ \t]*//.*$","",re.sub(r"^[ \t]*/\*[\s\S]*?\*/","",text,flags=re.M),flags=re.M)
+            here=os.path.dirname(file)
+            def target(name): return os.path.normpath(os.path.join(here,name))
+            required=set(target(m.group(1) or m.group(2)) for m in STATIC.finditer(text) if (m.group(1) or m.group(2)).startswith("."))
+            readset=set(target(name) for name in reads(text,extensions))
+            optional=set(target(m.group(1) or m.group(2) or m.group(3)) for m in SPECIFIER.finditer(text) if (m.group(1) or m.group(2) or m.group(3)).startswith("."))
+        cache[file]=(required,readset,optional)
+        return cache[file]
+    def skipped(path): return "🧪️tests" in rel_of(path).split("/")
+    needed=[]; seen=set(); holes=[]; queue=[(os.path.normpath(os.path.join(root,*e.split("/"))),"") for e in entries]; index=0
+    while index<len(queue):
+        file,source=queue[index]; index+=1
+        if file in seen: continue
+        found=scan(file)
+        if found is None:
+            holes.append({"kind":"import","path":source,"target":rel_of(file)}); continue
+        seen.add(file); needed.append(file)
+        required,readset,optional=found
+        for other in required|readset:
+            if other in seen or skipped(other): continue
+            if scan(other) is not None: queue.append((other,rel_of(file)))
+            else: holes.append({"kind":"import" if other in required else "read","path":rel_of(file),"target":rel_of(other)})
+    carried=set(needed); more=list(needed); index=0
+    while index<len(more):
+        found=scan(more[index]); index+=1
+        for other in found[0]|found[1]|found[2]:
+            if other in carried or skipped(other) or scan(other) is None: continue
+            carried.add(other); more.append(other)
+    key=lambda value: value.encode("utf-8")
+    return {"files":sorted((rel_of(f) for f in carried),key=key),"holes":sorted(holes,key=lambda hole:(key(hole["path"]),key(hole["target"])))}
+
 def problem(catalogue):
     if not isinstance(catalogue,dict): return "catalogue must be an object"
     languages=catalogue.get("languages"); messages=catalogue.get("messages")
@@ -63,6 +115,14 @@ for case in FIXTURE["closure"]:
             os.makedirs(os.path.dirname(full),exist_ok=True)
             open(full,"w",encoding="utf8").write(file["text"])
         check(closure(os.path.join(workspace,"mod"),case["entries"])==case["expected"],"closure "+case["name"])
+
+for case in FIXTURE["roleClosure"]:
+    with tempfile.TemporaryDirectory() as workspace:
+        for file in case["files"]:
+            full=os.path.join(workspace,*file["path"].split("/"))
+            os.makedirs(os.path.dirname(full),exist_ok=True)
+            open(full,"w",encoding="utf8").write(file["text"])
+        check(role_closure(workspace,case["entries"],case["extensions"])==case["expected"],"role closure "+case["name"])
 
 for case in FIXTURE["texts"]:
     check(problem(case["catalogue"])==case["error"],"texts "+case["name"])
@@ -149,4 +209,4 @@ except ImportError:
 
 if failures:
     print("\n".join(failures)); sys.exit(1)
-print("ok: %d jitter, %d closure, %d texts, %d prune, %d rotate, %d store, %d blocked, %d intake progress vectors"%(len(FIXTURE["jitter"]),len(FIXTURE["closure"]),len(FIXTURE["texts"]),len(FIXTURE["prune"]),len(FIXTURE["rotate"]),len(FIXTURE["store"]),len(FIXTURE["blocked"]),len(FIXTURE["intakeProgress"])))
+print("ok: %d jitter, %d closure, %d role closure, %d texts, %d prune, %d rotate, %d store, %d blocked, %d intake progress vectors"%(len(FIXTURE["jitter"]),len(FIXTURE["closure"]),len(FIXTURE["roleClosure"]),len(FIXTURE["texts"]),len(FIXTURE["prune"]),len(FIXTURE["rotate"]),len(FIXTURE["store"]),len(FIXTURE["blocked"]),len(FIXTURE["intakeProgress"])))

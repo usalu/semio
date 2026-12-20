@@ -291,9 +291,18 @@ type Iso16757SelectionConstraintsInserted {
   row: SelectionConstraint!
 }
 
+type Iso16757SelectionConstraintsRemoved {
+  index: Int!
+  expectedId: String!
+}
+
+type Iso16757SelectionConstraintsStep {
+  inserted: Iso16757SelectionConstraintsInserted
+  removed: Iso16757SelectionConstraintsRemoved
+}
+
 type Iso16757SelectionConstraintsRows {
-  removed: [Int!]!
-  inserted: [Iso16757SelectionConstraintsInserted!]!
+  steps: [Iso16757SelectionConstraintsStep!]!
 }
 
 type Iso16757PartNumberInputsEntry {

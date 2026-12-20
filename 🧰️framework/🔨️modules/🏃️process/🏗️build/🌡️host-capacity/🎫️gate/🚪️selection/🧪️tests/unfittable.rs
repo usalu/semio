@@ -23,7 +23,7 @@ fn host(gate: &GatePolicy, fixture: &Value, room: u64, now: u64) -> Value {
         "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null})
 }
 
-fn owner(now: u64) -> HolderSample { HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000, now_ms: now, observed_megabytes: None } }
+fn owner(now: u64) -> HolderSample { HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000, now_ms: now, footprint: semio_framework_capacity_ledger::FootprintSample::Unmeasured } }
 
 #[test]
 fn a_cargo_build_above_what_the_host_can_give_out_is_admitted_with_what_is_free() {

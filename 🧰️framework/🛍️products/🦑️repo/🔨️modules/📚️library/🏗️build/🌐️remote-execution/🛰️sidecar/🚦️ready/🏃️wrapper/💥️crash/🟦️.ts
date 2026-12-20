@@ -6,7 +6,7 @@ export function installWrapperCrashExitV1(input:Readonly<{exit:number;on:(event:
  const handler=(error:unknown):void=>{
   if(crashed)return input.fallback(input.exit);
   crashed=true;
-  try{input.print(`wrapper crashed / Wrapper abgestürzt: ${error instanceof Error?error.stack??`${error.name}: ${error.message}`:String(error)}`);input.end(input.exit);}catch{input.fallback(input.exit);}
+  try{const detail=error instanceof Error?error.stack??`${error.name}: ${error.message}`:String(error);input.print(`wrapper crashed: ${detail} / Wrapper abgestürzt: ${detail}`);input.end(input.exit);}catch{input.fallback(input.exit);}
  };
  input.on("uncaughtException",handler);input.on("unhandledRejection",handler);
 }

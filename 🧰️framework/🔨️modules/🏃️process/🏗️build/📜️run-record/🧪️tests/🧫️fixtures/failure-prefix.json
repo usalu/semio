@@ -1,0 +1,6 @@
+{
+  "filler": "a",
+  "lastRetained": "end",
+  "discarded": "next",
+  "expectedSuffix": "aaend"
+}

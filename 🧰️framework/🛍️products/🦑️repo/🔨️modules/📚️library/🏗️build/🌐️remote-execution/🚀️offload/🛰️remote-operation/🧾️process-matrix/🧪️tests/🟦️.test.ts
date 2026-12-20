@@ -15,7 +15,7 @@ import {tmpdir} from "node:os";
 import {mkdirSync} from "node:fs";
 import {createRemoteOperationsV1} from "../../👷️worker/🟦️.ts";
 import {createCheckoutTestsV1,workerRemoteCapabilitiesV1} from "../../../🔬️checkout-test/👷️worker/🟦️.ts";
-import {REMOTE_OPERATION_POLICY_V1,remoteOperationTableV1,resolveRemoteOperationV1} from "../../📐️policy/🟦️.ts";
+import {remoteOperationTableV1,resolveRemoteOperationV1} from "../../📐️policy/🟦️.ts";
 
 const generatedRoot=():string=>{const directory=join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"process-matrix-cuts");mkdirSync(directory,{recursive:true});return directory;};
 
@@ -57,8 +57,19 @@ test("closed retained worker operation binds the exact cut and complete local ev
  expect(()=>readProcessMatrixWorkerTerminalV1(invocation,1,JSON.stringify(terminal))).toThrow();expect(()=>readProcessMatrixWorkerTerminalV1(invocation,0,JSON.stringify(terminal)+"\n"+JSON.stringify(terminal))).toThrow();
 });
 
-test("the production table registers only the fixed operation and scopes its offer to verified expiry",()=>{
- const table=remoteOperationTableV1(),row=table.get(fixture.operation),check=new Ajv({strict:true}).compile(schema.definitions.Registration);expect(check(schema.registration)).toBe(true);expect(check({...schema.registration,id:"run"})).toBe(false);expect(row?.prefix).toEqual(["dev","process-matrix"]);expect(row?.spec.capability).toBe("process-matrix");expect(REMOTE_OPERATION_POLICY_V1.capabilities).toContain("process-matrix");expect(resolveRemoteOperationV1(table,fixture.operation,{}).ok).toBe(true);expect(resolveRemoteOperationV1(table,fixture.operation,{shell:"anything"}).ok).toBe(false);
+test("the default client and worker table keep the staged Process Matrix registration closed",async()=>{
+ const table=remoteOperationTableV1(),check=new Ajv({strict:true}).compile(schema.definitions.Registration);
+ expect(check(schema.registration)).toBe(true);
+ expect(check({...schema.registration,id:"run"})).toBe(false);
+ expect(table.has(fixture.operation)).toBe(false);
+ expect(resolveRemoteOperationV1(table,fixture.operation,{})).toMatchObject({ok:false,fault:{code:"refused-operation"}});
+ const neverReady=async()=>{throw Error("Unregistered operation reached runtime readiness");};
+ const worker=createRemoteOperationsV1({root:"/fixture",replica:{origin:fixture.worker,ready:neverReady,namedSetup:neverReady,cut:async()=>({}),digest:()=>undefined},repo:"/unused",environment:{},capabilities:["process-matrix"],available:neverReady,processReady:neverReady});
+ const request={version:1 as const,kind:"operation" as const,nonce:"1".repeat(32),operation:{id:fixture.operation,arguments:{}},target:{kind:"worker" as const,name:fixture.worker},cut:{"g1-m01":{segment:2,bytes:50}},language:"en" as const,budget:{seconds:600,memoryMegabytes:512},retainedSource:{version:1 as const,digest:"a".repeat(64)}};
+ expect(await worker.begin(request,new AbortController().signal)).toMatchObject({kind:"fail",message:expect.stringContaining("refused-operation")});
+});
+
+test("injected Process Matrix readiness scopes an offer to verified expiry",()=>{
  expect(workerRemoteCapabilitiesV1(["tools","graph","process-matrix"],16000)).toEqual(["tools","graph"]);expect(workerRemoteCapabilitiesV1(["tools","graph","process-matrix"],8000)).toEqual(["tools"]);
  expect(workerRemoteCapabilitiesV1(["tools","process-matrix"],16000,1700000060000,1700000000000)).toEqual(["tools","process-matrix"]);expect(workerRemoteCapabilitiesV1(["tools","process-matrix"],16000,1700000000000,1700000000000)).toEqual(["tools"]);expect(workerRemoteCapabilitiesV1(["tools","process-matrix"],16000,1700000060001,1700000000000)).toEqual(["tools"]);
  const until=Date.now()+30000,replica={origin:fixture.worker,ready:async()=>({ready:true,detail:"ready"}),cut:async()=>({}),digest:()=>undefined},operations={capabilities:workerRemoteCapabilitiesV1(["tools","process-matrix"],16000,until),begin:async()=>({kind:"fail" as const,code:1,message:"fixture"})},worker=createCheckoutTestsV1({root:"/fixture",replica,repo:"/unused",environment:{},operations,processReadyUntil:until});expect(worker.properties).toContainEqual({name:"semio-operation",value:"process-matrix"});expect(worker.properties).toContainEqual({name:"semio-process-matrix-until",value:String(until)});

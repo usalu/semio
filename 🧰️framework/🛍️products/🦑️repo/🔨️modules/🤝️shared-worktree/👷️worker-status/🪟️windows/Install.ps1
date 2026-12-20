@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $Worktree = (Resolve-Path -LiteralPath $Worktree).Path
 $fleet = Join-Path $env:LOCALAPPDATA 'semio\fleet'
-$sources = @((Join-Path $PSScriptRoot 'Activity.cs'), (Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'Services.cs'), (Join-Path $PSScriptRoot 'Topology.cs'), (Join-Path $PSScriptRoot 'Machines.cs'), (Join-Path $PSScriptRoot 'Storage.cs'))
+$sources = @((Join-Path $PSScriptRoot 'Activity.cs'), (Join-Path $PSScriptRoot 'Program.cs'), (Join-Path $PSScriptRoot 'Services.cs'), (Join-Path $PSScriptRoot 'Topology.cs'), (Join-Path $PSScriptRoot 'Machines.cs'), (Join-Path $PSScriptRoot 'Storage.cs'), (Join-Path $PSScriptRoot 'Accounts.cs'))
 $sha = [Security.Cryptography.SHA256]::Create()
 try {
     $hashes = ($sources | ForEach-Object { (Get-FileHash -LiteralPath $_).Hash }) -join ''

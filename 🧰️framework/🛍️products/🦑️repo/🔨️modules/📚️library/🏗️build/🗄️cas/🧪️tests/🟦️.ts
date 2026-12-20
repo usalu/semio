@@ -188,7 +188,7 @@ await collectCasV1({root:${JSON.stringify(root)},policy:${JSON.stringify({...sma
 });
 
 test("workspace source closures are accounted for while the host collector evicts separate CAS objects and graph memo files",async()=>{
- const {casAreasOfWorkspaceV1}=await import("../📂️areas/🟦️.ts"),root=scratch("graph-custody"),workspace=scratch("graph-ws"),home=scratch("graph-home");
+ const {casAreasOfWorkspaceV1,casHostAreasV1}=await import("../📂️areas/🟦️.ts"),root=scratch("graph-custody"),workspace=scratch("graph-ws"),home=scratch("graph-home");
  const areas=await casAreasOfWorkspaceV1(workspace,home),closures=areas[0]!.directory,memo=join(home,".cache","semio","repo","wt","journal","graph-memo");
  mkdirSync(closures,{recursive:true});mkdirSync(memo,{recursive:true});
  const after=Date.now(),old=new Date(after-9*86_400_000);
@@ -197,7 +197,7 @@ test("workspace source closures are accounted for while the host collector evict
  const object=join(root,"v1","o","ab","c".repeat(62));mkdirSync(join(root,"v1","o","ab"),{recursive:true});put(object,MIB);
  const policy={...CAS_POLICY_V1,capBytes:2*MIB,areas:[...CAS_POLICY_V1.areas,{id:"build-input-closures",capBytes:1,maxAgeMs:1}]};
  const options={root,policy,now:()=>after,partition:{partition:"fixture",totalBytes:100*MIB,freeBytes:5*MIB}};
- const found=await casAreasOfWorkspaceV1(workspace,home),preview=await collectCasV1({...options,areas:found,dryRun:true});
+ const found=[areas[0]!,...await casHostAreasV1(home)],preview=await collectCasV1({...options,areas:found,dryRun:true});
  expect(preview.evicted).toBe(2);expect(existsSync(leaf)&&existsSync(object)&&existsSync(oldMemo)).toBe(true);
  const collected=await collectCasV1({...options,areas:found});
  expect(collected.totals).toMatchObject({totalBytes:4*MIB,protectedBytes:2*MIB,candidateBytes:2*MIB,keptBytes:2*MIB});

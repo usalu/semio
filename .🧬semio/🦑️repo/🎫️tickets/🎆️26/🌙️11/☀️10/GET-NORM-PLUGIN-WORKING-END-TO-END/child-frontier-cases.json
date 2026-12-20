@@ -1,0 +1,72 @@
+[
+  {
+    "id": "empty",
+    "armed": false,
+    "accepted": false,
+    "sameWork": true,
+    "outstanding": false,
+    "entered": false,
+    "grant": true,
+    "allow": false
+  },
+  {
+    "id": "valid",
+    "armed": true,
+    "accepted": true,
+    "sameWork": true,
+    "outstanding": false,
+    "entered": false,
+    "grant": true,
+    "allow": true
+  },
+  {
+    "id": "unaccepted",
+    "armed": true,
+    "accepted": false,
+    "sameWork": true,
+    "outstanding": false,
+    "entered": false,
+    "grant": true,
+    "allow": false
+  },
+  {
+    "id": "foreign",
+    "armed": true,
+    "accepted": true,
+    "sameWork": false,
+    "outstanding": false,
+    "entered": false,
+    "grant": true,
+    "allow": false
+  },
+  {
+    "id": "occupied",
+    "armed": true,
+    "accepted": true,
+    "sameWork": true,
+    "outstanding": true,
+    "entered": false,
+    "grant": true,
+    "allow": false
+  },
+  {
+    "id": "entered",
+    "armed": true,
+    "accepted": true,
+    "sameWork": true,
+    "outstanding": false,
+    "entered": true,
+    "grant": true,
+    "allow": false
+  },
+  {
+    "id": "denied",
+    "armed": true,
+    "accepted": true,
+    "sameWork": true,
+    "outstanding": false,
+    "entered": false,
+    "grant": false,
+    "allow": false
+  }
+]

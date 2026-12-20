@@ -1,4 +1,4 @@
-//! 🛰️ Native status client for the machine graph service.
+//! 🛰️ Native warm start and status client for the machine graph service.
 
 #[path = "🩺️status/🦀️.rs"]
 mod status;

@@ -1,0 +1,92 @@
+[
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/🧪️tests/capture.test.ts",
+  "expectedSha": "d575f2b898f90b3079aa02e73eea1696642586ce3fa54be1ebe8f51ab5e1e191",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/d575f2b898f90b3079aa02e73eea1696642586ce3fa54be1ebe8f51ab5e1e191",
+  "deleteTimeMs": 1797785309998,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ },
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/🧪️tests/miss.json",
+  "expectedSha": "af92c076393195ce125143130b40e54dcfe1420344aecb675fa857d4bd42dbc3",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/af92c076393195ce125143130b40e54dcfe1420344aecb675fa857d4bd42dbc3",
+  "deleteTimeMs": 1797785309998,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ },
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/🧪️tests/miss.test.ts",
+  "expectedSha": "cb7b0c1a76f7d37eb00d27235ae011a3d3969ded006b756213395c2795e6d2c4",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/cb7b0c1a76f7d37eb00d27235ae011a3d3969ded006b756213395c2795e6d2c4",
+  "deleteTimeMs": 1797785309998,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ },
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/🧪️tests/🔣️capture.json",
+  "expectedSha": "186ef7b1ccefaaf1b7d1c006674163188ed1d324dcb87956c04681409e8a5a2a",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/186ef7b1ccefaaf1b7d1c006674163188ed1d324dcb87956c04681409e8a5a2a",
+  "deleteTimeMs": 1797785309998,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ },
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📋️plan/🧪️tests/🔎️authored/🔣️.json",
+  "expectedSha": "aee7e81f9e56b7b337412d65eb6f95ffededb31725e4b7ffb6bae1f1882077ec",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/aee7e81f9e56b7b337412d65eb6f95ffededb31725e4b7ffb6bae1f1882077ec",
+  "deleteTimeMs": 1797785326485,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ },
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📋️plan/🧪️tests/🔎️authored/🟦️.test.ts",
+  "expectedSha": "dad3fcae16cc0bfc866dfdaf7fa39faf6c4ad8f9fd35421ac587514e226af44f",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/dad3fcae16cc0bfc866dfdaf7fa39faf6c4ad8f9fd35421ac587514e226af44f",
+  "deleteTimeMs": 1797785326485,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ },
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📣️diagnostics/🧪️tests/📈️release-progress/units.json",
+  "expectedSha": "c721e8a847472a915971561e232b95ae140a00c4ffa23a46d5fec8a5c6b35d25",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/c721e8a847472a915971561e232b95ae140a00c4ffa23a46d5fec8a5c6b35d25",
+  "deleteTimeMs": 1797785309998,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ },
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧪️tests/📈️progress/⏱️source-admission-clock/🔣️.json",
+  "expectedSha": "6bc49e451216f87353dd3494452dd966ac12216c7cab8906a4bc53ce0628638a",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/6bc49e451216f87353dd3494452dd966ac12216c7cab8906a4bc53ce0628638a",
+  "deleteTimeMs": 1797785388904,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ },
+ {
+  "origin": "g1-m03",
+  "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧪️tests/📈️progress/⏱️source-admission-clock/🟦️.test.ts",
+  "expectedSha": "4dee7673cc0cc64202f07d44e87f04b63adeeff9dae5dcd5fe77c1b6d8f234b4",
+  "savedCopy": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/g1-m03/4dee7673cc0cc64202f07d44e87f04b63adeeff9dae5dcd5fe77c1b6d8f234b4",
+  "deleteTimeMs": 1797785388904,
+  "deletedBy": "g1-server",
+  "verdict": "DELETE NEWER, DELIBERATE",
+  "breaksBuild": "test fails against live code"
+ }
+]

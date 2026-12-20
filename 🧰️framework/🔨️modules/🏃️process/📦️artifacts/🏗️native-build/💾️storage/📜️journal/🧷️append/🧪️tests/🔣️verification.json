@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Verified terminal evidence",
+    "verify": true,
+    "before": "{\"event\":\"committed\"}\n",
+    "suffix": "{\"event\":\"retired\"}\n"
+  },
+  {
+    "name": "Refused terminal evidence",
+    "verify": false,
+    "before": "{\"event\":\"committed\"}\n",
+    "suffix": "{\"event\":\"retired\"}\n"
+  }
+]

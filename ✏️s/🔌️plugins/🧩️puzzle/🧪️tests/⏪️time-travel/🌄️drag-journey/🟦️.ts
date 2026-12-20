@@ -107,12 +107,12 @@ export const step2 = async (ctx: Ctx) => {
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
   await page.mouse.click(a.at.x, a.at.y);
-  const first = await waitUntil(vitals, (v) => selectionIds(v).includes(a.id), 15000);
+  const first = await waitUntil(vitals, (v) => selectionIds(v)?.includes(a.id) === true, 15000);
   await page.keyboard.down("Shift");
   await page.mouse.click(b.at.x, b.at.y);
   await page.keyboard.up("Shift");
-  const both = await waitUntil(vitals, (v) => selectionIds(v).includes(a.id) && selectionIds(v).includes(b.id), 15000);
-  verdict("two-nodes-selected", first.ok && both.ok && selectionIds(both.value).length === 2, { selection: selectionIds(both.value), transform: both.value?.transform?.slice(0, 200) });
+  const both = await waitUntil(vitals, (v) => selectionIds(v)?.includes(a.id) === true && selectionIds(v)?.includes(b.id) === true, 15000);
+  verdict("two-nodes-selected", first.ok && both.ok && selectionIds(both.value)?.length === 2, { selection: selectionIds(both.value), transform: both.value?.transform?.slice(0, 200) });
   ctx.p0 = await positions();
   const zoom = cameraOf(await vitals()).zoom;
   await dragBy(a.at, 80 * zoom, 40 * zoom);

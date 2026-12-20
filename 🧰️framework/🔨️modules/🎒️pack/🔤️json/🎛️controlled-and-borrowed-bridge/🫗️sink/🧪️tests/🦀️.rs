@@ -4,6 +4,8 @@ fn observe_heap<R>(run:impl FnOnce()->R)->(R,Heap){let(result,(requested_bytes,r
 use semio_framework_pack_json::JsonBorrowedSinkCursor;
 use semio_framework_value::{RetainedCloneGrant,RetirementDemand,NativeEncodeControl};
 use semio_framework_value_testing_admission::RetainedWorkPoll;
+#[path = "📦paged.rs"]
+mod paged;
 fn grant(d:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth}}
 #[path="../../../📥️decode/🧳️receiving/🧪️tests/🧰️support/🔐️authorities/🦀️.rs"]
 mod authorities;
@@ -90,3 +92,6 @@ fn quoted_unsigned_sink_matches_shared_decimal_oracle_with_exact_heap_receipts()
 
 #[path="../../../👁️borrow/🧪️tests/🦀️.rs"]
 mod native_projection;
+
+#[path="📦paged.rs"]
+mod paged_output;

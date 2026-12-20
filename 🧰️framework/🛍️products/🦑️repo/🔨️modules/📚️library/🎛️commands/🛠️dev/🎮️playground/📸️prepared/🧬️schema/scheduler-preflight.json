@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["version", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["result", "events"],
+        "additionalProperties": false,
+        "properties": {
+          "result": { "enum": ["refused", "failed", "success"] },
+          "events": { "type": "array", "items": { "enum": ["proof", "overlay", "support", "components", "renderer"] } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Font prerequisite audit
+
+Run `20261220T135215966Z-92555-vw50uq` failed at the canvas font assets build before the Infinite fonts target could publish. The declared canvas build and Infinite fonts receipts and `.cache/b/p/m/infinite/prototype/fonts` were absent in read-only inspection (run `20261220T140249617Z-13380-w7t7tf`). A `pack-typst-font-assets` executable exists in compiler lane `q2e1a2e`, but its presence is not proof of an authentic published executable.
+
+The Infinite fonts script uses `withRepositoryPublishedCargoExecutableV1`, runs the verified executable into managed scratch, verifies physical file properties and the font structure, and stages `🔤️guestslim-typst-fonts.bin` at the products store under `infinite/prototype/fonts`. Evidence: run `20261220T140355760Z-15332-l7lj07`; source `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🧪️tests/🔬️rust-package-commands/🟦️.ts:28`.
+
+The existing lightweight publication test `🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/📦️publication/🧪️tests/🟦️.ts` uses neutral JSON cases and an independent SQLite confinement oracle. It checks publication routing and required calls; it does not prove a real font pack was produced. It can be run with `SEMIO_REPO_SELF_REINSTALL=off repo tools exec --light bun -- test ./🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/📦️publication/🧪️tests/🟦️.ts`. No test or build was launched during this audit.
+
+## Published font verification
+
+The later owned `semio-os-infinite:fonts --exclude-dependencies` run `20261220T140639653Z-20537-2kyyhx` exited zero. Read-only independent Python verification `20261220T141913004Z-44287-i2z502` recomputed the receipt directory digest and matched `0fd22c0fe622e87686411457491888fd1d4e684118a3a9090824281b83a8fe42` over two files totaling 8,757,156 bytes. The actual asset `.cache/b/p/m/infinite/prototype/fonts/🔤️guestslim-typst-fonts.bin` is 8,757,072 bytes, SHA-256 `05c4bbb7d07a3ee0c77274d546a3a4c5942366ccbc82eedad18b4885aa21fc5a`. An independent little-endian extent parser consumed the entire asset and found 17 fonts, 13 with `OTTO` signatures and four with `00010000` signatures. This checks extents and signatures, not complete font rendering. The complete prerequisite graph has not been replayed by this verification.

@@ -953,7 +953,35 @@
             },
             "kind": "history",
             "iconId": "git-commit",
-            "args": [],
+            "args": [
+              {
+                "id": "message",
+                "label": {
+                  "native": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  },
+                  "reuse": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  },
+                  "reuse": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -1008,7 +1036,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  },
+                  "reuse": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -1147,7 +1203,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "checkpointId",
+                "label": {
+                  "native": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  },
+                  "reuse": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  },
+                  "reuse": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {

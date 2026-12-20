@@ -3,6 +3,15 @@
   "$id": "https://semio.tech/framework/build/test-file/v1",
   "title": "Test file: run one or more test files exactly as their suite runner would, without reading the project graph",
   "definitions": {
+    "Subtree": {
+      "description": "Bounded native dry-run selection of one physical checkout subtree.",
+      "const": {
+        "option": "--subtree",
+        "maximumEntries": 4096,
+        "maximumDirectories": 128,
+        "maximumClassificationBytes": 8388608
+      }
+    },
     "Table": {
       "type": "object",
       "additionalProperties": false,

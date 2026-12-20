@@ -95,6 +95,16 @@
     }
   },
   "definitions": {
+    "ChargesReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sampleAtMs", "headroomMegabytes", "grantCharges"],
+      "properties": {
+        "sampleAtMs": { "type": "integer", "minimum": 0 },
+        "headroomMegabytes": { "type": "number" },
+        "grantCharges": { "$ref": "https://semio.tech/framework/process/host-capacity/v1#/definitions/GrantCharges" }
+      }
+    },
     "IdleGrant": {
       "type": "object",
       "additionalProperties": false,

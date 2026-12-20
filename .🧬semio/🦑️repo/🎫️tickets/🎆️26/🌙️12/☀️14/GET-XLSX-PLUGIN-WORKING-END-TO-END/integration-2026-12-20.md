@@ -26,3 +26,7 @@
 - Fleet degradation and hub retry friction were logged as `g1-m11-299` and `g1-m11-300`. The cache reclamation dry run found less than 10 MiB eligible at the requested reclamation size, so there was no safe disk cleanup that could free a build lane.
 
 [Hub retry evidence](rust-catalog-retry.md) · [Fleet audit](current-audit.md)
+
+## Prepared activation owner correction
+
+The live native publisher produced both exact descriptors and exposed a failure resolving the alternate XLSX facet as a canonical component facet. Prepared production activation now retains the authenticated source projection alongside the alternate session projection. It binds the plug-in, package, deployment directory, and exact declared production and alternate manifests using the held prototype proof, checks that the alternate stays inside the authored component owner's tree, and hashes that owner's source root. The independent SQLite regression admits the exact substitution and rejects forged identities, mismatched manifests, and an alternate outside the owner tree. The broader prepared activation and orchestration replay passed all 18 tests with 632 assertions in run `20261220T082502565Z-46746-b16xi0`, including CAD and the XLSX scopes.

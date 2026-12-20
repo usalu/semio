@@ -414,6 +414,12 @@
               "maximum": 60,
               "description": "How many times a caller that retries a fresh claim (acquireFreshResourceLeaseRetryingV1) tries it before the timeout is final; a fresh claim never waits for a holder, so a holder that is only busy for a moment (a journal grant, a directory sweep) must not fail the whole command."
             },
+            "existingSharedPatienceMilliseconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600000,
+              "description": "How long a reader of an already published lease (acquireExistingSharedResourceLeaseV1) waits for a holder that is only busy for a moment (a directory sweep, a journal grant, a writer that has just taken the lease and not yet published it) before the refusal is final; it polls at the gate poll pace, takes the directory admission only for each try and never queues, so it cannot starve a writer. 0 keeps the strict single attempt."
+            },
             "freshRetryPauseMilliseconds": {
               "type": "integer",
               "minimum": 0,
@@ -718,6 +724,22 @@
         "blockerCountedOf": {
           "en": "; it is working on {phase} ({done} of {total}), last progress {quietSeconds} s ago",
           "de": "; er arbeitet an {phase} ({done} von {total}), letzter Fortschritt vor {quietSeconds} s"
+        },
+        "blockerQueued": {
+          "en": ", behind the queued claim of process {pid} for {heldSeconds} s (it publishes nothing to the lease registry)",
+          "de": ", hinter dem eingereihten Anspruch von Prozess {pid} seit {heldSeconds} s (er veröffentlicht nichts in der Lease-Registrierung)"
+        },
+        "blockerQueuedCommand": {
+          "en": ", behind the queued claim of process {pid} ({command}) for {heldSeconds} s (it publishes nothing to the lease registry)",
+          "de": ", hinter dem eingereihten Anspruch von Prozess {pid} ({command}) seit {heldSeconds} s (er veröffentlicht nichts in der Lease-Registrierung)"
+        },
+        "blockerOpenFile": {
+          "en": ", held by process {pid}, which has the lease database open but publishes nothing to the lease registry (older code or a native tool)",
+          "de": ", gehalten von Prozess {pid}, der die Lease-Datenbank geöffnet hat, aber nichts in der Lease-Registrierung veröffentlicht (älterer Code oder ein natives Werkzeug)"
+        },
+        "blockerOpenFileCommand": {
+          "en": ", held by process {pid} ({command}), which has the lease database open but publishes nothing to the lease registry (older code or a native tool)",
+          "de": ", gehalten von Prozess {pid} ({command}), der die Lease-Datenbank geöffnet hat, aber nichts in der Lease-Registrierung veröffentlicht (älterer Code oder ein natives Werkzeug)"
         },
         "blockerUnknown": {
           "en": ", held by no process of the lease registry (a process of older code, or a claim queue ahead)",

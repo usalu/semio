@@ -1,0 +1,9 @@
+# Descriptor Emitter Lease Order
+
+The four lease status violations were recorded at 05:06, 07:10, 08:47 and 09:39 UTC and are marked unenforced; they do not establish that the current Draw launch triggered them.
+
+The ordinary emitter prerequisite opens the dependencies store and, when publication is needed, calls its singleton serializer from inside captured Cargo artifact and compilation tasks. These can retain an image mapping while requesting the lower-ranked singleton. Fresh Draw is not listed as a prepared-emitter variant and its component driver can enter the ordinary prerequisite when there is no pin or planned emitter job, but the current launch reaching the stale or missing branch has not been observed.
+
+A safe redesign must stage the exact compiled binary and its receipt/index as an immutable pinned artifact, close the compiler and store scopes, then take the singleton, recheck current publication and reopen/recheck the pinned artifact before publication. The prepared emitter path already demonstrates pinned publication and revalidation. Moving only the outer store leaves capture custody nested; taking the singleton across Cargo compilation violates the authored no-registry-wait rule. No source was changed.
+
+The existing pinned artifact type is explicitly prototype-only, while the ordinary prerequisite also serves release. The compiler artifact and retained compilation tokens cannot be used after their capture callbacks close. No generic release-authorized immutable staging owner was found. Implementing this safely requires a shared prototype build-to-pin owner and a separately authorized release staging/receipt path (or an established generic equivalent), with singleton acquisition only after those capture scopes close. No production edit was made because reusing a prototype pin for release would change authority.

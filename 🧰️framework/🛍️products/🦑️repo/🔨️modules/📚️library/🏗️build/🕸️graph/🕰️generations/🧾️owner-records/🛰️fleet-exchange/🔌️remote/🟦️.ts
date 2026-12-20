@@ -47,8 +47,9 @@ export function generationDocumentsV1({root,workspace,fs}:{root:string;workspace
  };
 }
 
-/** 🌐️ The exchange of owner records of this process: `undefined` while no remote cache endpoint is configured. It reaches the fleet store the way the generation exchange does (same endpoint, token and timeouts), writes only where the contract allows it, and keeps the heads of one registry identity and one platform apart. */
+/** 🌐️ The exchange of owner records of this process: `undefined` while fleet graph exchange is disabled or no remote cache endpoint is configured. It reaches the fleet store the way the generation exchange does (same endpoint, token and timeouts), writes only where the contract allows it, and keeps the heads of one registry identity and one platform apart. */
 export function remoteOwnerExchangeV1(input:Readonly<{environment:Readonly<Record<string,string|undefined>>;workspace:string;root:string;fs:GenerationFilePortV1;platform?:string;say?:(key:FleetMessageKeyV1,fields:Readonly<Record<string,string|number>>)=>void;now?:()=>number}>):FleetExchangeV1|undefined{
+ if(input.environment.SEMIO_FLEET_GRAPH==="off")return undefined;
  let resolved;try{resolved=resolveRemoteCacheV1(input.environment,{root:input.workspace});}catch{return undefined;}
  if(!resolved)return undefined;
  const contract=resolved.contract,content=httpRemoteExecutionContentV1({endpoint:contract.endpoint,token:resolved.token,fetch:remoteCacheFetchV1(resolved.environment,{root:input.workspace}),timeoutSeconds:contract.timeoutSeconds,retries:contract.retries});

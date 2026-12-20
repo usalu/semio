@@ -1,0 +1,7 @@
+# Guarded Restart Hold
+
+The lane owner can extend an existing unexpired restart hold only while it holds the lane's nonblocking claim and finds no live markers. It checks the exact recorded workspace, crate key, origin, session, agent and previous deadline, as well as the captured-source marker and the physical source identity. The extension changes only the lane metadata; it does not rewrite the build-attempt ledger. Missing, mismatched or unverifiable evidence refuses the extension.
+
+The existing schema-validated guarded-hold corpus first failed because the export was missing. With the owner implemented, the complete focused Bun suite passed: 8 tests and 104 assertions, including the independent SQLite and Python oracles. The live Note lane was inspected read-only and was not extended by this work.
+
+The export later disappeared from the shared live lane owner. It was restored under the same nonblocking lane claim with exact metadata, canonical physical snapshot and deadline checks; linked/nonregular metadata and marker files are refused. The current dedicated guarded-extension case passed again: one test and 51 assertions. The complete current suite passed seven of eight tests; its separate collector-after-expiry case was refused by the real fail-closed busy/open-file census in this run. No census guard was weakened and no live lane metadata was changed during this restoration.

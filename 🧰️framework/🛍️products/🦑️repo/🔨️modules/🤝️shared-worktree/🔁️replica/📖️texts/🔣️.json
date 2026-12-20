@@ -577,6 +577,10 @@
       "en": "sync needs exactly one of --on or --off.",
       "de": "sync braucht genau eines von --on oder --off."
     },
+    "error.sync-intent": {
+      "en": "--intent is only valid with --off and must be deliberate or temporary.",
+      "de": "--intent gilt nur mit --off und muss deliberate oder temporary sein."
+    },
     "status.queue": {
       "en": "{files} files tracked; queued: {incoming} incoming, {outgoing} outgoing; {lost} overwritten files kept in .cache/f/lost",
       "de": "{files} Dateien verfolgt; wartend: {incoming} eingehend, {outgoing} ausgehend; {lost} überschriebene Dateien in .cache/f/lost aufbewahrt"

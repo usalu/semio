@@ -1,0 +1,17 @@
+[
+  {
+    "name": "released",
+    "failure": "none",
+    "expected": true
+  },
+  {
+    "name": "holder clears later",
+    "failure": "busy",
+    "expected": false
+  },
+  {
+    "name": "topology proof fails",
+    "failure": "invalid",
+    "expected": "throw"
+  }
+]

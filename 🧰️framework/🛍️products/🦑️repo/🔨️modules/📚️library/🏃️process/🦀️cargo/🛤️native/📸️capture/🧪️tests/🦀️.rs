@@ -30,6 +30,30 @@ fn observer_refuses_a_failed_invocation() {
 }
 
 #[test]
+fn diagnostic_projection_uses_shared_row_and_utf8_budgets() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/diagnostic-projection.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let limits = DiagnosticLimits { bytes: case["bytes"].as_u64().unwrap() as usize, rows: case["rows"].as_u64().unwrap() as usize };
+        let mut projection = DiagnosticProjection::default();
+        for row in case["input"].as_array().unwrap() {
+            projection.observe(row[0].as_str().unwrap(), row[1].as_str(), row[2].as_str().unwrap(), limits);
+        }
+        let expected = case["expected"]["kept"].as_array().unwrap().iter().map(|index| case["input"][index.as_u64().unwrap() as usize][2].as_str().unwrap()).collect::<Vec<_>>();
+        let observed = projection.rows.iter().map(|row| row.message.as_str()).collect::<Vec<_>>();
+        assert_eq!(observed, expected, "{}", case["id"]);
+        assert_eq!(json!([projection.errors, projection.warnings, projection.truncated]), json!([case["expected"]["errors"], case["expected"]["warnings"], case["expected"]["truncated"]]), "{}", case["id"]);
+    }
+}
+
+#[test]
+fn rendered_diagnostics_survive_projection_truncation() {
+    let mut observer = Observer::new();
+    let line = json!({"reason":"compiler-message","message":{"level":"error","message":"x".repeat(limit("maximumDiagnosticBytes") as usize),"rendered":"full diagnostic"}});
+    assert_eq!(observer.line(&line.to_string(), true).as_deref(), Some("full diagnostic"));
+    assert_eq!(observer.diagnostics(0), json!({"errors":1,"warnings":0,"refusedUnits":0,"rows":[],"truncated":true}));
+}
+
+#[test]
 fn capacity_refusals_end_not_run() {
     let mut observer = CapacityObserver::default();
     observer.line("error: could not compile `a` (lib)");

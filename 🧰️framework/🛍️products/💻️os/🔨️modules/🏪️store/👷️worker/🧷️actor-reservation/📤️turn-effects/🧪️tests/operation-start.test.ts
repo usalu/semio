@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { encodeAppFrame, encodePackValue } from "../../../../../../🟦️";
 import type { BrowserActorActionPublication } from "../../../🧩️actor-wire-helpers/🟦️.ts";
 import { ReservationTurnEffects } from "../🟦️.ts";
+import { OperationCompletionRegistry } from "../operation-completions.ts";
+import { TYPED_OPERATION_LANE_FAULT, TYPED_OPERATION_LANE_TERMINAL } from "@semio-tech/framework-actor/wire-turn/turn-result";
 
 const started = { operationId: "18446744073709551615", generation: "2" };
 const bytes = new Uint8Array();
@@ -30,4 +32,38 @@ test("the verified child owns exactly one operation start for the addressed comm
   const intent: BrowserActorActionPublication = { ...publication(), kind: "ui-intent" };
   expect((await effects.routeTurnEffects(turn(receipt), intent, undefined, scope)).publications).toBe(1);
   expect(intent.started).toEqual(started);
+});
+
+test("same-turn terminal is bound to the action and awaits the exact acknowledged page", async () => {
+  const child = {}, registry = new OperationCompletionRegistry();
+  const session = { child, operationCompletions: registry, localEffectTail: Promise.resolve(), localEffectFailure: null };
+  const effects = new ReservationTurnEffects({ session } as never);
+  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 1, activationGeneration: "2", instanceId: 0, surfaceRevision: 3, actionSequence: 7 } as const;
+  const header = Buffer.alloc(30);
+  header.writeUInt32LE(0, 0); header.writeBigUInt64LE(BigInt(started.operationId), 4); header.writeBigUInt64LE(BigInt(started.generation), 12); header.writeUInt32LE(8, 20); header[24] = 1; header[25] = TYPED_OPERATION_LANE_TERMINAL;
+  const terminal = Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), header]);
+  const result = await effects.routeTurnEffects(turn(frame(7, started, `operation:${started.operationId}:${started.generation}`), terminal), { ...publication(), owner: owner as never }, undefined, { child: child as never, assertCurrent: () => {} });
+  expect(result.refusals).toEqual([]);
+  expect(result.acknowledgements).toHaveLength(1);
+  expect(registry.confirm(child, result.acknowledgements[0] as object)).toBeUndefined();
+  expect(registry.markPosted(child, { ...owner, kind: "browser-actor-action-result", outcome: "guest-applied", started } as never)).toEqual({ ...owner, kind: "browser-actor-operation-completion", started });
+  header[25] = TYPED_OPERATION_LANE_FAULT;
+  const unknown = Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), header]);
+  const unknownResult = await effects.routeTurnEffects(turn(unknown), "ordinary", undefined, { child: {} as never, assertCurrent: () => {} });
+  expect(unknownResult.refusals).toHaveLength(1);
+});
+
+test("later fault preserves the guest bytes for the opted-in operation", async () => {
+  const child = {}, registry = new OperationCompletionRegistry();
+  const session = { child, operationCompletions: registry, localEffectTail: Promise.resolve(), localEffectFailure: null };
+  const effects = new ReservationTurnEffects({ session } as never);
+  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 1, activationGeneration: "2", instanceId: 0, surfaceRevision: 3, actionSequence: 7 } as const;
+  await effects.routeTurnEffects(turn(frame(7, started, `operation:${started.operationId}:${started.generation}`)), { ...publication(), owner: owner as never }, undefined, { child: child as never, assertCurrent: () => {} });
+  const raw = '{"code":"draw-fault","message":"bad stroke"}', body = Buffer.from(raw), header = Buffer.alloc(30);
+  header.writeBigUInt64LE(BigInt(started.operationId), 4); header.writeBigUInt64LE(BigInt(started.generation), 12); header.writeUInt32LE(5, 20); header[24] = 1; header[25] = TYPED_OPERATION_LANE_FAULT; header.writeUInt32LE(body.length, 26);
+  const page = Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), header, body]);
+  const result = await effects.routeTurnEffects(turn(page), "ordinary", undefined, { child: child as never, assertCurrent: () => {} });
+  expect(result.refusals).toEqual([]);
+  registry.confirm(child, result.acknowledgements[0] as object);
+  expect(registry.markPosted(child, { ...owner, kind: "browser-actor-action-result", outcome: "guest-applied", started } as never)).toEqual({ ...owner, kind: "browser-actor-operation-completion", started, fault: raw });
 });

@@ -1,9 +1,9 @@
 import{afterAll,expect,test}from"bun:test";
 import{createHash}from"node:crypto";
 import{spawnSync}from"node:child_process";
-import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
-import{tmpdir}from"node:os";
-import{join}from"node:path";
+import{existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync}from"node:fs";
+import{constants,tmpdir}from"node:os";
+import{delimiter,dirname,join}from"node:path";
 import vectors from "./🔣️.json" with {type:"json"};
 import schema from "../🔣️.json" with {type:"json"};
 import{rescueModulePathV1,runStoredGenerationV1,storedGenerationsV1}from"../🟨️.mjs";
@@ -70,11 +70,13 @@ const cache=(root:string,packages:Readonly<Record<string,readonly string[]>>)=>{
 test("a stored door resolves its external packages from the download cache while the dependency store dangles, agreeing with an independent resolver",()=>{
  const root=mkdtempSync(join(tmpdir(),"semio-rescue-")),scratch=mkdtempSync(join(tmpdir(),"semio-rescue-tmp-"));roots.push(root,scratch);
  cache(root,{"semio-rescue-probe":["2.2.4","2.2.5"],"left-pad":["1.0.0"]});
- const directory=rescueModulePathV1(root,{temporary:scratch,packages:["semio-rescue-probe"]});expect(directory).toBeDefined();
+ const rescue=rescueModulePathV1(root,{temporary:scratch,packages:["semio-rescue-probe"]});expect(rescue).toBeDefined();
+ const directory=rescue!.directory;
  expect(readdirSync(directory!)).toEqual(["semio-rescue-probe"]);
  const probe=join(scratch,"probe.mjs");writeFileSync(probe,'import{createRequire}from"node:module";process.stdout.write(String(createRequire(import.meta.url)("semio-rescue-probe").version));');
  const run=spawnSync(process.execPath,[probe],{env:{...process.env,NODE_PATH:directory!},encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);expect(run.stdout).toBe("2.2.5");
+ rescue!.release();
  const node=spawnSync("python3",["-I","-c",PYTHON_LIST,join(root,...schema.properties.downloadsDirectory.const.split("/"))],{encoding:"utf8"});
  expect(JSON.parse(node.stdout)).toBe("2.2.5");
 });
@@ -85,4 +87,86 @@ test("the rescue directory is passed to the stored door and is absent when the c
  expect(seen!.NODE_PATH?.startsWith("/rescue")).toBe(true);expect(seen!.NODE_PATH).toContain("/x");
  await runStoredGenerationV1({root,argv:["status"],environment:{},error:Error("e"),say:()=>{},rescue:()=>undefined,spawnDoor});
  expect(seen!.NODE_PATH).toBeUndefined();expect(rescueModulePathV1(root)).toBeUndefined();
+});
+
+const PYTHON_EXISTS='import json,os,sys; print(json.dumps([os.path.isdir(path) for path in sys.argv[1:]]))';
+const present=(...paths:string[]):boolean[]=>{
+ const result=spawnSync("python3",["-I","-c",PYTHON_EXISTS,...paths],{encoding:"utf8"});
+ expect(result.status,result.stderr).toBe(0);
+ return JSON.parse(result.stdout);
+};
+const withTemporary=<T>(path:string,run:()=>T):T=>{
+ const variables=["TMPDIR","TMP","TEMP"],previous=variables.map(name=>process.env[name]);
+ for(const name of variables)process.env[name]=path;
+ try{return run();}finally{for(const[index,name]of variables.entries()){const value=previous[index];if(value===undefined)delete process.env[name];else process.env[name]=value;}}
+};
+for(const vector of vectors.rescueLifecycle)test(vector.name,async()=>{
+ const{root}=store(["c"],[]),scratch=mkdtempSync(join(root,"temporary-"));
+ const foreign=join(mkdtempSync(join(scratch,"semio-rescue-")),"node_modules");
+ mkdirSync(foreign,{recursive:true});
+ cache(root,{[schema.properties.rescuePackages.const[0]!]:["1.0.0"]});
+ const failure=Error("child rejected"),options={root,argv:["status"],environment:{NODE_PATH:foreign},error:Error("e"),say:()=>{}};
+ const{promise:child,resolve,reject}=Promise.withResolvers<number>();
+ let modules="";
+ const run=withTemporary(scratch,()=>runStoredGenerationV1({...options,...(vector.ownership==="borrowed"?{rescue:()=>foreign}:{}),spawnDoor:({environment}:{environment:Record<string,string>})=>{
+  const paths=environment.NODE_PATH!.split(delimiter);
+  expect(paths.slice(1)).toEqual([foreign]);
+  modules=paths[0]!;
+  return child;
+ }}));
+ const [during]=present(modules);
+ if(vector.exit===null){reject(failure);await expect(run).rejects.toBe(failure);}else{resolve(vector.exit);expect(await run).toBe(vector.exit);}
+ expect([during,...present(dirname(modules),foreign)]).toEqual(vector.directories);
+});
+test("a partial copy removes its staging tree",()=>{
+ const{root}=store(["c"],[]),scratch=mkdtempSync(join(root,"temporary-"));
+ cache(root,{"rescue-probe":["1.0.0"],"rescue-probe/conflict":["1.0.0"]});
+ writeFileSync(join(root,...schema.properties.downloadsDirectory.const.split("/"),"rescue-probe","1.0.0"+schema.properties.rescueVersionSuffix.const,"conflict"),"file");
+ expect(()=>rescueModulePathV1(root,{temporary:scratch,packages:["rescue-probe","rescue-probe/conflict"]})).toThrow();
+ expect(readdirSync(scratch)).toEqual([]);
+});
+test("the real stored child has its packages at exit and leaves no rescue directory",async()=>{
+ const{root}=store(["c"],[]),scratch=mkdtempSync(join(root,"temporary-")),generation=storedGenerationsV1(root)[0]!;
+ const marker=join(root,"child-modules"),[name]=schema.properties.rescuePackages.const;
+ cache(root,{[name!]:["1.0.0"]});
+ writeFileSync(generation.loaderFile,'const {writeFileSync}=require("node:fs"); const {delimiter,join}=require("node:path"); process.on("exit",()=>{const modules=process.env.NODE_PATH.split(delimiter)[0];writeFileSync(process.env.TEST_MARKER,JSON.stringify([modules,require(join(modules,'+JSON.stringify(name)+')).version]));}); process.exitCode=9;');
+ const run=withTemporary(scratch,()=>runStoredGenerationV1({root,argv:[],environment:{...process.env,TEST_MARKER:marker},error:Error("e"),say:()=>{},generations:[generation]}));
+ expect(await run).toBe(9);
+ const [modules,version]=JSON.parse(readFileSync(marker,"utf8"));
+ expect(version).toBe("1.0.0");
+ expect(present(dirname(modules))).toEqual([false]);
+});
+
+if(process.platform!=="win32")test("forwarded termination retains the owned rescue until the child closes",async()=>{
+ const{root}=store(["c"],[]),scratch=mkdtempSync(join(root,"temporary-")),generation=storedGenerationsV1(root)[0]!;
+ const ready=join(root,"child-ready"),marker=join(root,"child-signal"),[name]=schema.properties.rescuePackages.const;
+ cache(root,{[name!]:["1.0.0"]});
+ writeFileSync(generation.loaderFile,'const {renameSync,writeFileSync}=require("node:fs"); const {delimiter,join}=require("node:path"); const modules=process.env.NODE_PATH.split(delimiter)[0]; process.once("SIGTERM",()=>{writeFileSync(process.env.TEST_MARKER,require(join(modules,'+JSON.stringify(name)+')).version);process.kill(process.pid,"SIGTERM");}); setInterval(()=>{},100); const partial=process.env.TEST_READY+".partial"; writeFileSync(partial,modules); renameSync(partial,process.env.TEST_READY);');
+ const prior=process.listeners("SIGTERM");
+ const run=withTemporary(scratch,()=>runStoredGenerationV1({root,argv:[],environment:{...process.env,TEST_READY:ready,TEST_MARKER:marker},error:Error("e"),say:()=>{},generations:[generation]}));
+ const forward=process.listeners("SIGTERM").find(listener=>!prior.includes(listener));
+ try{
+  const deadline=Date.now()+2000;
+  while(!existsSync(ready)&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,10));
+  expect(existsSync(ready)).toBe(true);
+  expect(forward).toBeDefined();
+  const modules=readFileSync(ready,"utf8");
+  expect(present(modules)).toEqual([true]);
+  forward!("SIGTERM");
+  expect(await run).toBe(128+constants.signals.SIGTERM);
+  expect(readFileSync(marker,"utf8")).toBe("1.0.0");
+  expect(present(dirname(modules))).toEqual([false]);
+  expect(process.listeners("SIGTERM")).toEqual(prior);
+ }finally{if(forward&&process.listeners("SIGTERM").includes(forward))forward("SIGTERM");}
+});
+
+test("a replacement at an owned path survives release",()=>{
+ const{root}=store(["c"],[]),scratch=mkdtempSync(join(root,"temporary-"));
+ cache(root,{"rescue-probe":["1.0.0"]});
+ const rescue=rescueModulePathV1(root,{temporary:scratch,packages:["rescue-probe"]})!;
+ const staging=dirname(rescue.directory);
+ renameSync(staging,join(scratch,"moved"));
+ mkdirSync(rescue.directory,{recursive:true});
+ rescue.release();
+ expect(present(rescue.directory)).toEqual([true]);
 });

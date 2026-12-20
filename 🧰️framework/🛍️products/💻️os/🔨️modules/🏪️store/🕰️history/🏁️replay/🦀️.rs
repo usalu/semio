@@ -5,7 +5,7 @@ use original_replay_metadata::OriginalReplayMetadataPreparation;
 use semio_os_spr::{Mutation,OpBinary,OpText};
 use semio_os_store_replay::EditReplayResult;
 use semio_os_store_ledger::{OriginalReplayDiagnostics,PendingCommandReport,original_replay_pending_report::OriginalReplayPendingReport,original_replay_supersessions::OriginalReplaySupersessions};
-use semio_framework_value::{ToValue,FromValue,ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneProgress,RetainedCloneStep,retained_clone::RetainedCloneClose};
+use semio_framework_value::{ToValue,FromValue,ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,retained_clone::RetainedCloneClose};
 use semio_framework_job::{StepContext,OriginalSourceBinding,OriginalTurnFailure,OriginalConstructionDemand,admit_original_construction,OriginalConstructionAdmission,OriginalConstructionStatus,OriginalConstructionFailure,close_original_retained_step,close_original_effect_step,InteractiveJobCloseStep};
 use semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope;
 use std::mem::{ManuallyDrop,size_of};
@@ -45,9 +45,9 @@ impl OriginalReplayResident{
 }
 fn retired(cx:&mut StepContext<'_>,demand:RetirementDemand,advance:impl FnOnce(semio_framework_value::RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{close_original_retained_step(cx,demand,|grant|semio_framework_value::RetainedWorkOutcome{result:advance(grant),work:1})}
 /// 🫴️ Runs one receiving step through a local scope; `None` means the turn could not fund it and nothing ran.
-pub fn receive<T>(cx:&mut StepContext<'_>,run:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,u64)->T)->Result<Option<T>,OriginalTurnFailure>{
+pub fn receive<T>(cx:&mut StepContext<'_>,run:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,u64)->T)->Result<Option<T>,OriginalTurnFailure>{
  let mut scope=None;let mut stepped=None;
- if !cx.with_native_receiving_work(&mut scope, Default::default(), |control,_,work|{stepped=Some(run(control,work));Ok(())})?{return Ok(None)}
+ if !cx.with_native_receiving_work(&mut scope, Default::default(), |control,grant,work|{stepped=Some(run(control,grant,work));Ok(())})?{return Ok(None)}
  let scope=scope.ok_or_else(||invalid("completed replay receiving scope vanished"))?;
  if scope.source_refusal.is_some()||scope.call.is_err(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"completed replay receiving scope refused").with_retained_progress(scope.retained_progress()).into())}
  stepped.map(Some).ok_or_else(||invalid("completed replay receiving step vanished").into())
@@ -108,8 +108,7 @@ fn effect_turn<E:Into<semio_framework_job::OriginalTurnPrimary>>(cx:&mut StepCon
 fn advance_metadata<P,M>(cx:&mut StepContext<'_>,store:&mut ArtifactStore<P,M>,owner:&mut OriginalReplayMetadataPreparation<M>,result:&EditReplayResult<P,M>,order:Option<&semio_os_vcs::HistoryPageStack<semio_os_vcs::ArtifactHistoryKey>>)->Result<(),OriginalTurnFailure>where P:semio_os_spr::StoreState,M:semio_os_spr::StoreMutationFor<P>+Send+Sync+'static{
  if owner.root_wanted(){source_effected(cx,|effect|owner.advance_root(store,effect))?;return Ok(())}
  if owner.return_wanted(){source_effected(cx,|effect|owner.return_step(store,effect))?;return Ok(())}
- let grant=cx.retained_grant();let fuel=cx.fuel_remaining();
- if let Some(turn)=receive(cx,|native,_|owner.advance_in_order(store,result,order,native,grant,fuel))?{settle_receiving(cx,turn)?;}Ok(())
+ if let Some(turn)=receive(cx,|native,grant,work|owner.advance_in_order(store,result,order,native,grant,work))?{settle_receiving(cx,turn)?;}Ok(())
 }
 fn advance_pending_report(cx:&mut StepContext<'_>,owner:&mut OriginalReplayPendingReport,source:&mut semio_os_spr::ReplayReport,epoch:u64,d:RetirementDemand)->Result<bool,OriginalTurnFailure>{effected(cx,|effect|{let grant=effect.grant();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d)||!effect.performed(1)?{return Ok(Default::default())}let result=owner.advance(source,epoch,grant,|bytes|{if bytes!=0{if effect.actual().is_some(){return Err(ValueError::invariant("pending report allocation marker occupied"))}*effect.actual()=Some(0);}Ok(())});if let Ok(progress)=&result{if progress.retained_capacity_bytes!=0{*effect.actual()=Some(progress.retained_capacity_bytes);}}result})}
 /// 🪙️ Settles an effect-shaped close that reports through a plain result.

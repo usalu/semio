@@ -1,0 +1,27 @@
+[
+  {
+    "kind": "receive",
+    "typed": false,
+    "retirement": false
+  },
+  {
+    "kind": "receive_work",
+    "typed": false,
+    "retirement": false
+  },
+  {
+    "kind": "scoped",
+    "typed": true,
+    "retirement": false
+  },
+  {
+    "kind": "recover",
+    "typed": false,
+    "retirement": true
+  },
+  {
+    "kind": "recover_value",
+    "typed": true,
+    "retirement": true
+  }
+]

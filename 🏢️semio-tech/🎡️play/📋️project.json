@@ -471,7 +471,8 @@
               "🧪️tests",
               ".config",
               ".cargo",
-              "media"
+              "media",
+              "🌎️hub"
             ]
           },
           "orchestrator": true,
@@ -2462,7 +2463,8 @@
               "🧪️tests",
               ".config",
               ".cargo",
-              "media"
+              "media",
+              "🌎️hub"
             ]
           },
           "cache": {
@@ -2538,7 +2540,8 @@
               "🧪️tests",
               ".config",
               ".cargo",
-              "media"
+              "media",
+              "🌎️hub"
             ]
           },
           "cache": {
@@ -2598,8 +2601,8 @@
         "semio-framework-canvas:stage-runtime-assets",
         "semio-framework-os-flow-browser-package:wasm",
         "semio-os-infinite:fonts",
-        "workspace:deps-browsers",
-        "workspace:deps-wasm"
+        "workspace:deps-wasm",
+        "workspace:deps-browsers"
       ],
       "options": {
         "cwd": "🏢️semio-tech/🎡️play",
@@ -2616,7 +2619,8 @@
               "🧪️tests",
               ".config",
               ".cargo",
-              "media"
+              "media",
+              "🌎️hub"
             ]
           },
           "cache": {
@@ -2648,7 +2652,8 @@
               "🧪️tests",
               ".config",
               ".cargo",
-              "media"
+              "media",
+              "🌎️hub"
             ]
           },
           "cache": {
@@ -2948,7 +2953,8 @@
               "🧪️tests",
               ".config",
               ".cargo",
-              "media"
+              "media",
+              "🌎️hub"
             ]
           },
           "cache": {

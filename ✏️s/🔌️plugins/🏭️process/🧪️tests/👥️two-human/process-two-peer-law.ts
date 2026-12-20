@@ -1,6 +1,20 @@
 /** ⚖️ The tree facts required before and after the two-peer concurrent edit. */
 export type Step = Readonly<{ index: number; id: string; kind: string }>;
+import { processTreeRowKeyV1 } from "./🟦️.ts";
+
 export type Edge = Readonly<{ id: string; parent: string | null }>;
+/** 🌳️ Reads canonical parentage from the DOM's depth-first row order and accessible levels. */
+export function processTreeEdgesV1(rows: readonly { readonly domId: string; readonly level: number }[]): Edge[] {
+  const ancestors: { id: string; level: number }[] = [];
+  return rows.map(({ domId, level }) => {
+    const id = processTreeRowKeyV1(domId);
+    if (!id || !Number.isInteger(level) || level < 1) throw Error("A tree row has no valid identity or level");
+    while (ancestors.length && ancestors.at(-1)!.level >= level) ancestors.pop();
+    const parent = ancestors.at(-1)?.id ?? null;
+    ancestors.push({ id, level });
+    return { id, parent };
+  });
+}
 export type Projection = Readonly<{ a: readonly Step[]; b: readonly Step[]; treeA: readonly Edge[]; treeB: readonly Edge[] }>;
 const equal = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const valid = (steps: readonly Step[]): boolean => steps.every((step, index) => step.index === index && /^step-[a-z0-9-]+$/u.test(step.id) && step.kind === "Cut") && new Set(steps.map(step => step.id)).size === steps.length;

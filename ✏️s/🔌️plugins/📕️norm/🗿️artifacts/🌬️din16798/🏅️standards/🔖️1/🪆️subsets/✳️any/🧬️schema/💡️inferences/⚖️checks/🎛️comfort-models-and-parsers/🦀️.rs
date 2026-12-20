@@ -6,6 +6,8 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ComfortModel {
     FixedHvac,
+    FixedHvacSeasonalOperating,
+    FixedHvacPersonalFan,
     Adaptive,
 }
 
@@ -13,13 +15,20 @@ impl ComfortModel {
     pub fn parse(s: &str) -> Self {
         match s.trim() {
             "adaptive" => Self::Adaptive,
+            "fixed_hvac" => Self::FixedHvac,
+            "fixed_hvac_seasonal_operating" => Self::FixedHvacSeasonalOperating,
+            "fixed_hvac_personal_fan" => Self::FixedHvacPersonalFan,
             _ => Self::FixedHvac,
         }
     }
 
+    pub const fn is_fixed_hvac(self) -> bool { matches!(self, Self::FixedHvac | Self::FixedHvacSeasonalOperating | Self::FixedHvacPersonalFan) }
+
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::FixedHvac => "fixed_hvac",
+            Self::FixedHvacSeasonalOperating => "fixed_hvac_seasonal_operating",
+            Self::FixedHvacPersonalFan => "fixed_hvac_personal_fan",
             Self::Adaptive => "adaptive",
         }
     }
@@ -105,7 +114,7 @@ pub(super) fn vent_subject(vent: &VentSystemDocument, path: String) -> SubjectRe
 
 pub fn parse_usage(s: &str) -> OccupancyType {
     match s.to_ascii_lowercase().as_str() {
-        "residential" => OccupancyType::Residential,
+        "residential" | "residential_living" | "residential_bedroom" => OccupancyType::Residential,
         "classroom" => OccupancyType::Classroom,
         "retail" => OccupancyType::Retail,
         "meeting" => OccupancyType::Meeting,

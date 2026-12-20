@@ -1,0 +1,58 @@
+{
+  "files": {
+    "src/reached.ts": "import settings from './present.json' with {type:'json'};\nexport {default as missing} from '../shared/missing.json';\nconst asyncSettings = import(`./lazy.json?raw`);\nconst alias = require('./alternate.json');\nconst directory = require('./directory.json');\nrequire('./alternate.json');\nimport '../../outside.json';\nconst unrelated = import('./missing.ts');\nconst computed = import(`./${settings.name}.json`);\nconst text = \"import './in-string.json'\";\n// import './in-comment.json';\nconst suffix = import('./prefix.json' + settings.name);\nconst method = settings.require('./method.json');\nconst options = import('./present.json', {with:{type:'json'}});\n",
+    "src/present.json": "{}\n",
+    "src/alternate.json.ts": "export {};\n",
+    "src/directory.json/index.ts": "export {};\n",
+    "src/not-reached.ts": "import './not-reached.json';\n"
+  },
+  "reached": [
+    "src/reached.ts",
+    "src/absent.ts",
+    "src/present.json"
+  ],
+  "literalJson": {
+    "src/reached.ts": [
+      "./present.json",
+      "../shared/missing.json",
+      "./lazy.json?raw",
+      "./alternate.json",
+      "./directory.json",
+      "../../outside.json"
+    ]
+  },
+  "missing": [
+    {
+      "file": "src/reached.ts",
+      "specifier": "../shared/missing.json",
+      "path": "shared/missing.json"
+    },
+    {
+      "file": "src/reached.ts",
+      "specifier": "./lazy.json?raw",
+      "path": "src/lazy.json"
+    },
+    {
+      "file": "src/reached.ts",
+      "specifier": "./alternate.json",
+      "path": "src/alternate.json"
+    },
+    {
+      "file": "src/reached.ts",
+      "specifier": "./directory.json",
+      "path": "src/directory.json"
+    },
+    {
+      "file": "src/reached.ts",
+      "specifier": "../../outside.json",
+      "path": "../outside.json"
+    }
+  ],
+  "gate": {
+    "path": "lib/config.json",
+    "reader": "lib/reader.ts",
+    "specifier": "./config.json",
+    "initial": "{\"version\":1}\n",
+    "updated": "{\"version\":2}\n"
+  }
+}

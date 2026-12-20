@@ -2,8 +2,7 @@
 import{mkdirSync,mkdtempSync,readFileSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join,resolve}from"node:path";
-import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedImportsV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
-import{readNxAuthorizerMemoV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts";
+import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedImportsV1,nxAuthorizerCapturedStructureV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{sourceClosureLoaderV1}from"../../../📥️source/🔏️closure/🍞️bun/🟦️.ts";
 import{sealedPolicyV1,type SealedPolicyV1}from"../../🟦️.ts";
 import type{SealedCandidateV1}from"../../📤️promotion/🟦️.ts";
@@ -39,9 +38,9 @@ export function fixtureCaptureV1(root:string,entry=fixtureEntryV1,count?:()=>voi
  return async(signal,proven)=>{
   count?.();
   const captured=await captureNxAuthorizerSourcesV1(root,entry,signal,{installed,...proven?{proven}:{},memo:{file}}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),files=captured.manifest.sources.map(row=>({...row,base64:Buffer.from(bytes.get(row.path)!).toString("base64"),imports:imports.get(row.path)!}));
-  const memo=await readNxAuthorizerMemoV1(file);
+  const structure=nxAuthorizerCapturedStructureV1(captured);
   const kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,base64:Buffer.from(live).toString("base64")}));
-  return{snapshot:{version:1,root:resolve(root),entry,files},...(kept.length?{held:kept}:{}),...(memo?{structure:{directories:memo.directories,observations:memo.observations}}:{})};
+  return{snapshot:{version:1,root:resolve(root),entry,files},...(kept.length?{held:kept}:{}),...(structure?{structure}:{})};
  };
 }
 /** 🍞️ The stream loader text a canary boots a candidate with. */

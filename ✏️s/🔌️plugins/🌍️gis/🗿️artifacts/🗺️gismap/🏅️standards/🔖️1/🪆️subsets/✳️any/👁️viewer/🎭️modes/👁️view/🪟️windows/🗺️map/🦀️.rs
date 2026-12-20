@@ -48,6 +48,7 @@ pub const SET_CAMERA_ACTION_ID: &str = "setCamera";
 /// survives `effective_action_args`, which keeps ONLY declared arg ids once an action declares any.
 pub fn set_camera_action() -> ActionDefinition {
     let mut action = ActionDefinition::bounded_catalog(SET_CAMERA_ACTION_ID, LocalizedLabel::native("Set camera", "Kamera setzen"), ActionKind::View)
+        .describe(LocalizedLabel::native("Sets the map window camera position and zoom.", "Legt Position und Zoom der Kamera im Kartenfenster fest."))
         .with_args(vec![ActionArgDef::text("camera", LocalizedLabel::native("Map camera", "Kartenkamera")).required()]);
     action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
     action

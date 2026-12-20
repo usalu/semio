@@ -1,0 +1,11 @@
+# Dependency Image Disappearance
+
+At inspection `.cache/b/d` and its mount were absent. Run `20261220T122903717Z-96103-qnuxxi` line 29 reports that the repo package `node_modules` link pointed inside the missing dependency image, and its normal resolver removed only that dangling link before restarting. This message does not distinguish an unattached image from a removed store or identify the actor.
+
+The current disk warden reports a last soft reclaim that was futile and freed zero bytes; this does not prove that no other owner retired the image earlier. The authored disk-watermark policy includes dependencies in its reclaim areas, but no matching owner event identifying this disappearance was found in the inspected logs. Its cause and any applicable durability override remain unproven. Do not infer a retirement from the missing path alone.
+
+## Follow-up after recreation
+
+The current `.cache/b/d` exists again. Its internal `storage-events.jsonl` has only the reservation and commit for allocation `09e8c34ab415adceffd79de0860fa9da`; the current `image.json` records that newly observed physical backing identity. These records establish the current allocation, not what happened to either previous image. The later failed `native-dependency-root-1458.err` says the dependencies image needed 27,890 MiB and the host had 26,519 MiB, with nothing created during that attempt; it does not identify a remover.
+
+The retained `mcp-deps-reclaim.json` is explicitly `dryRun: true`: its machine plan lists dependencies under eviction pressure, but `removed` is empty and `freedBytes` is zero. It is not proof of actual eviction, whole-image retirement, or either event's actor. Bounded searches of the named dependency host-reclaim, global-GC, remount and subsequent installation stderr files found no matching whole-image retirement event. The current source provides `resetInactiveRepositoryCacheNamespaceV1` for the dependencies partition, with user, resource custody and native-retirement checks; its existence shows a possible owned transition, not that it ran. Automatic dependency-cache cleanup is likewise not evidence that the whole image was retired. Attribution remains unestablished. No large recursive scan, mutation or cleanup was performed.

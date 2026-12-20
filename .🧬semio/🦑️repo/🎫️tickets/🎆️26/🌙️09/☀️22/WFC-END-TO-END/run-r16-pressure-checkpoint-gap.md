@@ -1,0 +1,9 @@
+# Pressure checkpoint V2 source gap
+
+Browser run 20261220T164739562Z-64724-wigfds failed importing createPressureCheckpointsV2. The current warden loop at 🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts:26,567,856 imports and calls V2 with process rows. The sibling 📸️pressure-checkpoint/🟦️.ts (mtime 2026-12-20T02:50:38Z) only defines V1; its Input has no rows. The schema (mtime 2026-12-20T17:49:50Z) explicitly distinguishes V2 ownership, linked grant and memory fields from V1.
+
+A framework tree search and read-only Git history search found no V2 implementation; parked-file metadata found no pressure-checkpoint file. A V1 alias would silently drop required evidence and is not an authoritative V2 implementation. No production edit was made. This is a point-in-time finding while replica input remains pending.
+
+## Journal evidence
+
+Subsequent bounded read-only streaming of mounted origin segments found authoritative g1-m04 puts in /Volumes/semio-store/v1/origins/g1-m04/segments/000000000140.jsonl. The checkpoint root HLC 1797774323209-000000-g1-m04 has SHA-256 5ffbcef445c76969b5c8503e5a44a464cf02a7dab717bd322f689324d0d6f350, 5297 bytes; the verified blob exports createPressureCheckpointsV2 and imports the V2 child. This exact root blob has since appeared live. The latest observed exact-path child put HLC 1797774671427-000000-g1-m04 has SHA-256 1ea61ace8355159ec41644d48e6d3e602aae6c619e94fabd09503a17d75c49bb, 7928 bytes, verified by hashing the stored blob. No later exact-path put or delete was found in the scanned journal segments. The child is not currently present live; all three of its relative imports are present. This corrects the earlier statement that no V2 implementation was found: it was absent in the live framework tree, but present in the replica store. No source was written.

@@ -8,34 +8,27 @@ import { docText, hubHead } from "../../../../../🧰️framework/🛍️product
 import { openedUiOwnerV1 } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🧩️opened/🔒️adapter/🟦️.ts";
 import { short } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🔑️sessions/🟦️.ts";
 import { clickVerbRow, fillStagedArgument, submitStagedVerb } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🟦️.ts";
-import { createReconnectWitness, readProcessSteps } from "../../../../../✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/🟦️.ts";
+import { createReconnectWitness, processTreeRowSelectorV1, readProcessSteps } from "../../../../../✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/🟦️.ts";
 
-import { branchConvergenceV1, reconnectInputV1, splitBaselineV1, type Edge } from "./process-two-peer-law.ts";
+import { branchConvergenceV1, processTreeEdgesV1, reconnectInputV1, splitBaselineV1, type Edge } from "./process-two-peer-law.ts";
 
 type Run = (typeof JOURNEYS)["edit"]["run"];
 type Context = Parameters<Run>[0];
 type Session = Context["A"];
 type Steps = Awaited<ReturnType<typeof readProcessSteps>>;
-const tree = '[data-tree-window-key="process3d-play-document.tree"]';
+const tree = '[data-ui-node-key="process3d-play-document"]';
 const artifact = '[id="framework.panel.artifact"]';
 export const CONCURRENT_REQUIRED = ["A creates + opens", "B opens via Space index", "presence 2/2", "every window accepts interaction", "Both share a split baseline", "Both author at once", "Concurrent edits converge", "Hub commits both edits"] as const;
 export const CONCURRENT_WINDOW_MS = 3000;
 
-/** 🌳️ Reads visible row identities and their nearest tree parent after the witness has expanded the tree. */
+/** 🌳️ Reads visible canonical row identities and their nearest tree parent. */
 async function treeEdges(session: Session): Promise<Edge[]> {
-  await session.page.locator(artifact).first().click();
-  return session.page.locator(`${tree} [role="treeitem"][id]`).evaluateAll((nodes) => {
-    const stack: { id: string; level: number }[] = [], edges: { id: string; parent: string | null }[] = [];
-    for (const node of nodes) {
-      if (!node.getClientRects().length) continue;
-      const level = Number(node.getAttribute("aria-level")), id = node.id;
-      if (!id || !Number.isInteger(level) || level < 1) throw Error("A tree row has no valid identity or level");
-      while (stack.length && stack[stack.length - 1]!.level >= level) stack.pop();
-      edges.push({ id, parent: stack.at(-1)?.id ?? null });
-      stack.push({ id, level });
-    }
-    return edges;
-  });
+  const rows = session.page.locator(`${tree} [role="treeitem"][id]:visible`);
+  if (!(await rows.first().isVisible())) await session.page.locator(artifact).first().click();
+  return processTreeEdgesV1(await rows.evaluateAll(nodes => nodes.map(node => ({
+    domId: node.id,
+    level: Number(node.getAttribute("aria-level")),
+  }))));
 }
 
 /** 👀️ Reads both independent typed timelines and their actual tree parentage. */
@@ -93,10 +86,11 @@ export async function stageCut(session: Session, station: number, liveId: string
 
 /** 🎯️ Selects the exact mounted piece and waits for the shared selection state. */
 export async function selectPiece(session: Session, id: string): Promise<void> {
-  await session.page.locator(artifact).first().click();
-  const row = session.page.locator(`${tree} [role="treeitem"][id=${JSON.stringify(id)}]`).first();
+  const selector = processTreeRowSelectorV1(id);
+  const row = session.page.locator(selector).filter({ visible: true });
+  if (!(await row.isVisible())) await session.page.locator(artifact).first().click();
   await row.click();
-  await session.page.waitForFunction((selector) => document.querySelector(selector)?.getAttribute("aria-selected") === "true", `${tree} [role="treeitem"][id=${JSON.stringify(id)}]`, { timeout: 15_000 });
+  await row.and(session.page.locator('[aria-selected="true"]')).waitFor({ timeout: 15_000 });
 }
 
 /** 🪵️ Loads the public example, preserves its installed workshop and converges on an empty timber stock. */

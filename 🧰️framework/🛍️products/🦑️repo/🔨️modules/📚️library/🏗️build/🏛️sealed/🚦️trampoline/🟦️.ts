@@ -14,7 +14,7 @@ import{ownedPinEnvironmentV1,scopedPinEnvironmentV1}from"../🪪️pin-scope/�
 import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionGroupDigestV1,partitionGroupV1,partitionServesV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
 import door from"../../🚪️door/🔣️.json"with{type:"json"};
 import stamps from"../../🧷️format-stamps/🧬️schema/🔣️.json"with{type:"json"};
-import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedAdoptionEnvironmentV1,sealedCurrentCommandV1,sealedStageCommandV1,sealedEntryOfV1,sealedExplicitActionV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
+import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedAdoptionEnvironmentV1,sealedCurrentCommandV1,sealedDriftSessionV1,sealedExactSourceV1,sealedStageCommandV1,sealedEntryOfV1,sealedExplicitActionV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
 
 /** 🛂️ Whether an inherited candidate partition may stand in for the live promotion: the pin token named a readable group whose door is this entry and its digest, and the group covers every kernel the command needs; any missing proof refuses.
  * @see ./🧪️tests/custody.json */
@@ -93,6 +93,7 @@ export interface TrampolineOptionsV1{readonly entry?:string;readonly backgroundA
  * @see ../🟦️.ts the policy `light` and the plan, ../🧪️tests/🗂️store/🟦️.ts the laws */
 function startVerdictV1(root:string,store:SealedEntryV1,mode:ImplementationModeV1,pointer:SealedPointerV1|undefined,light:boolean,policy:SealedPolicyV1,restarted:boolean,current=false,stage=false,now=Date.now()):Readonly<{action:"run"|"promote"|"refresh";start:boolean;changed:readonly string[]}>{
  if(mode==="promote"||!pointer)return{action:"promote",start:false,changed:[]};
+ if(current)return{action:sealedExactSourceV1(root,readSealedReceiptV1(store,pointer.digest),policy)?"run":"promote",start:false,changed:[]};
  if(policy.promotion.rule==="explicit"){
   let changed:readonly string[]=[];
   const checked=readSealedCheckedV1(store,pointer.digest),plan=sealedExplicitActionV1({now,promotedAtMs:pointer.promotedAtMs,checked,restarted,drifted:()=>{const receipt=readSealedReceiptV1(store,pointer.digest);changed=receipt?.tree?sealedTreeDriftV1(root,receipt.tree).changed:["."];return changed.length>0;},changedAtMs:()=>sealedChangedAtV1(root,changed),blocked:()=>{const known=readSealedBlockedV1(store);return known!==undefined&&!known.transient&&known.tree!=null&&sealedTreeDriftV1(root,known.tree).fresh;},current,stage},policy);
@@ -180,18 +181,28 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
   if(paths.length===0)return[];
   foregroundStarted=true;
   const capacity=options.promotionCapacity??(await import("../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1;
+  const retryBusy=currentCommand&&sealedAdoptionEnvironmentV1(environment,policy)!==undefined&&!automaticReinstallV1(argv,environment);
+  for(;;){
   let outcomes:readonly(Readonly<{value:TrampolinePromotionV1}>|Readonly<{error:unknown}>)[]=[];
+  const roundStartedMs=retryBusy?Date.now():startedAtMs;
   const status=await capacity(environment,say,stop.signal,async(admitted,signal,due)=>{
    const generation=createNxAuthorizerReadSessionV1(),demand:TrampolineDemandV1={signal,...currentCommand?{current:true as const}:{},...due?{due}:{}};
-   const run=async(path:string)=>{signal.throwIfAborted();const entry=(await import("./🧲️group/🟦️.ts")).entrySessionV1(generation,due);try{const result=await promote(root,path,admitted,say,undefined,entry.session,demand,startedAtMs);if(result.status==="drifted-served"){driftedServed=true;promoted.add(path);}else if(["fresh","refreshed","promoted","served"].includes(result.status))promoted.add(path);else{promotionAccepted=false;failedEntry??=path;if(failedStatus==="error")failedStatus=result.status;}return promotionSummaryV1(result);}finally{entry.release();}};
+   const run=async(path:string)=>{signal.throwIfAborted();const entry=(await import("./🧲️group/🟦️.ts")).entrySessionV1(generation,due);try{const result=await promote(root,path,admitted,say,undefined,entry.session,demand,roundStartedMs);if(result.status==="drifted-served"){driftedServed=true;promoted.add(path);}else if(["fresh","refreshed","promoted","served"].includes(result.status))promoted.add(path);return promotionSummaryV1(result);}finally{entry.release();}};
    try{
     const first=doorFirst?await promoteBatchV1(paths.slice(0,1),run,1):[];
     outcomes=first.some(row=>"error" in row)?first:[...first,...await promoteBatchV1(doorFirst?paths.slice(1):paths,run,stageParallelOnHostV1(policy,admitted))];
     return 0;
-   }finally{generation.files.clear();generation.listings.clear();generation.kinds.clear();}
+   }finally{generation.files.clear();generation.directories.clear();generation.listings.clear();generation.kinds.clear();}
   },{phased:true});
   if(status!==0)throw Error("Foreground promotion capacity did not complete");
+  if(retryBusy&&!stop.signal.aborted&&outcomes.some(row=>"value" in row&&row.value.status==="busy")&&outcomes.every(row=>"value" in row&&["busy","fresh","refreshed","promoted","served","drifted-served"].includes(row.value.status))){
+   say(languages.map(language=>language==="de"?"[implementation] Eine Beförderung läuft; warte und versuche es erneut.":"[implementation] A promotion is running; waiting and retrying.").join(" / ")+"\n");
+   await new Promise<void>(resolve=>{const done=()=>{clearTimeout(timer);stop.signal.removeEventListener("abort",done);resolve();},timer=setTimeout(done,policy.lock.pollMilliseconds);stop.signal.addEventListener("abort",done,{once:true});if(stop.signal.aborted)done();});
+   continue;
+  }
+  for(const[index,row]of outcomes.entries())if("value" in row&&!["fresh","refreshed","promoted","served","drifted-served"].includes(row.value.status)){promotionAccepted=false;failedEntry??=paths[index];if(failedStatus==="error")failedStatus=row.value.status;}
   return outcomes;
+  }
  };
  const onSignal=()=>{if(stop.signal.aborted)process.exit(130);stop.abort();};
  process.on("SIGINT",onSignal);process.on("SIGTERM",onSignal);
@@ -248,6 +259,13 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  if(refreshPointer&&!foregroundStarted&&!groupRefreshRequested&&!stop.signal.aborted)await startBackgroundV1(refreshPointer);
  releaseSignals();
  if(stop.signal.aborted){process.exitCode=130;return;}
+ if(currentCommand&&!inheritedGroup&&promotionAccepted){
+  const session=sealedDriftSessionV1();
+  const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,startedAtMs,session));
+  if(!pointer||selectedPointers.length!==allKernels.length||bad||(allKernels.length>0&&!partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy))){
+   promotionAccepted=false;failedEntry??=bad?.entry??entry;failedStatus="unstable";failedReason??=sealedTextV1(languages,"currentExactSource",{},policy);
+  }
+ }
  if(currentCommand&&!inheritedGroup&&!promotionAccepted){
   if(stop.signal.aborted){say(sealedTextV1(languages,"currentCancelled",{command:commandLabel},policy)+"\n");process.exitCode=130;return;}
   const shown=failureShownV1();
@@ -257,7 +275,10 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
   environment={...environment,...adoption};
  }
  if(inheritedGroup&&inheritedToken){try{pin=adoptPartitionPinV1(pinRoot,inheritedToken,policy);pinned=partitionGroupDigestV1(inheritedGroup);}catch(error){say(sealedErrorTextV1(error,languages)+"\n");process.exitCode=1;return;}}
- else if(allKernels.length){try{const candidate=promotionAccepted&&pointer&&selectedPointers.length===allKernels.length?partitionGroupV1(pointer,selectedPointers):undefined,admission=acquirePartitionGroupV1(root,entry,allKernels,candidate,policy);if(servesWholeV1&&admission.missing.length){releasePartitionPinV1(pinRoot,admission.token,policy);say(unservedV1(admission.missing));process.exitCode=75;return;}pin=admission.token;pinned=partitionGroupDigestV1(admission.group);pointer=admission.group.door;if(admission.missing.length)say(sealedTextV1(languages,"partitionFallback",{missing:admission.missing.map(path=>path.split("/").slice(-2).join("/")).join(", "),promoted:new Date(pointer.promotedAtMs).toTimeString().slice(0,8)},policy)+"\n");}catch(error){const unserved=servesWholeV1||!promotionAccepted;say(unserved?unservedV1(allKernels)+sealedErrorTextV1(error,languages)+"\n":sealedErrorTextV1(error,languages)+"\n");process.exitCode=storedOnly||unserved?75:1;return;}}
+ else if(allKernels.length){try{const candidate=promotionAccepted&&pointer&&selectedPointers.length===allKernels.length?partitionGroupV1(pointer,selectedPointers):undefined,admission=acquirePartitionGroupV1(root,entry,allKernels,candidate,policy);if(currentCommand&&promotionAccepted&&!admission.committed){
+  releasePartitionPinV1(pinRoot,admission.token,policy);
+  say(sealedTextV1(languages,"currentRefused",{command:commandLabel,status:"unstable",rows:sealedTextV1(languages,"currentExactSource",{},policy)},policy)+"\n");process.exitCode=75;return;
+ }if(servesWholeV1&&admission.missing.length){releasePartitionPinV1(pinRoot,admission.token,policy);say(unservedV1(admission.missing));process.exitCode=75;return;}pin=admission.token;pinned=partitionGroupDigestV1(admission.group);pointer=admission.group.door;if(admission.missing.length)say(sealedTextV1(languages,"partitionFallback",{missing:admission.missing.map(path=>path.split("/").slice(-2).join("/")).join(", "),promoted:new Date(pointer.promotedAtMs).toTimeString().slice(0,8)},policy)+"\n");}catch(error){const unserved=servesWholeV1||!promotionAccepted;say(unserved?unservedV1(allKernels)+sealedErrorTextV1(error,languages)+"\n":sealedErrorTextV1(error,languages)+"\n");process.exitCode=storedOnly||unserved?75:1;return;}}
  const loader=pointer&&readSealedLoaderV1(store,pointer);
  let readsGraph=false;try{readsGraph=repositoryCommandMemoryCappedV1(kernelArgs,environment);}catch{}
  if(!pointer||loader===undefined){if(pin){releasePartitionPinV1(pinRoot,pin,policy);say("Pinned authenticated door is unavailable.\n");process.exitCode=1;return;}if(!noneSaid)say(sealedTextV1(languages,"none",{rows:failureShownV1(),variable:policy.modeVariable},policy)+"\n");process.exitCode=75;return;}

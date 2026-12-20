@@ -36,6 +36,9 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "zones[].labelDe", kind: "change-zone-label-de", selectors: &[SelectorKey::Id("zoneId")], value: "newLabelDe" },
         SetFieldRule { path: "zones[].usageProfile", kind: "change-zone-usage-profile", selectors: &[SelectorKey::Id("zoneId")], value: "newUsageProfile" },
         SetFieldRule { path: "zones[].fanSchedule", kind: "change-zone-fan-schedule", selectors: &[SelectorKey::Id("zoneId")], value: "newFanSchedule" },
+        SetFieldRule { path: "zones[].occupancyProfile", kind: "change-zone-occupancy-profile", selectors: &[SelectorKey::Id("zoneId")], value: "newOccupancyProfile" },
+        SetFieldRule { path: "zones[].facadeDaylight", kind: "change-zone-facade-daylight", selectors: &[SelectorKey::Id("zoneId")], value: "newFacadeDaylight" },
+        SetFieldRule { path: "zones[].lightingRoomIndex", kind: "change-zone-lighting-room-index", selectors: &[SelectorKey::Id("zoneId")], value: "newLightingRoomIndex" },
         SetFieldRule { path: "zones[].occupants", kind: "change-zone-occupants", selectors: &[SelectorKey::Id("zoneId")], value: "newOccupants" },
         SetFieldRule { path: "zones[].areaM2", kind: "change-zone-area-m2", selectors: &[SelectorKey::Id("zoneId")], value: "newAreaM2" },
         SetFieldRule { path: "zones[].volumeM3", kind: "change-zone-volume-m3", selectors: &[SelectorKey::Id("zoneId")], value: "newVolumeM3" },
@@ -79,6 +82,10 @@ fn new_zone(document: &Din18599Snapshot, given: Option<&semio_framework_value::D
         Some(value) => ThermalZone::from_value(value.clone()).map_err(|error| format!("{error:?}"))?,
         None => document.zones.last().cloned().ok_or("the document has no zone to copy")?,
     };
+    if given.is_none() {
+        zone.facade_daylight = None;
+        zone.lighting_room_index = None;
+    }
     if zone.id.is_empty() || document.zones.iter().any(|z| z.id == zone.id) {
         zone.id = fresh_id("zone", &document.zones.iter().map(|z| z.id.as_str()).collect::<Vec<_>>());
         zone.label_en = format!("Zone {}", zone.id);
@@ -141,13 +148,26 @@ fn collection_edit(document: &Din18599Snapshot, edit: &NormEdit) -> Option<Resul
 /// 🎯️ Resolves an editor edit into concrete kind mutations: row edits through [`collection_edit`], every other path through [`EDIT_RULES`].
 pub fn resolve_edit(document: &Din18599Snapshot, edit: &NormEdit) -> Result<Vec<Din18599Mutation>, String> {
     if let NormEdit::SetField { path, value } = edit {
+        if path == "renewables.windProduction" {
+            let mut renewables = document.renewables.clone();
+            renewables.wind_production = Option::<semio_s_artifact_norm_din18599_model::WindProductionEvidence>::from_value(value.clone()).map_err(|error| format!("{error:?}"))?;
+            return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: "renewables".into(), value: renewables.to_value() });
+        }
         if path == "renewables.pvMonthly" {
             let mut renewables = document.renewables.clone();
             renewables.pv_monthly = Option::<semio_s_artifact_norm_din18599_model::PvMonthlyEvidence>::from_value(value.clone()).map_err(|error| format!("{error:?}"))?;
             return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: "renewables".into(), value: renewables.to_value() });
         }
+        if path == "renewables.heatLedCogeneration" {
+            let mut renewables = document.renewables.clone();
+            renewables.heat_led_cogeneration = Option::<semio_s_artifact_norm_din18599_model::HeatLedCogenerationEvidence>::from_value(value.clone()).map_err(|error| format!("{error:?}"))?;
+            return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: "renewables".into(), value: renewables.to_value() });
+        }
     }
     if let NormEdit::SetField { path, value: semio_framework_value::DslValue::String(value) } = edit {
+        if value == "none" && matches!(parse_path(path).as_deref(), Ok([PathSegment::Field(collection), _, PathSegment::Field(field)]) if collection == "zones" && field == "occupancyProfile") {
+            return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: path.clone(), value: semio_framework_value::DslValue::Null });
+        }
         if value == "generic" && matches!(parse_path(path).as_deref(), Ok([PathSegment::Field(collection), _, PathSegment::Field(field)]) if collection == "zones" && field == "fanSchedule") {
             return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: path.clone(), value: semio_framework_value::DslValue::Null });
         }

@@ -7,6 +7,12 @@
   "cellarAreaM2": null,
   "cellarVentilationM3H": null,
   "nightSetbackK": null,
+  "envelopePressureTest": null,
+  "clearEnvelopePressureTest": null,
+  "siteWind": null,
+  "clearSiteWind": null,
+  "steadyPressure": null,
+  "clearSteadyPressure": null,
   "zones": {
     "removed": [
       {
@@ -39,7 +45,11 @@
           "turbulenceIntensityPercent": 40.0,
           "ventMethod": "method_1_perceived_air_quality",
           "ventSystemId": "vent-central",
-          "unoccupiedVentilation": null
+          "unoccupiedVentilation": null,
+          "hourlyComfort": null,
+          "localThermalComfort": null,
+          "ventilationEffectiveness": null,
+          "ventilationEffectivenessReference": null
         }
       }
     ],

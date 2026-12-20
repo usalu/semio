@@ -1,0 +1,7 @@
+# Cargo GC Reclaim Target
+
+Read-only source trace: cache command passes --reclaim into collectCacheV1, which supplies the same reclaimBytes in its owner delegation context. The Cargo delegation calls cargoIncrementalReclaim, then collectMountedCargoImageV1 and collectRustImageV1 with that value as demandBytes. The two selected Cargo areas share one claimed owner route.
+
+Demand is additional image space to free, not a desired final free-space level. The collector uses the maximum of demand, machine quota, image-pressure need and host-relief need; it can remove whole idle lanes and cannot guarantee an exact upper bound. The ledger cargo-store pressure rule has a 2 GiB soft floor and 4 GiB target floor, with 15% and 25% volume shares respectively. If the measured image triggers pressure, the ordinary rule can seek at least 4 GiB total free regardless of a smaller explicit demand.
+
+Use the ordinary selected-area dry-run after the corrected implementation is actually selected; inspect the mounted-image free bytes, pressure, quota and owner output. When those allow it, desired additional demand is the desired final free space minus current image free space. The native Cargo collector, single-flight claim, shared image custody, compiler locks, and build leases remain in force. They protect active work but do not promise to retain idle recent Browser or MCP units. No collection or other mutation was performed in this preflight.

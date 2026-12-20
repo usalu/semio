@@ -3,6 +3,12 @@
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
 
+/// 🛂️ Checks the exact declared port, intrinsic byte schema and media type for an archive source.
+pub fn prepares_original_archive_media<A: ArtifactApp>(port: &str, media: &semio_framework::Media) -> bool {
+    let semio_framework::MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(_) } = &media.payload else { return false; };
+    A::original_archive_media_type(port, schema).is_some_and(|expected| expected == media.media_type)
+}
+
 /// 🧩️ Typed, per-app author surface. An app declares its `Snapshot` and `Mutation` (a
 /// `store::Mutation<Snapshot>`), mutates nothing directly, and returns an {@link ActionEmit} whose
 /// operations flow through a persistent `ArtifactStore` owned by {@link VcsArtifactApp}. Ephemeral
@@ -578,6 +584,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     async fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }
+    /// 🗺️ Opts into topology derived solely from the current committed snapshot.
+    fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
+        None
+    }
     /// 🌱️ Chooses the initial local selection after a document opens.
     fn document_open_selection() -> Option<fn(&Self::Snapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
         None
@@ -800,6 +810,19 @@ pub trait ArtifactApp: Default + Send + 'static {
     async fn decode_natural_file(_bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
         Err(MediaError::NotImplemented)
     }
+
+    /// 📥️ Declares one exact binary archive input independently of natural-file export.
+    fn original_archive_media_type(_port: &str, _format_kind: &str) -> Option<semio_framework::MediaType> { None }
+
+    /// 📦️ Donates an entirely funded producer without retaining the borrowed target or media.
+    fn begin_original_archive_media(
+        _target: OriginalMediaArchiveTarget<'_>, _media: &Media,
+        _receiver: &mut Option<Box<dyn OriginalMediaArchiveProducer>>,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "archive input has no declared producer").into())
+    }
+
     /// 🧷️ Declares an exact original text-wire binding for one non-document media input.
     fn accepts_original_structured_media(_port:&str,_schema:&str,_media_type:&MediaType)->bool{false}
     /// 🌊️ Declares this app's workflow ports — delegates to `Self::io().all_ports()` (implicit

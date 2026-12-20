@@ -1,0 +1,50 @@
+[
+  {
+    "name": "inside absent",
+    "kind": "absent",
+    "path": "missing/file",
+    "allowed": true
+  },
+  {
+    "name": "inside directory",
+    "kind": "directory",
+    "path": "a",
+    "allowed": true
+  },
+  {
+    "name": "outside absent",
+    "kind": "absent",
+    "path": "../missing",
+    "allowed": false
+  },
+  {
+    "name": "outside directory",
+    "kind": "directory",
+    "path": "../outside",
+    "allowed": false
+  },
+  {
+    "name": "unknown kind",
+    "kind": "unknown",
+    "path": "a",
+    "allowed": false
+  },
+  {
+    "name": "inside package source",
+    "kind": "package",
+    "path": "a/file.ts",
+    "allowed": true
+  },
+  {
+    "name": "outside package source",
+    "kind": "package",
+    "path": "../file.ts",
+    "allowed": false
+  },
+  {
+    "name": "root package source",
+    "kind": "package",
+    "path": ".",
+    "allowed": true
+  }
+]

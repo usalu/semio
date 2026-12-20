@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test";
 import Ajv2020 from "ajv/dist/2020";
+import { SaxesParser } from "saxes";
 import law from "./🔣️.json";
 import schema from "./🔣️.schema.json";
 import { verifyEditedDemoSvgV1 } from "../../../🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📤️export/📐️svg.ts";
@@ -13,4 +14,13 @@ test("the download is the drawing.svg image/svg+xml media export", () => {
   expect(() => verifyEditedDemoSvgV1({ filename: law.download.filename, content: svg(edited.width, law.height, law.margin) }, signal)).not.toThrow();
   expect(() => verifyEditedDemoSvgV1({ filename: "drawing.png", content: svg(edited.width, law.height, law.margin) }, signal)).toThrow();
   expect(() => verifyEditedDemoSvgV1({ filename: law.download.filename, content: svg(30, law.height, law.margin) }, signal)).toThrow();
+});
+
+test("the initial demo rectangle has the shared viewer dimensions", () => {
+  const width = law.steps.find(step => step.action === "initial")!.width;
+  const parser = new SaxesParser({ xmlns: true });
+  let path = "";
+  parser.on("opentag", tag => { if (tag.local === "path") path = tag.attributes.d?.value ?? ""; });
+  parser.write(new TextDecoder().decode(svg(width, law.height, law.margin))).close();
+  expect(path.match(/[A-Za-z]|[-+]?(?:\d+(?:\.\d*)?|\.\d+)/g)).toEqual(["M", "0", "0", "L", String(width), "0", "L", String(width), String(law.height), "L", "0", String(law.height), "Z"]);
 });

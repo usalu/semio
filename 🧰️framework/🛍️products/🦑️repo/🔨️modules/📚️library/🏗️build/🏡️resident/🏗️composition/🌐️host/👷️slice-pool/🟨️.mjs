@@ -27,7 +27,7 @@ import {buildGraphSelectionCoversV1,coalesceBuildGraphSelectionsV1} from "../../
 import {planGuardVerdictV1,sliceAdmissionV1,sliceBookingV1,sliceCeilingMegabytesV1,sliceClosureMegabytesV1,sliceUnmeasuredBookingV1,sliceShrinkKeepV1,sliceWarmBookingV1,sliceShrinkVerdictV1,SLICE_WARM_SCOPE_SUFFIX_V1,sliceLeanMegabytesV1,sliceCutBookingV1,sliceMeasuredFloorV1,sliceLimitPolicyV1,slicePlanCeilingMegabytesV1,sliceRunAloneV1} from "./🧱️limit/🟨️.mjs";
 import {createOverBudgetWarnWatchV1,createPressureWatchV1,hostPressureLevelV1} from "./🌡️pressure/🟨️.mjs";
 import {sliceSilentV1} from "./🔕️quiet/🟨️.mjs";
-import {awaitImplementationQuietV1,quietBudgetV1,implementationDriftPathsV1,implementationPathShownV1,implementationStampsV1,missingImportOfV1,missingModuleOfV1,missingUnderV1,awaitMissingImportV1,lastChangeOfV1} from "./🔕️quiet/🟨️.mjs";
+import {awaitImplementationQuietV1,quietBudgetV1,implementationDriftPathsV1,implementationPathShownV1,implementationStampsV1,missingImportOfV1,missingModuleOfV1,liveMissingModuleOfV1,missingUnderV1,awaitMissingImportV1,lastChangeOfV1} from "./🔕️quiet/🟨️.mjs";
 import {RETENTION_POLICY_V1,reservationWatchV1} from "../../../../🧠️memory/🪫️retention/🟨️.mjs";
 import {awaitHostWardenCalmV1,claimHostWardenSubjectV1,hostWardenHoldsProcessV1,readHostWardenStateV1,releaseHostWardenClaimV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {SLICE_JOB_VARIABLE_V1,createReaperV1,deadServiceRowV1,listProcessesV1,sliceJobTokenV1} from "./🧹️reap/🟨️.mjs";
@@ -39,6 +39,14 @@ import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
 export const slicePriorityV1=priority=>Number.isInteger(priority)&&priority>=0&&priority<=9?priority:5;
 
 export const shareKeyV1=request=>JSON.stringify([String(request.root),request.arguments??null,request.tool??null,request.graphPolicy??null,request.grant??null,request.owner??null,snapshotKeyV1(request.snapshot)]);
+
+/** 📣️ Reports only the capacity evidence that caused a cut. */
+export function sliceCutProgressV1(error,used,budget,measured){
+ const offered=Number(error?.offeredMegabytes),needed=Number(error?.neededMegabytes),current=Number(measured??error?.currentMegabytes),limit=Number(error?.limitMegabytes);
+ if(offered>0&&needed>0)return{key:"cut-offered",used,budget,kind:String(needed),limit:offered};
+ if(current>0&&limit>0)return{key:"cut-grant",used,budget,kind:String(current),limit};
+ return{key:"cut-unmeasured",used,budget};
+}
 
 /** 🪪️ The environment of the script process of one slice load: the environment of the service without any client grant or lease owner (the service is shared, so it never carries a token), and with the lease owner of the requesting client when the request names one, so whoever reaps by that token stops its own work and nothing else. A pure function.
  * @see ../../../🧪️tests/🪪️request-owner/🟦️.ts */
@@ -243,7 +251,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
    const releaseSlot=()=>{if(ownsSlot){if(aloneBy===me)aloneBy=undefined;ownsSlot=false;release(slotState);}};
    let level=learnedLevel??Math.min(cutPolicy.levels,graphCutStartLevelV1({limitMegabytes:planLimitMegabytes},cutPolicy));const startLevel=level;let carriedLevel=level,fitCut=false;
    const reachableMegabytes=hostMegabytes>0?Math.min(sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:Infinity}),hostMegabytes-planGuard.reserveMegabytes):Infinity,floorOf=peak=>sliceMeasuredFloorV1({measuredMegabytes:peak,basisPoints:elasticity.measuredBookingBasisPoints??11500,reachableMegabytes});
-   const cutDeeper=error=>{cuts++;const before=level;if(Number(error?.offeredMegabytes)>0||carried!==undefined)fitCut=true;if(Number(error?.offeredMegabytes)>0)peakSeen=Math.max(peakSeen,Math.ceil(Number(error.currentMegabytes)||0));if(Number(error?.shrinkLevel)>before)peakSeen=Math.max(peakSeen,Math.ceil(Number(error.currentMegabytes)/2**(Number(error.shrinkLevel)-before)));const offered=Number(error?.offeredMegabytes),needed=Number(error?.neededMegabytes),steps=offered>0&&needed>offered?Math.ceil(Math.log2(needed/offered)):1;level=Math.min(cutPolicy.levels,Math.max(level+Math.max(1,steps),Number(error?.shrinkLevel)||0));if(fitCut&&!(Number(error?.shrinkLevel)>before)&&level>before){peakSeen=sliceCutBookingV1({megabytes:peakSeen,level,from:before});readmitMegabytes=floorOf(peakSeen);}else readmitMegabytes=Math.max(readmitMegabytes,floorOf(peakSeen));if(level>before){note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"cut-grant",used:level,budget:cutPolicy.levels,kind:String(error?.currentMegabytes??""),limit:error?.limitMegabytes??0}});}};
+   const cutDeeper=error=>{cuts++;const before=level;if(error?.coldCut===true||Number(error?.offeredMegabytes)>0||carried!==undefined)fitCut=true;if(Number(error?.offeredMegabytes)>0)peakSeen=Math.max(peakSeen,Math.ceil(Number(error.currentMegabytes)||0));if(Number(error?.shrinkLevel)>before)peakSeen=Math.max(peakSeen,Math.ceil(Number(error.currentMegabytes)/2**(Number(error.shrinkLevel)-before)));const offered=Number(error?.offeredMegabytes),needed=Number(error?.neededMegabytes),steps=offered>0&&needed>offered?Math.ceil(Math.log2(needed/offered)):1;level=Math.min(cutPolicy.levels,Math.max(level+Math.max(1,steps),Number(error?.shrinkLevel)||0));if(fitCut&&!(Number(error?.shrinkLevel)>before)&&level>before){peakSeen=sliceCutBookingV1({megabytes:peakSeen,level,from:before});readmitMegabytes=floorOf(peakSeen);}else readmitMegabytes=Math.max(readmitMegabytes,floorOf(peakSeen));if(level>before){note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:sliceCutProgressV1(error,level,cutPolicy.levels)});}};
    const me=Symbol("slice-run-alone"),beat=decision=>{note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision},false);return new Promise(done=>{const finish=()=>{clearTimeout(timer);signal?.removeEventListener("abort",finish);done();},timer=setTimeout(finish,heartbeatMilliseconds);signal?.addEventListener("abort",finish,{once:true});}).then(()=>signal?.throwIfAborted());};
    const goAlone=()=>{
     if(alone!==undefined||!(peakSeen>0)||level<cutPolicy.levels||runAlone===undefined||signal?.aborted)return false;
@@ -287,9 +295,9 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     const demanded=Math.min(readmitMegabytes,Math.max(sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes}),0)||readmitMegabytes),askedMegabytes=Math.max(admission.megabytes,demanded);
     const lean=sliceLeanMegabytesV1({bookedMegabytes:admission.megabytes,floorMegabytes:elasticity.minimumMegabytes??0,leanBasisPoints:elasticity.leanBasisPoints});
     const retryFloor=alone===undefined?Math.min(askedMegabytes,reachableMegabytes,Math.max(demanded,floorOf(peakSeen),booking.floorMegabytes)):0;
-    const smaller=async()=>{
+    const reserveBooking=async(initialLean=false)=>{
      signal?.throwIfAborted();
-     const minimum=Math.max(minimumMegabytes,retryFloor),booking=JSON.stringify([scope,grant,askedMegabytes,minimum,retryFloor,admission.reduced]);
+     const wanted=initialLean?admission.megabytes:askedMegabytes,minimum=initialLean?lean:Math.max(minimumMegabytes,retryFloor),booking=JSON.stringify([scope,grant,wanted,minimum,retryFloor,admission.reduced]);
      if(alone===undefined&&expiredBookings.has(booking))throw unfundable("capacity wait expired");
      const window=growth.admissionWaitMilliseconds??growth.waitMilliseconds??Infinity,waiting=new AbortController(),expired=Symbol("expired"),follow=()=>waiting.abort(signal.reason);
      let reports=0;
@@ -298,16 +306,22 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
       for(const language of ["en","de"])report(lines[language]);
       note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"alone-granting",used:reports,budget:seconds,kind:String(peakSeen),limit:capSeen}},false);
      };
-     const expiry=alone===undefined&&(peakSeen>0||carried!==undefined)&&Number.isFinite(window)?setTimeout(()=>waiting.abort(expired),window):undefined;
+     const expiry=alone===undefined&&(peakSeen>0||carried!==undefined||level<cutPolicy.levels)&&Number.isFinite(window)?setTimeout(()=>waiting.abort(expired),window):undefined;
      const progress=alone!==undefined&&Number.isFinite(window)?setInterval(announce,window):undefined;
      progress?.unref?.();
      signal?.addEventListener("abort",follow,{once:true});
-     const recovery=retryFloor>0?{floorMegabytes:retryFloor,...grant!==undefined&&Number.isFinite(window)?{nestedWaitMilliseconds:window}:{}}:{};
-     try{return await reserving(askedMegabytes,minimum,waiting.signal,onProgress,admission.reduced,{...own,queuedSinceMs:queuedSince,...recovery});}
-     catch(failure){signal?.throwIfAborted();const timedOut=waiting.signal.reason===expired;if(timedOut)expiredBookings.add(booking);throw peakSeen>0||carried!==undefined||alone===undefined&&offeredOfRefusalV1(failure)>0?unfundable(timedOut?"capacity wait expired":String(failure?.message??failure),{offeredMegabytes:offeredOfRefusalV1(failure),neededMegabytes:minimum}):failure;}
+     const recovery=initialLean?{floorMegabytes:Math.min(elasticity.minimumMegabytes??0,lean)}:retryFloor>0?{floorMegabytes:retryFloor,...grant!==undefined&&Number.isFinite(window)?{nestedWaitMilliseconds:window}:{}}:{};
+     try{return await reserving(wanted,minimum,waiting.signal,onProgress,admission.reduced,{...own,queuedSinceMs:queuedSince,...recovery});}
+     catch(failure){
+      signal?.throwIfAborted();
+      const timedOut=waiting.signal.reason===expired,coldCut=timedOut&&peakSeen===0&&carried===undefined;
+      if(initialLean&&!timedOut){counters.bookedSmaller++;return reserveBooking();}
+      if(timedOut&&!coldCut)expiredBookings.add(booking);
+      throw peakSeen>0||carried!==undefined||alone===undefined&&(timedOut||offeredOfRefusalV1(failure)>0)?unfundable(timedOut?"capacity wait expired":String(failure?.message??failure),{offeredMegabytes:offeredOfRefusalV1(failure),neededMegabytes:minimum,...coldCut?{coldCut:true}:{}}):failure;
+     }
      finally{clearInterval(progress);clearTimeout(expiry);signal?.removeEventListener("abort",follow);}
     };
-    reservation=reserve===undefined||!(booked>0)?undefined:alone!==undefined||retryFloor>0||measuredPeak===0?await smaller():await reserving(admission.megabytes,lean,signal,onProgress,admission.reduced,{...own,queuedSinceMs:queuedSince,floorMegabytes:Math.min(elasticity.minimumMegabytes??0,lean)}).catch(error=>{signal?.throwIfAborted();counters.bookedSmaller++;return smaller();});
+    reservation=reserve===undefined||!(booked>0)?undefined:await reserveBooking(alone===undefined&&retryFloor===0&&measuredPeak>0&&!fitCut);
     if(retryFloor>0&&reservation!==undefined&&!(Number(reservation.megabytes)>=retryFloor))throw unfundable("granted "+Math.round(Number(reservation.megabytes))+" MB");
     if(reservation!==undefined)reservation=Object.freeze({...reservation,queuedSinceMs:queuedSince});
     signal?.throwIfAborted();
@@ -372,7 +386,10 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     if(error?.restart!==true||signal?.aborted)throw error;
     totalRestarts++;
     const lasted=error.ranMilliseconds>=restartPolicy.progressMilliseconds;
-    const cause=String(error.workerCause??""),found=missingImportOfV1(cause)??missingModuleOfV1(cause),frozenRoot=request.snapshot?.root,missing=found===undefined||frozenRoot===undefined?found:missingUnderV1(found,frozenRoot,request.root)??found,behind=missing!==found,unsettled=cause.includes(UNSETTLED_PREFIX_V1)||missing!==undefined;sameCause=unsettled||error.code==="slice-killed"?0:cause!==""&&cause===lastCause?sameCause+1:cause!==""?1:0;lastCause=cause;
+    const cause=String(error.workerCause??""),found=missingImportOfV1(cause)??missingModuleOfV1(cause),frozenRoot=request.snapshot?.root;
+     const imported=found===undefined||frozenRoot===undefined?found:missingUnderV1(found,frozenRoot,request.root)??found,behind=imported!==found;
+     const missing=imported??liveMissingModuleOfV1(cause,request.root,frozenRoot),unsettled=cause.includes(UNSETTLED_PREFIX_V1)||imported!==undefined;
+     sameCause=unsettled||error.code==="slice-killed"?0:cause!==""&&cause===lastCause?sameCause+1:cause!==""?1:0;lastCause=cause;
     if(sameCause>=(restartPolicy.sameCauseMaximum??Infinity)&&cause.includes(STALE_FACTS_PREFIX_V1)&&!refreshed.has(cause)){refreshed.add(cause);sameCause=0;}
     if(cause!==""&&sameCause>=(restartPolicy.sameCauseMaximum??Infinity))throw Object.assign(new Error(Object.values(renderBothV1("host-slice-worker-failing",{count:sameCause,exit:error.exit,cause})).join("\n")),{code:"slice-worker-failing",cause,count:sameCause,exit:error.exit});
     if(lasted){churnSince=now();streak=0;}
@@ -383,14 +400,19 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
     await awaitCalm(signal,report);
     signal?.throwIfAborted();
     if(missing!==undefined){
-     const importer=implementationPathShownV1(request.root,missing.importer),target=implementationPathShownV1(request.root,missing.target),budget=Math.max(0,restartPolicy.settleMilliseconds-importSpent);
-     const arrival=await missingImportWait({missing,policy:{milliseconds:quietPolicy.milliseconds,maximumMilliseconds:budget},heartbeatMilliseconds,signal,announce:(quietFor,elapsed)=>{note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"import-waiting",used:Math.floor((importSpent+elapsed)/1000),budget:Math.round(restartPolicy.settleMilliseconds/1000),kind:importer,limit:Math.round(quietPolicy.milliseconds/1000),cause:target}},elapsed===0);}});
+     const fromImporter=missing.importer!==undefined,importer=implementationPathShownV1(request.root,missing.importer),target=implementationPathShownV1(request.root,missing.target),budget=Math.max(0,restartPolicy.settleMilliseconds-importSpent);
+     const arrival=await missingImportWait({missing,policy:{milliseconds:quietPolicy.milliseconds,maximumMilliseconds:budget},heartbeatMilliseconds,signal,announce:(quietFor,elapsed)=>{note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:fromImporter?"import-waiting":"module-waiting",used:Math.floor((importSpent+elapsed)/1000),budget:Math.round(restartPolicy.settleMilliseconds/1000),kind:importer,limit:Math.round(quietPolicy.milliseconds/1000),cause:target}},elapsed===0);}});
      signal?.throwIfAborted();
      importSpent+=arrival.waited;
      if(arrival.waited>0){churnSince=now();streak=0;}
      if(behind&&(arrival.outcome==="landed"||arrival.outcome==="gone"))throw Object.assign(new Error(Object.values(renderBothV1("host-slice-snapshot-stale",{importer,missing:target})).join("\n")),{code:"slice-snapshot-stale",fields:{importer,missing:target},cause});
-     if(arrival.outcome==="settled"||arrival.outcome==="exhausted"){
-      const changed=lastChange(missing.importer),fields={importer,missing:target,waited:Math.round(importSpent/1000),at:changed.at??"",author:changed.author??""};
+     if(arrival.outcome==="settled"||arrival.outcome==="exhausted"||arrival.outcome==="unavailable"){
+      const waited=Math.round(importSpent/1000);
+      if(!fromImporter){
+       const key="host-slice-module-missing",fields={missing:target,waited};
+       throw Object.assign(new Error(Object.values(renderBothV1(key,fields)).join("\n")),{code:"slice-import-missing",key,fields,target:missing.target,cause});
+      }
+      const changed=lastChange(missing.importer),fields={importer,missing:target,waited,at:changed.at??"",author:changed.author??""};
       throw Object.assign(new Error(Object.values(renderBothV1(changed.author===undefined?"host-slice-import-missing-unattributed":"host-slice-import-missing",fields)).join("\n")),{code:"slice-import-missing",key:changed.author===undefined?"host-slice-import-missing-unattributed":"host-slice-import-missing",fields,importer:missing.importer,target:missing.target,cause});
      }
     }

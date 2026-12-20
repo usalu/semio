@@ -28,7 +28,7 @@ pub const GIF89A_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.gif", stan
 pub fn ensure_stdio_drawing_registered() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        ensure_stdio_semio_and_png_registered();
+        ensure_stdio_image_and_png_registered();
         semio_s_artifact_stdio_semio_base_registry::io::register();
         semio_s_artifact_stdio_semio_drawing::io::register();
         for conversion in [semio_s_artifact_stdio_semio_drawing_import::CONVERSION, semio_s_artifact_stdio_semio_drawing_export::CONVERSION] { (conversion.register)(); }

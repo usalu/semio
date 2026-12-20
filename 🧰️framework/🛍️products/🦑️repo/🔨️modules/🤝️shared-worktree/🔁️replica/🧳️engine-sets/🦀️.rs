@@ -25,7 +25,7 @@ struct Row { size: u64, first_ms: u64, members: BTreeMap<String, Member>, refuse
 
 /// 📒️ The sets a replica has seen, by id (the hlc of the first member): a read model of the journal.
 #[derive(Default)]
-pub struct Sets { rows: HashMap<String, Row>, owners: HashMap<String, String>, conditions: HashMap<String, Condition> }
+pub struct Sets { rows: HashMap<String, Row>, owners: HashMap<String, String>, conditions: HashMap<String, Condition>, cursor: Option<String> }
 
 impl Sets {
     /// ➕️ Registers one member; the first sight of a set starts its wait.
@@ -69,6 +69,12 @@ impl Sets {
         for id in self.rows.keys() { match self.conditions.get(id) { Some(Condition::Waiting) => counts.waiting += 1, Some(Condition::Staging) => counts.staging += 1, Some(Condition::Held) => counts.held += 1, None => {} } }
         counts
     }
+
+    /// 🔖️ The id of the set the gate judged last when its time share ended a turn: the next turn continues behind it, so every open set is judged in turn and a set that waits cannot starve the ones behind it (`None` when the pass ended).
+    pub fn cursor(&self) -> Option<&str> { self.cursor.as_deref() }
+
+    /// 🔖️ Sets or clears the cursor of the gate pass.
+    pub fn set_cursor(&mut self, id: Option<String>) { self.cursor = id; }
 
     /// 🧹️ Forgets a set that was applied or released.
     pub fn drop_set(&mut self, id: &str) {

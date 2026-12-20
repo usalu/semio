@@ -30,7 +30,10 @@
           "cWirkWhM2k": null,
           "fanSchedule": {
             "value": "individualOffice2018"
-          }
+          },
+          "facadeDaylight": null,
+          "lightingRoomIndex": null,
+          "occupancyProfile": null
         }
       }
     ]

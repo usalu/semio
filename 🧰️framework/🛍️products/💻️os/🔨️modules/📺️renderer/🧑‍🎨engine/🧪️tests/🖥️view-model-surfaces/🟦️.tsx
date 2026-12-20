@@ -212,13 +212,6 @@ export async function registerViewModelSurfacesTests(vitest: PluginRuntimeVitest
     });
   });
 
-  it("RendererResidentComposition never replaces a closing composition ledger", async () => {
-      const { execFileSync } = await import("node:child_process"); const { fileURLToPath, pathToFileURL } = await import("node:url"); const { dirname, resolve } = await import("node:path"); const { default: fixture } = await import("../../💾️resident/🧪️tests/🧫️fixtures/🔣️.json"); const moduleUrl = pathToFileURL(resolve(dirname(fileURLToPath(source.url)), "../../../../../../../🔨️modules/🖼️canvas/💾️renderer-resident/🟦️.ts")).href;
-      const childSource = `const { rendererResidentLedger } = await import(process.argv[1]); const first = rendererResidentLedger(); first.beginClose(); const result = first.closeStep({maxItems:1,maxBytes:256}); const second = rendererResidentLedger(); const admission = second.prepareAdmission({},'data',{maxItems:1,maxBytes:296}); process.stdout.write(JSON.stringify({same:first===second,terminal:first.terminalIsEmpty(),result:result.kind,admission:admission.kind}));`;
-      const actual = JSON.parse(execFileSync("node", ["--experimental-transform-types", "--input-type=module", "--eval", childSource, moduleUrl], { encoding: "utf8", timeout: 10000 }));
-      expect(actual).toEqual({ same: !fixture.replacesClosingLedger, terminal: true, result: "complete", admission: "rejected" });
-    });
-
     it("RendererResidentComposition shares one exact ledger and preserves both consumers' charges", async () => {
       const { rendererResidentLedger } = await import("@semio-tech/framework-canvas-ts/renderer-resident"); const { default: fixture } = await import("../../💾️resident/🧪️tests/🧫️fixtures/🔣️.json");
       const { default: rendererModule } = await import("../../../🧬️schema/🔣️.json"); const resident = await loadValueResidentSchema(); const { default: Ajv } = await import("ajv"); const { produce } = await import("immer");

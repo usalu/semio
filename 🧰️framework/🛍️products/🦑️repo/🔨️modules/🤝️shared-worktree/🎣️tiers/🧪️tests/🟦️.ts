@@ -7,7 +7,7 @@ import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
-import {STALE_WRITER_POLICY_V1,staleWriterVerdictV1,ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,driftAuditVerdictV1,driftAuditDueV1,driftAuditStarvedV1,heldBatchReleasedV1,staleHoldReleaseVerdictV1,DRIFT_AUDIT_POLICY_V1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+import {STALE_WRITER_POLICY_V1,blindPutVerdictV1,publishBaseVerdictV1,fileBeforeApplyV1,keptEditVerdictV1,replayVerdictV1,keptClashVerdictV1,KEPT_CLASH_POLICY_V1,contentFirstSeenV1,staleWriterVerdictV1,ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,driftAuditVerdictV1,driftAuditDueV1,driftAuditStarvedV1,heldBatchReleasedV1,staleHoldReleaseVerdictV1,DRIFT_AUDIT_POLICY_V1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
 
 const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
  const receipts=await readHintsV1(root,limit);
@@ -406,6 +406,39 @@ for(const row of fixture.staleContents)test(`stale content vector: ${row.name}`,
 
 for(const row of fixture.ringVerdicts)test(`ring vector: ${row.name}`,()=>{
  expect(ringVerdictV1(row.ring,row.head,row.sha256,row.base)).toBe((row.verdict) as never);
+});
+
+test("the policy row of a clash is head-stays: last writer wins per path",()=>{expect(KEPT_CLASH_POLICY_V1.olderLocalEdit).toBe("head-stays");});
+
+for(const row of fixture.keptClashes)test(`kept clash vector: ${row.name}`,()=>{
+ expect(keptClashVerdictV1(row.merge as never,row.older,row.olderPolicy as never)).toBe(row.verdict as never);
+});
+
+for(const row of fixture.replays)test(`replay vector: ${row.name}`,()=>{
+ expect(replayVerdictV1(row.base,row.head as never,row.git as never)).toBe(row.verdict as never);
+});
+
+for(const row of fixture.keptEdits)test(`kept edit vector: ${row.name}`,()=>{
+ expect(keptEditVerdictV1(row.headOrigin,row.origin,row.headMs,row.firstSeenMs,row.mtimeMs,row.sameContent,STALE_BASE_POLICY_V1.slackSeconds,STALE_BASE_POLICY_V1.floorMilliseconds)).toBe(row.verdict as never);
+});
+
+for(const row of fixture.fileBeforeApplies)test(`file before apply vector: ${row.name}`,()=>{
+ expect(fileBeforeApplyV1(row.headOrigin,row.origin,row.headMs,row.rowMtimeMs,row.mtimeMs)).toBe(row.verdict);
+});
+
+for(const row of fixture.contentFirstSeen)test(`content run vector: ${row.name}`,()=>{
+ expect(contentFirstSeenV1(row.journal,row.sha256)).toBe(row.start);
+ const from=(hlc:string):number=>Number(hlc.split("-")[0]);
+ const moment=Math.min(row.start===null?Infinity:from(row.start),from(row.baseHlc));
+ expect(staleBaseVerdictV1(moment,row.mtimeMs,STALE_BASE_POLICY_V1.slackSeconds,STALE_BASE_POLICY_V1.floorMilliseconds)).toBe(row.verdict as never);
+});
+
+for(const row of fixture.publishBases)test(`publish base vector: ${row.name}`,()=>{
+ expect(publishBaseVerdictV1(row.head,row.base,row.sha256,row.earlier,row.headApplied,row.fileBeforeHead,row.merge as never)).toBe((row.verdict) as never);
+});
+
+for(const row of fixture.blindPuts)test(`blind put vector: ${row.name}`,()=>{
+ expect(blindPutVerdictV1(row.journal,row.sha256,row.base,row.executable)).toBe((row.verdict) as never);
 });
 
 for(const row of fixture.staleWriters)test(`stale writer vector: ${row.name}`,()=>{

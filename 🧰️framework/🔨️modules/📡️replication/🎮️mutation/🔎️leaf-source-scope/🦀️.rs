@@ -32,6 +32,7 @@ pub struct CompiledMutationInputDefinitions {
     pub framework_document_sha256: &'static [[u8; 32]],
     pub definitions_json: Result<&'static str, CompiledMutationInputError>,
     pub seed_definitions_json: Result<&'static str, CompiledMutationInputError>,
+    pub shows_inputs: bool,
 }
 
 /// 🏘️ One explicitly registered physical domain-operation owner and its unchanged semantic identity.

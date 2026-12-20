@@ -1,0 +1,7 @@
+# Folder archive deletion and save
+
+The store worker's folder preflight treated a missing file (HTTP 204 or 404) as safe to write, but retained its cached archive. When a later save had the same bytes, `writeFolder` deduplicated against that cache and emitted `documentArchiveHeld` without a PUT. A deleted document could therefore be reported held even though its folder was empty.
+
+The preflight now clears that cached value when the file is absent, so the existing write path restores the archive. It clears only if the cache is still the exact value observed before the awaited read; a concurrent change is retried rather than overwritten by the stale preflight. Existing divergence handling for present, changed bytes remains intact.
+
+The worker actor harness saved an archive, deleted it from its simulated folder, saved the same archive again and checked the folder content. Before the fix the test failed with `expected [] to deeply equal [Uint8Array ...]` even though the second held event was emitted. Afterward the owner renderer Vitest worker in-source suite passed all 21 tests, including 204 and 404 deletion cases and the existing folder restore and watch checks. The focused run used `SEMIO_INCLUDE_BACKBONE_WORKER=1` with the renderer owner configuration and one worker. Strict TypeScript passed for the changed writer and test with the Store worker entry included, which brings in its owner-slot declarations. The worker integration suite uses a simulated folder service.

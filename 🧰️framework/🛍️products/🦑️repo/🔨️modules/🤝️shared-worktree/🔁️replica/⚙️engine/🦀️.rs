@@ -6,6 +6,9 @@ use semio_framework_replica_journal::{event::{Entry, Event, Kind, Operation}, hl
 use semio_framework_replica_tiers::{stale_hold_release_verdict, stale_writer_holds, stale_writer_grace_seconds, breach_authority_verdict, rebaseline_edit_verdict, register_lag_verdict, publish_ground_verdict, PUBLISH_GROUND_RETRY_MILLISECONDS, REGISTER_LAG_CHECK_MILLISECONDS, REBASELINE_FILE, fallback_code, held_stays_held, ring_holds, JUMP_MEMO, RING_MEMO, minimum_publish_code, publish_check_seconds, new_path_put_verdict, probation_put_verdict, publish_gate_verdict, retired_put_verdict, EchoRecord, PublishGate, PublishObservation};
 use semio_framework_watch_policy::ChurnGate;
 use serde_json::{json, Value};
+
+/// 🧱️ The name of the state memo that keeps the bases of kept local files.
+pub const KEPT_MEMO: &str = "kept";
 use std::{collections::{BTreeMap, BTreeSet, HashMap, HashSet}, fs, io, path::{Path, PathBuf}};
 
 #[path = "🛬️follow/🦀️.rs"]
@@ -86,6 +89,7 @@ pub struct Replica {
     pub sets_read: std::cell::Cell<Option<(u64, bool)>>,
     pub echo_restores: HashSet<String>,
     pub kept_edits: HashMap<String, u64>,
+    pub kept_marks: HashMap<String, (u64, Option<String>)>,
     pub held_edits: HashSet<String>,
     pub publish_gates: HashMap<String, (u64, PublishGate, Option<u64>)>,
     /// 🔓️ The last `HELD_LINE_DEPTH` contents of each (origin, path) that the publish gate saw, held or not: a put whose base and head both lie in the line continues the own line of the origin (`held_stays_held` `chain`); bounded by `HELD_LINES` paths.
@@ -189,7 +193,7 @@ impl Replica {
         fs::create_dir_all(&tmp)?;
         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
         let (now, started_ms) = (settings.now.clone(), (settings.now)());
-        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
         let loaded = restored.is_some();
         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
@@ -635,13 +639,24 @@ impl Replica {
     pub fn event_knows(&self, sha256: &str) -> bool {
         let key = self.stats.folded_events;
         let mut cache = self.shas_cache.borrow_mut();
-        if cache.as_ref().is_none_or(|(held, _)| *held != key) { *cache = Some((key, history::stored_shas(&self.settings.store))); }
+        if cache.as_ref().is_none_or(|(held, _)| *held != key) {
+            drop(cache.take());
+            *cache = Some((key, history::stored_shas(&self.settings.store)));
+        }
         cache.as_ref().is_some_and(|(_, shas)| shas.contains(sha256))
+    }
+
+    /// 🧱️ The state memo `kept` (the format the TypeScript replica writes): per kept local file its stamp and the base this replica had applied before (`null` when it had applied none), so that the base survives a restart and a checkpoint.
+    pub fn kept_marks_memo(&self) -> Vec<u8> {
+        let mut rows: Vec<_> = self.kept_marks.iter().collect();
+        rows.sort();
+        serde_json::to_vec(&json!({"version": 1, "rows": rows.iter().map(|(path, (mtime, base))| json!([path, mtime, base])).collect::<Vec<_>>()})).unwrap_or_default()
     }
 
     /// 🗃️ Loads the recent-hash ring and the snapshot jump time from the replica state memos (the format the TypeScript replica writes).
     fn load_ring(&mut self) {
         self.rings.load(self.memos.get(RING_MEMO));
+        self.kept_marks = self.memos.get(KEPT_MEMO).and_then(|bytes| serde_json::from_slice::<Value>(bytes).ok()).and_then(|value| value["rows"].as_array().map(|rows| rows.iter().filter_map(|row| Some((row[0].as_str()?.to_owned(), (row[1].as_f64()? as u64, row[2].as_str().map(str::to_owned))))).collect())).unwrap_or_default();
         self.jump_ms = self.memos.get(JUMP_MEMO).and_then(|bytes| String::from_utf8_lossy(bytes).trim().parse::<u64>().ok());
     }
 

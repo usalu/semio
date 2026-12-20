@@ -1,0 +1,7 @@
+# Retained Release Check Preflight
+
+Read-only source review after install session 87038. The live retained-check predicate now accepts exactly one release profile encoded as --release, --profile release, or --profile=release; the profile correction is being handled separately.
+
+The release check passes its frozen root, digest, CLI manifest and release profile to the retained check. The owner selects check --locked --release --lib --bins against that manifest, reopens the existing snapshot, verifies its digest and canonical manifest, and passes the held root as both Cargo cwd and sourceRoot. The orchestration derives compilerConfiguration from that sourceRoot as .cargo/config.toml, matching the check predicate. It preserves the original invocation and issued control refinement. No additional concrete argument/configuration mismatch was established by this inspection.
+
+After Cargo exits, the owner verifies the held snapshot with strict links, no extras, and the original digest. Release plan inspection uses the held original release compiler store and frozen source lane; publication checks the frozen source digest and receipt schema, the exact executable extents, and verifies source again before commit. These gates require live evidence at runtime: static review does not prove custody availability, snapshot stability, successful Cargo execution, signing, or receipt acceptance. No commands were launched to exercise those gates and no production sources were edited.

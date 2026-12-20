@@ -4,6 +4,7 @@
     "Policy": {
       "const": {
         "maximumAttempts": 3,
+        "identityAdmissionMilliseconds": 5000,
         "identityMaximumMilliseconds": 30000
       }
     },

@@ -1,0 +1,7 @@
+[
+  {"args":["preflight","platform"],"rejected":false},
+  {"args":["build","preflight","--tool","nx","platform"],"rejected":false},
+  {"args":["preflight","--tool=nx","--bad"],"rejected":true},
+  {"args":["preflight","--tool"],"rejected":null},
+  {"args":["build","other"],"rejected":null}
+]

@@ -1,0 +1,19 @@
+# Wide Shared Strings Browser Acceptance
+
+The fixture generator uses the known workbook package emitted by `e2e-fixture.ts`. It keeps the styles, OPC relationships and both worksheets, renames the first sheet to Wide, adds unique shared strings and uses the last string in `Wide!A1`. The control contains 16 strings and reads `wide-00015`. The wide workbook contains 16,384 strings and reads `wide-16383`. XML and openpyxl 3.1.5 verified both generated inputs in `20261220T124229076Z-38389-ezycis`. The native wide workbook is a separate law with all 16,384 strings referenced and verified by Calamine.
+
+The script opens the file through the browser picker, checks the cell by accessible coordinates in the editor and viewer, and matches each `semio.session.predecessor.retiring` mark to its `semio.instance.lifecycle.retired` acknowledgement by plugin and instance. It rechecks the cell after each acknowledgement and checks page errors, browser faults and predecessor retirement warnings. The editor supplies cell IDs for interactive picking. The read-only viewer exposes the same cell through its accessible grid coordinates.
+
+The first previews used data folders that made the complete storage path 280 UTF-16 code units, beyond the renderer’s 256-unit validation limit. Both input widths reached durable admission and were refused with `natural-file.invalid-request`. The ticket’s shorter preview folder `🗑️generated/c` keeps the constructed path at 256 units, including the reserved suffix. The application opened the small control and displayed its cell after switching to Viewer. The refreshed launcher uses the equally short folder `🗑️generated/f`.
+
+Preview `20261220T124904612Z-44436-ojj88z` passed the 16-string control with exact retirement receipts for editor instance 2 and viewer instance 3. It reproduced the wide failure after successful file import and folder persistence. Its actor published the table, tree and Details, then reported `ui.surface-render: 2:s.stdio.window.snapshot-source [producer]: NodeCapacity`. The workbook had passed the file picker. Its complete JSON Source buffer exhausted the inline UI node budget when restoring the persisted document.
+
+The correction sends the Source buffer through addressed scene resources and keeps the full text draft. An instrumented browser reconstructed 7,788,880 bytes of valid JSON, including the first and last added strings. The bounded editor then made the wide draft navigable. A separate command size check reports when whole-Source Apply exceeds the mounted transport limit and leaves the draft available for correction or Discard. See [Source rendering and ingress](wide-source-performance-audit.md).
+
+The focused UTF-8 test and independent SQLite oracle passed two tests with seven assertions in `20261220T125532880Z-50463-di62pb`. The transport marker test reproduced the missing action-view capability in `20261220T125737733Z-52347-1llm1y` and passed all 28 assertions in `20261220T125748537Z-52469-vq9pqy` after the renderer advertised the existing text-editor receiver to mounted action views. Nightly Rust parsing passed in `20261220T125757301Z-52658-8gbkn1`.
+
+The renderer’s text-source, explicit-draft and scene-lane suites passed 32 tests with 258 assertions under Bun in `20261220T130525215Z-60204-0gm7cd`. The two mounted suites passed 33 tests under Vitest and jsdom in `20261220T130623106Z-61064-ez2cce`.
+
+The native text-page reconstruction law passed in `20261220T130752570Z-62649-k2wdsq`. All 14 window transient tests passed in `20261220T131440852Z-69386-pmal4e`. The crate was built from the live library source with an isolated manifest and lock because the shared root lock was changing. The law checks bounded producer nodes on every page, retained draft settings, complete bytes, and the final Unicode suffix.
+
+[Final wide workbook replay](wide-paged-browser-replay.md).

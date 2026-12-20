@@ -1,0 +1,5 @@
+# Worker Status Read Path
+
+The current checkout's status service answers identity requests on the same event loop that runs synchronous status snapshots. A watch connection calls `readWorkerStatusV1` directly, including synchronous JSON reads and journal-tail processing; the identity response also reads the origin synchronously. A slow snapshot can therefore delay an unrelated identity probe. This is a plausible explanation consistent with the sampled main-thread `openat` and `read` calls, but the sample did not identify a particular file and the running service's implementation predates the current checkout, so causation is not yet proven. A durable repair needs to keep snapshot I/O off the service event loop and test concurrent identity responsiveness, cancellation, and snapshot behavior.
+
+At the next status observation, the replica's incoming queue had fallen from 27,522 to 27,078. The same daemon remained running, with a reachable store and no shared-source verification timestamp. The target checkout is still changing; no shared source edit was applied.

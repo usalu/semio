@@ -64,7 +64,7 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
   verify:{valued:["--worktree","--store","--language"],plain:["--json"]},
   "bootstrap-archive":{valued:["--worktree","--store","--language"],plain:["--force"]},
   "bootstrap-settle":{valued:["--worktree","--store","--language"],plain:[]},
-  sync:{valued:["--worktree","--language"],plain:["--on","--off"]},
+  sync:{valued:["--worktree","--language","--intent"],plain:["--on","--off"]},
   rebase:{valued:["--worktree","--language"],plain:[]},
   "edit-health":{valued:["--worktree","--store","--language","--wait"],plain:["--json","--own"]},
   repair:{valued:["--worktree","--language"],plain:[]},
@@ -613,7 +613,9 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  if(parsed.operation==="sync"){
   const on=parsed.flags.has("--on"),off=parsed.flags.has("--off");
   if(on===off)throw Error(both("error.sync"));
-  await setSyncEnabledV1(resolved.worktree,on);
+  const intent=parsed.values["--intent"];
+  if(intent!==undefined&&(on||(intent!=="deliberate"&&intent!=="temporary")))throw Error(both("error.sync-intent"));
+  await setSyncEnabledV1(resolved.worktree,on,intent);
   say(on?"sync.on":"sync.off",{worktree:resolved.worktree});
   return {exitCode:0};
  }

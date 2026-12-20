@@ -11,7 +11,7 @@ import { buildCommandCategoryTabs, buildToolTabs, commandAddressKey, commandKeyb
 import { OPEN_HUB_COMMAND_ID, OPEN_TASK_MANAGER_COMMAND_ID, resolveManifestLabel, shellLabel, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { commandRoutesThroughInputFunnelV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import { commandRoutesThroughInputFunnelV1, SET_ACTIVE_EXAMPLE_ACTION_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { beginDirectCommandReceiptV1 } from "./🧾️receipt/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { manifestLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
@@ -77,12 +77,18 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
       if (!ownerPluginId || ownerPluginId !== target.pluginId) return;
       const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === ownerPluginId)?.handle;
       if (!plugin) return;
-      if (target.app.role === "viewer" && resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition.kind === "mutation") {
+      const definition = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition;
+      if (target.app.role === "viewer" && definition?.kind === "mutation") {
         showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
         return;
       }
-      if (commandRoutesThroughInputFunnelV1(commandId, resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition.kind) || isShellMediaExportV1(commandId)) {
-        void onActionStable({ controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} });
+      if (commandRoutesThroughInputFunnelV1(commandId, definition?.kind) || isShellMediaExportV1(commandId)) {
+        void onActionStable(
+          { controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} },
+          commandId === SET_ACTIVE_EXAMPLE_ACTION_ID
+            ? { taskTitle: resolveManifestLabel(definition?.label ?? commandId, uiTerminology, uiLocale), started: () => {} }
+            : undefined,
+        );
         return;
       }
       let dispatchViewState: ReturnType<typeof injectActiveUtility>;
@@ -151,7 +157,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
           console.error("Command execution failed", error);
         });
     },
-    [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, onActionStable],
+    [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, uiTerminology, onActionStable],
   );
 
   replayShellOwnedCommandRef.current = (commandId, args) => dispatchOsCommand(commandId, args, commitUiPreference, dispatch, dockLayoutStore, dockUiStateStore, locks);

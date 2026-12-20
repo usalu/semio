@@ -1,0 +1,224 @@
+{
+  "invocation": {
+    "version": 1,
+    "worker": "g1-fixture",
+    "nonce": "11111111111111111111111111111111",
+    "selector": {
+      "version": 1,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "manifest": "nested/Cargo.toml",
+      "package": "sample-crate",
+      "target": {
+        "kind": "test",
+        "name": "test-name"
+      },
+      "filter": "module::case"
+    },
+    "binary": "test_name",
+    "authority": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "triple": "aarch64-apple-darwin",
+      "compiler": {
+        "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "program": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "sysroot": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "linker": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "store": {
+        "allocation": "allocator-id",
+        "backing": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "capacity": {
+        "id": "22222222222222222222222222222222",
+        "parallelism": 1
+      }
+    },
+    "implementationDigest": "9999999999999999999999999999999999999999999999999999999999999999"
+  },
+  "evidence": {
+    "verdict": "passed",
+    "exitCode": 0,
+    "executed": 1,
+    "ignored": 0,
+    "executableDigest": "3333333333333333333333333333333333333333333333333333333333333333",
+    "terminalDigest": "4444444444444444444444444444444444444444444444444444444444444444"
+  },
+  "cases": [
+    {
+      "id": "exact success",
+      "accepted": true,
+      "nativeText": "[[1,\"g1-fixture\",\"11111111111111111111111111111111\",[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"nested/Cargo.toml\",\"sample-crate\",\"test\",\"test-name\",\"module::case\"],\"test_name\",\"9999999999999999999999999999999999999999999999999999999999999999\",[\"darwin\",\"arm64\",\"aarch64-apple-darwin\",[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"],[\"allocator-id\",\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"],[\"22222222222222222222222222222222\",1]]],[\"passed\",0,1,0,\"3333333333333333333333333333333333333333333333333333333333333333\",\"4444444444444444444444444444444444444444444444444444444444444444\"]]"
+    },
+    {
+      "id": "exact failed test remains failed",
+      "harness": {
+        "verdict": "failed",
+        "exitCode": 101
+      },
+      "accepted": true,
+      "nativeText": "[[1,\"g1-fixture\",\"11111111111111111111111111111111\",[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"nested/Cargo.toml\",\"sample-crate\",\"test\",\"test-name\",\"module::case\"],\"test_name\",\"9999999999999999999999999999999999999999999999999999999999999999\",[\"darwin\",\"arm64\",\"aarch64-apple-darwin\",[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"],[\"allocator-id\",\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"],[\"22222222222222222222222222222222\",1]]],[\"failed\",101,1,0,\"3333333333333333333333333333333333333333333333333333333333333333\",\"4444444444444444444444444444444444444444444444444444444444444444\"]]"
+    },
+    {
+      "id": "success with failed status",
+      "harness": {
+        "exitCode": 101
+      },
+      "accepted": false
+    },
+    {
+      "id": "failed verdict with process success",
+      "harness": {
+        "verdict": "failed"
+      },
+      "accepted": false
+    },
+    {
+      "id": "zero selected tests",
+      "harness": {
+        "executed": 0
+      },
+      "accepted": false
+    },
+    {
+      "id": "ignored test",
+      "harness": {
+        "ignored": 1
+      },
+      "accepted": false
+    },
+    {
+      "id": "ambiguous test count",
+      "harness": {
+        "executed": 2
+      },
+      "accepted": false
+    },
+    {
+      "id": "worker drift",
+      "invocation": {
+        "worker": "other"
+      },
+      "accepted": false
+    },
+    {
+      "id": "nonce replay",
+      "invocation": {
+        "nonce": "55555555555555555555555555555555"
+      },
+      "accepted": false
+    },
+    {
+      "id": "different held cut",
+      "selector": {
+        "digest": "6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "accepted": false
+    },
+    {
+      "id": "changed exact filter",
+      "selector": {
+        "filter": "another::case"
+      },
+      "accepted": false
+    },
+    {
+      "id": "changed target",
+      "selector": {
+        "target": {
+          "kind": "lib"
+        }
+      },
+      "accepted": false
+    },
+    {
+      "id": "different harness binary",
+      "invocation": {
+        "binary": "another"
+      },
+      "accepted": false
+    },
+    {
+      "id": "wrong architecture",
+      "authority": {
+        "arch": "x64"
+      },
+      "accepted": false
+    },
+    {
+      "id": "wrong linker generation",
+      "compiler": {
+        "linker": "7777777777777777777777777777777777777777777777777777777777777777"
+      },
+      "accepted": false
+    },
+    {
+      "id": "wrong store charge",
+      "store": {
+        "allocation": "different-allocation"
+      },
+      "accepted": false
+    },
+    {
+      "id": "wrong store backing",
+      "store": {
+        "backing": "8888888888888888888888888888888888888888888888888888888888888888"
+      },
+      "accepted": false
+    },
+    {
+      "id": "other compiler grant",
+      "capacity": {
+        "id": "99999999999999999999999999999999"
+      },
+      "accepted": false
+    },
+    {
+      "id": "changed capacity allocation",
+      "capacity": {
+        "parallelism": 2
+      },
+      "accepted": false
+    },
+    {
+      "id": "ambient caller options",
+      "selector": {
+        "flags": [
+          "--workspace"
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "id": "missing executable identity",
+      "harness": {
+        "executableDigest": ""
+      },
+      "accepted": false
+    },
+    {
+      "id": "unauthenticated evidence bytes",
+      "tamper": {
+        "terminalDigest": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "accepted": false
+    },
+    {
+      "id": "wrong fleet document domain",
+      "signing": "other",
+      "accepted": false
+    },
+    {
+      "id": "unregistered worker key",
+      "signing": "other-key",
+      "accepted": false
+    },
+    {
+      "id": "wrong sealed implementation",
+      "invocation": {
+        "implementationDigest": "8888888888888888888888888888888888888888888888888888888888888888"
+      },
+      "accepted": false
+    }
+  ]
+}

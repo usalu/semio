@@ -1,5 +1,6 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{artifactReceiptPathV1}from"../🧾️receipt-path/🟦️.ts";
+import{withAdmittedCargoStoreReceiptPathV1}from"./📥️published/🔎️receipt/🟦️.ts";
 import {repositoryCargoPlanningPortV1,repositoryCargoSourceMemoV1} from "../../🦀️cargo/🗃️unit-cache/📖️admission/🗂️planning/🟦️.ts";
 import {snapshotOnlyLawV1,requireSnapshotOnlyRootsV1} from "../../../🏃️process/🦀️cargo/🧰️native-helpers/🔒️snapshot-only/🟦️.ts";
 import {prepareRepositoryCargoSchedulerV1,schedulerSourceRootV1} from "../../../🏃️process/🦀️cargo/🧰️native-helpers/🟦️.ts";
@@ -31,7 +32,7 @@ import { buildBudgetMs } from "../../../../../../../🔨️modules/🏃️proces
 import { withCargoArtifactPlanV1, type CargoArtifactPlanV1, type CargoArtifactBuildPolicyV1, type CargoArtifactBuildOptionsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import {repositoryCargoArtifactSourceBoundaryV1} from "../../💾️storage/🔒️enforcement/🟦️.ts";
 import {recordStoreContentV1} from "../../../🏗️build/🧾️store-receipt/🟨️.mjs";
-import {awaitCompilerProductLaneV1,compilerStoreRetainedV1,withRepositoryCompilerStoreProductV1,withRepositoryCompilerStoreV1,type RepositoryCompilerStoreV1} from "../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
+import {awaitCompilerProductLaneV1,compilerStoreRetainedV1,withRepositoryCompilerStoreProductV1,withRepositoryCompilerStoreV1,requireRepositoryCompilerStoreV1,recheckRepositoryCompilerStoreLaneV1,type RepositoryCompilerStoreV1} from "../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {focusFromCargoArgumentsV1,laneMessageV1} from "../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import {retryWhileProductLaneBusyV1} from "../../🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🎯️product/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
@@ -78,7 +79,7 @@ export async function repositoryCargoSnapshotEnvironmentV1(source:string,origin:
 export async function repositoryCargoSourceEnvironmentV1(caller:unknown,source:string,origin:string):Promise<Readonly<Record<string,string>>>{
  return resolve(source)===resolve(origin)||sameCallerCheckoutV1(caller,source)||resolve(source)===snapshotLaneRootOfV1(process.env)?Object.freeze({}):repositoryCargoSnapshotEnvironmentV1(source,origin);
 }
-type RepositoryCargoArtifactOptionsV1 = Omit<CargoArtifactBuildOptionsV1,"storage"|"sourceBoundary"|"maximumObservationBytes"|"withCargoInputs"|"pinWorkspaceLock"|"ledgerWorkspace"|"scheduler">&Readonly<{invocation:ScriptInvocation;producer:"artifact"|"descriptor-emitter";network:CargoDependencyNetworkV1;sourceRoot?:string;descriptorLaneCut?:unknown;descriptorLaneOrdinary?:unknown;artifactLaneOrdinary?:unknown;artifactSourceCut?:unknown;releaseSourceCut?:unknown}>;
+type RepositoryCargoArtifactOptionsV1 = Omit<CargoArtifactBuildOptionsV1,"storage"|"sourceBoundary"|"maximumObservationBytes"|"withCargoInputs"|"pinWorkspaceLock"|"ledgerWorkspace"|"scheduler"|"compilerRecordOutput">&Readonly<{invocation:ScriptInvocation;producer:"artifact"|"descriptor-emitter";network:CargoDependencyNetworkV1;sourceRoot?:string;descriptorLaneCut?:unknown;descriptorLaneOrdinary?:unknown;artifactLaneOrdinary?:unknown;artifactSourceCut?:unknown;releaseSourceCut?:unknown}>;
 
 /** 🛤️ Maps only the product lane through an issued held-cut authority. */
 export function descriptorEmitterLaneManifestV1(workspace:string,source:string,manifest:string,cut:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,verify:(invocation:ScriptInvocation,cut:unknown,control:ResourceLeaseControl)=>Readonly<{sourceRoot:string}>):string {
@@ -157,10 +158,23 @@ async function withRepositoryCargoArtifactPlanOnceV1<T>(manifest: string, args: 
     const compile=async(view:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>{
       const lawful=repositoryCargoCompilerInputsV1({invocation:options.invocation,consumption,workspace:root,sourceRoot:source,network:options.network,control,storage:view.storage}),law=snapshotOnlyLawV1(root,options),withCargoInputs:typeof lawful=(request,inputs)=>{requireSnapshotOnlyRootsV1(law,{"preparation-root":request.cwd,"preparation-manifest":request.manifest});return lawful(request,inputs);};
       const planningPort=options.planningPort??repositoryCargoPlanningPortV1(view),sourceMemo=options.sourceMemo??repositoryCargoSourceMemoV1(view),observed=repoProfileV1().enabled?observeCargoPlanningPortV1(planningPort):undefined;
-      try{return await profilePhaseV1("cargo.plan.scope",()=>withCargoArtifactPlanV1(path,args,{...policy,buildDirectory:view.buildDirectory,captureDirectory:view.captureDirectory},{...options,registerRecipeTarget:view.registerRecipeTarget,scheduler,ledgerWorkspace:root,...(options.liveSourceOrigin&&!options.observationOutput?{output:publishedCargoArtifactDirectoryV1(view.storage.backing.root,identityPath,policy.mode)}:{}),pinWorkspaceLock:options.producer==="descriptor-emitter"?true:undefined,planningPort:observed?.port??planningPort,sourceMemo,withCargoInputs,control,maximumObservationBytes:Math.min(CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,authority.transport.maximumBytes),storage:view.storage,sourceBoundary:repositoryCargoArtifactSourceBoundaryV1(),environment:{...view.environment,...snapshotEnvironment,CARGO_NET_OFFLINE:String(options.network.offline)}},(plan,actual)=>body(Object.freeze({...plan,async produce(){if(purpose!=="produce")throw refuseCachingV1("failed","artifacts.cargo-artifact-production-requires-a-declared-producing");await plan.produce();produced=true;}}),actual)));}finally{await observed?.finish();}
+      try{
+       const result=await profilePhaseV1("cargo.plan.scope",()=>withCargoArtifactPlanV1(path,args,{...policy,buildDirectory:view.buildDirectory,captureDirectory:view.captureDirectory},{...options,compilerRecordOutput:options.releaseSourceCut===undefined?"compiler-records":"diagnostics",registerRecipeTarget:view.registerRecipeTarget,scheduler,ledgerWorkspace:root,...(options.liveSourceOrigin&&!options.observationOutput?{output:publishedCargoArtifactDirectoryV1(view.storage.backing.root,identityPath,policy.mode)}:{}),pinWorkspaceLock:options.producer==="descriptor-emitter"?true:undefined,planningPort:observed?.port??planningPort,sourceMemo,withCargoInputs,control,maximumObservationBytes:Math.min(CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,authority.transport.maximumBytes),storage:view.storage,sourceBoundary:repositoryCargoArtifactSourceBoundaryV1(),environment:{...view.environment,...snapshotEnvironment,CARGO_NET_OFFLINE:String(options.network.offline)}},(plan,actual)=>body(Object.freeze({...plan,async produce(){if(purpose!=="produce")throw refuseCachingV1("failed","artifacts.cargo-artifact-production-requires-a-declared-producing");await plan.produce();produced=true;}}),actual)));
+       if(produced&&!options.observationOutput){
+        if(options.output!==undefined){
+         const receiptPath=artifactReceiptPathV1(root,resolve(dirname(path),options.output),"rust");
+         await recordStoreContentV1({workspaceRoot:root,environment:selectedEnvironment,paths:[receiptPath]});
+        }else{
+         const backing=view.storage.backing.root,directory=publishedCargoArtifactDirectoryV1(backing,identityPath,policy.mode);
+         const locator=relative(backing,directory).split(sep).join("/");
+         await recordStoreContentV1({workspaceRoot:root,environment:selectedEnvironment,rustPaths:[locator],
+          rustReader:(relativePath,visit)=>withAdmittedCargoStoreReceiptPathV1(view.storage,relativePath,visit,control,view.control)});
+        }
+       }
+       return result;
+      }finally{await observed?.finish();}
     };
     const result=await(options.observationOutput?compile(store,control):withRepositoryCompilerStoreProductV1(store,control,{manifest:lanePath,command:options.command??"build",producer:options.producer,arguments:args,crates:cargoLaneCratesV1(args,path,source),yieldLane,...heldLane},compile));
-    if(produced&&!options.observationOutput)await recordStoreContentV1({workspaceRoot:root,environment:selectedEnvironment,paths:[artifactReceiptPathV1(root,options.output===undefined?publishedCargoArtifactDirectoryV1(store.storage.backing.root,identityPath,policy.mode):resolve(dirname(path),options.output),"rust")]});
     return result;
   }),undefined,purpose==="produce"&&!options.commandPort,purpose==="produce"&&!options.commandPort?"production":undefined)),{signal:control.signal,report});
 }
@@ -174,4 +188,23 @@ export async function buildRepositoryCargoArtifacts(manifest: string, args: stri
     recover:()=>withRepositoryCompilerStoreV1(root,authority.original.buildMode,options.control,environment,async store=>{const cache=unitCacheRootV1(store.root),volume=nativeStatfsSyncV1(cache);await collectAfterOutOfSpaceV1({root:cache,capacityBytes:Number(volume.blocks)*volume.bsize,language,report:line=>process.stderr.write(line+"\n")});})
    });
   });
+}
+
+/** 🧊️ Inspects the authored Cargo selection inside its existing frozen release and compiler custody. */
+export async function inspectHeldRepositoryCargoReleaseV1(manifest:string,args:readonly string[],workspace:string,options:Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;store:RepositoryCompilerStoreV1;releaseSourceCut:unknown}>){
+ const {invocation,control,store,releaseSourceCut}=options;
+ if(requireRepositoryCompilerStoreV1(store,workspace,invocation,control)!=="release")throw refuseCachingV1("invalid","artifacts.actual-cargo-producer-workspace-and-mode-required");
+ const {requireFrozenReleaseSourceLaneV1}=await import("./🧊️release-lane/🟦️.ts"),cut=requireFrozenReleaseSourceLaneV1(invocation,releaseSourceCut,control),source=resolve(cut.sourceRoot),path=resolve(manifest);
+ if(source===resolve(workspace))throw Error("Distinct frozen release source required");
+ const distance=relative(source,path),physical=relative(realpathSync(source),realpathSync(path));
+ if(!distance||isAbsolute(distance)||distance.split(sep).includes("..")||physical!==distance)throw refuseCachingV1("invalid","artifacts.physically-contained-snapshot-cargo-manifest-required");
+ const lanePath=resolve(workspace,distance);if(relative(realpathSync(workspace),realpathSync(lanePath))!==distance)throw refuseCachingV1("invalid","artifacts.exact-live-cargo-manifest-mapping-required");
+ const environment={...store.environment,...await repositoryCargoSnapshotEnvironmentV1(source,workspace),SEMIO_BUILD_MODE:"release",CARGO_NET_OFFLINE:"true"},policy={...repositoryCargoArtifactBuildPolicyV1(source,workspace,environment),compilerConfiguration:join(source,".cargo/config.toml")};
+ return withRepositoryCompilerStoreProductV1(store,control,{manifest:lanePath,command:"build",producer:"artifact",arguments:args,crates:cargoLaneCratesV1(args,path,source),releaseSourceCut},async(view,actual)=>{
+  await recheckRepositoryCompilerStoreLaneV1(store,view,invocation,actual);requireFrozenReleaseSourceLaneV1(invocation,releaseSourceCut,actual);
+  let authoredPlan:Parameters<NonNullable<CargoArtifactBuildOptionsV1["onAuthoredPlan"]>>[0]|undefined;
+  await withCargoArtifactPlanV1(path,[...args],{...policy,buildDirectory:view.buildDirectory,captureDirectory:view.captureDirectory},{purpose:"authored-inspect",ledgerWorkspace:workspace,control:actual,storage:view.storage,sourceBoundary:repositoryCargoArtifactSourceBoundaryV1(),maximumObservationBytes:CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,environment,consume:async()=>{throw Error("Authored inspection cannot consume artifacts");},onAuthoredPlan:plan=>{authoredPlan=plan;}},async plan=>{await plan.recheck();});
+  await recheckRepositoryCompilerStoreLaneV1(store,view,invocation,actual);const current=requireFrozenReleaseSourceLaneV1(invocation,releaseSourceCut,actual);if(current.sourceRoot!==cut.sourceRoot||current.sourceDigest!==cut.sourceDigest||!authoredPlan)throw Error("Exact authored release plan required");
+  return Object.freeze({sourceDigest:cut.sourceDigest,authoredPlan});
+ });
 }

@@ -377,6 +377,7 @@ export type FleetVerifierOptionsV1=Readonly<{registry:FleetRegistryV1;audience:F
 export interface FleetVerifierV1{
  verify(input:Readonly<{method:string;target:string;authorization:string|null|undefined;content:string|null|undefined}>):Promise<FleetVerdictV1>;
  denied():Readonly<Record<string,number>>;
+ nonces():number;
 }
 
 /** 🛂️ Creates a verifier over a registry. */
@@ -385,6 +386,7 @@ export function createFleetVerifierV1(options:FleetVerifierOptionsV1):FleetVerif
  const refuse=(reason:string,status:401|503=401):FleetVerdictV1=>{counts[reason]=(counts[reason]??0)+1;return {ok:false,status,reason,serverTime:clock()};};
  return Object.freeze<FleetVerifierV1>({
   denied:()=>({...counts}),
+  nonces:()=>seen.size,
   async verify(input){
    const header=input.authorization;
    if(typeof header!=="string"||!header.startsWith(SCHEME+" "))return refuse("no-signature");

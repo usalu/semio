@@ -1,0 +1,9 @@
+# Held Note Authorizer Capture
+
+The currently held `workspace:components` retry has not yet logged a second `nx:authorizers` stage. Its sole recorded authorizer attempt failed before the funded-loader repair, and the current attempt remains in `graph.host.plan`. Its implementation promotion was deferred after 300 seconds and the retry explicitly served the older sound seal `74d555361b34`; this does not establish that its future authorizer capture includes the fixed loader.
+
+The fixed live cleanup command currently hashes to `3a01c745166823d6f63073e870dc26cee0a05a9c6396dae05a98db87db5565cf`. The held application source `8c2be282d07d` contains the older URL-based dynamic imports and hashes to `f93b1d9c39f3de28b7b2e4ad8fae4aacfbce090f688aa40c900bdde222e08eca`. All four currently published Nx authorizer compiler manifests name older hashes (`447339…` or `f40c51…`), and each records the live workspace as its physical source root. None proves the new loader is published.
+
+The tooling owner captures runtime and compiler source manifests through `captureNxAuthorizerPairV1`, names the compiler sources and physical root in `.semio-authorizer-compiler.json`, includes that manifest in the authorizer bundle identity, verifies the published receipt, and rechecks captured sources before publication. Once the actual retry reaches authorizer provisioning, compare the exact cleanup command row in its selected/published compiler manifest with the then-current live file hash and confirm the physical root. A matching row plus the normal bundle receipt and successful captured compilation would prove the fixed bytes were included; absence of the earlier error alone would not. If the run serves an existing older bundle or captures the held checkout instead, that comparison will reveal it.
+
+This was read-only: no processes, lanes, source files, captures or builds were changed.

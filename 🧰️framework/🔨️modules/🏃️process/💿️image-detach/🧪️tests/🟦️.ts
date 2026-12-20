@@ -208,3 +208,12 @@ test("a busy failure is recognised like the independent oracle does, and the pol
   expect(IMAGE_DETACH_PROTOCOL_V1.protocol.busyAttempts).toBeGreaterThan(0);
   expect(IMAGE_DETACH_PROTOCOL_V1.protocol.busyAttempts * IMAGE_DETACH_PROTOCOL_V1.protocol.busyPauseMilliseconds).toBeLessThan(IMAGE_DETACH_PROTOCOL_V1.protocol.commandMilliseconds);
 });
+
+import unmounted from "./unmounted.json" with {type:"json"};
+import {detachUnmountedDiskImageAsyncV1} from "../🟦️.ts";
+test("unmounted recovery rechecks custody and lists before only polite detach",async()=>{for(const row of unmounted.cases){let verifies=0,lists=0;const commands:string[][]=[];const result=await detachUnmountedDiskImageAsyncV1({image:unmounted.image,device:unmounted.device,verify:async()=>{verifies++;}},{list:async()=>{lists++;return row.rows;},run:async(_p,args)=>{commands.push([...args]);return {status:0};}},x=>x);expect(result.detached,row.id).toBe(row.detached);expect(commands,row.id).toEqual(row.detached?[["detach",unmounted.device]]:[]);if(row.detached){expect(verifies).toBe(2);expect(lists).toBe(2);}}});
+
+import {detachUnmountedDiskImageAsyncV1 as standaloneUnmounted} from "../🟨️.mjs";
+test("unmounted recovery stops on a changed listing and failed private proof",async()=>{for(const detach of [detachUnmountedDiskImageAsyncV1,standaloneUnmounted]){let runs=0,lists=0;const good=[{image:unmounted.image,devices:[unmounted.device],mounts:[]}];const port={list:async()=>++lists===1?good:[{...good[0]!,mounts:["/m"]}],run:async()=>{runs++;return {status:0};}};expect((await detach({image:unmounted.image,device:unmounted.device,verify:async()=>{}},port,x=>x)).detached).toBe(false);expect(runs).toBe(0);lists=0;await expect(detach({image:unmounted.image,device:unmounted.device,verify:async()=>{throw Error("proof");}},port,x=>x)).rejects.toThrow("proof");expect(lists).toBe(0);}});
+
+test("unmounted fixture agrees with Python and protected images refuse",async()=>{const oracle=Bun.spawnSync(["python3","-I",join(import.meta.dirname,"unmounted.py"),join(import.meta.dirname,"unmounted.json")]);expect(oracle.exitCode).toBe(0);expect(JSON.parse(oracle.stdout.toString())).toEqual(unmounted.cases.map(row=>row.detached));for(const detach of [detachUnmountedDiskImageAsyncV1,standaloneUnmounted]){let calls=0;const result=await detach({image:CAS_IMAGE,device:unmounted.device,verify:async()=>{calls++;}},{list:async()=>[],run:async()=>{calls++;return {status:0};}},x=>x);expect(result.reason).toBe("protected-image");expect(calls).toBe(0);}});

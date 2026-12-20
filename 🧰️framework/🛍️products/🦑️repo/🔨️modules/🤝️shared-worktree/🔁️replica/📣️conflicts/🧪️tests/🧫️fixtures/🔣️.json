@@ -2,55 +2,59 @@
  "vectors": [
   {
    "name": "every loss is kept in order",
-   "cap": 10,
+   "soft": 10,
+   "hard": 50,
+   "ackedMs": -1,
    "appends": [
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000001-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
      "atMs": 10
     },
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000002-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "winnerSha256": "7e39300ab13dcf92229229fda033a0caa36edbc4652e2cdffb4ddf6ee617ba98",
      "atMs": 12
     },
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "844ecc08164e2eab27634a9adee1afa6599e589570e719784e080ce747fc0e45",
-     "loserBytes": 2,
+     "loserSha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000001-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
-     "atMs": 13
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
+     "atMs": 13,
+     "reason": "stale-file"
     },
     {
      "path": "d.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000001-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
-     "atMs": 14
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
+     "atMs": 14,
+     "reason": "replayed-history"
     }
    ],
    "kept": [
@@ -58,155 +62,382 @@
     1,
     2,
     3
-   ]
+   ],
+   "refused": []
   },
   {
    "name": "the same loss twice is recorded once",
-   "cap": 10,
+   "soft": 10,
+   "hard": 50,
+   "ackedMs": -1,
    "appends": [
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000001-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
      "atMs": 10
     },
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000001-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
-     "atMs": 11
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
+     "atMs": 11,
+     "reason": "clash"
     },
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000002-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "winnerSha256": "7e39300ab13dcf92229229fda033a0caa36edbc4652e2cdffb4ddf6ee617ba98",
      "atMs": 12
     }
    ],
    "kept": [
     0,
     2
-   ]
+   ],
+   "refused": []
   },
   {
-   "name": "the cap keeps the newest records",
-   "cap": 2,
+   "name": "acknowledged records leave first once the soft limit is passed",
+   "soft": 2,
+   "hard": 10,
+   "ackedMs": 25,
    "appends": [
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000001-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
      "atMs": 10
     },
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000002-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
-     "atMs": 12
+     "winnerSha256": "7e39300ab13dcf92229229fda033a0caa36edbc4652e2cdffb4ddf6ee617ba98",
+     "atMs": 20
     },
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "844ecc08164e2eab27634a9adee1afa6599e589570e719784e080ce747fc0e45",
-     "loserBytes": 2,
+     "loserSha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
-     "winnerHlc": "0000000000001-000000-a",
+     "winnerHlc": "0000000000003-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
-     "atMs": 13
+     "winnerSha256": "b45ea609f69dcaaa52ef5e3303109982743a0f867a5b526e4e407e429264690f",
+     "atMs": 30
     },
     {
-     "path": "d.txt",
+     "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
-     "winnerHlc": "0000000000001-000000-a",
+     "winnerHlc": "0000000000004-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
-     "atMs": 14
+     "winnerSha256": "9308195222df03923d0e937ff42a78403b592b14be5c9450c456d3919d4984db",
+     "atMs": 40
     }
    ],
    "kept": [
     2,
     3
-   ]
+   ],
+   "refused": []
   },
   {
-   "name": "a repeated loss after the cap trimmed its first record is recorded again",
-   "cap": 1,
+   "name": "unacknowledged records are never dropped, the ledger grows past the soft limit",
+   "soft": 2,
+   "hard": 10,
+   "ackedMs": -1,
    "appends": [
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000001-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
      "atMs": 10
     },
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000002-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
-     "atMs": 12
+     "winnerSha256": "7e39300ab13dcf92229229fda033a0caa36edbc4652e2cdffb4ddf6ee617ba98",
+     "atMs": 20
     },
     {
      "path": "c.txt",
      "loserOrigin": "b",
-     "loserSha256": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
-     "loserBytes": 2,
+     "loserSha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000003-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "b45ea609f69dcaaa52ef5e3303109982743a0f867a5b526e4e407e429264690f",
+     "atMs": 30
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000004-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "9308195222df03923d0e937ff42a78403b592b14be5c9450c456d3919d4984db",
+     "atMs": 40
+    }
+   ],
+   "kept": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "refused": []
+  },
+  {
+   "name": "the hard limit refuses the next unacknowledged record and keeps the ledger as it is",
+   "soft": 2,
+   "hard": 3,
+   "ackedMs": -1,
+   "appends": [
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
      "retrievable": false,
      "winnerOrigin": "a",
      "winnerHlc": "0000000000001-000000-a",
      "winnerOperation": "put",
-     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
      "atMs": 10
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000002-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "7e39300ab13dcf92229229fda033a0caa36edbc4652e2cdffb4ddf6ee617ba98",
+     "atMs": 20
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000003-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "b45ea609f69dcaaa52ef5e3303109982743a0f867a5b526e4e407e429264690f",
+     "atMs": 30
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000004-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "9308195222df03923d0e937ff42a78403b592b14be5c9450c456d3919d4984db",
+     "atMs": 40
+    },
+    {
+     "path": "d.txt",
+     "loserOrigin": "b",
+     "loserSha256": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000005-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "887c1834c966c8e66d2d44a96efc69be8d5006a29e54d556e8779f0cdc9ad0c4",
+     "atMs": 50
     }
    ],
    "kept": [
+    0,
+    1,
     2
+   ],
+   "refused": [
+    3,
+    4
+   ]
+  },
+  {
+   "name": "a repeated loss after its acknowledged record left is recorded again",
+   "soft": 1,
+   "hard": 5,
+   "ackedMs": 15,
+   "appends": [
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000001-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
+     "atMs": 10
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000002-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "7e39300ab13dcf92229229fda033a0caa36edbc4652e2cdffb4ddf6ee617ba98",
+     "atMs": 20
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000001-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
+     "atMs": 30
+    }
+   ],
+   "kept": [
+    1,
+    2
+   ],
+   "refused": []
+  },
+  {
+   "name": "an acknowledgement makes room below the hard limit",
+   "soft": 2,
+   "hard": 2,
+   "ackedMs": 25,
+   "appends": [
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000001-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "f59ddb3027962a198f16d21b5972d4949af163995a8161327f1db766133360f9",
+     "atMs": 10
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000002-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "7e39300ab13dcf92229229fda033a0caa36edbc4652e2cdffb4ddf6ee617ba98",
+     "atMs": 20
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000003-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "b45ea609f69dcaaa52ef5e3303109982743a0f867a5b526e4e407e429264690f",
+     "atMs": 30
+    },
+    {
+     "path": "c.txt",
+     "loserOrigin": "b",
+     "loserSha256": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000004-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "9308195222df03923d0e937ff42a78403b592b14be5c9450c456d3919d4984db",
+     "atMs": 40
+    },
+    {
+     "path": "d.txt",
+     "loserOrigin": "b",
+     "loserSha256": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000005-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "887c1834c966c8e66d2d44a96efc69be8d5006a29e54d556e8779f0cdc9ad0c4",
+     "atMs": 50
+    }
+   ],
+   "kept": [
+    2,
+    3
+   ],
+   "refused": [
+    4
    ]
   }
  ]

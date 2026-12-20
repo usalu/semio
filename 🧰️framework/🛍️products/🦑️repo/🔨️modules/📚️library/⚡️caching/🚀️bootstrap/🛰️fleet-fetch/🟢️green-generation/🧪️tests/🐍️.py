@@ -11,7 +11,7 @@ def decide(case):
     installed=case.get("installed")
     signed=lambda row:case.get("set","minted")=="minted" and row.get("valid",True)
     installed_at=max((r["at"] for r in rows if r["binary"]==installed and r["triple"]==case["triple"] and signed(r)),default=0) if stale and installed else 0
-    stages=[("none",lambda r:r["triple"]==case["triple"]),("notGreen",lambda r:r["help"] and r["tool"]),("badSignature",signed),("tooOld",lambda r:case["nowMs"]-r["at"]<=MAXIMUM_AGE),("notAfter",lambda r:r["at"]>=floor),("incompatible",lambda r:"contracts" not in need or all(r["contracts"].get(k)==v for k,v in need["contracts"].items())),("noNewer",lambda r:not stale or (r["binary"]!=installed and r["at"]>installed_at))]
+    stages=[("none",lambda r:r["triple"]==case["triple"]),("notGreen",lambda r:r["help"] and r["tool"]),("badSignature",signed),("tooOld",lambda r:case["nowMs"]-r["at"]<=MAXIMUM_AGE),("notAfter",lambda r:r["at"]>=floor),("incompatible",lambda r:"contracts" not in need or all(r["contracts"].get(k)==v or r["contracts"].get(k) in need.get("accepts",{}).get(k,[]) for k,v in need["contracts"].items())),("noNewer",lambda r:not stale or (r["binary"]!=installed and r["at"]>installed_at))]
     for reason,keep in stages:
         rows=[r for r in rows if keep(r)]
         if not rows:

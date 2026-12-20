@@ -247,6 +247,8 @@ pub(super) fn evaluate_vent(doc: &semio_s_artifact_norm_din16798_model::Din16798
 
 pub(super) fn evaluate_envelope(doc: &semio_s_artifact_norm_din16798_model::Din16798Snapshot, _annex: &annex_params::AnnexParams) -> Vec<CheckResult> {
     let mut out = Vec::new();
+    airflow_report::append_documented_airflow_inputs(doc, &mut out);
+    steady_pressure_report::append_steady_pressure(doc, &mut out);
     out.push(CheckResult::assess(
         "din16798-7.n50", "DIN EN 16798-7", ClauseId::new("EN 16798-7", "§6.1", "airtightness evidence"),
         SubjectRef::new("", "envelopeN50HInv", loc("Building envelope", "Gebäudehülle")),

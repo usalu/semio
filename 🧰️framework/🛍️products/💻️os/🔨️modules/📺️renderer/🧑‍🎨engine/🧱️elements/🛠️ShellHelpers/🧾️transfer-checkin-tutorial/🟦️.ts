@@ -337,11 +337,15 @@ export class AutoCheckinScheduler {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pending = false;
 
-  constructor(
-    private readonly onCheckpoint: () => void,
-    private readonly idleMs: number = AUTO_CHECKIN_IDLE_MS,
-    private readonly threshold: number = AUTO_CHECKIN_EDIT_THRESHOLD,
-  ) {}
+  private readonly onCheckpoint: () => void;
+  private readonly idleMs: number;
+  private readonly threshold: number;
+
+  constructor(onCheckpoint: () => void, idleMs: number = AUTO_CHECKIN_IDLE_MS, threshold: number = AUTO_CHECKIN_EDIT_THRESHOLD) {
+    this.onCheckpoint = onCheckpoint;
+    this.idleMs = idleMs;
+    this.threshold = threshold;
+  }
 
   notify(uncommittedEditCount: number): void {
     if (uncommittedEditCount === 0) {

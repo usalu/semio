@@ -23,7 +23,7 @@ impl Replica {
         let queue = held.into_iter().filter_map(|path| self.manifest.get(path).map(|entry| (path.clone(), to_state(&Known { entry: entry.clone(), mtime_ms: 0.0, seen_ms: None, unverified: false })))).collect();
         let uncounted: std::collections::HashSet<String> = { let rules = self.rules(); self.files.iter().filter(|(_, known)| !matches!(known.entry.operation, Operation::Delete)).map(|(path, _)| path).chain(self.queue.iter().filter(|path| self.manifest.get(*path).is_some_and(|entry| !matches!(entry.operation, Operation::Delete)))).filter(|path| !semio_framework_replica_boundary::policy::shared(path, false, &rules)).cloned().collect() };
         self.generation += 1;
-        Ok(Snapshot { paths, good: self.checkpoint_good.clone(), refresh, files, queue, clock: self.clock, cursors: self.cursors.clone(), memos: self.memos.clone(), generation: self.generation, basis: self.manifest_basis(), uncounted })
+        Ok(Snapshot { paths, good: self.checkpoint_good.clone(), refresh, files, queue, clock: self.clock, cursors: self.cursors.clone(), memos: { let mut memos = self.memos.clone(); memos.insert(crate::KEPT_MEMO.to_owned(), self.kept_marks_memo()); memos }, generation: self.generation, basis: self.manifest_basis(), uncounted })
     }
 
     /// 💾️ Saves the state on a thread of its own; the replica goes on while the checkpoint is built and written.

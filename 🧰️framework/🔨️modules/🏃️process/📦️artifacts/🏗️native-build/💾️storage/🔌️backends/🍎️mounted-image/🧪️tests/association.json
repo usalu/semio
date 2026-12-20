@@ -1,0 +1,1 @@
+[{"name":"stranded image","images":[{"image-path":"/x/fixed.dmg","system-entities":[{"dev-entry":"/dev/disk8"}]}],"expected":true},{"name":"foreign image","images":[{"image-path":"/y/fixed.dmg","system-entities":[]}],"expected":false},{"name":"root mount","images":[{"image-path":"/y/fixed.dmg","system-entities":[{"mount-point":"/x/m"}]}],"expected":true}]

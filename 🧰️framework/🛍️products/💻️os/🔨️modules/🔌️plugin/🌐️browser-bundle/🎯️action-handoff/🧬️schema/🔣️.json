@@ -191,6 +191,9 @@
             "payload": {
               "$ref": "#/definitions/payload"
             },
+            "operationCompletion": {
+              "const": true
+            },
             "commitWitness": {
               "type": "object",
               "additionalProperties": false,
@@ -203,6 +206,7 @@
                 }
               }
             },
+            "operationCompletion": { "const": true },
             "windowSelectionReceipt": {
               "type": "object",
               "additionalProperties": false,
@@ -217,6 +221,17 @@
             }
           },
           "dependencies": {
+            "operationCompletion": {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "const": "app-command" }
+                  }
+                }
+              }
+            },
             "commitWitness": {
               "type": "object",
               "properties": {
@@ -1191,6 +1206,65 @@
           }
         }
       ]
+    },
+    "operationCompletion": {
+      "allOf": [
+        { "$ref": "#/definitions/owner" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "started"],
+          "properties": {
+            "kind": { "const": "browser-actor-operation-completion" },
+            "scope": { "$ref": "#/definitions/scope" },
+            "verifiedSurfaceId": { "type": "string" },
+            "appChannelVersion": { "const": 25 },
+            "activationGeneration": { "type": "string" },
+            "instanceId": { "type": "integer" },
+            "surfaceRevision": { "type": "integer" },
+            "actionSequence": { "type": "integer" },
+            "started": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["operationId", "generation"],
+              "properties": {
+                "operationId": { "$ref": "#/definitions/downloadOperationId" },
+                "generation": { "$ref": "#/definitions/u64Decimal" }
+              }
+            },
+            "fault": { "type": "string", "minLength": 1, "maxLength": 4096 }
+          }
+        }
+      ]
+    },
+    "operationCompletion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "verifiedSurfaceId",
+        "appChannelVersion",
+        "activationGeneration",
+        "instanceId",
+        "surfaceRevision",
+        "actionSequence",
+        "kind",
+        "started"
+      ],
+      "properties": {
+        "scope": { "$ref": "#/definitions/owner/properties/scope" },
+        "verifiedSurfaceId": { "$ref": "#/definitions/owner/properties/verifiedSurfaceId" },
+        "appChannelVersion": { "$ref": "#/definitions/owner/properties/appChannelVersion" },
+        "activationGeneration": { "$ref": "#/definitions/owner/properties/activationGeneration" },
+        "instanceId": { "$ref": "#/definitions/owner/properties/instanceId" },
+        "surfaceRevision": { "$ref": "#/definitions/owner/properties/surfaceRevision" },
+        "actionSequence": { "$ref": "#/definitions/owner/properties/actionSequence" },
+        "kind": { "const": "browser-actor-operation-completion" },
+        "started": {
+          "$ref": "#/definitions/claimedDownloadOffer/allOf/1/properties/started"
+        },
+        "fault": { "type": "string", "maxLength": 4096 }
+      }
     },
     "claimedDownloadOffer": {
       "allOf": [

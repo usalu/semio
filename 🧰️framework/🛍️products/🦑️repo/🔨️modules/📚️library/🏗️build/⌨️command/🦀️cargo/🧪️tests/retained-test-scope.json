@@ -1,0 +1,114 @@
+[
+  {
+    "case": "closed local dependency",
+    "dependency": "held/dependency",
+    "source": null,
+    "kind": "lib",
+    "test": true,
+    "accepted": true
+  },
+  {
+    "case": "local dependency escapes source",
+    "dependency": "other/dependency",
+    "source": null,
+    "kind": "lib",
+    "test": true,
+    "accepted": false
+  },
+  {
+    "case": "registry dependency belongs to Cargo home",
+    "dependency": "cargo-home/dependency",
+    "source": "registry+https://example.invalid",
+    "kind": "lib",
+    "test": true,
+    "accepted": true
+  },
+  {
+    "case": "wrong selected target kind",
+    "dependency": "held/dependency",
+    "source": null,
+    "kind": "bin",
+    "test": true,
+    "accepted": false
+  },
+  {
+    "case": "selected target is disabled for tests",
+    "dependency": "held/dependency",
+    "source": null,
+    "kind": "lib",
+    "test": false,
+    "accepted": false
+  },
+  {
+    "case": "selected local crate is not a workspace member",
+    "dependency": "held/dependency",
+    "source": null,
+    "kind": "lib",
+    "test": true,
+    "accepted": false,
+    "workspaceMembers": [
+      "dependency"
+    ]
+  },
+  {
+    "case": "selected workspace member is not in the resolution",
+    "dependency": "held/dependency",
+    "source": null,
+    "kind": "lib",
+    "test": true,
+    "accepted": false,
+    "resolution": [
+      "dependency"
+    ]
+  },
+  {
+    "case": "resolution names an unknown package",
+    "dependency": "held/dependency",
+    "source": null,
+    "kind": "lib",
+    "test": true,
+    "accepted": false,
+    "resolution": [
+      "app",
+      "other"
+    ]
+  },
+  {
+    "case": "metadata package identifiers must be unique",
+    "dependency": "held/dependency",
+    "source": null,
+    "kind": "lib",
+    "test": true,
+    "accepted": false,
+    "dependencyId": "app",
+    "resolution": [
+      "app"
+    ]
+  },
+  {
+    "case": "two resolved local workspace members with the same name are ambiguous",
+    "dependency": "held/dependency",
+    "source": null,
+    "kind": "lib",
+    "test": true,
+    "accepted": false,
+    "dependencyName": "app",
+    "workspaceMembers": [
+      "app",
+      "dependency"
+    ]
+  },
+  {
+    "case": "a registry package with the same name cannot shadow a matching local member",
+    "dependency": "cargo-home/dependency",
+    "source": "registry+https://example.invalid",
+    "kind": "lib",
+    "test": true,
+    "accepted": true,
+    "dependencyName": "app",
+    "workspaceMembers": [
+      "app",
+      "dependency"
+    ]
+  }
+]

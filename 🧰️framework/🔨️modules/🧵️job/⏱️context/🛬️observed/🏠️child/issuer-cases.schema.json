@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "maxItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "accepted",
+      "inputRetained",
+      "outputPresent"
+    ],
+    "properties": {
+      "case": {
+        "const": "source-without-construction"
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "inputRetained": {
+        "type": "boolean"
+      },
+      "outputPresent": {
+        "type": "boolean"
+      }
+    }
+  }
+}

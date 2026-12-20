@@ -3,6 +3,28 @@
 use semio_framework_value::paged::PagedUtf8;
 use semio_framework_value_persistent::list::PagedList;
 
+use protocol::{RetainedKeyByteCursor, RetainedKeyBytes};
+use std::task::Poll;
+pub use protocol::{retained_pair_key_byte as kind_pair_key_byte,retained_pair_key_byte_step as kind_pair_key_byte_step,retained_pair_key_len as kind_pair_key_len};
+
+macro_rules! retained_row_id {
+    ($($row:ty),+ $(,)?) => {$(
+        impl RetainedKeyBytes for $row {
+            fn key_len(&self) -> usize { self.id.key_len() }
+            fn key_byte(&self, at: usize) -> u8 { self.id.key_byte(at) }
+            fn key_byte_step(&self, at: usize, cursor: &mut RetainedKeyByteCursor) -> Poll<u8> { self.id.key_byte_step(at, cursor) }
+        }
+    )+};
+}
+
+retained_row_id!(Puzzle2dHandle, Puzzle2dNode, Puzzle2dEdge, Puzzle2dTargetRegion);
+
+impl RetainedKeyBytes for Puzzle2dKindCompatibility {
+    fn key_len(&self) -> usize { kind_pair_key_len(&self.source, &self.target) }
+    fn key_byte(&self, at: usize) -> u8 { kind_pair_key_byte(&self.source, &self.target, at) }
+    fn key_byte_step(&self, at: usize, cursor: &mut RetainedKeyByteCursor) -> Poll<u8> { kind_pair_key_byte_step(&self.source, &self.target, at, cursor) }
+}
+
 pub const PUZZLE_2D_SCHEMA: &str = "board.ports.directed.v1";
 
 /// 🎥️ The canvas camera (pan/zoom) for a puzzle 2d snapshot.
@@ -635,3 +657,7 @@ pub fn puzzle2d_catalogs_invariant(catalogs: &crate::standards::v1::subsets::any
         None => Ok(()),
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔑️retained-keys/🦀️.rs"]
+mod retained_key_tests;

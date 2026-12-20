@@ -103,14 +103,32 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
     const focused = ok ? null : await input.evaluate(control => document.activeElement === control, undefined, {timeout: 1_000}).catch(() => null);
     return record(`edit:${sheet}!${ref}`, !!ok, `typed ${JSON.stringify(text)} shows ${JSON.stringify(await value(sheet, ref))}${ok ? "" : ` focused=${focused} dirty=${dirty} alert=${JSON.stringify(alert)} notices=${JSON.stringify((await s.notices()).slice(seen, seen + 3))}`}`);
   }
-  async function command(id: string, argumentsById: Record<string, string>) {
+  async function command(id: string, argumentsById: Record<string, string>, requiredEmptyArgument?: string) {
     if (!(await s.clickAppCommand(id, true))) throw new Error(`The app command panel does not contain ${id}.`);
+    const execute = page.locator(`[id^="command-"][id$=".${id}-execute"]`);
     for (const [argument, value] of Object.entries(argumentsById)) {
       const field = page.locator(`[id^="command."][id$=".${id}.arg.${argument}.input"]`);
+      if (argument === requiredEmptyArgument) {
+        if (await field.inputValue({timeout: 15_000}) !== "" || await execute.isEnabled()) {
+          throw new Error(`Command ${id} must await a value for ${argument}.`);
+        }
+        await field.fill(value, {timeout: 15_000});
+        if (!(await waitFor(15_000, () => execute.isEnabled()))) {
+          throw new Error(`Command ${id} did not stage ${argument}.`);
+        }
+        await field.fill("", {timeout: 15_000});
+        if (!(await waitFor(15_000, () => execute.isDisabled()))) {
+          throw new Error(`Command ${id} retained its cleared ${argument}.`);
+        }
+      }
       await field.fill(value, {timeout: 15_000});
       await field.press("Tab");
     }
-    await page.locator(`[id^="command-"][id$=".${id}-execute"]`).click({timeout: 15_000});
+    if (!(await waitFor(15_000, () => execute.isEnabled()))) {
+      const reason = await execute.evaluate(element => ({disabled: element.getAttribute("aria-disabled"), title: element.getAttribute("title"), description: (element.getAttribute("aria-describedby") ?? "").split(/\s+/u).filter(Boolean).map(id => document.getElementById(id)?.textContent?.trim() ?? id)}));
+      throw new Error(`Command ${id} is not enabled: ${JSON.stringify(reason)}`);
+    }
+    await execute.click({timeout: 15_000});
     await s.closeCommandPanel();
     return id;
   }

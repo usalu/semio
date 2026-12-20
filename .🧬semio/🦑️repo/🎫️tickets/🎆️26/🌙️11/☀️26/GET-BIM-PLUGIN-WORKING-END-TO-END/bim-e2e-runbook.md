@@ -8,7 +8,7 @@
 - Confirm that the server renders and passes the current publication checks before running the acceptance runner. Earlier runs are recorded in `bim-progress-0035.md`.
 
 ## 1. Serve
-- Start a retained build of the current source with `SEMIO_LANGUAGE=en repo dev playground bim react prototype --source-cut` and record its full source digest, held source root and run ID. For an ordinary launch, use `T/serve-bim-playground.sh`.
+- Start a retained build of the current source with `SEMIO_LANGUAGE=en repo dev playground bim react prototype --source-cut` and record its full source digest, held source root and run ID. Capture the launcher’s complete stdout and stderr under `T/🗑️generated` when diagnosing a failure. A terminal display can truncate the diagnostic header. For an ordinary launch, use `T/serve-bim-playground.sh`.
 - `curl http://127.0.0.1:6302/` must return 200.
 - The receipt at `/🔌️plugin-modules/🏬️bim/🧾️receipt.json` (URL-encoded path) must be JSON with `wasmSha256`.
 

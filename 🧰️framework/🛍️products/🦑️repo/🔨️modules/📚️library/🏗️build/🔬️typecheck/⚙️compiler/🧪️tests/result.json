@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "name": "mixed CRLF and unicode",
+      "body": "error TS42: check this\r\n{root}/one 🔬.ts\r\nmessage\n{root}/missing.ts\r\n{root}/two.ts\r\n",
+      "files": ["{root}/one 🔬.ts", "{root}/two.ts"],
+      "diagnostics": "error TS42: check this\nmessage\n{root}/missing.ts\n"
+    },
+    {
+      "name": "ordinary output keeps blank rows and a final bare CR",
+      "body": "\r\nmessage\nordinary\r",
+      "files": [],
+      "diagnostics": "\nmessage\nordinary\r"
+    },
+    {
+      "name": "a program result retains compiler ordering and repeated paths",
+      "body": "{root}/two.ts\n{root}/one 🔬.ts\n{root}/two.ts",
+      "files": ["{root}/two.ts", "{root}/one 🔬.ts", "{root}/two.ts"],
+      "diagnostics": ""
+    }
+  ],
+  "existing": ["{root}/one 🔬.ts", "{root}/two.ts"]
+}

@@ -89,6 +89,14 @@ pub fn mutation_input_defs(schema_json: &str, resolver: &dyn InputSchemaResolver
     InputSchemaReader::parse(schema_json, resolver, false)?.inputs()
 }
 
+/// 👁️ Whether `inputs` hold at least one input a draft editor shows as a row (design §22.20): one that is not hidden, an object through its fields; compiled once per leaf schema by the input compiler.
+pub fn inputs_show_a_row(inputs: &[ActionArgDef]) -> bool {
+    fn shown(input: &ActionArgDef) -> bool {
+        input.presentation != Some(ArgPresentation::Hidden) && !matches!(&input.schema, ArgSchema::Object { fields } if !fields.is_empty() && !fields.iter().any(shown))
+    }
+    inputs.iter().any(shown)
+}
+
 /// 🧺️ Every finding of a mutation leaf payload schema at once: the collecting twin of the fail-fast
 /// [`mutation_input_defs`] a runtime uses. Each refused input (at every nested pointer) is recorded and reading goes on
 /// past it — a label, description, group, order, role or widget fault keeps the input, a value fault drops its schema —

@@ -39,8 +39,8 @@ export function requireIterateComponentOriginalV1(input:Readonly<{sameCheckout:b
 }
 
 /** 🎯️ Admits the source a component closure run builds from before anything is prepared: the held cut, a retained managed snapshot, a fresh capture or the live tree. */
-export function componentClosureStartV1(input:Readonly<{repoRoot:string;authoritySourceRoot:string;mode:string;facet:string;retainedClaim:boolean;retainedEmitter:boolean;emitterHeld:boolean;emitterPin:boolean;cutSourceRoot?:string;snapshotSources?:true|string;admitRetainedEmitter?:()=>void;managed:(path:string)=>boolean}>){
- requireRetainedComponentBuildV1({retained:input.retainedClaim,emitter:input.retainedEmitter,mode:input.mode,facet:input.facet,emitterHeld:input.emitterHeld,emitterPin:input.emitterPin});
+export function componentClosureStartV1(input:Readonly<{repoRoot:string;authoritySourceRoot:string;mode:string;facet:string;retainedClaim:boolean;retainedFactoryClaim?:boolean;retainedEmitter:boolean;emitterHeld:boolean;emitterPin:boolean;cutSourceRoot?:string;snapshotSources?:true|string;admitRetainedEmitter?:()=>void;managed:(path:string)=>boolean}>){
+ requireRetainedComponentBuildV1({retained:input.retainedClaim,factory:input.retainedFactoryClaim,emitter:input.retainedEmitter,mode:input.mode,facet:input.facet,emitterHeld:input.emitterHeld,emitterPin:input.emitterPin});
  const cut=input.cutSourceRoot,source=input.snapshotSources;
  if(input.retainedClaim&&source!==undefined&&source!==cut)throw Error("Exact retained component snapshot required");
  input.admitRetainedEmitter?.();

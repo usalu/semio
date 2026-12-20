@@ -20,8 +20,8 @@ fn native_singleton_site_and_calendar_fields_preserve_context_original_inverse_a
 struct LatitudeOperation{value:f64}
 impl protocol::Mutation<EnergyModelSnapshot> for LatitudeOperation{type Diff=EnergyModelDiff;const DESCRIPTORS:&'static[protocol::MutationLeafDescriptor]=&[];fn descriptor(&self)->&'static protocol::MutationLeafDescriptor{panic!("fixture exercises only retained semantic ports")}}
 impl super::SingleLeafSpec<LatitudeOperation,LatitudeOperation> for Latitude{
- const INVALID:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Fatal,code:"mutation.invariant",message:"A zone volume must be positive and finite."};
- const UNCHANGED:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Warning,code:"mutation.no-op",message:"The zone already has this volume."};
+ const INVALID:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Fatal, "mutation.invariant", "A zone volume must be positive and finite.");
+ const UNCHANGED:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Warning, "mutation.no-op", "The zone already has this volume.");
  fn input(payload:RetainedCloneRef<'_,LatitudeOperation>)->RetainedCloneRef<'_,f64>{payload.project(0,|p|&p.value)}
  fn inverse(payload:RetainedCloneRef<'_,LatitudeOperation>,value:f64)->LatitudeOperation{LatitudeOperation{value}}
 }

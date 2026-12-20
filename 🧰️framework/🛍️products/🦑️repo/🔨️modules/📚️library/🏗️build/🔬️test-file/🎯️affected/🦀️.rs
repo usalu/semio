@@ -42,7 +42,18 @@ fn script_test(workspace: &Workspace, file: &str, declared: &dyn Fn(&str) -> boo
     (!classifier.vitest.is_match_with_cancellation(&source, cancelled)?).then_some(false)
 }
 
-fn skipped(name: &str) -> bool {
+pub(super) fn registered_script(source: &str, cancelled: &dyn Fn() -> bool) -> Option<bool> {
+    static RUNNERS: LazyLock<Option<Vec<PatternMatcher>>> = LazyLock::new(|| {
+        POLICY["runners"].as_array()?.iter().filter(|row| matches!(row["id"].as_str(), Some("bun-test" | "vitest")))
+            .map(|row| expression(&row["imports"])).collect()
+    });
+    for matcher in RUNNERS.as_ref()? {
+        if matcher.is_match_with_cancellation(source, cancelled)? { return Some(true); }
+    }
+    Some(false)
+}
+
+pub(super) fn skipped(name: &str) -> bool {
     let rules = &POLICY["affected"];
     rules["fixtureDirectory"].as_str() == Some(name)
         || rules["skipDirectories"].as_array().is_some_and(|rows| rows.iter().any(|row| row.as_str() == Some(name)))

@@ -142,8 +142,8 @@ async function directoryHoldsV1(row:Readonly<{path:string;dev:string;ino:string}
 /** 🔁️ Proves the memo against the present tree: every remembered file reads back with its remembered digest, every ancestor directory is the same directory, every remembered absence and listing is unchanged; answers the file bytes, or nothing when anything differs. Package observations are proven by the caller, which owns resolution. */
 export async function replayNxAuthorizerMemoV1(root:string,memo:NxAuthorizerMemoV1,signal:AbortSignal):Promise<ReadonlyMap<string,Uint8Array>|undefined>{
  const base=resolve(root),contents=new Map<string,Uint8Array>();
- if(memo.version!==1||memo.root!==base||memo.implementation!==nxAuthorizerMemoImplementationV1()||!buildSourceCapacityV1(memo.manifest.sources.length,0))return undefined;
- const directories=await pool(memo.directories,row=>directoryHoldsV1(row,base),signal);
+ if(memo.version!==1||memo.root!==base||memo.implementation!==nxAuthorizerMemoImplementationV1()||!nxAuthorizerMemoObservationsSafeV1(memo.observations)||!buildSourceCapacityV1(memo.manifest.sources.length,0))return undefined;
+ const directories=await verifyNxAuthorizerMemoDirectoriesV1(base,memo,signal);
  if(!directories)return undefined;
  const observed=await pool(memo.observations.filter(row=>row.kind!=="package"),async row=>row.kind==="absent"?absentV1(join(base,row.path)):row.kind==="directory"?listedV1(join(base,row.path),row.entries):true,signal);
  if(!observed)return undefined;
@@ -155,27 +155,46 @@ export async function replayNxAuthorizerMemoV1(root:string,memo:NxAuthorizerMemo
 /** 🩹️ Like {@link replayNxAuthorizerMemoV1}, but a file whose bytes differ (or that vanished) does not end the replay: every other fact still has to hold, and the paths whose bytes differ are answered beside the bytes of the unchanged files, so a caller re-reads only those and keeps the rest of the memo when their import shape is unchanged. */
 export async function replayNxAuthorizerMemoPartialV1(root:string,memo:NxAuthorizerMemoV1,signal:AbortSignal):Promise<Readonly<{contents:ReadonlyMap<string,Uint8Array>;changed:readonly string[]}>|undefined>{
  const base=resolve(root),contents=new Map<string,Uint8Array>(),changed:string[]=[];
- if(memo.version!==1||memo.root!==base||memo.implementation!==nxAuthorizerMemoImplementationV1()||memo.shapes===undefined||!buildSourceCapacityV1(memo.manifest.sources.length,0))return undefined;
- if(!await pool(memo.directories,row=>directoryHoldsV1(row,base),signal))return undefined;
+ if(memo.version!==1||memo.root!==base||memo.implementation!==nxAuthorizerMemoImplementationV1()||memo.shapes===undefined||!nxAuthorizerMemoObservationsSafeV1(memo.observations)||!buildSourceCapacityV1(memo.manifest.sources.length,0))return undefined;
+ if(!await verifyNxAuthorizerMemoDirectoriesV1(base,memo,signal))return undefined;
  if(!await pool(memo.observations.filter(row=>row.kind!=="package"),async row=>row.kind==="absent"?absentV1(join(base,row.path)):row.kind==="directory"?listedV1(join(base,row.path),row.entries):true,signal))return undefined;
  const budget=memoSourceBudgetV1(memo.manifest.sources.length);
  await pool(memo.manifest.sources,async row=>{const bytes=await readRememberedV1(join(base,row.path),row.sha256,budget);if(bytes)contents.set(row.path,bytes);else changed.push(row.path);return !budget.exceeded();},signal);
  return budget.exceeded()?undefined:{contents,changed};
 }
 
-/** 📚️ Lists the distinct directories a set of captured files lives in, from the root down, with their identity at this moment. */
-export async function nxAuthorizerMemoDirectoriesV1(root:string,paths:readonly string[]):Promise<readonly Readonly<{path:string;dev:string;ino:string}>[]|undefined>{
+function nxAuthorizerMemoPathSafeV1(path:unknown):path is string{return typeof path==="string"&&!isAbsolute(path)&&!/^[A-Za-z]:/u.test(path)&&!path.includes("\\")&&!path.split("/").includes("..");}
+
+function nxAuthorizerMemoObservationsSafeV1(rows:readonly NxAuthorizerObservationV1[]):boolean{return Array.isArray(rows)&&rows.every(row=>row!==null&&typeof row==="object"&&(row.kind==="package"?nxAuthorizerMemoPathSafeV1(row.from):(row.kind==="absent"||row.kind==="directory")&&nxAuthorizerMemoPathSafeV1(row.path)));}
+
+/** 🧭️ Computes the exact ancestor coordinates for the captured file roster. */
+export function nxAuthorizerMemoDirectoryPathsV1(paths:readonly string[]):readonly string[]{
  const names=new Set<string>([""]);
  for(const path of paths){let current=dirname(path);while(current!=="."&&!names.has(current)){names.add(current);current=dirname(current);}}
+ return [...names].sort((a,b)=>Buffer.compare(Buffer.from(a),Buffer.from(b)));
+}
+
+/** 📚️ Lists the distinct directories a set of captured files lives in, from the root down, with their identity at this moment. */
+export async function nxAuthorizerMemoDirectoriesV1(root:string,paths:readonly string[]):Promise<readonly Readonly<{path:string;dev:string;ino:string}>[]|undefined>{
+ if(paths.some(path=>!nxAuthorizerMemoPathSafeV1(path)))return undefined;
+ const names=nxAuthorizerMemoDirectoryPathsV1(paths);
  const rows:{path:string;dev:string;ino:string}[]=[];
  try{
-  for(const path of[...names].sort((a,b)=>Buffer.compare(Buffer.from(a),Buffer.from(b)))){
+  for(const path of names){
    const facts=await lstat(join(root,path||"."),{bigint:true});
    if(!facts.isDirectory()||facts.isSymbolicLink())return undefined;
    rows.push({path,dev:String(facts.dev),ino:String(facts.ino)});
   }
  }catch{return undefined;}
  return rows;
+}
+
+export async function verifyNxAuthorizerMemoDirectoriesV1(root:string,memo:NxAuthorizerMemoV1,signal:AbortSignal):Promise<boolean>{
+ const sources=memo.manifest.sources.map(row=>row.path);
+ if(sources.some(path=>!nxAuthorizerMemoPathSafeV1(path)))return false;
+ const paths=nxAuthorizerMemoDirectoryPathsV1(sources);
+ return memo.directories.length===paths.length&&memo.directories.every((row,index)=>row.path===paths[index])&&
+  await pool(memo.directories,row=>directoryHoldsV1(row,root),signal);
 }
 
 /** 📥️ Loads a memo file; a missing, torn or foreign file is no memo. */

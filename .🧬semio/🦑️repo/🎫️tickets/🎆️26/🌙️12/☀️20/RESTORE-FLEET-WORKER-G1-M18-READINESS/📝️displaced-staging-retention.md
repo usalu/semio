@@ -1,0 +1,11 @@
+# Displaced Staging Retention
+
+The TypeScript and Rust staging reclaimers now retain names ending `-displaced` or `.displaced`, the respective origin-file replacement fallback forms. Such files can be the original file after a failed second rename, so age alone does not establish that they are disposable. The replacement routines still remove their displaced files after a successful replacement; abandoned ones require recovery rather than time-based deletion. At 22:42 UTC a read-only listing of the live shared `v1/tmp` found no matching names, a point-in-time observation only.
+
+A common JSON fixture covers both suffixes, a normal staging file and an NFS placeholder. The TypeScript test failed before the change (3 files removed instead of 1), then the three focused staging tests passed after it (10 assertions). The added case also compares its retained names against the existing development dependency `minimatch` as an independent glob implementation. A corresponding Rust fixture test was added. The Rust test run `20261220T224503736Z-51007-ykmlh6` is still live at this checkpoint, waiting for memory; no Rust result has been obtained.
+
+This prevents these files from being removed by the updated staging collector; it does not restore an absent origin file, prevent the underlying blob-reclamation race, establish the version used by a running daemon, or prove that any already-deleted data can be recovered. The ticket generated directory was removed after testing.
+
+Current source SHA-256 at 22:45 UTC: TypeScript journal `cb89114870bdac478604dccaf5dca20911bd728005a40001253e61cd23f9d797`; Rust reclaim `f3afc71e5b68b2c38e50b36304bd256f4d25445d6ffd0d5b6566b5b43fec864a`; TypeScript tests `de8f75435b1005085d15dd9fb789c411297f22a3af4d95f7dfaf10b04e15fe4f`; Rust tests `82ceb7b946597e97ffcaa03ba380892b987cc4d3f0970f087727146edfd73f88`; fixture `4a2a61ed5df42ae739c4eb484b9c268d2109132804123c720ca85d3772782c6d`.
+
+The Rust tool call timed out at 300 seconds. The authoritative repo run subsequently recorded `cancelled`, signal 2, exit 130; it was waiting for memory and no Rust test ran. This supersedes the earlier live-run checkpoint. Retry only after capacity and the installed contract permit a current-source test.

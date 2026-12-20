@@ -5,6 +5,7 @@ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import prefixCases from "../../../../⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/repo-prefix.json" with {type:"json"};
+import queryCases from "../../../../⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/query-route.json" with {type:"json"};
 import {publicRepoCommandV1} from "../../📥️caller/🚪️command/🟦️.ts";
 import Ajv from "ajv";
 import yargsParser from "yargs-parser";
@@ -57,6 +58,7 @@ test("the policy is closed, every refusal is bilingual with the same placeholder
   const verb=row?.subcommands?.find(entry=>entry.name===subcommand);
   expect(verb,`${operation} ${subcommand}`).toBeDefined();
   expect((verb as {effect?:string}|undefined)?.effect??row?.effect).toBe("query");
+  expect((verb as {requires?:string}|undefined)?.requires??row?.requires).toBe("none");
   expect(row?.nativeHandlers?.length).toBeGreaterThan(0);
  }
  for(const id of Object.keys(rules.texts) as (keyof BuildDoorPolicyV1["texts"])[]){
@@ -66,6 +68,19 @@ test("the policy is closed, every refusal is bilingual with the same placeholder
  }
  expect(catalogue.flags.find(row=>row.name==="--workers")?.valueName).toMatch(/\|/u);
  expect(catalogue.flags.find(row=>row.name==="--tool")?.valueName,"the build implementations come from the backend registry, so the door cannot close the list").not.toMatch(/\|/u);
+});
+
+test("the pre-mesh serve routes agree with the native ingress fixture",()=>{
+ const db=new Database(":memory:");
+ try{
+  const direct=db.query<{verb:string;enabled:number},[string]>(`SELECT json_extract(value,'$.args[1]') AS verb,
+   coalesce(json_extract(value,'$.localNative'),0) AS enabled FROM json_each(?1)
+   WHERE json_extract(value,'$.args[0]')='serve' AND json_extract(value,'$.args[1]') NOT LIKE '--%'`).all(JSON.stringify(queryCases));
+  const published=new Set(rules.localNativeQueries.filter(row=>row.operation==="serve").map(row=>row.subcommand));
+  expect(direct.map(row=>row.verb).sort()).toEqual(["list","logs","start","status","stop","wait"]);
+  for(const {verb,enabled} of direct)expect(published.has(verb),verb).toBe(enabled===1);
+  expect(published.size).toBe(4);
+ }finally{db.close();}
 });
 
 test("every route vector plans as declared, in English and German, from the catalogue alone",()=>{

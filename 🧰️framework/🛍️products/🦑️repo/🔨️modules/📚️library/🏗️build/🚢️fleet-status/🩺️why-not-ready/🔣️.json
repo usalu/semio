@@ -159,7 +159,16 @@
   "memoryLevels": [
    "guard",
    "critical"
-  ]
+  ],
+  "scheduler": {
+   "description": "EN: The roster read of the scheduler is one request to a coordinator that is busy exactly when the fleet is: it gets attempts and a deadline that grows with the load per core of the asking host. When no attempt answers, a registration seen within keptLeaseMilliseconds stays registered while the worker's own agent role still runs without a restart since that observation and its sidecar record is younger than agentRecordMaximumAgeMilliseconds. DE: Das Lesen der Scheduler-Liste ist eine Anfrage an einen Koordinator, der genau dann beschäftigt ist, wenn die Flotte es ist: sie bekommt mehrere Versuche und eine mit der Last pro Kern des fragenden Rechners wachsende Frist. Antwortet kein Versuch, bleibt eine innerhalb von keptLeaseMilliseconds gesehene Registrierung bestehen, solange die Agent-Rolle des Workers seit dieser Beobachtung ohne Neustart läuft und sein Sidecar-Eintrag jünger als agentRecordMaximumAgeMilliseconds ist.",
+   "attempts": 3,
+   "deadlineBaseMilliseconds": 5000,
+   "deadlineMaximumMilliseconds": 45000,
+   "keptLeaseMilliseconds": 300000,
+   "agentRecordMaximumAgeMilliseconds": 90000,
+   "keptName": "why-not-ready-scheduler.json"
+  }
  },
  "errors": {
   "no-store": {"en": "No fleet store is configured on this machine.", "de": "Auf dieser Maschine ist kein Flottenspeicher eingerichtet."},
@@ -178,6 +187,7 @@
    "detail-record-unknown": "the readiness record has no valid timestamp",
    "detail-record-future": "the readiness record timestamp is in the future",
    "detail-record-loop-stopped": "the readiness loop is not running: its record is {age} minutes old although the machine reported {beat} minutes ago",
+   "detail-record-sync-held": "its synchronisation is switched off and held off by the healer (a deliberate or unmarked pause, not an accident), so its tree and readiness loop stand still and its record is {age} minutes old",
    "detail-record-machine-silent": "the machine shows no sign of life for {silent} minutes and its readiness record is {age} minutes old",
    "detail-record-invalid": "the readiness record does not confirm setup for this origin",
    "refusal": "{origin}: refused by the launcher check ({detail}).",
@@ -209,6 +219,7 @@
    "detail-record-unknown": "der Bereitschaftseintrag hat keinen gültigen Zeitstempel",
    "detail-record-future": "der Zeitstempel des Bereitschaftseintrags liegt in der Zukunft",
    "detail-record-loop-stopped": "die Bereitschaftsschleife läuft nicht: ihr Eintrag ist {age} Minuten alt, obwohl sich die Maschine vor {beat} Minuten gemeldet hat",
+   "detail-record-sync-held": "ihre Synchronisation ist abgeschaltet und wird vom Heiler absichtlich so belassen (eine absichtliche oder unmarkierte Pause, kein Unfall), ihr Baum und ihre Bereitschaftsschleife stehen also still und ihr Eintrag ist {age} Minuten alt",
    "detail-record-machine-silent": "die Maschine zeigt seit {silent} Minuten kein Lebenszeichen und ihr Bereitschaftseintrag ist {age} Minuten alt",
    "detail-record-invalid": "der Bereitschaftseintrag bestätigt die Einrichtung für diesen Origin nicht",
    "refusal": "{origin}: vom Launcher-Check verweigert ({detail}).",

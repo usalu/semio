@@ -1,6 +1,6 @@
 import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
-import {invocationPlanRequestV1,planHandoffEnvironmentV1,readSliceV1,requestInvocationPlanV1,PLAN_HANDOFF_V1} from "../🛰️plan/🟦️.ts";
-import {planFingerprintV1,runScheduledInvocationV1,runThroughBreaksV1} from "../🗓️schedule/🟦️.ts";
+import {invocationPlanRequestV1,planHandoffEnvironmentV1,readSliceV1,requestInvocationPlanV1,PLAN_HANDOFF_V1,type InvocationPlanRequestV1} from "../🛰️plan/🟦️.ts";
+import {machineWideIdentityV1,planFingerprintV1,runScheduledInvocationV1,runThroughBreaksV1} from "../🗓️schedule/🟦️.ts";
 import {scriptScheduledEstimateV1,workKindOfTasksV1} from "../🗓️schedule/🏷️work-class/🟦️.ts";
 import {SCHEDULER_POLICY_V1} from "../../🗓️scheduler/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
@@ -53,11 +53,22 @@ export function ownRunFailureV1(environment:NodeJS.ProcessEnv):ReturnType<typeof
  return directory===undefined||directory===""?undefined:runFirstFailureV1(join(directory,RUN_RECORD_POLICY_V1.outputFile));
 }
 
+/** 📦️ Selects only runnable, fixed-release installer requests for the dependency capacity advisory. */
+export function releaseDependencyAdvisoryRequestV1(request:InvocationPlanRequestV1):boolean{
+ return request.buildMode==="release"&&(request.tool==="nx"||request.tool==="semio")&&
+  machineWideIdentityV1(request.arguments)?.[1]==="repo-mcp:install"&&!planOnlyInvocationV1(request.arguments);
+}
+
 /** 🏃️ A `repo` invocation as a client of the per-host graph service and scheduler: a task command first asks the service for its plan (service started on demand, progress printed, request withdrawn on cancellation), then runs through the host-wide scheduler keyed by its content, with the verified plan handed to the executing process; every other command runs as it is. */
 async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
  const{root,args,signal,execute,environment=process.env,write=line=>{process.stderr.write(line+"\n");}}=options,request=await invocationPlanRequestV1(root,args,environment);
  if(request===undefined){await execute();return;}
  if(environment[PLAN_HANDOFF_V1]===undefined){
+  if(releaseDependencyAdvisoryRequestV1(request)){
+   const {releaseDependencyAdvisoryV1}=await import("./📦️dependency-capacity/🟦️.ts");
+   const advisory=await releaseDependencyAdvisoryV1(root,request.arguments,environment,signal);
+   if(advisory!==undefined)write(advisory);
+  }
   const{cargoManifestGateV1,CargoManifestRefusedV1}=await import("../../../⚡️caching/🦀️cargo/🚧️manifest-gate/🟦️.ts"),gate=await cargoManifestGateV1({root,args:request.arguments,environment,...signal?{signal}:{},write});
   if(gate.state==="failed")throw new CargoManifestRefusedV1(gate.texts!);
   const{importClosureGateV1,ImportClosureRefusedV1}=await import("../../../⚡️caching/🚧️import-gate/🟦️.ts"),imports=await importClosureGateV1({root,...signal?{signal}:{},write});

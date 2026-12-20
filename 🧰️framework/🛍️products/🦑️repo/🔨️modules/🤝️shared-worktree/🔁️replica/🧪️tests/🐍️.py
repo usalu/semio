@@ -157,7 +157,7 @@ def sync_enabled(path):
     if not os.path.isfile(path):
         return True
     value = json.load(open(path, encoding="utf8"))
-    if not isinstance(value, dict) or set(value) != {"version", "enabled"} or value.get("version") != 1 or not isinstance(value.get("enabled"), bool):
+    if not isinstance(value, dict) or not {"version", "enabled"} <= set(value) <= {"version", "enabled", "intent"} or value.get("version") != 1 or not isinstance(value.get("enabled"), bool) or value.get("intent", "deliberate") not in ("deliberate", "temporary"):
         raise ValueError("closed sync switch")
     return value["enabled"]
 

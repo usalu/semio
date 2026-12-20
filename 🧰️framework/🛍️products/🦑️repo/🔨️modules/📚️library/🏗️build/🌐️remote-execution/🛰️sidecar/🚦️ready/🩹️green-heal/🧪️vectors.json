@@ -1089,5 +1089,39 @@
     "number": 4
    }
   }
+ ],
+ "needSinces": [
+  {
+   "name": "no edit time known",
+   "modifiedMs": [],
+   "nowMs": 5000000,
+   "expected": null
+  },
+  {
+   "name": "newest edit of several",
+   "modifiedMs": [
+    1000000,
+    4000000,
+    2000000
+   ],
+   "nowMs": 5000000,
+   "expected": 4000000
+  },
+  {
+   "name": "an edit time in the future is clamped to now",
+   "modifiedMs": [
+    9000000
+   ],
+   "nowMs": 5000000,
+   "expected": 5000000
+  },
+  {
+   "name": "one old edit",
+   "modifiedMs": [
+    100
+   ],
+   "nowMs": 5000000,
+   "expected": 100
+  }
  ]
 }

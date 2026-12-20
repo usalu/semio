@@ -1,0 +1,5 @@
+# Shared-root projection compiler mismatch
+
+Bitmap native run 20261220T180924725Z-93313-09oimi failed E0432 importing SharedRootCursor and SharedTypedRoot. The projection crate reexports the retained-clone contract module and expects those names. The live contract root 🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🦀️.rs (SHA-256 d42eba7910935ce08d14a530cf837fa467656a73ec96faf87beeee06aa7b9d89, 7805 bytes) has no shared-root mount. Its sibling 🔗️shared-root/🦀️.rs exists and defines both types.
+
+The latest exact-path put observed across mounted journals is HLC 1797757436078-000002-g1-m04, /Volumes/semio-store/v1/origins/g1-m04/segments/000000000109.jsonl, SHA-256 72d9e4c3ae7e490815b5db104004abe9960d41f234662c0ad6904a59860210db, 7918 bytes. The blob hash verifies. It differs from live only by mounting shared_root from 🔗️shared-root/🦀️.rs and publicly reexporting SharedRootCursor and SharedTypedRoot. No later exact-path put or delete was observed in the scanned segments. No source was changed; the parent owns source recovery and the native retry.

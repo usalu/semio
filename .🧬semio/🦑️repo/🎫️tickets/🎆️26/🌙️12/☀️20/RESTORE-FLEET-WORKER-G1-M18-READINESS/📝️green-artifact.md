@@ -1,0 +1,3 @@
+# Green Artifact Rejection
+
+The detailed local readiness state records attempt 416 as a native-stage failure, despite the fleet summary displaying dependencies stage 3/6. Its tail says green generation `667df093162a` was rejected because its payload did not satisfy this machine's signing requirement. A subsequent heal claim exceeded its time bound, and the fallback could not compile because the live tree was not promoted. This identifies the reported refusal but does not yet identify which artifact or signing property failed. Preserve the signing requirement while investigating, and do not install an unverified payload.

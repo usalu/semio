@@ -48,10 +48,17 @@ impl LedgerTransaction {
     pub(super) fn visit_grants(
         &self, cancelled: &dyn Fn() -> bool, mut visit: impl FnMut(&str, Value) -> io::Result<()>,
     ) -> io::Result<()> {
+        let ladder = grant_ladder::Reader::open(&self.root.join(&LAYOUT.grants));
         self.visit_rows(&LAYOUT.grants, cancelled, |name| {
             let id = name.strip_suffix(".json").ok_or_else(invalid)?;
             match self.read_grant_isolated(id)? {
-                rows::GrantRead::Current(row, _) => visit(id, row),
+                rows::GrantRead::Current(mut row, _) => {
+                    if ladder.as_ref().and_then(|reader| reader.project_locked(&mut row, cancelled)).is_some() {
+                        self.lock.verify()?;
+                    }
+                    check_cancelled(cancelled)?;
+                    visit(id, row)
+                }
                 rows::GrantRead::Absent => Err(io::ErrorKind::WouldBlock.into()),
                 rows::GrantRead::Foreign => match self.foreign_grant(id)? {
                     Some(stand_in) => visit(id, stand_in),

@@ -14,7 +14,7 @@ import buildPolicy from"../../../../../🛍️products/🦑️repo/🔨️module
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 🔒️ Makes the staged copy of a capture self-consistent before it is sealed: it receives the staging root and the captured file paths (relative, `/`), may rewrite staged files only and returns the relative paths it rewrote. The live tree is never touched; the rewritten files are hashed again and the digest is taken over the settled rows. A capture applies \`settleSnapshotCargoLocksV1\` unless its request names another settler or passes \`settle:false\`. */
-export type CheckoutSettlerV1=(input:Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void}>)=>Promise<readonly string[]>;
+export type CheckoutSettlerV1=(input:Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;protectedLocks?:readonly string[]}>)=>Promise<readonly string[]>;
 
 const policy=schema.definitions.Policy.const,messages=schema.definitions.Messages.const;
 const limits=Object.freeze({maximumBytes:16777216,maximumLines:65536});
@@ -40,22 +40,39 @@ export function snapshotLockRootsV1(files:readonly string[]):readonly string[]{
  return roots.sort();
 }
 
-/** 🧭️ Resolves all named manifests against the staged tree, or retains the full lock roster if any ownership cannot be proven. */
-export async function scopedSnapshotLockRootsV1(input:Readonly<{stage:string;files:readonly string[];signal:AbortSignal;manifests:readonly string[];workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>}>):Promise<readonly string[]>{
+type ScopeFallbackReasonV1="empty-manifests"|"missing-manifest"|"missing-owner"|"missing-owner-lock"|"owner-error";
+type SnapshotLockScopeV1=Readonly<{
+ manifests:readonly string[];
+ workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>;
+ unresolved?:"refuse";
+ onFallback?:(reason:ScopeFallbackReasonV1)=>void;
+}>;
+
+/** 🧭️ Resolves the selected manifests against the staged tree before starting any Cargo process. */
+export async function scopedSnapshotLockRootsV1(input:SnapshotLockScopeV1&Readonly<{stage:string;files:readonly string[];signal:AbortSignal;language?:CargoLockLanguageV1}>):Promise<readonly string[]>{
+ input.signal.throwIfAborted();
  const all=snapshotLockRootsV1(input.files),available=new Set(all),present=new Set(input.files),selected=new Set<string>();
- const canonical=(path:string):boolean=>path!==""&&!path.startsWith("/")&&!path.includes("\\")&&path.split("/").every(part=>part!==""&&part!=="."&&part!=="..");
- if(!input.manifests.length)return all;
- try{
-  for(const manifest of new Set(input.manifests)){
-   input.signal.throwIfAborted();
-   if(!canonical(manifest)||!present.has(manifest)||!(manifest===policy.manifestName||manifest.endsWith("/"+policy.manifestName)))return all;
-   const owner=await input.workspaceManifest(input.stage,manifest);
-   if(owner===undefined||!canonical(owner)||!present.has(owner)||!(owner===policy.manifestName||owner.endsWith("/"+policy.manifestName)))return all;
-   const root=owner===policy.manifestName?"":owner.slice(0,-policy.manifestName.length-1);
-   if(!available.has(root))return all;
-   selected.add(root);
+ const fallback=(reason:ScopeFallbackReasonV1,cause?:unknown):readonly string[]=>{
+  if(input.unresolved==="refuse"){
+   const language=input.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language;
+   throw Error(say("scopeRefused",language,{reason}),{cause});
   }
- }catch{input.signal.throwIfAborted();return all;}
+  input.onFallback?.(reason);
+  return all;
+ };
+ const capturedManifest=(path:string):boolean=>present.has(path)&&!path.includes("\\")&&path.split("/").every(part=>part!==""&&part!=="."&&part!=="..")&&(path===policy.manifestName||path.endsWith("/"+policy.manifestName));
+ if(!input.manifests.length)return fallback("empty-manifests");
+ for(const manifest of new Set(input.manifests)){
+  if(!capturedManifest(manifest))return fallback("missing-manifest");
+  let owner:string|undefined;
+  try{owner=await input.workspaceManifest(input.stage,manifest);}
+  catch(cause){input.signal.throwIfAborted();return fallback("owner-error",cause);}
+  input.signal.throwIfAborted();
+  if(owner===undefined||!capturedManifest(owner))return fallback("missing-owner");
+  const root=owner===policy.manifestName?"":owner.slice(0,-policy.manifestName.length-1);
+  if(!available.has(root))return fallback("missing-owner-lock");
+  selected.add(root);
+ }
  return [...selected].sort();
 }
 
@@ -138,7 +155,7 @@ export const ensureStagedCargoLockV1:SnapshotLockEnsureV1=async input=>{
  catch(error){if(!input.signal.aborted)input.report(snapshotCargoHomeDiagnosticV1(dirname(input.manifest),environment));throw error;}
 };
 
-export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;ensure?:SnapshotLockEnsureV1;concurrency?:number;strict?:boolean;language?:CargoLockLanguageV1;memo?:SnapshotLockMemoV1|false;scope?:Readonly<{manifests:readonly string[];workspaceManifest:(stage:string,manifest:string)=>string|undefined|Promise<string|undefined>}>}>;
+export type SnapshotLockSettleInputV1=Readonly<{stage:string;files:readonly string[];signal:AbortSignal;onEvent?:(text:string)=>void;protectedLocks?:readonly string[];ensure?:SnapshotLockEnsureV1;concurrency?:number;strict?:boolean;language?:CargoLockLanguageV1;memo?:SnapshotLockMemoV1|false;scope?:SnapshotLockScopeV1}>;
 
 /** 🎟️ How many workspace locks settle at once: one without a live grant of this process, otherwise the lesser of the request, the policy ceiling and the jobs and processors the grant reserved; a quiet grant (no reserved memory), a malformed plan or a grant another process claimed settle serially.
  * @see ./🧪️tests/concurrency.test.ts */
@@ -158,7 +175,7 @@ export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1
  if(requested!==undefined&&(!Number.isSafeInteger(requested)||requested<schema.definitions.Concurrency.minimum||requested>schema.definitions.Concurrency.maximum||requested>policy.concurrency))throw new RangeError("Snapshot lock settlement concurrency outside policy");
  const concurrency=snapshotLockConcurrencyV1(requested,process.env);
  const{stage,signal,onEvent,ensure=ensureStagedCargoLockV1,strict=false}=input,files=input.files.filter(snapshotCargoInputV1),language=input.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=(line:string)=>onEvent?.(line);
- const roots=input.scope?await scopedSnapshotLockRootsV1({...input.scope,stage,files,signal}):snapshotLockRootsV1(files),changed:string[]=[],failures:Error[]=[];
+ const protectedLocks=new Set(input.protectedLocks??[]),roots=(input.scope?await scopedSnapshotLockRootsV1({...input.scope,stage,files,signal,language}):snapshotLockRootsV1(files)).filter(root=>!protectedLocks.has(root?root+"/"+policy.lockName:policy.lockName)),changed:string[]=[],failures:Error[]=[];
  const memo=input.memo===false?undefined:input.memo??(input.ensure?undefined:{directory:join(dirname(stage),".lock-memo")});
  const staged=(path:string):string|undefined=>{try{return readFileSync(join(stage,...path.split("/")),"utf8");}catch{return undefined;}};
  const toolchain=memo?await(memo.toolchain??cargoToolchainV1)():"";
@@ -201,5 +218,5 @@ export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1
 export const strictSnapshotLockSettlerV1:CheckoutSettlerV1=input=>settleSnapshotCargoLocksV1({...input,strict:true});
 
 
-/** 🔒️ Limits settlement only when every captured manifest resolves to a captured locked workspace; uncertainty settles every workspace. */
+/** 🔒️ Limits settlement to the captured locked workspaces, applying the caller’s rule for uncertainty. */
 export const scopedSnapshotLockSettlerV1=(scope:NonNullable<SnapshotLockSettleInputV1["scope"]>):CheckoutSettlerV1=>input=>settleSnapshotCargoLocksV1({...input,scope});

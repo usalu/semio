@@ -9,6 +9,7 @@ def settle(v):
     quiet=v["nowMs"]-v["changedMs"];held=0 if v["waitingSinceMs"] is None else v["nowMs"]-v["waitingSinceMs"]
     if quiet>=policy["settleMilliseconds"] or held>=policy["settleMaximumMilliseconds"]:return 0
     return max(1,min(policy["settleMilliseconds"]-quiet,policy["settleMaximumMilliseconds"]-held,policy["settlePollMilliseconds"]))
+def need_since(v):return None if not v["modifiedMs"] else min(v["nowMs"],max(v["modifiedMs"]))
 def view(records):
     claims=records["claims"];outcomes={o["number"]:o for o in records["outcomes"]};beats={b["number"]:b["atMs"] for b in records["beats"]}
     counted=[o for o in outcomes.values() if o["state"]!="cancelled"]
@@ -51,6 +52,7 @@ print(json.dumps({
  "ranks":[rank(v["set"],v["origin"]) for v in vectors["ranks"]],
  "backoffs":[backoff(v["failures"]) for v in vectors["backoffs"]],
  "settles":[settle(v) for v in vectors["settles"]],
+ "needSinces":[need_since(v) for v in vectors["needSinces"]],
  "views":[view(v["records"]) for v in vectors["views"]],
  "awaits":[await_decide(v) for v in vectors["awaits"]],
  "decisions":[decide({**v,"rank":v["rank"] if "rank" in v else rank(v["set"],v["origin"])}) for v in vectors["decisions"]],

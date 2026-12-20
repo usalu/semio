@@ -3,14 +3,13 @@
  * @see ../../🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs */
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {GRAPH_CUT_POLICY_V1} from "../../🧠️memory/✂️cut/🟨️.mjs";
+import {GRAPH_CUT_POLICY_V1} from "../../../🧠️memory/✂️cut/🟨️.mjs";
+import {farmReservationsV1} from "../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
+import {reserveWalkFarmV1} from "../../../🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs";
 import coldAdmission from "./cold-admission.json";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {createSlicePoolV1,paidSliceWalkEnvironmentV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
-import paidWalk from "./paid-walk.json";
-import walkSchema from "../../../🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧬️schema/🔣️.json";
-import ownerSchema from "../../../🕸️graph/📥️inference/🔎️owner-discovery/🏭️farm/🧬️schema/🔣️.json";
+import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import {sliceBookingV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import fixture from "./📋️cases.json" with {type:"json"};
@@ -150,19 +149,21 @@ test("the six logged re-admissions preserve the measured minimum after a smaller
 },60000);
 
 fixture.admissionExpiry.forEach((row,index)=>test(row.name,async()=>{
- const asks:Ask[]=[],workers:Fake[]=[];let limit=Infinity;
+ const asks:Ask[]=[],workers:Fake[]=[],expiredDurations:number[]=[];let limit=Infinity;
  const source=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️oracle.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});
  expect(source.status,source.stderr).toBe(0);
  const expected=JSON.parse(source.stdout).admissionExpiry[index];
- const pool=createSlicePoolV1({reaper,workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:row.hostMegabytes,elasticity,unlearnedMegabytes:2048,
+ expect(growth.headroomBasisPoints).toBe(row.headroomBasisPoints);
+ const pool=createSlicePoolV1({reaper,workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:row.hostMegabytes,elasticity,unlearnedMegabytes:2048,marginMegabytes:row.serviceMarginMegabytes,learned:{read:()=>workers.length>0?row.learnedMegabytes:0,write:()=>undefined},
   planGuard:{...guard,settleWaitMilliseconds:20},growth:{...growth,maximum:0,admissionWaitMilliseconds:row.waitMilliseconds},wardenHold:()=>undefined,hostPressure:()=>"normal",report:()=>undefined,claims:{claim:()=>undefined,release:()=>undefined},
   headroom:()=>({limitBytes:limit*MiB,currentBytes:0,availableBytes:8000*MiB}),
   reserve:async(ask:Ask)=>{
    asks.push(ask);
-   if((ask.minimumMegabytes??0)>=expected.measuredMinimum)await new Promise<void>((_done,abort)=>ask.signal!.addEventListener("abort",()=>{
+   if((ask.minimumMegabytes??0)>=expected.measuredMinimum)await new Promise<void>((_done,abort)=>{const begun=performance.now();ask.signal!.addEventListener("abort",()=>{
+    expiredDurations.push(performance.now()-begun);
     if(row.changedLimitMegabytes!==null)limit=row.changedLimitMegabytes;
     abort(ask.signal!.reason);
-   },{once:true}));
+   },{once:true});});
    return {megabytes:asks.length===1?row.reservedMegabytes:row.aloneMegabytes,attach:()=>undefined,grow:async()=>0,release:()=>undefined};
   },
   observe:async()=>row.usedMegabytes,
@@ -179,6 +180,7 @@ fixture.admissionExpiry.forEach((row,index)=>test(row.name,async()=>{
   expect(await run).toEqual({graph:{ok:true}});
   const elapsedAsks=asks.filter(ask=>(ask.minimumMegabytes??0)>=expected.measuredMinimum);
   expect(elapsedAsks.map(ask=>[ask.parentGrant,ask.nestedWaitMilliseconds,ask.megabytes])).toEqual(expected.expiredBookings);
+  expect(expiredDurations).toHaveLength(expected.expiredBookings.length);for(const elapsed of expiredDurations)expect(elapsed).toBeGreaterThanOrEqual(row.waitMilliseconds-5);
   expect(asks.at(-1)!.minimumMegabytes!).toBeLessThan(expected.measuredMinimum);
  }finally{await pool.close();}
 },10000));
@@ -193,7 +195,10 @@ test("cold admission cuts after bounded waits and the deepest floor remains queu
  finally{controller.abort();await pool.close();}
 },10000);
 
-test("only paid positive graph slices disable unbooked recipe walks",()=>{
- using database=new Database(":memory:");const oracle=database.query("SELECT CASE WHEN ?1=1 AND ?2>0 THEN 1 ELSE 0 END AS disabled");const policy=walkSchema.definitions.Policy.const;expect(ownerSchema.definitions.Policy.const.environment).not.toBe(policy.environment);
- for(const row of paidWalk){const expected=Boolean((oracle.get(row.paid===true?1:0,row.megabytes) as {disabled:number}).disabled);expect(expected).toBe(row.disabled);const env=paidSliceWalkEnvironmentV1(row);expect(env).toEqual(expected?{[policy.environment]:policy.disabledValue}:{});expect(env).not.toHaveProperty(ownerSchema.definitions.Policy.const.environment);}
+test("walk workers reserve from the shared graph budget and release it",()=>{
+ const environment={SEMIO_SLICE_LEAN:"off"},small=reserveWalkFarmV1(4,{hostMegabytes:8192,residentMegabytes:2300,environment});
+ expect(small.workers).toBe(0);small.release();
+ const funded=reserveWalkFarmV1(4,{hostMegabytes:20000,residentMegabytes:2300,environment});
+ try{expect(funded.workers).toBeGreaterThan(0);expect(farmReservationsV1().some(row=>row.kind==="walk-farm"&&row.megabytes>0)).toBe(true);}finally{funded.release();}
+ expect(farmReservationsV1()).toEqual([]);
 });

@@ -1,0 +1,37 @@
+import fs from "node:fs";
+import path from "node:path";
+const [owner, phase] = process.argv.slice(2);
+const testPath = path.join(owner, "✈️flight", "🧪️tests", "🦀️.rs");
+const sourcePath = path.join(owner, "🦀️.rs");
+const flightPath = path.join(owner, "✈️flight", "🦀️.rs");
+function replace(text, from, to) {
+  if (!text.includes(from)) throw new Error("Missing expected source: " + from.slice(0, 100));
+  return text.replace(from, to);
+}
+const currentTest = fs.readFileSync(testPath, "utf8");
+const fixture = "\n#[cfg(unix)]\n#[test]\nfn cancelling_live_install_settles_without_retry_or_publication() {\n    use std::{cell::Cell, os::unix::fs::PermissionsExt};\n    let directory = scratch(\"live-cancel\");\n    let script = directory.join(\"repo\");\n    let started = directory.join(\"started\");\n    let after_wait = directory.join(\"after-wait\");\n    std::fs::write(&script, \"#!/bin/sh\\ntrap 'exit 0' INT TERM\\nprintf x >> \\\"$1/started\\\"\\nsleep 2\\nprintf x > \\\"$1/after-wait\\\"\\n\").unwrap();\n    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();\n    let cancelled = || started.is_file();\n    let published = Cell::new(false);\n    let found = || { published.set(true); PathBuf::from(\"unexpected-generation\") };\n    let args = [directory.to_string_lossy().into_owned()];\n    let log = super::super::Arc::new(super::super::Mutex::new(None));\n    let outcome = single_flight(&directory, &|| Some(\"live-cancel\".to_owned()), &None, &|| None, &cancelled, &found,\n        &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |nonce| {\n            super::super::install_with_recapture(&directory, &script, &args, nonce, &|_| {}, &found, &cancelled, Some(&log), &directory)\n        });\n    let count = std::fs::read_to_string(&started).unwrap();\n    let completed = after_wait.exists();\n    let record = last(&directory).is_some();\n    let progress = directory.join(super::text(\"progressFile\")).exists();\n    let locked = held(&directory);\n    std::fs::remove_dir_all(&directory).unwrap();\n    assert_eq!(outcome, Outcome::Cancelled);\n    assert_eq!(count, \"x\");\n    assert!(!completed && !published.get());\n    assert!(!record && !progress && !locked);\n}\n";
+if (phase === "fixture") {
+  if (currentTest.includes("fn cancelling_live_install_settles_without_retry_or_publication")) throw new Error("Fixture is already mounted");
+  fs.writeFileSync(testPath, currentTest + fixture.replace("Some(&log), &directory)", "Some(&log))"));
+} else if (phase === "implementation") {
+  let source = fs.readFileSync(sourcePath, "utf8");
+  let flight = fs.readFileSync(flightPath, "utf8");
+  const oldTee = source.indexOf("fn run_teeing(");
+  const oldEnd = source.indexOf("/// ⏳ The pause before the next run", oldTee);
+  if (oldTee < 0 || oldEnd < 0 || !source.slice(oldTee, oldEnd).includes("let status = child.wait();")) throw new Error("Tee source changed");
+  source = source.slice(0, oldTee) + "fn run_teeing(binary: &Path, args: &[String], nonce: &str, log: Option<&SharedLog>, cancelled: &dyn Fn() -> bool,\n    flight_directory: &Path) -> std::io::Result<(Observed<std::process::ExitStatus>, String)> {\n    use std::io::{self, Write};\n    use std::sync::atomic::{AtomicBool, Ordering};\n    use semio_framework_process_owned_child::{run_observed, tool_streams, Stop};\n\n    let mut command = install_command(binary, args, nonce);\n    command.stdout(Stdio::piped()).stderr(Stdio::piped());\n    let kept = Mutex::new(Vec::<u8>::new());\n    let maximum = number(\"outputKeptBytes\") as usize;\n    let relay_chunk = |bytes: &[u8], error: bool| {\n        if let Some(log) = log { write_log(log, bytes); }\n        else if error { let _ = io::stderr().write_all(bytes); }\n        else { let _ = io::stdout().write_all(bytes); }\n        let mut held = kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner());\n        held.extend_from_slice(bytes);\n        if held.len() > maximum { let excess = held.len() - maximum; held.drain(..excess); }\n    };\n    let done = Arc::new(AtomicBool::new(false));\n    let status = std::thread::scope(|scope| {\n        let relay_chunk = &relay_chunk;\n        let finished = &done;\n        let mut watcher = None;\n        let status = run_observed(command, &|| cancelled().then_some(Stop::Interrupt), |child| {\n            let out = child.stdout.take().expect(\"piped stdout\");\n            let err = child.stderr.take().expect(\"piped stderr\");\n            scope.spawn(move || { let _ = tool_streams::relay(out, io::sink(), finished, |bytes| relay_chunk(bytes, false)); });\n            scope.spawn(move || { let _ = tool_streams::relay(err, io::sink(), finished, |bytes| relay_chunk(bytes, true)); });\n            watcher = Some(flight::watch_progress(flight_directory.to_path_buf(), child.id(), done.clone()));\n        }, |child| child.wait());\n        done.store(true, Ordering::Release);\n        if let Some(watcher) = watcher { let _ = watcher.join(); }\n        status\n    })?;\n    let text = String::from_utf8_lossy(&kept.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner())).into_owned();\n    Ok((status, text))\n}\n\n" + source.slice(oldEnd);
+  source = replace(source, "use serde_json::Value;", "use semio_framework_process_owned_child::Observed;\nuse serde_json::Value;");
+  source = replace(source, "cancelled: &dyn Fn() -> bool, log: Option<&SharedLog>) -> Outcome {", "cancelled: &dyn Fn() -> bool, log: Option<&SharedLog>, flight_directory: &Path) -> Outcome {");
+  source = replace(source, "        let (status, output) = match run_teeing(binary, args, nonce, log) { Ok(done) => done, Err(error) => return Outcome::Failed(NOT_STARTED.replace(\"{reason}\", &error.to_string())) };", "        let observed = run_teeing(binary, args, nonce, log, cancelled, flight_directory);\n        if cancelled() { return Outcome::Cancelled; }\n        let (status, output) = match observed {\n            Ok((Observed::Reaped { reason: None, observation }, output)) => (observation, output),\n            Ok(_) => return Outcome::Cancelled,\n            Err(error) => return Outcome::Failed(NOT_STARTED.replace(\"{reason}\", &error.to_string())),\n        };");
+  source = replace(source, "cancelled, log.as_ref());", "cancelled, log.as_ref(), &directory);");
+  source = replace(source, 'PathBuf::from("/store/g/new/repo"), &|| false, None);', 'PathBuf::from("/store/g/new/repo"), &|| false, None, &sandbox);');
+  source = replace(source, '&|| PathBuf::new(), &|| false, None) {', '&|| PathBuf::new(), &|| false, None, &sandbox) {');
+  source = replace(source, 'super::run_teeing(&script, &[], "opaque-test", Some(&log)).unwrap();\n        assert_eq!(status.code(), Some(7));', 'super::run_teeing(&script, &[], "opaque-test", Some(&log), &|| false, &directory).unwrap();\n        assert!(matches!(status, super::Observed::Reaped { reason: None, observation } if observation.code() == Some(7)));');
+  flight = replace(flight, "let outcome = install(&nonce);\n                            match &outcome {", "let outcome = install(&nonce);\n                            if cancelled() { return Outcome::Cancelled; }\n                            match &outcome {");
+  const test = replace(currentTest, "Some(&log))\n        });", "Some(&log), &directory)\n        });");
+  fs.writeFileSync(sourcePath, source);
+  fs.writeFileSync(flightPath, flight);
+  fs.writeFileSync(testPath, test);
+} else {
+  throw new Error("Expected fixture or implementation phase");
+}

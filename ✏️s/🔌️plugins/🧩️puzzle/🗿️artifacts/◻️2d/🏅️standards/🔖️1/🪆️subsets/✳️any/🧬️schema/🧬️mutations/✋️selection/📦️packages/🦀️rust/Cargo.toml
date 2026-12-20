@@ -106,3 +106,7 @@ semio-s-artifact-puzzle-2d-snapshot = { path = "../../../../📸️snapshot/📦
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 web-sys = { version = "0.3.98", features = ["HtmlCanvasElement"] }
+
+[[test]]
+name = "rotate-selection-fixtures"
+path = "🧪️rotate-fixtures.rs"

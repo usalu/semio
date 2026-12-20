@@ -8,7 +8,7 @@ use semio_framework_replica_entry as entry;
 use semio_framework_replica_journal::store::replace_origin_file;
 use semio_framework_process_js_runtime as js_runtime;
 use semio_framework_replica_sidecars::{check_health, gate_open, protocol as sidecar_protocol, Retirement, slots::{Facts, Gate, Sidecars}, Settings as SidecarSettings};
-use semio_framework_replica_supervisor::{code, code_snapshot_directory, code_stale_milliseconds, policy, seal_companions, retryable, History, Action, Rule, Watch};
+use semio_framework_replica_supervisor::{code, code_snapshot_directory, code_stale_milliseconds, policy, seal_companions, seal_roles, retryable, History, Action, Rule, Watch};
 use serde_json::{json, Value};
 use std::{collections::{BTreeSet, HashMap}, fs, io, path::{Component, Path, PathBuf}, process::{Command, Stdio}, sync::{mpsc::{channel, Receiver}, Arc, LazyLock}, thread, time::{Duration, Instant, SystemTime}};
 
@@ -82,9 +82,14 @@ fn normalised(path: &Path) -> PathBuf {
     parts.iter().collect()
 }
 
+/// 🚪️ The sources that start the daemon, relative to the module (twin of `sealEntriesV1`): a seal whose static imports from them have a hole is refused.
+pub const SEAL_ENTRIES: [&str; 4] = ["🔁️replica/🛟️supervisor/🟦️.ts", "🔁️replica/⌨️command/🟦️.ts", "🛡️resilience/🟦️.ts", "🩺️attest/🟦️.ts"];
+
+fn incomplete(hole: &source::Hole) -> io::Error { io::Error::other(format!("incomplete-tree:{} {} {}", if hole.path.is_empty() { "entry" } else { hole.path.as_str() }, if hole.kind == "read" { "reads" } else { "imports" }, hole.target).chars().take(256).collect::<String>()) }
+
 fn module_directory(root: &Path) -> PathBuf { MODULE.split('/').fold(root.to_owned(), |base, part| base.join(part)) }
 
-/// 📸️ The code snapshot of the worktree: the digest of the module sources and what they import (the digest the attestation of the TypeScript daemon names) and the files that make it, as `(path relative to the worktree, file)` pairs; `None` when the worktree has no module.
+/// 📸️ The code snapshot of the worktree: the digest of the module sources and what they import (the digest the attestation of the TypeScript daemon names) and the files that make it, with the closure of the sidecar roles (their imports and their literal run-time reads, `SealRolesPolicy`); a tree with a hole (a static import of the entries or a file of a role that the tree lacks) is refused as `incomplete-tree:…`, as `(path relative to the worktree, file)` pairs; `None` when the worktree has no module.
 pub fn code_snapshot(root: &Path) -> io::Result<Option<(String, Vec<(String, PathBuf)>)>> {
     let module = module_directory(root);
     if !module.is_dir() { return Ok(None); }
@@ -92,6 +97,15 @@ pub fn code_snapshot(root: &Path) -> io::Result<Option<(String, Vec<(String, Pat
     let (extra, digest) = (source::import_closure(&module, &own)?, source::code_digest(&module)?);
     let mut paths: BTreeSet<PathBuf> = own.iter().chain(&extra).map(|path| normalised(&path.split('/').fold(module.clone(), |base, part| base.join(part)))).collect();
     for name in seal_companions() { let file = name.split('/').fold(module.clone(), |base, part| base.join(part)); if file.is_file() { paths.insert(file); } }
+    let sources: BTreeSet<&str> = own.iter().map(String::as_str).collect();
+    let entries: Vec<String> = SEAL_ENTRIES.iter().filter(|path| sources.contains(**path)).map(|path| (*path).to_owned()).collect();
+    if let Some(hole) = source::missing_static_imports(&module, &entries).first() { return Err(incomplete(hole)); }
+    let roles = seal_roles();
+    if roles.directory().split('/').fold(root.to_owned(), |base, part| base.join(part)).is_dir() {
+        let (carried, holes) = source::role_closure(root, &roles.entries(), &roles.extensions);
+        if let Some(hole) = holes.first() { return Err(incomplete(hole)); }
+        paths.extend(carried.iter().map(|path| normalised(&path.split('/').fold(root.to_owned(), |base, part| base.join(part)))));
+    }
     let base = normalised(root);
     let mut files = Vec::new();
     for file in paths {

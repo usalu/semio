@@ -1,0 +1,6 @@
+[
+  { "id": "distinct", "rows": [["a", "1", "any", "A", "a.rs"], ["a", "1", "any", "B", "b.rs"]], "unique": true },
+  { "id": "duplicate-variant", "rows": [["a", "1", "any", "A", "a.rs"], ["a", "1", "any", "A", "b.rs"]], "unique": false },
+  { "id": "duplicate-source", "rows": [["a", "1", "any", "A", "a.rs"], ["b", "1", "any", "B", "a.rs"]], "unique": false },
+  { "id": "distinct-artifact", "rows": [["a", "1", "any", "A", "a.rs"], ["b", "1", "any", "A", "b.rs"]], "unique": true }
+]

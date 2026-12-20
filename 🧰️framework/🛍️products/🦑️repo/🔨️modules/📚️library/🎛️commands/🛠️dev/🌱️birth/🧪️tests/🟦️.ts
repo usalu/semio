@@ -23,7 +23,8 @@ import descriptorCases from "../🧫️fixtures/descriptor-emitter.json" with { 
 import transpilerCases from "../🧫️fixtures/native-transpiler.json" with { type: "json" };
 import preparationCases from "../🧫️fixtures/component-preparation.json" with { type: "json" };
 import gisContribution from "../🧫️fixtures/gis-contribution.json" with { type: "json" };
-import { missingPlaygroundBootComponentsV1, reactPlaygroundGeneratedArgumentsV1 } from "../../🎮️playground/🟦️.ts";
+import { missingPlaygroundBootComponentsV1 } from "../../🎮️playground/🟦️.ts";
+import { reactPlaygroundGeneratedArgumentsV1 } from "../../📡️scan-feed/⚛️react/🟦️.ts";
 import restartCases from "../🧫️fixtures/restart.json" with { type:"json" };
 import { runWorkspaceScriptMain } from "../../../../🚨️policy/🧭️entrypoints/🟦️.ts";
 import { rootCommandFreshCapabilitiesV1, rootCommandRetriesFreshBuildV1 } from "../../../🌱️birth/🟦️.ts";

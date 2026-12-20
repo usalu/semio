@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "name": "invalid json",
+      "ledger": "{not json"
+    },
+    {
+      "name": "foreign origin",
+      "ledger": "{\"version\":1,\"originId\":\"b\",\"conflicts\":[]}"
+    },
+    {
+      "name": "invalid conflict list",
+      "ledger": "{\"version\":1,\"originId\":\"a\",\"conflicts\":{}}"
+    },
+    {
+      "name": "invalid record",
+      "ledger": "{\"version\":1,\"originId\":\"a\",\"conflicts\":[{\"retrievable\":true,\"loserSha256\":\"broken\"}]}"
+    }
+  ]
+}

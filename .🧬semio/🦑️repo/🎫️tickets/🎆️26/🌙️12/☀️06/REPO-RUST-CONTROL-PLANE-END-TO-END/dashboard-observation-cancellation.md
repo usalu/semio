@@ -1,0 +1,7 @@
+# Dashboard Saved Observation Cancellation
+
+The Fleet worker reads a saved local observation before reading live metrics. Live metrics used the watch’s cancellation token, while the saved replay performed its entire bounded file read and decode even after the watch disappeared. Fleet now passes the token into the bounded record reader. The saved replay checks it before open, between buffer fills, and before and after the JSON decode. A cancelled replay yields no saved snapshot and the worker retains its existing completion path, so the daemon can release the cancelled worker’s concurrency slot.
+
+The same regular-file and size checks still guard the read. The existing source, range, origin, freshness and complete-observation checks still govern replay. A filesystem call already in progress and an in-progress JSON decode can return before cancellation is observed.
+
+The language-neutral observation fixture covers five cancellation checkpoints and a normal replay. The independent Python buffered reader matched all six cases in run `20261220T030542677Z-78721-vkiuvk`. Scoped whitespace checks passed in `20261220T030542675Z-78720-cez68c`. The native mounted case is `semio-framework-repo-dashboard-fleet::observation::tests::saved_observations_require_the_exact_scope_and_freshness`. That Rust test remains unrun. The formatting request was cancelled before admission while the existing install held capacity. No additional compiler, Dashboard or installer was started.

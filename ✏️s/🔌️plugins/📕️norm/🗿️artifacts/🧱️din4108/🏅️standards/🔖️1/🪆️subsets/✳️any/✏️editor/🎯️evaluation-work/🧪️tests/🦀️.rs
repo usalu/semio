@@ -4,6 +4,19 @@ use semio_plugin::{artifact_app_laws as laws, EditorApp, PluginApp, ViewModel, V
 use semio_s_plugin_norm_app_surface::StandardWindow;
 use semio_s_plugin_norm_compliance::incremental_evaluation::{EvaluationSource, LiveRequest};
 
+struct FirstReceiveGuard { source: EvaluationSource, window: String }
+
+impl FirstReceiveGuard {
+    fn register(source: EvaluationSource, window: &str) -> Self {
+        register_first_receive(source, window);
+        Self { source, window: window.to_owned() }
+    }
+}
+
+impl Drop for FirstReceiveGuard {
+    fn drop(&mut self) { take_first_receive(self.source, &self.window); }
+}
+
 async fn selected_evaluation_replaces_the_committed_window_memo(empty: bool) {
     let case: serde_json::Value = serde_json::from_str(include_str!("case.json")).unwrap();
     let window = case[if empty { "emptyWindow" } else { "window" }].as_str().unwrap();
@@ -62,11 +75,11 @@ async fn selected_evaluation_replaces_the_committed_window_memo(empty: bool) {
     } else {
         assert!(before.2.is_empty());
     }
-    if empty { crate::evaluation_work::FIRST_RECEIVE.store(0, std::sync::atomic::Ordering::Relaxed); }
+    let _diagnostic = empty.then(|| FirstReceiveGuard::register(source, window));
     let command = Din4108Command::EvaluateUnits(semio_s_plugin_norm_app_surface::EvaluateUnitsArguments { units: Some(vec![selected.into()]), reason: case["reason"].as_str().unwrap().into() });
     laws::dispatch_original_fixture_command(&mut app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.expect("funded evaluation dispatch");
-    laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|error| panic!("funded evaluation: {error:?}; first receive flags={}", crate::evaluation_work::FIRST_RECEIVE.load(std::sync::atomic::Ordering::Relaxed)));
-    if empty { assert_eq!(crate::evaluation_work::FIRST_RECEIVE.load(std::sync::atomic::Ordering::Relaxed), 63, "first receive flags: seen=32, confirmed=1, pending=2, witness=4, one-call=8, admit=16"); }
+    laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|error| panic!("funded evaluation: {error:?}; first receive flags={}", take_first_receive(source, window)));
+    if empty { assert_eq!(take_first_receive(source, window), 63, "first receive flags: seen=32, confirmed=1, pending=2, witness=4, one-call=8, admit=16"); }
     let after = semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, selected).expect("selected source remains bound");
     let other_after = semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, untouched).expect("unrelated source remains bound");
     assert_eq!(after.0, before.0 + case["revisionDelta"].as_u64().unwrap());
@@ -98,3 +111,33 @@ async fn funded_selected_evaluation_replaces_the_committed_window_memo() {
 async fn funded_selected_empty_zone_evaluation_replaces_the_committed_window_memo() {
     selected_evaluation_replaces_the_committed_window_memo(true).await;
 }
+
+#[test]
+fn selected_request_routes_only_supported_window_and_unit() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("checkpoint-selection.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let units = case["units"].as_array().map(|values| values.iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>());
+        assert_eq!(selected_request(case["window"].as_bool().unwrap(), units.as_deref()), case["selected"].as_bool().unwrap(), "case={case}");
+    }
+}
+
+#[test]
+fn first_receive_diagnostic_keeps_source_and_window_separate() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("first-receive.json")).unwrap();
+    let source = EvaluationSource { app_instance_id: u32::MAX, generation: 1, canonical_revision: [7; 32] };
+    for row in rows.as_array().unwrap() {
+        let source = EvaluationSource { generation: row["generation"].as_u64().unwrap(), ..source };
+        register_first_receive(source, row["window"].as_str().unwrap());
+    }
+    for row in rows.as_array().unwrap() {
+        let source = EvaluationSource { generation: row["generation"].as_u64().unwrap(), ..source };
+        for bits in row["values"].as_array().unwrap() { record_first_receive(source, row["window"].as_str().unwrap(), bits.as_u64().unwrap() as u8); }
+    }
+    for row in rows.as_array().unwrap() {
+        let source = EvaluationSource { generation: row["generation"].as_u64().unwrap(), ..source };
+        assert_eq!(take_first_receive(source, row["window"].as_str().unwrap()), row["expected"].as_u64().unwrap() as u8);
+    }
+}
+
+#[path = "cancellation.rs"]
+mod cancellation;

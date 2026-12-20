@@ -1,0 +1,9 @@
+[
+  {"name":"short complete frame","bytes":3,"terminated":true,"utf8":true,"accepted":true},
+  {"name":"at the 64 KiB limit","bytes":65536,"terminated":true,"utf8":true,"accepted":true},
+  {"name":"delimiter after the limit","bytes":65537,"terminated":true,"utf8":true,"accepted":false},
+  {"name":"truncated at the limit","bytes":65536,"terminated":false,"utf8":true,"accepted":false},
+  {"name":"truncated short frame","bytes":3,"terminated":false,"utf8":true,"accepted":false},
+  {"name":"invalid encoding","bytes":3,"terminated":true,"utf8":false,"accepted":false},
+  {"name":"closed connection","bytes":0,"terminated":false,"utf8":true,"accepted":false}
+]

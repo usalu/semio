@@ -1,0 +1,9 @@
+# Layout Editor Manifest Split
+
+The Layout editor unit exceeded the compiler's 262,144-byte authored-source ceiling. Its app definition now belongs to the adjacent editor-manifest crate and the editor reexports the same `create_layout_app` function. The localized image picker command and existing app definitions remain in that source. The manifest helpers moved with their sole consumer.
+
+Rustfmt parsed the new crate root. A strict limits scan now reports the editor test unit at 4,843 active lines against the 4,000-line test ceiling. The adjacent clipboard producer package already mounts the clipboard implementation and its private tests. Its current root depends on the editor-specific `LayoutPlayApp`, so adopting it requires moving or generalizing the two request-specific owners before the editor can depend on that package without a cycle. This split would move 534 application lines and 658 test lines into the existing package. Workspace and lock closure and the normal component build are being coordinated separately.
+
+The editor now consumes its existing clipboard producer package. Its retained request helpers accept any app whose snapshot is Layout, keeping the clipboard package independent of the editor. Its private laws remain in that package, while the window test that calls `LayoutPlayApp` moved to the existing editor-tests companion. The external testkit module is built for feature consumers, and the history-edit acceptance laws now live in that companion.
+
+The repository source-closure counter measured production editor at 231,696 bytes, testkit-feature editor at 244,251 bytes, and editor lib-test at 254,624 bytes and 3,455 lines. The editor-tests companion measured 105,843 bytes and 1,461 lines. The 45 scanned Layout workspace production packages after the editor had no source admission refusal. Rustfmt parsed the migrated clipboard source and window test. Rust compilation remains pending.

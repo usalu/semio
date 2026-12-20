@@ -29,7 +29,9 @@ def sort(i):
     if phase=="exhausted": return "replica-exhausted"
     if phase=="starting" and boot["ageMs"]>=P["stuckStartingMilliseconds"]: return "replica-stuck-starting"
     paused=((i["status"].get("boot") or {}).get("facts") or {}).get("sync")
-    if phase=="running" and paused is not None and paused.get("enabled") is False and paused.get("ageMs") is not None and paused["ageMs"]>=P["syncPausedMilliseconds"]: return "sync-paused"
+    if phase=="running" and paused is not None and paused.get("enabled") is False:
+        if paused.get("intent")!="temporary": return "sync-held"
+        if paused.get("ageMs") is not None and paused["ageMs"]>=P["syncPausedMilliseconds"]: return "sync-paused"
     age=boot.get("startedAgeMs",0)
     record=age if i["readyAgeMs"] is None else i["readyAgeMs"]
     beat=i["beatAgeMs"]
@@ -41,6 +43,7 @@ def verdict(i):
     def due(s): return memory is None or memory["state"]!=s or memory["reportedMs"] is None or now-memory["reportedMs"]>=P["operatorHoldMilliseconds"]
     if state=="ok": return ("ok","none",False,0)
     if state.startswith("silent-"): return (state,"operator",due(state),0)
+    if state=="sync-held": return (state,"none",False,0)
     fam=family(state)
     inside=memory is not None and family(memory["state"])==fam and memory["firstAttemptMs"] is not None and now-memory["firstAttemptMs"]<P["attemptWindowMilliseconds"]
     attempts=memory["attempts"] if inside else 0

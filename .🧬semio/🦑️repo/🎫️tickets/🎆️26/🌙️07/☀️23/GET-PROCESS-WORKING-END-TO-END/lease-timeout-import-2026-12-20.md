@@ -1,0 +1,5 @@
+# Lease Timeout Import Recovery
+
+The live lease consumer referenced `leaseTimeoutHolderOfV1`, absent from the unchanged order owner and unavailable in local preserved cuts. The missing export prevented even the fleet interface and repo MCP from booting. The timeout import and error-class block were restored from the matching previously accepted 8d3 producer/consumer pair; a direct diff confirms the independent new existing-shared busy retry remains intact. No lease acquisition, ordering or admission behavior was reverted. `repo --help` boots again.
+
+The focused bilingual holder rendering passed `20261220T155308362Z-42300-bpo7vu` (14 assertions). The typed timeout and lazy try-lock test passed `20261220T155322834Z-42610-qwz7m7` (11 assertions). A separate single-owner timeout audit revealed that inactive cache reset constructed the timeout as raw Error; it now uses `ResourceLeaseTimeoutErrorV1` with the actual directory and resource, without changing its maintenance decision. That audit went from failing `20261220T155225180Z-41546-0izj97` to passing `20261220T155308362Z-42301-3ofaun`.

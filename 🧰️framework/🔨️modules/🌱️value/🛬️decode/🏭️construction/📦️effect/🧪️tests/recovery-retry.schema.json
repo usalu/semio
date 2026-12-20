@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "required": [
+    "untouchedRetryable",
+    "refusedRetryable",
+    "completedRetryable",
+    "pausedRetryable",
+    "resumedRetryable"
+  ],
+  "properties": {
+    "untouchedRetryable": {
+      "const": true
+    },
+    "refusedRetryable": {
+      "const": false
+    },
+    "completedRetryable": {
+      "const": false
+    },
+    "pausedRetryable": {
+      "const": false
+    },
+    "resumedRetryable": {
+      "const": false
+    }
+  }
+}

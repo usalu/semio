@@ -661,6 +661,15 @@
       "maxActiveLines": 4000,
       "unitLimits": [
         {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📖️help/🗃️data/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-cli-help-data",
+          "target": "semio_framework_repo_cli_help_data",
+          "kind": "library",
+          "maxSourceBytes": 1310720,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
           "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📦️packages/🦀️rust/Cargo.toml",
           "packageName": "semio-os-store-one-item-publication",
           "target": "semio_os_store_one_item_publication",

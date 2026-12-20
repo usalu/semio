@@ -35,6 +35,50 @@ impl MutationMessageLedgerRetirement {
         Ok(Some((std::mem::take(&mut *self.messages), RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })))
     }
 
+    /// 🧮️ Quotes the move of one original row and release of its original vector capacity.
+    pub fn take_one_into_demand(&self) -> Result<RetirementDemand, ValueError> {
+        if self.transfer_closed || self.active.is_some() || self.messages.len() != 1 {
+            return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "single diagnostic transfer requires one original live row"));
+        }
+
+        Ok(RetirementDemand {
+            copy_bytes: size_of::<MutationMessage>(),
+            release_bytes: self.messages.capacity() * size_of::<MutationMessage>(),
+            depth: 1,
+            ..Default::default()
+        })
+    }
+
+    /// 🪪️ Moves one original row into caller-reserved capacity without reallocating its payload.
+    pub fn take_one_into_controlled(
+        &mut self,
+        destination: &mut Vec<MutationMessage>,
+        grant: RetainedCloneGrant,
+    ) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        let demand = self.take_one_into_demand()?;
+        if destination.len() == destination.capacity() {
+            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "single diagnostic transfer requires caller-reserved destination space"));
+        }
+        if grant.maximum_items == 0
+            || grant.maximum_depth < demand.depth
+            || grant.maximum_copy_bytes < demand.copy_bytes
+            || grant.maximum_release_bytes < demand.release_bytes
+        {
+            return Ok(None);
+        }
+
+        let mut source = std::mem::take(&mut *self.messages);
+        destination.push(source.pop().expect("admitted original single diagnostic row"));
+        drop(source);
+        self.transfer_closed = true;
+        Ok(Some(RetainedCloneProgress {
+            copied_items: 1,
+            copied_bytes: demand.copy_bytes,
+            released_bytes: demand.release_bytes,
+            ..Default::default()
+        }))
+    }
+
     /// 🧾️ Transfers one actual edit context and its original vector as a fully owned ledger record.
     pub fn take_edit_messages_controlled(&mut self, grant: RetainedCloneGrant) -> Result<Option<(EditMessages, RetainedCloneProgress)>, ValueError> {
         if self.transfer_closed || self.active.is_some() || self.context[1].is_some() || self.context[0].as_ref().is_none_or(String::is_empty) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "edit diagnostic transfer lacks an original live edit context")); }

@@ -5,11 +5,11 @@ import { compilerAdmissionBudgetV1 } from "../../../../../../🔨️modules/🏃
 import { captureOwnedCommandResultV1, runOwnedCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {nativeRepoPublicationV1} from "../🔨️build/📍️publication/🟦️.ts";
 import { repositoryLeaseDirectoryV1 } from "../../../📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { nativeRepoLayoutV1 } from "./✅️verification/🟨️.mjs";
+import { nativeRepoDigestV1, nativeRepoLayoutV1 } from "./✅️verification/🟨️.mjs";
 import { replacementEnvironmentV1 } from "../../../📚️library/🏗️build/🧷️format-stamps/🔄️reexec/🤝️supervision/🟨️.mjs";
 import {withNativeRepoInstallationArtifactV1,type ExpectedNativeRepoReleaseV1} from "./✅️verification/📦️release/🟦️.ts";
 import installationSchema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -26,10 +26,10 @@ export function nativeRepoInstallationPlanV1(platform:string,home:string,localAp
 }
 
 /** 🎯️ The generation that the stable public entry dispatches to and the digest of its frontend file as it lies on disk. The public entry itself is a frozen dispatcher: a new build is delivered as a new active generation below the receipt root, never by replacing the entry, so only this file says which native code runs. Refuses when the pointer, the receipt or the frontend is missing or does not hold the expected digest. */
-export function nativeRepoActiveFrontendV1(platform:string,root:string,expected:string):Readonly<{generation:string;frontend:string;path:string}>{
+export function nativeRepoActiveFrontendV1(platform:string,root:string,expected:string,check:()=>void=()=>{}):Readonly<{generation:string;frontend:string;path:string}>{
  const read=(file:string):any=>JSON.parse(readFileSync(file,"utf8")),generation=read(join(root,generationPolicy.pointer)).generation;
  if(typeof generation!=="string"||!/^[a-f0-9]{64}$/u.test(generation))throw Error("Active installation generation required / Aktive Installationsgeneration erforderlich");
- const directory=join(root,generationPolicy.directory,generation),path=join(directory,platform==="win32"?"repo.exe":"repo"),frontend=createHash("sha256").update(readFileSync(path)).digest("hex");
+ const directory=join(root,generationPolicy.directory,generation),path=join(directory,platform==="win32"?"repo.exe":"repo"),frontend=nativeRepoDigestV1(path,check,platform);
  if(read(join(directory,generationPolicy.receipt)).frontend!==frontend||frontend!==expected)throw Error(`The active generation ${generation} holds ${frontend}, not the built ${expected} / Die aktive Generation ${generation} enthält ${frontend}, nicht das gebaute ${expected}`);
  return Object.freeze({generation,frontend,path});
 }
@@ -78,15 +78,21 @@ export class InstallScript extends BundleScript {
   const pathKey=Object.keys(process.env).find(key=>key.toLowerCase()==="path")??"PATH",environment={...process.env,[pathKey]:plan.directory+(process.platform==="win32"?";":":")+(process.env[pathKey]??"")};
   await run("repo",["--help"],environment,true);
   await probeNativeRepoToolDispatchV1("repo",this.repoRoot,environment,this.invocation,control);
-  const active=nativeRepoActiveFrontendV1(process.platform,plan.root,plan.digest);
+  const active=nativeRepoActiveFrontendV1(process.platform,plan.root,plan.digest,check);
   console.log(`[repo] Installed native repository command: ${plan.executable} dispatching to generation ${active.generation} (${active.frontend}) at ${active.path}`);
   const [{requireGreenPublicationV1},{fleetFetchContextV1}]=await Promise.all([import("../🔨️build/🟢️green/🟦️.ts"),import("../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts")]);
-  await requireGreenPublicationV1({binary:source,context:fleetFetchContextV1(process.env,this.repoRoot),generation:active.generation});
+  const {readFleetMachineV1}=await import("../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts");
+  if(nativeReleaseOriginV1(readFleetMachineV1(this.repoRoot)))await requireGreenPublicationV1({binary:source,context:fleetFetchContextV1(process.env,this.repoRoot),generation:active.generation});
+  else console.log("[repo] This worker publishes no green generation; only the server of the group releases one / Dieser Arbeiter veröffentlicht keine grüne Generation; nur der Server der Gruppe gibt eine frei");
   await stageNativeDaemonAfterInstallV1(active.path,this.repoRoot,process.env,line=>console.log(line));
   await publishNativeAfterInstallV1(active.path,active.generation,this.repoRoot,process.env,line=>console.log(line));
   await startGraphServiceAfterInstallV1(run,environment,line=>console.log(line));
  }
 }
+
+/** 🏛️ Whether an install of this machine releases its native and its green generation to the fleet and puts the native under its own fleet daemon: only the server of the group (the origin that holds the admin role) does, and a machine outside a fleet decides for itself. Every worker rebuilds whenever the sources change, so without this rule each state of a running edit became a binary that its daemon ran and, after the promotion dwell, the whole fleet; a worker takes the promoted binary of the fleet instead.
+ * @see ./🧪️tests/🏛️release-origin.json */
+export const nativeReleaseOriginV1=(machine:Readonly<{originId:string;group:string}>|undefined):boolean=>machine===undefined||machine.originId===`${machine.group}-server`;
 
 /** 🚚️ Hands the installed generation to the fleet daemon of this machine: its `repo` becomes `native/repo` of the entry directory when that entry belongs to this worktree (a fresh file after its self-check, never an in-place overwrite), and the daemon supervisor restarts onto it by itself once the file changed. Without this the installed generation never reaches the daemon, which keeps running the binary it was last given and none of the native fixes of an install is live. A machine without an entry for this worktree is left alone; a failure never fails the install, it is said in both languages. Resolves to whether the daemon binary is now the installed generation.
  * @see ../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs `stageNativeV1` */
@@ -95,6 +101,8 @@ export async function stageNativeDaemonAfterInstallV1(binary:string,worktree:str
   const {stageNativeV1,entryDirectoryV1,limitsV1}=await import("../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs");
   const entry=entryDirectoryV1(environment),manifest=existsSync(join(entry,"entry.json"))?JSON.parse(readFileSync(join(entry,"entry.json"),"utf8")) as {worktree?:string}:undefined;
   if(manifest?.worktree===undefined||resolve(manifest.worktree)!==resolve(worktree)){say("[repo] This machine runs no fleet daemon of this worktree, the native daemon binary stays / Dieser Rechner führt keinen Flotten-Daemon dieses Arbeitsverzeichnisses aus, die native Daemon-Binärdatei bleibt");return false;}
+  const {readFleetMachineV1}=await import("../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts");
+  if(!nativeReleaseOriginV1(readFleetMachineV1(worktree))){say("[repo] This worker keeps the native daemon binary the fleet promoted; only the server of the group releases one / Dieser Arbeiter behält die von der Flotte freigegebene native Daemon-Binärdatei; nur der Server der Gruppe gibt eine frei");return false;}
   const result=await stageNativeV1(entry,binary,environment,limitsV1(environment),line=>say(`[repo] ${line}`));
   if(result.action==="refused")say(`[repo] The installed generation was not handed to the fleet daemon (${result.reason}); the daemon keeps its binary / Die installierte Generation wurde nicht an den Flotten-Daemon übergeben (${result.reason}); der Daemon behält seine Binärdatei`);
   return result.action!=="refused";
@@ -112,6 +120,7 @@ export async function publishNativeAfterInstallV1(binary:string,generation:strin
   const [{publishNativeV1,nativeSelfCheckV1,limitsV1},{fleetFetchContextV1},{readFleetMachineV1}]=await Promise.all([import("../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs"),import("../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts"),import("../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts")]);
   const store=fleetFetchContextV1(environment,worktree).storeRoot,machine=readFleetMachineV1(worktree);
   if(store===undefined||machine===undefined){say("[repo] This machine belongs to no fleet, no native binary is published / Dieser Rechner gehört zu keiner Flotte, es wird keine native Binärdatei veröffentlicht");return false;}
+  if(!nativeReleaseOriginV1(machine)){say("[repo] This worker publishes no native binary; only the server of the group releases one / Dieser Arbeiter veröffentlicht keine native Binärdatei; nur der Server der Gruppe gibt eine frei");return false;}
   const check=await nativeSelfCheckV1(binary,environment,limitsV1(environment));
   if(!check.ok){say(`[repo] The native binary is not published, its self-check failed (${check.reason}) / Die native Binärdatei wird nicht veröffentlicht, ihr Selbsttest ist fehlgeschlagen (${check.reason})`);return false;}
   const written=publishNativeV1(store,binary,{sourceDigest:check.digest,generation,publisher:machine.originId});

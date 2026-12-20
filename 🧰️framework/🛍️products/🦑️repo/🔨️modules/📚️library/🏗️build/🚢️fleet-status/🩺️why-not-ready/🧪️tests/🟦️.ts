@@ -10,7 +10,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import cases from "../🧪️cases.json" with {type:"json"};
-import {fleetBlockerExitV1,fleetBlockerV1,fleetWhyNotReadyV1,observeFleetSchedulerV1,readFleetBlockersV1,type FleetBlockerEvidenceV1} from "../🟦️.ts";
+import {createFleetSchedulerFallbackV1,fleetBlockerExitV1,fleetBlockerV1,fleetSchedulerDeadlineV1,fleetSchedulerKeptV1,fleetWhyNotReadyV1,observeFleetSchedulerV1,readFleetBlockersV1,type FleetBlockerEvidenceV1} from "../🟦️.ts";
 import {Database} from "bun:sqlite";
 import readySchema from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
 
@@ -229,4 +229,31 @@ test("the command refuses a partial roster while a valid exact worker lookup sta
  const exact=await run(["fleet-peer-0"]);
  expect(exact.exit).toBe(1);
  expect(exact.report.workers.map((worker:{origin:string})=>worker.origin)).toEqual(["fleet-peer-0"]);
+});
+
+test("a roster read lost to the load keeps a registration its own agent vouches for; the kept rule and the deadline equal the vectors and the independent Python model",async()=>{
+ const run=spawnSync(testPythonV1()??"python3",["-I",here("../🐍️kept.py"),here("../🔣️.json"),here("../🧪️cases.json")],{encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const model=JSON.parse(run.stdout) as {kept:boolean[];deadlines:number[]};
+ cases.schedulerKept.forEach((row,index)=>{const got=fleetSchedulerKeptV1({...row,kept:row.kept??undefined,agent:row.agent??undefined} as never);expect(got,row.name).toBe(row.expected);expect(got,row.name).toBe(model.kept[index]);});
+ cases.schedulerDeadlines.forEach((row,index)=>{const got=fleetSchedulerDeadlineV1(row.loadPerCore as number,row.attempt);expect(got,row.name).toBe(row.expected);expect(got,row.name).toBe(model.deadlines[index]);});
+ const root=mkdtempSync(join(tmpdir(),"why-kept-")),store=mkdtempSync(join(tmpdir(),"why-kept-store-"));
+ try{
+  mkdirSync(join(store,"v1","origins","g1-m10"),{recursive:true});
+  const fallback=createFleetSchedulerFallbackV1({root,storeRoot:store}),base=cases.cases.find(row=>row.kind==="ready")!.evidence as FleetBlockerEvidenceV1,work=fleetBlockerV1({...base,origin:"g1-m10"});
+  const row={origin:"g1-m10",concurrency:1,running:0,properties:[{name:"OSFamily",value:"linux"},{name:"Arch",value:"amd64"}]};
+  const answered=await observeFleetSchedulerV1([work],async()=>({state:"observed",body:{workers:[row]}}),()=>1_000_000,fallback);
+  expect(answered[0]!.observation.scheduler).toEqual({atMs:1_000_000,state:"registered"});
+  expect(fallback.read()).toEqual({atMs:1_000_000,registered:["g1-m10"]});
+  const lost=()=>observeFleetSchedulerV1([work],async()=>({state:"unavailable"}),()=>1_060_000,fallback).then(rows=>rows[0]!);
+  expect((await lost()).kind,"no sidecar record of the agent: not vouched").toBe("scheduler-unavailable");
+  writeFileSync(join(store,"v1","origins","g1-m10","sidecars.json"),JSON.stringify({originId:"g1-m10",wallMs:1_050_000,roles:[{name:"build-agent",state:"running",startedMs:500_000}]}));
+  const kept=await lost();
+  expect(kept.kind).toBe("ready");expect(kept.observation.scheduler).toEqual({atMs:1_000_000,state:"registered",kept:true});
+  writeFileSync(join(store,"v1","origins","g1-m10","sidecars.json"),JSON.stringify({originId:"g1-m10",wallMs:1_050_000,roles:[{name:"build-agent",state:"running",startedMs:1_020_000}]}));
+  expect((await lost()).kind,"the agent restarted after the observation").toBe("scheduler-unavailable");
+  const missing=await observeFleetSchedulerV1([work],async()=>({state:"observed",body:{workers:[]}}),()=>1_070_000,fallback);
+  expect(missing[0]!.kind,"an answered roster always wins over the kept one").toBe("scheduler-missing");
+  expect(fallback.read()!.registered).toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(store,{recursive:true,force:true});}
 });

@@ -129,45 +129,26 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dContrib
     }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
-        let original: Result<_, Fault> = (|| {
-        if self.consumed {
-            return Err(Fault::from("generation3d-contributions-work-repeated"));
-        }
-        self.consumed = true;
-        let Generation3dCommand::SetContributions(payload) = input.command else {
-            return Err(Fault::from("generation3d-contributions-route-rejected"));
-        };
-        let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
-        let cfg = ConfigView { snapshot: input.config, window: None };
+        if self.consumed { return Err(Fault::from("generation3d-contributions-work-repeated").into()); }
+        let Generation3dCommand::SetContributions(payload) = input.command else { return Err(Fault::from("generation3d-contributions-route-rejected").into()) };
         let windows = generation3d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
-        let _ = (&doc, &cfg);
         register_contributions_once(&mut self.registered, payload)?;
         let mut emit = Emit::default();
-        let mut pending = false;
-        self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
-            let grant = cx.retained_grant();
-            let invalidated = owner.with_session(|session| -> Result<Option<bool>, Fault> {
-                let Some((outcome, _)) = cx.with_original_effect(grant, |_, effect| set_contributions::invalidate(session, effect)).map_err(|error| Fault::from(error.to_string()))? else { return Ok(None) };
-                outcome
-            })??;
-            match invalidated {
-                None => pending = true,
-                Some(true) => {
-                    let unserved = flow_eval_tick::unserved_kinds(&input.snapshot.host_snapshot);
-                    owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained)?;
-                }
-                Some(false) => {}
+        let grant = cx.retained_grant();
+        let invalidated = self.instance_owner.with_original_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+            let Some((result, performed)) = owner.with_session(|session| cx.with_original_effect(grant, |_, effect| set_contributions::invalidate(session, effect)))?? else { return Ok(false) };
+            cx.consume_work(performed);
+            let Some((changed, progress)) = result? else { return Ok(false) };
+            cx.consume_retained(progress)?;
+            if changed {
+                let unserved = flow_eval_tick::unserved_kinds(&input.snapshot.host_snapshot);
+                owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained)?;
             }
-            Ok(())
+            Ok(true)
         })?;
-        if pending {
-            self.consumed = false;
-            return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" });
-        }
+        if invalidated != Some(true) { return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" }); }
+        self.consumed = true;
         Ok(ArtifactCommandWorkStep::Complete(emit))
-    
-        })();
-        original.map_err(semio_framework_job::OriginalTurnFailure::from)
     }
 }
 

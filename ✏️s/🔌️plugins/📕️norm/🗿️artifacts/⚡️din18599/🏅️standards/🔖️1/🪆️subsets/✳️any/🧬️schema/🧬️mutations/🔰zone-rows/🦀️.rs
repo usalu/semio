@@ -21,6 +21,12 @@ pub mod change_zone_label_de;
 pub mod change_zone_usage_profile;
 #[path = "../🌀change-zone-fan-schedule/🦀️.rs"]
 pub mod change_zone_fan_schedule;
+#[path = "../🕰change-zone-occupancy-profile/🦀️.rs"]
+pub mod change_zone_occupancy_profile;
+#[path = "../☀️change-zone-facade-daylight/🦀️.rs"]
+pub mod change_zone_facade_daylight;
+#[path = "../💡️change-zone-lighting-room-index/🦀️.rs"]
+pub mod change_zone_lighting_room_index;
 #[path = "../🔵change-zone-occupants/🦀️.rs"]
 pub mod change_zone_occupants;
 //#endregion 🪢️Mounts

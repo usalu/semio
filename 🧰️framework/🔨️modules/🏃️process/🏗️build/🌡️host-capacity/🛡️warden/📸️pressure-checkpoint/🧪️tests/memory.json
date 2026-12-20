@@ -1,0 +1,209 @@
+[
+  {
+    "name": "birth-evidenced subjects and grants unify without double counting",
+    "rows": [
+      {
+        "pid": 31,
+        "parent": 0,
+        "s": 3100,
+        "r": 23,
+        "wall": "Thu Jan 1 00:00:03 1970"
+      },
+      {
+        "pid": 53,
+        "parent": 31,
+        "s": 5300,
+        "r": 17,
+        "wall": "Thu Jan 1 00:00:05 1970"
+      },
+      {
+        "pid": 56,
+        "parent": 53,
+        "s": 5600,
+        "r": 0,
+        "wall": "Thu Jan 1 00:00:06 1970"
+      },
+      {
+        "pid": 61,
+        "parent": 0,
+        "s": 6100,
+        "r": 41
+      },
+      {
+        "pid": 63,
+        "parent": 61,
+        "s": 6300
+      },
+      {
+        "pid": 91,
+        "parent": 0,
+        "s": 9100,
+        "r": 0
+      },
+      {
+        "pid": 0,
+        "parent": 0,
+        "r": 999
+      }
+    ],
+    "subjects": [
+      31,
+      53
+    ],
+    "grants": [
+      {
+        "pid": 61,
+        "birth": 6100
+      }
+    ],
+    "want": {
+      "managed": [
+        5,
+        1,
+        81,
+        false
+      ],
+      "unmanaged": [
+        1,
+        0,
+        0,
+        false
+      ],
+      "unknown": [
+        0,
+        0,
+        0,
+        false
+      ]
+    }
+  },
+  {
+    "name": "duplicate, reused and missing ancestry remain unknown",
+    "rows": [
+      {
+        "pid": 21,
+        "parent": 0,
+        "s": 2100,
+        "r": 7
+      },
+      {
+        "pid": 22,
+        "parent": 0,
+        "s": 2200,
+        "r": 14
+      },
+      {
+        "pid": 22,
+        "parent": 0,
+        "s": 2500,
+        "r": 15
+      },
+      {
+        "pid": 23,
+        "parent": 22,
+        "s": 2300,
+        "r": 13
+      },
+      {
+        "pid": 24,
+        "parent": 21,
+        "s": 2400,
+        "r": 0
+      },
+      {
+        "pid": 26,
+        "parent": 99,
+        "s": 2600,
+        "r": 8
+      },
+      {
+        "pid": 27,
+        "parent": 0,
+        "r": 2
+      }
+    ],
+    "subjects": [],
+    "grants": [
+      {
+        "pid": 21,
+        "birth": 1000
+      }
+    ],
+    "want": {
+      "managed": [
+        0,
+        0,
+        0,
+        false
+      ],
+      "unmanaged": [
+        0,
+        0,
+        0,
+        false
+      ],
+      "unknown": [
+        6,
+        1,
+        30,
+        false
+      ]
+    }
+  },
+  {
+    "name": "no resident observation and overflow each stay explicit",
+    "rows": [
+      {
+        "pid": 31,
+        "parent": 0,
+        "s": 3100,
+        "r": 9007199254740991,
+        "wall": "Thu Jan 1 00:00:03 1970"
+      },
+      {
+        "pid": 33,
+        "parent": 0,
+        "s": 3300,
+        "r": 1,
+        "wall": "Thu Jan 1 00:00:03 1970"
+      },
+      {
+        "pid": 41,
+        "parent": 0,
+        "s": 4100
+      }
+    ],
+    "subjects": [
+      31,
+      33
+    ],
+    "grants": [],
+    "want": {
+      "managed": [
+        2,
+        0,
+        null,
+        true
+      ],
+      "unmanaged": [
+        1,
+        1,
+        null,
+        false
+      ],
+      "unknown": [
+        0,
+        0,
+        0,
+        false
+      ]
+    }
+  },
+  {
+    "name": "empty census is unavailable",
+    "rows": [],
+    "subjects": [],
+    "grants": [],
+    "want": null
+  }
+]

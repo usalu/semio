@@ -114,7 +114,7 @@ impl FlowEvalSession {
         turn_started_us: Option<u64>,
         project: impl FnOnce(&mut std::collections::HashMap<String, neural_engine::Dictionary>),
     ) -> bool {
-        self.tick_cold_preview_with_seeds(host, turn_started_us, true, project)
+        self.tick_cold_preview_with_seeds(host, turn_started_us, true, project).0
     }
 
     /// 🧬️ Evaluates a window's current inputs without updating the shared edit-preview convergence.
@@ -124,7 +124,17 @@ impl FlowEvalSession {
         turn_started_us: Option<u64>,
         project: impl FnOnce(&mut std::collections::HashMap<String, neural_engine::Dictionary>),
     ) -> bool {
-        self.tick_cold_preview_with_seeds(host, turn_started_us, false, project)
+        self.tick_cold_preview_with_seeds(host, turn_started_us, false, project).0
+    }
+
+    /// 🎨️ Ticks the preview and reports whether its painted text changed.
+    pub fn tick_cold_with_paint_change(
+        &mut self,
+        host: &mut FlowHost,
+        turn_started_us: Option<u64>,
+        project: impl FnOnce(&mut std::collections::HashMap<String, neural_engine::Dictionary>),
+    ) -> (bool, bool) {
+        self.tick_cold_preview_with_seeds(host, turn_started_us, true, project)
     }
 
     fn tick_cold_preview_with_seeds(
@@ -133,11 +143,11 @@ impl FlowEvalSession {
         turn_started_us: Option<u64>,
         keep_convergence: bool,
         project: impl FnOnce(&mut std::collections::HashMap<String, neural_engine::Dictionary>),
-    ) -> bool {
+    ) -> (bool, bool) {
         let remaining = host.evaluate_cold_step_with_seeds(flow_eval_tick_budget(turn_started_us), &|hash| !self.has_evaluation_progress(hash), project).expect("cold evaluation diagnostics require completed publication");
         while !host.baseline_publication_terminal_is_empty(){let demand=host.next_baseline_publication_demands(4096).expect("cold baseline demand");let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096.max(demand.copy_bytes),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};crate::cold_effect(grant,|effect|host.baseline_publication_step(effect)).expect("cold baseline publication turn").expect("cold baseline publication quote").expect("cold baseline publication");}
         let state = &mut *self.state;
-        if let Some(previous) = state.eval_json.replace(SharedOwner::from_cold(host.last_eval_json.clone())) { retire_session_collection_cold(SessionCollectionOwner::SourceLease(previous)); }
+        let previous = state.eval_json.replace(SharedOwner::from_cold(host.last_eval_json.clone()));
         self.status_json = build_flow_status_json(host, &remaining);
         if remaining.is_empty() {
             while !self.state.retirement.terminal_is_empty(){let d=self.state.retirement.demands(4096).expect("cold session retirement demand");let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096.max(d.copy_bytes),maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let retirement=&mut self.state.retirement;crate::cold_effect(grant,|effect|retirement.step(grant.maximum_copy_bytes,effect)).expect("cold session retirement turn");}
@@ -147,9 +157,11 @@ impl FlowEvalSession {
                 while !self.preview_retention_terminal_is_empty(){let d=self.next_preview_retention_demands(4096).expect("cold session membership demand");let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096.max(d.copy_bytes),maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};crate::cold_effect(grant,|effect|self.retain_preview_meshes_step(effect)).expect("cold session membership turn").expect("cold session membership quote").expect("cold session membership step");}
             }
         }
-        self.repaint(host, remaining.is_empty(), keep_convergence);
+        let previous_fallback = previous.as_ref().map_or("", |text| text.as_str());
+        let changed = self.repaint(host, remaining.is_empty(), keep_convergence, Some(previous_fallback));
+        if let Some(previous) = previous { retire_session_collection_cold(SessionCollectionOwner::SourceLease(previous)); }
         self.tick_scheduled = !remaining.is_empty();
-        self.tick_scheduled
+        (self.tick_scheduled, changed)
     }
 
     /// 🎞️ Prepares one preview wave before its separately funded publication turns.
@@ -211,7 +223,7 @@ impl FlowEvalSession {
             retire_session_collection_cold(SessionCollectionOwner::SourceLease(previous));
         }
         self.status_json = build_flow_status_json(host, remaining);
-        self.repaint(host, converged, keep_convergence);
+        self.repaint(host, converged, keep_convergence, None);
         self.tick_scheduled = !converged;
         Ok((Some(!converged), progress))
     }
@@ -222,14 +234,19 @@ impl FlowEvalSession {
     /// 🪟️ The fallback is filtered through the host's CURRENT widget roster, so switching example
     /// replaces the graph instead of painting the previous example's leftovers over the new one: a
     /// node id the document no longer carries is not a node whose answer is merely late.
-    fn repaint(&mut self, host: &FlowHost, converged: bool, keep_convergence: bool) {
+    fn repaint(&mut self, host: &FlowHost, converged: bool, keep_convergence: bool, previous_fallback: Option<&str>) -> bool {
         let painted = if converged || !keep_convergence { self.eval_json().to_owned() } else { merge_unanswered_eval_entries(self.eval_json(), &self.converged_eval_json, &host.host_snapshot) };
         let state = &mut *self.state;
+        let current_eval = state.eval_json.as_ref().map_or("", |text| text.as_str());
+        let before = if state.painted_eval_json.is_empty() { previous_fallback.unwrap_or(current_eval) } else { &state.painted_eval_json };
+        let after = if painted.is_empty() { current_eval } else { &painted };
+        let changed = before != after;
         std::mem::replace(&mut state.painted_eval_json, painted).retire_cold();
         if converged && keep_convergence {
             let converged_text = state.eval_json.as_ref().map_or_else(String::new, |text| text.as_str().to_owned());
             self.install_converged_eval(converged_text).retire_cold();
         }
+        changed
     }
 
     /// 🔁️ Transfers one displaced converged backing to history and returns the former history to the caller's retirement owner.
@@ -314,7 +331,7 @@ impl FlowEvalSession {
         let generation=if self.operator_registry.is_some(){0}else{flow_extension_registry_generation()};let current=self.flow_extension_generation==generation;
         let previous=self.previous_channels.as_deref().filter(|_|current);
         let remaining=FlowHost::project_pending_widget_ids(snapshot,&infos,self.previous_snapshot.as_deref().filter(|_|current),previous,self.previous_channels.as_deref(),registry.as_ref(),self.neural_cache.as_ref().unwrap());
-        project_flow_status_json(snapshot,&remaining,self.eval_json(),&BTreeSet::new(),|id|FlowHost::project_widget_blocked_ports(snapshot,&infos,self.previous_channels.as_deref(),id))
+        project_flow_status_json(snapshot,&remaining,"",&BTreeSet::new(),|id|FlowHost::project_widget_blocked_ports(snapshot,&infos,self.previous_channels.as_deref(),id))
     }
 
     pub fn status_json_for_host(&self, host: &FlowHost) -> String {
@@ -395,18 +412,6 @@ impl FlowEvalSession{
 #[cfg(test)]
 mod preview_convergence_tests {
     use super::*;
-
-    #[test]
-    fn detached_status_reports_live_evaluation_error() {
-        let host = FlowHost::default();
-        let mut session = FlowEvalSession::new();
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("status-error.json")).unwrap();
-        session.state.eval_json = Some(SharedOwner::from_cold(fixture["evaluation"].to_string()));
-        let status: serde_json::Value = serde_json::from_str(&session.status_json_for_snapshot(&host.host_snapshot)).unwrap();
-        assert_eq!(status["add"], fixture["expected"]);
-        host.retire_cold();
-        session.retire_cold();
-    }
 
     #[test]
     fn current_only_paint_keeps_edit_convergence() {

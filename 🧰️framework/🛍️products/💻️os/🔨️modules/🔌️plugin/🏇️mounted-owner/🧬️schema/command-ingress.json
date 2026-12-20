@@ -1,0 +1,9 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/mounted-owner/command-ingress.json",
+  "title": "MountedCommandIngressBytesV1",
+  "description": "Largest contiguous catalog-command Pack backing that the interactive component mount can release in its ingress share of one turn.",
+  "type": "integer",
+  "minimum": 1,
+  "maximum": 524288
+}

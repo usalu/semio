@@ -233,3 +233,12 @@ field new-monthly-fan-evidence
 
 record clear-vent-monthly-fan-evidence tag=59
 field vent-id
+
+record change-envelope-pressure-test tag=64
+field value
+
+record change-site-wind tag=65
+field value
+
+record change-steady-pressure tag=66
+field value

@@ -1,0 +1,10 @@
+scenario	args	manifest
+default frozen	build --frozen	Cargo.toml
+separate locked	build --locked --manifest-path pkg/Cargo.toml	pkg/Cargo.toml
+joined locked	build --manifest-path=pkg/Cargo.toml --locked	pkg/Cargo.toml
+unlocked	build --manifest-path=pkg/Cargo.toml	-
+duplicate manifest	build --locked --manifest-path=a --manifest-path b	-
+lock after separator	test -- --locked	-
+manifest after separator	test --locked -- --manifest-path fake	Cargo.toml
+missing manifest value	build --locked --manifest-path	-
+empty manifest	build --locked --manifest-path=	-

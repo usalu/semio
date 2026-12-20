@@ -1,0 +1,30 @@
+[
+  {
+    "name": "build cannot settle check",
+    "command": "build",
+    "status": 0,
+    "cancelled": false,
+    "accepted": false
+  },
+  {
+    "name": "failed check cannot settle",
+    "command": "check",
+    "status": 1,
+    "cancelled": false,
+    "accepted": false
+  },
+  {
+    "name": "cancelled check cannot settle",
+    "command": "check",
+    "status": 0,
+    "cancelled": true,
+    "accepted": false
+  },
+  {
+    "name": "successful check with no debt",
+    "command": "check",
+    "status": 0,
+    "cancelled": false,
+    "accepted": true
+  }
+]

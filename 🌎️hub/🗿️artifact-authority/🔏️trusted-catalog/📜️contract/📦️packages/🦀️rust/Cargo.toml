@@ -21,6 +21,14 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "source_cut_wire"
+path = "../../../🧬️schema/🧪️tests/🔬️source-cut-wire/🦀️.rs"
+
+[[test]]
+name = "source_cut_command"
+path = "../../../🧬️schema/🧪️tests/🔬️source-cut-command/🦀️.rs"
+
 [features]
 integration-fixtures = []
 testkit = ["semio-hub-artifact-authority/testkit"]

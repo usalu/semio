@@ -22,8 +22,8 @@ impl protocol::Mutation<EnergyModelSnapshot> for IdentityOperation{
 }
 impl IdentityPayload<IdentityOperation> for IdentityOperation{
  const FIELD:IdentityField=IdentityField::Name;
- const INVALID:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Fatal,code:"mutation.invariant",message:"An energy model name must not be blank."};
- const UNCHANGED:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Warning,code:"mutation.no-op",message:"The energy model already has this name."};
+ const INVALID:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Fatal, "mutation.invariant", "An energy model name must not be blank.");
+ const UNCHANGED:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Warning, "mutation.no-op", "The energy model already has this name.");
  fn source(payload:RetainedCloneRef<'_,Self>)->RetainedCloneRef<'_,String>{payload.project(0,|p|&p.value)}
  fn inverse(value:String)->IdentityOperation{Self{value}}
 }

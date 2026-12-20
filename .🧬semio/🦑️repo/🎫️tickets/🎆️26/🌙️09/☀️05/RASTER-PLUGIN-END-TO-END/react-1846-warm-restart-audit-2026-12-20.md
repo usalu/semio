@@ -1,0 +1,5 @@
+# 1846 Warm Restart Custody Audit
+
+The managed source root is /Users/ueli/.l/o/3f08/c/a41ccbda8351 with full digest a41ccbda83513fb8715d46d749984b9f97f7801e5379a97565141c28ac2932a1. The authored playground parser accepts --source-cut=<full digest> as the final option; the early entry holds the existing checkout snapshot and checks the full digest, then the retained preparation owner admits the Cargo selection. It refuses if the snapshot is no longer retained.
+
+SEMIO_LAND_CACHE=/Users/ueli/.l selects the same /Users/ueli/.l/o/3f08 short parent for this checkout, keeping the compiler placement and cut namespace. SEMIO_OFFLOAD=never is an authored offload policy value. The ordinary canonical command can receive those environment settings and the final cut flag after cooperative completion or cancellation of the prior invocation. A source-cut request cannot combine with --fresh-lane. Reuse of warm artifacts depends on the normal compiler and publication receipts; this audit does not promise a hit or establish why the existing scheduler is waiting. No live process was stopped or started.

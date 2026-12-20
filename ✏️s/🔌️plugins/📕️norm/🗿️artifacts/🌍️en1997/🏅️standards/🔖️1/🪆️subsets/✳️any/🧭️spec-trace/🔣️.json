@@ -153,8 +153,8 @@
     ]
    },
    "description": {
-    "en": "Base sliding H_d ≤ R_d with R_t,k = V_k tan δ_k and the passive resistance E_p,d of every footing and load case (2.4)",
-    "de": "Gleiten in der Sohlfuge H_d ≤ R_d mit R_t,k = V_k tan δ_k und dem Erdwiderstand E_p,d jedes Fundaments und Lastfalls (2.4)"
+    "en": "Footing sliding (6.5.3): drained base friction is provisional without interface evidence; passive resistance is not credited, and embedded cases require an active earth action basis.",
+    "de": "Gleiten des Fundaments (6.5.3): Dränierte Sohlenreibung ist ohne Grenzflächennachweis vorläufig; Erdwiderstand wird nicht angesetzt, und bei Einbindung ist die aktive Erdeinwirkung nachzuweisen."
    }
   },
   {

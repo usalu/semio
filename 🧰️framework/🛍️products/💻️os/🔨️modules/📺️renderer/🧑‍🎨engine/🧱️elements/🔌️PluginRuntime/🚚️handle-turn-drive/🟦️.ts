@@ -9,7 +9,8 @@ import { FRAMEWORK_RESERVED_JOB_KIND, SemioFaultError } from "@semio-tech/framew
 import { type PluginDispatchHintV1 } from "@semio-tech/framework";
 import { createShardCommandIngressPages, type ShardEventEnvelope, type ShardJobStep } from "@semio-tech/framework/actor/shard-client/wire";
 import { hostContinuations } from "@semio-tech/framework/async/continuation";
-import { drainTypedOperationBatches, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
+import { drainTypedOperationBatches, typedOperationResult, TYPED_OPERATION_LANE_HOST_CANCEL, wireHostEffect, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
+import {decodeHostCancel,decodeHostReceipt,hostEffectKey,hostReceiptMatchesV1,HostEffectLedger,type HostEffectToken} from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
 import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/binding";
 import { beginSpawnedJobV1 } from "../💼️job-ledger/🟦️.ts";
 import {
@@ -22,7 +23,7 @@ import {
 } from "../🪝️wire-codec/🟦️.ts";
 import { createOriginalMediaExchange, withOriginalMediaDocumentTurnV1 } from "./original-media-exchange.ts";
 import { originalMediaRequest } from "./original-media-wire.ts";
-import { publishOperationFault, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
+import { consumeTypedOperationEffects, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import {
   beginIsolatedJobDrive,
   DEFAULT_SHARD_BUDGET,
@@ -33,7 +34,7 @@ import {
   isolatedJobYieldsLane,
   requestIsolatedJobUiPoll
 } from "../🛰️runtime-singletons/🟦️.ts";
-import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor } from "../🧵️turn-dispatch/🟦️.ts";
+import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1 } from "../🧵️turn-dispatch/🟦️.ts";
 import { commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
 import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
 import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
@@ -110,6 +111,19 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
   const { requireActorId, submitTurn } = instances;
   const { acceptUiPatches } = ui;
   const { nextJobProgressRefreshMs, subscribeSpawnedJobProgress, publishSpawnedJobProgress, settleSpawnedJobLaneWait, publishSpawnedJobTerminal } = createSpawnedJobProgressLane();
+  type HostOwner = {actorId:string;activation:ReturnType<typeof shardClient.captureActorActivation>;ledger:HostEffectLedger;signals:Map<string,AbortController>};
+  const hostOwners=new Map<number,HostOwner>();
+  const hostCancellations=new Map<number,{actorId:string;unregister:()=>void}>();
+  const hostOwner=(instanceId:number):HostOwner=>{
+    let owner=hostOwners.get(instanceId);
+    if(!owner){const actorId=requireActorId(instanceId);owner={actorId,activation:shardClient.captureActorActivation(actorId),ledger:new HostEffectLedger(),signals:new Map()};hostOwners.set(instanceId,owner);}
+    if(requireActorId(instanceId)!==owner.actorId)throw Error("host-effect.retired");owner.activation.assertActive();return owner;
+  };
+  const signalFor=(owner:HostOwner,token:HostEffectToken):AbortController=>{const key=hostEffectKey(token);let signal=owner.signals.get(key);if(!signal){if(owner.signals.size>=4096)throw Error("host-effect.capacity");signal=new AbortController();owner.signals.set(key,signal);}return signal;};
+  const retireHostDocumentEffects=(instanceId:number):void=>{const registration=hostCancellations.get(instanceId);hostCancellations.delete(instanceId);registration?.unregister();const owner=hostOwners.get(instanceId);if(!owner)return;hostOwners.delete(instanceId);for(const signal of owner.signals.values())signal.abort();owner.signals.clear();owner.ledger.retire();};
+  const registerHostCancellation=(instanceId:number,actorId:string):(()=>void)=>{if(requireActorId(instanceId)!==actorId)throw Error("host-effect.foreign-actor");hostCancellations.get(instanceId)?.unregister();const registration={actorId,unregister:()=>{}};registration.unregister=registerCancellationOwner(instanceId,bytes=>{const token=decodeHostCancel(bytes);if(!token||token.receiver!==instanceId||hostCancellations.get(instanceId)!==registration)return false;try{const owner=hostOwner(instanceId);if(owner.actorId!==actorId)return false;signalFor(owner,token).abort();return true;}catch{return false;}});hostCancellations.set(instanceId,registration);return()=>{if(hostCancellations.get(instanceId)===registration)retireHostDocumentEffects(instanceId);else registration.unregister();};};
+  const adoptHostDocumentEffect=(instanceId:number,operation:bigint,generation:bigint,sequence:number,attempt:number):void=>{const owner=hostOwner(instanceId);owner.ledger.adopt(hostEffectKey({receiver:instanceId,operation,generation,sequence,attempt}));};
+  const hostDocumentCancellationSignal=(instanceId:number,operation:bigint,generation:bigint,sequence:number,attempt:number):AbortSignal=>signalFor(hostOwner(instanceId),{receiver:instanceId,operation,generation,sequence,attempt}).signal;
   /** 💼️ In-flight `spawn-job` drives, keyed `actorId#job`. A guest re-emitting the same `job` id
    * (a replayed turn, a checkpoint restore) must never open a second `start-job` for one owner. */
   const drivingJobs = new Set<string>();
@@ -368,6 +382,10 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
    * (they are host WORK, never a `requestedEffects` entry for `applyHostEffects` to branch on), and
    * everything else is returned for the caller's own shell-frame/leftover split. */
   const routeHostEffects = (instanceId: number, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, route = "other"): WireVariant[] => effects.filter(effect => {
+    if(effect.tag==="load-operation-document"){
+      const observed=wireHostEffect(effect),token=observed.operationOrigin;if(!token||token.receiver!==instanceId)throw Error("host-effect.foreign-receiver");
+      const friendly=wireEffectToFriendly(effect);if(friendly===null)throw Error("host-effect.unsupported");const owner=hostOwner(instanceId);if(owner.ledger.claim(hostEffectKey(token)))scope.unsolicitedHostEffects.publish(instanceId,[friendly]);return false;
+    }
     if (effect.tag === "spawn-job") {
       const value = effect.val as { job?: unknown; kind?: unknown; input?: unknown } | undefined;
       if (typeof value?.job !== "bigint" || typeof value.kind !== "string") throw new Error("plugin.spawn-job-authority-invalid");
@@ -394,7 +412,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
     if (!port.send(port.uri, documentPortHotBytes(value.payload))) throw new Error(`actor-document-port.retired:${route}:${port.sendRefusal() ?? "unknown"}`);
     return false;
   });
-  return { routeHostEffects, deliverTimer, publishOpeningTurn, flushReservedJobDrives, commitReservedToolSpawnsWhileSerialized, subscribeSpawnedJobProgress };
+  return { routeHostEffects, deliverTimer, publishOpeningTurn, publishBackgroundTurn, flushReservedJobDrives, commitReservedToolSpawnsWhileSerialized, subscribeSpawnedJobProgress,registerHostCancellation,retireHostDocumentEffects,adoptHostDocumentEffect,hostDocumentCancellationSignal,hostOwner };
 }
 
 /** 🛑️ The framework command that stops one running operation by its exact identity. */
@@ -406,8 +424,30 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
   const { requireActorId, submitTurn } = instances;
   const { acceptUiPatches } = ui;
   const { routeHostEffects, flushReservedJobDrives, commitReservedToolSpawnsWhileSerialized } = jobs;
+  const acknowledgeHostDocumentOutcome=async(instanceId:number,bytes:Uint8Array):Promise<boolean>=>{
+    const receipt=decodeHostReceipt(bytes);if(!receipt||receipt.receiver!==instanceId)throw Error("host-receipt.invalid");
+    const owner=jobs.hostOwner(instanceId),key=hostEffectKey(receipt);if(!owner.ledger.has(key))throw Error("host-receipt.unowned");
+    return serializeCommandIngressForActor(owner.actorId,()=>withTypedOperationCall(owner.actorId,`host-receipt#${instanceId}`,async call=>{
+      owner.activation.assertActive();if(owner.ledger.settled(key))return true;
+      const event:ShardEventEnvelope={kind:"message",payload:{source:{tag:"shell",val:instanceId},payload:Array.from(bytes)}};
+      let next:readonly ShardEventEnvelope[]=[event],receiptAckPending=false,matched=false;
+      for(let step=0;step<PLUGIN_UI_CONTINUATION_LIMIT;step++){
+        const delivered=await submitTurn(owner.actorId,next,{activation:owner.activation});owner.activation.assertActive();
+        const accepted=await acceptUiPatches(instanceId,delivered),observed=[delivered,...accepted.turns];
+        for(const turn of observed)await call.accept(turn.effects);
+        const pages=observed.flatMap(turn=>turn.effects.flatMap(effect=>{const page=typedOperationResult(effect);return page?.lane===TYPED_OPERATION_LANE_HOST_CANCEL&&hostReceiptMatchesV1(bytes,page.payload)?[page]:[]}));
+        const effects=consumeTypedOperationEffects(observed.flatMap(turn=>turn.effects),call),documentTurn=documentBindings.get(instanceId)?.port.acquireTurn();
+        try{jobs.publishBackgroundTurn(instanceId,effects,documentTurn??undefined,"job-completion",false);}finally{documentTurn?.release();}
+        owner.activation.assertActive();if(receiptAckPending){owner.ledger.settle(key);matched=true;receiptAckPending=false;}
+        const receiptAck=!matched?pages[0]?.acknowledgement:undefined;
+        next=[...accepted.acknowledgements,...observed.flatMap(typedOperationAcknowledgements),...receiptAck?[receiptAck]:[]];receiptAckPending=receiptAck!==undefined;
+        if(!next.length){if(wireTurnStatusTag(delivered.status)==="more-work")void drainTypedOperations(instanceId);return matched;}
+      }
+      throw Error("host-receipt.acknowledgement-limit");
+    },false));
+  };
   const cancelsRunningOperation = (actionId: string | null): boolean => actionId === OPERATION_CANCELLATION_ACTION_ID;
-  const runCommandIngress = <T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "Background", order: number | undefined, beside: boolean): Promise<T> => (beside ? runBesideCommandIngressV1(actorId, run) : null) ?? serializeCommandIngressForActor(actorId, run, lane, order);
+  const runCommandIngress = <T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "Background", order: number | undefined, beside: boolean): Promise<T> => (beside ? runBesideCommandIngressV1(actorId, run, () => wakeCommandIngressContinuationV1(actorId)) : null) ?? serializeCommandIngressForActor(actorId, run, lane, order);
   /** 🔀️ The real turn-submission body `enqueue` used to run synchronously inline and return — now
    * run fire-and-forget from `enqueue`, pushing its settlement onto {@link turnOutcomes} instead of
    * resolving a caller's promise directly (a caller's own promise now lives one layer up, in
@@ -528,7 +568,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
             // 🚥️ A turn that reports `more-work` has work ready, and a fixed 25 ms sleep capped a retained command at 40 turns/s (a hidden tab throttles timer chains to one tick a second), so it re-enters on the next macrotask. The guest advances a large command internally in small slices that show nothing in the result, so a command that answers `more-work` without anything observable (no effects, patches, presence, receipt, acknowledgement or ingress change) keeps that cadence for `COMMAND_CONTINUATION_BURST_MS`, then backs off 25 ms doubling up to 250 ms so a command that cannot advance does not spin.
             const quietMs = performance.now() - lastObservableMs;
             if (lastTurnStatus === "more-work" && quietMs < COMMAND_CONTINUATION_BURST_MS) await yieldPluginUiContinuation();
-            else await new Promise<void>((resolve) => setTimeout(resolve, lastTurnStatus === "more-work" ? Math.min(COMMAND_CONTINUATION_BACKOFF_MAX_MS, COMMAND_CONTINUATION_PAUSE_MS * 2 ** Math.min(4, Math.floor((quietMs - COMMAND_CONTINUATION_BURST_MS) / 5_000))) : COMMAND_CONTINUATION_PAUSE_MS));
+            else await waitForCommandIngressContinuationV1(actorId, lastTurnStatus === "more-work" ? Math.min(COMMAND_CONTINUATION_BACKOFF_MAX_MS, COMMAND_CONTINUATION_PAUSE_MS * 2 ** Math.min(4, Math.floor((quietMs - COMMAND_CONTINUATION_BURST_MS) / 5_000))) : COMMAND_CONTINUATION_PAUSE_MS);
             await drainIngressBoundaryRunsV1(actorId);
             if (importSignal?.aborted) await cancelImportAtBoundary();
             stage = `continuation ${continuations + 1}/${ceiling} (guest status ${lastTurnStatus}, ingress ${terminal ?? "none"}, ${acknowledgements.length} acknowledgements pending)`;
@@ -725,6 +765,6 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       now: () => performance.now(),
     });
   };
-  return { runQueuedTurn, drainTypedOperations, openOriginalMediaIngress };
+  return { runQueuedTurn, drainTypedOperations, openOriginalMediaIngress,acknowledgeHostDocumentOutcome };
 }
 //#endregion 🔖️plugin-runtime

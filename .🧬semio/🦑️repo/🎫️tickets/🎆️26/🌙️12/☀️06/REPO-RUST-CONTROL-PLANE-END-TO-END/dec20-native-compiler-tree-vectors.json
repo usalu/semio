@@ -1,0 +1,214 @@
+[
+  {
+    "name": "exact two descendants",
+    "peer": true,
+    "childMatches": true,
+    "unsupported": false,
+    "attempts": [
+      {
+        "bytes": [
+          100,
+          40,
+          30
+        ],
+        "quality": "normal",
+        "gap": false
+      },
+      {
+        "bytes": [
+          90,
+          80
+        ],
+        "quality": "guard",
+        "gap": false
+      }
+    ],
+    "peak": 170,
+    "samples": 2,
+    "missed": 0,
+    "coverage": "observed",
+    "pressure": "pressure-observed"
+  },
+  {
+    "name": "no exact connection birth",
+    "peer": false,
+    "childMatches": true,
+    "unsupported": false,
+    "attempts": [
+      {
+        "bytes": [
+          100
+        ],
+        "quality": "normal",
+        "gap": false
+      }
+    ],
+    "peak": null,
+    "samples": 0,
+    "missed": 0,
+    "coverage": "unavailable",
+    "pressure": "unavailable"
+  },
+  {
+    "name": "another process maps to the persisted root PID",
+    "peer": true,
+    "childMatches": false,
+    "unsupported": false,
+    "attempts": [
+      {
+        "bytes": [
+          100
+        ],
+        "quality": "normal",
+        "gap": false
+      }
+    ],
+    "peak": null,
+    "samples": 0,
+    "missed": 1,
+    "coverage": "unavailable",
+    "pressure": "normal-observed"
+  },
+  {
+    "name": "loss after a good sample",
+    "peer": true,
+    "childMatches": true,
+    "unsupported": false,
+    "attempts": [
+      {
+        "bytes": [
+          170
+        ],
+        "quality": "normal",
+        "gap": false
+      },
+      {
+        "bytes": null,
+        "quality": "unknown",
+        "gap": false
+      }
+    ],
+    "peak": 170,
+    "samples": 1,
+    "missed": 1,
+    "coverage": "partial",
+    "pressure": "normal-observed"
+  },
+  {
+    "name": "unsupported exact enumeration",
+    "peer": true,
+    "childMatches": true,
+    "unsupported": true,
+    "attempts": [
+      {
+        "bytes": [
+          100
+        ],
+        "quality": "guard",
+        "gap": false
+      }
+    ],
+    "peak": null,
+    "samples": 0,
+    "missed": 0,
+    "coverage": "unavailable",
+    "pressure": "pressure-observed"
+  },
+  {
+    "name": "gap before first or after last sample",
+    "peer": true,
+    "childMatches": true,
+    "unsupported": false,
+    "attempts": [
+      {
+        "bytes": [
+          0,
+          80
+        ],
+        "quality": "normal",
+        "gap": true
+      }
+    ],
+    "peak": 80,
+    "samples": 1,
+    "missed": 0,
+    "coverage": "partial",
+    "pressure": "normal-observed"
+  },
+  {
+    "name": "pressure remains sticky across lower and unknown observations",
+    "peer": true,
+    "childMatches": true,
+    "unsupported": false,
+    "attempts": [
+      {
+        "bytes": [
+          101
+        ],
+        "quality": "guard",
+        "gap": false
+      },
+      {
+        "bytes": [
+          210
+        ],
+        "quality": "normal",
+        "gap": false
+      },
+      {
+        "bytes": [
+          80
+        ],
+        "quality": "unknown",
+        "gap": false
+      }
+    ],
+    "peak": 210,
+    "samples": 3,
+    "missed": 0,
+    "coverage": "observed",
+    "pressure": "pressure-observed"
+  },
+  {
+    "name": "a different child and pressure unavailable are separate",
+    "peer": true,
+    "childMatches": false,
+    "unsupported": false,
+    "attempts": [
+      {
+        "bytes": [
+          0
+        ],
+        "quality": "unknown",
+        "gap": false
+      }
+    ],
+    "peak": null,
+    "samples": 0,
+    "missed": 1,
+    "coverage": "unavailable",
+    "pressure": "unavailable"
+  },
+  {
+    "name": "a missing member cannot appear in the peak sum",
+    "peer": true,
+    "childMatches": true,
+    "unsupported": false,
+    "attempts": [
+      {
+        "bytes": [
+          120,
+          null,
+          30
+        ],
+        "quality": "unknown",
+        "gap": false
+      }
+    ],
+    "peak": null,
+    "samples": 0,
+    "missed": 1,
+    "coverage": "unavailable",
+    "pressure": "unavailable"
+  }
+]

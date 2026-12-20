@@ -10,7 +10,7 @@ export const READY_STAGE_CLAIM_POLICY_V1=schema.definitions.Policy.const;
 const P=READY_STAGE_CLAIM_POLICY_V1;
 
 /** 🧳️ What the readiness stage of a machine may grow to (its entitlement, the ceiling), holds now (megabytes of its process tree) and whether it waits, written by the readiness loop beside the host capacity files and read by the owner puller and the remote-execution agent. */
-export type ReadyStageClaimV1=Readonly<{version:1;stage:string;pid:number;entitlementMegabytes:number;observedMegabytes:number;waiting:boolean;atMs:number}>;
+export type ReadyStageClaimV1=Readonly<{version:1;stage:string;pid:number;entitlementMegabytes:number;observedMegabytes:number;waiting:boolean;atMs:number;lends?:boolean}>;
 
 /** 🕰️ One earlier run of a stage as the readiness timings keep it: only what the entitlement learns from. */
 export type ReadyStageRunV1=Readonly<{stage:string;outcome:string;peakMegabytes:number|null}>;
@@ -26,9 +26,9 @@ export function readyStageEntitlementV1(input:Readonly<{totalMegabytes:number;st
 /** 🧺️ Whether a claim still speaks for a running stage: written within `freshMilliseconds`, so a loop that died never keeps memory back for ever. */
 export const readyStageClaimFreshV1=(claim:ReadyStageClaimV1,nowMs:number,policy:typeof P=P):boolean=>nowMs-claim.atMs<=policy.freshMilliseconds;
 
-/** 🎚️ What a stage reserves for itself: nothing while it waits, else what it uses now plus `reservePercent` (at least `floorMegabytes`), never above its entitlement (the learned peak). Measured use, not the entitlement, is what the others must leave free.
+/** 🎚️ What a stage reserves for itself: nothing while it waits, only what it holds while it lends (`lends`), else what it uses now plus `reservePercent` (at least `floorMegabytes`), never above its entitlement (the learned peak). Measured use, not the entitlement, is what the others must leave free.
  * @see ../../🧪️tests/🪑️stage-claim/🐍️.py */
-export const readyStageReserveV1=(claim:ReadyStageClaimV1,policy:typeof P=P):number=>claim.waiting?0:Math.min(claim.entitlementMegabytes,Math.max(policy.floorMegabytes,Math.ceil(claim.observedMegabytes*policy.reservePercent/100)));
+export const readyStageReserveV1=(claim:ReadyStageClaimV1,policy:typeof P=P):number=>claim.waiting?0:claim.lends===true?claim.observedMegabytes:Math.min(claim.entitlementMegabytes,Math.max(policy.floorMegabytes,Math.ceil(claim.observedMegabytes*policy.reservePercent/100)));
 
 /** 🎒️ The part of the reserve the stage has not grown into yet: what the others must leave free besides what the machine already reports as used; none for a stale claim and none while the stage waits.
  * @see ../../🧪️tests/🪑️stage-claim/🐍️.py */
@@ -72,7 +72,7 @@ export function clearReadyStageClaimV1(directory:string,pid:number,policy:typeof
 }
 
 /** 📣️ The publisher of one stage run: `observe` writes the claim when the tree size moved by `changeMegabytes`, the stage started or stopped waiting, or `writeMilliseconds` passed (the loop samples every few seconds and a file write per sample would be noise), `clear` removes it. The entitlement is read once from the stage's earlier runs. */
-export function createReadyStageClaimPublisherV1(input:Readonly<{directory:string;stage:string;pid:number;totalMegabytes:number;runs:()=>readonly ReadyStageRunV1[];now?:()=>number}>,policy:typeof P=P):Readonly<{observe(observedMegabytes:number,waiting?:boolean):void;clear():void}>{
+export function createReadyStageClaimPublisherV1(input:Readonly<{directory:string;stage:string;pid:number;totalMegabytes:number;runs:()=>readonly ReadyStageRunV1[];lends?:boolean;now?:()=>number}>,policy:typeof P=P):Readonly<{observe(observedMegabytes:number,waiting?:boolean):void;clear():void}>{
  const now=input.now??Date.now;
  let entitlement:number|undefined,lastMegabytes=-Infinity,lastAt=-Infinity,lastWaiting:boolean|undefined;
  return{
@@ -81,7 +81,7 @@ export function createReadyStageClaimPublisherV1(input:Readonly<{directory:strin
    if(waiting===lastWaiting&&Math.abs(megabytes-lastMegabytes)<policy.changeMegabytes&&at-lastAt<policy.writeMilliseconds)return;
    try{
     entitlement??=readyStageEntitlementV1({totalMegabytes:input.totalMegabytes,stage:input.stage,runs:input.runs()},policy);
-    writeReadyStageClaimV1(input.directory,{version:1,stage:input.stage,pid:input.pid,entitlementMegabytes:entitlement,observedMegabytes:megabytes,waiting,atMs:at},policy);
+    writeReadyStageClaimV1(input.directory,{version:1,stage:input.stage,pid:input.pid,entitlementMegabytes:entitlement,observedMegabytes:megabytes,waiting,atMs:at,...input.lends===true?{lends:true}:{}},policy);
     lastMegabytes=megabytes;lastAt=at;lastWaiting=waiting;
    }catch{}
   },

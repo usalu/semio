@@ -2,11 +2,20 @@ import {beforeEach,describe,expect,it,vi} from "vitest";
 import fixture from "../🔣️.json";
 const h=vi.hoisted(()=>({state:null as any,sent:[] as any[],replies:[] as any[],refuseSend:false}));
 vi.mock("../../🧾️document-state/🟦️.ts",()=>({artifactState:()=>h.state,post:(value:unknown)=>h.replies.push(value)}));
-vi.mock("../../🛰️hub-relay/🟦️.ts",()=>({sendWireFrame:(_state:unknown,frame:unknown)=>{if(h.refuseSend)throw Error("transport refused");h.sent.push(frame)}}));
-import {canvasOriginalRequest,canvasOriginalFrame,disconnectCanvasOriginal} from "../🟦️.ts";
+import {canvasOriginalRequest,canvasOriginalFrame,canvasOriginalText,disconnectCanvasOriginal} from "../🟦️.ts";
 describe("canvas original Store routing",()=>{
- beforeEach(()=>{h.sent=[];h.replies=[];h.refuseSend=false;h.state={config:{documentId:fixture.documentId},openClientInstanceId:fixture.clientInstanceId,frontier:{document_id:fixture.documentId,head_edit_ordinal:0,head_edit_id:null,last_commit_seq:0,chain_hash:Array(32).fill(0)},hubActorReady:true,status:{remote:{kind:"live"}},socket:{readyState:WebSocket.OPEN}}});
- it("binds frontier, correlates pages and fails on socket loss",()=>{const base={documentId:fixture.documentId,spaceId:fixture.spaceId,clientInstanceId:fixture.clientInstanceId,operationId:fixture.operationId};canvasOriginalRequest({...base,kind:"canvas-original-open",linkId:fixture.linkId});const request_id=h.sent[0].OriginalOpen.request_id;expect(h.sent[0].OriginalOpen.frontier).toBe(h.state.frontier);canvasOriginalFrame(h.state,{OriginalOpened:{request_id,length:fixture.length,hash:Array(32).fill(fixture.hashByte)}});canvasOriginalRequest({...base,kind:"canvas-original-read",offset:0,length:fixture.length});canvasOriginalFrame(h.state,{OriginalPage:{request_id,offset:0,bytes:fixture.bytes}});expect(h.replies[1].bytes).toEqual(fixture.bytes);disconnectCanvasOriginal(h.state,h.state.socket);expect(h.replies.at(-1).status).toBe("failed")});
+ beforeEach(()=>{h.sent=[];h.replies=[];h.refuseSend=false;h.state={config:{documentId:fixture.documentId},openClientInstanceId:fixture.clientInstanceId,frontier:{document_id:fixture.documentId,head_edit_ordinal:0,head_edit_id:"",last_commit_seq:0,chain_hash:Array(32).fill(0)},hubActorReady:true,status:{remote:{kind:"live"}},socket:{readyState:WebSocket.OPEN,send:(text:string)=>{if(h.refuseSend)throw Error("transport refused");h.sent.push(JSON.parse(text));},close:()=>{}}}});
+ it("sends and receives bounded original messages on the exact live socket",()=>{
+  const base={documentId:fixture.documentId,spaceId:fixture.spaceId,clientInstanceId:fixture.clientInstanceId,operationId:fixture.operationId};
+  canvasOriginalRequest({...base,kind:"canvas-original-open",linkId:fixture.linkId});
+  const request_id=h.sent[0].OriginalOpen.request_id;
+  const reply=JSON.stringify({OriginalOpened:{request_id,length:fixture.length,hash:Array(32).fill(fixture.hashByte)}});
+  expect(canvasOriginalText(h.state,{readyState:WebSocket.OPEN} as WebSocket,reply)).toBe(false);
+  expect(canvasOriginalText(h.state,h.state.socket,'{"OriginalOpened":{"request_id":1}}')).toBe(false);
+  expect(canvasOriginalText(h.state,h.state.socket,reply)).toBe(true);
+  expect(h.replies.at(-1).status).toBe("opened");
+ });
+ it("binds frontier, correlates pages and fails on socket loss",()=>{const base={documentId:fixture.documentId,spaceId:fixture.spaceId,clientInstanceId:fixture.clientInstanceId,operationId:fixture.operationId};canvasOriginalRequest({...base,kind:"canvas-original-open",linkId:fixture.linkId});const request_id=h.sent[0].OriginalOpen.request_id;expect(h.sent[0].OriginalOpen.frontier).toEqual(h.state.frontier);canvasOriginalFrame(h.state,{OriginalOpened:{request_id,length:fixture.length,hash:Array(32).fill(fixture.hashByte)}});canvasOriginalRequest({...base,kind:"canvas-original-read",offset:0,length:fixture.length});canvasOriginalFrame(h.state,{OriginalPage:{request_id,offset:0,bytes:fixture.bytes}});expect(h.replies[1].bytes).toEqual(fixture.bytes);disconnectCanvasOriginal(h.state,h.state.socket);expect(h.replies.at(-1).status).toBe("failed")});
  it("binds private source receipts to their original sink until Hub confirms close",()=>{
   const base={documentId:fixture.documentId,spaceId:fixture.spaceId,clientInstanceId:fixture.clientInstanceId,operationId:fixture.operationId};
   const owned:any[]=[],foreign:any[]=[];const sink=(value:unknown)=>owned.push(value),other=(value:unknown)=>foreign.push(value);
@@ -140,7 +149,7 @@ describe("canvas original Store routing",()=>{
   expect(h.sent).toHaveLength(1);
   disconnectCanvasOriginal(h.state,h.state.socket);
   expect(h.replies.map(row=>[row.operationId,row.status])).toEqual([["blocked","failed"],[base.operationId,"failed"]]);
-  h.state.socket={readyState:WebSocket.OPEN};
+  h.state.socket={readyState:WebSocket.OPEN,send:(text:string)=>h.sent.push(JSON.parse(text)),close:()=>{}};
   canvasOriginalRequest({...base,operationId:"next",kind:"canvas-original-open",linkId:fixture.linkId});
   expect(h.sent.at(-1).OriginalOpen.request_id).toBeGreaterThan(requestId);
  });

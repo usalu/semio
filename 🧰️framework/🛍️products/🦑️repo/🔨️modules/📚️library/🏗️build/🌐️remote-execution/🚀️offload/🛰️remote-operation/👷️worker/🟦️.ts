@@ -41,6 +41,8 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
   async begin(request,signal,inputs){
    const problem=remoteOperationProblemV1("Request",request);
    if(problem!==undefined)return fail(remoteFaultV1("refused-argument",{operation:"?",detail:problem.slice(0,120)}));
+   const pins=request.pins??[];
+   if(new Set(pins.map(pin=>pin.path)).size!==pins.length)return fail(remoteFaultV1("refused-argument",{operation:request.operation.id,detail:"pins"}));
    if(request.retainedSource!==undefined&&(request.operation.id!=="dev process-matrix"||request.nativeSource!==undefined||request.overlay!==undefined)||request.operation.id==="dev process-matrix"&&request.retainedSource===undefined)return fail(remoteFaultV1("refused-argument",{operation:request.operation.id,detail:"exact retained Process matrix cut required"}));
    const nativePaths=request.operation.arguments.paths,nativeFile=Array.isArray(nativePaths)&&nativePaths.length===1?nativePaths[0]:typeof nativePaths==="string"?nativePaths:undefined;
    if(request.nativeSource!==undefined&&(request.operation.id!=="test-file"||request.operation.arguments.json!==true||nativeFile===undefined||request.overlay!==undefined||request.nativeSource.platform!==process.platform||request.nativeSource.arch!==process.arch))return fail(remoteFaultV1("refused-argument",{operation:request.operation.id,detail:"one matching local native source test required"}));
@@ -56,7 +58,7 @@ export function createRemoteOperationsV1(input:Readonly<{root:string;replica:Che
     if(ready?.ready!==true)return refuse(remoteFaultV1("not-ready",{detail:ready?.detail??"no setup observation / keine Einrichtungsbeobachtung"}));
    const overlay=request.overlay;
    if(overlay!==undefined&&(input.overlay===undefined||inputs===undefined||!overlay.every(row=>(row.op==="write")===(row.after!==undefined))))return fail(remoteFaultV1("refused-overlay",{detail:"overlay"}));
-   const first=overlay?.[0]?.path??".",held=await awaitCheckoutRevisionV1({replica:input.replica,need:request.cut,file:first,fileSha256:"",bases:[...overlay?.map(row=>({file:row.path,sha256:row.base}))??[],...request.pins?.map(pin=>({file:pin.path,sha256:pin.sha256}))??[]],signal,...input.waitMilliseconds===undefined?{}:{waitMilliseconds:input.waitMilliseconds},...input.pollMilliseconds===undefined?{}:{pollMilliseconds:input.pollMilliseconds},...input.now?{now:input.now}:{},...input.sleep?{sleep:input.sleep}:{}});
+   const first=overlay?.[0]?.path??".",held=await awaitCheckoutRevisionV1({replica:input.replica,need:request.cut,file:first,fileSha256:"",bases:[...overlay?.map(row=>({file:row.path,sha256:row.base}))??[],...pins.map(pin=>({file:pin.path,sha256:pin.sha256}))],signal,...input.waitMilliseconds===undefined?{}:{waitMilliseconds:input.waitMilliseconds},...input.pollMilliseconds===undefined?{}:{pollMilliseconds:input.pollMilliseconds},...input.now?{now:input.now}:{},...input.sleep?{sleep:input.sleep}:{}});
    if(!held.held)return held.reason==="file"?refuse(remoteFaultV1("base",{detail:held.detail}),"input-differs"):refuse(remoteFaultV1("behind",{detail:held.detail}),"replica-behind");
    const wanted=request.closure;
    if(wanted!==undefined){

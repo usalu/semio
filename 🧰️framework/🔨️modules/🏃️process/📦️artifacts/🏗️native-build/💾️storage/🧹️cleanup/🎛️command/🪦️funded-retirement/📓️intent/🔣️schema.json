@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://native-funded-retirement-intent",
+  "definitions": {
+    "Intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "phase",
+        "request",
+        "allocation",
+        "receiptSha256",
+        "stageSha256",
+        "claim",
+        "roster"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "phase": {
+          "enum": [
+            "prepared",
+            "absent"
+          ]
+        },
+        "request": {
+          "type": "object"
+        },
+        "allocation": {
+          "type": "object"
+        },
+        "receiptSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "stageSha256": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          ]
+        },
+        "claim": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "roster": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "kind",
+              "device",
+              "inode",
+              "mode"
+            ],
+            "properties": {
+              "name": {
+                "enum": [
+                  "",
+                  "m",
+                  "fixed.dmg",
+                  "image.json",
+                  "substrate-birth.json"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "file",
+                  "directory"
+                ]
+              },
+              "device": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "inode": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "mode": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

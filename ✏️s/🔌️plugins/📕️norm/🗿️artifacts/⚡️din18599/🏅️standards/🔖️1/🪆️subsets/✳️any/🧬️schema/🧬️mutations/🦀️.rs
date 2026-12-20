@@ -40,6 +40,9 @@ use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_label_en;
 use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_label_de;
 use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_usage_profile;
 use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_fan_schedule;
+use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_occupancy_profile;
+use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_facade_daylight;
+use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_lighting_room_index;
 use semio_s_artifact_norm_din18599_mut_zone_rows::change_zone_occupants;
 use semio_s_artifact_norm_din18599_mut_zone_fields::change_zone_area_m2;
 use semio_s_artifact_norm_din18599_mut_zone_fields::change_zone_volume_m3;
@@ -94,6 +97,7 @@ pub enum Din18599Mutation {
     ChangeZoneLabelDe(change_zone_label_de::ChangeZoneLabelDe),
     ChangeZoneUsageProfile(change_zone_usage_profile::ChangeZoneUsageProfile),
     ChangeZoneFanSchedule(change_zone_fan_schedule::ChangeZoneFanSchedule),
+    ChangeZoneOccupancyProfile(change_zone_occupancy_profile::ChangeZoneOccupancyProfile),
     ChangeZoneOccupants(change_zone_occupants::ChangeZoneOccupants),
     ChangeZoneAreaM2(change_zone_area_m2::ChangeZoneAreaM2),
     ChangeZoneVolumeM3(change_zone_volume_m3::ChangeZoneVolumeM3),
@@ -119,6 +123,8 @@ pub enum Din18599Mutation {
     UpdateClimate(update_climate::UpdateClimate),
     ChangeThermalBridgeCorrection(change_thermal_bridge_correction::ChangeThermalBridgeCorrection),
     ChangeAirTreatmentEvidence(change_air_treatment_evidence::ChangeAirTreatmentEvidence),
+    ChangeZoneFacadeDaylight(change_zone_facade_daylight::ChangeZoneFacadeDaylight),
+    ChangeZoneLightingRoomIndex(change_zone_lighting_room_index::ChangeZoneLightingRoomIndex),
 }
 
 pub const KINDS: &[&str] = &[
@@ -143,6 +149,7 @@ pub const KINDS: &[&str] = &[
     "change-zone-label-de",
     "change-zone-usage-profile",
     "change-zone-fan-schedule",
+    "change-zone-occupancy-profile",
     "change-zone-occupants",
     "change-zone-area-m2",
     "change-zone-volume-m3",
@@ -168,6 +175,8 @@ pub const KINDS: &[&str] = &[
     "update-climate",
     "change-thermal-bridge-correction",
     "change-air-treatment-evidence",
+    "change-zone-facade-daylight",
+    "change-zone-lighting-room-index",
 ];
 //#endregion 🔖️Mutations
 

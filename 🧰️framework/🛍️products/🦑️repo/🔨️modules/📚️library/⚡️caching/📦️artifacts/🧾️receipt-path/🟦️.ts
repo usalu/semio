@@ -1,3 +1,4 @@
+import {callerMachineWorkspaceV1} from "../📋️native-orchestration/📥️invocation/🟦️.ts";
 import {realpathSync} from "node:fs";
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import policy from "../../💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
@@ -14,4 +15,9 @@ export function artifactReceiptPathV1(workspace:string,directory:string,partitio
   const alias=join(mount,suffix);
   return realpathSync(alias)===realpathSync(physical)?alias:physical;
  }catch{return physical;}
+}
+
+/** 🧾️ Locates a receipt in the machine workspace issued to the snapshot caller. */
+export function artifactReceiptLocationV1(caller:unknown,workspace:string,directory:string,partition:"products"|"rust"):Readonly<{workspace:string;path:string}>{
+ const root=callerMachineWorkspaceV1(caller,workspace);return{workspace:root,path:artifactReceiptPathV1(root,directory,partition)};
 }

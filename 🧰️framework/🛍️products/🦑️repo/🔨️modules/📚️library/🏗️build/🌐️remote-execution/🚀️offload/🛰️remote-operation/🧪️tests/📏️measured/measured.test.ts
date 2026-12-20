@@ -9,8 +9,10 @@ import {expect,test} from "bun:test";
 import {CHECKOUT_TEST_POLICY_V1,checkoutTestPeakKeyV1} from "../../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {writeUnitPeakV1} from "../../../🚦️admission/🟦️.ts";
 import {remoteBudgetV1,remoteMeasuredMemoryMegabytesV1,remoteOperationTableV1} from "../../📐️policy/🟦️.ts";
+import {snapshotPreparationMegabytesV1} from "../../../../../📸️snapshot/🪶️preparation/🟦️.ts";
 import {remoteMeasuredPathV1,remoteMeasuredPeakV1,remoteMeasuredRecordV1,remoteRequestMemoryMegabytesV1} from "../../📏️measured/🟦️.ts";
 import {runRemoteOperationV1} from "../../🔌️client/🟦️.ts";
+import {remoteRunArgumentsV1} from "../../⌨️command/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {checkoutTestMemoRootV1} from "../../../🔬️checkout-test/🔌️client/🟦️.ts";
 import vectors from "./measured.json" with {type:"json"};
@@ -40,7 +42,7 @@ test("placement, ranking and the worker's headroom check share one budget",()=>{
  const client=remoteBudgetV1(row,{seconds:60,memoryMegabytes:need}),worker=remoteBudgetV1(row,{seconds:60,memoryMegabytes:client.memoryMegabytes});
  expect(client.memoryMegabytes).toBe(1150);
  expect(worker.memoryMegabytes).toBe(client.memoryMegabytes);
- expect(remoteBudgetV1(row,{seconds:60,memoryMegabytes:1}).memoryMegabytes).toBe(Math.min(row.spec.memoryMegabytes,rules.minimumMegabytes));
+ expect(remoteBudgetV1(row,{seconds:60,memoryMegabytes:1}).memoryMegabytes).toBe(Math.max(snapshotPreparationMegabytesV1,Math.min(row.spec.memoryMegabytes,rules.minimumMegabytes)));
  const flat=remoteOperationTableV1().get("leases status")!;
  expect(remoteBudgetV1(flat,{seconds:60,memoryMegabytes:1}).memoryMegabytes).toBe(flat.spec.memoryMegabytes);
  expect(remoteMeasuredMemoryMegabytesV1(flat,["a.ts"],()=>100)).toBe(flat.spec.memoryMegabytes);
@@ -56,6 +58,8 @@ test("the request reads the peaks the checkout tests recorded, by the workspace-
   expect(remoteMeasuredPeakV1(root,"x/b.test.ts")).toBeUndefined();
   expect(remoteMeasuredPathV1(root,join(root,"x","a.test.ts"))).toBe("x/a.test.ts");
   expect(remoteRequestMemoryMegabytesV1(root,row,{paths:["x/a.test.ts"]})).toBe(1150);
+  expect(remoteRunArgumentsV1(["run","--on=any","test-file","x/a.test.ts"])).toMatchObject({arguments:{paths:["x/a.test.ts"]},target:{kind:"any",capability:row.spec.capability}});
+  expect(remoteRunArgumentsV1(["run","--on=any","--memory=1400","--headroom=1600","test-file","x/a.test.ts"])).toMatchObject({memoryMegabytes:1400,target:{headroomMegabytes:1600}});
   expect(remoteRequestMemoryMegabytesV1(root,row,{paths:["x/a.test.ts","x/b.test.ts"]})).toBe(row.spec.memoryMegabytes);
   expect(remoteRequestMemoryMegabytesV1(root,row,{})).toBe(row.spec.memoryMegabytes);
  }finally{rmSync(root,{recursive:true,force:true});}

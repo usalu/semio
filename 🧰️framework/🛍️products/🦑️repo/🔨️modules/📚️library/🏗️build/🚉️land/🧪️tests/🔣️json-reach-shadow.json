@@ -1,0 +1,80 @@
+{
+ "header": "import schema from \"./schema.json\" with {type:\"json\"};\n",
+ "cases": [
+  {
+   "name": "a plain read of a missing key is a row",
+   "source": "export const x=schema.nope;\n",
+   "rows": 1
+  },
+  {
+   "name": "a single const that shadows the import hides the read",
+   "source": "const schema={};\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "a comma-chained const whose second declarator shadows the import hides the read",
+   "source": "const a=1, schema={};\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "a comma-chained const whose third declarator shadows the import hides the read",
+   "source": "const a=1,\n  b=[1,2].map(n=>n*2),\n  schema={nope:1};\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "a comma-chained let and var shadow too",
+   "source": "let a=1, schema=2;\nvar c=3, d=4;\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "a comma inside a call or a literal does not start a declarator",
+   "source": "const a=f(schema, 1), b={schema:1,c:2}, c=[schema,2];\nexport const x=schema.nope;\n",
+   "rows": 1
+  },
+  {
+   "name": "a destructuring declarator that renames to the import name shadows it",
+   "source": "const {a, b:schema}=o;\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "a destructuring key that only has the import name is no shadow",
+   "source": "const {schema:renamed, a}=o;\nexport const x=schema.nope;\n",
+   "rows": 1
+  },
+  {
+   "name": "an array pattern with a default shadows",
+   "source": "const [a, schema=1]=o;\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "a rest element shadows",
+   "source": "const {a, ...schema}=o;\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "a declarator after a destructuring declarator shadows",
+   "source": "const {a, b}=o, schema=3;\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "the next statement without a semicolon is not part of the list",
+   "source": "const a=1\nfoo(schema)\nexport const x=schema.nope;\n",
+   "rows": 1
+  },
+  {
+   "name": "a later statement that declares the name after a semicolon-less list is still found",
+   "source": "const a=1\nconst b=2, schema=3\nexport const x=schema.nope;\n",
+   "rows": 0
+  },
+  {
+   "name": "an initializer that reads the import is no shadow",
+   "source": "const a=schema.nope, b=2;\n",
+   "rows": 1
+  },
+  {
+   "name": "a type annotation does not end the list",
+   "source": "const a:number=1, schema:Record<string,number>={};\nexport const x=schema.nope;\n",
+   "rows": 0
+  }
+ ]
+}

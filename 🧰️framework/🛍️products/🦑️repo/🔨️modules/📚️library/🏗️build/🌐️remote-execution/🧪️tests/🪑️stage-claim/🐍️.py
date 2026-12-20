@@ -30,6 +30,7 @@ def entitlement(total,runs,rules):
 
 def reserve(claim,rules):
     if claim["waiting"]:return 0
+    if claim.get("lends"):return claim["observedMegabytes"]
     return min(claim["entitlementMegabytes"],max(rules["floorMegabytes"],math.ceil(claim["observedMegabytes"]*rules["reservePercent"]/100)))
 
 def hold(claim,now,rules):
@@ -49,7 +50,7 @@ def children(total,available,observed,entitlement_megabytes,rules,limits,need):
 def build():
     rules=policy();limits=pool()
     entitlements=[{"totalMegabytes":total,"case":name,"entitlementMegabytes":entitlement(total,runs,rules)} for total in TOTALS for name,runs in RUNS]
-    holds=[{"entitlementMegabytes":4915,"observedMegabytes":observed,"waiting":waiting,"ageMilliseconds":age,"holdMegabytes":hold({"entitlementMegabytes":4915,"observedMegabytes":observed,"waiting":waiting,"atMs":0},age,rules)} for observed in (0,100,1200,3900,4915,9000) for waiting in (False,True) for age in (0,119999,120001)]
+    holds=[{"entitlementMegabytes":4915,"observedMegabytes":observed,"waiting":waiting,"lends":lends,"ageMilliseconds":age,"holdMegabytes":hold({"entitlementMegabytes":4915,"observedMegabytes":observed,"waiting":waiting,"lends":lends,"atMs":0},age,rules)} for observed in (0,100,1200,3900,4915,9000) for waiting in (False,True) for lends in (False,True) for age in (0,119999,120001)]
     pools=[]
     for available in (6000,8000,10000,12000):
         for observed in (1200,4915):

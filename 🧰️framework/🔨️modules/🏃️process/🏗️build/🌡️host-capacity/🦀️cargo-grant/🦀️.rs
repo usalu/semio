@@ -1,4 +1,5 @@
 //! 🧊 Identifies Cargo lockfile queries using the registered command and argument policy.
+pub use semio_framework_capacity_run_child::{ParentBookingAuthority, SupplementalAuthority};
 use serde_json::Value;
 use std::sync::LazyLock;
 
@@ -355,9 +356,25 @@ fn nearest_pin(cwd: &std::path::Path) -> std::io::Result<Option<String>> {
     Ok(None)
 }
 
+/// 📌️ Resolves parent custody only if a session can use an observed attempt.
+pub type ParentBookingSource<'a> = dyn Fn() -> std::io::Result<Option<ParentBookingAuthority>> + 'a;
+
+/// 👁️ Observes exactly one configured Cargo attempt and releases its custody when dropped.
+pub trait AttemptObservation: Send {
+    fn started(&mut self, pid: u32);
+    fn settled(self: Box<Self>, pid: u32, status: i32);
+}
+
 /// 🪝 The native Cargo session that joins one launch once its grant is known: it hands the job tokens, memory broker and lane to the child for the granted jobs and memory.
 pub trait Session: Send {
     fn attach(&mut self, child: &mut std::process::Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()>;
+
+    fn attach_observed(&mut self, child: &mut std::process::Command, jobs: u64, memory_megabytes: u64, _booking: &ParentBookingSource<'_>)
+        -> std::io::Result<Option<Box<dyn AttemptObservation>>> {
+        self.attach(child, jobs, memory_megabytes)?;
+        Ok(None)
+    }
+
     fn into_any(self: Box<Self>) -> Box<dyn std::any::Any>;
 }
 
@@ -388,11 +405,26 @@ impl CargoChild {
     pub fn operands(&self)->&[String] {&self.arguments}
 
     pub fn configure(self, child: &mut std::process::Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()> {
-        let environment=Environment::for_command(child,jobs)?;
-        self.arguments(child,jobs);
+        self.configure_child(child, jobs, memory_megabytes, None).map(|_| ())
+    }
+
+    /// 🛂️ Configures a child whose authority can report actual spawn and tree settlement.
+    pub fn configure_observed(self, child: &mut std::process::Command, jobs: u64, memory_megabytes: u64, booking: &ParentBookingSource<'_>)
+        -> std::io::Result<Option<Box<dyn AttemptObservation>>> {
+        self.configure_child(child, jobs, memory_megabytes, Some(booking))
+    }
+
+    fn configure_child(self, child: &mut std::process::Command, jobs: u64, memory_megabytes: u64, booking: Option<&ParentBookingSource<'_>>)
+        -> std::io::Result<Option<Box<dyn AttemptObservation>>> {
+        let environment = Environment::for_command(child, jobs)?;
+        self.arguments(child, jobs);
         environment.apply(child);
-        if let Some(session)=SESSION.lock().unwrap_or_else(|poisoned|poisoned.into_inner()).as_mut() {session.attach(child,jobs,memory_megabytes)?;}
-        Ok(())
+        let mut session = SESSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(session) = session.as_mut() {
+            if let Some(booking) = booking { return session.attach_observed(child, jobs, memory_megabytes, booking); }
+            session.attach(child, jobs, memory_megabytes)?;
+        }
+        Ok(None)
     }
 
     pub fn arguments(mut self,child:&mut std::process::Command,jobs:u64) {

@@ -1,6 +1,8 @@
 import {afterAll,beforeAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {createServer,type ServerResponse} from "node:http";
+import {once} from "node:events";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -10,7 +12,10 @@ import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1} from "../../
 import {downloadBlobsV1,installFleetUnitV1,type InstallTargetV1} from "../../📥️adopt/🟦️.ts";
 import {awaitFleetSettlesV1,endFleetHitV1,fetchFleetUnitV1,type FleetUnitV1} from "../../🟦️.ts";
 import {encodeActionResultV1,packUnitV1,wireDigestOfV1,type RemoteUnitV1} from "../../📦️wire/🟦️.ts";
+import {newestEntryV1} from "../../../💾️store/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../🪪️identity/🟦️.ts";
+import {seedDirectoryV1,seededClientV1} from "../../🌱️seed/🟦️.ts";
+import cancellation from "./cancel.json" with {type:"json"};
 
 /** ⚡️ A fleet hit costs two round trips (the action result, then every blob at once) and never waits for the slot claim; the digests of the action result bound what is downloaded before a byte moves; the installed objects are the manifest's, checked by an independent SHA-256. */
 const fleet=FLEET_POLICY_V1,sha=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
@@ -134,3 +139,62 @@ test("against a real cache server over a socket: the units upload, install on a 
  expect(calls.filter(row=>row==="GET ac").length).toBe(units.length);expect(calls.filter(row=>row==="GET cas").length).toBe(units.length*(units[0]!.manifest.outputs.length+1));
  for(const unit of units)for(const output of unit.manifest.outputs.filter(row=>row.template!==true))expect(sha(readFileSync(casObjectPathV1(casRootV1(),output.sha256)))).toBe(output.sha256);
 });
+
+test("aborting a seeded fleet fallback closes real response bodies and leaves the install empty",async()=>{
+ for(const row of cancellation){
+  const unit=build([]),packed=packUnitV1(unit.manifest,unit.contents),root=join(scratch,"abort-"+row.stage),lane=join(scratch,"lane-"+row.stage);
+  const started=Promise.withResolvers<void>(),closed=Promise.withResolvers<void>(),stop=new AbortController(),held=new Set<ServerResponse>(),seen:string[]=[];
+  let open=false,disconnected=0;
+  const server=createServer((request,response)=>{
+   const [, ,stage,key]=(request.url??"").split("/");
+   seen.push(stage??"?");
+   const bytes=stage==="ac"?packed.result:packed.blobs.get(key??"");
+   if(bytes===undefined){response.writeHead(404).end();return;}
+   if(stage!==row.stage||open){response.writeHead(200).end(bytes);return;}
+   held.add(response);
+   response.once("close",()=>{if(!response.writableFinished){disconnected++;if(disconnected===row.closed)closed.resolve();}held.delete(response);});
+   response.writeHead(200,{"content-length":bytes.length});
+   response.write(bytes.subarray(0,1));
+   if(held.size===row.closed)started.resolve();
+  });
+  server.listen(0,"127.0.0.1");
+  await once(server,"listening");
+  let pending:Promise<unknown>|undefined;
+  const expired=Promise.withResolvers<never>(),deadline=setTimeout(()=>expired.reject(new Error("fleet request or cancellation did not settle")),2500);
+  try{
+   const address=server.address();
+   if(address===null||typeof address==="string")throw new Error("expected a loopback port");
+   const settings=readFleetSettingsV1(root,{SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:"+address.port,SEMIO_REMOTE_CACHE_ACCESS:"read-only",SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS:"10",SEMIO_REMOTE_CACHE_RETRIES:"0"});
+   expect(settings).toBeDefined();
+   const client=seededClientV1(createFleetClientV1(settings!),lane,join(scratch,"seed-cas"));
+   const work=installFleetUnitV1({...target(client,unit,"abort-"+row.stage),signal:stop.signal});
+   pending=work;
+   await Promise.race([started.promise,expired.promise]);
+   stop.abort();
+   const [outcome]=await Promise.race([Promise.all([work,closed.promise]),expired.promise]);
+   const installed=newestEntryV1(root,unit.localKey)!==undefined||[...packed.blobs.keys()].some(hash=>existsSync(casObjectPathV1(casRootV1(),hash)));
+   expect({stage:row.stage,requests:seen,closed:disconnected,installed,outcome}).toEqual(row);
+   open=true;
+   expect(await installFleetUnitV1(target(client,unit,"control-"+row.stage))).toBe("hit");
+   const seed=seedDirectoryV1(lane),[hash,blob]=[...packed.blobs.entries()][0]!,requests=seen.length;
+   mkdirSync(join(seed,fleet.seed.acDirectory),{recursive:true});
+   mkdirSync(join(seed,fleet.seed.casDirectory),{recursive:true});
+   const seededResult=join(seed,fleet.seed.acDirectory,unit.key),seededBlob=join(seed,fleet.seed.casDirectory,hash);
+   writeFileSync(seededResult,packed.result);
+   writeFileSync(seededBlob,blob);
+   expect(await client.getResult(unit.key,stop.signal)).toBe("down");
+   expect(await client.getBlob(hash,blob.length,stop.signal)).toBeUndefined();
+   expect(existsSync(seededBlob)).toBe(true);
+   expect(existsSync(join(seed,fleet.seed.usedFile))).toBe(false);
+   expect(seen).toHaveLength(requests);
+  }finally{
+   clearTimeout(deadline);
+   stop.abort();
+   for(const response of held)response.destroy();
+   const stopped=once(server,"close");
+   server.close();
+   server.closeAllConnections();
+   await Promise.all([stopped,pending]);
+  }
+ }
+},10000);

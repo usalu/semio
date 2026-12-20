@@ -1,10 +1,3 @@
-import { type InsertCase, parseInsertCase } from "./➕️insert-case/🧬️schema/🟦️.ts";
-import { type RemoveCase, parseRemoveCase } from "./➖️remove-case/🧬️schema/🟦️.ts";
-import { type ChangeCaseLabelDe, parseChangeCaseLabelDe } from "./🏷️change-case-label-de/🧬️schema/🟦️.ts";
-import { type ChangeCaseLabelEn, parseChangeCaseLabelEn } from "./🏷️change-case-label-en/🧬️schema/🟦️.ts";
-import { type ChangeCaseEntryId, parseChangeCaseEntryId } from "./📇️change-case-entry-id/🧬️schema/🟦️.ts";
-import { type ChangeCaseNumber, parseChangeCaseNumber } from "./🔢️change-case-number/🧬️schema/🟦️.ts";
-import { type ChangeCaseText, parseChangeCaseText } from "./🔤️change-case-text/🧬️schema/🟦️.ts";
 /** 🧺️ `En1993Mutation` wire twin: the mutation aggregate, branch for branch as `./🔣️.json` spells it, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
@@ -20,6 +13,7 @@ import { type ChangeMaterialSubgrade, parseChangeMaterialSubgrade } from "./⚗�
 import { type InsertBridgeFatigue, parseInsertBridgeFatigue } from "./➕️insert-bridge-fatigue/🧬️schema/🟦️.ts";
 import { type InsertBucklingLength, parseInsertBucklingLength } from "./➕️insert-buckling-length/🧬️schema/🟦️.ts";
 import { type InsertBuiltUpMember, parseInsertBuiltUpMember } from "./➕️insert-built-up-member/🧬️schema/🟦️.ts";
+import { type InsertCase, parseInsertCase } from "./➕️insert-case/🧬️schema/🟦️.ts";
 import { type InsertCfAction, parseInsertCfAction } from "./➕️insert-cf-action/🧬️schema/🟦️.ts";
 import { type InsertColdFormedMember, parseInsertColdFormedMember } from "./➕️insert-cold-formed-member/🧬️schema/🟦️.ts";
 import { type InsertCraneAction, parseInsertCraneAction } from "./➕️insert-crane-action/🧬️schema/🟦️.ts";
@@ -63,6 +57,7 @@ import { type InsertWeldGroup, parseInsertWeldGroup } from "./➕️insert-weld-
 import { type RemoveBridgeFatigue, parseRemoveBridgeFatigue } from "./➖️remove-bridge-fatigue/🧬️schema/🟦️.ts";
 import { type RemoveBucklingLength, parseRemoveBucklingLength } from "./➖️remove-buckling-length/🧬️schema/🟦️.ts";
 import { type RemoveBuiltUpMember, parseRemoveBuiltUpMember } from "./➖️remove-built-up-member/🧬️schema/🟦️.ts";
+import { type RemoveCase, parseRemoveCase } from "./➖️remove-case/🧬️schema/🟦️.ts";
 import { type RemoveCfAction, parseRemoveCfAction } from "./➖️remove-cf-action/🧬️schema/🟦️.ts";
 import { type RemoveColdFormedMember, parseRemoveColdFormedMember } from "./➖️remove-cold-formed-member/🧬️schema/🟦️.ts";
 import { type RemoveCraneAction, parseRemoveCraneAction } from "./➖️remove-crane-action/🧬️schema/🟦️.ts";
@@ -177,6 +172,9 @@ import { type ChangeStoreyLabel, parseChangeStoreyLabel } from "./🏢️change-
 import { type ChangeStoreyMemberId, parseChangeStoreyMemberId } from "./🏢️change-storey-member-id/🧬️schema/🟦️.ts";
 import { type ChangeStoreyPlasticAnalysis, parseChangeStoreyPlasticAnalysis } from "./🏢️change-storey-plastic-analysis/🧬️schema/🟦️.ts";
 import { type ChangeStoreyVerticalLoad, parseChangeStoreyVerticalLoad } from "./🏢️change-storey-vertical-load/🧬️schema/🟦️.ts";
+import { type ChangeCaseLabelDe, parseChangeCaseLabelDe } from "./🏷️change-case-label-de/🧬️schema/🟦️.ts";
+import { type ChangeCaseLabelEn, parseChangeCaseLabelEn } from "./🏷️change-case-label-en/🧬️schema/🟦️.ts";
+import { type ChangeCaseEntryId, parseChangeCaseEntryId } from "./📇️change-case-entry-id/🧬️schema/🟦️.ts";
 import { type ChangePlacementX, parseChangePlacementX } from "./📍️change-placement-x/🧬️schema/🟦️.ts";
 import { type ChangePlacementY, parseChangePlacementY } from "./📍️change-placement-y/🧬️schema/🟦️.ts";
 import { type ChangePlacementYaw, parseChangePlacementYaw } from "./📍️change-placement-yaw/🧬️schema/🟦️.ts";
@@ -250,6 +248,8 @@ import { type ChangeFatigueConsequence, parseChangeFatigueConsequence } from "./
 import { type ChangeFatigueMemberId, parseChangeFatigueMemberId } from "./🔁️change-fatigue-member-id/🧬️schema/🟦️.ts";
 import { type ChangeFatigueMethod, parseChangeFatigueMethod } from "./🔁️change-fatigue-method/🧬️schema/🟦️.ts";
 import { type ChangeFatigueStressHistory, parseChangeFatigueStressHistory } from "./🔁️change-fatigue-stress-history/🧬️schema/🟦️.ts";
+import { type ChangeCaseNumber, parseChangeCaseNumber } from "./🔢️change-case-number/🧬️schema/🟦️.ts";
+import { type ChangeCaseText, parseChangeCaseText } from "./🔤️change-case-text/🧬️schema/🟦️.ts";
 import { type ChangeFireDesignTemperature, parseChangeFireDesignTemperature } from "./🔥️change-fire-design-temperature/🧬️schema/🟦️.ts";
 import { type ChangeFireMemberId, parseChangeFireMemberId } from "./🔥️change-fire-member-id/🧬️schema/🟦️.ts";
 import { type ChangeFireMu0, parseChangeFireMu0 } from "./🔥️change-fire-mu0/🧬️schema/🟦️.ts";
@@ -705,13 +705,6 @@ import { type ChangePileShearArea, parseChangePileShearArea } from "./🪵️cha
 import { type ChangePileWallThickness, parseChangePileWallThickness } from "./🪵️change-pile-wall-thickness/🧬️schema/🟦️.ts";
 
 export type En1993Mutation =
-  | { InsertCase: InsertCase }
-  | { RemoveCase: RemoveCase }
-  | { ChangeCaseNumber: ChangeCaseNumber }
-  | { ChangeCaseText: ChangeCaseText }
-  | { ChangeCaseLabelEn: ChangeCaseLabelEn }
-  | { ChangeCaseLabelDe: ChangeCaseLabelDe }
-  | { ChangeCaseEntryId: ChangeCaseEntryId }
   | { ChangeAnnex: ChangeAnnex }
   | { ChangeReliabilityClass: ChangeReliabilityClass }
   | { InsertMaterial: InsertMaterial }
@@ -720,6 +713,13 @@ export type En1993Mutation =
   | { RemoveSection: RemoveSection }
   | { InsertMember: InsertMember }
   | { RemoveMember: RemoveMember }
+  | { InsertCase: InsertCase }
+  | { RemoveCase: RemoveCase }
+  | { ChangeCaseNumber: ChangeCaseNumber }
+  | { ChangeCaseText: ChangeCaseText }
+  | { ChangeCaseLabelEn: ChangeCaseLabelEn }
+  | { ChangeCaseLabelDe: ChangeCaseLabelDe }
+  | { ChangeCaseEntryId: ChangeCaseEntryId }
   | { InsertLoadCase: InsertLoadCase }
   | { RemoveLoadCase: RemoveLoadCase }
   | { InsertMemberAction: InsertMemberAction }
@@ -1408,13 +1408,6 @@ export type En1993Mutation =
   | { RemoveMaterialDuctility: RemoveMaterialDuctility };
 
 export const parseEn1993Mutation: NormWireReader<En1993Mutation> = normWireExternal<En1993Mutation>({
-  InsertCase: parseInsertCase,
-  RemoveCase: parseRemoveCase,
-  ChangeCaseNumber: parseChangeCaseNumber,
-  ChangeCaseText: parseChangeCaseText,
-  ChangeCaseLabelEn: parseChangeCaseLabelEn,
-  ChangeCaseLabelDe: parseChangeCaseLabelDe,
-  ChangeCaseEntryId: parseChangeCaseEntryId,
   ChangeAnnex: parseChangeAnnex,
   ChangeReliabilityClass: parseChangeReliabilityClass,
   InsertMaterial: parseInsertMaterial,
@@ -1423,6 +1416,13 @@ export const parseEn1993Mutation: NormWireReader<En1993Mutation> = normWireExter
   RemoveSection: parseRemoveSection,
   InsertMember: parseInsertMember,
   RemoveMember: parseRemoveMember,
+  InsertCase: parseInsertCase,
+  RemoveCase: parseRemoveCase,
+  ChangeCaseNumber: parseChangeCaseNumber,
+  ChangeCaseText: parseChangeCaseText,
+  ChangeCaseLabelEn: parseChangeCaseLabelEn,
+  ChangeCaseLabelDe: parseChangeCaseLabelDe,
+  ChangeCaseEntryId: parseChangeCaseEntryId,
   InsertLoadCase: parseInsertLoadCase,
   RemoveLoadCase: parseRemoveLoadCase,
   InsertMemberAction: parseInsertMemberAction,

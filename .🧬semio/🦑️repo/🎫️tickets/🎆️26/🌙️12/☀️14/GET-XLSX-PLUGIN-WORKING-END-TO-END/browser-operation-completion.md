@@ -1,0 +1,5 @@
+# Browser Operation Completion
+
+The Vite activation exposed a missing action-handoff completion export. The worker's completion registry and renderer's operation task still used the protocol, but the core exports and mailbox bridge had disappeared. Restored the bounded completion record and exact parser, the opt-in request and its JSON schema, and mailbox delivery keyed by authenticated owner and operation identity. Early terminal records are retained for the subscriber; foreign and replayed records are refused. The existing renderer command path forwards its observation flag.
+
+Validation through `repo tools exec --light bun -- test`: the renderer signed-guest-refusal suite passed 3 tests (run `20261220T084607192Z-16160-rcmcz8`), including cancellation and owner retirement. The new language-neutral completion fixture and focused test passed 1 test (run `20261220T084637856Z-17941-nalire`); Ajv independently validates the opted-in request against the authored schema, and the test checks foreign generation and owner, unknown fields, early delivery, and replay rejection.

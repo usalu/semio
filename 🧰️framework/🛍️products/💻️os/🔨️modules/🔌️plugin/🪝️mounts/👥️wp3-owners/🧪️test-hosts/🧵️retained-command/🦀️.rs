@@ -374,8 +374,8 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
             }
             cx.with_retained_loan(mounted_policy.preparation, |same| ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(identity, same)).map_err(semio_framework_job::OriginalTurnFailure::from)).expect("same original host continuation unit");
             artifact_app_laws::retain_original_ownership_receipts(app, mounted_policy, &mut ownership_receipts).expect("original fixture continuation receipts");
-            while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(app,receiver,mounted_policy.preparation).expect("original fixture page presentation") {
-                assert!(app.acknowledge_typed_operation_result(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut page,mounted_policy.close)).expect("presented result page accepts its exact token"));
+            while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(app,receiver,mounted_policy.preparation,cx).expect("original fixture page presentation") {
+                assert!(app.acknowledge_typed_operation_result(crate::app_testing::artifact_app_laws::close_fixture_result_page(&mut page,mounted_policy.close,cx).expect("original page closes")).expect("presented result page accepts its exact token"));
             }
             while app.take_typed_operation_effect().is_some() {}
             while app.take_typed_operation_event().is_some() {}
@@ -409,11 +409,11 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
             }
             cx.with_retained_loan(mounted_policy.preparation, |same| ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(identity, same)).map_err(semio_framework_job::OriginalTurnFailure::from)).expect("same original host continuation unit");
             artifact_app_laws::retain_original_ownership_receipts(app, mounted_policy, &mut ownership_receipts).expect("original deferred continuation receipts");
-            while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(app,receiver,mounted_policy.preparation).expect("original fixture page presentation") {
+            while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(app,receiver,mounted_policy.preparation,cx).expect("original fixture page presentation") {
                 if matches!(page.lane, TypedOperationResultLane::Terminal | TypedOperationResultLane::Fault) {
                     terminal = Some((page.lane, String::from_utf8_lossy(page.bytes()).into_owned()));
                 }
-                acknowledgements.push(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,mounted_policy.close));
+                acknowledgements.push(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,mounted_policy.close,cx).expect("original page closes"));
             }
             while app.take_typed_operation_effect().is_some() {}
             while app.take_typed_operation_event().is_some() {}

@@ -1,0 +1,5 @@
+# Original child zero-work retry fact
+
+NativeReceivingObservedPoll::retryable_without_semantic_custody() is issued by poll_local_retained_observed from the actual same poll. It requires the authenticated armed Post, no recovery owner and no effect custody before or after, zero reported Work, no started witness, no semantic or observation refusal, and pending or zero-progress. The predicate does not use entered=false as proof. OriginalObservedReceivingReceipt::poll() already borrows the exact confirmed poll and exposes the fact.
+
+Files: 🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/🦀️.rs; 🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs, recovery-slot.json and recovery-retry.schema.json. Original issuer tests cover an untouched short-grant request, foreign refusal, completed poll and paused/resumed child custody. Ajv plus independent SQLite checked five neutral predicate rows (20261220T073705895Z-8383-xhl4i9); Rust syntax parsed (20261220T073724058Z-8918-887a1k). Genuine Rust compilation/execution remains pending; no new heavy run.

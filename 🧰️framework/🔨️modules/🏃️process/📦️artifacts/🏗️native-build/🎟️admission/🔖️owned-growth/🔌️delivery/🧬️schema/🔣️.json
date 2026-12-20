@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "argument": "--semio-owned-compiler-v1",
+        "marker": "semio-owned-compiler-v1",
+        "maximumBytes": 192,
+        "deadlineMilliseconds": 5000
+      }
+    },
+    "Selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pid", "attempt", "sourceDigest", "localInputKey"],
+      "properties": {
+        "pid": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+        "attempt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "sourceDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "localInputKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    }
+  }
+}

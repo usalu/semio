@@ -126,18 +126,28 @@ use crate::standards::v1::subsets::any::schema::snapshot::Puzzle2dSnapshot;
 /// angle on its outline. `None` when no node carries the handle.
 pub fn puzzle2d_handle_position(document: &Puzzle2dSnapshot, handle_id: &PagedUtf8<{ usize::MAX }>) -> Option<(f64, f64)> {
     let (node, handle) = document.nodes.iter().find_map(|node| node.handles.iter().find(|handle| &handle.id == handle_id).map(|handle| (node, handle)))?;
+    Some(puzzle2d_handle_rim(node, handle))
+}
+
+/// 📍️ The same handle-rim geometry over an already selected node and handle.
+pub fn puzzle2d_handle_rim(node: &Puzzle2dNode, handle: &Puzzle2dHandle) -> (f64, f64) {
     let centre = semio_framework_geometry::Point::new(node.x, node.y);
     let point = if node.shape.as_ref().is_some_and(|shape| shape.eq_str("rectangle")) {
         semio_framework_graph_drawing::routing::handle_position_on_rectangle(centre, node.width.unwrap_or(48.0), node.height.unwrap_or(48.0), handle.angle)
     } else {
         semio_framework_graph_drawing::routing::handle_position_on_circle(centre, node.radius.unwrap_or(24.0), handle.angle)
     };
-    Some((point.x, point.y))
+    (point.x, point.y)
+}
+
+/// 📏️ The Euclidean distance between two already selected board points.
+pub fn puzzle2d_points_distance(source: (f64, f64), target: (f64, f64)) -> f64 {
+    (target.0 - source.0).hypot(target.1 - source.1)
 }
 
 /// 📏️ The board distance between the handles `source` and `target` of `document` — what a recorded proximity
 /// tolerance is measured against. `None` when either handle is on no node.
 pub fn puzzle2d_handle_distance(document: &Puzzle2dSnapshot, source: &PagedUtf8<{ usize::MAX }>, target: &PagedUtf8<{ usize::MAX }>) -> Option<f64> {
     let ((source_x, source_y), (target_x, target_y)) = (puzzle2d_handle_position(document, source)?, puzzle2d_handle_position(document, target)?);
-    Some((target_x - source_x).hypot(target_y - source_y))
+    Some(puzzle2d_points_distance((source_x, source_y), (target_x, target_y)))
 }

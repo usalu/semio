@@ -8,3 +8,18 @@ mod cad_io_sqlite_snapshot;
 mod cad_binary_snapshot;
 #[path = "../../📎️references/🧪️tests/⚖️retirement-law/🦀️.rs"]
 mod retirement_law;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📂️folder.rs"]
+mod folder_reopen;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🧰️reactor.rs"]
+mod reactor;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🎞️spatial-media.rs"]
+mod spatial_media;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🎟️picker.rs"]
+mod picker;

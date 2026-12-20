@@ -1,0 +1,4 @@
+import{expect,test}from"bun:test";
+import{Database}from"bun:sqlite";
+import{nativeJournalProgressV1}from"../🟦️.ts";
+test("journal progress is ordered and cannot interrupt custody",async()=>{const rows:any[]=[],note=nativeJournalProgressV1({publish:(value:any)=>{rows.push(value);if(rows.length===2)throw Error("observer");return Promise.reject(Error("observer"));}},()=>12);note("recheck");note("read");note("body");await Promise.resolve();expect(rows.map(row=>row.resource)).toEqual(["native-journal:recheck","native-journal:read","native-journal:body"]);expect(rows.every(row=>row.mode==="exclusive"&&row.elapsedMs===0)).toBe(true);const db=new Database(":memory:");try{const oracle=db.query("select count(*) as count from json_each(?1) where json_extract(value, \"$.mode\") = \"exclusive\"").get(JSON.stringify(rows))as{count:number};expect(oracle.count).toBe(3);}finally{db.close();}});

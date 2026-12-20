@@ -12,14 +12,16 @@ export type MissingImportV1=Readonly<{specifier:string;importer:string;target:st
 export function missingImportOfV1(cause:unknown):MissingImportV1|undefined;
 /** 🧩️ The module the loader of the runtime says is not there (`Cannot find module '<specifier>' from '<importer>'`, a relative or absolute specifier and an absolute importer); nothing for any other cause. */
 export function missingModuleOfV1(cause:unknown):MissingImportV1|undefined;
+export type LiveMissingModuleV1=Readonly<{specifier:string;importer?:never;target:string;root:string;parent:string}>;
+export function liveMissingModuleOfV1(cause:unknown,root:unknown,frozen?:string):LiveMissingModuleV1|undefined;
 /** 🪞️ The same missing import below another root: every path below `from` moved to the same place below `to`; nothing when neither path is below `from`. */
 export function missingUnderV1(missing:MissingImportV1,from:string,to:string):MissingImportV1|undefined;
 /** 🛬️ Whether a file the missing import names exists now. */
-export function missingImportLandedV1(missing:MissingImportV1,stat?:(path:string)=>{isFile():boolean}):boolean;
+export function missingImportLandedV1(missing:MissingImportV1|LiveMissingModuleV1,stat?:(path:string)=>{isFile():boolean}):boolean;
 /** 🕰️ The last change of the importer and of the directory the missing file lands in. */
-export function missingImportStampsV1(missing:MissingImportV1,stat?:(path:string)=>{ctimeMs:number}):Map<string,number|undefined>;
+export function missingImportStampsV1(missing:MissingImportV1|LiveMissingModuleV1,stat?:(path:string)=>{ctimeMs:number}):Map<string,number|undefined>;
 /** ⏳️ Waits for a missing import to land, settle or run out of budget. */
-export function awaitMissingImportV1(input:{missing:MissingImportV1;policy:Pick<ImplementationQuietPolicyV1,"milliseconds"|"maximumMilliseconds">;heartbeatMilliseconds:number;signal?:AbortSignal;announce?:(quietForMilliseconds:number,waitedMilliseconds:number)=>void;stat?:(path:string)=>{ctimeMs:number;isFile():boolean};now?:()=>number}):Promise<Readonly<{outcome:"landed"|"gone"|"settled"|"exhausted"|"aborted";waited:number;quietFor?:number}>>;
+export function awaitMissingImportV1(input:{missing:MissingImportV1|LiveMissingModuleV1;policy:Pick<ImplementationQuietPolicyV1,"milliseconds"|"maximumMilliseconds">;heartbeatMilliseconds:number;signal?:AbortSignal;announce?:(quietForMilliseconds:number,waitedMilliseconds:number)=>void;stat?:(path:string)=>{ctimeMs:number;isFile():boolean};now?:()=>number}):Promise<Readonly<{outcome:"landed"|"gone"|"settled"|"exhausted"|"aborted"|"unavailable";waited:number;quietFor?:number}>>;
 /** 🖋️ Who last changed a file and when, as far as this machine knows. */
 export function lastChangeOfV1(path:string,ports?:{stat?:(path:string)=>{ctimeMs:number};git?:(path:string)=>string}):Readonly<{at?:string;author?:string}>;
 /** 🤐️ Whether a worker has reported nothing for the whole silence bound (finite, positive). */

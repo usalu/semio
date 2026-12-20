@@ -47,8 +47,8 @@ where
     fn target<'a>(original: RetainedCloneRef<'a, RemodelingSnapshot>) -> [RetainedCloneRef<'a, String>; 1] { [original.project(0, |value| &value.id)] }
     fn spec(&self) -> Result<RetainedDiagnosticSpec, ValueError> {
         match self.kind()? {
-            RetainedParameterDisposition::Unchanged => Ok(RetainedDiagnosticSpec { level: semio_framework_diagnostic::Severity::Warning, code: "mutation.no-op", message: L::NOOP_MESSAGE }),
-            RetainedParameterDisposition::TargetedRefusal | RetainedParameterDisposition::UntargetedRefusal => Ok(RetainedDiagnosticSpec { level: semio_framework_diagnostic::Severity::Fatal, code: "mutation.invariant", message: L::REFUSAL_MESSAGE.ok_or_else(invalid)? }),
+            RetainedParameterDisposition::Unchanged => Ok(RetainedDiagnosticSpec::fixed(semio_framework_diagnostic::Severity::Warning, "mutation.no-op", L::NOOP_MESSAGE)),
+            RetainedParameterDisposition::TargetedRefusal | RetainedParameterDisposition::UntargetedRefusal => Ok(RetainedDiagnosticSpec::fixed(semio_framework_diagnostic::Severity::Fatal, "mutation.invariant", L::REFUSAL_MESSAGE.ok_or_else(invalid)?)),
             _ => Err(invalid()),
         }
     }

@@ -1,0 +1,8 @@
+[
+  {"binding":true,"arguments":{},"eligible":true},
+  {"binding":true,"arguments":{"payload":null},"eligible":true},
+  {"binding":true,"arguments":{"payload":{}},"eligible":true},
+  {"binding":true,"arguments":{"payload":{"seed":1}},"eligible":false},
+  {"binding":true,"arguments":{"payload":[]},"eligible":false},
+  {"binding":false,"arguments":{},"eligible":false}
+]

@@ -21,6 +21,9 @@ mod suites;
 #[path = "📥️imports/🦀️.rs"]
 mod imports;
 
+#[path = "🌲️subtree/🦀️.rs"]
+mod subtree;
+
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_repo_test_file_contract::{PLAN_SCHEMA as DOCUMENT_SCHEMA, POLICY as POLICY_SOURCE, TEXTS as TEXT_SOURCE};
 use semio_framework_schema_validator::{parse_bounded_buffer, JsonBufferBounds, JsonValue, OwnedJsonSchemaValidator, ValidationControl};
@@ -53,10 +56,11 @@ static TABLE: LazyLock<Option<OwnedJsonSchemaValidator>> = LazyLock::new(|| {
 
 pub enum Outcome { EmptyRun { output: String, notices: Vec<String>, json: bool }, Output(String), Affected { output: String, notices: Vec<String> }, Refused(String), RefusedPlan { output: String, notices: Vec<String> }, Cancelled }
 
-struct Options<'a> { files: Vec<&'a str>, json: bool, affected: bool, dry_run: bool, bail: bool, level: Option<&'a str> }
+struct Options<'a> { files: Vec<&'a str>, json: bool, affected: bool, subtree: bool, dry_run: bool, bail: bool, level: Option<&'a str> }
 
 enum ArgumentRefusal<'a> {
     Usage,
+    Subtree,
     Repeated(&'a str),
     UnknownOption(&'a str),
     TooMany { maximum: usize, count: usize },
@@ -66,6 +70,7 @@ impl ArgumentRefusal<'_> {
     fn render(&self, language: &str) -> String {
         match self {
             Self::Usage => text(language, "usage", &[]),
+            Self::Subtree => text(language, "subtree.usage", &[]),
             Self::Repeated(option) => text(language, "option.repeated", &[("option", option)]),
             Self::UnknownOption(option) => text(language, "option.unknown", &[("option", option)]),
             Self::TooMany { maximum, count } => text(language, "files.too-many", &[("maximum", &maximum.to_string()), ("count", &count.to_string())]),
@@ -100,7 +105,7 @@ fn arguments(args: &[String]) -> Option<Result<Options<'_>, ArgumentRefusal<'_>>
         let first = flags.insert(key);
         match key {
             "--language" if first && matches!(value.or_else(||words.next()), Some("en"|"de")) => {},
-            "--dry-run" | "--json" | "--bail" | "--remote-only" | "--affected" => {
+            "--dry-run" | "--json" | "--bail" | "--remote-only" | "--affected" | "--subtree" => {
                 if !first { return Some(Err(ArgumentRefusal::Repeated(key))); }
                 if value.is_some() { return Some(Err(ArgumentRefusal::UnknownOption(word))); }
             },
@@ -115,11 +120,16 @@ fn arguments(args: &[String]) -> Option<Result<Options<'_>, ArgumentRefusal<'_>>
             }
         }
     }
+    let subtree = flags.contains("--subtree");
+    if subtree && (files.len() != 1 || !flags.contains("--dry-run")
+        || ["--affected", "--bail", "--remote-only"].iter().any(|flag| flags.contains(flag))) {
+        return Some(Err(ArgumentRefusal::Subtree));
+    }
     let maximum = POLICY["limits"]["maximumFiles"].as_u64()? as usize;
     if files.is_empty() { return Some(Err(ArgumentRefusal::Usage)); }
     if files.len() > maximum { return Some(Err(ArgumentRefusal::TooMany { maximum, count: files.len() })); }
     (flags.contains("--dry-run") || flags.contains("--affected")).then(|| Ok(Options {
-        files, json: flags.contains("--json"), affected: flags.contains("--affected"),
+        files, json: flags.contains("--json"), affected: flags.contains("--affected"), subtree,
         dry_run: flags.contains("--dry-run"), bail: flags.contains("--bail"), level,
     }))
 }
@@ -453,8 +463,14 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         Err(ArgumentRefusal::UnknownOption(_)) if metadata(&workspace, BUILD_CATALOGUE_PATH, cancelled)?? != BUILD_CATALOGUE => return None,
         Err(refusal) => return Some(Outcome::Refused(refusal.render(language))),
     };
-    let resolved = paths(root, cwd, &options.files, options.affected, cancelled)?;
-    if !options.dry_run && resolved.as_ref().is_ok_and(|files| files.iter().any(|file| direct_change(file) && root.join(file).is_file())) { return None; }
+    let explicit = if options.subtree { Vec::new() } else {
+        match paths(root, cwd, &options.files, options.affected, cancelled)? {
+            Ok(files) => files,
+            Err(_) if options.affected => return None,
+            Err(refusal) => return Some(Outcome::Refused(refusal.render(language))),
+        }
+    };
+    if !options.dry_run && explicit.iter().any(|file| direct_change(file) && root.join(file).is_file()) { return None; }
     let oracle = &POLICY["oracle"];
     let oracle_extensions = oracle["extensions"].as_array()?;
     let is_oracle = |file: &str| oracle_extensions.iter().any(|ext| ext.as_str().is_some_and(|suffix| file.ends_with(suffix)));
@@ -462,21 +478,22 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         .any(|root| file.strip_prefix(root).is_some_and(|tail| tail.starts_with('/')));
     let bun = POLICY["runners"].as_array()?.iter().find(|row| row["id"] == "bun-test")?;
     let tests = POLICY["affected"]["testDirectory"].as_str()?;
-    if !options.affected && resolved.as_ref().is_ok_and(|files| files.iter().any(|file| {
+    if !options.affected && explicit.iter().any(|file| {
         !is_oracle(file) && !file.ends_with(".go") && !file.ends_with(".rs") && !cases::candidate(file, tests)
             && !table_path(file) && !has_extension(bun, file)
-    })) { return None; }
+    }) { return None; }
     if metadata(&workspace,SUITE_SCHEMA_PATH,cancelled)?? != SUITE_SCHEMA { return None; }
     let mut tables = Vec::new();
     for row in table_policies.iter() {
         let table = read_table(&workspace, row["table"].as_str()?, cancelled)?;
         tables.push((row["root"].as_str()?, row, table));
     }
-    let files = match resolved {
-        Ok(files) => files,
-        Err(_) if options.affected => return None,
-        Err(refusal) => return Some(Outcome::Refused(refusal.render(language))),
-    };
+    let files = if options.subtree {
+        match subtree::select(root, cwd, options.files[0], &workspace, &tables, cancelled) {
+            Ok(files) => files,
+            Err(refusal) => return Some(Outcome::Refused(refusal.render(language, options.files[0]))),
+        }
+    } else { explicit };
     let budget = POLICY["native"]["budgetMs"].as_u64()?;
     let mut projects = vitest::Projects::default();
     let level = cases::resolve_level(options.level, std::env::var("SEMIO_TEST_LEVEL").ok().as_deref());
@@ -613,6 +630,9 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
             owner:POLICY["plain"]["owner"].as_str()?.to_owned(),typecheck:"none",budget,preparation,python:false,
             launcher:None,runs_on_host:true,selection:Some(selection),vitest:None}));
     }
+    if rejected && options.subtree {
+        return Some(Outcome::RefusedPlan { output: String::new(), notices: std::mem::take(notices) });
+    }
     let rendered=if options.json {serde_json::to_string_pretty(&output).ok()?}
         else {output.files.iter().map(|row| row.render(language)).collect::<Vec<_>>().join("\n")};
     if rejected {
@@ -626,6 +646,9 @@ pub fn direct_plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&
     let mut notices = Vec::new();
     let result = plan(root,cwd,args,language,cancelled,&mut notices);
     if cancelled() { return Some(Outcome::Cancelled); }
+    if result.is_none() && arguments(args).is_some_and(|options| options.is_ok_and(|options| options.subtree)) {
+        return Some(Outcome::Refused(text(language, "subtree.unavailable", &[])));
+    }
     if notices.is_empty() { return result; }
     match result {
         Some(Outcome::Output(output)) => Some(Outcome::Affected { output, notices }),

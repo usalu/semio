@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "json": "{\"schema\":\"spatial.modelspace\",\"revision\":1}", "modelspace": true },
+    { "json": " { \"revision\": 1, \"schema\" : \"spatial.modelspace\" } ", "modelspace": true },
+    { "json": "{\"\\u0073chema\":\"spatial.\\u006dodelspace\"}", "modelspace": true },
+    { "json": "{\"nested\":{\"schema\":\"spatial.modelspace\"},\"schema\":\"flat\"}", "modelspace": false },
+    { "json": "{\"text\":\"\\\"schema\\\":\\\"spatial.modelspace\\\"\"}", "modelspace": false },
+    { "json": "{\"schema\":null}", "modelspace": false },
+    { "json": "[ {\"schema\":\"spatial.modelspace\"} ]", "modelspace": false }
+  ]
+}

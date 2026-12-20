@@ -25,7 +25,7 @@ export const header = Buffer.from(NATIVE_BUILD_DRIVER_POLICY_V1.componentHeader)
 /** 🎭️ A stub Cargo: logs its pass, links every planned component after a delay (`omit-last` skips the last, `hang` never answers). */
 export function stubCargo(root: string): { readonly command: string; readonly args: readonly string[]; readonly calls: string } {
   const calls = join(root, "calls.jsonl"), stub = join(root, "📜️script.ts");
-  writeFileSync(stub, `import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+  writeFileSync(stub, `import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { spawnSync } from "node:child_process";
 import { basename, join } from "node:path";
@@ -63,6 +63,7 @@ if (["fleet-fallback", "unit-grant"].includes(process.env.STUB_MODE)) {
 }
 if (process.env.STUB_MODE === "diagnostic-live") { for (const row of JSON.parse(process.env.STUB_DIAGNOSTIC_FIXTURE)) process.stdout.write(JSON.stringify(row) + "\\n"); await new Promise(done=>setTimeout(done,150)); process.stdout.write(JSON.stringify({reason:"fixture-progress"}) + "\\n"); process.exit(101); }
 if (process.env.STUB_MODE === "hang") await new Promise(() => setInterval(() => {}, 1000));
+if (process.env.STUB_MODE === "admission-once" && !existsSync(${JSON.stringify(join(root,"admission-once"))})) { writeFileSync(${JSON.stringify(join(root,"admission-once"))}, "1"); process.stderr.write("[admission-tempfail] fixture waited for compiler admission\\n"); process.exit(101); }
 const failing = ["error-last", "error-touch"].includes(process.env.STUB_MODE) || process.env.STUB_MODE === "reclaim-error" && basename(root) === "hub";
 const linked = process.env.STUB_MODE === "omit-last" || failing ? packages.slice(0, -1) : packages;
 for (const name of linked) {
@@ -116,8 +117,8 @@ export function stubWorkspace(root: string, name: string, packages: readonly str
 
 /** 🚀️ Runs the driver against a stub Cargo inside one original compiler reservation bound to its control (cache, target and build stores live in that
  * reservation); `inspect` reads the run's generation, whether it succeeded or failed, before the reservation retires. */
-export async function runStub(root: string, plan: NativeBuildPlanV1, cargo: ReturnType<typeof stubCargo>, overrides: Partial<Parameters<typeof runNativeBuildDriverV1>[0]> & { cancel?: Readonly<{ signal: AbortSignal; milliseconds: number }>; verifyStageWriters?:boolean; storageBytes?:number } = {}, mode = "ok", inspect?: (run: Readonly<{ outcome?: NativeBuildOutcomeV1; held: LawStorageV1 }>) => void | Promise<void>): Promise<NativeBuildOutcomeV1> {
-  const { cancel, verifyStageWriters, storageBytes, environment, ...driver } = overrides;
+export async function runStub(root: string, plan: NativeBuildPlanV1, cargo: ReturnType<typeof stubCargo>, overrides: Partial<Parameters<typeof runNativeBuildDriverV1>[0]> & { cancel?: Readonly<{ signal: AbortSignal; milliseconds: number }>; verifyStageWriters?:boolean; storageBytes?:number; workspaceBytes?:number; capacityFactory?: (held:LawStorageV1,control:ReturnType<typeof scriptCompilerAdmissionControlV1>)=>NonNullable<Parameters<typeof runNativeBuildDriverV1>[0]["withCapacity"]> } = {}, mode = "ok", inspect?: (run: Readonly<{ outcome?: NativeBuildOutcomeV1; held: LawStorageV1 }>) => void | Promise<void>): Promise<NativeBuildOutcomeV1> {
+  const { cancel, verifyStageWriters, storageBytes, workspaceBytes, capacityFactory, environment, ...driver } = overrides;
   const settled = await withBuildTestInvocationV1(async (original): Promise<Readonly<{ failed: boolean; failure?: unknown; outcome?: NativeBuildOutcomeV1 }>> => {
     const control = driver.control ?? scriptCompilerAdmissionControlV1(original, "test:component-pass", cancel?.milliseconds ?? 120000, cancel?.signal);
     try {
@@ -140,10 +141,10 @@ export async function runStub(root: string, plan: NativeBuildPlanV1, cargo: Retu
           expect(leaseLedgerSnapshotV1().holds.some(lease=>lease.resource==="semio.compiler.host-capacity/v1")).toBe(true);
           return withCompilerWorkspaceStageWriteV1(held.storage,artifacts,phase,write);
         };
-        const run=()=>runNativeBuildDriverV1({ plan, storage: held.storage, sourceBoundary: lawSourceBoundaryV1, cwd: root, cacheRoot: join(held.root, "cache"), shared: { target: join(held.root, "target"), build: join(held.root, "build") }, generation: "warm", leaseDirectory: artifacts, environment: { ...process.env, ...held.environment, CARGO_TARGET_DIR: join(held.root, "target"), RUSTC: "rustc", RUSTC_WRAPPER: "", RUSTC_WORKSPACE_WRAPPER: "", STUB_MODE: mode, ...environment }, control, tokens: fixture.stub.tokens, withCapacity, ...(verifyStageWriters?{withStageWriter}:{}), physicalBytes: fixture.stub.physicalGiB * 1024 ** 3, storageReserveBytes: lawStoragePolicyV1.reserveBytes, scheduler: process.execPath, cargo, log: () => undefined, localJobs: { maximum: 1 }, ...driver });
+        const run=()=>runNativeBuildDriverV1({ plan, storage: held.storage, sourceBoundary: lawSourceBoundaryV1, cwd: root, cacheRoot: join(held.root, "cache"), shared: { target: join(held.root, "target"), build: join(held.root, "build") }, generation: "warm", leaseDirectory: artifacts, environment: { ...process.env, ...held.environment, CARGO_TARGET_DIR: join(held.root, "target"), RUSTC: "rustc", RUSTC_WRAPPER: "", RUSTC_WORKSPACE_WRAPPER: "", STUB_MODE: mode, ...environment }, control, tokens: fixture.stub.tokens, withCapacity:capacityFactory?.(held,control)??withCapacity, ...(verifyStageWriters?{withStageWriter}:{}), physicalBytes: fixture.stub.physicalGiB * 1024 ** 3, storageReserveBytes: lawStoragePolicyV1.reserveBytes, scheduler: process.execPath, cargo, log: () => undefined, localJobs: { maximum: 1 }, ...driver });
         try { outcome = await (verifyStageWriters?withCompilerWorkspaceLifetimeV1(held.storage,control,run):run()); return outcome; }
         finally { await inspect?.({ outcome, held }); }
-      }, original) };
+      }, original, workspaceBytes) };
     } catch (failure) { return { failed: true, failure }; }
   });
   if (settled.failed) throw settled.failure;

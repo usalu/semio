@@ -15,8 +15,9 @@ export type NativeTornReceiverVerdictV1="intact"|"defer"|"retire"|"refuse";
 /** ⚖️ Decides a receiver whose receipt and backing do not form a pair: a complete pair and a receiver holding neither are intact; a torn one is retired only when it is provably unowned (nothing attached, nothing mounted, no backing of another backend) and the exclusive lease is held.
  * @see ./🧪️tests/🟦️.ts */
 export function decideNativeTornReceiverV1(facts:NativeTornReceiverFactsV1):NativeTornReceiverVerdictV1{
- if(facts.receipt==="valid"&&facts.backing==="file"||facts.receipt==="absent"&&facts.backing==="absent")return"intact";
+ if(facts.receipt==="valid"&&facts.backing==="file")return"intact";
  if(facts.alternate||facts.attached||facts.mounted||facts.backing==="other")return"refuse";
+ if(facts.receipt==="absent"&&facts.backing==="absent")return"intact";
  return facts.exclusive?"retire":"defer";
 }
 
@@ -26,7 +27,7 @@ export function observeNativeTornReceiverV1(input:Readonly<{directory:string;ima
  const backing=kind(input.image),receiptKind=kind(input.receipt);let receipt:"valid"|"absent"|"invalid"=receiptKind==="absent"?"absent":"invalid";
  if(receiptKind==="file"&&lstatSync(input.receipt).size<=policy.maximumReceiptBytes)try{receipt=input.validate(JSON.parse(readFileSync(input.receipt,"utf8")))?"valid":"invalid";}catch{receipt="invalid";}
  const rootRow=lstatSync(input.root,{throwIfNoEntry:false}),mounted=rootRow!==undefined&&rootRow.dev!==lstatSync(input.directory).dev;
- let attached=false;if(backing==="file")try{attached=input.attached(input.image,input.root);}catch{attached=true;}
+ let attached=false;try{attached=input.attached(input.image,input.root);}catch{attached=true;}
  const alternate=nativeStorageBackendsV1.some(row=>row.backingFilename!==basename(input.image)&&kind(join(input.directory,row.backingFilename))!=="absent");
  return Object.freeze({receipt,backing,alternate,attached,mounted,exclusive:input.exclusive});
 }

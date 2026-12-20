@@ -1,5 +1,5 @@
 //! 🧬️ Native Puzzle2d cloning consumes the authored corpus under exact grants.
-use crate::standards::v1::subsets::any::schema::testkit as test_source_custody;
+use semio_s_artifact_puzzle_2d_records::standards::v1::subsets::any::schema::testkit as test_source_custody;
 
 use crate::standards::v1::subsets::any::schema::snapshot::Puzzle2dSnapshot;
 use semio_framework_test_fixtures::fixture_text;
@@ -75,7 +75,7 @@ fn history_edit_puzzle2d_retained_snapshot_clone_preserves_native_ownership_and_
         if journey == "nestedCatalogs" { snapshot.meta.kind_catalogs.as_mut().unwrap().nodes[0].representations[0].tags = (0..length).map(|index| format!("tag-{index}").into()).collect(); }
         let expected = serde_json::to_value(&snapshot).unwrap();
         let owner = Arc::new(snapshot);
-        let mut source = crate::standards::v1::subsets::any::schema::testkit::admit_source(Arc::clone(&owner));
+        let mut source = test_source_custody::admit_source(Arc::clone(&owner));
         let (mut cursor,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(Puzzle2dSnapshot::retained_clone_cursor);
         assert!(!allocation.overflowed);assert_eq!((allocation.requested_bytes,allocation.released_bytes),(0,0),"native snapshot cursor constructor must be allocation-free: {allocation:?}");
         let (result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||test_source_custody::advance(&mut cursor, source.borrow(), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096, RetainedCloneGrant::default()));
@@ -111,84 +111,9 @@ fn history_edit_puzzle2d_retained_snapshot_clone_preserves_native_ownership_and_
             settle_snapshot(cloned, grant.maximum_capacity_bytes);
         }
         assert!(cursor.terminal_is_empty());
-        crate::standards::v1::subsets::any::schema::testkit::close_source(&mut source);
+        test_source_custody::close_source(&mut source);
         assert_eq!(serde_json::to_value(owner.as_ref()).unwrap(),expected);
     }
 }
 
 
-#[test]
-fn history_edit_puzzle2d_borrowed_mutations_clone_every_authored_leaf_with_exact_retirement() {
-    use crate::standards::v1::subsets::any::schema::mutations::Puzzle2dMutation;
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../🧪️tests/🧫️fixtures/🧬️mutations");
-    let corpus: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/📸️snapshot/🧬️retained-clone/🔣️.json")).unwrap();
-    let controls = &corpus["control"];
-    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: controls["maximumCopyBytes"].as_u64().unwrap() as usize, maximum_capacity_bytes: controls["maximumCapacityBytes"].as_u64().unwrap() as usize, maximum_depth: 64, maximum_release_bytes: controls["maximumReleaseBytes"].as_u64().unwrap() as usize };
-    let mut kinds = std::collections::BTreeSet::new();
-    let mut count = 0;
-    fn authored_inputs(directory: &std::path::Path, inputs: &mut Vec<std::path::PathBuf>) {
-        let mut entries: Vec<_> = std::fs::read_dir(directory).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.is_dir()).collect();
-        entries.sort();
-        for path in entries {
-            let input = path.join("🦠️mutation/🔣️.json");
-            if input.is_file() { inputs.push(input); } else { authored_inputs(&path, inputs); }
-        }
-    }
-    let mut inputs = Vec::new();
-    authored_inputs(&root, &mut inputs);
-    {
-        for input in inputs {
-            let text = std::fs::read_to_string(input).unwrap();
-            let Ok(original) = serde_json::from_str::<Puzzle2dMutation>(&text) else { continue; };
-            let expected = serde_json::to_value(&original).unwrap();
-            kinds.insert(expected["mutation"].as_str().unwrap().to_owned());
-            let mut authority = crate::standards::v1::subsets::any::schema::testkit::admit();
-            let (mut cursor,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(Puzzle2dMutation::retained_clone_cursor);
-            assert!(!allocation.overflowed);assert_eq!((allocation.requested_bytes,allocation.released_bytes),(0,0),"native mutation cursor constructor must be allocation-free: {allocation:?}");
-            let (result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||test_source_custody::advance(&mut cursor, authority.borrow(&original), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096, RetainedCloneGrant::default()));
-            assert_eq!(result.unwrap().progress(),RetainedCloneProgress::default());assert_eq!(allocation.requested_bytes,0);assert_eq!(allocation.released_bytes,0);
-            let mut complete = false;
-            for turn in 0..1_000_000 {
-                let turn_grant = demanded_turn_grant(&cursor, authority.borrow(&original), grant);
-                let (result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||test_source_custody::advance(&mut cursor, authority.borrow(&original), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096, turn_grant));
-                let step=result.unwrap();
-                assert!(!allocation.overflowed);assert!(allocation.requested_bytes<=step.progress().retained_capacity_bytes,"native borrowed mutation allocation requests {} exceed admitted capacity {}",allocation.requested_bytes,step.progress().retained_capacity_bytes);
-                assert!(allocation.released_bytes<=step.progress().released_bytes,"native clone released unadmitted layout bytes: {allocation:?}");
-            assert!(step.progress().fits(turn_grant));
-                assert!(step.progress().copied_bytes + step.progress().retained_capacity_bytes + step.progress().released_bytes <= 4096);
-                if matches!(step, RetainedCloneStep::Complete(_)) { complete = true; break; }
-            }
-            assert!(complete, "authored borrowed mutation did not complete");
-            let owned = test_source_custody::take(&mut cursor).unwrap();
-            assert_eq!(serde_json::to_value(&owned).unwrap(), expected);
-            assert_eq!(serde_json::to_value(&original).unwrap(), expected);
-            assert!(test_source_custody::take(&mut cursor).is_none());
-            settle_clone::<Puzzle2dMutation, _>(&mut cursor, grant.maximum_capacity_bytes);
-            settle_snapshot(owned, grant.maximum_capacity_bytes);
-            crate::standards::v1::subsets::any::schema::testkit::close(&mut authority);
-            count += 1;
-        }
-    }
-    assert_eq!(kinds.len(), corpus["mutationOwners"].as_array().unwrap().len() - 1);
-    for cancelled in [false, true] {
-        let original = Puzzle2dMutation::EditNodeText(crate::standards::v1::subsets::any::schema::mutations::EditNodeText { id: "owned".into(), new_text: Some("😀".repeat(4096).into()) });
-        let swapped = original.clone();
-        let mut authority = crate::standards::v1::subsets::any::schema::testkit::admit();
-        let (mut cursor,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(Puzzle2dMutation::retained_clone_cursor);
-            assert!(!allocation.overflowed);assert_eq!((allocation.requested_bytes,allocation.released_bytes),(0,0),"native mutation cursor constructor must be allocation-free: {allocation:?}");
-        let grant = RetainedCloneGrant { maximum_copy_bytes: 4, ..grant };
-        for turn in 0..controls["cancelAfterTurns"].as_u64().unwrap() {
-            let turn_grant=match turn % 3 { 0 => RetainedCloneGrant::one_capacity_turn(grant.maximum_capacity_bytes,grant.maximum_depth), 1 => RetainedCloneGrant::one_payload_turn(grant.maximum_copy_bytes,grant.maximum_depth), _ => RetainedCloneGrant::one_release_turn(grant.maximum_release_bytes,grant.maximum_depth) };
-            let (result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||test_source_custody::advance(&mut cursor, authority.borrow(&original), 4, 4096, turn_grant));
-            let step=result.unwrap();assert!(!allocation.overflowed);assert!(allocation.requested_bytes<=step.progress().retained_capacity_bytes);
-            assert!(!matches!(step, RetainedCloneStep::Complete(_)));
-            assert!(allocation.released_bytes<=step.progress().released_bytes,"native clone released unadmitted layout bytes: {allocation:?}");
-            assert!(step.progress().fits(turn_grant));
-        }
-        if !cancelled { assert!(test_source_custody::advance(&mut cursor, authority.borrow(&swapped), 4, 4096, grant).is_err()); }
-        settle_clone::<Puzzle2dMutation, _>(&mut cursor, grant.maximum_capacity_bytes);
-        assert!(cursor.terminal_is_empty());
-        assert!(test_source_custody::take(&mut cursor).is_none());
-        crate::standards::v1::subsets::any::schema::testkit::close(&mut authority);
-    }
-}

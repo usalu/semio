@@ -1,0 +1,5 @@
+# Archive Media Descriptor Convergence
+
+Frozen WASI cut `9f0c61f79116` passed a borrowed `(String, Media)` tuple to two archive producer calls expecting `&Media`. The live `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs` had already changed concurrently before this audit: it destructures `(port, media)`, uses the retained port and actual media for `prepares_original_archive_media`, and passes the descriptor to both producer calls. The mounted witness remains present. Live SHA-256 at inspection was `cb18b3a22db460a1b08f1e006f1bd4fc3ca6ab61a75b9e2d501e45683842cba7` (`20261220T220027084Z-94471-rcbu02`).
+
+The authored publication-retirement test asserts that ArchiveMedia preserves both its port and original media byte pointer; the declaration guard checks port, intrinsic byte schema and media type. These are static findings; no Rust test or compiler was run here. The exact live-to-frozen diff consisted of the destructuring and declaration guard, and no product edit was made during this audit.

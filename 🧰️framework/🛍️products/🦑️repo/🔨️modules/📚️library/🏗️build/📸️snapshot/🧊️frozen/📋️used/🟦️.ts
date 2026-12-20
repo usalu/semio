@@ -8,6 +8,8 @@ import {landBareResolverV1} from "../../../🚉️land/🧭️resolver/🟦️.t
 import {manifestClosureV1} from "../../../../⚡️caching/🦀️cargo/🧮️manifest-closure/🟦️.ts";
 import type {EditHealthScopeV1} from "../../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts";
 
+/** 🧪️ The Vitest project file and declared configs of the projects that may own a test file, relative to the root: the shape the test-file path hands the snapshot (`testFileVitestSourcesV1`). */
+export type SnapshotVitestSourcesV1=(root:string,file:string)=>readonly Readonly<{projectFile:string;configs:readonly string[]}>[];
 const slash=(path:string):string=>path.split(sep).join("/");
 const posixDirectory=(path:string):string=>{const at=path.lastIndexOf("/");return at<0?".":path.slice(0,at);};
 /** 🦀️ What a command that runs TypeScript only reads of the Rust lane: nothing, so a broken Cargo manifest or Rust file of a peer never makes it wait. */

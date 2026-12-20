@@ -86,5 +86,11 @@
     ],
     "maximumTurns": 100000,
     "sourcePreserved": true
+  },
+  "snapshotBatch": {
+    "textRepeats": 4096,
+    "copyBytes": 4096,
+    "workUnits": 4096,
+    "maximumTurnsPerByteDivisor": 8
   }
 }

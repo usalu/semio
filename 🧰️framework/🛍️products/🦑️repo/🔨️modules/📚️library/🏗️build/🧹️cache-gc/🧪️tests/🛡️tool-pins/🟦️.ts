@@ -8,16 +8,20 @@ import {Database} from "bun:sqlite";
 import {selectToolRowsV1} from "../../../🧰️tool-setup/⌨️command/🟦️.ts";
 import {cacheArgumentsV1} from "../../⌨️command/🟦️.ts";
 import {cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
-import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,cacheGcToolSelectionV1,cacheGcVerifiesToolsV1,verifyToolsAfterGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
+import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,cacheGcToolSelectionV1,cacheGcVerifiesToolsV1,verifySelectedToolsV1,verifyToolsAfterGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
 
 let base="";
 beforeAll(()=>{base=mkdtempSync(join(tmpdir(),"cgc-pins-"));});
 afterAll(()=>{rmSync(base,{recursive:true,force:true});});
 
-test("the pinned Cargo home paths read as missing in an empty image root and present once they exist",()=>{
+test("optional Cargo receipts remain protected but do not determine readiness",()=>{
  const image=mkdtempSync(join(base,"image-"));
- expect(cacheGcPinsMissingV1(image)).toEqual([...CACHE_GC_TOOL_PINS_V1.pins]);
- for(const pin of CACHE_GC_TOOL_PINS_V1.pins){mkdirSync(join(image,pin),{recursive:true});}
+ expect(CACHE_GC_TOOL_PINS_V1.pins).toContain("cargo/home/.semio-ready");
+ expect(CACHE_GC_TOOL_PINS_V1.optionalPins).toEqual(["cargo/home/.semio-ready"]);
+ expect(cacheGcPinsMissingV1(image)).toEqual(CACHE_GC_TOOL_PINS_V1.pins.filter(pin=>!CACHE_GC_TOOL_PINS_V1.optionalPins.includes(pin)));
+ for(const pin of CACHE_GC_TOOL_PINS_V1.pins.filter(pin=>!CACHE_GC_TOOL_PINS_V1.optionalPins.includes(pin))){mkdirSync(join(image,pin),{recursive:true});}
+ expect(cacheGcPinsMissingV1(image)).toEqual([]);
+ mkdirSync(join(image,"cargo/home/.semio-ready"),{recursive:true});
  expect(cacheGcPinsMissingV1(image)).toEqual([]);
 });
 
@@ -43,7 +47,7 @@ test("a missing pinned path or a registry that fails verification is repaired th
 });
 
 test("a repair that cannot fix the tools reports why and returns not ready",async()=>{
- const lines:string[]=[],state={missing:["cargo/home/.semio-ready"],registry:true,repairs:0,repairFixes:false,repairThrows:true};
+ const lines:string[]=[],state={missing:["cargo/home/bin"],registry:true,repairs:0,repairFixes:false,repairThrows:true};
  expect(await verifyToolsAfterGcV1(readiness(state,lines))).toBe(false);
  expect(lines.at(-1)).toContain("offline");
 });
@@ -80,19 +84,25 @@ test("an error that is not a lease timeout is never mistaken for a busy machine"
  await expect(withSingleCacheGcV1("/workspace",{write:()=>{},acquire:async()=>{throw new Error("disk gone");}},async()=>1)).rejects.toThrow("disk gone");
 });
 
-test("the repair selection is a valid `runToolchainsSetupV1` selection that resolves to the whole tool table, never the literal name `all`",()=>{
- const selection=CACHE_GC_TOOL_PINS_V1.setupSelection;
- expect(selection).not.toContain("all");
- expect(selectToolRowsV1(selection).map(row=>row.id)).toEqual(selectToolRowsV1([]).map(row=>row.id));
- expect(selectToolRowsV1(selection).length).toBeGreaterThan(1);
+test("verification and repair receive the identical authored tool selection",async()=>{
+ const calls:{kind:string;names:readonly string[];excluded:readonly string[]}[]=[];
+ let ready=false;
+ expect(await verifyToolsAfterGcV1({missing:()=>[],verifyRegistry:async(names,excluded)=>{calls.push({kind:"verify",names,excluded});return ready;},repair:async(names,excluded)=>{calls.push({kind:"repair",names,excluded});ready=true;},write:()=>{}})).toBe(true);
+ expect(calls.map(call=>call.kind)).toEqual(["verify","repair","verify"]);
+ for(const call of calls){expect(call.names).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);expect(call.excluded).toEqual(CACHE_GC_TOOL_PINS_V1.setupExcluded);}
+ const ids=selectToolRowsV1(calls[0]!.names,calls[0]!.excluded).map(row=>row.id);
+ expect(ids.sort()).toEqual([...CACHE_GC_TOOL_PINS_V1.setupSelection].sort());
+ expect(ids).not.toContain("bazel");expect(ids).not.toContain("tectonic");
 });
 
-test("the check and the repair leave out the bazel backend row, which reclaiming disk never needs, and keep every other tool",()=>{
- const excluded=CACHE_GC_TOOL_PINS_V1.setupExcluded,rows=selectToolRowsV1(CACHE_GC_TOOL_PINS_V1.setupSelection,excluded).map(row=>row.id);
- expect(excluded).toEqual(["bazel"]);
- expect(rows).not.toContain("bazel");
- expect(rows).toEqual(selectToolRowsV1([]).map(row=>row.id).filter(id=>id!=="bazel"));
- expect(rows.length).toBeGreaterThan(1);
+test("failed selected-tool verification preserves its report while success stays quiet",async()=>{
+ const lines:string[]=[];
+ const run=(code:number)=>async(write:(line:string)=>void)=>{write("wasm-bindgen: missing");return code;};
+ expect(await verifySelectedToolsV1(run(1),line=>lines.push(line))).toBe(false);
+ expect(lines).toEqual(["wasm-bindgen: missing"]);
+ lines.length=0;
+ expect(await verifySelectedToolsV1(run(0),line=>lines.push(line))).toBe(true);
+ expect(lines).toEqual([]);
 });
 
 test("a repair that cannot fix a tool still names the skipped kinds in both languages before reporting the failure",async()=>{

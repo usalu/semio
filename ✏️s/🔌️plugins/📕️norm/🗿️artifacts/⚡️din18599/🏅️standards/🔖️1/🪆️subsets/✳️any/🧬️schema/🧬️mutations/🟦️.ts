@@ -36,7 +36,10 @@ import { parseRemoveElement, type RemoveElement } from "./🚮remove-element/�
 import { parseSpecifyDhwSystem, type SpecifyDhwSystem } from "./🚿specify-dhw-system/🧬️schema/🟦️.ts";
 import { type ChangeZoneLabelEn, parseChangeZoneLabelEn } from "./🟠change-zone-label-en/🧬️schema/🟦️.ts";
 import { type ChangeZoneLabelDe, parseChangeZoneLabelDe } from "./🟡change-zone-label-de/🧬️schema/🟦️.ts";
+import { type ChangeZoneOccupancyProfile, parseChangeZoneOccupancyProfile } from "./🕰change-zone-occupancy-profile/🧬️schema/🟦️.ts";
 import { type ChangeZoneFanSchedule, parseChangeZoneFanSchedule } from "./🌀change-zone-fan-schedule/🧬️schema/🟦️.ts";
+import { type ChangeZoneFacadeDaylight, parseChangeZoneFacadeDaylight } from "./☀️change-zone-facade-daylight/🧬️schema/🟦️.ts";
+import { type ChangeZoneLightingRoomIndex, parseChangeZoneLightingRoomIndex } from "./💡️change-zone-lighting-room-index/🧬️schema/🟦️.ts";
 import { type ChangeZoneUsageProfile, parseChangeZoneUsageProfile } from "./🟢change-zone-usage-profile/🧬️schema/🟦️.ts";
 import { type ChangeZoneAreaM2, parseChangeZoneAreaM2 } from "./🟣change-zone-area-m2/🧬️schema/🟦️.ts";
 import { type ChangeZoneVolumeM3, parseChangeZoneVolumeM3 } from "./🟤change-zone-volume-m3/🧬️schema/🟦️.ts";
@@ -50,6 +53,8 @@ import { type ChangeElementZoneId, parseChangeElementZoneId } from "./🟫change
 import { type InsertElement, parseInsertElement } from "./🆕insert-element/🧬️schema/🟦️.ts";
 
 export type Din18599Mutation =
+  | ChangeZoneFacadeDaylight
+  | ChangeZoneLightingRoomIndex
   | ChangeAirTreatmentEvidence
   | ChangeThermalBridgeCorrection
   | ChangeBuildingCategory
@@ -71,6 +76,7 @@ export type Din18599Mutation =
   | RemoveZone
   | ChangeZoneLabelEn
   | ChangeZoneLabelDe
+  | ChangeZoneOccupancyProfile
   | ChangeZoneFanSchedule
   | ChangeZoneUsageProfile
   | ChangeZoneOccupants
@@ -119,7 +125,10 @@ export const parseDin18599Mutation: NormWireReader<Din18599Mutation> = normWireT
   removeZone: parseRemoveZone,
   changeZoneLabelEn: parseChangeZoneLabelEn,
   changeZoneLabelDe: parseChangeZoneLabelDe,
+  changeZoneOccupancyProfile: parseChangeZoneOccupancyProfile,
   changeZoneFanSchedule: parseChangeZoneFanSchedule,
+  changeZoneFacadeDaylight: parseChangeZoneFacadeDaylight,
+  changeZoneLightingRoomIndex: parseChangeZoneLightingRoomIndex,
   changeZoneUsageProfile: parseChangeZoneUsageProfile,
   changeZoneOccupants: parseChangeZoneOccupants,
   changeZoneAreaM2: parseChangeZoneAreaM2,

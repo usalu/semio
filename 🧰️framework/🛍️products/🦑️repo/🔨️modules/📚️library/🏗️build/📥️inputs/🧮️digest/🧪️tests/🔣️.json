@@ -61,6 +61,23 @@
     "a.rs": "pub fn answer()->u8{7}\n",
     "data.txt": "hello\n"
   },
+  "toml": [
+    {
+      "name": "manifest.toml",
+      "text": "[package]\nname = 'note'\n[dependencies]\nshared = { path = '../shared', features = ['render'] }\n",
+      "valid": true
+    },
+    {
+      "name": "lock.toml",
+      "text": "version = 4\n[[package]]\nname = 'note'\ndependencies = ['shared']\n[[package]]\nname = 'shared'\n",
+      "valid": true
+    },
+    {
+      "name": "duplicate.toml",
+      "text": "[dependencies]\nshared = { path = '../first' }\nshared = { path = '../second' }\n",
+      "valid": false
+    }
+  ],
   "paths": [
     "a.rs",
     "data.txt",

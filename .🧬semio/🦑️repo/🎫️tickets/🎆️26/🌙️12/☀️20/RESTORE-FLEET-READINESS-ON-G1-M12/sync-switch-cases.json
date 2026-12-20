@@ -1,0 +1,48 @@
+[
+  {
+    "name": "missing",
+    "kind": "missing",
+    "expected": true
+  },
+  {
+    "name": "enabled",
+    "kind": "file",
+    "text": "{\"version\":1,\"enabled\":true}",
+    "expected": true
+  },
+  {
+    "name": "disabled",
+    "kind": "file",
+    "text": "{\"version\":1,\"enabled\":false,\"intent\":\"deliberate\"}",
+    "expected": false
+  },
+  {
+    "name": "malformed",
+    "kind": "file",
+    "text": "{",
+    "expected": false
+  },
+  {
+    "name": "wrong version",
+    "kind": "file",
+    "text": "{\"version\":2,\"enabled\":true}",
+    "expected": false
+  },
+  {
+    "name": "extra field",
+    "kind": "file",
+    "text": "{\"version\":1,\"enabled\":true,\"extra\":1}",
+    "expected": false
+  },
+  {
+    "name": "bad intent",
+    "kind": "file",
+    "text": "{\"version\":1,\"enabled\":true,\"intent\":\"unknown\"}",
+    "expected": false
+  },
+  {
+    "name": "unreadable directory",
+    "kind": "directory",
+    "expected": false
+  }
+]

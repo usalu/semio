@@ -43,6 +43,7 @@ semio-framework-value.workspace = true
 semio-framework-value-snapshot-projection.workspace = true
 semio-framework-value-persistent.workspace = true
 semio-framework-value-native-owned.workspace = true
+semio-framework-value-native-decoding-loan = { path = "../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../⚠️diagnostic/📦️packages/🦀️rust" }
 
 [dev-dependencies]
@@ -64,8 +65,6 @@ semio-framework-value-testing-allocator = { path = "../../../../../🌱️value/
 semio-framework-value-clone-source-testing = { path = "../../../../../🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 
 semio-framework-value-native-decoding-continuation = { path = "../../../../../🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
-
-semio-framework-value-native-decoding-loan = { path = "../../../../../🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
 
 [[test]]
 name = "original-diff-receiving"

@@ -1,0 +1,1 @@
+{"records":[{"reason":"compiler-artifact","fresh":false},{"reason":"compiler-message"},{"reason":"compiler-artifact","fresh":true},{"reason":"compiler-artifact","fresh":"true"},{"reason":"compiler-artifact","fresh":false}],"expected":["artifact:1:0","artifact:2:1","artifact:3:1","complete:3:1"]}

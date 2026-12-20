@@ -1,0 +1,7 @@
+# Authorizer Funded Loader
+
+The held Note command's E75 was an automatic retry of the same `workspace:components` run after its Nx authorizer compiler failed to import `🪦️funded-retirement/🟦️.ts` relative to the relocated `.stage-…/.semio-authorizer-compiler.mjs`. The funded source exists in the live tree. Its five lazy imports used `new URL(..., import.meta.url).href`, leaving them outside the bundled module graph and resolving them beside the staged single-file program.
+
+Changed those five expressions to literal dynamic imports. They remain lazy and retain the existing checks of every owner function and protocol field. The focused test checks the prior form has no scanned dynamic imports, verifies all five new imports with SQLite, and uses the actual Bun bundler in a closed virtual namespace to resolve all five; it passed one test and seven assertions. A separate small relocated Bun bundle with a Unicode module also loaded successfully. The full captured authorizer bundle and stock Note retry remain unverified; no heavy build was launched.
+
+At the observation, the Note command was retrying its exact held source from its own process tree while waiting for a 256-to-2048 MB reservation during live implementation promotion. The worker-status server and UI, a sidecar health process, and a repo-MCP installation wrapper were live; their reservation labels alone did not establish that they were idle. No process or lane was stopped.

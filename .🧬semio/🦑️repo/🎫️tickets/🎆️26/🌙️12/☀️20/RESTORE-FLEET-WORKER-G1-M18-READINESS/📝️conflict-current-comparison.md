@@ -1,0 +1,66 @@
+# Current Conflict Byte Comparison
+
+Compared the currently listed g1-m18 losing conflict blobs with corresponding current live files. Each compared blob was digest checked; live file metadata was checked before and after the read. Results by conflict row: {'git': 225, 'different': 471, 'old bytes contained': 35, 'live missing': 25, 'identical': 34}. Git-internal paths were excluded, and files over 3 MB were not compared. Results are point-in-time only and do not establish authorship, intent, or semantic preservation. A contained older byte sequence does not prove that the edit is semantically incorporated; a different or missing live file does not establish a bug. No conflict was acknowledged and no live file was modified.
+
+First differing paths and preserved digests:
+
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock` — `42e7b9c65bb410bc6346c376aa222ad271e7b415ad192b590a979f322a7311fe`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts` — `44a9ba22b19875c5795fbee84898f7950ee2b5865d60545273ef1722049b1d40`
+- `🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts` — `6b2be56561396d6fc8a7b350e5a3478db092fc7100f8dd3724fd54429e74407f`
+- `🧰️framework/🔨️modules/⏳️async/🔔️event-wait/🟦️.ts` — `1d6c50219830d491f413f040cd8e9e89fe0e148b0dbefe80b09cf896d49a1421`
+- `🧰️framework/🔨️modules/⏳️async/🔔️event-wait/🧪️tests/🟦️.ts` — `e5da6e84e3d25dfbb796167a5b2556fe0260c7fe59ed22f299d96bbb728b3ebd`
+- `🧰️framework/🔨️modules/⏳️async/🔔️event-wait/🧪️tests/🔣️.json` — `f5ca05d1b2196aab0c6cb66208666286a1116e80bcc5232fc9e5745562150624`
+- `🌎️hub/Cargo.lock` — `729397461636f9e4e1456329f3954addc93f63b2d44e590218f2b8bba3f3e3a3`
+- `🧰️framework/🔨️modules/🏗️mesh-engine/📋️model/🦀️.rs` — `bca1a0b3bde6c1c8a0f536c74d7fe750ddf705a92c63f80a503936414080514f`
+- `Cargo.lock` — `d22608b01f82c8bf968c84a5f238c931a76c4e63fa4484793f1e52e99f65c596`
+- `Cargo.lock` — `d39ea3f489aca7c2b2978183b1d81ddc34a40e3499837df8a7947f491dbab6ed`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📊️fleet/🦀️.rs` — `43b2526e21a509f58508e527e45d9947bc47f672f5cbabd288819328539718b2`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🦀️.rs` — `c2879db1fe1d81528d76d480dc95997f47c7b8ce746004b3a4ba3e9c187553d9`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🪟️status/🦀️.rs` — `6f96ffe9322818f600cb81cc419c88d5838d3d497d303050781884c5c0c89890`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📋️status/🦀️.rs` — `0ecb68b5cc03ea09ce53c4593b6e05b92cebdc2f9fa2e32414ac202f799f397a`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-public-input-fixture.ts` — `b6c2040c3d3b801e993036196cd13bf75f148b51e772b8fcad346e4881ada56f`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📝️worker-report/🦀️.rs` — `5e350d022c748f8d1d87257c4f299276a33ae9863974357385c4ebaa583f426d`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/VERIFY-EVERY-FEATURE-END-TO-END/hub-archive-slice.py` — `8645c05de3bbd5ac43f08479ef0d6ad4a3ef8ff18788344b2f714fd4012130d1`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🏭️generated-inputs/🧪️tests/🟦️.test.ts` — `000397aa9c9e668c29315937895d6941d6aed8ec6e32c462bdf647af7e03bcf1`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/test-chromium-preload.py` — `a327e68de9f7cf5da1fb019ae98a9df97b64ffb36d21e5369d9825efae9502b7`
+- `Cargo.toml` — `2a1f29a442066f9d34b5a9db4e4dafe8c62b962c93fcb48ade40ed35e01f110d`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/progress-and-development-speed.md` — `d71f00b06bc958cdfad3f8c6738b54ceb377959fe450dfc9cd49b6452fb65762`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/test-grouped-guard.py` — `fb757beb7ea4b5882b1224b4294074c10b61e046ec11146385c2efaa6152618b`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/pinned_inputs.rs` — `16336026e0f61e5ecbf0c2b11a1797626b66e6b30236de379928fee67cb788f7`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️01/VERIFY-REPOSITORY-FEATURES-END-TO-END/xlsx-replay.py` — `30da3fdefbbe45f368d5f38596d9143a108ec3ab098926d2f0a0ab37fc1d156d`
+- `Cargo.lock` — `59e09df79ae63618328c3bc8166ff454268452e96944cedfe65af03f457ec534`
+- `🧰️framework/Cargo.lock` — `46bbda053cbca11d7100a7eec9ef7beb0e33671438b07545737fd82c43bf91af`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-windows-stamp-declarations.py` — `610c81a9b01e3ce132881f10c83e78111d1c8c78f8c87c92069570bef89b3fdf`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/sourcing-current-status-and-build-priorities.md` — `e7b1b03479fe6a597f5e1ad98212c74f776e369d17328619f10957159470ee7f`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/stage-lock-membership.md` — `1b2517033cee05b83d7afc14bffce7cc14f27065e7ca7488568bfac13d7e42ae`
+- `🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/members.ts` — `611bcbb50a29f49b80efe97289b8cd9f54dcc80450142a90d32ae83639f79d73`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/mcp-stage-operations.md` — `99042bc07cfdb174598ebbe445ca0a174f4821f4ebf456e630d31cd6e74a853e`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🗄️store-state/🦀️.rs` — `95909d3ff3453815cb3b5790f3c6902104b688c75b7d4d684488780e92b57bf6`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/sourcing-current-status-and-build-priorities.md` — `6e978de74aa290f216be9a77a299b412d7e2cf4810ebb79121ab24f29196caf1`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/H403/queue.txt` — `464ff7f6c0fc9a46f9a060b50d545637d1795cdc5625d73021dc0bba3945e2b9`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/sourcing-current-status-and-build-priorities.md` — `96b5705896e4cdab681ee19f4a2c0f02de263d3283df274e7bc618c2b1849a98`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔁️churn/🟦️.ts` — `cd6be739a546b281917990bfb7f5456a3e8dc1b41dd4ec7312b2fadd682d1707`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/♻️retirement/🦀️.rs` — `2045c70e66ce360f017f3c04cb1f35af5ec3e0d018c3c28b919f812ea596d99e`
+- `🧰️framework/🔨️modules/🎭️actor/💼️job/📨️publication/🧪️tests/🦀️.rs` — `e436f0836b8a3181d6783d412dcab58e55d3532696c03a3220115fee70f1ec36`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/cross_target_cache.py` — `bd3ffdf519fc8756a3abbeebc677884ca7da6697c8c6a08a48337839f97e2f32`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/🟦️.ts` — `deb4add0ba29bc47869ebfc21f8326e34080a36edbaf7ff0ca43e420dd3960ee`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/🟦️.ts` — `6594041a70c36d956c2049e65de8b1c50710290a8ef9653c3b65d59395d2b1de`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/🟦️.ts` — `6eb30ab8725b694c6cc2bb4b715045ad9f4c3cacefc472c34c25518a556d14fb`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/🟦️.ts` — `23497871ed995b1919b91f9910f869c71de1ca57792ba414e399adc246dd0c2e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/🟦️.ts` — `7d143e40576a577c0ad455f88d4b33ae4ad33262ccfdefce0c1a7c7f748458cb`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts` — `ab0a370b80f0427d722dcc4578e1547164ed73564e0e2fd0f3f9393f5850d6a5`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/sourcing-current-status-and-build-priorities.md` — `a94a8f7adc6eeb834a1ff83db43e813f6ea07c108dd7eba8335db4994e13f11e`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts` — `8c0bcc9b16600d802a0823f8c815e9504f735b9a61dd1d2f68179c55c1c43739`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/H403/queue.txt` — `af716c7b5856324bdbca3a518f4315d3c05a68bb8077cbfd3754ca2e866e68af`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts` — `92c7f4996552e9797adaff5aad13b08448586a4f338357c570277143921c1d79`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️09/PROCEDURAL-3D-END-TO-END/wgpu-same-id.test.ts` — `2549aca0b13b05e5727735320f4af4a0ed410fa3520969373d2d88395caa52d9`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/fleet-native-output-materials.txt` — `5070012c4c74185ec39745318b2d4d38021e0617eeb765e23c9f10c42c8d360c`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY/land-walk-stage.py` — `5229d476e1ce9c1d0ec9c4a6097b7d0f71ae6d8697b1f3d494f621ed35dbf8e9`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY/ownership-walk-cache-src/main.ts` — `c159f8aff3a23c85f97c22458fd6dae24759da4251c3c8c10ae0f0b6063440da`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY/ownership-walk-cache-src/live.ts` — `79720042ed53a0dbb28ac8d4b62235d4036111c81a699252ef52752d395e0e11`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🧪️tests/🟦️.ts` — `4efb5b6e48c0a089a1e6914cdead73afa1232cbd4c8bbf03fe4ccd5462136ea8`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY/land-walk-journal-stage.py` — `f59704cc2e8fa04d97f2f3be8d0629acd2c3e95df68a35d1ecb826473ca63ba4`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-dashboard-captured-run.ts` — `6a73565980aedf70f99bb05859772b22464f338370ae56fb5dc2569d0ebde6eb`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-candidate-dashboard-journey.py` — `d3d961953d56d3e927b49e84ee5317b4964fc953dccfd33e845ecf4380583542`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/UNIFY-THE-RUST-REPOSITORY-CONTROL-PLANE/verify-public-execution-cancel.ts` — `3f9c87a7014a38a52dcd47c9773e7d71f90d24b27029eb0c15f642701e1fcb27`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/🟦️.ts` — `17320f77186f33f48b5cf0f5c6288243f4da009bc85f0cf91f05c5da954973b7`

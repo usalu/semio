@@ -1,0 +1,13 @@
+# Drawing Mounted Publication Recovery
+
+The mounted Drawing scene references a publication module that was absent from the live tree, both captured sources, Git history and retained source search. The sibling candidate raster, assets, JSON, artboard, framing and owned-lane modules define the required staged owners.
+
+The recovered module composes those owners into a funded publication that binds the candidate plan and scene identity, calculates the frame, encodes referenced raster assets and scene JSON, seals the paged lane, and closes private owners through the retained lifecycle. Cancellation preserves the children for paid retirement. The caller does not expose a Host, source read or activation lease, so this module cannot drive SnapshotRasterSession directly.
+
+Rustfmt parsed the module and repository limits passed on the mounted root. A focused Rust publication and retirement test is authored but has not run. The coordinator is launching the component with a published emitter pin to obtain a compiler and live browser verdict.
+
+The focused test uses the existing neutral 320 × 200 drawing fixture for exact mounted frame dimensions and bounds, and the neutral 1 × 1 RGBA raster fixture for the exact published asset-ID/PNG pair. It also checks an unfunded turn without publication and paid retirement. An independent Lodash calculation verified the frame fixture bounds, orientation, area and closed segment sequence. PNGJS decoded the raster fixture's expected PNG and reproduced its dimensions and RGBA bytes. The TypeScript raster worker test emitted the same asset-ID/PNG pair and Sharp decoded its exact RGBA. The Bun run passed eight assertions. Rustfmt parsed the revised mounted module.
+
+The native test source scan also exposed a missing candidate-asset fixture that the production-only scan could not see. The restored JSON covers the empty drawing, visible references in asset order, duplicate asset IDs, and mixed hidden and visible uses. Lodash independently reproduced the three expected index rosters. The exact mounted test closure passed source admission with 14 files, 192,715 authored bytes and 2,360 active lines. The Rust test binary remains to be executed.
+
+Both editor and viewer publish the borrowed lane as `Canvas2dSceneLane::RasterSources`. The production renderer accepts a list of unique asset-ID/URI pairs there and gets vector layers independently. A structural check failed while the recovered module selected the vector JSON projection. Publication now selects the existing raster-only projection and the same check passes. The active component build holds an earlier source snapshot, so this fix needs a successor component build before it can count toward browser verification.

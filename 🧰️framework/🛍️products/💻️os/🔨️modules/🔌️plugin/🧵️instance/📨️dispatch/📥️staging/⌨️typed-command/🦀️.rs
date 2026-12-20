@@ -423,7 +423,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
                 publication_progress: 0,
                 publication_checkpoint: None,
                 publication_ownership_progress: None,
-                original_retirement_receipt:None,
+                original_retirement_receipt:None,publication_recovery_scope:None,
                 actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
                 publication_stall_streak: 0,
                 ui_pending: false,

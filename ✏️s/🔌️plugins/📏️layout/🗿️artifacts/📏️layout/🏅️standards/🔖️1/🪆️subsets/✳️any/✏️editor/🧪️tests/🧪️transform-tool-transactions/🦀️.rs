@@ -29,11 +29,11 @@ use serde_json::Value;
 /// composed results, local-interaction replies, completions and the history patch they carry — into `result`.
 async fn drain(app: &mut LayoutApp, result: &mut InvocationResult, fault: &mut Option<Fault>) -> Result<(), Fault> {
     let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
-    while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation)? {
+    while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation, app.1.cx()).map_err(|error| Fault::from(format!("{error:?}")))? {
         if page.lane == semio_plugin::app::TypedOperationResultLane::Fault {
             fault.get_or_insert_with(|| Fault::from(String::from_utf8_lossy(page.bytes()).into_owned()));
         }
-        let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+        let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close result page");
         app.0.acknowledge_typed_operation_result(token)?;
     }
     while let Some(effect) = app.0.take_typed_operation_effect() {
@@ -90,8 +90,8 @@ async fn settle<E: std::fmt::Debug>(app: &mut LayoutApp, result: Result<Invocati
 async fn quiesce(app: &mut LayoutApp) {
     let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
     for _ in 0..4096 {
-        while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation).unwrap() {
-            let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+        while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation, app.1.cx()).unwrap() {
+            let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close result page");
             app.0.acknowledge_typed_operation_result(token).unwrap();
         }
         while app.0.take_typed_operation_effect().is_some() {}
@@ -179,8 +179,8 @@ async fn commit_intent(app: &mut LayoutApp, action: &str, args: serde_json::Valu
             Ok(None) => {
                 app.0.maintenance_step(app.1.cx(), policy.maintenance).unwrap();
                 let _ = app.0.take_history_command_receipt();
-                while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation).unwrap() {
-                    let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+                while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, INSTANCE, policy.preparation, app.1.cx()).unwrap() {
+                    let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close result page");
                     assert!(app.0.acknowledge_typed_operation_result(token).unwrap());
                 }
                 while let Some(effect) = app.0.take_typed_operation_effect() { effects.push(effect) }

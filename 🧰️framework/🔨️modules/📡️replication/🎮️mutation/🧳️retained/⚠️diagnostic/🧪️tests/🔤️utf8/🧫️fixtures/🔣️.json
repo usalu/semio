@@ -1,0 +1,45 @@
+{
+  "contract": "semio.diagnostic-utf8-stream/v1",
+  "cases": [
+    {
+      "hex": "",
+      "valid": true
+    },
+    {
+      "hex": "6173636969",
+      "valid": true
+    },
+    {
+      "hex": "c3a9e99baaf09fa7b1",
+      "valid": true
+    },
+    {
+      "hex": "c0af",
+      "valid": false
+    },
+    {
+      "hex": "eda080",
+      "valid": false
+    },
+    {
+      "hex": "f4908080",
+      "valid": false
+    },
+    {
+      "hex": "e282",
+      "valid": false
+    },
+    {
+      "hex": "80",
+      "valid": false
+    },
+    {
+      "hex": "f09fa7b1",
+      "valid": true
+    },
+    {
+      "hex": "efbfbd",
+      "valid": true
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# Store Text Retirement Loan
+
+The native Raster failure referenced `NativeRetirementDecodeControl` through a removed DSL record path. The text IO trait now names the actual `semio-framework-value-native-decoding-loan` owner and its manifest declares the direct path dependency. The manifest path was resolved and parsed to verify its package identity. Root, Hub, Raster and 180 additional applicable authored lockfiles now carry the exact local dependency edge; each of the 180 nested updates was checked with an independent TOML parser for a single-edge difference. Two Trinity lockfiles lack the loan package entirely and remain unchanged. No Cargo build was launched; native verification remains pending.

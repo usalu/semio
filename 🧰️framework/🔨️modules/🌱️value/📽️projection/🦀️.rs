@@ -10,6 +10,23 @@ pub use captured::CapturedProjectionField;
 #[path="📦️owned/🦀️.rs"]
 mod owned;
 pub use owned::OwnedFieldProjection;
+/// 🌳️ Projects a shared typed root through its funded deep clone and original close cursor.
+#[macro_export]
+macro_rules! shared_typed_root_projection {
+ ($root:ty) => {
+  impl $crate::retained_clone::RetainedClone for $root {
+   type Cursor = $crate::retained_clone::SharedRootCursor<Self>;
+   fn retained_clone_cursor() -> Self::Cursor { Default::default() }
+  }
+  unsafe impl $crate::SnapshotProjection for $root {
+   type Output = Self;
+   type Projection = $crate::snapshot_projection::OwnedFieldProjection<Self>;
+   fn projection_birth_demand() -> $crate::RetirementDemand { $crate::snapshot_projection::OwnedFieldProjection::<Self>::birth_demand() }
+   fn projection_birth_work_demand() -> Result<u64, $crate::ValueError> { Ok(1) }
+   fn projection_seed() -> Self::Projection { $crate::snapshot_projection::OwnedFieldProjection::<Self>::new() }
+  }
+ };
+}
 /// 🧪️ Observes how often projection fields advance on the calling thread.
 #[cfg(feature="testkit")]
 pub mod testkit{
@@ -174,3 +191,6 @@ pub use array_placement::NativeArrayFieldPlacement;
 #[path="🧬️clone/🦀️.rs"]pub mod immutable_clone;
 
 pub use semio_framework_value_native_clone_backing::{NativeProjectionBacking,NativeSeedTemplate};
+
+#[path="🔗️shared-root/🦀️.rs"] mod shared_root;
+pub use shared_root::SharedRootProjection;

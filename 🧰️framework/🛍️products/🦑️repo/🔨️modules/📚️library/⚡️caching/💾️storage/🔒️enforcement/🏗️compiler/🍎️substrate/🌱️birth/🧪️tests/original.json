@@ -1,0 +1,67 @@
+[
+  {
+    "backend": "directory-partition",
+    "mode": "sensitive",
+    "parentSensitive": false
+  },
+  {
+    "backend": "directory-partition",
+    "mode": "sensitive",
+    "parentSensitive": true
+  },
+  {
+    "backend": "directory-partition",
+    "mode": "fold-safe",
+    "parentSensitive": false
+  },
+  {
+    "backend": "directory-partition",
+    "mode": "fold-safe",
+    "parentSensitive": true
+  },
+  {
+    "backend": "directory-partition",
+    "mode": null,
+    "parentSensitive": false
+  },
+  {
+    "backend": "directory-partition",
+    "mode": null,
+    "parentSensitive": true
+  },
+  {
+    "backend": "mounted-image",
+    "mode": "sensitive",
+    "parentSensitive": false
+  },
+  {
+    "backend": "mounted-image",
+    "mode": "sensitive",
+    "parentSensitive": true
+  },
+  {
+    "backend": "mounted-image",
+    "mode": "fold-safe",
+    "parentSensitive": false
+  },
+  {
+    "backend": "mounted-image",
+    "mode": "fold-safe",
+    "parentSensitive": true
+  },
+  {
+    "backend": "mounted-image",
+    "mode": null,
+    "parentSensitive": false
+  },
+  {
+    "backend": "mounted-image",
+    "mode": null,
+    "parentSensitive": true
+  },
+  {
+    "backend": "unsupported",
+    "mode": "sensitive",
+    "parentSensitive": true
+  }
+]

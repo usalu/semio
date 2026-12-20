@@ -13,12 +13,12 @@ pub(super) async fn collect_with_faults(app:&mut context::LowpolyApp)->(Vec<Effe
  let deadline=std::time::Instant::now()+std::time::Duration::from_secs(30);let mut effects=Vec::new();let mut faults=Vec::new();
  loop{
   while let Some(effect)=app.take_typed_operation_effect(){effects.push(effect);}
-  while let Some(mut page)=artifact_app_laws::take_fixture_result_page(&mut app.0,context::INSTANCE,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).unwrap(){
+  while let Some(mut page)=artifact_app_laws::take_fixture_result_page(&mut app.0,context::INSTANCE,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close,app.1.cx()).unwrap(){
    if page.lane==TypedOperationResultLane::Fault{
     let framed:serde_json::Value=serde_json::from_slice(page.bytes()).expect("independent typed fault frame parser");
     faults.push(framed["code"].as_str().expect("typed fault code").to_string());
    }
-   let token=artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close);
+   let token=artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close,app.1.cx()).expect("close result page");
    assert!(app.acknowledge_typed_operation_result(token).unwrap());
   }
   while app.take_typed_operation_event().is_some(){}while app.take_typed_operation_ui_scope().is_some(){}

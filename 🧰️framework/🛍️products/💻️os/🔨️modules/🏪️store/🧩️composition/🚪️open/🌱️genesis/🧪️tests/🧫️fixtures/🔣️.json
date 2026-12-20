@@ -27,7 +27,11 @@
       },
       "initialPackHex": "7b226e223a357d",
       "packRepeats": 1,
-      "expectedSha256": "1c3f168c6d349b3a2c3883d9a65a0921ab73ad4f91c765f7a1b892fe553b50af"
+      "expectedSha256": "1c3f168c6d349b3a2c3883d9a65a0921ab73ad4f91c765f7a1b892fe553b50af",
+      "expectedSprSha256": {
+        "root": "1541f386b92a54153c8e748ae681da0d20e1ddc2a75cc5eab0258c2e980e5c37",
+        "owned-root": "37daee8ae06e16051a23664874f437637302c86cec4bc53a3d5346e8c39dded9"
+      }
     },
     {
       "id": "uuid",
@@ -54,7 +58,11 @@
       },
       "initialPackHex": "7b226e223a357d",
       "packRepeats": 4097,
-      "expectedSha256": "72d4721a9eecc29e932b61fb5a6742b86aebdcab1eeb6a3dbecd761f9a586cd0"
+      "expectedSha256": "72d4721a9eecc29e932b61fb5a6742b86aebdcab1eeb6a3dbecd761f9a586cd0",
+      "expectedSprSha256": {
+        "root": "3de31b4b3b95b0a3346323051a279f021b80ea5ced572ca0b17f58a9dc4b1d03",
+        "owned-root": "0ad74ac43c7737994aaf3dbe4ba324725f1bfca820ce633b8696fc2e7271800e"
+      }
     },
     {
       "id": "alias-unicode",
@@ -81,7 +89,11 @@
       },
       "initialPackHex": "7b226e223a357d",
       "packRepeats": 16385,
-      "expectedSha256": "2da97e89a1c2af833bb6ae9eb4b19a64a63e38dd00a9704a5d56c9178417180b"
+      "expectedSha256": "2da97e89a1c2af833bb6ae9eb4b19a64a63e38dd00a9704a5d56c9178417180b",
+      "expectedSprSha256": {
+        "root": "2e4ae121a761d05f3821720b568b4ef66aa7c42ab95e142c6e95868b7e2dc46f",
+        "owned-root": "ce4af530288c6889eef2ee8213ad11b1cae2095928b379fab9186728e0b3b6c2"
+      }
     }
   ]
 }

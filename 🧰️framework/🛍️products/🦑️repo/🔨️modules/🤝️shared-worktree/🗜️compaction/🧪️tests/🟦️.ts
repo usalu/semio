@@ -310,6 +310,57 @@ async function blobWorld():Promise<{store:string;ref:SnapshotRefV1;shas:Record<s
  return {store,ref:(await listSnapshotsV1(store))[0]!,shas};
 }
 
+test("damaged conflict ledgers stop blob reclaim",async()=>{
+ const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/🛡️conflict-ledgers.json"),"utf8")) as {cases:{name:string;ledger:string}[]};
+ const Ajv=require("ajv"),schema=JSON.parse(readFileSync(join(import.meta.dir,"../🧬️schema/🔣️.json"),"utf8")),valid=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/ConflictReclaimLedger"});
+ for(const row of fixture.cases){
+  let accepted=false;try{const value=JSON.parse(row.ledger);accepted=valid(value)&&value.originId==="a";}catch{}
+  expect(accepted).toBe(false);
+  const {store,ref,shas}=await blobWorld(),ledger=join(storePathsV1(store).origins,"a","conflicts.json");
+  writeFileSync(ledger,row.ledger);
+  await expect(reclaimBlobsV1(store,ref,{now:Date.now(),safetyMilliseconds:day,apply:true})).rejects.toThrow();
+  expect(Object.values(shas).every(sha=>present(store,sha))).toBe(true);
+ }
+});
+
+test("an unreadable conflict ledger stops blob reclaim",async()=>{
+ const {store,ref,shas}=await blobWorld(),ledger=join(storePathsV1(store).origins,"a","conflicts.json");
+ mkdirSync(ledger);
+ await expect(reclaimBlobsV1(store,ref,{now:Date.now(),safetyMilliseconds:day,apply:true})).rejects.toThrow();
+ expect(Object.values(shas).every(sha=>present(store,sha))).toBe(true);
+});
+
+test("a valid conflict ledger keeps its retrievable blob",async()=>{
+ const {store,ref,shas}=await blobWorld(),ledger=join(storePathsV1(store).origins,"a","conflicts.json");
+ writeFileSync(ledger,JSON.stringify({version:1,originId:"a",conflicts:[{retrievable:true,loserSha256:shas.b2}]}));
+ await reclaimBlobsV1(store,ref,{now:Date.now(),safetyMilliseconds:day,apply:true});
+ expect(present(store,shas.b2!)).toBe(true);
+ expect(present(store,shas.b6!)).toBe(false);
+});
+
+test("a conflict recorded during reclaim restores its staged blob",async()=>{
+ const {store,ref,shas}=await blobWorld(),ledger=join(storePathsV1(store).origins,"a","conflicts.json");
+ writeFileSync(ledger,JSON.stringify({version:1,originId:"a",conflicts:[]}));
+ const result=await reclaimBlobsV1(store,ref,{now:Date.now(),safetyMilliseconds:day,apply:true,between:async held=>{if(held.includes(shas.b2!))writeFileSync(ledger,JSON.stringify({version:1,originId:"a",conflicts:[{retrievable:true,loserSha256:shas.b2}]}));}});
+ expect(present(store,shas.b2!)).toBe(true);
+ expect(result.restored).toBeGreaterThan(0);
+});
+
+test("a ledger damaged during reclaim restores staged blobs",async()=>{
+ const {store,ref,shas}=await blobWorld(),ledger=join(storePathsV1(store).origins,"a","conflicts.json");
+ writeFileSync(ledger,JSON.stringify({version:1,originId:"a",conflicts:[]}));
+ await expect(reclaimBlobsV1(store,ref,{now:Date.now(),safetyMilliseconds:day,apply:true,between:async()=>{writeFileSync(ledger,"{damaged");}})).rejects.toThrow();
+ expect(Object.values(shas).every(sha=>present(store,sha))).toBe(true);
+ expect(trashOf(store)).toEqual([]);
+});
+
+test("cancelling the ledger recheck restores staged blobs",async()=>{
+ const {store,ref,shas}=await blobWorld(),controller=new AbortController();
+ await expect(reclaimBlobsV1(store,ref,{now:Date.now(),safetyMilliseconds:day,apply:true,signal:controller.signal,between:async()=>controller.abort()})).rejects.toThrow();
+ expect(Object.values(shas).every(sha=>present(store,sha))).toBe(true);
+ expect(trashOf(store)).toEqual([]);
+});
+
 test("a blob goes when neither the snapshot nor a later event names it and it is old enough; younger ones stay and are counted; a plan removes nothing",async()=>{
  const {store,ref,shas}=await blobWorld(),base={now:Date.now(),safetyMilliseconds:day};
  const plan=await reclaimBlobsV1(store,ref,{...base,apply:false});

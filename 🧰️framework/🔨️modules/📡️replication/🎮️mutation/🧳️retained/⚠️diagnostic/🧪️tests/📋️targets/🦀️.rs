@@ -109,3 +109,16 @@ fn diagnostic_list_parts_refuse_without_a_list_and_print_zero(){
  let mut owner=RetainedDiagnosticPreparation::<0>::default();assert!(owner.start(spec(),grant(RetainedDiagnosticPreparation::<0>::start_demand())).is_err());let mut h=Harness::new();close_diag(&mut h,&mut owner);
  let mut fixed=RetainedDiagnosticPreparation::<1>::default();assert!(fixed.start_list(spec(),0,&mut RetainedDiagnosticList::new(0),grant(RetainedDiagnosticPreparation::<1>::start_list_demand())).is_err());close_diag(&mut h,&mut fixed);
 }
+
+/// 🪪️ A partial target cannot switch sources, and a short transfer leaves its owner untouched.
+#[test]
+fn diagnostic_single_target_keeps_its_source_and_quotes_the_released_spine(){
+ let first=String::from("éx");let other=String::from("éx");let source=TextReadView::from_str(&first);let changed=TextReadView::from_str(&other);let mut h=Harness::new();let mut list=RetainedDiagnosticList::new(1);
+ let quote=list.demand(None,1,4096).unwrap();settled(&adv_list(&mut h,&mut list,None,1,grant(quote)),quote,"reserve");
+ let quote=list.demand(Some(source),1,4096).unwrap();settled(&adv_list(&mut h,&mut list,Some(source),1,grant(quote)),quote,"bind");
+ assert!(list.demand(Some(changed),1,4096).is_err());
+ while !list.is_done(){let quote=list.demand(Some(source),1,4096).unwrap();settled(&adv_list(&mut h,&mut list,Some(source),1,grant(quote)),quote,"copy");}
+ assert_eq!(list.joined_bytes(),first.len());let quote=list.take_single_demand().unwrap();let short=RetainedCloneGrant{maximum_release_bytes:quote.release_bytes-1,..grant(quote)};
+ let (denied,heap)=observe(||list.take_single(short).unwrap());assert!(denied.is_none());assert_eq!(heap,(0,0));assert!(list.is_done());
+ let (taken,heap)=observe(||list.take_single(grant(quote)).unwrap().unwrap());assert_eq!(taken.0,first);assert_eq!(heap,(0,taken.1.released_bytes));assert!(taken.1.fits(grant(quote)));close_list(&mut h,&mut list);
+}

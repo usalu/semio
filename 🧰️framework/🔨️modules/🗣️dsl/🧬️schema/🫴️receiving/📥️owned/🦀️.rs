@@ -30,6 +30,7 @@ pub use intrinsic::{IntrinsicOrigin,NativeIntrinsicReceiving,NativeIntrinsicReco
 pub use field::{MapReceiving,NativeFieldReceiving,SetReceiving};
 pub use semio_framework_value_native_owned::owned::NativeRecordStorage;
 pub use semio_framework_value_native_owned::native_decoding::owned::OriginalSourceTurnWitness;
+pub use semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl;
 /// 🪡️ The concrete frame allocation reports actual work and keeps its typed backing under the caller's original effect.
 pub fn reserve_record_frame<T>(frame:&mut NativeRecordStorage<T>,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll{let poll=normal(physical(frame.reserve_empty(effect)));settle(effect,poll)}
 /// 🛂️ Borrowed declaration validation retains the existing IO owner's real source and accounting port.

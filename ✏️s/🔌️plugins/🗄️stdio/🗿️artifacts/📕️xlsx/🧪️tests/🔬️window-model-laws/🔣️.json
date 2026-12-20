@@ -8,6 +8,8 @@
   "windowOptionActions": [
     {
       "action": "set-worksheet-pin",
+      "kind": "view",
+      "interactiveJob": "migrated",
       "windowKind": "framework.window.table",
       "inPalette": false,
       "label": ["Displayed Worksheet", "Angezeigtes Arbeitsblatt"]

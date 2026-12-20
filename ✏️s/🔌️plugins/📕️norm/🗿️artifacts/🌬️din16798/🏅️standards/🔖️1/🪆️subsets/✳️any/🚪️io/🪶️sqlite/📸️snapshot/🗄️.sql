@@ -128,3 +128,41 @@ CREATE TABLE din16798_monthly_fan_measurement (
   kind TEXT NOT NULL CHECK (kind IN ('m01Hours','m02Hours','m03Hours','m04Hours','m05Hours','m06Hours','m07Hours','m08Hours','m09Hours','m10Hours','m11Hours','m12Hours','supplyPowerKw','extractPowerKw','controlFactor')),
   value REAL, value_ieee754_bits INTEGER NOT NULL, value_ieee754_class TEXT NOT NULL
 );
+CREATE TABLE din16798_envelope_pressure_test (
+  id INTEGER PRIMARY KEY REFERENCES din16798_document(id) CHECK (id = 1),
+  permeability_m3_h_m2 REAL, reference_area_m2 REAL, reference_pressure_pa REAL, pressure_exponent REAL,
+  test_reference TEXT NOT NULL,
+  permeability_m3_h_m2_ieee754_bits INTEGER NOT NULL, permeability_m3_h_m2_ieee754_class TEXT NOT NULL,
+  reference_area_m2_ieee754_bits INTEGER NOT NULL, reference_area_m2_ieee754_class TEXT NOT NULL,
+  reference_pressure_pa_ieee754_bits INTEGER NOT NULL, reference_pressure_pa_ieee754_class TEXT NOT NULL,
+  pressure_exponent_ieee754_bits INTEGER NOT NULL, pressure_exponent_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din16798_site_wind (
+  id INTEGER PRIMARY KEY REFERENCES din16798_document(id) CHECK (id = 1),
+  reference_wind_speed_mps REAL, site_roughness_factor REAL, site_topography_factor REAL, meteorological_roughness_factor REAL, meteorological_topography_factor REAL,
+  weather_reference TEXT NOT NULL, exposure_reference TEXT NOT NULL,
+  reference_wind_speed_mps_ieee754_bits INTEGER NOT NULL, reference_wind_speed_mps_ieee754_class TEXT NOT NULL,
+  site_roughness_factor_ieee754_bits INTEGER NOT NULL, site_roughness_factor_ieee754_class TEXT NOT NULL,
+  site_topography_factor_ieee754_bits INTEGER NOT NULL, site_topography_factor_ieee754_class TEXT NOT NULL,
+  meteorological_roughness_factor_ieee754_bits INTEGER NOT NULL, meteorological_roughness_factor_ieee754_class TEXT NOT NULL,
+  meteorological_topography_factor_ieee754_bits INTEGER NOT NULL, meteorological_topography_factor_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din16798_steady_pressure (
+  id INTEGER PRIMARY KEY REFERENCES din16798_document(id) CHECK (id = 1), zone_id TEXT NOT NULL,
+  reference_temperature_k REAL, reference_density_kg_m3 REAL, outside_temperature_k REAL, inside_temperature_k REAL, supply_kg_h REAL, extract_kg_h REAL,
+  condition_reference TEXT NOT NULL, site_wind_weather_reference TEXT NOT NULL,
+  reference_temperature_k_ieee754_bits INTEGER NOT NULL, reference_temperature_k_ieee754_class TEXT NOT NULL,
+  reference_density_kg_m3_ieee754_bits INTEGER NOT NULL, reference_density_kg_m3_ieee754_class TEXT NOT NULL,
+  outside_temperature_k_ieee754_bits INTEGER NOT NULL, outside_temperature_k_ieee754_class TEXT NOT NULL,
+  inside_temperature_k_ieee754_bits INTEGER NOT NULL, inside_temperature_k_ieee754_class TEXT NOT NULL,
+  supply_kg_h_ieee754_bits INTEGER NOT NULL, supply_kg_h_ieee754_class TEXT NOT NULL,
+  extract_kg_h_ieee754_bits INTEGER NOT NULL, extract_kg_h_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din16798_steady_pressure_path (
+  id INTEGER PRIMARY KEY, evidence_id INTEGER NOT NULL REFERENCES din16798_steady_pressure(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), logical_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('envelopeLeakage','vent','window')), height_m REAL, wind_pressure_coefficient REAL, flow_coefficient_m3_h_pa_n REAL, pressure_exponent REAL, reference TEXT NOT NULL,
+  height_m_ieee754_bits INTEGER NOT NULL, height_m_ieee754_class TEXT NOT NULL,
+  wind_pressure_coefficient_ieee754_bits INTEGER NOT NULL, wind_pressure_coefficient_ieee754_class TEXT NOT NULL,
+  flow_coefficient_m3_h_pa_n_ieee754_bits INTEGER NOT NULL, flow_coefficient_m3_h_pa_n_ieee754_class TEXT NOT NULL,
+  pressure_exponent_ieee754_bits INTEGER NOT NULL, pressure_exponent_ieee754_class TEXT NOT NULL
+);

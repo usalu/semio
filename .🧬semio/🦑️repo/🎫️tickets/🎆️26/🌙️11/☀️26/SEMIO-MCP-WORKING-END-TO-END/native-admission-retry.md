@@ -1,0 +1,3 @@
+# Native Admission Retry
+
+In `native-current-shared-root.err`, the scheduler reported `semio_framework_value_call` waiting 120 seconds and exiting with temporary status 75. Cargo finished its other jobs and emitted a timing report. The same managed run then repeated planning, source admission and a 1,144-unit artifact plan, and emitted Cargo compiler-artifact rows again. This confirms replan and a new Cargo attempt, not yet that the originally refused unit was admitted or that all later parent-custody operations succeeded. No stale-parent-custody refusal was visible at the observation time. No build or setting was changed.

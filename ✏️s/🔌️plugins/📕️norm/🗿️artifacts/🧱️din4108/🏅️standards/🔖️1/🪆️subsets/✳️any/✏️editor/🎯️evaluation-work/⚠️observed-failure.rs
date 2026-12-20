@@ -25,9 +25,10 @@ impl OriginalDomainFailure for ObservedFailure {
 
 /// 🔎️ Tests the resident original without moving its Source or child failures.
 pub(super) fn failed(original:&ObservedSource)->bool {
-  original.source_refusal.is_some() || original.observation_refusal.is_some() || original.settlement_refusal.is_some() || original.call.is_err()
-    || original.output().is_some_and(|value| { let (_,_,_,failure,observation)=value.poll().observation();failure.is_some()||observation.is_some() })
+  source_refused(original)
+    || original.retained_output().is_some_and(|value| { let (_,_,_,failure,observation)=value.poll().observation();failure.is_some()||observation.is_some() })
 }
+fn source_refused<T>(original:&semio_framework_job::OriginalNativeReceivingOutcome<T>)->bool { original.is_refused() }
 fn invalid()->ValueError { ValueError::invariant("DIN observed failure projection path changed") }
 #[derive(Clone,Copy)]
 enum Node<'a> {
@@ -36,7 +37,7 @@ enum Node<'a> {
   Bool(bool), Text(&'a str), UInt(u64),
 }
 impl<'a> Node<'a> {
-  fn fields(self)->Result<[Option<(&'static str,Node<'a>)>;9],ValueError> {
+  fn fields(self)->Result<[Option<(&'static str,Node<'a>)>;10],ValueError> {
     Ok(match self {
       Self::Source(source)=>{
         let call=source.call.as_ref().err();
@@ -45,18 +46,19 @@ impl<'a> Node<'a> {
          call.and_then(|value|value.context.as_ref()).map(|value|("context",Self::Error(value))),
          call.and_then(|value|value.receipt_refusal.as_ref()).map(|value|("receiptRefusal",Self::Error(value))),
          source.source_refusal.as_ref().map(|value|("sourceRefusal",Self::Error(value))),
+         source.scope_refusal.as_ref().map(|value|("scopeRefusal",Self::Error(value))),
          source.observation_refusal.as_ref().map(|value|("observationRefusal",Self::Error(value))),
          source.settlement_refusal.as_ref().map(|value|("settlementRefusal",Self::Error(value))),
-         source.output().map(|value|("poll",Self::Poll(value)))]
+         source.retained_output().map(|value|("poll",Self::Poll(value)))]
       },
       Self::Poll(value)=>{
         let (pending,work,step,failure,observation)=value.poll().observation();
         let status=if pending { "pending" } else if failure.is_some() { "failed" } else if matches!(step,Some(RetainedCloneStep::Complete(_))) { "complete" } else { "progress" };
         [Some(("status",Self::Text(status))),Some(("work",Self::UInt(u64::try_from(work).map_err(|_|invalid())?))),
          Some(("sourceSettled",Self::Bool(value.source_settled()))),step.map(|step|("retainedProgress",Self::Progress(step.progress()))),
-         failure.map(|error|("failure",Self::Decoder(error))),observation.map(|error|("observationRefusal",Self::Error(error))),None,None,None]
+         failure.map(|error|("failure",Self::Decoder(error))),observation.map(|error|("observationRefusal",Self::Error(error))),None,None,None,None]
       },
-      Self::Progress(value)=>[Some(("copiedItems",Self::UInt(value.copied_items as u64))),Some(("copiedBytes",Self::UInt(value.copied_bytes as u64))),Some(("retainedCapacityBytes",Self::UInt(value.retained_capacity_bytes as u64))),Some(("releasedBytes",Self::UInt(value.released_bytes as u64))),None,None,None,None,None],
+      Self::Progress(value)=>[Some(("copiedItems",Self::UInt(value.copied_items as u64))),Some(("copiedBytes",Self::UInt(value.copied_bytes as u64))),Some(("retainedCapacityBytes",Self::UInt(value.retained_capacity_bytes as u64))),Some(("releasedBytes",Self::UInt(value.released_bytes as u64))),None,None,None,None,None,None],
       _=>return Err(invalid()),
     })
   }
@@ -99,12 +101,21 @@ mod tests {
   use semio_framework_value::{ValueRefusalKind,native_decoding::NativeCallFailure};
 
   #[test]
+  fn scope_refusal_alone_blocks_success() {
+    let mut original=semio_framework_job::OriginalNativeReceivingOutcome { call:Ok(()),source_refusal:None,scope_refusal:None,observation_refusal:None,settlement_refusal:None };
+    assert!(!source_refused(&original));
+    original.scope_refusal=Some(ValueError::literal(ValueRefusalKind::InvariantViolated,"scope denied"));
+    assert!(source_refused(&original));
+    assert_eq!(original.message(),"scope denied");
+  }
+
+  #[test]
   fn paid_observed_failure_retains_all_original_causes() {
     let law:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/observed-failure.json")).unwrap();
     let value=|message| ValueError::literal(ValueRefusalKind::InvariantViolated,message);
     let original:ObservedSource=semio_framework_job::OriginalNativeReceivingOutcome {
       call:Err(NativeCallFailure { output:None,operation:Some(value("original operation refusal")),context:Some(value("original context refusal")),receipt_refusal:Some(value("original receipt refusal")) }),
-      source_refusal:Some(value("original source refusal")),observation_refusal:Some(value("original observation refusal")),settlement_refusal:Some(value("original settlement refusal")),
+      source_refusal:Some(value("original source refusal")),scope_refusal:Some(value("original scope refusal")),observation_refusal:Some(value("original observation refusal")),settlement_refusal:Some(value("original settlement refusal")),
     };
     assert!(failed(&original));
     let mut source=Some(ObservedFailure{original});let mut reservation=OriginalDomainReservation::<ObservedFailure>::new();
@@ -119,7 +130,8 @@ mod tests {
     let failure=admit_original_domain_failure(&mut reservation,scope.cx()).unwrap().expect("paid publication");
     assert!(reservation.terminal_is_empty());let domain=failure.primary_domain().expect("original domain owner");let projection=domain.projection();
     assert_eq!(projection.projection_key(&[],0).unwrap(),"original");assert_eq!(projection.projection_key(&[],1).unwrap(),"callbackRefusal");
-    for (index,key,expected) in [(2,"operation","operation"),(3,"context","context"),(4,"receiptRefusal","receipt"),(5,"sourceRefusal","source"),(6,"observationRefusal","observation"),(7,"settlementRefusal","settlement")] {
+    assert!(matches!(projection.projection_view(&[1, 0, 1, 1]).unwrap(), OriginalDomainView::IntrinsicText(text) if Some(text) == law["callback"].as_str()));
+    for (index,key,expected) in [(2,"operation","operation"),(3,"context","context"),(4,"receiptRefusal","receipt"),(5,"sourceRefusal","source"),(6,"scopeRefusal","scope"),(7,"observationRefusal","observation"),(8,"settlementRefusal","settlement")] {
       assert_eq!(projection.projection_key(&[0],index).unwrap(),key);
       assert!(matches!(projection.projection_view(&[0,index,1]).unwrap(),OriginalDomainView::IntrinsicText(text) if Some(text)==law[expected].as_str()));
     }

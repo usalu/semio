@@ -92,3 +92,26 @@ test("the relative imports of a source text are the cases of the language-agnost
  expect(JSON.parse(run.stdout.toString())).toEqual(imports.relativeImports.map(row=>row.expected));
  expect(sealedMissingImportsV1(join(tmpdir(),"nowhere-"+process.pid))).toEqual([]);
 });
+
+test("the relative import fixture agrees with the TypeScript parser",async()=>{
+ const ts=await import("typescript");
+ for(const row of imports.relativeImports){
+  const source=ts.createSourceFile("fixture.ts",row.text,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
+  const staticImports:{path:string;static:boolean}[]=[],dynamicImports:{path:string;static:boolean}[]=[];
+  for(const node of source.statements){
+   if(ts.isImportDeclaration(node)&&!node.importClause?.isTypeOnly&&ts.isStringLiteral(node.moduleSpecifier)){
+    const path=node.moduleSpecifier.text;if(path.startsWith("./")||path.startsWith("../"))staticImports.push({path,static:true});
+   }else if(ts.isExportDeclaration(node)&&!node.isTypeOnly&&node.moduleSpecifier&&ts.isStringLiteral(node.moduleSpecifier)){
+    const path=node.moduleSpecifier.text;if(path.startsWith("./")||path.startsWith("../"))staticImports.push({path,static:true});
+   }
+  }
+  const visit=(node:import("typescript").Node):void=>{
+   if(ts.isCallExpression(node)&&node.expression.kind===ts.SyntaxKind.ImportKeyword&&node.arguments.length===1&&ts.isStringLiteral(node.arguments[0]!)){
+    const path=node.arguments[0]!.text;if(path.startsWith("./")||path.startsWith("../"))dynamicImports.push({path,static:false});
+   }
+   ts.forEachChild(node,visit);
+  };
+  visit(source);
+  expect([...staticImports,...dynamicImports],row.name).toEqual(row.expected);
+ }
+});

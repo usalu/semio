@@ -21,7 +21,11 @@
   "localNativeQueries": [
     { "operation": "capacity", "subcommand": "status" },
     { "operation": "leases", "subcommand": "status" },
-    { "operation": "scheduler", "subcommand": "status" }
+    { "operation": "scheduler", "subcommand": "status" },
+    { "operation": "serve", "subcommand": "list" },
+    { "operation": "serve", "subcommand": "logs" },
+    { "operation": "serve", "subcommand": "status" },
+    { "operation": "serve", "subcommand": "wait" }
   ],
   "refusedExitCode": 2,
   "quiet": [{ "command": "tools", "subcommand": "exec", "option": "--light" }],

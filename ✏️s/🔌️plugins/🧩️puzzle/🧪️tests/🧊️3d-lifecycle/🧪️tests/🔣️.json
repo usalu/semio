@@ -1,0 +1,12 @@
+{
+  "selected": [[], ["body-1"], ["body-1", "body-2"]],
+  "unavailable": [null, {}, {"ids": []}, {"selectedIds": null}, {"selectedIds": [1]}],
+  "invalidInstances": [null, {}, [null], [{"position": [1, 2, 3]}]],
+  "instances": [
+    {"observed": [], "expected": []},
+    {
+      "observed": [{"id": "b", "position": [1, 2, 3], "selected": true}, {"id": "a", "scale": [1, 1, 1]}],
+      "expected": [{"id": "a", "scale": [1, 1, 1]}, {"id": "b", "position": [1, 2, 3]}]
+    }
+  ]
+}

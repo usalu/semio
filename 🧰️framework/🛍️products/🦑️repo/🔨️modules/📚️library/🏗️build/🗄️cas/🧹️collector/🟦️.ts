@@ -33,7 +33,7 @@ export type CasCollectOptionsV1=Readonly<{
  beforeEvict?(path:string):void|Promise<void>;
  openLock?(path:string):Promise<FileHandle>;
  onLockAcquired?():void;
- role?:string;requireLock?:boolean;unreferencedOnly?:boolean;unreferencedStepBytes?:number;waitMs?:number;
+ role?:string;shards?:readonly string[];requireLock?:boolean;unreferencedOnly?:boolean;unreferencedStepBytes?:number;waitMs?:number;
 }>;
 /** 🌡️ What a collection saw of the partition that holds the store: its share in use before it, and the bytes it was above its low share. */
 export type CasCollectedPartitionV1=Readonly<{partition:string;totalBytes:number;usedFraction:number;needBytes:number}>;
@@ -108,6 +108,7 @@ async function* walk(directory:string,skip:RegExp,signal?:AbortSignal):AsyncGene
 async function* entries(options:CasCollectOptionsV1,policy:CasPolicyV1,pins:ReadonlyMap<string,string>,nowMs:number,views:Map<string,CasShardViewV1>,transients:ReadonlyMap<string,number>=new Map(),held:ReadonlyMap<string,string>=new Map()):AsyncGenerator<Entry>{
  const objects=join(options.root,"v1","o");let shards:string[];
  try{shards=sorted(await readdir(objects));}catch{shards=[];}
+ if(options.shards!==undefined){const only=new Set(options.shards);shards=shards.filter(shard=>only.has(shard));}
  for(const shard of shards){
   options.signal?.throwIfAborted();let view=views.get(shard);if(!view){view=await openCasShardViewV1(options.root,shard,{nowMs:nowMs,quietMs:policy.ledgerQuietMs});views.set(shard,view);}const ledger=view.snapshot();let names:string[];
   try{names=sorted(await readdir(join(objects,shard)));}catch{continue;}
@@ -194,7 +195,7 @@ async function acquireWithin(root:string,policy:CasPolicyV1,now:()=>number,pid:n
 /** 🧹️ Collects the host store and its declared areas: scans once (bounded memory, shard by shard), decides with the streaming least-recently-accessed planner (down to the low watermark of the cap and, when the caller measured the partition, down to the low used share of the partition), then evicts in a second pass that re-checks pins and fresh access right before every removal. Single-flight per root through a lock file with stale-owner takeover. Idempotent and stateless, so a crash or cancellation leaves a consistent store and the next run simply continues; objects are written by atomic rename, so no partial object is ever visible. It frees space before it needs any: stale temporary files go first, and when the disk is too full to create the lock the collection runs without it (every removal is idempotent and re-checked, so two collectors cannot do harm) and skips the ledger compaction and the usage hint, so a full disk never keeps it from deleting. A sweep without a step bound (the pressure relief, no areas, not a dry run) frees shard by shard while it scans, because its plan takes every candidate anyway: a sweep that its caller cancels or its deadline stops keeps what it freed, where a sweep that planned first freed nothing for as long as the scan outlasted the deadline and left the store full. */
 export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasCollectionV1>{
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,signal=options.signal;
- if(!options.dryRun)await sweepTemporary(options.root,policy,now());
+ if(!options.dryRun&&options.shards===undefined)await sweepTemporary(options.root,policy,now());
  const lock=await acquireWithin(options.root,policy,now,pid,options.openLock??(path=>open(path,"wx")),options.waitMs??0,signal,options.role)??(options.unreferencedOnly===true&&!options.requireLock?{release:withoutLock,beat:noBeat,lockless:true}:undefined),release=lock?.release;
  if(!lock||!release){const lockedBy=await readLockHolderV1(options.root,now());return{status:"locked",partial:false,dryRun:options.dryRun===true,scanned:0,evicted:0,freedBytes:0,busy:0,skipped:0,totals:zero,byReason:{age:0,area:0,host:0},...lockedBy?{lockedBy}:{}};}
  const views=new Map<string,CasShardViewV1>();let scanned=0,reviewed=0,evicted=0,freed=0,busy=0,skipped=0,used=0,graphClosureBytes=0,lastReport=-Infinity,partial=false;const byReason:Record<CasReasonV1,number>={age:0,area:0,host:0};
@@ -207,6 +208,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   if(!lock.lockless)options.onLockAcquired?.();
   const scope=lock.lockless?undefined:await options.automaticScope?.();
   const finishUsage=async(bytes:number)=>{
+   if(options.shards!==undefined)return;
    const exact=scope!==undefined&&!signal?.aborted&&await options.automaticScope?.()===scope&&!signal?.aborted;
    const atMs=now();
    if(await recordUsage(options,bytes,atMs,exact?scope:undefined)&&exact&&scope!==undefined)
@@ -216,11 +218,13 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   const bounds=[{id:STORE,capBytes:null,maxAgeMs:null},...(options.areas??[]).map(area=>{const row=policy.areas.find(candidate=>candidate.id===area.id);return{id:area.id,capBytes:row?.capBytes??null,maxAgeMs:row?.maxAgeMs??null};})];
   const planner=createCasPlannerV1({policy,incremental:options.incremental===true,areas:bounds,externalBytes:options.externalBytes??0,nowMs:started,partitionNeedBytes:partitionNeed,unreferencedOnly:options.unreferencedOnly,unreferencedStepBytes:options.unreferencedStepBytes});
   let pins=await readCasPinsV1(options.root,started),transients=await readCasTransientsV1(options.root);
-  const scannedEntries:CensusRowV1[]=[];resetCasHeldCacheV1();let held:CasHeldV1=await readCasHeldV1(options.root,started,signal);if(!options.dryRun&&!lock.lockless&&options.unreferencedOnly!==true&&!(started-(reconciledAt.get(options.root)??Number.NEGATIVE_INFINITY)<policy.holderRenewMs)){await reconcileCasKeepersV1(options.root,policy,held,signal).catch(()=>undefined);reconciledAt.set(options.root,started);}const heldBlobs=new Map<string,CasHolderPlanBlobV1&{access:number}>();
+  const scannedEntries:CensusRowV1[]=[];if(options.shards===undefined)resetCasHeldCacheV1();let held:CasHeldV1=await readCasHeldV1(options.root,started,signal);if(!options.dryRun&&!lock.lockless&&options.unreferencedOnly!==true&&!(started-(reconciledAt.get(options.root)??Number.NEGATIVE_INFINITY)<policy.holderRenewMs)){await reconcileCasKeepersV1(options.root,policy,held,signal).catch(()=>undefined);reconciledAt.set(options.root,started);}const heldBlobs=new Map<string,CasHolderPlanBlobV1&{access:number}>();
   const streaming=options.unreferencedOnly===true&&options.dryRun!==true&&(options.unreferencedStepBytes??Number.POSITIVE_INFINITY)===Number.POSITIVE_INFINITY&&(options.areas??[]).length===0,streamed:Entry[]=[],removedHashes:string[]=[];let streamedShard:string|undefined;
+  let drainPins:ReadonlyMap<string,string>|undefined,drainPinStamp:number|undefined;
+  const currentPins=async():Promise<ReadonlyMap<string,string>>=>{const stamp=(await stat(casPinDirectoryV1(options.root)).catch(()=>undefined))?.mtimeMs??0;if(drainPins===undefined||stamp!==drainPinStamp){drainPinStamp=stamp;drainPins=await readCasPinsV1(options.root,now());}return drainPins;};
   const drain=async():Promise<void>=>{
    if(streamed.length===0)return;
-   const batch=streamed.splice(0),pinsNow=await readCasPinsV1(options.root,now()),transientsNow=await readCasTransientsV1(options.root);
+   const batch=streamed.splice(0),pinsNow=await currentPins(),transientsNow=await readCasTransientsV1(options.root);
    for(const shardView of new Set(batch.map(row=>row.shard===undefined?undefined:views.get(row.shard))))await shardView?.refresh();
    for(const row of batch){
     const hash=row.hash!,fresh=Math.max((await lstat(row.path).catch(()=>undefined))?.mtimeMs??-1,(row.shard===undefined?undefined:views.get(row.shard))?.latest(hash)??0);
@@ -244,20 +248,21 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   const plan=partial?undefined:planner.finish();
   if(!plan)return{status:"collected",partial:true,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals:zero,byReason,...lockless,...partition?{partition}:{}};
   const totals=plan.totals,graphClosures=graphClosureBytes>0?{graphClosureBytes}:{};
-  const census=partial||options.dryRun?undefined:censusOf(scannedEntries,pins,held,started),counted=new Map(census?scannedEntries.map(row=>[row.hash,row]):[]);if(census)for(const hash of removedHashes)forgetCensusV1(census,counted,hash);
+  const census=partial||options.dryRun||options.shards!==undefined?undefined:censusOf(scannedEntries,pins,held,started),counted=new Map(census?scannedEntries.map(row=>[row.hash,row]):[]);if(census)for(const hash of removedHashes)forgetCensusV1(census,counted,hash);
   const heldNeed=options.unreferencedOnly!==true&&totals.capShortfallBytes>0&&heldBlobs.size>0;let holders:CasHolderEvictionV1|undefined=held.holders.length>0?holderSummary(held,heldBlobs,pinnedUnitEntriesV1(held,now()).size):undefined;
   if(totals.plannedBytes<=0&&!heldNeed){
    await compactAll(options,policy,started,views,progress=>lock.beat(scanned+evicted+progress,now()));await finishUsage(totals.keptBytes-(options.externalBytes??0));if(census)await writeCasCensusV1(options.root,census);
    return{status:"idle",partial:false,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals,byReason,...graphClosures,...holders?{holders}:{},...options.unreferencedOnly?{unreferencedOnly:true as const}:{},...lockless,...partition?{partition}:{}};
   }
   const evaluator=plan.evaluator();if(totals.plannedBytes>0)held=await readCasHeldV1(options.root,now(),signal);pins=await readCasPinsV1(options.root,now());let transientStamp=await stampCasTransientsV1(options.root);transients=await readCasTransientsV1(options.root);let currentShard:string|undefined,view:CasShardViewV1|undefined,pinStamp=(await stat(casPinDirectoryV1(options.root)).catch(()=>undefined))?.mtimeMs??0;
+  const refreshPins=async():Promise<void>=>{const stamp=(await stat(casPinDirectoryV1(options.root)).catch(()=>undefined))?.mtimeMs??0;if(stamp!==pinStamp){pinStamp=stamp;pins=await readCasPinsV1(options.root,now());}};
   try{
    const pending:{entry:Entry;reason:CasReasonV1;view:CasShardViewV1|undefined}[]=[];
    const flush=async():Promise<void>=>{
     if(pending.length===0)return;
     const batch=pending.splice(0);
     for(const shardView of new Set(batch.map(row=>row.view)))await shardView?.refresh();
-    {const next=await stampCasTransientsV1(options.root);if(next!==transientStamp){transientStamp=next;transients=await readCasTransientsV1(options.root);}}const stamp=(await stat(casPinDirectoryV1(options.root)).catch(()=>undefined))?.mtimeMs??0;if(stamp!==pinStamp){pinStamp=stamp;pins=await readCasPinsV1(options.root,now());}
+    {const next=await stampCasTransientsV1(options.root);if(next!==transientStamp){transientStamp=next;transients=await readCasTransientsV1(options.root);}}await refreshPins();
     for(const {entry,reason,view:shardView} of batch){
      const fresh=entry.hash?Math.max((await lstat(entry.path).catch(()=>undefined))?.mtimeMs??-1,shardView?.latest(entry.hash)??0):(await lstat(entry.path).catch(()=>undefined))?.atimeMs??-1;
      if(fresh<0)continue;
@@ -269,7 +274,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
     await report("evict");
    };
    for await(const entry of totals.plannedBytes>0&&!streaming?entries(options,policy,pins,started,views,transients,held.digests):nothing()){
-    if(entry.shard!==currentShard){await flush();currentShard=entry.shard;pins=await readCasPinsV1(options.root,now());{const next=await stampCasTransientsV1(options.root);if(next!==transientStamp){transientStamp=next;transients=await readCasTransientsV1(options.root);}}view=entry.shard?views.get(entry.shard):undefined;}
+    if(entry.shard!==currentShard){await flush();currentShard=entry.shard;await refreshPins();{const next=await stampCasTransientsV1(options.root);if(next!==transientStamp){transientStamp=next;transients=await readCasTransientsV1(options.root);}}view=entry.shard?views.get(entry.shard):undefined;}
     const reason=entry.protectedEntry?null:evaluator.decide(entry.area,entry.access,entry.size,entry.expired);
     if(options.dryRun){
      if(reason!==null){evicted++;freed+=entry.size;byReason[reason]++;}
@@ -295,8 +300,9 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
 
 async function compactAll(options:CasCollectOptionsV1,policy:CasPolicyV1,nowMs:number,views:ReadonlyMap<string,CasShardViewV1>,beat:(progress:number)=>Promise<void>=noBeat):Promise<void>{
  if(options.dryRun)return;
- await compactCasTransientsV1(options.root,policy,nowMs,digest=>lstat(join(options.root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).then(()=>true,()=>false)).catch(()=>0);
+ if(options.shards===undefined)await compactCasTransientsV1(options.root,policy,nowMs,digest=>lstat(join(options.root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).then(()=>true,()=>false)).catch(()=>0);
  const objects=join(options.root,"v1","o");let shards:string[];try{shards=sorted(await readdir(objects));}catch{return;}
+ if(options.shards!==undefined){const only=new Set(options.shards);shards=shards.filter(shard=>only.has(shard));}
  let compacted=0;
  for(const shard of shards){
   options.signal?.throwIfAborted();await beat(++compacted);let names:string[];try{names=await readdir(join(objects,shard));}catch{continue;}
@@ -309,13 +315,13 @@ async function compactAll(options:CasCollectOptionsV1,policy:CasPolicyV1,nowMs:n
 export const casUsageHintPathV1=(root:string):string=>join(root,"v1","usage.json");
 
 /** 📈️ Reads the usage hint: the bytes the last finished collection left and when; `undefined` when there is none or it is unreadable. */
-export type CasUsageHintV1=Readonly<{bytes:number;atMs:number;automaticScope?:string}>;
+export type CasUsageHintV1=Readonly<{bytes:number;atMs:number;automaticScope?:string;freedBytes?:number}>;
 const automaticScopePattern=new RegExp(schema.definitions.UsageHint.properties.automaticScope.pattern,"u");
 export async function readCasUsageHintV1(root:string):Promise<CasUsageHintV1|undefined>{
  try{
-  const row=JSON.parse(await readFile(casUsageHintPathV1(root),"utf8")) as {version?:unknown;bytes?:unknown;atMs?:unknown;automaticScope?:unknown;measuredBytes?:unknown;measuredAtMs?:unknown};
+  const row=JSON.parse(await readFile(casUsageHintPathV1(root),"utf8")) as {version?:unknown;bytes?:unknown;atMs?:unknown;automaticScope?:unknown;measuredBytes?:unknown;measuredAtMs?:unknown;measuredFreedBytes?:unknown};
   if(row.version!==1||typeof row.bytes!=="number"||!Number.isSafeInteger(row.bytes)||row.bytes<0||typeof row.atMs!=="number"||!Number.isSafeInteger(row.atMs)||row.atMs<=0)return undefined;
-  if(typeof row.measuredBytes==="number"&&Number.isSafeInteger(row.measuredBytes)&&row.measuredBytes>=0&&typeof row.measuredAtMs==="number"&&Number.isSafeInteger(row.measuredAtMs)&&row.measuredAtMs>row.atMs)return Object.freeze({bytes:row.measuredBytes,atMs:row.measuredAtMs});
+  if(typeof row.measuredBytes==="number"&&Number.isSafeInteger(row.measuredBytes)&&row.measuredBytes>=0&&typeof row.measuredAtMs==="number"&&Number.isSafeInteger(row.measuredAtMs)&&row.measuredAtMs>row.atMs){const freed=typeof row.measuredFreedBytes==="number"&&Number.isSafeInteger(row.measuredFreedBytes)&&row.measuredFreedBytes>0?Math.min(row.measuredFreedBytes,row.measuredBytes):0;return Object.freeze({bytes:row.measuredBytes-freed,atMs:row.measuredAtMs,...freed>0?{freedBytes:freed}:{}});}
   return Object.freeze({bytes:row.bytes,atMs:row.atMs,...typeof row.automaticScope==="string"&&automaticScopePattern.test(row.automaticScope)?{automaticScope:row.automaticScope}:{}});
  }catch{return undefined;}
 }
@@ -325,8 +331,20 @@ export async function recordCasMeasurementV1(root:string,bytes:number,atMs:numbe
  const target=casUsageHintPathV1(root),temporary=`${target}.${process.pid}.measure.tmp`;
  try{
   const row=await readFile(target,"utf8").then(text=>JSON.parse(text) as Record<string,unknown>,()=>undefined),measured=Math.max(0,Math.round(bytes));
-  const next=row?.version===1&&typeof row.bytes==="number"&&typeof row.atMs==="number"?{...row,measuredBytes:measured,measuredAtMs:atMs}:{version:1,bytes:measured,atMs};
+  const next=row?.version===1&&typeof row.bytes==="number"&&typeof row.atMs==="number"?{...row,measuredBytes:measured,measuredAtMs:atMs,measuredFreedBytes:undefined}:{version:1,bytes:measured,atMs};
   await writeFile(temporary,JSON.stringify(next));await rename(temporary,target);return true;
+ }catch{await unlink(temporary).catch(()=>undefined);return false;}
+}
+
+/** 📉️ Tells the figure the guard decides by that objects were freed after it was measured, without a walk: `measuredFreedBytes` grows by `freedBytes` and the figure read is the measured one minus it, the time of the measurement stays; a guard that reads the same time with more freed bytes corrects its base by the difference and keeps what it admitted since, a guard that reads a newer measurement starts again from it. A free that ended before the measurement was taken is already in it and changes nothing; so is a free when no measurement newer than the last collection exists. Returns whether the file was written.
+ * @see ../🚦️guard/🟦️.ts */
+export async function adjustCasMeasurementV1(root:string,freedBytes:number,freedAtMs:number):Promise<boolean>{
+ const target=casUsageHintPathV1(root),temporary=`${target}.${process.pid}.adjust.tmp`;
+ try{
+  const row=JSON.parse(await readFile(target,"utf8")) as Record<string,unknown>;
+  if(row.version!==1||typeof row.measuredBytes!=="number"||typeof row.measuredAtMs!=="number"||typeof row.atMs!=="number"||!(row.measuredAtMs>row.atMs)||freedAtMs<=row.measuredAtMs||!(freedBytes>0))return false;
+  const held=typeof row.measuredFreedBytes==="number"&&row.measuredFreedBytes>0?row.measuredFreedBytes:0;
+  await writeFile(temporary,JSON.stringify({...row,measuredFreedBytes:Math.min(row.measuredBytes,held+Math.round(freedBytes))}));await rename(temporary,target);return true;
  }catch{await unlink(temporary).catch(()=>undefined);return false;}
 }
 

@@ -96,7 +96,7 @@ pub mod member_open {
         &mut Option<Box<dyn LocalMemberGenesisStage<O>>>,
     ) -> Result<LocalMemberGenesisLaunch, semio_framework_job::OriginalTurnFailure>;
 }
-pub use semio_os_store_member_open::genesis::{MemberGenesisEnvelopeEncoder, MemberGenesisEnvelopeProgress, MemberGenesisEnvelopeSource};
+pub use semio_os_store_member_open::genesis::{DocumentGenesisSprEncoder, DocumentGenesisSprSource, MemberGenesisEnvelopeEncoder, MemberGenesisEnvelopeProgress, MemberGenesisEnvelopeSource};
 pub use semio_os_store_member_open_store::{InitialMemberStoreOpen, admit_member_input_buffer, OriginalRecordMemberSnapshotOpen};
 #[path = "🧩️composition/🚪️open/🏭️operation/🫴️ordinal/🦀️.rs"]
 mod original_owned_record;
@@ -328,7 +328,7 @@ use semio_os_store_engine_owners::BoundedArtifactRetirementFactory;
 
 use semio_os_store_codec_registry::native_snapshot;
 pub use semio_os_io::control::{NativeSnapshotDecodeOwner, NativeSnapshotEncodeOwner, NativeSnapshotBodyWallet, NativeSnapshotEffectProgress, NativeSnapshotFailure, NativeSnapshotCause, NativeSnapshotWork, native_snapshot_turn};
-pub use native_snapshot::{ArtifactPackReceiving,OriginalArtifactPackReceiving,OriginalArtifactSnapshotReceiving,OriginalSnapshotRecordReceiving,OriginalPackWriting,ResumableSnapshotPack,decode_native_snapshot_record,encode_native_snapshot_record};
+pub use native_snapshot::{ArtifactPackReceiving,OriginalArtifactPackReceiving,OriginalArtifactSnapshotReceiving,OriginalSnapshotRecordReceiving,ValidatedSnapshotRecordReceiving,OriginalPackWriting,ResumableSnapshotPack,decode_native_snapshot_record,encode_native_snapshot_record};
 pub use pack::snapshot::{ArtifactNativeSnapshot,NativeSnapshotEncoding,NativeSnapshotInput};
 
 use semio_os_store_codec_registry::sqlite_snapshot_retirement;

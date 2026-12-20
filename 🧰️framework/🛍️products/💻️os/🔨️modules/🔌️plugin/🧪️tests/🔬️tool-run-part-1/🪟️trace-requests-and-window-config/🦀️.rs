@@ -219,7 +219,7 @@ async fn a_mounted_window_config_publication_resumes_its_refresh_and_queues_the_
     assert!(yielded_with_retained_receipt > 0, "the first refresh unit yields while the displaced snapshot awaits custody");
     assert!(mounted.pending_window_config_receipt.is_none() && mounted.published_window_config);
     assert!(mounted.window_config_authority.as_ref().is_some_and(|authority| authority.snapshot.generation() > generation_before), "the captured authority was refreshed to the published generation");
-    assert!(mounted.acknowledge_result_page(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close)).expect("exact ACK"));
+    assert!(mounted.acknowledge_result_page(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close,caller.context).expect("original page closes")).expect("exact ACK"));
 assert!(semio_plugin_testing_laws::artifact_app_laws::retire_fixture_acknowledged_mounted_page(&mut mounted,mounted_policy.close,caller.context).unwrap());
     let mut terminal = false;
     for _ in 0..4096 {
@@ -231,7 +231,7 @@ assert!(semio_plugin_testing_laws::artifact_app_laws::retire_fixture_acknowledge
         }
         if let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::present_fixture_mounted_page(&mut mounted,grant,caller.context).unwrap() {
             terminal = page.lane == TypedOperationResultLane::Terminal;
-            assert!(mounted.acknowledge_result_page(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close)).expect("exact ACK"));
+            assert!(mounted.acknowledge_result_page(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close,caller.context).expect("original page closes")).expect("exact ACK"));
 assert!(semio_plugin_testing_laws::artifact_app_laws::retire_fixture_acknowledged_mounted_page(&mut mounted,mounted_policy.close,caller.context).unwrap());
             break;
         }

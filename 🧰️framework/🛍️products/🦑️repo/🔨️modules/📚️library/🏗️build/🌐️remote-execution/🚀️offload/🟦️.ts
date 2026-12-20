@@ -108,7 +108,7 @@ export function declineOffloadV1(root:string,environment:Environment,input:Reado
 }
 
 /** 🔗️ What every offload attempt needs before it plans anything: the scheduler endpoint, the cache store with its instance and token, the bearer token of the execution call (`executionToken`: none when the endpoint is the one the fleet facts publish and this machine signs with its own `submit` identity, which the scheduler accepts where an operator token of the cache is refused as `Unauthorized`), and the checkout the machine's facts live in. */
-export type OffloadSessionV1=Readonly<{endpoint:string;content:RemoteExecutionContentV1;instance:string;token:string|undefined;executionToken:string|undefined;workspace:string|undefined}>;
+export type OffloadSessionV1=Readonly<{endpoint:string;content:RemoteExecutionContentV1;instance:string;token:string|undefined;executionToken:string|undefined;executionAuth?:"fleet-submit";workspace:string|undefined}>;
 
 type CacheHealthRefusalV1=Readonly<{kind:"connection"|"timeout"}|{kind:"http";status:number;retryAfterSeconds?:number;sealedFailure?:SealedFetchFailureV1}>;
 type SessionRefusalV1=Readonly<{decline:OffloadReasonV1;detail:string;storeFull?:true;health?:CacheHealthRefusalV1}>;
@@ -210,7 +210,7 @@ export async function openOffloadSessionV1(input:Readonly<{root:string;workspace
  }
  const content=ports?.content??httpRemoteExecutionContentV1({endpoint:cacheEndpoint!,onWriteRefused:namespace=>rememberFleetStoreRefusalV1(input.root,cacheEndpoint!,namespace),token,fetch:transport,timeoutSeconds:Math.ceil(policy.timeouts.requestMilliseconds/1000),retries:policy.limits.contentRetries,retryAfterCapMilliseconds:policy.limits.contentRetryAfterCapMilliseconds,retryWindowMilliseconds:policy.limits.contentRetryWindowMilliseconds});
  const signs=ports?.token===undefined&&resolved?.endpointFrom==="fleet-facts"&&workspace!==undefined&&loadFleetSignerV1(workspace,"submit")!==undefined;
- return{endpoint,content,instance:instance!,token,executionToken:signs?undefined:token,workspace};
+ return{endpoint,content,instance:instance!,token,executionToken:signs?undefined:token,...signs?{executionAuth:"fleet-submit"}:{},workspace};
 }
 
 /** ⏳️ The store of an optional upload rides through brief outages but immediately yields a definitive full-store refusal to local compilation. */
@@ -321,7 +321,7 @@ async function offloadRustcAttemptOnceV1(input:Parameters<typeof offloadRustcUni
   const outage=readRemoteExecutionPolicyV1().worker.outage,patience=linked?outage.seconds*1000:0;
   const emit=offloadEmitKindsV1(input.args);
   const longDeadline=offloadUnitLongDeadlineV1(types,plan.target,environment.CARGO_PRIMARY_PACKAGE!==undefined,emit);
-  try{execution=await executeOffloadV1({deadlineMilliseconds:offloadDeadlineMillisecondsV1(localCost,longDeadline),executeMilliseconds:offloadExecuteBudgetMillisecondsV1(offloadActionSecondsV1(types,plan.target))+waitMs+patience,...queue?{queueMilliseconds:waitMs}:{},endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method,content)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,content)}),instance,action:built.digest,signal:cancelled,onStage:staged,repair:(missing,signal)=>built.repair(missing,signal),onRepair:row=>emitOffloadReuploadV1(input.root,input.lane,input.crate,input.key,started,row),rideThroughMilliseconds:Math.max(policy.timeouts.rideThroughMilliseconds,patience)});}
+  try{execution=await executeOffloadV1({deadlineMilliseconds:offloadDeadlineMillisecondsV1(localCost,longDeadline,offloadPeakMegabytesV1(types,plan.target)>0&&(emit.length===0||emit.includes("link"))),executeMilliseconds:offloadExecuteBudgetMillisecondsV1(offloadActionSecondsV1(types,plan.target))+waitMs+patience,...queue?{queueMilliseconds:waitMs}:{},endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method,content)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,content)}),instance,action:built.digest,signal:cancelled,onStage:staged,repair:(missing,signal)=>built.repair(missing,signal),onRepair:row=>emitOffloadReuploadV1(input.root,input.lane,input.crate,input.key,started,row),rideThroughMilliseconds:Math.max(policy.timeouts.rideThroughMilliseconds,patience)});}
   finally{void built.release();}
   if(execution.kind==="declined"){
    if(!queue&&!linked&&(execution.reason==="no-idle-machine"||execution.reason==="queue-timeout"||execution.reason==="worker-policy"))writeOffloadMemoV1(input.root,"declined",{atMs:Date.now(),reason:execution.reason,detail:execution.detail.slice(0,120)});

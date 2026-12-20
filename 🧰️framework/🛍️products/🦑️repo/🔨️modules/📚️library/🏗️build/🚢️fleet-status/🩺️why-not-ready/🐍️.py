@@ -24,6 +24,7 @@ def kind_of(e):
     if updated>e["nowMs"]:return "unverified-record","@detail-record-future"
     if e["nowMs"]-updated>=offline:
         hb=e.get("heartbeatUpdatedMs")
+        if e.get("syncHeld"):return "unverified-record","@detail-record-sync-held"
         return "unverified-record","@detail-record-"+("loop-stopped" if hb is not None and e["nowMs"]-hb<offline else "machine-silent")
     if ready["consentBlocked"]:return "credential","@detail-consent"
     if ready["refusal"] and not (ready["refusal"] in P["retryRefusalCodes"] and (ready["fault"] or ready["lastFault"] or "")):return "refusal",cut(ready["refusal"])

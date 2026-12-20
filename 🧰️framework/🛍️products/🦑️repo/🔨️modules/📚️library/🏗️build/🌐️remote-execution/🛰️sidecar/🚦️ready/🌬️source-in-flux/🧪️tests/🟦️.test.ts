@@ -4,7 +4,7 @@ import{mkdtempSync,rmSync,mkdirSync,writeFileSync,utimesSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import vectors from "../🧪️vectors.json" with {type:"json"};
-import{readyFluxAgeV1,readySettleV1,readySourceInFluxV1}from"../🟦️.ts";
+import{readyFluxAgeV1,readyFluxFaultsV1,readySettleV1,readySourceInFluxV1}from"../🟦️.ts";
 
 /** 🌬️ Contract: a stage that fails on a compile or resolve error in a file of the checkout that changed within the recent window is `source-in-flux`, and a stage cuts the live tree only after the tree was quiet; both equal an independent Python implementation over the same language-agnostic vectors.
  * @see ../🧬️schema/🔣️.json */
@@ -13,10 +13,23 @@ const oracle=()=>{const run=spawnSync("python3",["-I",join(here,"🐍️.py"),jo
 test("the classification of compile and resolve errors equals the vectors and the Python model",()=>{
  const expected=oracle();
  vectors.classify.forEach((row,index)=>{
-  const ages=row.ages as Record<string,number>,actual=readySourceInFluxV1(row.lines,row.root,{ageOf:relative=>ages[relative]??null});
+  const ages=row.ages as Record<string,number>,treeAgeMs=(row as {treeAgeMs?:number}).treeAgeMs??null,actual=readySourceInFluxV1(row.lines,row.root,{ageOf:relative=>ages[relative]??null,treeAgeMs});
   expect(actual,row.name).toEqual(row.want);
   expect(expected.classify[index],row.name).toEqual(row.want);
  });
+});
+test("the faults a failed stage names (module without file, member without manifest, generated input) equal the vectors and the Python model",()=>{
+ const expected=oracle();
+ vectors.faults.forEach((row,index)=>{
+  expect(readyFluxFaultsV1(row.lines,row.root),row.name).toEqual(row.want);
+  expect(expected.faults[index],row.name).toEqual(row.want);
+ });
+});
+test("the real faults of the install log of a worker that met a half-applied tree count as source in flux while the replica applies and stay named failures once it was quiet",()=>{
+ const root="/w",member="crates/in-use/Cargo.toml",lines=["error: failed to load manifest for workspace member `/home/u/.l/3f08/c/e2904ebb35a6/crates/in-use`","Caused by:","  failed to read `/home/u/.l/3f08/c/e2904ebb35a6/crates/in-use/Cargo.toml`"];
+ expect(readySourceInFluxV1(lines,root,{ageOf:()=>null,treeAgeMs:5000})).toEqual({file:member,code:"workspace-member",ageMs:5000});
+ expect(readySourceInFluxV1(lines,root,{ageOf:()=>null,treeAgeMs:F.recentMilliseconds+1})).toBeNull();
+ expect(readySourceInFluxV1(lines,root,{ageOf:relative=>relative===member?30000:null})).toEqual({file:member,code:"workspace-member",ageMs:30000});
 });
 test("the quiet-cut wait equals the vectors and the Python model",()=>{
  const expected=oracle();

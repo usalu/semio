@@ -1,0 +1,9 @@
+# Capacity process audit
+
+Read-only Darwin libproc ancestry `20261220T181353277Z-34849-g332h7` shows PID 65990 descends from PID 65327 through 65880, 65873, 65704 and 65465. PID 65327 descends from PID 58629, whose current run record is `repo run repo-mcp:install` (`20261220T175608657Z-58629-j8p6ok`). Its ancestor chain ends at a Bun parent reparented to launchd; that fact alone does not establish an orphan. PID 65990 holds compiler and toolchain leases.
+
+PID 22238 is a separate `compile-health` Cargo check, current run `20261220T174222676Z-22238-082awl`, whose ancestry reaches the fleet native entry and a launchd-parented service. PID 81224 is an interactive graph-service chain with a queued graph-plan request, not the cargo child. Lease status showed active reservations and no proof of an abandoned owner. Older run records can reuse the same PID and are not identity proof. No safe managed cancellation of these other owners was established, and no process, capacity or storage was changed. Evidence `20261220T181407640Z-35605-h4f1om`.
+
+## Graph host stop routing
+
+The public `repo service host stop` drains/refuses live clients through the service owner. Catalog routes service to the utility kernel; the native resident fast path is status-only, and the separate start fast path does not handle stop (`20261220T191416453Z-49923-qro83s`, `20261220T191438023Z-50557-2khia9`). The sealed trampoline stored-only exception covers lightweight tool execution, scheduler controls and fleet status/readiness, not service stop (`20261220T191505284Z-51356-5vnxor`). `SEMIO_REPO_SEAL=sealed` normally checks drift and may promote, matching the reported 2 GiB wait. No documented owner-routed stop that guarantees avoiding promotion was established. No stop, signal, socket action or service test was performed.

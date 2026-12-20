@@ -28,7 +28,7 @@ impl store::os_store::one_item_publication::ErasedMemberStoreOneItemPublication 
     fn requires_receiving_close(&self) -> bool { false }
     fn receiving_close_demand(&self, _: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> { Ok(Default::default()) }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
-    fn close_receiving_native(&mut self, _: &mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>, _: usize, _: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
+    fn close_receiving_native(&mut self, _: &mut semio_framework_job::NativeRetirementDecodeControl<'_, '_>, _: usize, _: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
     fn receiving_preparation_refusal(&self) -> Option<&semio_framework_value::OriginalReceivingPrimary> { None }
     fn close_original_step(&mut self, _: &mut semio_framework_value::OriginalRetirementCloseLoan<'_>, _: &mut RetainedAllocationEffect<'_>) -> Result<store::RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(store::RetainedCloneStep::Progress(Default::default())) }
     fn close_step(&mut self, _: &mut RetainedAllocationEffect<'_>) -> Result<store::RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(store::RetainedCloneStep::Progress(Default::default())) }

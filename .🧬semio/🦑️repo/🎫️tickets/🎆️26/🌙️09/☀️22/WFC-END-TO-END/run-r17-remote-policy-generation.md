@@ -1,0 +1,7 @@
+# Remote-operation generation mismatch
+
+The observed remote run failed reading REMOTE_OPERATION_POLICY_V1.unboundNativeOperations. The current live 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts has SHA-256 339aee4fbbc71608fb5de515536740165a66ad4772cecee4469119f789e8974a and no such access. The current companion 🧬️schema/🔣️.json has SHA-256 4bdbbed862d5a819f30a45c6d655fae3b1630ae36b7fdd535516f266da861f24; neither its policy object nor Policy definition provides the field. The nearby 🧪️tests/fleet-parser.test.ts explicitly expects the property absent.
+
+The latest scanned g1-server schema put (1797785837668-000000-g1-server, 41,576 bytes, origins/g1-server/segments/000000001489.jsonl) is byte-identical to current live schema. An earlier server put (1797784945092-000000-g1-server, 41,961 bytes, SHA-256 3567ebc0ca6967b4af1a6021260aa63111f5c59190b368dc9efd67cff5416446) contained the field but was superseded. The latest observed policy put at 1797765827681-000006-g1-m04 is byte-identical to current live policy. Each store blob was SHA-256 verified.
+
+These observations support a mixed or stale sealed generation; they do not identify the exact running bundle bytes. No policy change or unbound trust substitute was made. A correctly refreshed and source-bound generation is required to establish whether the run is fixed.

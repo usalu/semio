@@ -131,9 +131,9 @@ async fn turn(app: &mut SourcingTestApp, instance: u32, effects: &mut Vec<Effect
     std::thread::yield_now();
     app.0.maintenance_step(app.1.cx(), policy.maintenance).expect("maintenance");
     app.0.advance_typed_operation_publication(&mut laws::fixture_identity(), app.1.cx()).await.expect("publication");
-    if let Some(mut page) = laws::take_fixture_result_page(&mut app.0, instance, policy.maintenance).expect("result page") {
+    if let Some(mut page) = laws::take_fixture_result_page(&mut app.0, instance, policy.maintenance, app.1.cx()).expect("result page") {
         lanes.push(page.lane);
-        let token = laws::close_fixture_result_page(&mut page, policy.close);
+        let token = laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close result page");
         assert!(app.0.acknowledge_typed_operation_result(token).expect("ack"));
     }
     while let Some(effect) = app.0.take_typed_operation_effect() {

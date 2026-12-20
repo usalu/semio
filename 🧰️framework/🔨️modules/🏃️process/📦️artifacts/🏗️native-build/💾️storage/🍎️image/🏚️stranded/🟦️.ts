@@ -37,3 +37,18 @@ export async function recoverNativeImageStrandedV1(port:NativeImageStrandedPortV
   }
  }
 }
+
+/** 🧭️ Identifies an unmounted image's physical disk from independent image and APFS inventories; this data grants no detach authority. */
+export function nativeImageUnmountedTopologyV1(information:unknown,apfs:unknown,image:string,mountTable:unknown):string|undefined{
+ if(!record(information)||!Array.isArray(information.images)||!record(apfs)||!Array.isArray(apfs.Containers)||!image.startsWith("/"))return;
+ const rows=information.images;if(rows.some(row=>!record(row)||!Array.isArray(row["system-entities"])))return;
+ const matches=rows.filter(row=>row["image-path"]===image);if(matches.length!==1)return;
+ const entities=matches[0]["system-entities"] as unknown[];if(entities.some(entity=>!record(entity)||typeof entity["dev-entry"]!=="string"||entity["mount-point"]!==undefined&&entity["mount-point"]!==""))return;
+ const entries=entities as Record<string,unknown>[],names=entries.map(e=>e["dev-entry"] as string);if(names.some(name=>!/^\/dev\/disk[0-9]+(?:s[0-9]+)?$/u.test(name))||new Set(names).size!==names.length)return;
+ const physical=entries.filter(e=>e["content-hint"]==="GUID_partition_scheme");if(physical.length!==1)return;const disk=physical[0]!["dev-entry"] as string;if(!/^\/dev\/disk[0-9]+$/u.test(disk))return;
+ if(apfs.Containers.length!==1||!record(apfs.Containers[0]))return;const c=apfs.Containers[0],container=c.ContainerReference;if(typeof container!=="string"||!/^disk[0-9]+$/u.test(container)||!names.includes("/dev/"+container)||"/dev/"+container===disk)return;
+ if(!Array.isArray(c.PhysicalStores)||c.PhysicalStores.length!==1||!record(c.PhysicalStores[0]))return;const store=c.PhysicalStores[0].DeviceIdentifier;if(typeof store!=="string"||!new RegExp("^"+disk.slice(5)+"s[0-9]+$","u").test(store)||!names.includes("/dev/"+store))return;
+ if(!Array.isArray(c.Volumes)||c.Volumes.length===0||c.Volumes.some(v=>!record(v)||typeof v.DeviceIdentifier!=="string"||!new RegExp("^"+container+"s[0-9]+$","u").test(v.DeviceIdentifier)||!names.includes("/dev/"+v.DeviceIdentifier)||(v.MountPoint!==undefined&&v.MountPoint!=="")))return;
+ const whole=(name:string)=>name.replace(/s[0-9]+$/u,"");const devices=new Set(names.map(whole));if(!record(mountTable)||mountTable.complete!==true||!Array.isArray(mountTable.devices)||mountTable.devices.some(d=>typeof d!=="string"||!/^\/dev\/disk[0-9]+(?:s[0-9]+)?$/u.test(d)||devices.has(whole(d))))return;for(const row of rows)if(row!==matches[0]){const other=row["system-entities"] as unknown[];if(other.some(e=>!record(e)||typeof e["dev-entry"]!=="string"||devices.has(whole(e["dev-entry"]))))return;}
+ return disk;
+}

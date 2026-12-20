@@ -51,7 +51,7 @@ VECTORS = {
     "delete-machine": ("❌delete-machine", "➖️empties", "deleteMachine", False),
     "rename-machine": ("🔖rename-machine", "🏷️retitles-the-saw", "renameMachine", False),
     "change-machine-icon": ("🎨change-machine-icon", "🪚️swaps", "changeMachineIcon", False),
-    "replace-machine-capabilities": ("🔁replace-machine", "🕳️trades", "replaceMachineCapabilities", False),
+    "replace-machine-capabilities": ("🔁replace-machine-capabilities", "🕳️trades", "replaceMachineCapabilities", False),
     "move-stock": ("📍move-stock", "🎈️lifts", "moveStock", False),
     "change-stock-label": ("🔤change-stock-label", "🔤️relabels", "changeStockLabel", False),
     "replace-stock-solid": ("🧊replace-stock-solid", "🧊️reissues", "replaceStockSolid", False),

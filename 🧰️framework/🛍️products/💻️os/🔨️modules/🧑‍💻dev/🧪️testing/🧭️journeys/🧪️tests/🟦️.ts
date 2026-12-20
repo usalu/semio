@@ -30,9 +30,14 @@ describe("affected journeys", () => {
   });
 });
 
-describe("generation3d journey suite", () => {
+describe.each([
+  { app: "generation2d", suitePath: "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json" },
+  { app: "generation3d", suitePath: vectors.suite },
+])("$app journey suite", ({ app, suitePath }) => {
+  const { suite, matrix } = readJourneySuiteV1(workspace, suitePath);
+
   test("Ajv admits the real suite and the in-repo parser admits it with its matrix", () => {
-    const value = JSON.parse(readFileSync(join(workspace, vectors.suite), "utf8"));
+    const value = JSON.parse(readFileSync(join(workspace, suitePath), "utf8"));
     expect(new Ajv2020({ strict: false }).compile(schema)(value)).toBe(true);
     expect(() => parseJourneySuiteV1({ ...value, journeys: value.journeys.slice(1) }, JSON.parse(readFileSync(join(workspace, value.matrix), "utf8")))).toThrow("one journey per matrix row");
   });
@@ -44,8 +49,19 @@ describe("generation3d journey suite", () => {
   });
   test("the supplied registrar receives both language cases", async () => {
     const names: string[] = [];
-    await osDevJourneyTestsV1(vectors.suite, "export", (name) => { names.push(name); });
-    expect(names).toEqual(["generation3d export en", "generation3d export de"]);
+    await osDevJourneyTestsV1(suitePath, "export", (name) => { names.push(name); });
+    expect(names).toEqual([`${app} export en`, `${app} export de`]);
+  });
+  test("the example journey observes a round trip through the viewer", () => {
+    const steps = matrix.rows.find(row => row.id === "examples")!.steps;
+    for (const role of ["viewer", "editor"]) {
+      const id = `playground.navbar.roles.${role}`;
+      const click = steps.findIndex(step => step.do === "click" && step.target.id === id);
+      expect(click).toBeGreaterThanOrEqual(0);
+      expect(steps[click + 1]).toMatchObject({ do: "expect", target: { role: "button", id }, state: { pressed: "true" } });
+    }
+    expect(steps.findIndex(step => step.do === "click" && step.target.id === "playground.navbar.roles.viewer"))
+      .toBeLessThan(steps.findIndex(step => step.do === "click" && step.target.id === "playground.navbar.roles.editor"));
   });
   test("every journey file declares exactly its own journey", () => {
     for (const journey of suite.journeys) {
@@ -53,11 +69,19 @@ describe("generation3d journey suite", () => {
       expect(entry).toContain('import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";');
       const calls = [...entry.matchAll(/\bosDevJourneyTestsV1\s*\(/gu)];
       expect(calls).toHaveLength(1);
-      const prefix = `osDevJourneyTestsV1("${vectors.suite}", "${journey.id}", test`;
+      const prefix = `osDevJourneyTestsV1("${suitePath}", "${journey.id}", test`;
       const call = entry.slice(calls[0]!.index);
       expect(call.startsWith(prefix)).toBe(true);
       expect(call.slice(prefix.length)).toMatch(/^\s*(?:\)|,\s*[$\w]+\s*\))/u);
     }
+  });
+});
+
+describe("generation2d affected preview journeys", () => {
+  const vectors2 = JSON.parse(readFileSync(join(here, "🧫️fixtures", "generation2d.json"), "utf8"));
+  const { suite, matrix } = readJourneySuiteV1(workspace, vectors2.suite);
+  for (const row of vectors2.cases) test(row.name, () => {
+    expect(selectAffectedJourneysV1(vectors2.suite, suite, matrix, row.changed).map(journey => journey.id)).toEqual(row.selected);
   });
 });
 

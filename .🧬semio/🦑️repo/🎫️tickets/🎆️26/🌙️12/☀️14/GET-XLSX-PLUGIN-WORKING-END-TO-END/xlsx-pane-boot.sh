@@ -87,8 +87,8 @@ find_wasm() {
 serve() {
   if [ "$DRY" = 1 ]; then say "serve: DRY bash $PRIOR/claude-fulls-serve.sh stdio-xlsx $PORT"; return 0; fi
   say "serve: start on $PORT (detached, not guarded: it runs until stopped)"
-  local data=${S_DATA_DIR:-} pid i=0
-  if [ -z "$data" ]; then data=$(mktemp -d "$G/data.XXXXXX") || return 1; fi
+  local data=${S_DATA_DIR:-$T/🗑️generated/d} pid i=0
+  mkdir -p "$data" || return 1
   (
     cd "$R" || exit 1
     S_DATA_DIR="$data" nohup bash "$PRIOR/claude-fulls-serve.sh" stdio-xlsx "$PORT" > "$G/vite-$PORT.log" 2>&1 &

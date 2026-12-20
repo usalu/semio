@@ -120,6 +120,18 @@ pub struct Din16798Diff {
     #[state(artifact)]
     pub night_setback_k: Option<f64>,
     #[state(artifact)]
+    pub envelope_pressure_test: Option<semio_s_artifact_norm_din16798_model::EnvelopePressureTestEvidence>,
+    #[state(artifact)]
+    pub clear_envelope_pressure_test: Option<bool>,
+    #[state(artifact)]
+    pub site_wind: Option<semio_s_artifact_norm_din16798_model::SiteWindEvidence>,
+    #[state(artifact)]
+    pub clear_site_wind: Option<bool>,
+    #[state(artifact)]
+    pub steady_pressure: Option<semio_s_artifact_norm_din16798_model::SteadyPressureEvidence>,
+    #[state(artifact)]
+    pub clear_steady_pressure: Option<bool>,
+    #[state(artifact)]
     pub zones: Din16798ZoneDelta,
     #[state(artifact)]
     pub vent_systems: Din16798VentSystemDelta,
@@ -154,6 +166,15 @@ impl protocol::ColdMutationDiff<Din16798Snapshot> for Din16798Diff {
         if other.night_setback_k.is_some() {
             self.night_setback_k = other.night_setback_k;
         }
+        if other.clear_envelope_pressure_test == Some(true) {
+            self.clear_envelope_pressure_test = Some(true);
+            self.envelope_pressure_test = None;
+        } else if other.envelope_pressure_test.is_some() {
+            self.envelope_pressure_test = other.envelope_pressure_test;
+            self.clear_envelope_pressure_test = None;
+        }
+        if other.clear_site_wind == Some(true) { self.clear_site_wind=Some(true); self.site_wind=None; } else if other.site_wind.is_some() { self.site_wind=other.site_wind; self.clear_site_wind=None; }
+        if other.clear_steady_pressure == Some(true) { self.clear_steady_pressure=Some(true); self.steady_pressure=None; } else if other.steady_pressure.is_some() { self.steady_pressure=other.steady_pressure; self.clear_steady_pressure=None; }
         self.zones.absorb(other.zones);
         self.vent_systems.absorb(other.vent_systems);
     }
@@ -185,6 +206,13 @@ impl protocol::ColdMutationDiff<Din16798Snapshot> for Din16798Diff {
         if let Some(value) = self.night_setback_k {
             next.night_setback_k = value;
         }
+        if self.clear_envelope_pressure_test == Some(true) {
+            next.envelope_pressure_test = None;
+        } else if let Some(value) = &self.envelope_pressure_test {
+            next.envelope_pressure_test = Some(value.clone());
+        }
+        if self.clear_site_wind == Some(true) { next.site_wind=None; } else if let Some(value)=&self.site_wind { next.site_wind=Some(value.clone()); }
+        if self.clear_steady_pressure == Some(true) { next.steady_pressure=None; } else if let Some(value)=&self.steady_pressure { next.steady_pressure=Some(value.clone()); }
         next.zones = self.zones.commit_onto(&base.zones, capability).map_err(|error| error.under(["zones"]))?;
         next.vent_systems = self.vent_systems.commit_onto(&base.vent_systems, capability).map_err(|error| error.under(["ventSystems"]))?;
         *unpublished = next;
@@ -202,6 +230,10 @@ impl DiffAlgebra<Din16798Snapshot> for Din16798Diff {
             && self.cellar_area_m2.is_none()
             && self.cellar_ventilation_m3_h.is_none()
             && self.night_setback_k.is_none()
+            && self.envelope_pressure_test.is_none()
+            && self.clear_envelope_pressure_test != Some(true)
+            && self.site_wind.is_none() && self.clear_site_wind != Some(true)
+            && self.steady_pressure.is_none() && self.clear_steady_pressure != Some(true)
             && self.zones.is_empty()
             && self.vent_systems.is_empty()
     }
@@ -218,6 +250,12 @@ impl protocol::ColdDiffAlgebra<Din16798Snapshot> for Din16798Diff {
             cellar_area_m2: self.cellar_area_m2.map(|_| base.cellar_area_m2),
             cellar_ventilation_m3_h: self.cellar_ventilation_m3_h.map(|_| base.cellar_ventilation_m3_h),
             night_setback_k: self.night_setback_k.map(|_| base.night_setback_k),
+            envelope_pressure_test: if self.envelope_pressure_test.is_some() || self.clear_envelope_pressure_test == Some(true) { base.envelope_pressure_test.clone() } else { None },
+            clear_envelope_pressure_test: if (self.envelope_pressure_test.is_some() || self.clear_envelope_pressure_test == Some(true)) && base.envelope_pressure_test.is_none() { Some(true) } else { None },
+            site_wind: if self.site_wind.is_some() || self.clear_site_wind == Some(true) { base.site_wind.clone() } else { None },
+            clear_site_wind: if (self.site_wind.is_some() || self.clear_site_wind == Some(true)) && base.site_wind.is_none() { Some(true) } else { None },
+            steady_pressure: if self.steady_pressure.is_some() || self.clear_steady_pressure == Some(true) { base.steady_pressure.clone() } else { None },
+            clear_steady_pressure: if (self.steady_pressure.is_some() || self.clear_steady_pressure == Some(true)) && base.steady_pressure.is_none() { Some(true) } else { None },
             zones: self.zones.inverse(&base.zones),
             vent_systems: self.vent_systems.inverse(&base.vent_systems),
         }

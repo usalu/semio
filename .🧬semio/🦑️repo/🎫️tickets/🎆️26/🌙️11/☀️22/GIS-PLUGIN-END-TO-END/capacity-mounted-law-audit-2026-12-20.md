@@ -1,0 +1,3 @@
+# Mounted Law Capacity Audit
+
+The official capacity status help describes an ungated host and queue snapshot. Admission additionally considers memory floor, swap, load, open-file and disk-image limits, critical pressure, first-come ordering, interactive aging and head-preserving backfill. Snapshot spare alone does not establish a grant. The 07:50–07:53 discrepancy described by the coordinator remains unresolved. Source searches did not establish whether the displayed running or admitted-ahead entry is a simulated reservation or demonstrate a liveness defect. No priorities, processes or policies were changed. Runs 20261220T075338197Z-27135-ogwtxk and 20261220T075347926Z-27893-58scwz.

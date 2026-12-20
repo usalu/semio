@@ -4,6 +4,9 @@
 
 pub use semio_framework_job_receiving::{OriginalNativeReceivingOutcome,OriginalJobConstructionDriver,OriginalJobConstructionRecipient,OriginalJobWorkDriver,OriginalJobWorkRecipient};
 pub use semio_framework_job_replacement::{ReplacementIdentity,ReplacementStaleness};
+/// 🌿️ The original decoder loan lent by the job's native retirement callbacks.
+pub use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
+pub use semio_framework_job_failure::{OriginalNativeDecodeSource,OriginalNativeFrameOutcome,OriginalNativeFrameSource,OriginalNativeFrameStatus,key_original_native_decoder_failure,project_original_native_decoder_failure};
 use semio_framework_job_receiving::{retained_delta,retained_remaining,retained_min,retained_is_subset};
 use semio_framework_trace::TraceEvent;
 use semio_framework_job_context_ledger::{StepLedger,ParkedState,TurnFloor,TurnReserve,OriginalBirthBaseline,NativeReadinessInterruption,NativeReadinessWitness,SourceTurnReference,JobPayloadLedgerReference,StepCancelReference};
@@ -73,6 +76,9 @@ pub use owned_source::{OriginalCallerCloseReturn,OriginalCallerSourceParent,Orig
 #[path="🛬️owned/🦀️.rs"]
 mod original_job_decoder;
 pub use original_job_decoder::{OriginalJobDecodeOwner,OriginalCreditedOutput};
+#[path="🛬️observed/🦀️.rs"]
+mod original_observed_receiving;
+pub use original_observed_receiving::{OriginalObservedReceivingPoll,OriginalObservedReceivingReceipt,OriginalObservedReceivingOutcomeExt,OriginalSourceReceivingChild};
 //#endregion 📄️RetainedPayload
 
 #[path="📦️return/🪶️weak/🦀️.rs"]

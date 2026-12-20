@@ -1,0 +1,26 @@
+[
+  {
+    "name": "split UTF-8 and complete frames",
+    "hex": "7b226e616d65223a224bc3b66c6e227d0a7b22726561736f6e223a226275696c642d66696e6973686564222c2273756363657373223a747275657d0a",
+    "limit": 128,
+    "accepted": true
+  },
+  {
+    "name": "aggregate limit",
+    "hex": "7b7d0a7b7d0a",
+    "limit": 5,
+    "accepted": false
+  },
+  {
+    "name": "unterminated final frame",
+    "hex": "7b7d0a7b7d",
+    "limit": 8,
+    "accepted": false
+  },
+  {
+    "name": "invalid UTF-8",
+    "hex": "7b226e616d65223a22ff227d0a",
+    "limit": 64,
+    "accepted": false
+  }
+]

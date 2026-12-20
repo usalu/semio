@@ -1,0 +1,13 @@
+# Native Artifact-Only Installation Ingress
+
+The existing command now reaches the normal native installer without a build descendant when the requested task is the authored `repo-mcp:install` and the caller uses one exact `--exclude-dependencies` or `--exclude-dependencies=true` before the argument boundary.
+
+```text
+repo --language=en run repo-mcp:install --exclude-dependencies
+```
+
+The normal native path still physically validates the project owner and its declared release install and build relationship. The artifact-only branch rechecks the original request, live checkout, release mode and cancellation before composing the installer port. Its only declared launch is the requested install. The default installation still declares and awaits the build child before calling the installer. Duplicate flags, false and unrecognized spellings, and flags after the tail do not enter the artifact-only native branch. [Recovery plan and execution](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts) · [Authored recovery policy](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json)
+
+A literal `repo <app-script> install` has no top-level path that creates the release Original expected by the app. The generic script launcher starts the script and leaves issuance to its existing parent. The graph task runner can issue the proper release authority with excluded task dependencies, but still goes through planning and generic setup. The new exact branch uses the previously established native recovery Original and invokes the installer as its existing owner. The installer remains responsible for exact artifact, release receipt, Green proof and activation. No installer or graph workload was started.
+
+Four focused tests passed with 288 assertions, including the real issued artifact-only invocation with no child/build port, incorrect request refusal, cancellation after the default build child, and early dispatch before generic image or graph imports. The language-neutral 40-case corpus matched the independent Python oracle and real parser against the actual authoritative workspace. The standalone physical-fixture harness needs a shorter artifact root than the umbrella ticket directory allows under its existing 256-character path ceiling. [Issued and runtime tests](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🟦️.ts) · [Neutral vectors](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🔣️.json)

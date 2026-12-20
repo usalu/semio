@@ -30,16 +30,18 @@ test("Plugin settle close and history consumers preserve original fixture author
  const forwarding = source.slice(wrapper, source.indexOf("\n}", wrapper));
  assert(forwarding.includes("settle_registered_typed_operation_within(app, receiver, mounted_policy, identity, cx, OriginalFixtureCaller::maximum_turns())"));
  const phaseCalls = {
-  settle_registered_typed_operation_within: [
+  advance_registered_typed_operation_within: [
    "MountedOwnerTurnV1::admit(receiver, caller, phase, mounted_policy, cx)",
    "app.mounted_owner_maintenance_step(&mut turn)",
+   "take_fixture_result_page(app, receiver, mounted_policy.preparation, cx)",
+   "close_fixture_result_page(&mut page, mounted_policy.close, cx)",
   ],
   close_registered_fixture_app: ["original_lifecycle_step(cx", "app.close_step(same, grant)"],
  };
  for (const [name, calls] of Object.entries(phaseCalls)) {
   const start = source.indexOf("fn " + name + "<");
   const body = source.slice(start, source.indexOf("\n///", start + 1));
-  assert(body.includes("cx:&mut semio_framework_job::StepContext"), name + " borrows caller-owned context");
+  assert(/cx:\s*&mut semio_framework_job::StepContext/.test(body), name + " borrows caller-owned context");
   assert(body.includes("PluginLifecycleFailure"), name + " preserves complete owned causes");
   assert(calls.every(call => body.includes(call)), name + " lends same original phase");
   for (const forbidden of ["fixture_step_context", "runtime_lifecycle_step", "into_message()", "typed_operation_refusal()"]) {

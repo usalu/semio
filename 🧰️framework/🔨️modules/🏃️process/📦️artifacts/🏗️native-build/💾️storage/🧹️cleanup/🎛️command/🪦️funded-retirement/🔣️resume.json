@@ -1,0 +1,30 @@
+[
+  {
+    "name": "present untouched child",
+    "kind": "present"
+  },
+  {
+    "name": "bare absence refuses",
+    "kind": "bare"
+  },
+  {
+    "name": "wrong allocation refuses",
+    "kind": "wrong"
+  },
+  {
+    "name": "retiring before terminal refuses",
+    "kind": "premature"
+  },
+  {
+    "name": "authenticated terminal completion",
+    "kind": "done"
+  },
+  {
+    "name": "retiring without intent refuses",
+    "kind": "lost"
+  },
+  {
+    "name": "loan capture failure refuses",
+    "kind": "loan"
+  }
+]

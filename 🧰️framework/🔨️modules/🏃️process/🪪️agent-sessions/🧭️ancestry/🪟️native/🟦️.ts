@@ -33,6 +33,13 @@ export function windowsFileTimeIsoV1(ticks:bigint):string|undefined{
  return new Date(Number(since/second)*1000).toISOString().slice(0,19)+"."+String(fraction-fraction%time.microsecondTicks).padStart(7,"0")+"Z";
 }
 
+/** ⏱️ Converts valid FILETIME ticks to Unix milliseconds using the same epoch and bounds as the process listing. */
+export function windowsFileTimeUnixMillisecondsV1(ticks:bigint):number|undefined{
+ const second=BigInt(time.ticksPerSecond),since=ticks-BigInt(time.unixEpochTicks);
+ if(since<=0n||since/second>BigInt(time.maximumUnixSeconds))return undefined;
+ return Number(since/(second/1000n));
+}
+
 /** 🧩️ Builds the semantic listing over a call table; no handle leaves this function, every snapshot and process handle opened is closed before it returns. */
 export function createWindowsProcessHostV1(binding:WindowsProcessBindingV1):WindowsProcessHostV1{
  const invalid=BigInt(windows.invalidHandle),buffer=Buffer.alloc(line.capacityBytes),returned=Buffer.alloc(4),filetime=Buffer.alloc(8);
@@ -96,9 +103,9 @@ export function readWindowsProcessCreationTicksNativeV1(pid:number,options:Windo
 
 /** ⏱️ Reads the live process creation time in Unix milliseconds for callers that compare it with platform timestamps. */
 export function readWindowsProcessStartNativeV1(pid:number,options:WindowsProcessOptionsV1={}):number|undefined{
- const ticks=readWindowsProcessCreationTicksNativeV1(pid,options),iso=ticks===undefined?undefined:windowsFileTimeIsoV1(ticks);
- if(iso===undefined)return undefined;
- const value=Date.parse(iso);return Number.isSafeInteger(value)&&value>0?value:undefined;
+ const ticks=readWindowsProcessCreationTicksNativeV1(pid,options);
+ const value=ticks===undefined?undefined:windowsFileTimeUnixMillisecondsV1(ticks);
+ return value!==undefined&&value>0?value:undefined;
 }
 
 /** 🪟️ Runs one read of the process listing against the real kernel and releases it: the value of `use`, or null when this is not Windows on x64 or arm64, the runtime has no foreign-function interface, a library or call is refused, or `use` throws (the caller then asks the shell). */

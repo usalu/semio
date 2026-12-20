@@ -21,7 +21,7 @@ use crate::CadReferenceIndex;
 /// 🛡️ `deny_unknown_fields` closes that replacement: a snapshot still carrying the retired inline
 /// `objects`/`shapeGeometry`/`activeModelDefinitionId` keys must FAIL to decode, never decode with
 /// them silently dropped (`🧫️fixtures/🪪️document`'s `invalidDocuments`).
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 #[dsl(extension = "cad")]
 #[artifact_schema(id = "s.cad.cad")]
@@ -251,7 +251,7 @@ pub fn cad_scene_pane_geometry(scene: &CadWorkingScene, pane: CadPaneId) -> Opti
 //#endregion 🔖️WorkingScene
 //#endregion 🔖️Domain
 //#region 🔖️Domain
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct CadReference {
@@ -368,7 +368,7 @@ fn default_fov() -> f64 {
 fn one_f64() -> f64 {
     1.0
 }
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct CadNode {

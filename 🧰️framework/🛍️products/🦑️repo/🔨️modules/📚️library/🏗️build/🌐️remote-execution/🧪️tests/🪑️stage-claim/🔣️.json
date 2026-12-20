@@ -291,6 +291,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 0,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 256
   },
@@ -298,6 +299,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 0,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 256
   },
@@ -305,6 +307,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 0,
    "waiting": false,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 0,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 0,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 0,
+   "waiting": false,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -312,6 +339,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 0,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 0
   },
@@ -319,6 +347,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 0,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 0
   },
@@ -326,6 +355,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 0,
    "waiting": true,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 0,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 0,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 0,
+   "waiting": true,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -333,6 +387,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 100,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 156
   },
@@ -340,6 +395,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 100,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 156
   },
@@ -347,6 +403,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 100,
    "waiting": false,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 100,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 100,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 100,
+   "waiting": false,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -354,6 +435,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 100,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 0
   },
@@ -361,6 +443,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 100,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 0
   },
@@ -368,6 +451,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 100,
    "waiting": true,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 100,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 100,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 100,
+   "waiting": true,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -375,6 +483,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 1200,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 300
   },
@@ -382,6 +491,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 1200,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 300
   },
@@ -389,6 +499,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 1200,
    "waiting": false,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 1200,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 1200,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 1200,
+   "waiting": false,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -396,6 +531,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 1200,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 0
   },
@@ -403,6 +539,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 1200,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 0
   },
@@ -410,6 +547,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 1200,
    "waiting": true,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 1200,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 1200,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 1200,
+   "waiting": true,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -417,6 +579,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 3900,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 975
   },
@@ -424,6 +587,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 3900,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 975
   },
@@ -431,6 +595,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 3900,
    "waiting": false,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 3900,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 3900,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 3900,
+   "waiting": false,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -438,6 +627,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 3900,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 0
   },
@@ -445,6 +635,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 3900,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 0
   },
@@ -452,6 +643,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 3900,
    "waiting": true,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 3900,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 3900,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 3900,
+   "waiting": true,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -459,6 +675,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 4915,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 0
   },
@@ -466,6 +683,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 4915,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 0
   },
@@ -473,6 +691,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 4915,
    "waiting": false,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 4915,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 4915,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 4915,
+   "waiting": false,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -480,6 +723,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 4915,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 0
   },
@@ -487,6 +731,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 4915,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 0
   },
@@ -494,6 +739,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 4915,
    "waiting": true,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 4915,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 4915,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 4915,
+   "waiting": true,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -501,6 +771,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 9000,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 0
   },
@@ -508,6 +779,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 9000,
    "waiting": false,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 0
   },
@@ -515,6 +787,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 9000,
    "waiting": false,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 9000,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 9000,
+   "waiting": false,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 9000,
+   "waiting": false,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   },
@@ -522,6 +819,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 9000,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 0,
    "holdMegabytes": 0
   },
@@ -529,6 +827,7 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 9000,
    "waiting": true,
+   "lends": false,
    "ageMilliseconds": 119999,
    "holdMegabytes": 0
   },
@@ -536,6 +835,31 @@
    "entitlementMegabytes": 4915,
    "observedMegabytes": 9000,
    "waiting": true,
+   "lends": false,
+   "ageMilliseconds": 120001,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 9000,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 0,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 9000,
+   "waiting": true,
+   "lends": true,
+   "ageMilliseconds": 119999,
+   "holdMegabytes": 0
+  },
+  {
+   "entitlementMegabytes": 4915,
+   "observedMegabytes": 9000,
+   "waiting": true,
+   "lends": true,
    "ageMilliseconds": 120001,
    "holdMegabytes": 0
   }

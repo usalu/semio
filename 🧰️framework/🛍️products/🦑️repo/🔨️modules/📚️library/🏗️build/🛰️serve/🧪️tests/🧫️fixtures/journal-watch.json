@@ -1,0 +1,40 @@
+[
+  {
+    "append": "{\"kind\":\"started\",\"atMs\":10,\"name\":\"écho\",\"supervisorPid\":73}",
+    "newEvents": [],
+    "phase": null
+  },
+  {
+    "append": "\n{\"kind\":\"output\",\"atMs\":14}\n{\"kind\":\"ready\",\"atMs\":18",
+    "newEvents": [
+      "started",
+      "output"
+    ],
+    "phase": "building"
+  },
+  {
+    "append": ",\"url\":\"http://localhost:19191\"}\n{broken\n",
+    "newEvents": [
+      "ready"
+    ],
+    "phase": "ready"
+  },
+  {
+    "append": "",
+    "newEvents": [],
+    "phase": "ready"
+  },
+  {
+    "append": "{\"kind\":\"stop-requested\",\"atMs\":22}\n{\"kind\":\"exited\",\"atMs\":24,\"code\":0}\n",
+    "newEvents": [
+      "stop-requested",
+      "exited"
+    ],
+    "phase": "stopped"
+  },
+  {
+    "append": "",
+    "newEvents": [],
+    "phase": "stopped"
+  }
+]

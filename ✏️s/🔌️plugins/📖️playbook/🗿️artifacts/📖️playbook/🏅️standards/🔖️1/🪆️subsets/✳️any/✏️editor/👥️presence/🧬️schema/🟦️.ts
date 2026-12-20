@@ -4,8 +4,11 @@ export interface PlaybookPresence {}
 //#region 🚪️Parsers
 /** 🚪️ Refusal of one instance position, the shape every `parse<Export>` below rejects with. */
 export class playbookPlaybookPresenceGuardRefusal extends Error {
-  constructor(readonly at: string, readonly why: string) {
+  readonly at: string;readonly why: string;
+  constructor(at: string, why: string) {
     super(`${at}: ${why}`);
+    this.at = at;
+    this.why = why;
   }
 }
 

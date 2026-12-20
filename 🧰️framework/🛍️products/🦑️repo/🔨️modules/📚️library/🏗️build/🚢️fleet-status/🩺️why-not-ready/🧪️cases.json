@@ -684,6 +684,37 @@
    }
   },
   {
+   "name": "an expired record of a machine whose synchronisation is held off on purpose says so instead of a stopped loop",
+   "evidence": {
+    "origin": "g1-m01",
+    "nowMs": 10000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 1000000,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 5,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false
+    },
+    "memory": null,
+    "credential": true,
+    "heartbeatUpdatedMs": 9900000,
+    "syncHeld": true
+   },
+   "kind": "unverified-record",
+   "expected": {
+    "kind": "unverified-record",
+    "en": "g1-m01: current setup readiness is unverified (its synchronisation is switched off and held off by the healer (a deliberate or unmarked pause, not an accident), so its tree and readiness loop stand still and its record is 150 minutes old).",
+    "de": "g1-m01: die aktuelle Einrichtungsbereitschaft ist nicht bestätigt (ihre Synchronisation ist abgeschaltet und wird vom Heiler absichtlich so belassen (eine absichtliche oder unmarkierte Pause, kein Unfall), ihr Baum und ihre Bereitschaftsschleife stehen also still und ihr Eintrag ist 150 Minuten alt)."
+   }
+  },
+  {
    "name": "an expired record without any recent machine heartbeat says the machine is silent",
    "evidence": {
     "origin": "g1-m01",
@@ -920,5 +951,242 @@
    "workers": [],
    "error": "unknown-worker"
   }
- }
+ },
+ "schedulerKept": [
+  {
+   "name": "a fresh registration of a running agent stands",
+   "kept": {
+    "atMs": 4900000,
+    "registered": [
+     "g1-m03",
+     "g1-m07"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 1000000,
+    "recordMs": 5000000
+   },
+   "expected": true
+  },
+  {
+   "name": "no kept registration",
+   "kept": null,
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 1000000,
+    "recordMs": 5000000
+   },
+   "expected": false
+  },
+  {
+   "name": "a worker that was not registered then",
+   "kept": {
+    "atMs": 4900000,
+    "registered": [
+     "g1-m03",
+     "g1-m07"
+    ]
+   },
+   "origin": "g1-m09",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 1000000,
+    "recordMs": 5000000
+   },
+   "expected": false
+  },
+  {
+   "name": "a registration older than the lease",
+   "kept": {
+    "atMs": 4000000,
+    "registered": [
+     "g1-m03"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 1000000,
+    "recordMs": 5000000
+   },
+   "expected": false
+  },
+  {
+   "name": "exactly at the lease",
+   "kept": {
+    "atMs": 4700000,
+    "registered": [
+     "g1-m03"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 1000000,
+    "recordMs": 5000000
+   },
+   "expected": true
+  },
+  {
+   "name": "a kept time in the future",
+   "kept": {
+    "atMs": 5100000,
+    "registered": [
+     "g1-m03"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 1000000,
+    "recordMs": 5000000
+   },
+   "expected": false
+  },
+  {
+   "name": "the agent restarted after the observation",
+   "kept": {
+    "atMs": 4900000,
+    "registered": [
+     "g1-m03",
+     "g1-m07"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 4950000,
+    "recordMs": 5000000
+   },
+   "expected": false
+  },
+  {
+   "name": "the agent role is not running",
+   "kept": {
+    "atMs": 4900000,
+    "registered": [
+     "g1-m03",
+     "g1-m07"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": false,
+    "startedMs": 1000000,
+    "recordMs": 5000000
+   },
+   "expected": false
+  },
+  {
+   "name": "the sidecar record is older than allowed",
+   "kept": {
+    "atMs": 4900000,
+    "registered": [
+     "g1-m03",
+     "g1-m07"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 1000000,
+    "recordMs": 4900000
+   },
+   "expected": false
+  },
+  {
+   "name": "the sidecar record is exactly at the allowed age",
+   "kept": {
+    "atMs": 4900000,
+    "registered": [
+     "g1-m03",
+     "g1-m07"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": 1000000,
+    "recordMs": 4910000
+   },
+   "expected": true
+  },
+  {
+   "name": "no sidecar record",
+   "kept": {
+    "atMs": 4900000,
+    "registered": [
+     "g1-m03",
+     "g1-m07"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": null,
+   "expected": false
+  },
+  {
+   "name": "no start time",
+   "kept": {
+    "atMs": 4900000,
+    "registered": [
+     "g1-m03",
+     "g1-m07"
+    ]
+   },
+   "origin": "g1-m03",
+   "nowMs": 5000000,
+   "agent": {
+    "running": true,
+    "startedMs": null,
+    "recordMs": 5000000
+   },
+   "expected": false
+  }
+ ],
+ "schedulerDeadlines": [
+  {
+   "name": "idle host first attempt",
+   "loadPerCore": 0.3,
+   "attempt": 0,
+   "expected": 5000
+  },
+  {
+   "name": "idle host second attempt doubles",
+   "loadPerCore": 0.3,
+   "attempt": 1,
+   "expected": 10000
+  },
+  {
+   "name": "loaded host stretches",
+   "loadPerCore": 4,
+   "attempt": 0,
+   "expected": 20000
+  },
+  {
+   "name": "loaded host third attempt is capped",
+   "loadPerCore": 4,
+   "attempt": 2,
+   "expected": 45000
+  },
+  {
+   "name": "load that is not a number counts as one",
+   "loadPerCore": null,
+   "attempt": 0,
+   "expected": 5000
+  }
+ ]
 }

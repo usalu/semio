@@ -1,0 +1,7 @@
+# Puzzle 2D context-menu response ordering
+
+Two successive right-clicks select different nodes and launch independent menu requests. If the older request resolves first, it can open a menu for the first node while the second node is already selected. If the older request resolves last, it can replace the second node's menu with its own actions. Both failures were reproduced in the mounted `Board2dHost` before the repair. The test drives DOM context-menu events and holds the guest menu responses in test-controlled promises.
+
+A new request closes the previous menu as the board selects the new target. Only the most recent pending request can publish its result. Escape and a subsequent pointer press dismiss the pending request. The result is also discarded if the originating WASM session has been replaced or the board is no longer interactive. Selection updates still use the existing optimistic local selection and one `applyBoardEvents` dispatch.
+
+The focused renderer run passed 88 tests in five files. It covers both response orders, a new click while the first menu is visible, and both dismissal interactions during pending replies. The mount uses a stub board session. The response-order reproduction, dismissal reproduction and passing run are in `🗑️generated/dec20-board-context-order-red.log`, `🗑️generated/dec20-board-context-dismiss-red.log` and `🗑️generated/dec20-board-context-order-green.log`.

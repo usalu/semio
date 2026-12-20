@@ -13,7 +13,7 @@ use semio_hub_directory_sqlite::SqliteDirectory;
 use semio_hub_runtime::startup::{StartupCancellationV1, StartupProgressCellV1, configured_artifact_authority};
 use semio_framework_trace::record::Tracer;
 use protocol::ArtifactId as WireArtifactId;
-use semio_hub_document_routes::admin::{admin_intents, cancel_admin_operation};
+use semio_hub_admin_routes::{admin_intents, cancel_admin_operation};
 use semio_hub_document_routes::check_in::{check_in_author, run_policy_check_in};
 use tokio_tungstenite::connect_async;
 use semio_hub_runtime::presence::db_artifact_id;

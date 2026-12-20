@@ -4,7 +4,10 @@ use semio_plugin_document_media::{ArtifactEnvelopeDecodeRefusal, ActiveArtifactE
 use semio_plugin_document_media::media_export::ActiveMediaExport;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use std::sync::Arc;
-use semio_plugin_decl_app::ArtifactApp;
+use semio_plugin_decl_app::{ArtifactApp, document_load_fault, DOCUMENT_LOAD_BUSY_CODE, DOCUMENT_LOAD_HISTORY_INVALID_CODE};
+use semio_plugin_document_media::document_archive_history_decoder;
+use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
+use semio_framework_value::RetainedCloneProgress;
 use semio_plugin_decl_media::ArtifactDownloadOutput;
 use semio_plugin_ownership::bounded_ownership::{ArtifactFixedRegistry, DOCUMENT_ARCHIVE_LOAD_SLOTS};
 use semio_plugin_store_lifecycle::store_lifecycle::{ArtifactOwnedDisposer, ArtifactSnapshotCloseRetention};
@@ -45,6 +48,58 @@ pub struct EnvelopeJobs<A: ArtifactApp, M: SpaceMember + MemberFactory> {
 }
 
 impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M> {
+    /// 🎟️ Transfers the bounded archive into its operation registry with its exact byte backing.
+    pub fn begin_document_archive_load(
+        &mut self, operation: u64, archive: &mut protocol::DocumentArchivePack,
+        mut pages: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>,
+        admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,
+        merge: bool, picker_authority: Option<(semio_framework_job::OperationId,u64,[u8;32],semio_framework_job::OriginalSourceBinding,(u64,u64))>, cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if let Some((mount,id,_,source,_))=picker_authority { if merge||pages.is_some()||mount.0!=operation||id!=operation||!source.matches(cx){return Err(plugin_sdk_fault("archive picker authority changed at admission").into())} }
+        let completed = admission.completed();
+        if !completed && !self.document_archive_loads.can_insert(operation) {
+            return Err(document_load_fault(DOCUMENT_LOAD_BUSY_CODE, "document archive operation identity is already live or its fixed slot is occupied").into());
+        }
+        let ready = match pages.as_deref_mut() {
+            Some(parent) => {
+                if merge {
+                    return Err(plugin_sdk_fault("paged archive admission requires a load operation").into());
+                }
+                admission.validate_paged_step(operation, parent, archive, cx)?
+            }
+            None => admission.validate_step(operation, archive, cx)?,
+        };
+        if completed {
+            return if self.document_archive_loads.get(operation).is_some_and(|entry| entry.merge == merge && entry.picker_authority == picker_authority.map(|(mount,id,revision,source,_)|(mount,id,revision,source)) && entry.mounted_archive == picker_authority) {
+                Ok(true)
+            } else {
+                Err(plugin_sdk_fault("completed archive admission lost its actual registry recipient").into())
+            };
+        }
+        if !ready { return Ok(false); }
+        let capacity=std::mem::size_of::<protocol::DocumentArchivePack>();let bytes=std::mem::size_of::<ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>>()+capacity+std::mem::size_of::<u64>()+if pages.is_some(){std::mem::size_of::<protocol::channel::archive_ingress::DocumentArchiveParentPages>()}else{0};
+        let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes+std::mem::size_of_val(admission)||grant.maximum_capacity_bytes<capacity||grant.maximum_release_bytes<capacity||grant.maximum_depth<2||cx.fuel_remaining()<2{return Ok(false)}
+        if let Some(parent) = pages {
+            return admission.transfer_command_step(operation, parent, archive,
+                |spr_len| document_archive_history_decoder(spr_len)
+                    .map_err(|error| document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,error.to_string()).into()),
+                cx, |cx| {
+                    cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);Ok(())
+                }, |active: ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>| {
+                    self.document_archive_loads.insert_admitted(operation,active);
+                });
+        }
+        admission.transfer_step(cx,|cx|{
+            let history = document_archive_history_decoder(archive.parent_spr.len())
+                .map_err(|error| document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,error.to_string()))?;
+            let mut active = ActiveDocumentArchiveLoad::new(operation,std::mem::take(archive),history);
+            active.merge = merge;
+            active.picker_authority = picker_authority.map(|(mount,id,revision,source,_)|(mount,id,revision,source));
+            active.mounted_archive = picker_authority;
+            self.document_archive_loads.insert_admitted(operation,active);
+            cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);Ok(())
+        })
+    }
     /// 🧭️ Keeps the cause of one retired faulted decode in the slot its operation id selects.
     pub fn note_envelope_decode_refusal(&mut self, operation: u64, generation: u64, refusal: ArtifactEnvelopeDecodeRefusal) {
         self.envelope_decode_refusals[(operation % 4) as usize] = Some((operation, generation, refusal));

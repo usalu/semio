@@ -32,7 +32,10 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
   page.on("console", async m => { if (m.type() === "error" && /\[os-shell\]/.test(m.text())) { const args = await Promise.all(m.args().map(a => a.evaluate((v: any) => (v instanceof Error ? v.name + ": " + v.message + " " + (v.stack ?? "").slice(0, 400) : String(v))).catch(() => "?"))); console.log(`[e2e ${locale}] shell-error ${m.text().slice(0, 200)} :: ${args.slice(1).join(" | ").slice(0, 700)}`); } });
   const consoleLog = process.env.XLSX_CONSOLE_LOG;
   if (consoleLog) { const {appendFileSync} = await import("node:fs"); page.on("console", m => { const t = m.text(); if (!t.startsWith("[stallprobe]")) appendFileSync(consoleLog, `${new Date().toISOString()} ${m.type()}: ${t.slice(0, 2000)}\n`); }); }
-  page.on("pageerror", e => faults.push("pageerror: " + e.message.slice(0, 300)));
+  page.on("pageerror", error => {
+    faults.push("pageerror: " + error.message.slice(0, 300));
+    console.error(`[e2e ${locale}] pageerror ${(error.stack || error.message).slice(0, 1200)}`);
+  });
   page.on("crash", () => { faults.push("page crashed"); console.log(`[e2e ${locale}] page crashed ${new Date().toISOString()}`); });
   browser.on("disconnected", () => console.log(`[e2e ${locale}] browser disconnected ${new Date().toISOString()}`));
   page.on("console", message => {

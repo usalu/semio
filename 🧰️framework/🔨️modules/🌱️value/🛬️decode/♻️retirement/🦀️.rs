@@ -34,7 +34,7 @@ impl<'operation,'decode> NativeRetirementDecodeControl<'operation,'decode>{
  /// ♻️ Settles an existing retirement effect while preserving its whole original child failure.
  pub fn finish_retirement_receiving(&mut self,frame:&mut decoding::NativeReceivingEffect<decoding::OriginalRetirementFailure>)->decoding::RetainedWorkOutcome<decoding::RetainedCloneProgress,decoding::OriginalReceivingPrimary>{self.original.finish_retirement_receiving(frame)}
  /// 🧳️ Dispatches only an already-owned recovery loan without exposing semantic admission.
- pub fn finish_recovery(&mut self,loan:decoding::construction::NativeRecoveryLoan<'_>)->decoding::RetainedWorkOutcome<decoding::RetainedCloneProgress,decoding::OriginalReceivingPrimary>{match loan{decoding::construction::NativeRecoveryLoan::Value(frame)=>self.finish_receiving(frame),decoding::construction::NativeRecoveryLoan::Retirement(frame)=>self.finish_retirement_receiving(frame)}}
+ pub fn finish_recovery(&mut self,loan:decoding::construction::NativeRecoveryLoan<'_>)->decoding::RetainedWorkOutcome<decoding::RetainedCloneProgress,decoding::OriginalReceivingPrimary>{loan.finish(&mut *self.original)}
  /// 🔁️ Recovers the actual recorded grant without an injected reply.
  /// 🪹️ Cancels the resident Fresh action using its original Source and leaves its typed outcome for paid transfer.
  pub fn cancel_fresh_receiving<E:decoding::NativeReceivingEffectError>(&mut self,frame:&mut decoding::NativeReceivingEffect<E>)->Result<(),ValueError>{if !self.same_receiving_work(frame){return Err(ValueError::invariant("fresh cancellation changed the original Work owner"))}frame.rebind_source(self.original)?;self.original.with_original_work_and_construction(|work,recipient|frame.cancel_fresh_with_loan(recipient,work))}

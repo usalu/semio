@@ -153,17 +153,30 @@ test("recovery publishes only the verified Rust command",async()=>{
 });
 
 
-test("the installer names the active generation and refuses a build that is not the one dispatched to",()=>{
- const root=mkdtempSync(join(tmpdir(),"native-active-")),sha=(text:string)=>createHash("sha256").update(text).digest("hex");
+test("the installer verifies the active executable with cancellable bounded reads",()=>{
+ const root=mkdtempSync(join(tmpdir(),"native-active-"));
  try{
-  const old=sha("old"),next=sha("next"),generation=(frontend:string,body:string)=>{const id=sha("g"+body),directory=join(root,generationPolicy.directory,id);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"repo"),body);writeFileSync(join(directory,generationPolicy.receipt),JSON.stringify({frontend}));return id;};
-  const first=generation(old,"old"),second=generation(next,"next");
-  writeFileSync(join(root,generationPolicy.pointer),JSON.stringify({generation:first}));
-  expect(()=>nativeRepoActiveFrontendV1("linux",root,next)).toThrow("not the built");
-  writeFileSync(join(root,generationPolicy.pointer),JSON.stringify({generation:second}));
-  expect(nativeRepoActiveFrontendV1("linux",root,next)).toMatchObject({generation:second,frontend:next});
-  writeFileSync(join(root,generationPolicy.directory,second,"repo"),"tampered");
-  expect(()=>nativeRepoActiveFrontendV1("linux",root,next)).toThrow();
+  const [first,second]=fixture.activeFrontend.map((row,index)=>{
+   const header=Buffer.from(row.header,"hex"),body=Buffer.alloc(row.bytes,row.fill),id=String(index+1).repeat(64),directory=join(root,generationPolicy.directory,id);
+   header.copy(body);
+   expect(createHash("sha256").update(body).digest("hex")).toBe(row.sha256);
+   mkdirSync(directory,{recursive:true});
+   const executable=join(directory,"repo");
+   writeFileSync(executable,body);
+   writeFileSync(join(directory,generationPolicy.receipt),JSON.stringify({frontend:row.sha256}));
+   return {id,executable,digest:row.sha256};
+  });
+  const point=(generation:string)=>writeFileSync(join(root,generationPolicy.pointer),JSON.stringify({generation}));
+  point(first.id);
+  expect(()=>nativeRepoActiveFrontendV1("linux",root,second.digest)).toThrow("not the built");
+  point(second.id);
+  let checks=0;
+  expect(nativeRepoActiveFrontendV1("linux",root,second.digest,()=>{checks++;})).toMatchObject({generation:second.id,frontend:second.digest});
+  expect(checks).toBeGreaterThan(1);
+  const stopped=Error("cancelled");
+  expect(()=>nativeRepoActiveFrontendV1("linux",root,second.digest,()=>{throw stopped;})).toThrow(stopped);
+  writeFileSync(second.executable,"tampered");
+  expect(()=>nativeRepoActiveFrontendV1("linux",root,second.digest)).toThrow();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

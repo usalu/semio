@@ -1,0 +1,18 @@
+# Repo Test-File Subtree Missing
+
+Installer run 20261220T054720941Z-43239-f7tiaz failed in source admission for semio-framework-repo-test-file-plan: command/🦀️.rs declares path 🌲️subtree/🦀️.rs, but that directory and file are absent in the live checkout. The command source SHA-256 was 573069c4401802bd5a4d72c6504f4905c3fc951f2e007d71029d59cbd02ca8cf. No matching subtree source appeared in retained cuts dc2448f06fe4, 22db06957cfe or ba64d0fd8615. The captured diagnostic does not identify a cut path; it explicitly identifies the missing module name, and the same mismatch is presently live.
+
+This is not merely an unused declaration: the command parses --subtree and calls subtree::select with checkout root, cwd, operand, workspace, suite tables and cancellation. The schema declares maximumEntries 4096, maximumDirectories 128 and maximumClassificationBytes 8388608. No implementation or test for this operation was found in the test-file tree. Deleting the module or introducing a stub would silently break the authored command. A correct fix requires reconstructing the bounded physical checkout traversal, policy classification, cancellation and refusal behavior with neutral fixtures and an independent oracle; there is no verified authoritative body to restore. No source was changed or build started during this inspection.
+
+Authored a physical Workspace-based bounded subtree selector. It excludes authored helper and fixture paths, recognizes declared suites, direct test patterns and supported JS imports, sorts output, enforces schema entry/directory/byte limits and preserves cancellation. Workspace enumeration caps name allocation at 4097 names; classification reads are anchored and bounded to the remaining aggregate limit. Windows path prefixes are normalized before comparison.
+
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/⌨️command/🌲️subtree/🦀️.rs SHA-256 0b5c017428ef50a210ab6649e05a00aeeb696ae3fffc5f26b3792cee3b2f6691
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/⌨️command/🌲️subtree/cases.json SHA-256 e7bdd1ad71e94058c3e7895b35768c432df2baed2b1097b08cc3be1fb7ac48b4
+
+Tree-sitter syntax run 20261220T060145235Z-89183-bpi8o8 passed. SQLite classification oracle run 20261220T055948564Z-82255-ne51b4 agreed on five fixture cases. Three added Rust laws include physical ordering/directory limit and cancellation but are uncompiled and unrun. Managed selector: -p semio-framework-repo-test-file-plan --lib subtree::tests. Actual native planner and Cargo ownership integration remain unverified.
+
+## Resolve declared ownership before reading imports
+
+The restored selector originally inspected JS source before checking whether the configured suite table marked the path as a helper. An oversized declared helper could therefore exhaust a classification bound and abort selection of other tests in the subtree. Selection now resolves table and direct-path classification once and uses the byte budget only on an undecided import candidate. It checks cancellation before filesystem work and before returning and propagates an existence-check I/O error.
+
+Added the neutral case of an import-bearing declared helper and a Rust traversal law with an oversized helper beside a selected Rust law. The neutral fixture matched SQLite across all six cases (20261220T061630619Z-36823-6p3kmj). Tree-sitter parsed the changed source with no errors (20261220T061630688Z-36821-xnho38). The test-configured Rust source scanner resolves both current hashes across macOS, Linux and Windows (20261220T061716573Z-39230-j7zcqu). Four managed Rust laws are still queued.

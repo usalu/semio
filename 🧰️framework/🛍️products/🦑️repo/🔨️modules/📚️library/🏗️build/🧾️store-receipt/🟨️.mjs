@@ -126,8 +126,9 @@ async function withReceiptLock(receipt,body){
 }
 
 /** 🧷️ Records published store content into the receipt the running task declared; a task without a declared receipt records nothing. */
-export async function recordStoreContentV1({environment=process.env,workspaceRoot,paths=[],links=[]}){
+export async function recordStoreContentV1({environment=process.env,workspaceRoot,paths=[],links=[],rustPaths=[]}){
  const receipt=environment[policy.environment];if(receipt===undefined)return;
+ if(!Array.isArray(rustPaths)||rustPaths.length)throw Error("Native Rust store receipt locators are not supported");
  const project=environment.SEMIO_TASK_PROJECT,target=environment.SEMIO_TASK_TARGET;
  if(typeof project!=="string"||typeof target!=="string"||!isAbsolute(receipt))throw Error("Declared store receipt requires its task identity");
  const observed=[];for(const path of paths)observed.push(await observeStoreContentV1(workspaceRoot,path));

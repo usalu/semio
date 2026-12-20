@@ -1,6 +1,6 @@
 import {isAbsolute,join,posix,relative,sep,win32} from "node:path";
 import {lstat,realpath} from "node:fs/promises";
-import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,verifyCheckoutSnapshotV1,visitCheckoutSnapshotRowLinesV1,withExistingCheckoutSnapshotV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,visitCheckoutSnapshotRowLinesV1,withVerifiedCheckoutSnapshotV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import snapshotSchema from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json" with {type:"json"};
 import devSchema from "../../../../../../🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json" with {type:"json"};
 import {processMatrixWorkerInvocationV1,readProcessMatrixWorkerTerminalV1,type ProcessMatrixWorkerEvidenceV1,type ProcessMatrixWorkerInvocationV1} from "../🟦️.ts";
@@ -37,11 +37,9 @@ export async function requirePortableProcessCutV1(held:Readonly<{root:string;dig
 /** 📸️ Holds and byte-verifies the requested worker-local cut throughout one operation callback. */
 export async function withProcessMatrixWorkerSourceV1<T>(workspace:string,request:RemoteOperationRequestV1,worker:string,signal:AbortSignal,body:(scope:Readonly<{invocation:ProcessMatrixWorkerInvocationV1;argv:readonly string[];sourceRoot:string}>)=>Promise<T>):Promise<T>{
  const {invocation,argv}=processMatrixWorkerInvocationV1(request,worker);if(typeof body!=="function")throw Error("Process matrix worker callback required");
- const root=requestedRoot(workspace,invocation.sourceDigest);
- return withExistingCheckoutSnapshotV1(workspace,root,signal,async held=>{
-  const check=async()=>{signal.throwIfAborted();if(held.digest!==invocation.sourceDigest)throw Error("Exact retained Process cut required");const proof=await verifyCheckoutSnapshotV1(held.root,{signal,strictLinks:true});if(!proof.ok||proof.digest!==invocation.sourceDigest)throw Error("Unchanged retained Process cut required");await requirePortableProcessCutV1(held,signal);};
-  await check();const result=await body(Object.freeze({invocation,argv,sourceRoot:held.root}));await check();return result;
- });
+ return withVerifiedCheckoutSnapshotV1({workspace,digest:invocation.sourceDigest,signal},
+  held=>body(Object.freeze({invocation,argv,sourceRoot:held.root})),
+  held=>requirePortableProcessCutV1(held,signal));
 }
 
 /** 🪢️ Lends the verified snapshot across the external worker's begin, terminal and disposal callbacks. */

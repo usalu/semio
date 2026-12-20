@@ -2,6 +2,7 @@
  * @see ./🔣️.json
  * @see ../🟦️.ts */
 import {afterEach,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {spawn} from "node:child_process";
 import {tmpdir} from "node:os";
@@ -16,13 +17,14 @@ afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,for
 const lane=(locks:readonly string[]):string=>{const base=mkdtempSync(join(tmpdir(),"lane-busy-"));roots.push(base);for(const path of locks){mkdirSync(join(base,path,".."),{recursive:true});writeFileSync(join(base,path),"");}return base;};
 
 test("the reason of a lane that is held follows the authored fixture",()=>{
- for(const row of fixture.reasons)expect(laneBusyReasonV1(row.evidence)??null,row.name).toBe(row.expect);
+ using db=new Database(":memory:");const oracle=db.query("select case when ?1 then 'compiler' when ?2 then 'cwd' when ?3 then 'open' else null end as reason");
+ for(const row of fixture.reasons){expect(laneBusyReasonV1(row.evidence)??null,row.name).toBe(row.expect);expect((oracle.get(Number(row.evidence.compilerLock),Number(row.evidence.cwdInside),Number(row.evidence.openInside)) as {reason:string|null}).reason,row.name).toBe(row.expect);}
 });
 
 test("the probe of a lane answers the authored fixture with the lock and the census of its ports",()=>{
  for(const row of fixture.probes){
   const base=lane(Object.keys(row.locks));
-  const lock=(path:string)=>{const state=(row.locks as Record<string,string>)[path.slice(base.length+1)];return state==="held"?"held" as const:{release(){}};};
+  const lock=(path:string)=>{const state=(row.locks as Record<string,string>)[path.slice(base.length+1)];return state==="held"||state==="unsupported"?state:{release(){}};};
   expect(laneHeldByBuildV1(base,{lock,census:()=>row.census})??null,row.name).toBe(row.expect);
  }
 });
@@ -63,4 +65,16 @@ test("removeLaneV1 keeps the files of a lane a build holds and removes the same 
  expect(existsSync(join(base,"debug",".cargo-build-lock"))).toBe(true);
  expect(removeLaneV1(root,"p9","lane",Date.now(),undefined,{...quiet,lock:()=>({release(){}})})).toBe(true);
  expect(existsSync(base)).toBe(false);
+});
+
+test("a build that begins during retention prevents removal",()=>{
+ const root=born("p8",true),base=join(root,UNIT_CACHE_POLICY_V1.layout.lanes,"p8");let held=false;
+ const ports={...quiet,lock:()=>held?"held" as const:{release(){}}};
+ expect(removeLaneV1(root,"p8","lane",Date.now(),()=>{held=true;},ports)).toBe(false);
+ expect(existsSync(base)).toBe(true);
+});
+
+test("a failing holder probe releases the collection claim",()=>{
+ const root=born("p7",true);expect(()=>claimLaneCollectionV1(root,"p7",Date.now(),{lock:()=>{throw Error("probe failed");}})).toThrow("probe failed");
+ const claim=claimLaneCollectionV1(root,"p7",Date.now(),{...quiet,lock:()=>({release(){}})});expect(claim).toBeDefined();claim?.release();
 });

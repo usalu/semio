@@ -1,0 +1,3 @@
+# Records Check Compiler Admission
+
+Managed run `20261220T032952609Z-86141-0mlc6e` reached Rust and printed `could not compile semio-framework-value-native-decoding-loan` after 97 warnings. The complete managed log has no Rust error diagnostic. Its later scheduler message identifies the cause: the compiler broker returned `admission-tempfail` after the unit waited 120 seconds while Cargo held unit locks. The run reported that the unit would be retried, with completed units retained. This is a capacity/admission retry, not an observed source compile error. No source was changed and no duplicate build was started.

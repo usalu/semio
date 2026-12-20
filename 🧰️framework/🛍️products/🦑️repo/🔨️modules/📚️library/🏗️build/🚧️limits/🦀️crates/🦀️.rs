@@ -25,22 +25,33 @@ fn features(parsed:&Value)->Vec<String>{
 pub(super) struct Crate {
     pub name:String,
     pub manifest:String,
-    pub limit:u64,
     pub dependencies:usize,
     pub own:Own,
-    pub entries:Vec<(&'static str,String)>,
+    entries:Vec<Entry>,
     pub features:Vec<String>,
 }
+
+#[derive(Clone)]
+struct Entry {kind:&'static str,path:String,target:String,unit_kind:&'static str}
 
 /// 🛡️ The limits a crate tightens for itself in `[package.metadata.semio.rust-source-boundary]`; a missing key leaves the repository boundary.
 #[derive(Clone,Copy,Default)]
 pub(super) struct Own {pub files:Option<u64>,pub bytes:Option<u64>,pub lines:Option<u64>}
 
-pub(super) struct Closure {
-    pub lines:usize,
+pub(super) struct SourcePeak {
+    pub kind:&'static str,
+    pub value:u64,
+    pub limit:u64,
     pub entry:String,
     pub set:&'static str,
+    pub files:Option<usize>,
+    pub largest:Option<String>,
+}
+
+pub(super) struct Closure {
+    pub lines:usize,
     pub files:Vec<(String,usize)>,
+    pub source:Vec<SourcePeak>,
     members:HashSet<String>,
 }
 
@@ -51,18 +62,39 @@ fn read(root:&Path,manifest:&str,cancelled:&dyn Fn()->bool)->Option<Crate>{
     if name.is_empty(){return None;}
     let directory=parent(manifest);
     let at=|path:&str|join(directory,path);
-    let mut entries=Vec::<(&'static str,String)>::new();
-    let add=|entries:&mut Vec<(&'static str,String)>,kind,path:String|{
-        if !entries.iter().any(|entry|entry.1==path)&&inventory::relative(&path).is_some()&&root.join(&path).exists(){entries.push((kind,path));}
+    let mut entries=Vec::<Entry>::new();
+    let add=|entries:&mut Vec<Entry>,kind,path:String,target:&str,unit_kind|{
+        if !entries.iter().any(|entry|entry.kind==kind&&entry.target==target&&entry.path==path)
+            &&inventory::relative(&path).is_some()&&root.join(&path).exists(){
+            entries.push(Entry{kind,path,target:target.to_owned(),unit_kind});
+        }
     };
-    add(&mut entries,"lib",at(parsed["lib"]["path"].text().unwrap_or(rules()["libraryPath"].as_str()?)));
-    for bin in parsed["bin"].items().iter().filter_map(|row|row["path"].text()){add(&mut entries,"bin",at(bin));}
-    add(&mut entries,"bin",at(rules()["binaryPath"].as_str()?));
-    add(&mut entries,"build",at(package["build"].text().unwrap_or(rules()["buildPath"].as_str()?)));
-    if let Some((_,library))=entries.iter().find(|entry|entry.0=="lib"){entries.push(("lib-test",library.clone()));}
+    let lib=&parsed["lib"];
+    let library_name=name.replace('-',"_");
+    let proc_macro=lib["proc-macro"].flag()||lib["crate-type"].items().iter().any(|kind|kind.text()==Some("proc-macro"));
+    let library_kind=if proc_macro{"proc-macro"}else{"library"};
+    add(&mut entries,"lib",at(lib["path"].text().unwrap_or(rules()["libraryPath"].as_str()?)),lib["name"].text().unwrap_or(&library_name),library_kind);
+    for bin in parsed["bin"].items(){
+        if let Some(path)=bin["path"].text(){add(&mut entries,"bin",at(path),bin["name"].text().unwrap_or(&name),"binary");}
+    }
+    let default_bin=at(rules()["binaryPath"].as_str()?);
+    if !entries.iter().any(|entry|entry.kind=="bin"&&entry.path==default_bin){add(&mut entries,"bin",default_bin,&name,"binary");}
+    if !matches!(package["build"],Value::Flag(false)){
+        add(&mut entries,"build",at(package["build"].text().unwrap_or(rules()["buildPath"].as_str()?)),"build-script-build","build-script");
+    }
+    if !matches!(lib["test"],Value::Flag(false)){
+        if let Some(mut library)=entries.iter().find(|entry|entry.kind=="lib").cloned(){
+            library.kind="lib-test";
+            library.unit_kind=if proc_macro{"proc-macro"}else{"test"};
+            entries.push(library);
+        }
+    }
     let max_entries=rules()["maximumEntries"].as_u64()? as usize;
     for &kind in TARGETS {
-        for target in parsed[kind].items().iter().filter_map(|row|row["path"].text()){add(&mut entries,kind,at(target));}
+        let unit_kind=if kind=="example"{"binary"}else{"test"};
+        for target in parsed[kind].items(){
+            if let (Some(path),Some(name))=(target["path"].text(),target["name"].text()){add(&mut entries,kind,at(path),name,unit_kind);}
+        }
         let folder=at(rules()["targetFolders"][kind].as_str()?);
         if !inventory::physical_directory(root,&folder){continue;}
         let mut paths=Vec::new();
@@ -79,14 +111,16 @@ fn read(root:&Path,manifest:&str,cancelled:&dyn Fn()->bool)->Option<Crate>{
                 paths.truncate(max_entries);
             }
         }
-        for (_,path) in paths{add(&mut entries,kind,path);}
+        for (name,path) in paths{
+            if !entries.iter().any(|entry|entry.kind==kind&&entry.path==path){
+                add(&mut entries,kind,path,name.strip_suffix(".rs").unwrap_or(&name),unit_kind);
+            }
+        }
     }
-    let published=CACHE_POLICY["storage"]["sourceBoundary"]["maxActiveLines"].as_u64()?;
-    let owned=package["metadata"]["semio"]["rust-source-boundary"]["maxActiveLines"].whole().unwrap_or(published);
     let dependencies=parsed["dependencies"].entries().count()+parsed["build-dependencies"].entries().count();
     let table=&package["metadata"]["semio"]["rust-source-boundary"];
     let own=Own{files:table["maxSourceFiles"].whole(),bytes:table["maxSourceBytes"].whole(),lines:table["maxActiveLines"].whole()};
-    Some(Crate{name,manifest:manifest.to_owned(),own,entries,features:features(&parsed["features"]),limit:published.min(owned),dependencies})
+    Some(Crate{name,manifest:manifest.to_owned(),own,entries,features:features(&parsed["features"]),dependencies})
 }
 
 pub(super) struct Crates<'a>{
@@ -123,7 +157,11 @@ impl<'a> Crates<'a>{
 fn strings(value:&Json)->impl Iterator<Item=&str> {value.as_array().into_iter().flatten().filter_map(Json::as_str)}
 
 /// 🧭️ Visits the closure of every selected entry under the cfg sets it is measured under (library, binaries and build script under the host and wasm32, every test-like entry under the host with cfg `test`), the order and sets of the TypeScript `limitsMeasureCrateV1`.
-pub(super) fn walk(root:&Path,value:&Crate,kinds:Option<&[&str]>,cancelled:&dyn Fn()->bool,visit:&mut dyn FnMut(&str,&str,&'static str,&HashMap<String,rust_closure::Row>))->Option<()>{
+pub(super) fn walk(root:&Path,value:&Crate,kinds:Option<&[&str]>,defer_compiler_generated:bool,cancelled:&dyn Fn()->bool,visit:&mut dyn FnMut(&str,&str,&'static str,&HashMap<String,rust_closure::Row>))->Option<()>{
+    walk_entries(root,value,kinds,defer_compiler_generated,cancelled,&mut |entry,set,files|visit(entry.kind,&entry.path,set,files))
+}
+
+fn walk_entries(root:&Path,value:&Crate,kinds:Option<&[&str]>,defer_compiler_generated:bool,cancelled:&dyn Fn()->bool,visit:&mut dyn FnMut(&Entry,&'static str,&HashMap<String,rust_closure::Row>))->Option<()>{
     let platform=match std::env::consts::OS{"macos"=>"darwin","windows"=>"win32",other=>other};
     let architecture=match std::env::consts::ARCH{"aarch64"=>"arm64","x86_64"=>"x64",other=>other};
     let settings=&rules()["cfg"];
@@ -134,31 +172,63 @@ pub(super) fn walk(root:&Path,value:&Crate,kinds:Option<&[&str]>,cancelled:&dyn 
     let test:Vec<_>=host.iter().copied().chain(std::iter::once("test")).collect();
     let max_bytes=policy()["limits"]["maximumFileBytes"].as_u64()?;
     let physical=|path:&str|inventory::read_file(root,path,max_bytes);
-    let reader=rust_closure::Reader{read:&physical,cancelled,manifest:parent(&value.manifest),maximum_files:16384,maximum_bytes:128*1024*1024};
-    for (kind,path) in value.entries.iter().filter(|entry|kinds.is_none_or(|kinds|kinds.contains(&entry.0))).take(rules()["maximumEntries"].as_u64()? as usize){
+    let reader=rust_closure::Reader{read:&physical,cancelled,manifest:parent(&value.manifest),maximum_files:16384,maximum_bytes:128*1024*1024,defer_compiler_generated};
+    for entry in value.entries.iter().filter(|entry|kinds.is_none_or(|kinds|kinds.contains(&entry.kind))).take(rules()["maximumEntries"].as_u64()? as usize){
         let normal=[("host",host.as_slice()),("wasm32",wasm.as_slice())];let tests=[("host",test.as_slice())];
-        let sets:&[_]=if matches!(*kind,"lib"|"bin"|"build"){&normal}else{&tests};
+        let sets:&[_]=if matches!(entry.kind,"lib"|"bin"|"build"){&normal}else{&tests};
         for &(set,cfg) in sets{
             if cancelled(){return None;}
-            let Some(files)=rust_closure::measure(path,cfg,&reader)else{continue};
-            visit(kind,path,set,&files);
+            let Some(files)=rust_closure::measure(&entry.path,cfg,&reader)else{continue};
+            visit(entry,set,&files);
         }
     }
     Some(())
 }
 
+fn source_limits(crate_:&Crate,entry:&Entry)->[u64;3]{
+    let policy=&CACHE_POLICY["storage"]["sourceBoundary"];
+    let mut matching=policy["unitLimits"].as_array().into_iter().flatten().filter(|unit|{
+        unit["manifest"].as_str()==Some(crate_.manifest.as_str())
+            &&unit["packageName"].as_str()==Some(crate_.name.as_str())
+            &&unit["target"].as_str()==Some(entry.target.as_str())
+            &&unit["kind"].as_str()==Some(entry.unit_kind)
+    });
+    let ceiling=matching.next().unwrap_or(policy);
+    assert!(matching.next().is_none(),"Ambiguous authored Cargo compiler unit Source boundary");
+    [("maxSourceFiles",crate_.own.files),("maxSourceBytes",crate_.own.bytes),("maxActiveLines",crate_.own.lines)]
+        .map(|(key,own)|ceiling[key].as_u64().unwrap().min(own.unwrap_or(u64::MAX)))
+}
+
 fn measure(root:&Path,value:&Crate,cancelled:&dyn Fn()->bool)->Option<Closure>{
     let mut result:Option<Closure>=None;
     let mut members=HashSet::new();
-    walk(root,value,None,cancelled,&mut |kind,path,set,files|{
-        let lines=files.values().map(|row|row.lines).sum();
+    let mut source:[Option<SourcePeak>;3]=[None,None,None];
+    let detail_limit=rules()["largestFiles"].as_u64()? as usize;
+    walk_entries(root,value,None,true,cancelled,&mut |entry,set,files|{
+        let unit=if entry.kind=="lib-test"{format!("{} (test)",entry.path)}else{entry.path.clone()};
+        let lines:usize=files.values().map(|row|row.lines).sum();
+        let authored=files.values().filter(|row|!row.embedded);
+        let counts=[authored.clone().count() as u64,authored.map(|row|row.bytes as u64).sum(),lines as u64];
+        let ceilings=source_limits(value,entry);
+        let by_size=|bytes:bool|{
+            let mut rows:Vec<_>=files.iter().filter(|(_,row)|!bytes||!row.embedded)
+                .map(|(path,row)|(path.clone(),if bytes{row.bytes}else{row.lines})).collect();
+            rows.sort_by(|(a,x),(b,y)|y.cmp(x).then_with(||a.encode_utf16().cmp(b.encode_utf16())));
+            rows
+        };
         members.extend(files.keys().cloned());
         if result.as_ref().is_none_or(|value|value.lines<lines){
-            let mut files:Vec<_>=files.iter().map(|(file,row)|(file.clone(),row.lines)).collect();files.sort_by(|(a,x),(b,y)|y.cmp(x).then_with(||a.encode_utf16().cmp(b.encode_utf16())));
-            result=Some(Closure{lines,entry:if kind=="lib-test"{format!("{path} (test)")}else{path.to_owned()},set,files,members:HashSet::new()});
+            result=Some(Closure{lines,files:by_size(false),source:Vec::new(),members:HashSet::new()});
+        }
+        for (index,kind) in ["source-files","source-bytes","crate"].into_iter().enumerate(){
+            let (value,limit)=(counts[index],ceilings[index]);
+            if source[index].as_ref().is_some_and(|previous|u128::from(value)*u128::from(previous.limit)<=u128::from(previous.value)*u128::from(limit)){continue;}
+            let largest=(index>0).then(||by_size(index==1).into_iter().take(detail_limit)
+                .map(|(path,count)|format!("{path} ({count})")).collect::<Vec<_>>().join(", "));
+            source[index]=Some(SourcePeak{kind,value,limit,entry:unit.clone(),set,files:(index==2).then_some(files.len()),largest});
         }
     })?;
-    let mut result=result?;result.members=members;Some(result)
+    let mut result=result?;result.members=members;result.source=source.into_iter().flatten().collect();Some(result)
 }
 
 struct Wanted {bare:Found,whole:bool,files:HashSet<String>,scopes:HashSet<String>}

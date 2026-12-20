@@ -1,0 +1,7 @@
+# Prepared Prototype Source Owner
+
+Prepared session staging now returns the independently captured, authenticated source projection alongside the completion-proven runtime projection. Activation resolves freshness to the captured canonical component owner only after matching plugin ID, component package ID, installation directory, production package, alternate package and exact alternate manifest against the held prototype selection. It also requires the alternate facet to lie under that canonical owner. Ordinary paths still go through the strict `componentOwnerRootV1` parser.
+
+The Vite build inventory imports generated canonical registry targets rather than the staged alternate projection; its stdio-office crate path is the canonical component facet, so no alternate-path change was warranted there. The CAD activation test harness now supplies the authenticated source projection and uses the actual owner resolver, retaining the complete-current gate.
+
+Validation: prepared activation five-file suite 18 passed, 0 failed, 632 expectations, including SQLite-oracle cases for ordinary, exact alternate, missing proof, identity mismatch, forged path and an alternate outside the owner. XLSX session scope test 1 passed. Targeted typecheck was cancelled while waiting for snapshot-preparation admission, to prioritize the browser reservation; no typecheck verdict. The coordinator is running the real browser activation.

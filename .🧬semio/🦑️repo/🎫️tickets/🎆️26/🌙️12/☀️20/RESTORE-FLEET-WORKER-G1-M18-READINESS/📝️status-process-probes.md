@@ -1,0 +1,3 @@
+# Status Process Probes
+
+In the current checkout, each status snapshot also calls `processAliveV1` for the mesh process and each unfinished activity row. On non-Windows systems that helper synchronously launches `ps` with a two-second timeout. Watch updates call the snapshot inline on the socket event loop. This is a second concrete route for delayed identity replies, especially with several unfinished rows or a loaded machine; launchd reported 1,143 forks for the long-running worker-status job. The loaded service implementation differs from the checkout, and the sample did not prove that `ps` caused the observed delay. A fix should preserve the process-start-time check against PID reuse while moving potentially slow probes off the event loop.

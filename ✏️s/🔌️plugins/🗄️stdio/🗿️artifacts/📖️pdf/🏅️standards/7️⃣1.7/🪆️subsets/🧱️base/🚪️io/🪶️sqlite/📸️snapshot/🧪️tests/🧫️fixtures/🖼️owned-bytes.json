@@ -1,0 +1,42 @@
+[
+  {
+    "name": "empty",
+    "value": [],
+    "accepted": true
+  },
+  {
+    "name": "bounds",
+    "value": [
+      0,
+      127,
+      255
+    ],
+    "accepted": true
+  },
+  {
+    "name": "negative",
+    "value": [
+      -1
+    ],
+    "accepted": false
+  },
+  {
+    "name": "overflow",
+    "value": [
+      256
+    ],
+    "accepted": false
+  },
+  {
+    "name": "fraction",
+    "value": [
+      1.5
+    ],
+    "accepted": false
+  },
+  {
+    "name": "wire string",
+    "value": "AP8=",
+    "accepted": false
+  }
+]

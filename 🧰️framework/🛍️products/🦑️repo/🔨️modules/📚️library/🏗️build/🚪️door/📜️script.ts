@@ -5,7 +5,12 @@ const mainEntryV1=():boolean=>{const entry=process.argv[1];if(entry===undefined|
 
 if(mainEntryV1()){
  {const{findBuildDoorRootV1}=await import("./🟦️.ts");
-  try{const healed=await(await import("./🧯️dependency-heal/🟨️.mjs")).healDependencyTreeV1(findBuildDoorRootV1(import.meta.dirname));if(healed.directory)(await import("./🧯️dependency-heal/🩹️repair/🟨️.mjs")).registerDependencyHealResolverV1(healed.directory,(healed.packages??[]).map(spec=>spec.slice(0,spec.lastIndexOf("@"))));}
+  try{
+   const root=findBuildDoorRootV1(import.meta.dirname);
+   const origin=(await import("../📸️snapshot/🧷️origin/🟨️.mjs")).snapshotOriginOfRootV1(root);
+   const healed=await(await import("./🧯️dependency-heal/🟨️.mjs")).healDependencyTreeV1(root,{bootstrapRoot:origin?.liveRoot});
+   if(healed.directory)(await import("./🧯️dependency-heal/🩹️repair/🟨️.mjs")).registerDependencyHealResolverV1(healed.directory,(healed.packages??[]).map(spec=>spec.slice(0,spec.lastIndexOf("@"))));
+  }
   catch(error){process.stderr.write(`${(error as Error).message}\n`);process.exit((error as{code?:string}).code==="cancelled"?130:1);}}
  {const state=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts"),{findBuildDoorRootV1}=await import("./🟦️.ts"),root=findBuildDoorRootV1(import.meta.dirname);
   if(process.platform==="darwin"&&state.machineStateProtectedV1(root)){

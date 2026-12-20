@@ -220,7 +220,7 @@ impl SolidImporter for ProcessSolidImporter {
 /// process-global format catalog, which only holds rows the plugins of the SAME guest registered (this guest registers
 /// none, so every export used to be refused as an unknown format kind).
 fn process_export_format(format_kind: &str) -> Result<semio_plugin::io::FormatDescriptor, String> {
-    for rows in [semio_s_artifact_stdio_step::formats(), semio_s_artifact_stdio_obj::formats(), semio_s_artifact_stdio_stl::formats(), semio_s_artifact_stdio_gltf::formats()] {
+    for rows in [semio_s_artifact_stdio_step::formats(), semio_s_artifact_stdio_obj::formats(), semio_s_artifact_stdio_stl::formats(), semio_s_artifact_stdio_gltf_formats::formats()] {
         let rows = rows.map_err(|error| format!("process export format rows: {error:?}"))?;
         if let Some(row) = rows.into_iter().find(|row| row.kind_id == format_kind || row.short_id == format_kind || row.aliases.iter().any(|alias| alias == format_kind)) {
             return Ok(row);

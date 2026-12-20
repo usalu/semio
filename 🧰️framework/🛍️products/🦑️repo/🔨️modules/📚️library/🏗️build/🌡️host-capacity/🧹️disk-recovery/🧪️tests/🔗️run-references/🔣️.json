@@ -1,0 +1,44 @@
+[
+  {
+    "name": "open00",
+    "status": "open",
+    "metadata": "attached",
+    "retained": true
+  },
+  {
+    "name": "done00",
+    "status": "closed",
+    "metadata": "attached",
+    "retained": true
+  },
+  {
+    "name": "unkn00",
+    "status": "unknown",
+    "metadata": "attached",
+    "retained": true
+  },
+  {
+    "name": "none00",
+    "status": null,
+    "metadata": "unattached",
+    "retained": false
+  },
+  {
+    "name": "lost00",
+    "status": null,
+    "metadata": "missing",
+    "retained": true
+  },
+  {
+    "name": "bad000",
+    "status": null,
+    "metadata": "malformed",
+    "retained": true
+  },
+  {
+    "name": "wrong0",
+    "status": null,
+    "metadata": "mismatched-id",
+    "retained": true
+  }
+]

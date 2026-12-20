@@ -1,4 +1,6 @@
-export type LostPolicyV1 = Readonly<{ directory: string; maximumPathCharacters: number; protected: readonly string[]; samples: number; maximumDirectories: number; maximumListedEntries: number; maximumDirectoryEntries: number; maximumPaths: number; maximumReadPaths: number; maximumReadFileBytes: number; maximumReadTotalBytes: number; readIgnored: readonly string[]; stampPattern: string; maximumInputBytes: number; layout: LostLayoutV1 }>;
+export type LostPolicyV1 = Readonly<{ directory: string; maximumPathCharacters: number; protected: readonly string[]; samples: number; maximumDirectories: number; maximumListedEntries: number; maximumDirectoryEntries: number; maximumPaths: number; maximumReadPaths: number; maximumReadFileBytes: number; maximumReadTotalBytes: number; readIgnored: readonly string[]; stampPattern: string; maximumInputBytes: number; rounds: LostRoundsPolicyV1; legacy: LostLegacyPolicyV1; layout: LostLayoutV1 }>;
+export type LostLegacyPolicyV1 = Readonly<{ maximumNameCharacters: number; defaultPage: number; maximumPage: number; maximumTreeFiles: number; maximumTreeDepth: number }>;
+export type LostRoundsPolicyV1 = Readonly<{ folderPattern: string; defaultPage: number; maximumPage: number; maximumManifestBytes: number }>;
 export type LostLayoutV1 = Readonly<{ digestCharacters: number; maximumNameCharacters: number; manifestName: string; reservedPrefix: string; zeroMilliseconds: string; origin: string }>;
 export type LostPathRefusalV1 = "empty" | "too-long" | "absolute" | "separator" | "traversal" | "protected";
 export type LostEntryV1 = readonly [name: string, kind: "d" | "f" | "l" | "o", bytes: number, mtimeMs: number];
@@ -25,3 +27,31 @@ export function lostSweepV1(worktree: string, stamp: string, rows: readonly Lost
 export function lostReadV1(worktree: string, paths: readonly string[], policy: LostPolicyV1, ports?: LostPortsV1): LostReadV1;
 /** 📥️ Reads a stream whole as JSON up to a byte bound. */
 export function lostReadJsonV1(stream: AsyncIterable<Buffer>, maximumBytes: number): Promise<Record<string, unknown>>;
+export type LostRoundErrorV1 = "not-directory" | "manifest-missing" | "manifest-invalid" | "not-file";
+export type LostManifestV1 = Readonly<{ version: 1; path: string; hlc: string; origin: string; name: string; bytes: number; sha256: string }>;
+export type LostRoundCheckV1 = Readonly<{ writtenMs?: number; record?: LostManifestV1; bytes?: number; error?: LostRoundErrorV1 }>;
+export type LostRoundRowV1 = Readonly<{ round: string; eventMs: number; writtenMs: number | null; path: string; reason: "sweep" | "set-aside"; origin: string; name: string; bytes: number; sha256: string }> | Readonly<{ round: string; eventMs: number; writtenMs: number | null; error: LostRoundErrorV1; path?: string }>;
+export type LostRoundsV1 = Readonly<{ version: 1; rows: readonly LostRoundRowV1[]; next: string | null; error?: string }>;
+export type LostRoundReadRowV1 = Readonly<{ round: string; path: string; name: string; bytes: number; mtimeMs: number; sha256: string; verified: boolean; base64: string }> | Readonly<{ round: string; error: string }>;
+export type LostRoundReadV1 = Readonly<{ version: 1; rows: readonly LostRoundReadRowV1[]; rest: readonly string[]; bytes: number }>;
+/** 🗂️ Why a round folder is unusable, else its manifest and the size of the kept file. */
+export function lostRoundCheckV1(base: string, name: string, policy: Pick<LostPolicyV1, "rounds"> & { layout: Pick<LostLayoutV1, "manifestName"> }, ports?: LostPortsV1): LostRoundCheckV1;
+/** 🗃️ The rounds below the lost directory, read-only, paged by round name. */
+export function lostRoundsV1(worktree: string, request: Readonly<{ sinceMs?: number; after?: string; limit?: number }>, policy: LostPolicyV1, ports?: LostPortsV1): LostRoundsV1;
+/** 📖️ The bytes of named rounds, read-only, within the limits of `lostReadV1`. */
+export function lostRoundReadV1(worktree: string, names: readonly string[], policy: LostPolicyV1, ports?: LostPortsV1): LostRoundReadV1;
+export type LostEntryRowV1 = Readonly<{ entry: string; kind: "d" | "f" | "l" | "o"; writtenMs: number; bytes: number | null }>;
+export type LostEntriesV1 = Readonly<{ version: 1; rows: readonly LostEntryRowV1[]; next: string | null; error?: string }>;
+export type LostTreeRowV1 = Readonly<{ path: string; kind: "f" | "l" | "o"; bytes: number | null; mtimeMs: number }>;
+export type LostTreeV1 = Readonly<{ version: 1; entry: string; rows: readonly LostTreeRowV1[]; truncated: boolean; error?: string }>;
+export type LostFileRequestV1 = Readonly<{ entry: string; path?: string }>;
+export type LostFileRowV1 = Readonly<{ entry: string; path: string; bytes: number; mtimeMs: number; sha256: string; base64: string }> | Readonly<{ entry: string; path: string; error: string }>;
+export type LostFilesV1 = Readonly<{ version: 1; rows: readonly LostFileRowV1[]; rest: readonly { entry: string; path: string }[]; bytes: number }>;
+/** 🏷️ Whether a name of the lost directory is a safe single path part that is no round. */
+export function lostLegacyNameV1(name: unknown, policy: Pick<LostPolicyV1, "legacy" | "rounds"> & { layout: Pick<LostLayoutV1, "manifestName"> }): boolean;
+/** 🗂️ The children of the lost directory that are no rounds, read-only, paged by name. */
+export function lostEntriesV1(worktree: string, request: Readonly<{ sinceMs?: number; after?: string; limit?: number }>, policy: LostPolicyV1, ports?: LostPortsV1): LostEntriesV1;
+/** 🌳️ The files below one such child, bounded, links listed and never entered. */
+export function lostTreeV1(worktree: string, entry: unknown, policy: LostPolicyV1, ports?: LostPortsV1): LostTreeV1;
+/** 📖️ The bytes of named files of such children, read-only, within the limits of `lostReadV1`. */
+export function lostFilesReadV1(worktree: string, requests: readonly LostFileRequestV1[], policy: LostPolicyV1, ports?: LostPortsV1): LostFilesV1;

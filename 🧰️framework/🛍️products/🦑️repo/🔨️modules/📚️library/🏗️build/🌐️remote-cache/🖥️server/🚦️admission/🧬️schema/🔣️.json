@@ -16,7 +16,8 @@
         "backgroundPercentOfCeiling": 50,
         "priorityHeader": "x-semio-priority",
         "retryAfterMinSeconds": 1,
-        "retryAfterMaxSeconds": 2
+        "retryAfterMaxSeconds": 2,
+        "keyQueue": 4
       }
     },
     "Texts": {

@@ -1,0 +1,3 @@
+# Receiving Operation Audit
+
+The working-tree scan found removed ReceiveValue, ReceiveWithWorkValue and ReceiveObserved call sites only in the job context observed module. The agent repairing the owner restored those variants while the scan ran and updated the receiving state match and observation callback. The typed variants must remain distinguished by is_typed for retained output accounting. No additional downstream stale references were found in framework, application, Hub or demonstrator Rust and TypeScript sources. This is a static scan, not native verification; no files outside this report were changed by this audit.

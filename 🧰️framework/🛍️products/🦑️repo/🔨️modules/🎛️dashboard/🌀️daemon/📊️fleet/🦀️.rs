@@ -5,11 +5,11 @@ use super::clients::Client;
 use super::ipc::{self, ServerMsg};
 use super::transport::Waker;
 use dashboard_fleet::{origins_directory, read_snapshot, read_snapshot_with_control, observation, Policy, Reader, Request, Snapshot, StoreState};
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Weak};
 use std::time::{Duration, Instant};
 
 /// 🔭️ The environment names that select the shared store and machine state directory.
@@ -99,11 +99,23 @@ fn client_source(client: &Client) -> Source { Source::from_environment(client.en
 struct Publication {
     snapshot: Arc<Snapshot>,
     frame: OnceCell<Option<Arc<Vec<u8>>>>,
+    comparison: RefCell<Option<(Weak<Snapshot>, bool)>>,
 }
 
 impl Publication {
     fn new(snapshot: Snapshot) -> Self {
-        Self { snapshot: Arc::new(snapshot), frame: OnceCell::new() }
+        Self { snapshot: Arc::new(snapshot), frame: OnceCell::new(), comparison: RefCell::new(None) }
+    }
+
+    fn content_changed(&self, last: &Arc<Snapshot>) -> bool {
+        if let Some(changed) = self.comparison.borrow().as_ref()
+            .filter(|(previous, _)| previous.as_ptr() == Arc::as_ptr(last)).map(|(_, changed)| *changed)
+        {
+            return changed;
+        }
+        let changed = !last.same_content(&self.snapshot);
+        self.comparison.replace(Some((Arc::downgrade(last), changed)));
+        changed
     }
 
     fn frame(&self) -> Option<Arc<Vec<u8>>> {
@@ -121,9 +133,9 @@ fn deliver(client: &mut Client, publication: &Publication, now: Instant, policy:
 
 fn notify(client: &mut Client, publication: &Publication, now: Instant, policy: &Policy) {
     let Some(watch) = client.fleet.as_mut() else { return; };
-    let changed = watch.sent.as_ref().is_none_or(|(at, last)| !last.same_content(&publication.snapshot)
-        || now.saturating_duration_since(*at) >= Duration::from_millis(policy.heartbeat_ms));
-    if changed {
+    let due = watch.sent.as_ref().is_none_or(|(at, last)|
+        now.saturating_duration_since(*at) >= Duration::from_millis(policy.heartbeat_ms) || publication.content_changed(last));
+    if due {
         watch.sent = Some((now, Arc::clone(&publication.snapshot)));
         if let Some(frame) = publication.frame() { client.push_shared(frame); }
     }
@@ -208,6 +220,7 @@ impl Feed {
             Some((watch.next, *id))
         }).collect();
         due.sort_unstable();
+        let mut overdue_publications = BTreeMap::new();
         for (_, id) in due {
             let client = clients.get_mut(&id).expect("a due fleet view");
             let source = client_source(client);
@@ -220,7 +233,13 @@ impl Feed {
                     continue;
                 }
                 if work.overdue(now, policy) {
-                    deliver(client, &Publication::new(unavailable(work, &request)), now, policy);
+                    if work.request == request {
+                        let publication = overdue_publications.entry(source)
+                            .or_insert_with(|| Publication::new(unavailable(work, &request)));
+                        deliver(client, publication, now, policy);
+                    } else {
+                        deliver(client, &Publication::new(unavailable(work, &request)), now, policy);
+                    }
                 } else if let Some(saved) = work.saved.as_ref().filter(|snapshot| snapshot.answers(&request)
                     && observation::recent(snapshot, ipc::now_ms())
                     && client.fleet.as_ref().is_some_and(|watch| watch.sent.is_none())) {
@@ -246,7 +265,8 @@ impl Feed {
             let spawned = std::thread::Builder::new().name("dashboard-fleet-read".into()).spawn(move || {
                 let origins = key.origins(&workspace);
                 let directory = key.state(&workspace).join("f/dashboard-observations");
-                let saved = origins.as_ref().and_then(|path| observation::load(&directory, path, &work, ipc::now_ms()));
+                let saved = origins.as_ref().and_then(|path|
+                    observation::load(&directory, path, &work, ipc::now_ms(), &|| stop.load(Ordering::Acquire)));
                 let saved_at = saved.as_ref().map(|snapshot| snapshot.at_ms);
                 if sender.send((key.clone(), Observation::Saved(saved))).is_err() { return; }
                 wake.wake();
@@ -287,6 +307,38 @@ impl Feed {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn fleet_publication_compares_only_needed_prior_snapshots() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🌀️control-plane/fleet-notification-comparison.json")).unwrap();
+        let request = Request { range: dashboard_fleet::Range::Minutes5, columns: 16, origin: None };
+        let snapshot = read_snapshot(None, &request, ipc::now_ms());
+        let histories: BTreeMap<_, _> = fixture["histories"].as_object().unwrap().iter().map(|(name, same)| {
+            let mut previous = snapshot.clone();
+            if !same.as_bool().unwrap() { previous.store = StoreState::Partial; }
+            (name.as_str(), Arc::new(previous))
+        }).collect();
+        let publication = Publication::new(snapshot);
+        let now = Instant::now();
+        let policy = Policy::get();
+        for (index, row) in fixture["watches"].as_array().unwrap().iter().enumerate() {
+            let (stream, _peer) = super::super::transport::Stream::pair().unwrap();
+            let mut client = Client::new(index as u64, stream);
+            let mut watch = Watch::new(request.clone());
+            if let Some(previous) = row["previous"].as_str() {
+                let at = if row["heartbeat"] == true { now - Duration::from_millis(policy.heartbeat_ms) } else { now };
+                watch.sent = Some((at, Arc::clone(&histories[previous])));
+            }
+            client.fleet = Some(watch);
+            notify(&mut client, &publication, now, policy);
+            assert_eq!(client.last_shared_control_frame().is_some(), row["deliver"] == true, "{row}");
+            let comparison = publication.comparison.borrow();
+            let compared = comparison.as_ref().and_then(|(prior, _)| histories.iter()
+                .find(|(_, value)| prior.as_ptr() == Arc::as_ptr(value)).map(|(name, _)| *name));
+            assert_eq!(compared, row["compared"].as_str(), "{row}");
+        }
+    }
 
     #[cfg(unix)]
     #[test]
@@ -337,6 +389,46 @@ mod tests {
         assert!(redundant.frame.get().is_none());
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn one_overdue_saved_snapshot_serves_matching_due_watches() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🌀️control-plane/fleet-timeout-publication.json")).unwrap();
+        let request: Request = serde_json::from_value(fixture["request"].clone()).unwrap();
+        let now = Instant::now();
+        let mut feed = Feed::default();
+        let mut clients = BTreeMap::new();
+        let mut peers = Vec::new();
+        for row in fixture["watches"].as_array().unwrap() {
+            let id = row["id"].as_u64().unwrap();
+            let (stream, peer) = super::super::transport::Stream::pair().unwrap();
+            peers.push(peer);
+            let mut client = Client::new(id, stream);
+            let mut watch = Watch::new(serde_json::from_value(row["request"].clone()).unwrap());
+            watch.next = if row["due"] == true { now } else { now + Duration::from_secs(60) };
+            client.fleet = Some(watch);
+            clients.insert(id, client);
+        }
+        let source = client_source(&clients[&1]);
+        let mut saved = read_snapshot(None, &request, ipc::now_ms());
+        saved.store = StoreState::Available;
+        saved.rows.push(dashboard_fleet::Row::empty("g1-m01"));
+        feed.pending.insert(source, Pending {
+            id: 1, request, started: now - Duration::from_millis(Policy::get().store_read_milliseconds),
+            saved: Some(saved), preview: None, cancelled: Arc::new(AtomicBool::new(false)),
+        });
+        let poller = super::super::transport::Poller::new().unwrap();
+        let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+        feed.pump(&mut clients, &root, &poller.waker());
+        let shared_frame = clients[&1].last_shared_control_frame().unwrap();
+        for row in fixture["watches"].as_array().unwrap() {
+            let client = &clients[&row["id"].as_u64().unwrap()];
+            let watch = client.fleet.as_ref().unwrap();
+            let store = watch.sent.as_ref().map(|(_, snapshot)| snapshot.store);
+            assert_eq!(serde_json::to_value(store).unwrap(), row["store"], "{row}");
+            let shares_frame = client.last_shared_control_frame().is_some_and(|frame| Arc::ptr_eq(frame, shared_frame));
+            assert_eq!(shares_frame, row["shared"].as_bool().unwrap(), "{row}");
+        }
+    }
 
     #[cfg(unix)]
     #[test]

@@ -2,7 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Database } from "bun:sqlite";
-import { bridgeOwnedDocumentIdV1, spawnedBridgeCensusV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { spawnedBridgeCensusV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { committedDocumentIdV1, commitDocumentCensusV1 } from "../../🪟️spawned-program/📇️document-census.ts";
 import Ajv from "ajv";
 import Ajv2020 from "ajv/dist/2020";
 import { encodeAppFrame, decodeAppFrame } from "@semio-tech/framework/app-channel";
@@ -542,18 +543,22 @@ test("the mounted window kind owns the scoped command throughout preparation and
 });
 
 
-test("census publishes committed document owners from the live registry", () => {
+test("committed document identities and bridge program handles retain their distinct owners", () => {
   const db = new Database(":memory:");
   db.run("CREATE TABLE owners(plugin TEXT, app TEXT, instance INTEGER, document TEXT, committed INTEGER)");
   for (const entry of fixture.documentOwners.entries) db.run("INSERT INTO owners VALUES (?, ?, ?, ?, ?)", [entry.session.pluginId, entry.session.app.id, entry.session.instanceId, entry.documentId, Number(entry.committed)]);
+  const owners = new Map<string, (typeof fixture.documentOwners.entries)[number]>();
+  fixture.documentOwners.entries.forEach((entry: (typeof fixture.documentOwners.entries)[number], index: number) => {
+    owners.set(String(index), entry);
+    if (entry.committed) commitDocumentCensusV1(owners, entry);
+  });
   for (const row of fixture.documentOwners.cases) {
     const matches = db.query("SELECT document FROM owners WHERE plugin = ? AND app = ? AND instance = ? AND committed = 1").all(row.pluginId, row.appId, row.instanceId) as { document: string }[];
     const expected = matches.length === 1 ? matches[0].document : null;
     expect(expected).toBe(row.expected);
-    const artifactRef = bridgeOwnedDocumentIdV1(fixture.documentOwners.entries, row);
-    expect(artifactRef ?? null).toBe(expected);
-    const [published] = spawnedBridgeCensusV1({ ...row, windowIds: [], artifactRef }, [], null);
-    expect(published.artifactRef).toBe(expected ?? `${row.pluginId}:${row.appId}:${row.instanceId}`);
+    expect(committedDocumentIdV1(owners, row.pluginId, row.appId, row.instanceId) ?? null).toBe(expected);
+    const [published] = spawnedBridgeCensusV1({ ...row, windowIds: [] }, [], null);
+    expect(published.artifactRef).toBe(`${row.pluginId}:${row.appId}:${row.instanceId}`);
   }
   db.close();
 });

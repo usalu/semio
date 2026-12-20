@@ -1,0 +1,304 @@
+[
+  {
+    "name": "single exact library filter",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "allowed": true
+  },
+  {
+    "name": "explicit integration target and two packages",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "alpha",
+      "-p",
+      "beta",
+      "--test",
+      "integration-test",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "two",
+      "--exact"
+    ],
+    "allowed": true
+  },
+  {
+    "name": "live path outside retained root",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "../Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "omitted offline",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "omitted lock",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "Cargo output override",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--target-dir",
+      "/tmp/other",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "explicit unsupported harness flag",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "--ignored",
+      "--exact"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "duplicate package",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "duplicate filter",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "module::one",
+      "--exact"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "release profile has separate owner",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "configuration": "release",
+    "allowed": false
+  },
+  {
+    "name": "shared target lane",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "store": "shared",
+    "allowed": false
+  },
+  {
+    "name": "schedule offload",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "offload": "distribute",
+    "allowed": false
+  },
+  {
+    "name": "capture can alter owned child",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "capture": true,
+    "allowed": false
+  },
+  {
+    "name": "hold can alter owned child",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "hold": true,
+    "allowed": false
+  },
+  {
+    "name": "release transaction belongs to separate owner",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "releaseTransaction": true,
+    "allowed": false
+  },
+  {
+    "name": "unpaired source root",
+    "cargo": [
+      "test",
+      "--manifest-path",
+      "Cargo.toml",
+      "--offline",
+      "--locked",
+      "-p",
+      "owner",
+      "--lib",
+      "--no-fail-fast",
+      "--",
+      "module::one",
+      "--exact"
+    ],
+    "sourceRoot": false,
+    "allowed": false
+  }
+]

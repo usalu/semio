@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "environment",
+      "exchange"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "environment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "SEMIO_REMOTE_CACHE_ENDPOINT": {
+            "type": "string",
+            "minLength": 1
+          },
+          "SEMIO_FLEET_GRAPH": {
+            "enum": [
+              "off"
+            ]
+          }
+        }
+      },
+      "exchange": {
+        "type": "boolean"
+      }
+    }
+  }
+}

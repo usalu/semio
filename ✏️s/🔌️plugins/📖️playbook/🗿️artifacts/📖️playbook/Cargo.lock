@@ -2803,6 +2803,7 @@ dependencies = [
  "semio-framework-dsl-record-ownership",
  "semio-framework-io-control",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-native-storage",
@@ -4352,6 +4353,7 @@ dependencies = [
  "semio-framework-replication-retained-span",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -4366,6 +4368,7 @@ dependencies = [
  "semio-framework-replication-mutation-messages",
  "semio-framework-replication-retained-field",
  "semio-framework-value",
+ "semio-framework-value-paged-text",
 ]
 
 [[package]]
@@ -5608,6 +5611,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-projection",
  "serde",
  "serde_json",
 ]
@@ -5634,6 +5638,10 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
 ]
+
+[[package]]
+name = "semio-os-channel-projection"
+version = "0.1.0"
 
 [[package]]
 name = "semio-os-command"
@@ -8828,7 +8836,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-os-kernel",
  "semio-plugin-child",
  "semio-plugin-composition-emission",
@@ -9905,6 +9913,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-document-media",
  "semio-plugin-ownership",
 ]
 

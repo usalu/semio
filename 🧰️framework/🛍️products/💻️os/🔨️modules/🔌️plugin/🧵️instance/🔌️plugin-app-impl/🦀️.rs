@@ -918,7 +918,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     async fn child_head_packs(&self) -> Result<Vec<protocol::ChildHeadPackEntry>, Fault> { self.child_composition.child_head_packs().await }
 
     fn validate_folder_archive_target(&self, document: &str, schema: &str) -> bool {
-        self.stores.store.envelope().id == document && A::DOCUMENT_SCHEMA == schema
+        !document.is_empty() && A::DOCUMENT_SCHEMA == schema
     }
 
     fn begin_paged_document_archive_load(
@@ -930,6 +930,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             return Err(plugin_sdk_fault("paged archive operation is already live or its registry slot is busy").into());
         }
         let Some(source) = archive.as_ref() else { return Err(plugin_sdk_fault("paged archive admission lost its verified original").into()); };
+        if !source.folder_witness_matches(self.document_witness_state()) { return Err(plugin_sdk_fault("paged archive admission has a stale or absent folder witness").into()); }
         let capacity = size_of::<protocol::DocumentArchivePack>();
         let charge = RetainedCloneProgress {
             copied_items: 1, copied_bytes: size_of::<ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>>() + capacity,
@@ -939,15 +940,16 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             return Ok(false);
         }
         let history = document_archive_history_decoder(source.spr_len()).map_err(|error| plugin_sdk_fault(error.to_string()))?;
-        let load = ActiveDocumentArchiveLoad::new_paged(operation, archive.take().expect("checked verified archive pages"), Vec::new(), true, history);
+        let load = ActiveDocumentArchiveLoad::new_paged(operation, archive.take().expect("checked verified archive pages"), Vec::new(), history);
         self.ingest.document_archive_loads.insert_admitted(operation, load);
         cx.consume_retained(charge)?;
         cx.consume_fuel(1);
         Ok(true)
     }
 
-    fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,admission,false,cx)}
-    fn begin_document_archive_merge(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,admission,true,cx)}
+    fn begin_command_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:&mut protocol::channel::archive_ingress::DocumentArchiveParentPages,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,Some(pages),admission,false,cx)}
+    fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,false,cx)}
+    fn begin_document_archive_merge(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,true,cx)}
 
     fn document_archive_maintenance_is_runnable(&self, stock: RetainedCloneGrant) -> Result<bool, ValueError> {
         self.ladder_ref().document_archive_maintenance_is_runnable(stock)
@@ -975,6 +977,27 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     fn cancel_document_archive_load(&mut self, operation: u64) -> Result<(), Fault> { self.ingest.cancel_document_archive_load(operation) }
+
+    fn retire_abandoned_document_archive_load(&mut self, operation: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        let Some(active) = self.ingest.document_archive_loads.get(operation) else { return Ok(true); };
+        if active.terminal() {
+            return self.ladder_ctx().retire_terminal_document_archive_load(operation, cx).map_err(Into::into);
+        }
+        let committed = active.replacement.and_then(|handle| self.ingest.store_replacement_jobs.get(handle.operation.0).filter(|job| job.operation == handle.operation && job.generation == handle.generation)).is_some_and(|job| job.committed);
+        let grant = cx.retained_grant();
+        if active.terminal_target.is_none() && !committed {
+            let copied_bytes = std::mem::size_of::<Option<semio_plugin_document_media::ActiveDocumentArchiveLoadState>>();
+            let demand = RetirementDemand { copy_bytes: copied_bytes, depth: 1, ..Default::default() };
+            original_lifecycle_step(cx, grant, demand, |_, _| {
+                let requested = self.ingest.request_document_archive_cancel(operation);
+                let progress = if requested { RetainedCloneProgress { copied_items: 1, copied_bytes, ..Default::default() } } else { RetainedCloneProgress::default() };
+                Ok((PluginLifecycleStep::Progress(progress), false))
+            })?;
+            return Ok(false);
+        }
+        self.maintenance_step(cx, grant)?;
+        Ok(false)
+    }
 
     fn acknowledge_document_archive_load(&mut self, operation: u64) -> Result<(), Fault> { self.ingest.acknowledge_document_archive_load(operation) }
 
@@ -1175,11 +1198,47 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     fn accepts_original_structured_media(&self,port:&str,schema:&str,media_type:&semio_framework::MediaType)->bool{A::accepts_original_structured_media(port,schema,media_type)}
     fn original_natural_file_media_type(&self,port:&str,format_kind:&str)->Option<semio_framework::MediaType>{
+        if let Some(media_type) = A::original_archive_media_type(port, format_kind) { return Some(media_type); }
         if port!=semio_framework::NATURAL_FILE_PORT_ID{return None}
         let codec=resolve_ready(A::natural_file_codec())?;
         if codec.format_kind!=format_kind{return None}
         Some(resolve_ready(A::io()).map_or(semio_framework::MediaType{class:semio_framework::MediaClass::Data,form:semio_framework::MediaForm::Value},|io|io.artifact_media_type))
     }
+    fn prepares_original_media_archive(&self, port: &str, media: &Media) -> bool {
+        semio_plugin_decl_app::prepares_original_archive_media::<A>(port, media)
+    }
+
+    fn begin_original_media_archive(
+        &mut self, port: &str, media: &Media,
+        receiver: &mut Option<Box<dyn semio_plugin_reactor_app::OriginalMediaArchiveProducer>>,
+        cx: &mut StepContext<'_>,
+    ) -> Result<bool, OriginalTurnFailure> {
+        if !self.prepares_original_media_archive(port, media) {
+            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "mounted app did not declare this archive input").into());
+        }
+        let envelope = self.stores.store.envelope();
+        let target = semio_plugin_decl_app::OriginalMediaArchiveTarget {
+            document_id: &envelope.id, dialect: A::DIALECT, owner: envelope.owner.as_ref(),
+            witness: (self.child_composition.document_incarnation, self.stores.store.generation_now()),
+        };
+        A::begin_original_archive_media(target, media, receiver, cx)
+    }
+
+    fn advance_original_media_archive(
+        &self, port: &str, media: &Media, producer: &mut dyn semio_plugin_reactor_app::OriginalMediaArchiveProducer,
+        archive: &mut Option<protocol::DocumentArchivePack>, cx: &mut StepContext<'_>,
+    ) -> Result<bool, OriginalTurnFailure> {
+        if !self.prepares_original_media_archive(port, media) {
+            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "mounted archive input changed before preparation settled").into());
+        }
+        let envelope = self.stores.store.envelope();
+        let target = semio_plugin_decl_app::OriginalMediaArchiveTarget {
+            document_id: &envelope.id, dialect: A::DIALECT, owner: envelope.owner.as_ref(),
+            witness: (self.child_composition.document_incarnation, self.stores.store.generation_now()),
+        };
+        producer.advance(target, media, archive, cx)
+    }
+
     async fn prepare_media_import(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.prepare_media_import(cx).await }
     async fn advance_original_media_import(&mut self, port: &str, media: &mut Option<Media>, meta: &ActionMeta, progress: &mut semio_plugin_reactor_app::OriginalMediaImport, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> { self.advance_original_media_import(port, media, meta, progress, cx).await }
 

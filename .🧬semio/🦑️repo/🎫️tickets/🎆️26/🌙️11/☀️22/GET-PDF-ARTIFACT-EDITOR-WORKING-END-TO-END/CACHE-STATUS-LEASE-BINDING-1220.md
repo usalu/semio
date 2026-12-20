@@ -1,0 +1,5 @@
+# Cache Status Lease Guard Binding
+
+Installer run `20261220T123303751Z-41492-34bkj0` on cut `51f67c9d54aa` failed with E0433 because the standalone cache status crate referenced `super::entrypoint::legacy_cache_lease_v1` above its crate root. g1-m17 had the same stale call. The actual public predicate belongs to the already-declared `semio_framework_repo_cli_launcher_context` dependency, aliased `version`; the caller now uses `version::legacy_cache_lease_v1(args)`. The guard and refusal still occur before routing or collection, and no new compatibility path was added.
+
+The existing `lease_route_tests::old_lease_is_refused_before_any_collection` exercises the refusal on three argument shapes, and the launcher context has separate predicate tests. These Rust tests and a native recompile were not run to avoid a competing build; they remain required verification. Scoped `repo limits` reported eight existing stream-writing violations in the file, including the unchanged refusal output; no stream-writing code was altered. Blocker `g1-m12-978` remains open pending compile verification.

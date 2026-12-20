@@ -1,0 +1,55 @@
+{
+  "rows": "{\"kind\":\"file\",\"path\":\"src.rs\",\"sha256\":\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\",\"bytes\":1,\"executable\":false}\n",
+  "digest": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+  "generation": "9b85aa189357",
+  "cases": [
+    {
+      "name": "exact source ledger",
+      "origin": "workspace",
+      "expected": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "receipt": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "rows": "exact",
+      "accepted": true
+    },
+    {
+      "name": "origin differs",
+      "origin": "foreign",
+      "expected": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "receipt": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "rows": "exact",
+      "accepted": false
+    },
+    {
+      "name": "receipt differs",
+      "origin": "workspace",
+      "expected": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "receipt": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rows": "exact",
+      "accepted": false
+    },
+    {
+      "name": "ledger bytes drift",
+      "origin": "workspace",
+      "expected": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "receipt": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "rows": "drift",
+      "accepted": false
+    },
+    {
+      "name": "no ledger",
+      "origin": "workspace",
+      "expected": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "receipt": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "rows": "absent",
+      "accepted": false
+    },
+    {
+      "name": "unqualified expected digest",
+      "origin": "workspace",
+      "expected": "9b85aa189357",
+      "receipt": "9b85aa1893575e5afc709abe2ce3804292cbac8d54cd159e028dcc1f303e2b87",
+      "rows": "exact",
+      "accepted": false
+    }
+  ]
+}

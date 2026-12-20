@@ -52,7 +52,7 @@ def match(proof):
     if not isinstance(proof,dict) or not isinstance(proof.get("rows"),list):return False
     return [row[1] for row in proof["rows"] if isinstance(row,list) and len(row)>1 and row[0]==fixture["ingressPath"]]==[fixture["ingressDigest"]]
 print(json.dumps([[match(case["manifest"]) for case in fixture["proofs"]],[bool(re.fullmatch("[0-9a-f]{64}",case["digest"])) for case in fixture["cuts"]]]))`;
-const oracle = spawnSync("repo", ["tools","exec","--light","python","--","-I","-c",python], {encoding:"utf8",input:JSON.stringify(fixture)});
+const oracle = spawnSync(process.env.SEMIO_REPO_BINARY || "repo", ["tools","exec","--light","python","--","-I","-c",python], {encoding:"utf8",input:JSON.stringify(fixture)});
 assert.equal(oracle.status, 0, oracle.stderr);
 assert.deepEqual(JSON.parse(oracle.stdout), [fixture.proofs.map(row=>row.matches),fixture.cuts.map(row=>row.accepted)]);
 console.log("retained acceptance source fixtures passed");

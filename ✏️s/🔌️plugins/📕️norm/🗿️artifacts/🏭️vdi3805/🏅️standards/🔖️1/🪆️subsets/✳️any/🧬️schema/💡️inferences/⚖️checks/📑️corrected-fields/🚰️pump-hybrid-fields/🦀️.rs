@@ -17,7 +17,10 @@ pub(super) fn corrected_fields(family: &str, fields: &[String], date: u32) -> Op
         "710.04" => {
             codes.extend([(3, &[1, 2][..]), (4, &[0, 1]), (5, &[1, 2, 99]), (8, &[1, 2]), (9, &[0, 1]), (10, &[0, 1]), (12, &[0, 1, 2]), (15, &[0, 1]), (20, &[0, 1])]);
             numeric.extend([11, 13, 14, 16, 17, 18, 19, 21]);
-            if field(5).and_then(|value| value.parse::<u8>().ok()) == Some(99) { assessed.push((6, field(6).is_some())); }
+            match field(5).and_then(|value| value.parse::<u8>().ok()) {
+                Some(99) => assessed.push((6, field(6).is_some())),
+                _ => {}
+            }
             if let Some(value) = field(7) { assessed.push((7, value.parse::<i32>().is_ok())); }
             ("vdi3805.4.record.710.04", "04-0008")
         }

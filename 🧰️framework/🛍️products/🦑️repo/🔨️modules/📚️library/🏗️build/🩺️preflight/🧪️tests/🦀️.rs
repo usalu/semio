@@ -1,6 +1,16 @@
 use super::*;
 
 #[test]
+fn launcher_selection_preserves_global_option_and_operand_verdicts() {
+    let rows: Value = serde_json::from_str(include_str!("launcher.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let args: Vec<String> = serde_json::from_value(row["args"].clone()).unwrap();
+        let actual = rejects_launcher_arguments(&args, |words| (!words.is_empty()).then_some(0));
+        assert_eq!(actual, row["rejected"].as_bool(), "{args:?}");
+    }
+}
+
+#[test]
 fn shared_policy_vectors_match_existing_english_and_supply_german() {
     let vectors: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     validator("Platform").validate_json(&vectors["requirements"].to_string()).unwrap();

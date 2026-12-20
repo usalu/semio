@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
-# ⏳️ Waits for an already running signed supervisor, then hands over to the relaunch loop, reusing its cut after a tooling failure.
-T="$(cd "$(dirname "$0")" && pwd)"; G="$T/🗑️generated"; pid="$1"; digest="$2"
-while kill -0 "$pid" 2>/dev/null; do sleep 15; done
-f=$(ls -t "$G"/supervisor-*-hub.log | head -1)
-if grep -qE '^error\[E[0-9]+\]|could not compile' "$f"; then echo "compile error $(basename "$f")"; exit 2; fi
-if grep -q 'ready at' "$f"; then echo "hub ended after readiness $(basename "$f")"; exit 0; fi
-echo "tooling failure; relaunching on cut ${digest:0:12}"; REUSE_DIGEST="$digest" exec "$T/relaunch-signed-loop.sh"
+T="$(cd "$(dirname "$0")" && pwd)"; G="$T/🗑️generated"
+source "$T/signed-retry-lib.sh"
+supervisor="$(signed_attempt_supervisor_log "supervisor-log ${1:-}" "$G")" || exit 1
+while [ ! -f "$supervisor.status" ]; do
+  [ -f "$supervisor.pid" ] || exit 1
+  read -r pid <"$supervisor.pid"
+  kill -0 "$pid" 2>/dev/null || exit 1
+  sleep 15
+done
+read -r status <"$supervisor.status"
+[[ "$status" =~ ^[0-9]+$ ]] || exit 1
+verdict="$(signed_retry_disposition "$status" "$supervisor" "$G")"
+case "$verdict" in passed) exit 0;; failed|cancelled|compile-failed) [ "$status" -ne 0 ] && exit "$status"; exit 1;; esac
+read -r digest <"$supervisor.digest" || exit 1
+signed_digest_valid "$digest" || exit 1
+REUSE_DIGEST="$digest" exec "$T/relaunch-signed-loop.sh"

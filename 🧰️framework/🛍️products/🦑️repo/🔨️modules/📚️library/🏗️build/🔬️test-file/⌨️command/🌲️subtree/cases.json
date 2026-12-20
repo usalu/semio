@@ -1,0 +1,33 @@
+[
+  {
+    "file": "x/tests/example.rs",
+    "source": null,
+    "selected": true
+  },
+  {
+    "file": "x/🧪️tests/🧫️fixtures/example.rs",
+    "source": null,
+    "selected": false
+  },
+  {
+    "file": "x/source.rs",
+    "source": null,
+    "selected": false
+  },
+  {
+    "file": "x/example.ts",
+    "source": "import { test } from \"bun:test\";",
+    "selected": true
+  },
+  {
+    "file": "x/example.ts",
+    "source": "export const x = 1;",
+    "selected": false
+  },
+  {
+    "file": "x/example.ts",
+    "source": "import { test } from \"bun:test\";",
+    "ownership": "helper",
+    "selected": false
+  }
+]

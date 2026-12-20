@@ -31,7 +31,7 @@ impl Apply{
    match self.phase{
     0=>{work=1;self.phase=if diff.get().refused{2}else{1};},
     1=>if self.field.value().is_none(){let step=native_child(effect,&mut work,|e,r|self.field.advance_into(diff.project(0,|d|&d.set),body,max,e,r))??;progress=step.progress();}else{work=1;self.prepared=true;return Ok(RetainedDiffPreflightAdvance::Ready(progress,true));},
-    2=>{work=1;progress=self.diagnostic.start(RetainedDiagnosticSpec{level:Severity::Fatal,code:"mutation.invariant",message:"The authored diff is inadmissible."},grant)?;self.phase=3;},
+    2=>{work=1;progress=self.diagnostic.start(RetainedDiagnosticSpec::fixed(Severity::Fatal,"mutation.invariant","The authored diff is inadmissible."),grant)?;self.phase=3;},
     3=>{let step=native_child(effect,&mut work,|e,r|self.diagnostic.advance_into([],body,max,e,r))??;progress=step.progress();if matches!(step,RetainedCloneStep::Complete(_)){self.phase=4;}},
     4=>{let turn=self.diagnostic.take(grant);work+=turn.work;let(rows,receipt)=turn.result?.ok_or_else(invalid)?;*self.messages=Some(rows);self.prepared=true;return Ok(RetainedDiffPreflightAdvance::Ready(receipt,true));},
     _=>return Err(invalid().into()),

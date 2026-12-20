@@ -1,0 +1,1 @@
+{"publicOperations":["value","retirement","finish"],"consumingOperation":"finish","roles":["value","retirement"],"exposesMutableFrame":false,"childOperations":["pending_recovery_demand","pending_recovery","has_pending_recovery","finish_recovery"]}

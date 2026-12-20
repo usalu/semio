@@ -1,0 +1,8 @@
+[
+  {
+    "case": "source-without-construction",
+    "accepted": false,
+    "inputRetained": true,
+    "outputPresent": false
+  }
+]

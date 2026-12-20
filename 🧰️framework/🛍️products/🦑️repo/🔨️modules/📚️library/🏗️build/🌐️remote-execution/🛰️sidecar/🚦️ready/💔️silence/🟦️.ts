@@ -67,6 +67,6 @@ export function readyWorkerLivenessV1(input:Readonly<{status:unknown;heartbeatMs
  if(silence.state==="absent")return{liveness:"absent",ageMs:null,heartbeatAgeMs,missedBeats:0};
  const newest=Math.min(silence.ageMs,heartbeatAgeMs??Infinity);
  if(newest>=policy.offlineMilliseconds)return{liveness:"offline",ageMs:silence.ageMs,heartbeatAgeMs,missedBeats:silence.missedBeats};
- const ready=(input.status as {ready?:unknown}).ready===true,liveness=silence.state==="silent"?"silent":silence.state==="fresh"&&!ready?"working":ready?"ready":"idle";
+ const ready=(input.status as {ready?:unknown}).ready===true,declared=(input.status as {beatMilliseconds?:unknown}).beatMilliseconds,window=(typeof declared==="number"&&Number.isFinite(declared)&&declared>0?Math.min(declared,policy.offlineMilliseconds/policy.silentBeatsMaximum):policy.statusHeartbeatMilliseconds)*policy.silentBeatsMaximum,vouched=ready&&heartbeatAgeMs!==null&&heartbeatAgeMs<window,liveness=silence.state==="silent"&&!vouched?"silent":silence.state==="fresh"&&!ready?"working":ready?"ready":"idle";
  return{liveness,ageMs:silence.ageMs,heartbeatAgeMs,missedBeats:silence.missedBeats};
 }

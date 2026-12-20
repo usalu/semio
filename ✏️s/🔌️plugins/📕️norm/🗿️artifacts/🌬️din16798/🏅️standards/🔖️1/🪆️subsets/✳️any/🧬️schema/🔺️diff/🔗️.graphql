@@ -9,6 +9,12 @@ type Din16798Diff {
   cellarAreaM2: Float @state(class: ARTIFACT)
   cellarVentilationM3H: Float @state(class: ARTIFACT)
   nightSetbackK: Float @state(class: ARTIFACT)
+  envelopePressureTest: Din16798EnvelopePressureTestEvidence @state(class: ARTIFACT)
+  clearEnvelopePressureTest: Boolean @state(class: ARTIFACT)
+  siteWind: Din16798SiteWindEvidence @state(class: ARTIFACT)
+  clearSiteWind: Boolean @state(class: ARTIFACT)
+  steadyPressure: Din16798SteadyPressureEvidence @state(class: ARTIFACT)
+  clearSteadyPressure: Boolean @state(class: ARTIFACT)
   zones: Din16798ZoneDelta! @state(class: ARTIFACT)
   ventSystems: Din16798VentSystemDelta! @state(class: ARTIFACT)
 }

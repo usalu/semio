@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "initialWallMs": 1,
+  "changedWallMs": 2,
+  "heartbeatWallMs": 5000,
+  "minimumMs": 1000,
+  "phase": "walk",
+  "pid": 2,
+  "verifiedMs": 2,
+  "expectedSweep": "verifying"
+}

@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "id": "exact-brep",
+      "models": [
+        "shape-original"
+      ],
+      "breps": [
+        "topology-a"
+      ],
+      "geometry": "topology-a",
+      "accepted": true
+    },
+    {
+      "id": "missing-brep",
+      "models": [
+        "shape-original"
+      ],
+      "breps": [
+        "topology-b"
+      ],
+      "geometry": "topology-a",
+      "accepted": false
+    },
+    {
+      "id": "duplicate-brep",
+      "models": [
+        "shape-original"
+      ],
+      "breps": [
+        "topology-a",
+        "topology-a"
+      ],
+      "geometry": "topology-a",
+      "accepted": false
+    },
+    {
+      "id": "duplicate-model",
+      "models": [
+        "shape-original",
+        "shape-original"
+      ],
+      "breps": [
+        "topology-a"
+      ],
+      "geometry": "topology-a",
+      "accepted": false
+    },
+    {
+      "id": "primitive",
+      "models": [
+        "shape-original-model"
+      ],
+      "breps": [
+        "shape-original-topology",
+        "topology-a"
+      ],
+      "primitive": "vertex-a",
+      "accepted": true
+    },
+    {
+      "id": "wrong-pane-topology",
+      "models": [
+        "shape-original-model"
+      ],
+      "breps": [
+        "topology-a"
+      ],
+      "primitive": "vertex-a",
+      "accepted": false
+    },
+    {
+      "id": "missing-primitive",
+      "models": [
+        "shape-original-model"
+      ],
+      "breps": [
+        "shape-original-topology",
+        "topology-a"
+      ],
+      "primitive": "vertex-b",
+      "accepted": false
+    }
+  ],
+  "sharedPrefixBytes": 257
+}

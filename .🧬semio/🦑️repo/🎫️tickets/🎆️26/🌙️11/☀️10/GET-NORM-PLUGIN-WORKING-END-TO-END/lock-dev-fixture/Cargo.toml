@@ -1,0 +1,8 @@
+[package]
+name="lock-root"
+version="0.1.0"
+edition="2021"
+[dependencies]
+lock-child={path="child"}
+[workspace]
+exclude=["child","leaf"]

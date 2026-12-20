@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "release",
+          "same",
+          "selected",
+          "batch",
+          "borrow"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "release": {
+            "type": "boolean"
+          },
+          "same": {
+            "type": "boolean"
+          },
+          "selected": {
+            "type": "boolean"
+          },
+          "batch": {
+            "type": "boolean"
+          },
+          "borrow": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

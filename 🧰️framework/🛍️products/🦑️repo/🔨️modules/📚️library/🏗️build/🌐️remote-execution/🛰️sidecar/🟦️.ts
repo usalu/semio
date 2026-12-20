@@ -1,5 +1,5 @@
 import {raiseRemoteCacheFileLimitCommandV1} from "../../🌐️remote-cache/📏️fd-budget/🟦️.ts";
-import {mkdtempSync,rmSync} from "node:fs";
+import {existsSync,mkdtempSync,rmSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {createSidecarClosureWatchV1,createSidecarRestartDebounceV1,type SidecarClosureMemoryV1,type SidecarRestartPolicyV1,type SidecarRestartRateV1} from "./🧮️closure/🟦️.ts";
@@ -17,7 +17,7 @@ import {agentBeatFileV1,endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRes
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {READY_DRAIN_V1,readyDrainAcknowledgableV1} from "./🤝️ready-drain/🟦️.ts";
-import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1,type ReadyStartV1} from "./🚦️ready/🪂️sealed-fallback/🟦️.ts";
+import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1,type ReadySnapshotRefusalV1,type ReadyStartV1} from "./🚦️ready/🪂️sealed-fallback/🟦️.ts";
 import {SIDECAR_LISTENER_POLICY_V1,startSidecarListenerWatchV1} from "./🩺️listener-watch/🟦️.ts";
 import { sayBuildV1 } from "../../📖️texts/🟦️.ts";
 import {clearSidecarCatchUpV1,publishSidecarCatchUpV1,readSidecarAttestationV1,sidecarCatchUpV1} from "./🛌️catch-up/🟦️.ts";
@@ -25,6 +25,9 @@ import {SIDECAR_CRASH_POLICY_V1,clearSidecarCrashV1,publishSidecarCrashesV1,read
 
 export {remoteExecutionPortsV1,remoteExecutionWorkerApiV1,sidecarHandsOverV1,sidecarRetiresAfterHandoverV1,settleSidecarSuccessorV1} from "./🧰️shared/🟦️.ts";
 export type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
+
+/** 🔬️ The modules a role must import for its sealed snapshot or live tree to count as loadable: the role itself and, for the agent, every role it supervises as a child process (readiness, graph, pool, spool), so a snapshot that carries the agent but not its children is not a place to stand. */
+export const SIDECAR_PROBED_MODULES_V1:Readonly<Record<RemoteExecutionSidecarRoleV1,readonly string[]>>=Object.freeze({agent:["👷️agent","🚦️ready","🕸️graph","🏊️pool","📮️spool"],scheduler:["🗓️scheduler"],cache:["🗄️cache"],graph:["🕸️graph"],pool:["🏊️pool"],ready:["🚦️ready"],spool:["📮️spool"],health:["🏥️health"]});
 
 const ROLE_MODULES:Readonly<Record<RemoteExecutionSidecarRoleV1,string>>={agent:"👷️agent",scheduler:"🗓️scheduler",cache:"🗄️cache",graph:"🕸️graph",pool:"🏊️pool",ready:"🚦️ready",spool:"📮️spool",health:"🏥️health"};
 
@@ -296,11 +299,11 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
   },pick("SEMIO_SIDECAR_SILENCE_POLL_MILLISECONDS",5000)).unref();
  }
  const fleetRoot=environment.SEMIO_FLEET_ROOT??process.cwd();
- const fallbackControl=role==="agent"?createReadyFallbackV1({live:entry,snapshot:()=>newestSealedSnapshotV1(fleetRoot,entry),probe:()=>probeLiveImportV1(entry,ROLE_MODULES[role],environment),...Number(environment.SEMIO_SIDECAR_FALLBACK_PROBE_MILLISECONDS)>0?{probeMilliseconds:Number(environment.SEMIO_SIDECAR_FALLBACK_PROBE_MILLISECONDS)}:{}}):undefined,fallbackStatus=readySilenceStatusFileV1(environment),reportedFallbacks=new Set<string>();
- if(fallbackControl!==undefined)setInterval(()=>{
+ const probed=SIDECAR_PROBED_MODULES_V1[role],refusals:ReadySnapshotRefusalV1[]=[],fallbackControl=createReadyFallbackV1({role,live:entry,snapshot:skip=>{refusals.length=0;return newestSealedSnapshotV1(fleetRoot,entry,{skip,modules:probed,role,refused:refusal=>{refusals.push(refusal);},probe:candidate=>probeLiveImportV1(candidate,probed,environment)});},refusals:()=>refusals,probe:()=>probeLiveImportV1(entry,probed,environment),present:candidate=>existsSync(candidate),...Number(environment.SEMIO_SIDECAR_FALLBACK_PROBE_MILLISECONDS)>0?{probeMilliseconds:Number(environment.SEMIO_SIDECAR_FALLBACK_PROBE_MILLISECONDS)}:{}}),fallbackStatus=role==="agent"?readySilenceStatusFileV1(environment):undefined,reportedFallbacks=new Set<string>();
+ setInterval(()=>{
   const held=fallbackControl.active();
-  if(held===null||stopping||fallbackStatus===undefined||!storeGateV1.open(environment.SEMIO_FLEET_STORE_ROOT))return;
-  void stampReadyRecordV1(fallbackStatus,{fallback:held,generation:installedRepoGenerationV1(homedir(),environment)??null});
+  if(held===null||stopping)return;
+  if(fallbackStatus!==undefined&&storeGateV1.open(environment.SEMIO_FLEET_STORE_ROOT))void stampReadyRecordV1(fallbackStatus,{fallback:held,generation:installedRepoGenerationV1(homedir(),environment)??null});
   const old=child;
   void fallbackControl.tick().then(clean=>{if(clean&&old!==undefined&&child===old&&!switching){switching=true;end(old);}});
  },5000).unref();
@@ -310,7 +313,7 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
   const started=Date.now();
   let code=1,asked=false,healed:ReturnType<typeof setTimeout>|undefined;
   handoverSince=undefined;
-  if(fallbackControl!==undefined){
+  {
    const next=prepared??await fallbackControl.start(lastEnded);
    prepared=undefined;
    running=next.entry;
@@ -319,7 +322,7 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
     if(next.fallback!==null)await stampReadyRecordV1(fallbackStatus,{fallback:next.fallback,generation:installedRepoGenerationV1(homedir(),environment)??null});
     else if(next.note==="returned")await stampReadyRecordV1(fallbackStatus,{fallback:null});
    }
-   if(next.fallback!==null&&next.note==="fallback"&&!reportedFallbacks.has(`${next.fallback.digest}:${next.fallback.reason}`)){
+   if(role==="agent"&&next.fallback!==null&&next.note==="fallback"&&!reportedFallbacks.has(`${next.fallback.digest}:${next.fallback.reason}`)){
     reportedFallbacks.add(`${next.fallback.digest}:${next.fallback.reason}`);
     const fallback=next.fallback,origin=environment.SEMIO_FLEET_ORIGIN??"";
     void import("./🚦️ready/📣️blocker-report/🟦️.ts").then(module=>module.reportReadyFallbackV1({root:fleetRoot,origin,say,fallback})).catch(()=>undefined);
@@ -333,7 +336,7 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
   lastEnded=!switching&&code!==75?{crashes:startupCrashes,ranMilliseconds:ran,exit:code}:null;
   if(stopping)process.exit(code===75||asked?0:code);
   if(switching){switching=false;startupCrashes=0;await Bun.sleep(500);continue;}
-  if(fallbackControl!==undefined&&lastEnded!==null&&lastEnded.crashes>=READY_FALLBACK_POLICY_V1.crashesBeforeFallback){prepared=await fallbackControl.start(lastEnded);if(prepared.note==="fallback"){await Bun.sleep(500);continue;}}
+  if(lastEnded!==null&&lastEnded.crashes>=READY_FALLBACK_POLICY_V1.crashesBeforeFallback){prepared=await fallbackControl.start(lastEnded);if(prepared.note==="fallback"){await Bun.sleep(500);continue;}}
   if(code===75){
    if(!stopping&&entryHash!==undefined&&protocol.sidecarEntryHashV1(entry)!==entryHash){
     say(sidecarRestartTextV1("launcherHandover",{role}));

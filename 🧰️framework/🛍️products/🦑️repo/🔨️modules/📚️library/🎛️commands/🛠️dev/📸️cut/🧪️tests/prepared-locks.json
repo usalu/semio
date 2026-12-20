@@ -1,0 +1,12 @@
+[
+  {
+    "id": "held",
+    "change": false,
+    "expected": true
+  },
+  {
+    "id": "changed",
+    "change": true,
+    "expected": false
+  }
+]

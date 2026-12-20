@@ -2,14 +2,11 @@
 
 use semio_framework_repo_graph_producer::{prepare, publish, seal_native, Error, Options, Report};
 use semio_framework_repo_library_build_graph::public_catalogue;
+pub(super) use semio_framework_repo_library_build_graph::native_graph_output::{fresh_route, FreshRoute};
 use std::cell::RefCell;
 use semio_framework_process_stdio::WorkerOutput;
 use std::path::Path;
 use std::process::Command;
-
-#[path = "native_graph_output.rs"]
-mod output;
-pub(super) use output::{fresh_route, FreshRoute};
 
 /// 🎟️ Holds the graph's host booking from source discovery to the final use of the in-memory report.
 pub(crate) fn with_seal(root: &Path, executable: &Path, args: &[String], registry: &serde_json::Value,
@@ -57,7 +54,7 @@ fn seal(root: &Path, language: &str, env: &dyn Fn(&str) -> Option<String>, threa
     };
     if cancelled() { return Err(130); }
     let slot = RefCell::new(Some(prepared));
-    let stored = inputs.is_some().then(|| super::super::graph_reset::with_store(root, env, cancelled, &say, |store, _| {
+    let stored = inputs.is_some().then(|| semio_framework_repo_cli_graph_reset::with_store(root, env, cancelled, &say, |store, _| {
         let prepared = slot.borrow_mut().take()?;
         Some(publish(prepared, store, &options, cancelled, &say))
     }));
@@ -84,13 +81,13 @@ pub(super) fn serve_fresh(root: &Path, executable: &Path, args: &[String], regis
 ) -> i32 {
     with_seal(root, executable, args, registry, env, cancelled, |report, stop| {
         let written = if args.iter().any(|word| word == "--json") {
-            WorkerOutput::stdout(stop).and_then(|stream| output::json(stream, &report.graph, stop))
+            WorkerOutput::stdout(stop).and_then(|stream| semio_framework_repo_library_build_graph::native_graph_output::json(stream, &report.graph, stop))
         } else {
             let line = format!("generation={} projects={} targets={} edges={}\n",
                 report.generation, report.projects, report.targets, report.edges).into_bytes();
             WorkerOutput::stdout(stop).and_then(|stream| stream.send(line))
         };
-        match output::exit(written, stop()) { 0 => Ok(()), code => Err(code) }
+        match semio_framework_repo_library_build_graph::native_graph_output::exit(written, stop()) { 0 => Ok(()), code => Err(code) }
     }).err().unwrap_or(0)
 }
 #[cfg(test)]

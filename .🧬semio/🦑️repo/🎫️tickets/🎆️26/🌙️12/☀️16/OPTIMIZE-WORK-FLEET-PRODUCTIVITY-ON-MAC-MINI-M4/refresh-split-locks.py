@@ -6,7 +6,8 @@ splits = {P+"job-context-step": [P+"job-context-ledger"], P+"io-sqlite-snapshot"
           P+"replica-engine": [P+"replica-engine-"+s for s in "authority retire modules history drift ring compare refresh".split()],
           P+"value-native-decoding": [P+"value-native-decoding-loan", P+"value-native-decoding-continuation"],
           "semio-ui-contract-values": ["semio-ui-contract-values-"+s for s in "compare copy original".split()],
-          P+"repo-tool-spawn-policy": [P+"repo-tool-spawn-policy-raw"]}
+          P+"repo-tool-spawn-policy": [P+"repo-tool-spawn-policy-raw"],
+          P+"repo-cli": [P+"repo-cli-"+s for s in "build-request serve-command fleet-command resident-client mesh-ensure test-rust-command tool-declarations session-command leases-command cache-status-command graph-reset".split()]}
 env = {**os.environ, "RUSTC": "rustc", "CARGO_BUILD_RUSTC": "rustc", "RUSTC_WRAPPER": "", "CARGO_BUILD_RUSTC_WRAPPER": "", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "/Users/ueli/.cache/semio/fleet-opt-check"}
 def names(t): return set(re.findall(r'^name = "([^"]*)"', t, re.M))
 def ext(t):

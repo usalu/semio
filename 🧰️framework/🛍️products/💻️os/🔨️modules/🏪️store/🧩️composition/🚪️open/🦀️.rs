@@ -23,7 +23,7 @@ use std::mem::ManuallyDrop;
 
 #[path = "🌱️genesis/🦀️.rs"]
 pub mod genesis;
-pub use genesis::{MemberGenesisEnvelopeEncoder, MemberGenesisEnvelopeProgress, MemberGenesisEnvelopeSource};
+pub use genesis::{DocumentGenesisSprEncoder, DocumentGenesisSprSource, MemberGenesisEnvelopeEncoder, MemberGenesisEnvelopeProgress, MemberGenesisEnvelopeSource};
 
 pub const MEMBER_OPEN_IDENTITY_BYTES: usize = 256;
 

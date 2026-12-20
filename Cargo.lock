@@ -5213,6 +5213,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-capacity-schema",
  "semio-framework-filesystem-workspace",
+ "semio-framework-process-identity",
  "semio-framework-schema-validator",
  "serde_json",
 ]
@@ -5274,6 +5275,7 @@ dependencies = [
 name = "semio-framework-capacity-run-request"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-capacity-run-child",
  "semio-framework-capacity-schema",
  "semio-framework-schema-validator",
  "semio-framework-toml-syntax",
@@ -5293,6 +5295,17 @@ name = "semio-framework-capacity-schema"
 version = "0.1.0"
 dependencies = [
  "semio-framework-schema-validator",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-checkout-snapshot-lease"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-filesystem-workspace",
+ "semio-framework-hash",
+ "semio-framework-process-lease-transaction",
+ "serde",
  "serde_json",
 ]
 
@@ -5528,6 +5541,7 @@ dependencies = [
  "semio-framework-dsl-record-ownership",
  "semio-framework-io-control",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-native-storage",
@@ -7475,6 +7489,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-replica-conflicts"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-replica-journal",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-framework-replica-converge"
 version = "0.1.0"
 dependencies = [
@@ -7608,6 +7631,7 @@ dependencies = [
  "semio-framework-hash",
  "semio-framework-replica-apply",
  "semio-framework-replica-boundary",
+ "semio-framework-replica-conflicts",
  "semio-framework-replica-engine-base",
  "semio-framework-replica-engine-sets",
  "semio-framework-replica-git",
@@ -7665,6 +7689,7 @@ dependencies = [
  "semio-framework-replica-apply",
  "semio-framework-replica-book",
  "semio-framework-replica-boundary",
+ "semio-framework-replica-conflicts",
  "semio-framework-replica-delete-breaker",
  "semio-framework-replica-engine",
  "semio-framework-replica-engine-authority",
@@ -8175,6 +8200,7 @@ dependencies = [
  "semio-framework-replication-retained-span",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -8189,6 +8215,7 @@ dependencies = [
  "semio-framework-replication-mutation-messages",
  "semio-framework-replication-retained-field",
  "semio-framework-value",
+ "semio-framework-value-paged-text",
 ]
 
 [[package]]
@@ -8411,6 +8438,7 @@ name = "semio-framework-repo-cargo-broker"
 version = "0.1.0"
 dependencies = [
  "semio-framework-capacity-run-request",
+ "semio-framework-process-identity",
  "semio-framework-repo-cargo-growth",
  "serde",
  "serde_json",
@@ -8680,6 +8708,7 @@ dependencies = [
  "semio-framework-capacity-run-admission",
  "semio-framework-capacity-run-request",
  "semio-framework-capacity-sampling",
+ "semio-framework-checkout-snapshot-lease",
  "semio-framework-filesystem-workspace",
  "semio-framework-hash",
  "semio-framework-io-base64",
@@ -8721,14 +8750,26 @@ dependencies = [
  "semio-framework-repo-cas-reclaim",
  "semio-framework-repo-cas-status",
  "semio-framework-repo-claim-command",
+ "semio-framework-repo-cli-build-request",
+ "semio-framework-repo-cli-cache-status-command",
  "semio-framework-repo-cli-command-framework",
  "semio-framework-repo-cli-command-tree",
  "semio-framework-repo-cli-event-stream",
- "semio-framework-repo-cli-help-catalogue",
+ "semio-framework-repo-cli-fleet-command",
+ "semio-framework-repo-cli-graph-reset",
+ "semio-framework-repo-cli-help-data",
  "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-cli-leases-command",
  "semio-framework-repo-cli-mcp-verb",
+ "semio-framework-repo-cli-mesh-ensure",
+ "semio-framework-repo-cli-resident-client",
+ "semio-framework-repo-cli-serve-command",
+ "semio-framework-repo-cli-session-command",
+ "semio-framework-repo-cli-test-rust-command",
+ "semio-framework-repo-cli-tool-declarations",
  "semio-framework-repo-cli-tree-source-and-search",
  "semio-framework-repo-cli-verbs",
+ "semio-framework-repo-compiler-ingress",
  "semio-framework-repo-compiler-scheduler",
  "semio-framework-repo-consent-door",
  "semio-framework-repo-dashboard",
@@ -8748,10 +8789,13 @@ dependencies = [
  "semio-framework-repo-graph-producer",
  "semio-framework-repo-graph-verify",
  "semio-framework-repo-graphql",
+ "semio-framework-repo-green-contract-observation",
  "semio-framework-repo-hooks",
  "semio-framework-repo-installation",
  "semio-framework-repo-js-regex",
+ "semio-framework-repo-land-stage-command",
  "semio-framework-repo-land-status",
+ "semio-framework-repo-land-status-command",
  "semio-framework-repo-launcher-workspaces",
  "semio-framework-repo-library-build-graph",
  "semio-framework-repo-library-build-unit-exec",
@@ -8769,6 +8813,7 @@ dependencies = [
  "semio-framework-repo-remote-execution-status",
  "semio-framework-repo-run-record",
  "semio-framework-repo-runtime-adoption",
+ "semio-framework-repo-rust-change-command",
  "semio-framework-repo-scheduler-command",
  "semio-framework-repo-scheduler-identity",
  "semio-framework-repo-scheduler-ticket",
@@ -8792,6 +8837,38 @@ dependencies = [
  "semio-framework-warden-pause",
  "semio-os-mcp-warm-ingress",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-build-request"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-agent-sessions",
+ "semio-framework-filesystem-workspace",
+ "semio-framework-hash",
+ "semio-framework-process-identity",
+ "semio-framework-process-owned-child",
+ "semio-framework-repo-cargo-request",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-installation",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-cache-status-command"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-repo-cache-status",
+ "semio-framework-repo-cargo-gc-once",
+ "semio-framework-repo-cargo-lanes",
+ "semio-framework-repo-cargo-unit-hashes",
+ "semio-framework-repo-cargo-unit-hashes-policy",
+ "semio-framework-repo-cas-reclaim",
+ "semio-framework-repo-cas-status",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-runtime-language",
  "serde_json",
 ]
 
@@ -8836,10 +8913,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-repo-cli-fleet-command"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-agent-sessions",
+ "semio-framework-io-ordered-json",
+ "semio-framework-process-metrics",
+ "semio-framework-repo-capacity-command",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-dashboard-fleet",
+ "semio-framework-repo-fleet-status",
+ "semio-framework-repo-fleet-status-readers",
+ "semio-framework-repo-js-regex",
+ "semio-framework-repo-scheduler-command",
+ "semio-framework-schema-validator",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-graph-reset"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-process-machine-state",
+ "semio-framework-repo-cache-custody",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-graph-producer",
+ "semio-framework-repo-library-build-graph",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-framework-repo-cli-help-catalogue"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-help-data"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-repo-cli-help-catalogue",
 ]
 
 [[package]]
@@ -8853,6 +8968,19 @@ dependencies = [
  "semio-framework-runtime-language",
  "semio-framework-schema-validator",
  "semio-framework-store-gate",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-leases-command"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-agent-sessions",
+ "semio-framework-process-lease-status",
+ "semio-framework-process-machine-state",
+ "semio-framework-repo-capacity-command",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-tool-process",
  "serde_json",
 ]
 
@@ -8874,9 +9002,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-repo-cli-mesh-ensure"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-physical-lock",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-framework-repo-cli-replica-verbs"
 version = "0.1.0"
 dependencies = [
+ "libc",
+ "semio-framework-process-identity",
  "semio-framework-replica-apply",
  "semio-framework-replica-boundary",
  "semio-framework-replica-daemon",
@@ -8884,6 +9023,7 @@ dependencies = [
  "semio-framework-replica-engine",
  "semio-framework-replica-engine-base",
  "semio-framework-replica-engine-persist",
+ "semio-framework-replica-entry",
  "semio-framework-replica-journal",
  "semio-framework-replica-lock",
  "semio-framework-replica-tiers",
@@ -8907,6 +9047,79 @@ dependencies = [
  "semio-framework-replica-verify-verbs",
  "semio-framework-repo-cli-replica-verbs",
  "semio-framework-schema-validator",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-resident-client"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-agent-sessions",
+ "semio-framework-hash",
+ "semio-framework-io-base64",
+ "semio-framework-process-machine-state",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-metrics",
+ "semio-framework-repo-run-record",
+ "semio-framework-repo-workspace",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-serve-command"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-agent-sessions",
+ "semio-framework-filesystem-workspace",
+ "semio-framework-hash",
+ "semio-framework-process-identity",
+ "semio-framework-process-machine-state",
+ "semio-framework-process-owned-child",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-js-regex",
+ "semio-framework-runtime-language",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-session-command"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-agent-sessions",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-metrics",
+ "semio-framework-repo-run-record",
+ "semio-framework-repo-workspace",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-test-rust-command"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-agent-sessions",
+ "semio-framework-checkout-snapshot-lease",
+ "semio-framework-hash",
+ "semio-framework-process-lease-status",
+ "semio-framework-repo-cargo-request",
+ "semio-framework-repo-cli-launcher-context",
+ "semio-framework-repo-run-record",
+ "semio-framework-repo-scheduler-command",
+ "semio-framework-repo-scheduler-identity",
+ "semio-framework-repo-scheduler-ticket",
+ "semio-framework-repo-test-runner",
+ "semio-framework-repo-tool-process",
+ "semio-framework-repo-workspace",
+ "semio-framework-runtime-language",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-cli-tool-declarations"
+version = "0.1.0"
+dependencies = [
+ "serde",
  "serde_json",
 ]
 
@@ -9135,6 +9348,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-repo-compiler-ingress"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "semio-framework-repo-compiler-scheduler"
 version = "0.1.0"
 
@@ -9142,6 +9362,7 @@ version = "0.1.0"
 name = "semio-framework-repo-consent-door"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-hash",
  "serde_json",
 ]
 
@@ -9523,6 +9744,7 @@ dependencies = [
  "semio-framework-repo-dashboard-repo-domain",
  "semio-framework-repo-dashboard-source-view",
  "semio-framework-repo-dashboard-terminal",
+ "semio-framework-repo-dashboard-terminal-fleet-view",
  "semio-framework-repo-dashboard-terminal-keys",
  "semio-framework-repo-dashboard-wire",
  "semio-framework-test-fixtures",
@@ -9694,6 +9916,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-agent-sessions",
  "semio-framework-capacity-decision",
+ "semio-framework-capacity-ledger",
  "semio-framework-capacity-sampling",
  "semio-framework-io-ordered-json",
  "semio-framework-process-identity",
@@ -9971,6 +10194,20 @@ name = "semio-framework-repo-graphql-schema"
 version = "0.1.0"
 dependencies = [
  "semio-framework-repo-blockers",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-repo-green-contract-observation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-filesystem-workspace",
+ "semio-framework-hash",
+ "semio-framework-io-base64",
+ "semio-framework-process-stdio",
+ "semio-framework-schema-validator",
+ "semio-framework-store-gate",
+ "serde",
  "serde_json",
 ]
 
@@ -12231,6 +12468,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-projection",
  "serde",
  "serde_json",
 ]
@@ -12260,6 +12498,13 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-framework-value-testing-allocator",
  "semio-os-channel-archive",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-os-channel-projection"
+version = "0.1.0"
+dependencies = [
  "serde_json",
 ]
 
@@ -17983,6 +18228,7 @@ dependencies = [
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-continuation",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-command",
@@ -18425,6 +18671,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-persistent",
  "semio-os-pack",
  "semio-os-semio",
@@ -19085,7 +19332,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-testing-admission",
  "semio-os-kernel",
  "semio-plugin-child",
@@ -20973,6 +21220,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-document-media",
  "semio-plugin-ownership",
 ]
 

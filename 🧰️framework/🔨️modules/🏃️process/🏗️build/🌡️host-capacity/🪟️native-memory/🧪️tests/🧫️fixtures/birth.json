@@ -1,0 +1,13 @@
+{
+  "snapshotTicks": "133000000100000128",
+  "cases": [
+    {"name":"same opened process","birthTicks":"133000000000009999","expectedEpochMs":1655526400000},
+    {"name":"same millisecond before fence","birthTicks":"133000000100000127","expectedEpochMs":1655526410000},
+    {"name":"equal to fence","birthTicks":"133000000100000128","expectedEpochMs":null},
+    {"name":"same millisecond after fence","birthTicks":"133000000100000129","expectedEpochMs":null},
+    {"name":"exited opened process","birthTicks":"133000000000000000","exitTicks":"133000000100000129","expectedEpochMs":null},
+    {"name":"unreadable birth","birthTicks":"133000000000000000","refuse":true,"expectedEpochMs":null},
+    {"name":"unreadable clock fence","birthTicks":"133000000000000000","clockRefused":true,"expectedEpochMs":null},
+    {"name":"before Unix epoch","birthTicks":"116444735999990000","expectedEpochMs":null}
+  ]
+}

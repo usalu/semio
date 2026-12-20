@@ -7,6 +7,7 @@ use std::fs::{File, OpenOptions, TryLockError};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::LazyLock;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// 🕰 Milliseconds since the epoch.
@@ -18,7 +19,7 @@ struct Discovery { entries: u64, deadline: Instant }
 
 impl Discovery {
     fn new() -> Self {
-        Self { entries: number("snapshotMaximumEntries"), deadline: Instant::now() + Duration::from_secs(number("quietMaximumSeconds")) }
+        Self { entries: number("snapshotMaximumEntries"), deadline: Instant::now() + Duration::from_secs(number("walkMaximumSeconds")) }
     }
 
     fn next(&mut self, cancelled: &dyn Fn() -> bool) -> bool {
@@ -114,20 +115,116 @@ pub(super) fn modified_ms(path: &Path) -> u64 {
     std::fs::metadata(path).ok().and_then(|meta| meta.modified().ok()).and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
-/// 🔎 The files named by the compiler errors of a build output (the location line that follows an `error` header), in order of appearance without repeats, so a failure can be attributed to an edit that landed after the capture.
-pub(super) fn compile_error_files(output: &str) -> Vec<String> {
-    let (mut files, mut open) = (Vec::<String>::new(), false);
+/// 🪟 The text of `line` between `head` and the first `tail` after it.
+fn between<'a>(line: &'a str, head: &str, tail: &str) -> Option<&'a str> {
+    let rest = &line[line.find(head)? + head.len()..];
+    Some(&rest[..rest.find(tail)?])
+}
+
+/// 🗂 The path of a captured cut (`snapshotRoot` of the policy: `<anything>/.l/<hex>/c/<hex>/`) as the same path of the checkout; any other path stays as it is.
+fn checkout_path(path: &str) -> String {
+    let path = path.replace('\\', "/");
+    let hex = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+    let Some(start) = path.find("/.l/") else { return path };
+    let mut parts = path[start + 4..].splitn(4, '/');
+    match (parts.next(), parts.next(), parts.next(), parts.next()) {
+        (Some(id), Some("c"), Some(digest), Some(rest)) if hex(id) && hex(digest) => rest.to_owned(),
+        _ => path,
+    }
+}
+
+/// 🔎 The fault a line names that a half-applied replica causes (rules marked `replica` in the policy): a Rust module without its file, generated input only the compiler attests, a workspace member without its manifest; the file is the checkout's.
+/// @see ../../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌬️source-in-flux/🧬️schema/🔣️.json `Policy.rules`
+fn replica_fault(line: &str) -> Option<(&'static str, String)> {
+    let module = between(line, "Rust source ", ": module ").filter(|_| line.contains(" has no single matching file"))
+        .or_else(|| between(line, "Rust-Quelle ", ": Modul ").filter(|_| line.contains(" hat keine eindeutig passende Datei")))
+        .or_else(|| between(line, "process.source.unresolved-module {\"file\":\"", "\""));
+    if let Some(file) = module { return Some(("rust-module", checkout_path(file))); }
+    let generated = between(line, "Rust source ", " reads generated input, which only the compiler can attest")
+        .or_else(|| between(line, "Rust-Quelle ", " liest erzeugte Eingaben, die nur der Compiler bestätigen kann"))
+        .or_else(|| between(line, "process.source.generated-needs-compiler {\"file\":\"", "\""));
+    if let Some(file) = generated { return Some(("generated-input", checkout_path(file))); }
+    between(line, "failed to load manifest for workspace member `", "`").map(|member| ("workspace-member", format!("{}/Cargo.toml", checkout_path(member))))
+}
+
+/// 🌬 Whether an error code names a fault of a half-applied replica (a `replica` rule of the policy): its file may not be there yet, so the nearest existing directory counts as the change.
+fn replica_code(code: &str) -> bool { FLUX["rules"].as_array().is_some_and(|rules| rules.iter().any(|rule| rule["replica"] == true && rule["code"] == code)) }
+
+/// 🕰 The latest modification of a file or, when it changed less than its directory did, of the nearest existing directory below `root` (a module file or manifest that is still arriving changes its directory), 0 when neither exists.
+fn modified_near(path: &Path, root: &Path) -> u64 {
+    let own = modified_ms(path);
+    let mut directory = path.parent();
+    while let Some(parent) = directory.filter(|parent| parent.starts_with(root) && *parent != root) {
+        let changed = modified_ms(parent);
+        if changed > 0 { return own.max(changed); }
+        directory = parent.parent();
+    }
+    own
+}
+
+/// 🔎 The compiler errors of a build output as pairs of error code (`error` when the header has none) and file (the location line that follows an `error` header), in order of appearance without repeats per file; the rules are the rustc rules of the readiness loop's source-in-flux policy.
+/// @see ../../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌬️source-in-flux/🧬️schema/🔣️.json `Policy.rules`
+pub(super) fn compile_errors(output: &str) -> Vec<(String, String)> {
+    let (mut errors, mut open) = (Vec::<(String, String)>::new(), None::<String>);
     for line in output.lines() {
+        if let Some((code, file)) = replica_fault(line) {
+            if !errors.iter().any(|(_, known)| *known == file) { errors.push((code.to_owned(), file)); }
+            continue;
+        }
         let trimmed = line.trim_start();
-        if trimmed.starts_with("error") && !trimmed.starts_with("error: aborting") && !trimmed.starts_with("error: could not compile") { open = true; continue; }
+        if trimmed.starts_with("error") && !trimmed.starts_with("error: aborting") && !trimmed.starts_with("error: could not compile") {
+            let code = trimmed.strip_prefix("error[").and_then(|rest| rest.split(']').next()).unwrap_or("error");
+            open = Some(code.to_owned());
+            continue;
+        }
         let Some(location) = trimmed.strip_prefix("--> ") else { continue };
-        if !open { continue; }
-        open = false;
+        let Some(code) = open.take() else { continue };
         let parts: Vec<&str> = location.rsplitn(3, ':').collect();
         let file = if parts.len() == 3 { parts[2] } else { location }.to_owned();
-        if !files.contains(&file) { files.push(file); }
+        if !errors.iter().any(|(_, known)| *known == file) { errors.push((code, file)); }
     }
-    files
+    errors
+}
+
+/// 🔎 The files named by the compiler errors of a build output, in order of appearance without repeats.
+#[cfg(test)]
+pub(super) fn compile_error_files(output: &str) -> Vec<String> { compile_errors(output).into_iter().map(|(_, file)| file).collect() }
+
+const FLUX_TEXT: &str = include_str!("../../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌬️source-in-flux/🧬️schema/🔣️.json");
+static FLUX: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(FLUX_TEXT).expect("source in flux policy")["definitions"]["Policy"]["const"].clone());
+
+/// 🌬 A number of the readiness loop's source-in-flux policy (`recentMilliseconds`, `settleMilliseconds`, `settlePollMilliseconds`, `settleMaximumMilliseconds`).
+pub(super) fn flux_number(key: &str) -> u64 { FLUX[key].as_u64().expect("source in flux number") }
+
+/// 🌬 One text of the source-in-flux policy in English, then German, one line.
+pub(super) fn flux_text(key: &str) -> String { format!("{} / {}", FLUX["texts"][key]["en"].as_str().expect("flux text"), FLUX["texts"][key]["de"].as_str().expect("flux text")) }
+
+/// 🌬 Whether a path lies in a part of the checkout the policy ignores (`ignoredSegments`).
+fn flux_ignored(path: &str) -> bool {
+    FLUX["ignoredSegments"].as_array().is_some_and(|segments| path.split(['/', '\\']).any(|part| segments.iter().any(|segment| segment.as_str() == Some(part))))
+}
+
+/// 🌬 Why a failed build counts as source in flux: the first compile error whose file changed after the capture or within `recentMilliseconds` before `now`, else the first error when any file of the closure changed after the capture (`tree_moved`: the error may cite a file whose cause was fixed in another one). `moved` says the tree changed since the capture, `changing` that the file changed within `settleMilliseconds`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Cause { pub code: String, pub file: String, pub moved: bool, pub changing: bool, pub age_ms: u64 }
+
+/// 🌬 Classifies a failed build output like the readiness loop does (same rules, window and ignored segments), plus the change of the tree since the capture.
+pub(super) fn flux_cause(output: &str, root: &Path, captured: u64, now: u64, tree_moved: Option<&Path>) -> Option<Cause> {
+    let errors = compile_errors(output);
+    let age = |file: &Path| now.saturating_sub(modified_ms(file));
+    let near = |age_ms: u64| age_ms < flux_number("settleMilliseconds");
+    for (code, file) in &errors {
+        let path = root.join(file);
+        let changed = if replica_code(code) { modified_near(&path, root) } else { modified_ms(&path) };
+        let age_ms = now.saturating_sub(changed);
+        if flux_ignored(file) || changed == 0 { continue; }
+        if changed > captured || age_ms <= flux_number("recentMilliseconds") {
+            return Some(Cause { code: code.clone(), file: file.clone(), moved: changed > captured, changing: near(age_ms), age_ms });
+        }
+    }
+    let (code, file) = errors.first()?;
+    let moved = tree_moved?;
+    Some(Cause { code: code.clone(), file: format!("{file} ({})", moved.strip_prefix(root).unwrap_or(moved).display()), moved: true, changing: near(age(moved)), age_ms: age(moved) })
 }
 
 /// 🧾 What the last install on this machine came to.
@@ -242,7 +339,7 @@ pub(super) fn tree_waits(queued: &[u64], tree: &[u32]) -> bool { queued.iter().a
 fn capacity_queue() -> Vec<u64> {
     let env = |name: &str| std::env::var(name).ok();
     let directory = env(text("capacityDirectoryEnvironment")).filter(|value| !value.is_empty()).map(PathBuf::from)
-        .unwrap_or_else(|| crate::repo_cli::session_store::cache(&env).join(text("capacityDirectory")));
+        .unwrap_or_else(|| semio_framework_agent_sessions::cache(&env).join(text("capacityDirectory")));
     let Ok(entries) = std::fs::read_dir(directory.join(text("capacityQueue"))) else { return Vec::new() };
     entries.filter_map(Result::ok).filter(|entry| entry.path().extension().is_some_and(|extension| extension == "json"))
         .filter_map(|entry| serde_json::from_slice::<Value>(&std::fs::read(entry.path()).ok()?).ok()?["pid"].as_u64()).collect()
@@ -322,6 +419,25 @@ pub(super) fn judge_holder(record: Option<(Progress, u64, bool)>, now: u64, stal
     }
 }
 
+/// 🔭 What one probe of a process id finds, from the point of view of the caller that waits on the flight lock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Presence { Ancestor, Alive, Gone }
+
+/// 🧯 Why a waiter must not wait any longer, `None` while waiting can still end: the holder is an ancestor of the waiter (it waits for itself and nothing ever ends it), the holder process is gone while a survivor keeps the lock, or the holder tree made no progress for `stuckSeconds` (its progress record is fresh and shows no CPU, queued installs excepted). The refusal is typed and names the holder.
+pub(super) fn refusal(holder: Option<Holder>, probe: &dyn Fn(u64) -> Presence, progress: Option<(Progress, u64, bool)>, now: u64) -> Option<String> {
+    let pid = holder?.pid;
+    let say = |text: &str, seconds: u64| text.replace("{pid}", &pid.to_string()).replace("{seconds}", &seconds.to_string());
+    match probe(pid) {
+        Presence::Ancestor => Some(say(super::ANCESTOR, 0)),
+        Presence::Gone => Some(say(super::GONE, 0)),
+        Presence::Alive => (judge_holder(progress, now, number("stuckSeconds"), number("progressSampleSeconds")) == HolderState::Stalled).then(|| say(super::STUCK, number("stuckSeconds"))),
+    }
+}
+
+/// 🔓 Releases the flight on every exit path of its holder (return, panic, cancellation): the record of the holder is cleared before the lock is unlocked.
+struct Held<'a>(&'a File);
+impl Drop for Held<'_> { fn drop(&mut self) { let _ = self.0.set_len(0); let _ = self.0.unlock(); } }
+
 fn holder_pid(directory: &Path) -> String { read_progress_pid(directory).map_or_else(|| "?".to_owned(), |pid| pid.to_string()) }
 
 fn read_progress_pid(directory: &Path) -> Option<u64> {
@@ -332,7 +448,7 @@ fn open(directory: &Path) -> std::io::Result<File> { OpenOptions::new().create(t
 
 /// 🛫 Runs `install` at most once per machine and source snapshot: the caller that takes the lock installs and records, every other caller waits on the lock (watching generation, cancellation and the declared maximum through `watching`) and then observes the record.
 pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> Option<String>, baseline: &Option<String>, active: &dyn Fn() -> Option<String>, cancelled: &dyn Fn() -> bool,
-    binary: &dyn Fn() -> PathBuf, timed_out: &dyn Fn(u64) -> String, say: &mut dyn FnMut(&str), install: &mut dyn FnMut(&str) -> Outcome) -> Outcome {
+    binary: &dyn Fn() -> PathBuf, timed_out: &dyn Fn(u64) -> String, probe: &dyn Fn(u64) -> Presence, say: &mut dyn FnMut(&str), install: &mut dyn FnMut(&str) -> Outcome) -> Outcome {
     let (began, clock) = (now_ms(), Instant::now());
     let file = match open(directory) { Ok(file) => file, Err(error) => return Outcome::Failed(error.to_string()) };
     let (mut announced, mut stalled_said) = (0, 0);
@@ -340,6 +456,7 @@ pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> Option<Stri
         if cancelled() { return Outcome::Cancelled; }
         match file.try_lock() {
             Ok(()) => {
+                let _release = Held(&file);
                 if cancelled() { return Outcome::Cancelled; }
                 let record = last(directory);
                 if let Some(done) = observe(record.as_ref(), began, now_ms(), None, binary) { return done; }
@@ -349,6 +466,7 @@ pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> Option<Stri
                     Some(mine) if !cancelled() => {
                         observe(record.as_ref(), began, now_ms(), Some(&mine), binary).unwrap_or_else(|| {
                             let outcome = install(&nonce);
+                            if cancelled() { return Outcome::Cancelled; }
                             match &outcome {
                                 Outcome::Installed(_) => write_record(directory, &Record { snapshot: mine, ok: true, at_ms: now_ms(), output: String::new() }),
                                 Outcome::Failed(output) => write_record(directory, &Record { snapshot: mine, ok: false, at_ms: now_ms(), output: output.clone() }),
@@ -359,8 +477,6 @@ pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> Option<Stri
                     }
                     _ => Outcome::Cancelled,
                 };
-                let _ = file.set_len(0);
-                let _ = file.unlock();
                 return outcome;
             }
             Err(TryLockError::WouldBlock) => {
@@ -371,6 +487,7 @@ pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> Option<Stri
                     Step::TimedOut => return Outcome::TimedOut(timed_out(elapsed)),
                     _ => {}
                 }
+                if let Some(refusal) = refusal(holder(directory), probe, read_progress(directory), now_ms()) { return Outcome::Refused(refusal); }
                 let seconds = elapsed / number("progressSeconds") * number("progressSeconds");
                 if seconds > announced { announced = seconds; say(&super::WAITING.replace("{seconds}", &seconds.to_string())); }
                 if seconds > stalled_said {

@@ -8,13 +8,13 @@ macro_rules! bim_label_rows_model {
     utility_load_line: "Line load", "Linienlast";
     utility_load_area: "Area load", "Flächenlast";
     cmd_arm_support: "Place support", "Auflager platzieren";
-    cmd_arm_support_describe: "Place a fixed support; Shift places a pinned support", "Festes Auflager platzieren; Umschalt platziert ein Gelenklager";
+    cmd_arm_support_describe: "Arms the support tool for placing a fixed or pinned structural support.", "Aktiviert das Auflagerwerkzeug zum Platzieren eines festen oder gelenkigen Auflagers.";
     cmd_arm_load_point: "Place point load", "Einzellast platzieren";
-    cmd_arm_load_point_describe: "Pick a member and place a point load", "Bauteil wählen und Einzellast platzieren";
+    cmd_arm_load_point_describe: "Arms the point load tool for placement on a structural member.", "Aktiviert das Einzellastwerkzeug zum Platzieren auf einem Bauteil.";
     cmd_arm_load_line: "Place line load", "Linienlast platzieren";
-    cmd_arm_load_line_describe: "Pick two stations on one member", "Zwei Stationen auf einem Bauteil wählen";
+    cmd_arm_load_line_describe: "Arms the line load tool for placement between two stations on a member.", "Aktiviert das Linienlastwerkzeug zum Platzieren zwischen zwei Stationen auf einem Bauteil.";
     cmd_arm_load_area: "Place area load", "Flächenlast platzieren";
-    cmd_arm_load_area_describe: "Pick a wall or slab for an area load", "Wand oder Decke für eine Flächenlast wählen";
+    cmd_arm_load_area_describe: "Arms the area load tool for placement on a wall or slab.", "Aktiviert das Flächenlastwerkzeug zum Platzieren auf einer Wand oder Decke.";
     window_plan: "Plan", "Grundriss";
     window_world: "3D", "3D";
     window_section: "Section", "Schnitt";

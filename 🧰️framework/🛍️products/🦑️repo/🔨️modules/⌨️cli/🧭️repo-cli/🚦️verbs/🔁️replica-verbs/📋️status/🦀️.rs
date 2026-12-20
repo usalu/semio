@@ -3,6 +3,8 @@
 
 #[path = "📊️facts/🦀️.rs"]
 pub mod facts;
+#[path = "🏠️local/🦀️.rs"]
+mod local;
 
 use super::{both, locate, machine_of, notice_languages, parse, Context, Voice};
 use semio_framework_replica_lock::{health, paths, read::{beat_pid, read_lock}, wall_ms, Paths};
@@ -11,10 +13,7 @@ use std::fs;
 
 fn json_of(file: &std::path::Path) -> Option<Value> { serde_json::from_str(&fs::read_to_string(file).ok()?).ok() }
 
-fn sync_of(local: &Paths) -> Result<bool, String> {
-    let Some(value) = json_of(&local.directory.join("sync.json")) else { return Ok(true) };
-    value["enabled"].as_bool().ok_or_else(|| "Closed replica sync switch required".to_owned())
-}
+fn sync_of(local: &Paths) -> bool { semio_framework_replica_lock::sync_enabled(&local.root) }
 
 /// 🫀️ The daemon as the lock and the beat show it: running, its pid, how long the event loop has not answered and the last memory sample.
 pub fn daemon_of(local: &Paths, now: u64) -> (Value, Option<Value>) {
@@ -107,18 +106,32 @@ fn show(context: &mut Context<'_>, voice: &Voice, report: &Value, now: u64) -> R
 
 /// 📋️ Runs the verb: 0 with the report, an identity error when the machine has no `machine.json` (run `seed` or `join` first).
 pub fn run(context: &mut Context<'_>, args: &[String]) -> Result<i32, String> {
+    run_with(context, args, full)
+}
+
+fn run_with(context: &mut Context<'_>, args: &[String], full: impl FnOnce(&mut Context<'_>, super::Arguments, Voice, &std::path::Path) -> Result<i32, String>) -> Result<i32, String> {
     let parsed = parse("status", args)?;
     let voice = Voice { languages: notice_languages(parsed.values.get("--language").map(String::as_str), context.environment)? };
     let worktree = locate(&context.root, parsed.values.get("--worktree").map_or(".", String::as_str));
-    let (origin, group, machine_store) = machine_of(&worktree)?.ok_or_else(|| both("error.identity", &[]))?;
+    if parsed.flags.contains("--local") {
+        if parsed.flags.contains("--deep") || parsed.values.contains_key("--store") {
+            return Err(both("error.status.local-conflict", &[]));
+        }
+        return local::run(context, &voice, &worktree, parsed.flags.contains("--json"));
+    }
+    full(context, parsed, voice, &worktree)
+}
+
+fn full(context: &mut Context<'_>, parsed: super::Arguments, voice: Voice, worktree: &std::path::Path) -> Result<i32, String> {
+    let (origin, group, machine_store) = machine_of(worktree)?.ok_or_else(|| both("error.identity", &[]))?;
     let store = parsed.values.get("--store").map_or_else(|| machine_store.clone(), |given| locate(&context.root, given).to_string_lossy().into_owned());
-    let (local, now) = (paths(&worktree), wall_ms());
+    let (local, now) = (paths(worktree), wall_ms());
     let (daemon, code) = daemon_of(&local, now);
     let reachable = std::path::Path::new(&store).is_dir();
-    let found = facts::gather(&worktree, std::path::Path::new(&store), &origin, reachable, now);
-    let outgoing = if parsed.flags.contains("--deep") { found.state.as_ref().and_then(|state| facts::outgoing(&worktree, state, context.cancelled)) } else { None };
+    let found = facts::gather(worktree, std::path::Path::new(&store), &origin, reachable, now);
+    let outgoing = if parsed.flags.contains("--deep") { found.state.as_ref().and_then(|state| facts::outgoing(worktree, state, context.cancelled)) } else { None };
     if parsed.flags.contains("--deep") && (context.cancelled)() { return Ok(130); }
-    let mut report = json!({"version": 1, "source": "native", "originId": origin, "groupId": group, "storeRoot": store, "reachable": reachable, "sync": sync_of(&local)?, "daemon": daemon,
+    let mut report = json!({"version": 1, "source": "native", "originId": origin, "groupId": group, "storeRoot": store, "reachable": reachable, "sync": sync_of(&local), "daemon": daemon,
         "files": found.files, "queue": {"incoming": found.incoming, "outgoing": outgoing}, "disk": found.disk, "lost": found.lost, "refused": null, "refusedPaths": found.refused_paths, "git": found.git, "origins": found.origins, "latency": found.latency, "retired": found.retired, "store": found.store,
         "health": health::read(&local).map(|mut record| { if let Some(object) = record.as_object_mut() { object.remove("version"); object.remove("pid"); } record }), "converge": json_of(&local.converge), "record": json_of(&local.directory.join("replica-status.json"))});
     if let Some(code) = code { report["code"] = code; }

@@ -1,0 +1,22 @@
+[
+  {
+    "retained": false,
+    "held": false,
+    "closure": true
+  },
+  {
+    "retained": false,
+    "held": true,
+    "closure": false
+  },
+  {
+    "retained": true,
+    "held": true,
+    "closure": false
+  },
+  {
+    "retained": true,
+    "held": false,
+    "closure": false
+  }
+]

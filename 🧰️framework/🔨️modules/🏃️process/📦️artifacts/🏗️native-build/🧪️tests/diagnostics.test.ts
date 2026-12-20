@@ -1,4 +1,5 @@
 import {test, expect} from "bun:test";
+import terminalVectors from "./diagnostics-terminal.json" with {type:"json"};
 import vectors from "./diagnostics.json" with {type:"json"};
 import {BoundedDiagnosticsV1,cargoArtifactDiskFullEvidenceV1} from "../🟦️.ts";
 import {nativeBuildDiagnosticLinesV1} from "../📣️diagnostics/🟦️.ts";
@@ -69,4 +70,12 @@ test("a full disk in any diagnostic line yields typed evidence unless the run wa
     expect(diagnostics.diskFull).toBe(lines.some(line => /ENOSPC|No space left/u.test(line)));
     expect(cargoArtifactDiskFullEvidenceV1(diagnostics, cancelled, launchFailed) !== undefined).toBe(expected);
   }
+});
+
+test("terminal Cargo observation remains in the bounded log", async () => {
+  const {mkdtempSync,openSync,readFileSync,closeSync,rmSync} = await import("node:fs");
+  const {tmpdir} = await import("node:os");
+  const {join} = await import("node:path");
+  const dir=mkdtempSync(join(tmpdir(),"cargo-terminal-"));
+  try { for(const row of terminalVectors) { const path=join(dir,"cargo.log"),fd=openSync(path,"w");const diagnostics=new BoundedDiagnosticsV1(fd,()=>{},0,1,1);diagnostics.line("long output");diagnostics.processExit(row.code,row.signal);diagnostics.persistExit();closeSync(fd);const terminal=JSON.parse(readFileSync(path,"utf8").split("\n").find(line=>line.startsWith("{\"cargoExit\""))!);expect(terminal.cargoExit).toEqual(row); } } finally { rmSync(dir,{recursive:true,force:true}); }
 });

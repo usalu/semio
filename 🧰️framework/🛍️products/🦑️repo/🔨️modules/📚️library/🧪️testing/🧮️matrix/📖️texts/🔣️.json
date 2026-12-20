@@ -13,6 +13,8 @@
     "step.download-limit": {"en": "download exceeds the {limit}-byte limit for content verification", "de": "Download überschreitet die Grenze von {limit} Bytes für die Inhaltsprüfung"},
     "step.download-content": {"en": "the content of {filename} failed verification ({hint})", "de": "der Inhalt von {filename} hat die Prüfung nicht bestanden ({hint})"},
     "step.download-incomplete": {"en": "the captured content of {filename} is incomplete", "de": "der erfasste Inhalt von {filename} ist unvollständig"},
+    "step.verify-missing": {"en": "the verifier {id} is missing", "de": "die Prüfung {id} fehlt"},
+    "step.verify": {"en": "the verifier {id} failed ({hint})", "de": "die Prüfung {id} ist fehlgeschlagen ({hint})"},
     "step.faults": {"en": "the page reported faults: {faults}", "de": "die Seite meldete Fehler: {faults}"}
   }
 }

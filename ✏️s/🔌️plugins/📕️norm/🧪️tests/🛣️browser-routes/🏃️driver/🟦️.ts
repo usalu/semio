@@ -6,6 +6,7 @@ import {NORM_ROUTE_POLICY_V1 as policy,type NormLocaleV1,type NormRemedyEvidence
 type Page=import("playwright").Page;
 type Browser=import("playwright").Browser;
 type Locator=import("playwright").Locator;
+const publishedAssetOrigins = new WeakMap<Page, readonly string[]>();
 const PLAY=join("🏢️semio-tech","🎡️play","package.json");
 
 /** 🧭️ The checkout root: the nearest folder above this file that holds the Play package. */
@@ -22,19 +23,36 @@ export function normRouteChromiumV1(root:string=normRouteRootV1(),environment:No
 /** 🔭️ The origin of the served Play instance: `PLAYWRIGHT_BASE_URL`, the variable the Play acceptance run supplies; `undefined` when none is served. */
 export const normRouteBaseUrlV1=(environment:NodeJS.ProcessEnv=process.env):string|undefined=>{const value=environment[policy.baseUrlVariable];return value===undefined||value===""?undefined:value;};
 
+/** 🌐️ Opens a fresh page with the exact published Play asset listeners installed before navigation. */
+export async function openNormRoutePageV1(browser: Browser, options: Parameters<Browser["newPage"]>[0], environment: NodeJS.ProcessEnv = process.env): Promise<Page> {
+ const page = await browser.newPage(options);
+ const publishedOrigins = environment.PLAY_E2E_RELEASE_ORIGINS;
+ if (!publishedOrigins) return page;
+ try {
+  const {installPublishedPlayRoutes} = await import("../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/📦️release/🟦️.ts");
+  publishedAssetOrigins.set(page, await installPublishedPlayRoutes(page.context(), JSON.parse(publishedOrigins)));
+  return page;
+ } catch (error) {
+  await page.close().catch(() => undefined);
+  throw error;
+ }
+}
+
 /** ✏️ Replaces the text of either hosted text-draft presentation and lets the input settle. */
 export async function fillNormDraft(draft: Locator, text: string): Promise<void> {
-  if ((await draft.getAttribute("id"))?.endsWith(".textbox")) {
-    await draft.focus();
-    await draft.press("ControlOrMeta+A");
-    await draft.evaluate((element, value) => {
+  const editable = draft.and(draft.page().locator('textarea:not(:disabled):not([readonly]):is([id$=".editor"], [data-text-editor-ready="true"] textarea[id$=".textbox"])'));
+  await editable.waitFor({ timeout: policy.actionWaitMs });
+  if ((await editable.getAttribute("id"))?.endsWith(".textbox")) {
+    await editable.focus();
+    await editable.press("ControlOrMeta+A");
+    await editable.evaluate((element, value) => {
       const clipboardData = new DataTransfer();
       clipboardData.setData("text/plain", value);
       element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
     }, text);
   } else {
-    await draft.fill(text, { timeout: policy.actionWaitMs });
-    await draft.press("Tab");
+    await editable.fill(text, { timeout: policy.actionWaitMs });
+    await editable.press("Tab");
   }
 }
 
@@ -42,21 +60,43 @@ export async function fillNormDraft(draft: Locator, text: string): Promise<void>
 export function selectNormRoutesV1<T extends Readonly<{id:string}>>(rows:readonly T[],environment:NodeJS.ProcessEnv=process.env):readonly T[]{
  const asked=environment[policy.idsVariable];
  if(asked===undefined||asked==="")return rows;
- const ids=asked.split(",").map(id=>id.trim()).filter(Boolean),unknown=ids.filter(id=>!rows.some(row=>row.id===id));
+ const ids=asked.split(",").map(id=>id.trim()).filter(Boolean);
+ if(!ids.length)throw Error("Norm route selection contains no route ids / Die Auswahl enthält keine Norm-Routen-IDs");
+ const unknown=ids.filter(id=>!rows.some(row=>row.id===id));
  if(unknown.length)throw Error("Unknown Norm routes "+unknown.join(", "));
  return rows.filter(row=>ids.includes(row.id));
 }
 
-const sameOriginPath=(url:string,origin:string):string|undefined=>{try{const value=new URL(url);return value.origin===new URL(origin).origin?decodeURIComponent(value.pathname):undefined;}catch{return undefined;}};
+function routeRequestPath(url: string, origin: string, assetOrigins: readonly string[]): string | undefined {
+ const request = URL.parse(url);
+ if (request === null || (request.origin !== origin && !assetOrigins.includes(request.origin))) return undefined;
+ let path = request.pathname;
+ try { path = decodeURIComponent(path); } catch {}
+ return request.origin === origin ? path : request.origin + path;
+}
 
-function watch(page:Page,origin:string){
+/** 🛑 A terminal actor failure attributed to the active route. */
+export class RouteTerminalFaultV1 extends Error {}
+
+/** 🎯 Matches only the Norm actor's stopped-surface diagnostic for this route. */
+export function terminalActorFaultV1(text:string,id:string):boolean{
+ const match=text.match(/^(?:\[os-shell\] (?:window topology|tree window) refresh failed Error: )?PluginRuntime: actor norm(?:-energy)?#[0-9]+ stopped without publishing requested UI surfaces \(missing=(\[[^\]\n]*\]),/u);
+ if(!match)return false;
+ try{return (JSON.parse(match[1]!) as unknown[]).some(surface=>typeof surface==="string"&&/^[0-9]+:/u.test(surface)&&surface.slice(surface.indexOf(":")+1).startsWith(`norm-${id}-`));}catch{return false;}
+}
+
+/** 🔭 Records all diagnostics and interrupts waits only for an attributed terminal actor. */
+export function watchRouteV1(page:Page,origin:string,id?:string){
+ const playOrigin = new URL(origin).origin, assetOrigins = publishedAssetOrigins.get(page) ?? [];
  const faults=new Set<string>(),failedRequests=new Set<string>(),pattern=new RegExp(policy.faultPattern,"u");
- page.on("console",message=>{const text=message.text();if(message.type()==="error"||pattern.test(text))faults.add(text.split("\n")[0]!.slice(0,500));});
+ let resolveTerminal!:(error:RouteTerminalFaultV1)=>void;
+ const terminal=new Promise<RouteTerminalFaultV1>(resolve=>{resolveTerminal=resolve;});
+ page.on("console",message=>{const text=message.text();if(message.type()==="error"||pattern.test(text))faults.add(text.split("\n")[0]!.slice(0,500));if(id&&terminalActorFaultV1(text,id))resolveTerminal(new RouteTerminalFaultV1(text.slice(0,500)));});
  page.on("pageerror",error=>faults.add(error.message.slice(0,500)));
  page.on("crash",()=>faults.add("renderer crashed"));
- page.on("requestfailed",request=>{const path=sameOriginPath(request.url(),origin);if(path!==undefined)failedRequests.add(`${path}: ${request.failure()?.errorText??"unknown"}`);});
- page.on("response",response=>{const path=sameOriginPath(response.url(),origin);if(path!==undefined&&response.status()>=400)failedRequests.add(`${path}: HTTP ${response.status()}`);});
- return{faults,failedRequests};
+ page.on("requestfailed",request=>{const path=routeRequestPath(request.url(),playOrigin,assetOrigins);if(path!==undefined)failedRequests.add(`${path}: ${request.failure()?.errorText??"unknown"}`);});
+ page.on("response",response=>{const path=routeRequestPath(response.url(),playOrigin,assetOrigins);if(path!==undefined&&response.status()>=400)failedRequests.add(`${path}: HTTP ${response.status()}`);});
+ return{faults,failedRequests,wait:<T>(work:Promise<T>):Promise<T>=>Promise.race([work,terminal.then(error=>{throw error;})])};
 }
 
 async function selectViewportMode(page:Page,id:string,mode:string|undefined,timeout:number):Promise<void>{
@@ -95,22 +135,40 @@ export async function waitForExampleCommit(page:Page,selector:string,id:string,a
  try{return await witness.jsonValue() as number;}finally{await witness.dispose();}
 }
 
+/** 🚦️ Navigates to the requested route and reports its terminal shell state before an interaction waits for controls. */
+export async function openReadyNormShellV1(page: Page, origin: string, id: string): Promise<Locator> {
+  const watcher = watchRouteV1(page, origin, id);
+  await page.goto(new URL("#" + id, origin).href, { waitUntil: "commit" });
+  const shell = page.locator(`[data-shell-id=${JSON.stringify(id)}]`);
+  const outcome = shell.and(page.locator("[data-shell-ready], [data-shell-error], [data-shell-not-found]"));
+  await watcher.wait(outcome.waitFor({ timeout: policy.shellWaitMs }));
+  const failure = await outcome.evaluate(element => {
+    if (element.hasAttribute("data-shell-error")) return { label: "failed", message: element.textContent?.trim().slice(0, 500) };
+    if (element.hasAttribute("data-shell-not-found")) return { label: "was not found", message: element.textContent?.trim().slice(0, 500) };
+    return null;
+  });
+  if (failure) throw new RouteTerminalFaultV1(`Norm shell ${id} ${failure.label}: ${failure.message ?? ""}`);
+  return shell.and(page.locator("[data-shell-ready]"));
+}
+
 /** 🛣️ Opens one standard route and collects shell state, drawn geometry, acknowledged example commits, runtime faults, failed requests and the mounted pane.
  * @see ../⚖️verdict/🟦️.ts */
 export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:string;row:Pick<NormRouteRowV1,"id"|"picker"|"viewportMode">;locale:NormLocaleV1}>):Promise<NormRouteEvidenceV1>{
- const {id}=input.row,page=await input.browser.newPage({locale:input.locale}),{faults,failedRequests}=watch(page,input.origin);
+ const {id}=input.row,page=await openNormRoutePageV1(input.browser, {locale:input.locale}),watcher=watchRouteV1(page,input.origin,id),{faults,failedRequests}=watcher;
  const exampleReceipts:number[]=[];
  const evidence:{shell:{shellReady?:string;shellError?:string};draw:{revision:string;vertices:number}|null;picker:NormRouteEvidenceV1["picker"];pane:{errors:number;overviewButton:boolean;windows:number};lang:string;texts:string[];unnamed:number;error?:string}={shell:{},draw:null,picker:null,pane:{errors:0,overviewButton:false,windows:0},lang:"",texts:[],unnamed:0};
  try{
+  await watcher.wait((async()=>{
   await page.goto(new URL("#"+id,input.origin).href,{waitUntil:"commit"});
   const shell=page.locator(`[data-shell-id="${id}"]`);
   await shell.locator("xpath=self::*[@data-shell-error or @data-shell-ready or @data-shell-not-found]").waitFor({timeout:policy.shellWaitMs});
   await page.waitForTimeout(policy.settleMs);
   const state=await shell.evaluate(element=>{
    const visibleText=element instanceof HTMLElement?element.innerText:element.textContent??"";
-   return{shellReady:element.dataset.shellReady,shellError:element.hasAttribute("data-shell-error")?visibleText.slice(0,500):undefined};
+   return{shellReady:element.dataset.shellReady,shellError:element.hasAttribute("data-shell-error")||element.hasAttribute("data-shell-not-found")?visibleText.slice(0,500):undefined,notFound:element.hasAttribute("data-shell-not-found")};
   });
   evidence.shell={...state.shellReady===undefined?{}:{shellReady:state.shellReady},...state.shellError===undefined?{}:{shellError:state.shellError}};
+  if(state.shellError!==undefined)throw new RouteTerminalFaultV1(`Norm shell ${id} ${state.notFound?"was not found":"failed"}: ${state.shellError}`);
   await selectViewportMode(page,id,input.row.viewportMode,policy.actionWaitMs);
   let paint=await waitForDraw(page,id,[],policy.shellWaitMs);
   evidence.draw={revision:paint.key,vertices:paint.vertices};
@@ -136,7 +194,7 @@ export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:st
    latestCommit=await waitForExampleCommit(page,selector,option.value,latestCommit);
    exampleReceipts.push(latestCommit);
    picked[stage]=option.label;
-   paint=await waitForDraw(page,id,paint.keys,policy.pickerWaitMs).catch(()=>({key:evidence.draw!.revision,keys:paint.keys,vertices:0}));
+   paint=await watcher.wait(waitForDraw(page,id,paint.keys,policy.pickerWaitMs)).catch(error=>{if(error instanceof RouteTerminalFaultV1)throw error;return{key:evidence.draw!.revision,keys:paint.keys,vertices:0};});
    picked.draws[stage]=paint.key;
    if(stage==="selected"){await picker.click({timeout:10000});await options.first().waitFor({timeout:10000});}
   }
@@ -148,13 +206,15 @@ export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:st
    const root=document.querySelector(`[data-shell-id="${id}"]`)??document.body,shown=(element:Element)=>{const style=getComputedStyle(element);return element.getClientRects().length>0&&style.visibility!=="hidden"&&style.display!=="none";},texts=new Set<string>(),clean=(value:string|null|undefined)=>(value??"").replace(/\s+/gu," ").trim();
    for(const element of [root,...root.querySelectorAll("*")]){
     if(!shown(element))continue;
-    for(const node of element.childNodes)if(node.nodeType===3&&clean(node.textContent))texts.add(clean(node.textContent));
+    const symbolicBuffer=id==="iso16757"&&element.localName==="span"&&element.closest('[data-ui-node-key^="iso16757-symbolic."]')!==null&&element.parentElement?.closest(".semio-text-editor-host")!==null&&element.nextElementSibling?.matches('[data-slot="textarea-root"]')===true&&element.nextElementSibling.querySelector('textarea[id$=".editor"]')!==null;
+    if(element.localName!=="textarea"&&!symbolicBuffer)for(const node of element.childNodes)if(node.nodeType===3&&clean(node.textContent))texts.add(clean(node.textContent));
     for(const name of ["aria-label","title","placeholder"])if(clean(element.getAttribute(name)))texts.add(clean(element.getAttribute(name)));
    }
    const named=(element:Element)=>clean((element as HTMLElement).innerText)||clean(element.getAttribute("aria-label"))||clean(element.getAttribute("title"))||clean(element.getAttribute("aria-labelledby")?.split(" ").map(part=>document.getElementById(part)?.textContent).join(" "))||clean(element.querySelector("img[alt]")?.getAttribute("alt"));
    const unnamed=[...root.querySelectorAll("button,[role=button],[role=tab],[role=menuitem],[role=option],a[href]")].filter(element=>shown(element)&&!named(element)).length;
    return{lang:document.documentElement.lang,texts:[...texts].sort(),unnamed};
   },{id}));
+  })());
  }catch(error){evidence.error=String(error).slice(0,500);}
  finally{await page.close().catch(()=>undefined);}
  return{id,locale:input.locale,...evidence,exampleReceipts,faults:[...faults],failedRequests:[...failedRequests]};
@@ -163,7 +223,7 @@ export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:st
 /** 🩹 Drives the EN 1992 remedy cycle in the served Play instance: activates the failing fixture, selects the anchor check, applies the remedy, undoes it, and records the utilization and status before, after and after undo, every geometry revision, the outcome of each named action in the input ledger, faults and failed requests.
  * @see ../⚖️verdict/🟦️.ts */
 export async function probeNormRemedyV1(input:Readonly<{browser:Browser;origin:string;remedy:NormRemedyRowV1}>):Promise<NormRemedyEvidenceV1>{
- const {remedy}=input,page=await input.browser.newPage({locale:"en-US",viewport:{width:1440,height:1000}}),{faults,failedRequests}=watch(page,input.origin),timeout=policy.shellWaitMs,wait=policy.actionWaitMs;
+ const {remedy}=input,page=await openNormRoutePageV1(input.browser, {locale:"en-US",viewport:{width:1440,height:1000}}),{faults,failedRequests}=watchRouteV1(page,input.origin),timeout=policy.shellWaitMs,wait=policy.actionWaitMs;
  const revisions:string[]=[],actions:Record<string,string>={},numbers={before:{percent:0,status:""},after:{percent:0,status:""},undo:{percent:0,status:""}};
  let error:string|undefined;
  try{

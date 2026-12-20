@@ -257,12 +257,20 @@
       "additionalProperties": false,
       "required": [
         "pause",
+        "step",
+        "partialPreview",
         "abort",
         "terminalRace"
       ],
       "properties": {
         "pause": {
           "const": "observed-held-resumed"
+        },
+        "step": {
+          "const": "observed-advanced-held"
+        },
+        "partialPreview": {
+          "const": "observed-while-paused"
         },
         "abort": {
           "const": "observed-active-aborted"

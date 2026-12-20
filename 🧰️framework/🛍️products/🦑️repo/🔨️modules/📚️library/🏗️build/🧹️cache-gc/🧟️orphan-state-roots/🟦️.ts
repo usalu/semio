@@ -1,8 +1,9 @@
-import{closeSync,lstatSync,openSync,readSync,readdirSync,readlinkSync,renameSync,statSync}from"node:fs";
-import{rm}from"node:fs/promises";
+import{closeSync,constants,lstatSync,openSync,readSync,readdirSync,readlinkSync,renameSync,statSync}from"node:fs";
+import{open}from"node:fs/promises";
 import{homedir}from"node:os";
 import{basename,dirname,join,resolve}from"node:path";
 import{spawn}from"node:child_process";
+import{withArtifactRelativeDirectoryV1,type ArtifactRelativeDirectoryV1}from"../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import{MACHINE_STATE_PROTECTION_V1 as PROTECTION,machineStateMarkerClassifyV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
@@ -47,9 +48,9 @@ export type OrphanStateRootPortsV1=Readonly<{
  commands():Promise<readonly string[]|null>;
  consumers(root:string):OrphanStateRootConsumersV1;
  newestWrite(root:string,depth:number|null):number;
- remove(root:string):void;
+ remove(root:string):void|Promise<void>;
  trash(base:string,prefix:string,minutes:number):readonly string[];
- purge(path:string):void;
+ purge(path:string):void|Promise<void>;
  own():string|undefined;
  now():number;
 }>;
@@ -63,7 +64,7 @@ export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,optio
  let taken=0;
  for(const{base,pattern:source,depth}of ports.bases()){
  const pattern=new RegExp(source,"u");
- if(!options.dryRun)for(const leftover of ports.trash(base,P.trashPrefix,P.trashMinutes))ports.purge(leftover);
+ if(!options.dryRun)for(const leftover of ports.trash(base,P.trashPrefix,P.trashMinutes)){options.signal?.throwIfAborted();try{await ports.purge(leftover);}catch(error){options.signal?.throwIfAborted();rows.push({root:leftover,result:"failed",reason:String((error as Error)?.message??error).slice(0,120)});}}
  for(const name of ports.roots(base)){
   options.signal?.throwIfAborted();
   if(!pattern.test(name))continue;
@@ -74,7 +75,7 @@ export async function sweepOrphanStateRootsV1(ports:OrphanStateRootPortsV1,optio
   if(taken>=P.maximumRoots){rows.push({root,result:"kept",reason:"limit"});continue;}
   taken++;
   if(options.dryRun){rows.push({root,result:"would-remove",reason:"stale"});continue;}
-  try{ports.remove(root);rows.push({root,result:"removed",reason:"stale"});}catch(error){rows.push({root,result:"failed",reason:String((error as Error)?.message??error).slice(0,120)});}
+  try{await ports.remove(root);rows.push({root,result:"removed",reason:"stale"});}catch(error){options.signal?.throwIfAborted();rows.push({root:(error as {orphanPath?:string})?.orphanPath??root,result:"failed",reason:String((error as Error)?.message??error).slice(0,120)});}
  }
  }
  return Object.freeze(rows);
@@ -84,6 +85,21 @@ const fill=(template:string,values:Readonly<Record<string,string|number>>):strin
 const place=(template:string,places:Readonly<Record<string,string>>):string=>fill(template,places);
 const missing=(error:unknown):boolean=>(error as NodeJS.ErrnoException)?.code==="ENOENT";
 const inside=(target:string,root:string):boolean=>target===root||target.startsWith(root+"/");
+
+/** 🧹️ Removes a quarantined tree in bounded steps, opening only owned directories on the same filesystem and never following links. */
+export async function removeOrphanStateTreeV1(root:string,signal?:AbortSignal):Promise<void>{
+ const path=resolve(root),check=()=>signal?.throwIfAborted(),uid=typeof process.getuid==="function"?process.getuid():undefined;let entries=0;
+ await withArtifactRelativeDirectoryV1(dirname(path),check,async parent=>{const device=parent.stat().dev;
+  const remove=async(owner:ArtifactRelativeDirectoryV1,name:string,full:string):Promise<void>=>{check();if(++entries>P.entryBudget)throw Error("Orphan retirement entry budget reached");let entry=await owner.entry(name);if(!entry)throw Error("Original orphan entry required");if(entry.dev!==device)throw Error("Mounted orphan child retained");
+   if(entry.kind==="directory"){
+    if(process.platform!=="win32"){const handle=await open(full,constants.O_RDONLY|constants.O_DIRECTORY|(constants.O_NOFOLLOW??0));try{const held=await handle.stat({bigint:true});if(!held.isDirectory()||held.dev!==entry.dev||held.ino!==entry.ino||uid!==undefined&&held.uid!==BigInt(uid))throw Error("Owned original orphan directory required");if((held.mode&0o700n)!==0o700n)await handle.chmod(Number((held.mode&0o7777n)|0o700n));}finally{await handle.close();}const current=await owner.entry(name);if(!current||current.kind!=="directory"||current.dev!==entry.dev||current.ino!==entry.ino)throw Error("Orphan directory changed");entry=current;}
+    await owner.withDirectory(name,async child=>{for(const childName of await child.names())await remove(child,childName,join(full,childName));});const current=await owner.entry(name);if(!current||current.kind!=="directory"||current.dev!==entry.dev||current.ino!==entry.ino)throw Error("Orphan directory changed");entry=current;
+   }
+   await owner.remove(name,entry);if(entries%256===0)await new Promise<void>(resolve=>setTimeout(resolve,0));
+  };
+  const first=await parent.entry(basename(path));if(!first||first.kind!=="directory"||first.dev!==device)throw Error("Original unmounted orphan directory required");await remove(parent,basename(path),path);
+ });
+}
 
 /** 🧟️ Counts the symbolic links directly inside the given directories whose target lies inside `root`; `null` when a directory exists but cannot be read. A missing directory holds none. */
 export function linksIntoV1(root:string,directories:readonly string[],budget:number=P.consumers.entryBudget):number|null{
@@ -132,7 +148,7 @@ export function leasesNamingV1(root:string,directories:readonly string[],now:num
 export function orphanStateRootLineV1(row:OrphanStateRootRowV1,language:"en"|"de"|"both"):string|undefined{
  const t=P.texts,i=row.inventory,count=(value:number|null|undefined)=>value===null||value===undefined?"?":String(value);
  const consumers=i===undefined?"-":`processes ${i.referenced?1:0}, links ${count(i.links)}, pointers ${count(i.pointers)}, leases ${count(i.leases)}`;
- const template=row.result==="removed"?t.removed:row.result==="would-remove"?t.wouldRemove:row.reason==="young"||row.reason==="limit"?undefined:t.kept;
+ const template=row.result==="removed"?t.removed:row.result==="would-remove"?t.wouldRemove:row.result==="failed"?t.failed:row.reason==="young"||row.reason==="limit"?undefined:t.kept;
  if(template===undefined)return undefined;
  const values={root:row.root,reason:row.reason,consumers};
  return language==="both"?fill(template.en,values)+" / "+fill(template.de,values):fill(template[language],values);
@@ -159,9 +175,9 @@ export function realOrphanStateRootPortsV1(options:Readonly<{signal?:AbortSignal
   return{links:linksIntoV1(root,P.consumers.linkDirectories.map(row=>place(row,places))),pointers:pointersToV1(root,home,now),leases:leasesNamingV1(root,P.consumers.leaseDirectories.map(row=>place(row,places)),now)};
  },
   newestWrite:(root,depth)=>newestWriteV1(root,P.entryBudget,depth),
-  remove:root=>{const trash=join(dirname(root),P.trashPrefix+basename(root)+"-"+Date.now());renameSync(root,trash);void rm(trash,{recursive:true,force:true}).catch(()=>{});},
-  trash:(base,prefix,minutes)=>{try{return readdirSync(base).filter(name=>name.startsWith(prefix)&&Date.now()-statSync(join(base,name)).mtimeMs>=minutes*60000).map(name=>join(base,name));}catch{return[];}},
-  purge:path=>{void rm(path,{recursive:true,force:true}).catch(()=>{});},
+  remove:async root=>{const trash=join(dirname(root),P.trashPrefix+basename(root)+"-"+Date.now());renameSync(root,trash);try{await removeOrphanStateTreeV1(trash,options.signal);}catch(error){throw Object.assign(Error(`Orphan retirement incomplete: ${String(error)}`,{cause:error}),{orphanPath:trash});}},
+  trash:(base,prefix,minutes)=>{try{return readdirSync(base).filter(name=>{if(!name.startsWith(prefix))return false;const stamp=name.slice(name.lastIndexOf("-")+1),row=lstatSync(join(base,name));return /^\d+$/u.test(stamp)&&row.isDirectory()&&!row.isSymbolicLink()&&Date.now()-Number(stamp)>=minutes*60000;}).map(name=>join(base,name));}catch{return[];}},
+  purge:path=>removeOrphanStateTreeV1(path,options.signal),
   own:()=>options.own,
   now:Date.now,
  });

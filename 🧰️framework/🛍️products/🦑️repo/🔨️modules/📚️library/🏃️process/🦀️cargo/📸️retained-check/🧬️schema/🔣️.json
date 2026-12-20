@@ -3,9 +3,10 @@
   "title": "Cargo check selection in one held checkout generation",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "root", "digest", "manifest"],
+  "required": ["version", "root", "digest", "manifest", "profile"],
   "properties": {
     "version": { "const": 1 },
+    "profile": { "const": "release" },
     "root": { "type": "string", "minLength": 1, "maxLength": 256 },
     "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "manifest": {

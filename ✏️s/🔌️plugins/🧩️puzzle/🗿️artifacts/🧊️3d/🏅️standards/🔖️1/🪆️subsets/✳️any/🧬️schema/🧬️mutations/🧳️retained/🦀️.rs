@@ -5,7 +5,7 @@ use protocol::{RetainedMutation,RetainedMutationPreparation,RetainedMutationDeci
 use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneRef,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedCloneClose,retained_clone_grant_admits}};
 use semio_framework_value::factory::vector::FactoryVectorRetirement;
 use semio_framework_value::{OriginalRetirementCloseLoan,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetirementPollExit};
-use protocol::{RetainedDone as Done,RetainedFlight as Flight,RetainedReply as Reply,retained_conclude as conclude,retained_native_child as native_child};
+use protocol::retained::{Done,Flight,Reply,conclude,native_child};
 use std::mem::{ManuallyDrop,size_of};
 
 #[macro_use]

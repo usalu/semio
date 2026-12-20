@@ -41,6 +41,7 @@ fn empty_result() -> RemodelingMesh {
 #[dsl(keyword = "clear-mesh-result")]
 pub struct ClearMeshResult {}
 
-pub fn handle(_payload: &ClearMeshResult, _doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+pub fn handle(_payload: &ClearMeshResult, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+    if doc.snapshot.results.mesh == empty_result() { return Ok(Emit::default()); }
     Ok(Emit::mutations(vec![replace_mesh_result(Box::new(empty_result()))]))
 }

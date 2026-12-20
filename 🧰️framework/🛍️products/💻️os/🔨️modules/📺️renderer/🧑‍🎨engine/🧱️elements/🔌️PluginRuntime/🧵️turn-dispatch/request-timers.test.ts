@@ -106,6 +106,34 @@ test("a failing beside-ingress operation settles its own caller and releases the
   }
 });
 
+test("beside-ingress cancellation interrupts its actor's quiet wait before the next continuation", async () => {
+  const { drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1 } = await import("./🟦️.ts");
+  const actor = "quiet-ingress-wake";
+  const ready = Promise.withResolvers<void>();
+  const order: string[] = [];
+  const holder = serializeCommandIngressForActor(actor, async () => {
+    const quiet = waitForCommandIngressContinuationV1(actor, 5000);
+    ready.resolve();
+    await quiet;
+    await drainIngressBoundaryRunsV1(actor);
+    order.push("continuation");
+  });
+  await ready.promise;
+  try {
+    wakeCommandIngressContinuationV1("another-actor");
+    await tick();
+    expect(order).toEqual([]);
+    const cancellation = runBesideCommandIngressV1(actor, async () => { order.push("cancel"); }, () => wakeCommandIngressContinuationV1(actor));
+    await tick();
+    expect(cancellation).not.toBeNull();
+    expect(order).toEqual(["cancel", "continuation"]);
+    await cancellation;
+  } finally {
+    wakeCommandIngressContinuationV1(actor);
+    await holder;
+  }
+});
+
 
 test("a queued operation poll runs before a requeued refresh while user input retains priority", async () => {
   const { serializeCommandIngressForActor } = await import("./🟦️.ts");

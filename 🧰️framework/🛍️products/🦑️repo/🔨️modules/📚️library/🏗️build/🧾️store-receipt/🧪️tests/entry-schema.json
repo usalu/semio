@@ -1,0 +1,83 @@
+[
+  {
+    "name": "ordinary file",
+    "entry": {
+      "path": "a/file",
+      "kind": "file",
+      "bytes": 1,
+      "files": 1,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "valid": true
+  },
+  {
+    "name": "file count refused",
+    "entry": {
+      "path": "a/file",
+      "kind": "file",
+      "bytes": 1,
+      "files": 2,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "valid": false
+  },
+  {
+    "name": "published Rust directory",
+    "entry": {
+      "path": "published/0123456789abcdef0123/release",
+      "kind": "directory",
+      "bytes": 1,
+      "files": 1,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "store": "rust"
+    },
+    "valid": true
+  },
+  {
+    "name": "Rust file refused",
+    "entry": {
+      "path": "published/0123456789abcdef0123/release",
+      "kind": "file",
+      "bytes": 1,
+      "files": 1,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "store": "rust"
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong Rust location refused",
+    "entry": {
+      "path": "other/path",
+      "kind": "directory",
+      "bytes": 1,
+      "files": 1,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "store": "rust"
+    },
+    "valid": false
+  },
+  {
+    "name": "traversal refused",
+    "entry": {
+      "path": "a/../b",
+      "kind": "directory",
+      "bytes": 1,
+      "files": 1,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "valid": false
+  },
+  {
+    "name": "unknown store refused",
+    "entry": {
+      "path": "published/0123456789abcdef0123/release",
+      "kind": "directory",
+      "bytes": 1,
+      "files": 1,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "store": "other"
+    },
+    "valid": false
+  }
+]

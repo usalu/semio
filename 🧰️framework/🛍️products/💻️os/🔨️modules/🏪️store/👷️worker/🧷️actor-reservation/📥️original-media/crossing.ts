@@ -29,13 +29,14 @@ function crossing({ frame, identity }: Pending): Crossing {
       bytes, page: createActorBytePage(bytes),
     } };
   }
-  const control = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : { tag: frame.phase };
+  const control: BrowserActorChildValue = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : { tag: frame.phase };
   return { events: [{ tag: "original-media-control", val: { loan, owner, seq, kind, extent, control } }] };
 }
 
 export class SignedOriginalMediaTransfer {
   private transfer: Transfer | undefined;
-  constructor(private readonly owner: SignedOriginalMediaOwner) {}
+  private readonly owner: SignedOriginalMediaOwner;
+  constructor(owner: SignedOriginalMediaOwner) { this.owner = owner; }
 
   register(issued: unknown, actionSequence: number): void {
     this.owner.register(issued, actionSequence);
@@ -119,7 +120,7 @@ export class SignedOriginalMediaTransfer {
     };
   }
 
-  private retire(): void {
+  retire(): void {
     this.transfer = undefined;
     this.owner.retire();
   }

@@ -1,0 +1,53 @@
+{
+  "paid": 64,
+  "cases": [
+    {
+      "name": "exact current grant",
+      "row": "current",
+      "offered": 64,
+      "minimum": 64,
+      "cancelled": false,
+      "result": "prepared"
+    },
+    {
+      "name": "nominal plan differs from retained payment",
+      "row": "current",
+      "offered": 128,
+      "minimum": 64,
+      "cancelled": false,
+      "result": "refused"
+    },
+    {
+      "name": "live payment is below requested minimum",
+      "row": "current",
+      "offered": 64,
+      "minimum": 65,
+      "cancelled": false,
+      "result": "refused"
+    },
+    {
+      "name": "caller cancelled",
+      "row": "current",
+      "offered": 64,
+      "minimum": 64,
+      "cancelled": true,
+      "result": "stopped"
+    },
+    {
+      "name": "authenticated preemption marker",
+      "row": "preempted",
+      "offered": 64,
+      "minimum": 64,
+      "cancelled": false,
+      "result": "stopped"
+    },
+    {
+      "name": "grant vanished before preparation",
+      "row": "missing",
+      "offered": 64,
+      "minimum": 64,
+      "cancelled": false,
+      "result": "stopped"
+    }
+  ]
+}

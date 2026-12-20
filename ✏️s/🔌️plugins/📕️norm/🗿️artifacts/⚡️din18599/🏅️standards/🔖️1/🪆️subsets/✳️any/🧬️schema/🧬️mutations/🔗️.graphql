@@ -1,5 +1,10 @@
 # 🧬️ Din18599 mutation schema — artifact-lane fields only.
 
+type FacadeDaylightEvidence { roomDepthM: Float! roomWidthM: Float! openingWidthM: Float! lintelHeightM: Float! workPlaneHeightM: Float! allowExtendedDepth: Boolean! reference: String! }
+type LightingRoomIndexEvidence { roomLengthM: Float! roomWidthM: Float! luminaireHeightM: Float! workPlaneHeightM: Float! reference: String! }
+type ChangeZoneFacadeDaylight { zoneId: String! newFacadeDaylight: FacadeDaylightEvidence }
+type ChangeZoneOccupancyProfile { zoneId: String! newOccupancyProfile: OccupancyProfile }
+type ChangeZoneLightingRoomIndex { zoneId: String! newLightingRoomIndex: LightingRoomIndexEvidence }
 type Din18599Mutation {
   useClass: String! @state(class: ARTIFACT)
   heatedAreaM2: Float! @state(class: ARTIFACT)
@@ -14,4 +19,7 @@ type Din18599Mutation {
   annualLimitKwh: Float! @state(class: ARTIFACT)
   energyCarrier: String! @state(class: ARTIFACT)
   referenceQPKwh: Float! @state(class: ARTIFACT)
+  changeZoneFacadeDaylight: ChangeZoneFacadeDaylight @state(class: ARTIFACT)
+  changeZoneOccupancyProfile: ChangeZoneOccupancyProfile @state(class: ARTIFACT)
+  changeZoneLightingRoomIndex: ChangeZoneLightingRoomIndex @state(class: ARTIFACT)
 }

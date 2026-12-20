@@ -41,12 +41,17 @@ export const selectNodes = async (rows: { id: string; at: Point }[]) => {
   await closePanels();
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
-  await waitUntil(vitals, (v) => selectionIds(v).length === 0, 4000);
+  const cleared = await waitUntil(vitals, (v) => selectionIds(v)?.length === 0, 4000);
+  if (!cleared.ok) return null;
   for (const [index, row] of rows.entries()) {
     if (index > 0) await page.keyboard.down("Shift");
-    await page.mouse.click(row.at.x, row.at.y);
-    if (index > 0) await page.keyboard.up("Shift");
-    await waitUntil(vitals, (v) => selectionIds(v).includes(row.id), 8000);
+    try {
+      await page.mouse.click(row.at.x, row.at.y);
+    } finally {
+      if (index > 0) await page.keyboard.up("Shift");
+    }
+    const selected = await waitUntil(vitals, (v) => selectionIds(v)?.includes(row.id) === true, 8000);
+    if (!selected.ok) return null;
   }
   return selectionIds(await vitals());
 };
@@ -123,7 +128,7 @@ export const step10 = async (ctx: Ctx) => {
   }
   const ids = picked.map((row) => row.id);
   const selected = await selectNodes(picked);
-  verdict("g6-two-nodes-selected", selected.length === 2 && ids.every((id) => selected.includes(id)), { selected, ids });
+  verdict("g6-two-nodes-selected", selected?.length === 2 && ids.every((id) => selected.includes(id)), { selected, ids });
   const before = await positions();
   const pivot = centroidOf(before, ids);
   const newestRotate = newestEntrySeq(await allHistoryRows());
@@ -189,7 +194,7 @@ export const step10 = async (ctx: Ctx) => {
   const newestScale = newestEntrySeq(await allHistoryRows());
   await closePanels();
   const stillSelected = selectionIds(await vitals());
-  if (!ids.every((id) => stillSelected.includes(id))) await selectNodes(await rowsOf(ids));
+  if (!ids.every((id) => stillSelected?.includes(id) === true)) await selectNodes(await rowsOf(ids));
   const scaleRun = await runPaletteCommand(currentLocale === "de" ? "Skalieren" : "Scale", copy.scaleCommand, "scaleSelection");
   const scaled = await waitUntil(positions, (p) => ids.every((id) => sitsAt(p, id, scaledAbout(beforeScale[id], pivotScale, 1.5))), 20000);
   verdict("g6-scale-command-spreads-the-selection-by-1.5", scaled.ok, { run: scaleRun, a: scaled.value[ids[0]], expected: scaledAbout(beforeScale[ids[0]], pivotScale, 1.5), pivot: pivotScale });
@@ -325,7 +330,7 @@ export const step12 = async (ctx: Ctx) => {
   if (!clone) return;
   await prepareChord();
   await page.keyboard.press("Escape").catch(() => {});
-  await waitUntil(vitals, (v) => !selectionIds(v).includes(clone), 8000);
+  await waitUntil(vitals, (v) => selectionIds(v)?.includes(clone) === false, 8000);
   const beforeDrag = await positions();
   const camera = cameraOf(await vitals());
   const cloneAt = toScreen(beforeDrag[clone], camera, await paneBox());
@@ -367,7 +372,7 @@ export const step12 = async (ctx: Ctx) => {
   verdict("g3-next-problem-opens-the-failing-drag", next.present && reopened.ok && Boolean((heading ?? "").includes(dragLabel(1, move[0], move[1]))), { next, heading, band: reopened.value?.text?.slice(0, 160) });
   if (!reopened.ok) return;
   const selected = await selectNodes(await rowsOf(targets));
-  verdict("g3-board-selection-works-while-editing", selected.length === 2 && targets.every((id) => selected.includes(id)), { selected, targets, reading: "design §7: interaction (selection) verbs keep working while the document is frozen" });
+  verdict("g3-board-selection-works-while-editing", selected?.length === 2 && targets.every((id) => selected.includes(id)), { selected, targets, reading: "design §7: interaction (selection) verbs keep working while the document is frozen" });
   await openHistory();
   const used = await pressUseSelection("targets");
   const chips = await waitUntil(readEditor, (value) => (value?.targets?.chips.length ?? 0) === 2, 10000);
@@ -580,7 +585,7 @@ const deviceJourney = (device: Device) => async (_ctx: Ctx) =>
       return el ? `${el.tagName.toLowerCase()} in ${el.closest("[data-slot]")?.getAttribute("data-slot") ?? "no slot"} / ${el.closest('[data-slot="window"], [data-slot="panel"]')?.id ?? "no window"}` : null;
     }, null as string | null, m.at);
     await page.touchscreen.tap(m.at.x, m.at.y);
-    const tapped = await waitUntil(vitals, (v) => selectionIds(v).includes(m.id), 10000);
+    const tapped = await waitUntil(vitals, (v) => selectionIds(v)?.includes(m.id) === true, 10000);
     const p0 = await positions();
     await dragBy(m.at, 40 * camera.zoom, 0);
     const moved = await waitUntil(positions, (p) => offsetOf(p0, p, m.id)?.some((v) => Math.abs(v) > 0.5) === true, 20000);

@@ -1,6 +1,9 @@
 {
  "version": 1,
  "cases": [
+    {"name":"local status works without machine or store","engines":["rust"],"args":["status","--local","--json"],"files":[{"path":".cache/f/state.ckp","text":"invalid checkpoint must never be opened"}],"exit":0,"notice":[],"out":[{"version":1,"source":"native","scope":"local","daemon":null,"supervisor":null,"ready":"unavailable","stagedNative":null}],"after":[]},
+    {"name":"local status refuses --deep","engines":["rust"],"args":["status","--local","--json","--deep"],"files":[],"exit":1,"notice":["--local cannot be combined with --deep or --store.","--local ist nicht mit --deep oder --store kombinierbar."],"out":[],"after":[],"thrown":true},
+    {"name":"local status refuses --store","engines":["rust"],"args":["status","--local","--json","--store","$worktree"],"files":[],"exit":1,"notice":["--local cannot be combined with --deep or --store.","--local ist nicht mit --deep oder --store kombinierbar."],"out":[],"after":[],"thrown":true},
   {
    "name": "confirm without a health record says so in both languages",
    "engines": [

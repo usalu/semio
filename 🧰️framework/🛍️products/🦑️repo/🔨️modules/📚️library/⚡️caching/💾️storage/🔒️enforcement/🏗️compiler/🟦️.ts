@@ -125,7 +125,7 @@ export function withRepositoryCargoToolchainV1<T>(workspace:string,control:Resou
 export function withRepositoryCompilerStoreV1<T>(workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>,releaseWorkUnits?:number,producer=false,productionScope?:"production"):Promise<T>{checkResourceLeaseControl(control);if(productionScope&&!producer)throw Error("Actual compiler producer required for production deadline");
  const retained=retainedCompilerStores.getStore()?.get(retainedCompilerKeyV1(workspace,mode));
  if(retained?.live){let reusable=true;try{requireIssuedResourceControlInvocationV1(control,retained.invocation);}catch{reusable=false;}
-  if(reusable)return withRequestedIssuedResourceControlV1(retained.control,0,async actual=>{await retained.store.storage.recheck();const value=await body(retained.store,actual);await retained.store.storage.recheck();return value;},control.signal,control);}
+  if(reusable){requireIssuedResourceControlRefinementV1(retained.control,control);return withRequestedIssuedResourceControlV1(control,0,async actual=>{await retained.store.storage.recheck();const value=await body(retained.store,actual);await retained.store.storage.recheck();return value;},control.signal);}}
  return withRepositoryCargoToolchainV1(workspace,control,environment,async({host,original,tools,generation,control:toolchainControl,environment:projected})=>{
   await ensureRepositoryWindowsCompilerV1(host,tools,toolchainControl,environment,null);return withRepositoryWindowsCompilerV1(host,tools,toolchainControl,environment,projected,null,scope=>withRepositoryCompilerStoreOwnedV1(host,workspace,mode,toolchainControl,scope?.environment??projected,async(store,actualControl)=>{await profilePhaseV1("cargo.compiler.generation-recheck",()=>generation.recheck());const complete=Object.freeze({...store,toolchain:generation}),owner=compilerStoreOwners.get(store);if(!owner?.live)throw refuseCachingV1("stale","compiler.retained-store-required");compilerStoreOwners.set(complete,owner);const result=await body(complete,actualControl);await profilePhaseV1("cargo.compiler.generation-recheck",()=>generation.recheck());return result;},original,producer));
  },releaseWorkUnits,productionScope);
@@ -191,6 +191,29 @@ const retainedCompilerStores=new AsyncLocalStorage<ReadonlyMap<string,RetainedCo
 /** 🧵️ Enters the compiler store once and lets every `withRepositoryCompilerStoreV1` call of the same invocation, workspace and mode inside `body` reuse it with its own deadline and cancellation, until `body` settles. */
 export function withRetainedRepositoryCompilerStoreV1<T>(workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(control:ResourceLeaseControl)=>Promise<T>,producer=false):Promise<T>{
  return withRepositoryCompilerStoreV1(workspace,mode,control,environment,(store,actual)=>{const owner=compilerStoreOwners.get(store);if(!owner?.live)throw refuseCachingV1("stale","compiler.retained-store-required");const entry:RetainedCompilerStoreV1={store,control:actual,invocation:owner.invocation,live:true},map=new Map(retainedCompilerStores.getStore());map.set(retainedCompilerKeyV1(workspace,mode),entry);return retainedCompilerStores.run(map,async()=>{try{return await body(actual);}finally{entry.live=false;}});},undefined,producer);
+}
+/** 🔍️ Borrows existing compiler ownership within its original invocation and refuses absent backing. */
+export async function withExistingRetainedRepositoryCompilerStoreV1<T>(workspace:string,mode:BuildMode,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(store:RepositoryCompilerStoreV1,actual:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+ requireIssuedResourceControlInvocationV1(control,invocation);
+ const retained=retainedCompilerStores.getStore()?.get(retainedCompilerKeyV1(workspace,mode));
+ if(!retained?.live||retained.invocation!==invocation)throw refuseCachingV1("stale","compiler.retained-store-required");
+ requireIssuedResourceControlRefinementV1(retained.control,control);
+ const {store}=retained;
+ function requireReader(actual:ResourceLeaseControl):void{
+  checkResourceLeaseControl(actual);
+  if(!retained.live||requireRepositoryCompilerStoreV1(store,workspace,invocation,actual)!==mode)throw refuseCachingV1("stale","compiler.retained-store-required");
+ }
+ requireReader(control);
+ return withCompilerWorkspaceBorrowV1(store.storage,control,async actual=>{
+  requireCompilerWorkspaceBorrowCustodyV1(store.storage,store.control,actual);
+  await store.toolchain.recheck();
+  requireReader(actual);
+  const result=await body(store,actual);
+  requireReader(actual);
+  await store.toolchain.recheck();
+  requireReader(actual);
+  return result;
+ });
 }
 type CompilerStoreOwner={partition:NativeImageStorageV1;policy:NativeStoragePolicyV1;storage:NativeStorageReservationV1;control:ResourceLeaseControl;invocation:ScriptInvocation;workspace:string;host:string;mode:BuildMode;live:boolean};
 const compilerStoreOwners=new WeakMap<object,CompilerStoreOwner>();

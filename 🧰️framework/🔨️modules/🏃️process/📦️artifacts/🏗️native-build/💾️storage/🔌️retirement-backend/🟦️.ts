@@ -3,6 +3,7 @@ import { nativeStorageMountedVolumeV1 } from "../🔌️backends/📋️contract
 /** 🔌️ Strategy of the native storage retirement checks: the persistent backend binds when the selected storage backend is a kernel-mounted image and the fixed backend otherwise. The storage core and the creator claim dispatch through it, so neither depends on a backend and each backend depends on both. */
 export interface NativeRetirementBackendV1 {
   requireSuccessfulChildRetirement(custody: unknown, cleanup: unknown, enrollment: unknown, request: unknown): void;
+  childSuperseded(custody: unknown): boolean;
   requireFailedBirthRetirement(owner: unknown, enrollment: unknown, request: unknown): void;
   requireRecoveredClaim(custody: unknown, cleanup: unknown, enrollment: unknown, request: unknown, claim?: unknown, removed?: boolean): void;
   requireRemovedBirthClaim(owner: unknown, enrollment: unknown, claim: unknown, request: unknown): void;

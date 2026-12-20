@@ -1,0 +1,7 @@
+# Serve Log Custody and Streaming
+
+The failed `logs-journal.test.ts` case put the expected log under a path named in the journal and put a decoy at the generation's policy log. TypeScript status, the existing authority test and native logs all treat the journal's path as a hint and read the generation-local policy file. The fixture now puts the decoy at the event path and verifies that `logs --follow` drains the generation file at either failure or stop.
+
+The existing shared UTF-8 corpus also exposed a separate error in the TypeScript follow loop. Exercising the real command with the corpus produced `caf�` before the continuation byte arrived. The command now reads, tails and follows one open file, advances by actual bytes read, and retains the decoder and unfinished line across polls. It emits a final unterminated line when the journal reaches a terminal phase. The neutral corpus exercises a split sequence after follow starts and another split at the end of the initial read. The expected output is independently checked with the streaming Web TextDecoder. SQLite still checks the terminal log-drain cases.
+
+Four focused Bun log tests passed with 41 assertions. The run covered the generation-path authority case, failed and stopped terminal drains, the shared tail vectors and UTF-8 follow. Scoped whitespace checks passed. No Rust files, Cargo builds, installation or deployment were involved.

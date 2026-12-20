@@ -1,0 +1,20 @@
+[
+  {
+    "name": "bounded chunks reconstruct complete authenticated body",
+    "size": 131089,
+    "chunkBytes": 65536,
+    "mode": "complete"
+  },
+  {
+    "name": "cancelling an authenticated body stops further delivery",
+    "size": 65553,
+    "chunkBytes": 65536,
+    "mode": "cancel"
+  },
+  {
+    "name": "aborting after one authenticated chunk rejects pending delivery",
+    "size": 65553,
+    "chunkBytes": 65536,
+    "mode": "abort"
+  }
+]

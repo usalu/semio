@@ -8,6 +8,8 @@ use std::cmp::Ordering;
 
 #[path = "🚦️frontiers/🦀️.rs"]
 pub(crate) mod frontiers;
+#[path = "📥️receiving/🦀️.rs"]
+mod receiving;
 
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone)]
 pub struct CadReferenceIndex {

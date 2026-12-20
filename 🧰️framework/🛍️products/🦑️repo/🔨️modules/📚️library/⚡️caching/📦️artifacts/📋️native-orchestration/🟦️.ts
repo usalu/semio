@@ -42,7 +42,7 @@ function runCargoRelayV1(input:CargoRelayInputV1,run:(args:readonly string[],env
 export function runRepositoryRetainedCargoCheckV1(workspace:string,request:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<number>{
  repositoryCargoNetworkV1(invocation,workspace);
  return withRetainedCargoCheckV1(workspace,request,invocation,control,async(selection,run)=>{
-  const {cwd,manifest}=selection,args=[...selection.arguments],snapshot=await repositoryCargoSnapshotEnvironmentV1(cwd,workspace),environment=scriptInvocationEnvironment(invocation,{...process.env,...snapshot});
+  const {cwd,manifest}=selection,args=[...selection.arguments],snapshot=await repositoryCargoSnapshotEnvironmentV1(cwd,workspace),environment=scriptInvocationEnvironment(invocation,{...process.env,...snapshot,SEMIO_BUILD_MODE:"release"});
   const mode=readBuildMode(environment.SEMIO_BUILD_MODE),admission=["cargo","--store=shared","--configuration="+mode,"--",...args];
   let exitCode=1;
   return requireRanHereV1(await withBuildCapacityV1(admission,environment,async({signal,handle})=>{

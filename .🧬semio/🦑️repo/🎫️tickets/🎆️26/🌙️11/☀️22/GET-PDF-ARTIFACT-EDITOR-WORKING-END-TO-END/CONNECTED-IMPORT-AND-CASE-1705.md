@@ -1,0 +1,7 @@
+# Connected Import and Compiler Case
+
+The macOS mounted-image compiler-case test failed because its extracted harness omitted the real image-root protocol field and mounted-image probe. The production guard was unchanged. Updated the schema-valid neutral fixture and harness to cover both insensitive refusal and sensitive acceptance through the image probe, checked against SQLite. The case suite passed 10 tests / 60 assertions in `20261220T170140747Z-14071-24y9id`.
+
+An import-only check of the actual connected owner, with no parent process envelope, found the missing `withPreparedRetainedComponentFactoryClaimV1` export (`20261220T170206358Z-14994-x5ko5b`). Authenticated g1-m17 supplied the exact producer and its selection-binding import; the existing live factory claim issuer, batch and receipt checks remain in place. Restored that producer after a red fixture run `20261220T170358984Z-19657-2tj7ud`. Closed-schema neutral custody vectors use SQLite and Ajv; producer, issuer and Hub tests passed 4 tests / 117 assertions in `20261220T170414842Z-20429-g487wm`, and updated focused fixture checks passed in `20261220T170454914Z-22425-4ikoq8`. Scoped limits passed.
+
+The real connected entry import now reaches its expected missing-Original refusal before any command or build (`20261220T170428677Z-21135-zpfbix`). This demonstrates import closure only, not a successful authorized connected operation. No release, installer or connected product build was started.

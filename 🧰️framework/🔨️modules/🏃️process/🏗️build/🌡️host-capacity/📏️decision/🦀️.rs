@@ -36,7 +36,7 @@ pub fn grant_write_format(source: u64, oldest: u64, manifest: &Value) -> u64 {
     let installed = manifest.get("grantFormat").and_then(Value::as_u64).filter(|format| *format >= oldest).unwrap_or(oldest);
     source.min(installed)
 }
-pub use job_tokens::job_tokens;
+pub use job_tokens::{job_cpu_ceiling, job_tokens};
 
 pub use ladder::{heavy_waiter, ladder_class, plan_class_preemption, resume_class_pause, serving_megabytes, victim_rank};
 pub use grow::{decide_growth, Growth, GrowthStep, GrowthWindow};
@@ -217,24 +217,42 @@ pub fn install_top(waiters:&[Value])->Vec<Value>{
 
 /// 🧮️ Applies the complete deterministic admission policy to a host sample and roster.
 pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], asked:&[Value], now:Number, cancelled:&dyn Fn()->bool) -> Option<Value> {
+    evaluate_in(policy,host,ledger,asked,EvaluationContext{now,cancelled,charges:false})
+}
+
+/// 🧾 Includes bounded grant accounting from the selected admission evaluation.
+pub fn evaluate_with_charges(policy:&Value,host:&Value,ledger:&[Value],asked:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
+    evaluate_in(policy,host,ledger,asked,EvaluationContext{now,cancelled,charges:true})
+}
+
+#[derive(Clone,Copy)]
+struct EvaluationContext<'a>{now:Number,cancelled:&'a dyn Fn()->bool,charges:bool}
+
+fn evaluate_in(policy:&Value,host:&Value,ledger:&[Value],asked:&[Value],context:EvaluationContext<'_>)->Option<Value>{
+    let now=context.now;
     let waiters=&install_top(asked)[..];
     let charged=charge::shed_unit_peaks(policy,charged(ledger),waiters,now);
     let mut observation=match light_lane::light_lane(policy,host,&charged,waiters){
-        None=>lend::evaluate(policy,host,&charged,waiters,now,cancelled)?,
+        None=>lend::evaluate(policy,host,&charged,waiters,context)?,
         Some((mut decisions,heavy,rest))=>{
-            let started:Vec<Value>=decisions.iter().map(|row|json!({"id":row["id"],"operation":"command","jobs":row["jobs"],"cpu":1,"reservedMegabytes":row["reservedMegabytes"],"admittedAtMs":now,"observedMegabytes":row["reservedMegabytes"],"pid":0,"startMs":0,"bootAtMs":0})).collect();
+            let started:Vec<Value>=decisions.iter().map(|row|json!({"id":row["id"],"operation":"command","jobs":row["jobs"],"cpu":1,"accountingBasis":"light-lane","reservedMegabytes":row["reservedMegabytes"],"admittedAtMs":now,"observedMegabytes":row["reservedMegabytes"],"pid":0,"startMs":0,"bootAtMs":0})).collect();
             let with_lane:Vec<Value>=charged.iter().cloned().chain(started).collect();
             let (parked,eligible):(Vec<Value>,Vec<Value>)=rest.into_iter().partition(|waiter|light_lane::parked(policy,&charged,waiter,now));
-            let mut observation=lend::evaluate(policy,&heavy,&with_lane,&eligible,now,cancelled)?;
+            let mut observation=lend::evaluate(policy,&heavy,&with_lane,&eligible,context)?;
             decisions.append(observation["decisions"].as_array_mut()?);
             decisions.extend(parked.iter().map(|waiter|json!({"id":waiter["request"]["id"],"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":"queue-order"})));
             observation["decisions"]=json!(decisions);
             let withheld=host.number("availableMegabytes")-heavy.number("availableMegabytes");
             if withheld>0 as Number{observation["laneMegabytes"]=json!(withheld);}
-            let observation=light_lane::lend_lane(policy,host,&charged,waiters,&heavy,observation,now,cancelled)?;
-            light_lane::lend_lane_to_lent(policy,host,&charged,waiters,&heavy,observation,now,cancelled)?
+            let observation=light_lane::lend_lane(policy,host,&charged,waiters,&heavy,observation,context)?;
+            light_lane::lend_lane_to_lent(policy,host,&charged,waiters,&heavy,observation,context)?
         }
     };
+    if context.charges {
+        let charges=observation["grantCharges"].as_object_mut()?;
+        charges.insert("nestedGrants".into(),json!(ledger.iter().filter(|row|row.has("nestedIn")).count()));
+        charges.insert("lentGrants".into(),json!(ledger.iter().filter(|row|!row.has("nestedIn")&&row.has("lentSinceMs")).count()));
+    }
     integral_numbers(&mut observation);
     Some(observation)
 }
@@ -304,3 +322,15 @@ mod in_place_growth_partial;
 #[cfg(test)]
 #[path = "../🧪️tests/🪁️backfill-horizon/🦀️.rs"]
 mod backfill_horizon;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🪪️footprint/🦀️.rs"]
+mod footprint_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/💳️charge-report/🦀️.rs"]
+mod charge_report_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🪙️job-tokens/🦀️.rs"]
+mod job_token_tests;

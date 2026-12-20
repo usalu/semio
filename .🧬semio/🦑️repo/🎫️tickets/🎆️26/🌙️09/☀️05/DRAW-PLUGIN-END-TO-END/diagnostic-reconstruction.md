@@ -1,0 +1,13 @@
+# Retained Diagnostic Reconstruction
+
+The current diagnostic owner builds a fixed message and original, literal or unsigned target values. Its public surface and in-tree tests require a newer dynamic declaration containing text, target and detail parts, list counts and joined list, paged borrowed text and f64 values. The unmounted paid target-list owner was restored to the module and its explicit paged-text dependency was declared.
+
+The dynamic implementation must preserve bounded original-grant accounting across demand, work demand, advance, cancellation, recovery and retirement. It must include source identity checks for borrowed chunked strings, finite UTF-8 windows, finite f64 formatting storage, row size refusal, correct exclusion of details from target rows, and paid ownership transfer of a prepared target list. Existing fixture tests in diagnostic/🧪️tests/🪧️details, 🧩️parts and 📋️targets exercise these paths. The current three-field diagnostic struct literals must be migrated to an explicit fixed-message constructor when adding dynamic declarations.
+
+No managed retained source cut or Git history for this owner contains a dynamic implementation. Reexports alone cannot satisfy it. Native validation is still required; launch 95878 stopped before publishing a browser component.
+
+The reconstructed pipeline now includes bounded number and paged-text staging, declaration validation, a two-pass message cursor with UTF-8 carry, paid address transfer and row handoff. These are not yet established correct: targeted limits passed, and the first official `original-diagnostic` integration test attempt was NOT RUN due compiler admission (run 20261220T112102261Z-2992-34xc20); managed retry is queued. No Draw browser acceptance result exists.
+
+The managed `original-diagnostic` run 20261220T113227837Z-18457-jrzkjy compiled the diagnostic and retained production owners. Test compilation exposed the fixture-defined `RETAINED_DIAGNOSTIC_PARTS` constant, now set to 9. The next retry stopped before compilation: actor-typegen cannot import the missing native-build cleanup funded-retirement owner. The fixture tests and browser journey remain unrun.
+
+The full existing original-diagnostic integration suite passed 23/23, including neutral parts, list/detail formatting, f64 display, one-short grants, cancellation and row-spine ownership, run 20261220T115435320Z-39212-201176. The initial four failures were corrected by validating list slot declarations, retaining the staged list spine for its address, applying standalone size bounds only to non-list messages, and quoting active nested retirement correctly. A fresh standard Draw launch was started after the pass; browser acceptance remains pending.

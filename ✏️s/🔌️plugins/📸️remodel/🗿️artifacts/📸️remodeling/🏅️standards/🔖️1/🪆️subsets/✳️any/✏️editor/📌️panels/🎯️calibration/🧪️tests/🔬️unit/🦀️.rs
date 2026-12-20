@@ -75,6 +75,7 @@ fn window_law_view(requests: Vec<TreeWindowRequest>) -> ViewModel {
 
 #[semio_framework_async_macros::async_test]
 async fn an_oversized_rig_stamps_the_full_total_and_materialises_at_most_its_slice() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = oversized_calibration(OVERSIZED);
     let tree = render(&scene, remodeling_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("the calibration panel builds");
     let gcps = window_law_node(&tree, GCPS_SECTION);
@@ -85,6 +86,7 @@ async fn an_oversized_rig_stamps_the_full_total_and_materialises_at_most_its_sli
 
 #[semio_framework_async_macros::async_test]
 async fn a_closed_section_stamps_its_total_and_builds_no_children() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = oversized_calibration(OVERSIZED);
     let view = window_law_view(vec![window_law_request(GCPS_SECTION, Some(false), 0, 32)]);
     let tree = render(&scene, remodeling_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(&view, REMODELING_PLAY_BODY_CALIBRATION)).expect("the calibration panel builds");
@@ -95,6 +97,7 @@ async fn a_closed_section_stamps_its_total_and_builds_no_children() {
 
 #[semio_framework_async_macros::async_test]
 async fn a_window_request_materialises_exactly_its_slice_keyed_by_the_raw_gcp_id() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = oversized_calibration(OVERSIZED);
     let view = window_law_view(vec![window_law_request(GCPS_SECTION, Some(true), 100, 4)]);
     let tree = render(&scene, remodeling_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(&view, REMODELING_PLAY_BODY_CALIBRATION)).expect("the calibration panel builds");
@@ -107,6 +110,7 @@ async fn a_window_request_materialises_exactly_its_slice_keyed_by_the_raw_gcp_id
 /// windowed camera/GCP sections a slot.
 #[semio_framework_async_macros::async_test]
 async fn the_count_lines_live_in_their_own_fixed_section() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = oversized_calibration(4);
     let tree = render(&scene, remodeling_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("the calibration panel builds");
     assert_eq!(window_law_keys(window_law_node(&tree, "remodeling-calibration.summary")), vec!["remodeling-calibration.summary".to_string(), "remodeling-calibration.gcp-count".to_string()]);

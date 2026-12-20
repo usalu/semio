@@ -195,14 +195,4 @@ pub(super) fn layout_context_menu_items(
 }
 //#endregion 🔖️ContextMenu
 
-/// 🙈️ An internal (non-palette) action declaration — the pointer/inspector/DnD/engagement-bound
-/// vocabulary dispatched by the canvas and panels, never surfaced as a standalone palette command.
-pub(super) fn layout_internal_action(id: &str, label: impl Into<LocalizedLabel>, kind: ActionKind) -> ActionDefinition {
-    ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, kind) }
-}
-
-/// 🎛️ An internal whole-layout command declaration — dispatched by panels, the inspector and agents, never surfaced as a standalone palette command.
-pub(super) fn layout_internal_command(id: &str, label: impl Into<LocalizedLabel>, category: &str, kind: ActionKind) -> semio_plugin::CommandDefinition {
-    semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog(id, label, category, kind) }
-}
 //#endregion 🔖️Constants

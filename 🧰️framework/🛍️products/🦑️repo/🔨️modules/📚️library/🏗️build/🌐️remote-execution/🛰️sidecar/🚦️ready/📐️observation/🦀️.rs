@@ -2,7 +2,7 @@
 
 use semio_framework_filesystem_workspace::{IndexedRead,Workspace};
 use serde::{Deserialize, Serialize};
-use std::io;
+use std::io::{self, BufRead, Read};
 use serde_json::Value;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -79,12 +79,35 @@ pub struct Worker {
 
 /// 📄️ Reads a bounded record from a regular file, even if it grows while being read.
 pub fn read_record(path: &Path, maximum: u64) -> Option<Vec<u8>> {
-    use std::io::Read;
+    let mut bytes = Vec::new();
+    bounded_record(path, maximum)?.read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= maximum).then_some(bytes)
+}
+
+fn bounded_record(path: &Path, maximum: u64) -> Option<io::Take<std::fs::File>> {
     let metadata = std::fs::metadata(path).ok()?;
     if !metadata.is_file() || metadata.len() > maximum { return None; }
+    Some(std::fs::File::open(path).ok()?.take(maximum.saturating_add(1)))
+}
+
+/// 🛑️ Reads a bounded record while its observer is active, checking between buffer fills.
+pub fn read_record_until(path: &Path, maximum: u64, cancelled: &dyn Fn() -> bool) -> Option<Vec<u8>> {
+    if cancelled() { return None; }
+    let mut reader = io::BufReader::new(bounded_record(path, maximum)?);
     let mut bytes = Vec::new();
-    std::fs::File::open(path).ok()?.take(maximum.saturating_add(1)).read_to_end(&mut bytes).ok()?;
-    (bytes.len() as u64 <= maximum).then_some(bytes)
+    loop {
+        if cancelled() { return None; }
+        let chunk = match reader.fill_buf() {
+            Ok(chunk) => chunk,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return None,
+        };
+        if chunk.is_empty() { break; }
+        bytes.extend_from_slice(chunk);
+        let length = chunk.len();
+        reader.consume(length);
+    }
+    (!cancelled() && bytes.len() as u64 <= maximum).then_some(bytes)
 }
 
 fn record(file: &Path, maximum: usize) -> Value {

@@ -1,6 +1,6 @@
 /** 🔭️ Reads the module specifiers of a source without loading anything: the scanner of the dangling-import gate, the recheck scope and the tool image of a landing. It depends on nothing, so the image can read it before it holds any other module of the tool. */
 const REGEX_PRECEDERS=new Set([..."(,=:[!&|?{};+-*%<>~^","return","typeof","case","do","else","in","of","void","delete","throw","new","yield","await"]);
-type TokenV1=readonly ["str"|"word"|"punct"|"num",string];
+export type TokenV1=readonly ["str"|"word"|"punct"|"num",string];
 const isWordStart=(c:string):boolean=>/[\p{L}_$]/u.test(c)||c.charCodeAt(0)>127,isWordPart=(c:string):boolean=>/[\p{L}\p{N}_$]/u.test(c)||c.charCodeAt(0)>127;
 
 /** 🔤️ Tokenizes a TypeScript or JavaScript source into words, punctuation and string literals (a template literal without substitutions is a string literal, so `import(`../x.ts`)` is seen); comments, template text with substitutions and regular expressions are skipped, so fixtures and `toContain("import …")` never count as imports. */
@@ -35,8 +35,10 @@ export function landSpecifiersV1(text:string,bare:boolean=false):readonly string
  const tokens=landScanV1(text),found:string[]=[];
  tokens.forEach(([kind,value],index)=>{
   if(kind!=="str"||!(bare||value.startsWith("./")||value.startsWith("../")))return;
-  const before=tokens.slice(Math.max(0,index-3),index).map(row=>row[1]),last=before[before.length-1];
-  if(last==="from"||last==="import"||(before[before.length-2]==="import"&&last==="(")||(before[before.length-2]==="require"&&last==="(")){if(before[before.length-2]===".")return;found.push(value);}
+  const last=tokens[index-1],operator=tokens[index-2],before=tokens[index-3]?.[1],after=tokens[index+1]?.[1];
+  if(last?.[1]==="("){
+   if(operator?.[0]==="word"&&(operator[1]==="import"||operator[1]==="require")&&before!=="."&&(after===")"||after===","))found.push(value);
+  }else if(last?.[0]==="word"&&(last[1]==="from"||last[1]==="import")&&operator?.[1]!==".")found.push(value);
  });
  return found;
 }

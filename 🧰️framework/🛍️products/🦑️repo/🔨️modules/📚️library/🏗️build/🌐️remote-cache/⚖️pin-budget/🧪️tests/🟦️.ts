@@ -127,3 +127,16 @@ test("a pressure pass accounts for the refused write against fresh room",()=>{
   expect(remoteCachePressureBytesV1({...facts,...usedBytes===null?{}:{usedBytes},upload}),name).toBe(expected);
  }
 });
+
+test.skipIf(!python)("the headroom of the policy leaves the collector its low watermark: with the census of the stuck store of 12/20 the pins and what the store holds for others end at or below it, and the bound equals the Python model",async()=>{
+ const policyFile=await Bun.file(new URL("../../../🔣️policy.json",import.meta.url)).json() as {remoteCache:{server:{blobRoom:{headroomPercent:number;floorPercent:number};blobSharePercent:number}}},{CAS_POLICY_V1}=await import("../../../🗄️cas/🧬️schema/🟦️.ts");
+ const room=policyFile.remoteCache.server.blobRoom,capBytes=64424509440,needBytes=295134350448;
+ const census={pinnedBytes:42407872135,ownPinnedBytes:42407872135,heldBytes:7122033044,leasedBytes:988500759,linkedBytes:7774119,transientBytes:1212475708+4087391838+98569637};
+ const facts={capBytes,sharePercent:policyFile.remoteCache.server.blobSharePercent,needBytes,room,census};
+ const bound=remoteCacheBoundV1(facts),fixed=census.heldBytes+census.leasedBytes+census.linkedBytes;
+ expect(room.headroomPercent).toBeGreaterThanOrEqual(Math.round((1-CAS_POLICY_V1.lowWatermark)*100));
+ expect(bound+fixed).toBeLessThanOrEqual(Math.floor(capBytes*CAS_POLICY_V1.lowWatermark));
+ const run=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({policy,pins:[],bounds:[facts]})),stdout:"pipe",stderr:"pipe"});
+ expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);
+ expect((JSON.parse(new TextDecoder().decode(run.stdout)) as {bounds:number[]}).bounds).toEqual([bound]);
+});

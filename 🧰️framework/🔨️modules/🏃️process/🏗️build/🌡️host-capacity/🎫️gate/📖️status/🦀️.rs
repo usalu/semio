@@ -130,14 +130,15 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
     if paths.is_empty(){return Some(Vec::new());}
     let boot=boot(directory)?;
     let wait=&policy["wait"];
+    let ladder=semio_framework_capacity_ledger::grant_ladder::Reader::open(&directory_grants);
     let mut grants=Vec::new();
     for (name,path,modified) in paths{
         if cancelled(){return None;}
         let id=name.strip_suffix(".json")?;
         let mut row=snapshot::document(&path).unwrap_or(Value::Null);
-        let format=snapshot::document(&directory_grants.join(format!("{id}{}",text(protocol(),"formatSuffix"))))
+        let mut format=snapshot::document(&directory_grants.join(format!("{id}{}",text(protocol(),"formatSuffix"))))
             .filter(|value|shape(&SCHEMA,"GrantFormat",value)).and_then(|value|whole(&value["format"]));
-        let mut format=format;
+        let current_format=format==Some(integer(protocol(),"grantFormat"));
         if format==integer(protocol(),"grantFormat").checked_sub(1)&&shape(&SCHEMA,"Grant",&row){format=Some(integer(protocol(),"grantFormat"));}
         else if format==integer(protocol(),"grantFormat").checked_sub(1)&&row.is_object()&&row.get("startMs").is_none(){
             let (pid,admitted)=(integer(&row,"pid"),integer(&row,"admittedAtMs"));
@@ -157,7 +158,10 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
         };
         if format==Some(integer(protocol(),"grantFormat"))&&shape(&SCHEMA,"Grant",&row){
             if recent&&text(&row,"id")==id&&same_owner(&row,starts){
-                if let Some(stats)=snapshot::document(&directory_grants.join(format!("{id}.stats"))).filter(|value|shape(&SCHEMA,"GrantStats",value)){
+                if current_format&&starts.get(&integer(&row,"pid")).is_some_and(Option::is_some){
+                    if let Some(reader)=&ladder{let _=reader.project_current(&mut row,now,cancelled);}
+                }
+                if let Some(stats)=(row["footprintUnknown"]!=true).then(||snapshot::document(&directory_grants.join(format!("{id}.stats")))).flatten().filter(|value|shape(&SCHEMA,"GrantStats",value)){
                     let mut fields=stats.as_object()?.clone();
                     if let Some(tree)=fields.remove("observedTree") {
                         if ["pid","startMs","bootAtMs"].iter().all(|key|row[*key]==tree[*key]) {
@@ -207,6 +211,17 @@ pub struct Observation { pub snapshot:Value,pub warden:Option<Value> }
 /// 🚥️ Observes the machine gate and evaluates its next decisions without taking a lease or writing a record.
 pub fn read(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,now:&dyn Fn()->u64,
     query:&dyn Fn(&str,&[&str])->Option<String>,cancelled:&dyn Fn()->bool)->Option<Observation>{
+    read_in(directory,policy,env,now,query,cancelled,false)
+}
+
+/// 🧾 Reads the same host and roster with the chosen evaluation's bounded grant charges.
+pub fn read_with_charges(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,now:&dyn Fn()->u64,
+    query:&dyn Fn(&str,&[&str])->Option<String>,cancelled:&dyn Fn()->bool)->Option<Observation>{
+    read_in(directory,policy,env,now,query,cancelled,true)
+}
+
+fn read_in(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,now:&dyn Fn()->u64,
+    query:&dyn Fn(&str,&[&str])->Option<String>,cancelled:&dyn Fn()->bool,charges:bool)->Option<Observation>{
     let total=declared(env,"totalEnvironment",4);
     let cores=declared(env,"coresEnvironment",1);
     let part=|value:Option<u64>|value.map_or_else(||"-".to_owned(),|value|value.to_string());
@@ -231,7 +246,8 @@ pub fn read(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,now:
     let at=now();
     let warden=warden_state(directory,at);
     let host_for_decision=decision::with_unmanaged(&host,&grants);
-    let evaluation=decision::evaluate(policy,&host_for_decision,&grants,&waiters,at as f64,cancelled)?;
+    let evaluate=if charges {decision::evaluate_with_charges} else {decision::evaluate};
+    let evaluation=evaluate(policy,&host_for_decision,&grants,&waiters,at as f64,cancelled)?;
     Some(Observation{snapshot:json!({"host":host,"grants":grants,"waiters":waiters,"evaluation":evaluation}),warden})
 }
 

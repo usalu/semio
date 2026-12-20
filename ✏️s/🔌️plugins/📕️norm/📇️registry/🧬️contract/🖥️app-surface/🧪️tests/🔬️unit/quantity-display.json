@@ -1,0 +1,27 @@
+[
+  {
+    "unit": "kg/m²",
+    "si": 12.5,
+    "display": "12.500 kg/m²"
+  },
+  {
+    "unit": "kWh",
+    "si": 7200000,
+    "display": "2.000 kWh"
+  },
+  {
+    "unit": "kWh/m²",
+    "si": 9000000,
+    "display": "2.500 kWh/m²"
+  },
+  {
+    "unit": "kWh/(Person·a)",
+    "si": 1,
+    "display": "8.766 kWh/(Person·a)"
+  },
+  {
+    "unit": "W/(m³/s)",
+    "si": 1250,
+    "display": "1250.000 W/(m³/s)"
+  }
+]

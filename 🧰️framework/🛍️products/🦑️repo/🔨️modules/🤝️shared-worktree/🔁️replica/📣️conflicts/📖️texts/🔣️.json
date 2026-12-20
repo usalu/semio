@@ -96,6 +96,30 @@
     "conflicts.choice.merge": {
       "en": "merge",
       "de": "zusammenführen"
+    },
+    "conflicts.full": {
+      "en": "The conflict ledger of {origin} holds {count} unacknowledged lost edits (limit {limit}): no further edit can be replaced, so changes that would overwrite local work are not applied on this machine until you look at them with `repo replica conflicts` and acknowledge with `repo replica conflicts --ack`.",
+      "de": "Das Konfliktbuch von {origin} enthält {count} nicht quittierte verlorene Änderungen (Grenze {limit}): keine weitere Änderung kann ersetzt werden, deshalb werden Änderungen, die lokale Arbeit überschreiben würden, auf dieser Maschine nicht angewendet, bis du sie mit `repo replica conflicts` ansiehst und mit `repo replica conflicts --ack` quittierst."
+    },
+    "conflicts.pressure": {
+      "en": "The conflict ledger of {origin} holds {count} unacknowledged lost edits (soft limit {soft}, hard limit {hard}); acknowledge them with `repo replica conflicts --ack`.",
+      "de": "Das Konfliktbuch von {origin} enthält {count} nicht quittierte verlorene Änderungen (weiche Grenze {soft}, harte Grenze {hard}); quittiere sie mit `repo replica conflicts --ack`."
+    },
+    "conflicts.mismatch": {
+      "en": "{path}: the lost bytes do not match the content {sha} the record names; nothing was recorded and nothing replaced.",
+      "de": "{path}: die verlorenen Bytes passen nicht zum Inhalt {sha}, den der Eintrag nennt; nichts wurde eingetragen und nichts ersetzt."
+    },
+    "conflicts.store": {
+      "en": "The lost bytes or the conflict ledger could not be written to the shared store ({reason}); nothing was replaced, the same call again completes the record.",
+      "de": "Die verlorenen Bytes oder das Konfliktbuch konnten nicht in den gemeinsamen Speicher geschrieben werden ({reason}); nichts wurde ersetzt, derselbe Aufruf noch einmal schließt den Eintrag ab."
+    },
+    "conflicts.local": {
+      "en": "The local conflict ledger could not be written ({reason}); nothing was replaced.",
+      "de": "Das lokale Konfliktbuch konnte nicht geschrieben werden ({reason}); nichts wurde ersetzt."
+    },
+    "conflicts.cancelled": {
+      "en": "The recording of the lost edit was cancelled; nothing was replaced.",
+      "de": "Das Eintragen der verlorenen Änderung wurde abgebrochen; nichts wurde ersetzt."
     }
   }
 }

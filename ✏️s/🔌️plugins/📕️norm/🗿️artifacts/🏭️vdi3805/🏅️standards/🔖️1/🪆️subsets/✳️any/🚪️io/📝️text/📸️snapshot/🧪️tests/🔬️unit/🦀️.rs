@@ -362,3 +362,21 @@ fn part20_technical_records_survive_title_edits_and_native_round_trip() {
     for fields in [&installation, &construction, &connection] { assert_eq!(restored.products[0].records.iter().find(|r| r.family.0 == fields[0]).unwrap().fields, *fields); }
     assert_eq!(serialize_native_text(&restored), native);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn native_text_checks_every_field_byte_limit() {
+    use semio_s_artifact_norm_vdi3805_model::SecurityLimits;
+    use semio_s_plugin_norm_compliance::NormError;
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("native-field-length.json")).expect("field limits corpus");
+    let max_field_length = corpus["maxBytes"].as_u64().expect("byte length") as usize;
+    for case in corpus["cases"].as_array().expect("cases") {
+        let limits = SecurityLimits { max_field_length, ..SecurityLimits::default() };
+        let text = case["text"].as_str().expect("native text");
+        let result = parse_native_text(text, limits);
+        if case["accept"].as_bool().expect("expected outcome") {
+            assert!(result.is_ok(), "{}", case["id"]);
+        } else {
+            assert!(matches!(result, Err(NormError::InvalidValue { field, .. }) if field == "field_length"), "{}", case["id"]);
+        }
+    }
+}

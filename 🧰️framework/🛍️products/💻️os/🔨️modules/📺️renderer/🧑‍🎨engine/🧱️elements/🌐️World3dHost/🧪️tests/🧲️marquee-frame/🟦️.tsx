@@ -42,7 +42,7 @@ import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scen
 
 const dispatched: string[] = [];
 
-function sceneNode() {
+function sceneNode(selectedIds: readonly string[]) {
   return createElement(
     WindowInstanceIdContext.Provider,
     { value: "frame-window:1" },
@@ -56,7 +56,7 @@ function sceneNode() {
           cameraJson: JSON.stringify({ position: [10, -10, 10], target: [0, 0, 0], zoom: 1, fov: 45 }),
           meshesJson: "{}",
           instancesJson: "[]",
-          selectionJson: "{}",
+          selectionJson: JSON.stringify({ ids: selectedIds }),
           vorticesJson: "[]",
           attractionsJson: "[]",
           interactionJson: '{"activeUtility":"select"}',
@@ -74,8 +74,8 @@ function pointer(type: string, pointerId: number, clientX: number, clientY: numb
   return new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, clientX, clientY, pointerType: "mouse", button: 0, buttons: 1 });
 }
 
-function mountWorld(): HTMLElement {
-  const view = render(sceneNode());
+function mountWorld(selectedIds: readonly string[] = []): HTMLElement {
+  const view = render(sceneNode(selectedIds));
   return view.container.querySelector(".semio-world-3d-host") as HTMLElement;
 }
 // #endregion 🧪️SceneSeam
@@ -104,6 +104,32 @@ describe("🧲️ world 3d host marquee per frame", () => {
     act(() => scheduled.splice(0).forEach((callback) => callback(0)));
     act(() => void host.dispatchEvent(pointer("pointerup", 1, 280, 260)));
     expect(dispatched.filter((action) => action !== "noteWorldNavigation" && !action.startsWith("setPresence"))).not.toContain("interactionHover");
+  });
+
+  it("commits an empty marquee selection on release before its preview frame", () => {
+    const host = mountWorld(["selected"]);
+    const scheduled: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => scheduled.push(callback));
+    const cancel = vi.fn();
+    vi.stubGlobal("cancelAnimationFrame", cancel);
+    act(() => void host.dispatchEvent(pointer("pointerdown", 1, 120, 140)));
+    act(() => void host.dispatchEvent(pointer("pointermove", 1, 200, 220)));
+    expect(scheduled).toHaveLength(1);
+    act(() => void host.dispatchEvent(pointer("pointerup", 1, 200, 220)));
+    expect(cancel).toHaveBeenCalledWith(1);
+    expect(dispatched.filter((action) => action === "worldSelect" || action === "interactionSelect")).toHaveLength(1);
+  });
+
+  it("cancels the pending frame without committing when the pointer is cancelled", () => {
+    const host = mountWorld(["selected"]);
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    const cancel = vi.fn();
+    vi.stubGlobal("cancelAnimationFrame", cancel);
+    act(() => void host.dispatchEvent(pointer("pointerdown", 1, 120, 140)));
+    act(() => void host.dispatchEvent(pointer("pointermove", 1, 200, 220)));
+    act(() => void host.dispatchEvent(pointer("pointercancel", 1, 200, 220)));
+    expect(cancel).toHaveBeenCalledWith(1);
+    expect(dispatched.filter((action) => action === "worldSelect" || action === "interactionSelect")).toHaveLength(0);
   });
 });
 // #endregion 🧲️MarqueeFrameLaws

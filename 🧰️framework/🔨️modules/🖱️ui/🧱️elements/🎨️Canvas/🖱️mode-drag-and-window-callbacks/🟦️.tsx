@@ -42,9 +42,8 @@ export function useModeWindowCallbacks({ stackDropElementsRef, activeWindowId, s
 
   const activateWindow = reactHostPort.useCallback(
     (windowId: string) => {
-      if (activeWindowId === windowId) return;
       setLayoutState((prev) => applyWindowLayoutOp(prev, { op: "setActive", windowId }));
-      onActiveWindowChange?.(windowId);
+      if (activeWindowId !== windowId) onActiveWindowChange?.(windowId);
     },
     [activeWindowId, onActiveWindowChange],
   );

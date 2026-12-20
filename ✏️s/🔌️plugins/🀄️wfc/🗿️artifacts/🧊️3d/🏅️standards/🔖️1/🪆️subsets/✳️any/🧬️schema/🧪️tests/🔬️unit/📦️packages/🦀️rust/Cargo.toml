@@ -59,6 +59,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-wfc-3d-wfc3d = { path = "../../../../../✏️editor/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-wfc-3d-transient = { path = "../../../../../✏️editor/🫧️transient/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-wfc-3d-inferences = { path = "../../../../💡️inferences/📦️packages/🦀️rust" , features = ["testkit"] }
 semio-framework-async-macros = { workspace = true }

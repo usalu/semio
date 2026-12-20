@@ -10,7 +10,14 @@ import {checkoutShortParentV1,checkoutSnapshotMaterializationPrefixV1,checkoutSn
 import fixture from "./🧫️fixtures/🔣️.json";
 
 const flavorOf=(name:string)=>name==="win32"?win32:posix;
-const compute=(row:(typeof fixture.cases)[number])=>{const devices=row.devices as Record<string,number>,flavor=flavorOf(row.flavor),deviceOf=(path:string)=>devices[path],parent=checkoutShortParentV1(row.root,row.environment,row.home,deviceOf,flavor);return {parent,base:checkoutSnapshotShortBaseV1(row.root,row.environment,row.home,deviceOf,flavor)};};
+const observedDevices=(row:(typeof fixture.cases)[number])=>(path:string):number|undefined=>{
+ const devices=row.devices as Record<string,number>,flavor=flavorOf(row.flavor);
+ for(let current=path;;current=flavor.dirname(current)){
+  if(devices[current]!==undefined)return devices[current];
+  if(flavor.dirname(current)===current)return;
+ }
+};
+const compute=(row:(typeof fixture.cases)[number])=>{const flavor=flavorOf(row.flavor),deviceOf=observedDevices(row),parent=checkoutShortParentV1(row.root,row.environment,row.home,deviceOf,flavor);return {parent,base:checkoutSnapshotShortBaseV1(row.root,row.environment,row.home,deviceOf,flavor)};};
 
 test("every fixture case places the checkout snapshots beside the lanes on the right volume and equals an independent pathlib computation (oracle: Python)",()=>{
  const python=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🧫️fixtures/🔣️.json",import.meta.url))],{encoding:"utf8"});
@@ -20,7 +27,7 @@ test("every fixture case places the checkout snapshots beside the lanes on the r
 
 test("the parent is the parent of the scratch overlays of repo land, so both sit on one volume (oracle: the land function)",()=>{
  for(const row of fixture.cases.filter(one=>one.flavor==="posix"&&process.platform!=="win32")){
-  const devices=row.devices as Record<string,number>,deviceOf=(path:string)=>devices[path];
+  const deviceOf=observedDevices(row);
   expect(checkoutShortParentV1(row.root,row.environment,row.home,deviceOf,posix),row.id).toBe(landOverlayBaseV1(row.root,row.environment,row.home,deviceOf));
  }
 });

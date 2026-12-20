@@ -99,6 +99,30 @@ test("the process boot image sweep completes and records a reusable sweep stamp"
 });
 
 
+test("image sweep leaves a workspace device whose disk-image partition no longer owns that path",async()=>{
+ const{Database}=await import("bun:sqlite");
+ const root=scratch(),db=new Database(":memory:");
+ try{
+  const leaseDirectory=join(root,".cache","b","c"),leases=join(root,".cache","b","l","m","data"),partition=join(root,".cache","b","t");
+  mkdirSync(leaseDirectory,{recursive:true});mkdirSync(leases,{recursive:true});mkdirSync(partition,{recursive:true});
+  writeFileSync(join(partition,"fixed.dir"),"{}");
+  const cases=await Bun.file(new URL("./workspace-image-authority.json",import.meta.url)).json() as {lane:string;directoryPresent:boolean;otherBackingPresent:boolean}[];
+  const oracle=db.query("SELECT CASE WHEN ?1 AND NOT ?2 THEN 1 ELSE 0 END AS canDetach");
+  let captures=0;
+  const host={clock:async()=>({bootSession:BOOT,bootEpochMs:Date.now()}),capture:async()=>{captures++;throw Error("unexpected detach of an image without its partition");}};
+  const roster=async()=>cases.map(row=>{
+   expect(existsSync(join(root,".cache","b",row.lane))).toBe(row.directoryPresent);
+   expect(existsSync(join(root,".cache","b",row.lane,"fixed.dir"))).toBe(row.otherBackingPresent);
+   expect(oracle.get(Number(row.directoryPresent),Number(row.otherBackingPresent))).toEqual({canDetach:0});
+   return{imagePath:join(root,".cache","b",row.lane,"fixed.dmg"),device:"/dev/disk99",mounts:[]};
+  });
+  const published:string[]=[];
+  expect(await healNativeLeakedImagesV1({leaseDirectory,control:control(published),host,roster})).toBe("swept");
+  expect(captures).toBe(0);
+  expect(published.some(row=>row.startsWith("boot-recovery:step:"))).toBe(false);
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
+
 test("image decisions agree with an independent SQLite table",async()=>{
  const {Database}=await import("bun:sqlite"),{planNativeBootRecoveryV1}=await import("../../📋️plan/🟦️.ts");
  const cases=await Bun.file(new URL("./image-decisions.json",import.meta.url)).json() as {location:string;backing:string;idle:boolean;lease:string;attachment:string|null;detach:boolean}[];

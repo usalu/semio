@@ -1,4 +1,6 @@
 //! 📋️ Self-contained Layout frame fragments and placement.
+extern crate semio_os_kernel as store;
+#[cfg(test)] extern crate semio_os_kernel as protocol;
 use std::collections::{BTreeMap, BTreeSet};
 use semio_framework_value::{FromValue, ToValue};
 use semio_plugin::{AppOperationContext, MediaClass, MediaForm, MediaType};
@@ -292,7 +294,7 @@ impl Default for ClipboardSource {
 }
 
 impl ClipboardSource {
-    fn capture(&mut self, request: &mut semio_plugin::ArtifactReservedToolJobRequest<semio_plugin::EditorApp<crate::LayoutPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    fn capture<A: semio_plugin::ArtifactApp<Snapshot = LayoutSnapshot>>(&mut self, request: &mut semio_plugin::ArtifactReservedToolJobRequest<A>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         use semio_framework_value::retained_clone::{retained_clone_grant_admits, RetainedCloneProgress, RetainedCloneStep};
         if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
         if !self.captured {
@@ -345,7 +347,7 @@ struct ClipboardPreparation {
 impl ClipboardPreparation {
     fn new(cut: bool) -> Self { Self { source: Default::default(), selection: SelectionPlan::new(cut), references: ClipboardReferences::new() } }
 
-    fn step(&mut self, request: &mut semio_plugin::ArtifactReservedToolJobRequest<semio_plugin::EditorApp<crate::LayoutPlayApp>>, selection: semio_framework_value::retained_clone::RetainedCloneRef<'_, [String]>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, PreparationFailure> {
+    fn step<A: semio_plugin::ArtifactApp<Snapshot = LayoutSnapshot>>(&mut self, request: &mut semio_plugin::ArtifactReservedToolJobRequest<A>, selection: semio_framework_value::retained_clone::RetainedCloneRef<'_, [String]>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, PreparationFailure> {
         use semio_framework_value::{ValueError, ValueRefusalKind};
         if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
         if !self.source.capture(request, cx)? { return Ok(false); }
@@ -453,7 +455,7 @@ pub fn copy(document: &LayoutSnapshot, page_id: &str, ids: &[String]) -> Result<
     validate(&packet)?;
     let text = semio_framework_pack_json::to_json_string(&packet.to_value());
     if text.len() > semio_plugin::kernel::CLIPBOARD_TEXT_MAX_BYTES { return Err(invalid("Clipboard fragment exceeds capacity")); }
-    Ok(ClipboardFragment { schema: SCHEMA.into(), media_type: media_type(), dsl_text: text, pack_bytes: None, source_app: super::LAYOUT_PLAY_APP_ID.into(), label: format!("{} frames / Rahmen", packet.frames.len()) })
+    Ok(ClipboardFragment { schema: SCHEMA.into(), media_type: media_type(), dsl_text: text, pack_bytes: None, source_app: semio_s_artifact_layout_layout_editor_commands::LAYOUT_PLAY_APP_ID.into(), label: format!("{} frames / Rahmen", packet.frames.len()) })
 }
 
 fn validate(packet: &LayoutClipboard) -> Result<(), ClipboardError> {

@@ -1,0 +1,5 @@
+# Standalone spatial crate preflight
+
+The new standalone spatial root calls `pack::snapshot::ArtifactPack` in the archive builder and its unit law, but its own imports did not bind `pack`. Added `use semio_framework_pack as pack;`; the manifest already declares the package. Four nested test modules also used a bare `pack` path without an immediate parent import; they now use `semio_framework_pack::snapshot::ArtifactPack` directly. Native rustc AST parsing passes for the five edited files, but this is not a type-check or compiler verdict.
+
+The CAD I/O crate publicly reexports the new crate as `spatial`; the spatial modules required by the editor and their preparation types are public. Sibling helper functions remain `pub(super)` within the new crate, and the audited `super::super` test paths still resolve to its root. The checked direct external crate names appear declared by the new manifest; this does not establish transitive feature unification, derive correctness or successful compilation. No manifest or lock was edited in this audit.

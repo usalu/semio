@@ -5215,6 +5215,7 @@ dependencies = [
  "semio-framework-dsl-record-ownership",
  "semio-framework-io-control",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-native-storage",
@@ -6829,6 +6830,7 @@ dependencies = [
  "semio-framework-replication-mutation-messages",
  "semio-framework-replication-retained-field",
  "semio-framework-value",
+ "semio-framework-value-paged-text",
 ]
 
 [[package]]
@@ -8202,6 +8204,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-projection",
  "serde",
  "serde_json",
 ]
@@ -8228,6 +8231,10 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
 ]
+
+[[package]]
+name = "semio-os-channel-projection"
+version = "0.1.0"
 
 [[package]]
 name = "semio-os-command"
@@ -11197,6 +11204,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-persistent",
  "semio-os-pack",
  "semio-os-semio",
@@ -11616,7 +11624,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-os-kernel",
  "semio-plugin-child",
  "semio-plugin-composition-emission",
@@ -12969,6 +12977,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-document-media",
  "semio-plugin-ownership",
 ]
 
@@ -17213,6 +17222,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-kernel",
@@ -18962,6 +18972,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-layout-layout-clipboard"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-layout-layout-clipboard-core",
+ "semio-s-artifact-layout-layout-clipboard-wire",
+ "semio-s-artifact-layout-layout-editor-commands",
+ "semio-s-artifact-layout-layout-model",
+ "semio-s-artifact-layout-layout-mutations",
+ "semio-s-artifact-layout-layout-mutations-content",
+ "semio-s-artifact-layout-layout-mutations-frames",
+]
+
+[[package]]
 name = "semio-s-artifact-layout-layout-clipboard-core"
 version = "0.1.0"
 dependencies = [
@@ -19060,9 +19088,11 @@ dependencies = [
  "semio-s-artifact-draw-drawing-editor",
  "semio-s-artifact-draw-drawing-model",
  "semio-s-artifact-draw-drawing-mutations",
+ "semio-s-artifact-layout-layout-clipboard",
  "semio-s-artifact-layout-layout-clipboard-core",
  "semio-s-artifact-layout-layout-clipboard-wire",
  "semio-s-artifact-layout-layout-editor-commands",
+ "semio-s-artifact-layout-layout-editor-manifest",
  "semio-s-artifact-layout-layout-editor-panels",
  "semio-s-artifact-layout-layout-engine",
  "semio-s-artifact-layout-layout-engine-export",
@@ -19197,6 +19227,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-layout-layout-editor-manifest"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-plugin",
+ "semio-s-artifact-layout-layout-editor-commands",
+ "semio-s-artifact-layout-layout-editor-panels",
+ "semio-s-artifact-layout-layout-engine",
+ "semio-s-artifact-layout-layout-model",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-s-artifact-layout-layout-editor-panels"
 version = "0.1.0"
 dependencies = [
@@ -19292,6 +19335,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-plugin",
  "semio-s-artifact-layout-layout-engine",
+ "semio-s-artifact-layout-layout-metadata-index",
  "semio-s-artifact-layout-layout-model",
 ]
 
@@ -19412,6 +19456,14 @@ dependencies = [
  "semio-s-artifact-stdio-xml",
  "semio-s-artifact-stdio-zip",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-layout-layout-metadata-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]

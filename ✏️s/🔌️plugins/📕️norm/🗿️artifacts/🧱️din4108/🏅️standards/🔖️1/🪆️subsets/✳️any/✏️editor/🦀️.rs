@@ -8,7 +8,6 @@
 
 #![allow(async_fn_in_trait)]
 
-#[cfg(test)]
 #[path = "🎯️evaluation-work/🦀️.rs"]
 mod evaluation_work;
 #[cfg(test)]
@@ -137,8 +136,6 @@ impl ArtifactEditor for Din4108PlayApp {
     }
 
     fn build_tool_job(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
-        #[cfg(test)]
-        if let Some(admitted) = evaluation_work::build(request, output, cx)? { return Ok(admitted); }
         semio_s_plugin_norm_app_surface::build_norm_tool_job::<Self>(request, output, cx)
     }
 
@@ -306,6 +303,14 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Din4108PlayApp {
 
     fn view_focus_effects(command: &Self::Command, document: &Self::Snapshot, transient: &Self::Transient, interaction: &protocol::InteractionState) -> Vec<semio_plugin::Effect> {
         semio_s_plugin_norm_app_surface::live_view_focus_effects::<Self>(command, document, transient, interaction, standard().interaction_domain())
+    }
+
+    fn build_selected_evaluation_job(
+        request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<Self>>>,
+        output: &mut Option<semio_plugin::ErasedToolJob>,
+        cx: &mut semio_plugin::__job::StepContext<'_>,
+    ) -> Result<Option<bool>, semio_plugin::__job::OriginalTurnFailure> {
+        evaluation_work::build(request, output, cx)
     }
 
     fn dispatch_retained(command: &Din4108Command, doc: &ArtifactView<'_, Din4108Snapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Din4108Mutation, NoConfigMutation, NoDraftMutation>, Fault> {

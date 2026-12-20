@@ -196,7 +196,7 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
 /// 🖼️ Live fill payload while the run is non-terminal; otherwise `None`.
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire> }
+struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32 }
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct FillTraceWire { slot_id: String, tile_id: String, discarded: bool }
@@ -217,7 +217,7 @@ fn unique_assignments<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resu
 }
 pub fn decode_original_fill<R: std::io::Read>(reader: R) -> Option<Wfc2dFillTickPayload> {
     let wire: FillWire = serde_json::from_reader(reader).ok()?;
-    Some(Wfc2dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc2dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect() })
+    Some(Wfc2dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc2dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided })
 }
 pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R)->Option<Wfc2dFillTickPayload> {
     if tool_id!=fill::TOOL_ID || matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted|semio_framework_tool_run::ToolRunState::Faulted){return None;}
@@ -225,7 +225,7 @@ pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_t
     ((state!=semio_framework_tool_run::ToolRunState::Finalized||payload.done)&&crate::editor::wfc2d::transient::source_matches(&payload.source_revision,Some(base_revision))).then_some(payload)
 }
 pub fn live_fill_payload(tool_run: Option<semio_plugin::OriginalToolRunView<'_>>) -> Option<Wfc2dFillTickPayload> {
-    let run=tool_run?;select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?)
+    let run=tool_run?;let tick=select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?)?;fill::Wfc2dFillFolds::resolve(run.identity.id,tick)
 }
 
 /// 🖼️ The whole board's layer array — one entry per slot, in document order.

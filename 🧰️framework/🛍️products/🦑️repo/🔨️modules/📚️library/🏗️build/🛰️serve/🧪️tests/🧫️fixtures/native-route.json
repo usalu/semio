@@ -1,0 +1,329 @@
+[
+  {
+    "argv": [
+      "serve",
+      "list",
+      "--json"
+    ],
+    "record": {
+      "kind": "list",
+      "json": true
+    }
+  },
+  {
+    "argv": [
+      "--tool=nx",
+      "build",
+      "--workers=off",
+      "serve",
+      "logs",
+      "ok",
+      "--tail",
+      "0x20",
+      "--follow"
+    ],
+    "record": {
+      "kind": "logs",
+      "name": "ok",
+      "tail": 32,
+      "follow": true
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "status",
+      "ok",
+      "--language=en"
+    ],
+    "record": {
+      "kind": "status",
+      "name": "ok",
+      "json": false
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "wait",
+      "ok",
+      "--timeout",
+      "1.5",
+      "--json"
+    ],
+    "record": {
+      "kind": "wait",
+      "name": "ok",
+      "seconds": 1.5,
+      "json": true
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "logs",
+      "ok",
+      "--tail=0.1"
+    ],
+    "record": {
+      "kind": "logs",
+      "name": "ok",
+      "tail": 0,
+      "follow": false
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "stop",
+      "ok"
+    ],
+    "record": {
+      "kind": "stop",
+      "name": "ok",
+      "seconds": 30.0,
+      "json": false
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "start",
+      "demo:serve",
+      "--",
+      "--help",
+      "--tool=bazel"
+    ],
+    "record": {
+      "kind": "start",
+      "args": [
+        "demo:serve",
+        "--",
+        "--help",
+        "--tool=bazel"
+      ]
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "status",
+      "--help"
+    ],
+    "record": {
+      "kind": "skipped"
+    }
+  },
+  {
+    "argv": [
+      "graph",
+      "serve"
+    ],
+    "record": {
+      "kind": "skipped"
+    }
+  },
+  {
+    "argv": [
+      "serve"
+    ],
+    "local": [],
+    "record": {
+      "error": "usage",
+      "fields": {}
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "unexpected"
+    ],
+    "local": [
+      "unexpected"
+    ],
+    "record": {
+      "error": "usage",
+      "fields": {}
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "logs",
+      "ok",
+      "--json"
+    ],
+    "local": [
+      "logs",
+      "ok",
+      "--json"
+    ],
+    "record": {
+      "error": "option.unknown",
+      "fields": {
+        "option": "--json"
+      }
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "wait",
+      "ok",
+      "--tail=2"
+    ],
+    "local": [
+      "wait",
+      "ok",
+      "--tail=2"
+    ],
+    "record": {
+      "error": "option.unknown",
+      "fields": {
+        "option": "--tail=2"
+      }
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "wait",
+      "--timeout",
+      "3"
+    ],
+    "local": [
+      "wait",
+      "--timeout",
+      "3"
+    ],
+    "record": {
+      "error": "id.required",
+      "fields": {}
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "status",
+      "Bad"
+    ],
+    "local": [
+      "status",
+      "Bad"
+    ],
+    "record": {
+      "error": "name.invalid",
+      "fields": {
+        "name": "Bad"
+      }
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "status",
+      "one",
+      "two"
+    ],
+    "local": [
+      "status",
+      "one",
+      "two"
+    ],
+    "record": {
+      "error": "usage",
+      "fields": {}
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "stop",
+      "ok",
+      "--timeout"
+    ],
+    "local": [
+      "stop",
+      "ok",
+      "--timeout"
+    ],
+    "record": {
+      "error": "option.value",
+      "fields": {
+        "option": "--timeout"
+      }
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "logs",
+      "ok",
+      "--tail=-1"
+    ],
+    "local": [
+      "logs",
+      "ok",
+      "--tail=-1"
+    ],
+    "record": {
+      "error": "option.number",
+      "fields": {
+        "option": "--tail",
+        "value": "-1"
+      }
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "wait",
+      "ok",
+      "--timeout=18446744073709551616"
+    ],
+    "local": [
+      "wait",
+      "ok",
+      "--timeout=18446744073709551616"
+    ],
+    "record": {
+      "error": "option.number",
+      "fields": {
+        "option": "--timeout",
+        "value": "18446744073709551616"
+      }
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "--language",
+      "de",
+      "status",
+      "ok"
+    ],
+    "record": {
+      "kind": "status",
+      "name": "ok",
+      "json": false
+    }
+  },
+  {
+    "argv": [
+      "serve",
+      "--language=en",
+      "start",
+      "demo:serve",
+      "--",
+      "--language=de"
+    ],
+    "record": {
+      "kind": "start",
+      "args": [
+        "demo:serve",
+        "--",
+        "--language=de"
+      ]
+    }
+  }
+]

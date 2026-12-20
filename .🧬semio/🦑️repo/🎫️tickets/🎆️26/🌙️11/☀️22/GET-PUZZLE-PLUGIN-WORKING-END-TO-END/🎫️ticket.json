@@ -1,7 +1,7 @@
 {
   "title": "Get Puzzle Plugin Working End to End",
   "emoji": "🧩",
-  "status": "closed",
+  "status": "open",
   "description": "Get puzzle plugin working end to end across 2D, 3D, and 5D artifacts, schemas, mutations, editors, viewers, WASM/component builds, Storybook, and live app/editor lifecycles using native tools as fallback.",
   "summary": "Puzzle plugin works end to end.\n\n- WASIp2 component built from a content-addressed source snapshot (linked 2026-12-08 07:33): 20/20 actor invocations (2D/3D/5D editor and viewer in en and de, plus constrained, file-picker, import-cancel, renderer, translation and checkpoint scenarios). The descriptor Pack and JSON match the committed descriptor. All 11382 Cargo closure sources are byte-identical to the snapshot.\n- The browser core (Dec 7 19:50 build, all close-stall layers) has bindings, catalog, Vite bundle, four Board sessions and both painted 2D boards verified.\n- The close stall is fixed in three layers: tool-job credit narrowing, idle decoder-scope narrowing, and stock relief at the zero-item gate. Native tests: stock 8/8, core budget 8/8, native progress 17/17.\n\nDec 8 fixes:\n- Added `Ord` to the Puzzle 2D/3D/5D compatibility keys (the list-delta bound changed).\n- Action-bus admission test 36/36: it drives the fixture's exact-quote API, test-only.\n- Capacity ledger lock race verified: physical lock 2/2, ledger 32/32, live Rust/TS writer exclusion 3/3. The host-dependent `bad-format` roster case now has explicit owner liveness.\n- Registry descriptor test 23/23: the stale fixture labels were upgraded to `RegistryLocalizedLabel`.\n- Restored the deleted root `rust-toolchain.toml`.\n- Ticket audit: a snapshot-digest baseline (15/15 cases) and the snapshot location `.cache/s/\u003clane\u003e`, within the path contract.\n- Freed inodes twice when `/home` hit its watermark. The whole-tree browser snapshot was stopped for that reason.\n\nOpen, outside this ticket:\n- `repo test-file` and `repo cargo` are refused by both the installed and the freshly built `repo`, because other sessions changed the Cargo request and capacity contracts. Reinstalling `repo` is the user's decision.\n- `repo clean` crashes with \"Original parent Script process invocation required\".\n- Waiting on the user: activation runs, deleting loader-bound, promoting the sealed snapshot, and installing the launcher.\n- Native macOS and Windows cannot be verified on this host.\n\nReports: claude-close-summary-dec07.md, claude-status-and-speedups-dec08-pm.md, claude-snapshot-stamped-audit-dec07.md, claude-capacity-ledger-lock-race-dec08.md, claude-action-bus-admission-test-dec07.md, claude-ticket-files-dec07.md (the earlier file inventory).",
   "goal": "🎯runningpuzzle",
@@ -117,6 +117,15 @@
           "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🛅📇️registry🗃️🛂️descriptorverification🗃️🧪️tests🗃️🧫️fixtures⚙️🔣️"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-20 04:47:59",
+      "author": "ueli",
+      "system": "linux",
+      "client": "codex",
+      "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
+      "prompt": "Continue current-source Puzzle editor activation and browser lifecycle verification."
     }
   ]
 }

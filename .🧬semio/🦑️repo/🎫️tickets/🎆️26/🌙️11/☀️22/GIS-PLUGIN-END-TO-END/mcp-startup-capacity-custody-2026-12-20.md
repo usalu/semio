@@ -1,0 +1,5 @@
+# MCP Startup Capacity Custody
+
+No source-supported operator path was established to reduce a live MCP startup grant without prematurely marking the service serving or changing policy. The MCP capacity owner defines `warmReady`, and its test delays serving until active intervals end, but a repository search found no production call of `warmReady`. The host-capacity ladder only marks a non-lent interactive service serving; childless idle reclamation excludes resident services. Existing settled and elastic accounting may adjust charges under their own eligibility rules, but observed RSS alone does not establish that the currently booked startup work can safely use a smaller grant. The 1024 MB need and the complete split of separately admitted startup work remain unproven; resolving that requires tracing and validating the startup custody rather than altering live grants.
+
+Sources: `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/serving.ts` and its `🧪️tests/serving.test.ts`; `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🟦️.ts` and `📏️decision/🟦️.ts`.

@@ -1,0 +1,300 @@
+{
+  "now": 5000000,
+  "local": [
+    {
+      "name": "fresh native",
+      "stage": "native",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4995000,
+        "queued": 1,
+        "pinned": 0,
+        "declined": 0
+      },
+      "yield": true
+    },
+    {
+      "name": "fresh release",
+      "stage": "repo-mcp",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4995000,
+        "queued": 0,
+        "pinned": 1,
+        "declined": 0
+      },
+      "yield": true
+    },
+    {
+      "name": "exact freshness boundary",
+      "stage": "workspace",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4940000,
+        "queued": 0,
+        "pinned": 0,
+        "declined": 1
+      },
+      "yield": true
+    },
+    {
+      "name": "stale",
+      "stage": "native",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4939999,
+        "queued": 0,
+        "pinned": 0,
+        "declined": 1
+      },
+      "yield": false
+    },
+    {
+      "name": "future",
+      "stage": "native",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 5000001,
+        "queued": 1,
+        "pinned": 0,
+        "declined": 0
+      },
+      "yield": false
+    },
+    {
+      "name": "worker gone",
+      "stage": "native",
+      "alive": false,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4999999,
+        "queued": 1,
+        "pinned": 0,
+        "declined": 0
+      },
+      "yield": false
+    },
+    {
+      "name": "dependency refresh still eligible",
+      "stage": "dependencies",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4999999,
+        "queued": 2,
+        "pinned": 0,
+        "declined": 0
+      },
+      "yield": false
+    },
+    {
+      "name": "no demand",
+      "stage": "native",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4999999,
+        "queued": 0,
+        "pinned": 0,
+        "declined": 0
+      },
+      "yield": false
+    },
+    {
+      "name": "no process group authority",
+      "stage": "native",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 0,
+        "updatedMs": 4999999,
+        "queued": 1,
+        "pinned": 0,
+        "declined": 0
+      },
+      "yield": false
+    },
+    {
+      "name": "unknown fields",
+      "stage": "native",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4999999,
+        "queued": 1,
+        "pinned": 0,
+        "declined": 0,
+        "bogus": true
+      },
+      "yield": false
+    },
+    {
+      "name": "malformed count",
+      "stage": "native",
+      "alive": true,
+      "row": {
+        "version": 1,
+        "pid": 42,
+        "updatedMs": 4999999,
+        "queued": "1",
+        "pinned": 0,
+        "declined": 0
+      },
+      "yield": false
+    },
+    {
+      "name": "missing row",
+      "stage": "native",
+      "alive": true,
+      "row": null,
+      "yield": false
+    }
+  ],
+  "heartbeat": [
+    {
+      "name": "known with demand",
+      "answer": {
+        "version": 1,
+        "known": true,
+        "cancel": [
+          "task-1"
+        ],
+        "demand": {
+          "version": 1,
+          "queued": 1,
+          "pinned": 0,
+          "declined": 0,
+          "windowSeconds": 300
+        }
+      },
+      "events": [
+        "cancel:task-1",
+        "demand:1"
+      ]
+    },
+    {
+      "name": "known clears stale demand",
+      "answer": {
+        "version": 1,
+        "known": true,
+        "cancel": []
+      },
+      "events": [
+        "cancel:",
+        "demand:none"
+      ]
+    },
+    {
+      "name": "unknown rejoins without accepting demand",
+      "answer": {
+        "version": 1,
+        "known": false,
+        "cancel": []
+      },
+      "events": [
+        "register",
+        "cancel:"
+      ]
+    },
+    {
+      "name": "missing response",
+      "events": []
+    },
+    {
+      "name": "negative demand refuses before cancellation",
+      "answer": {
+        "version": 1,
+        "known": true,
+        "cancel": [
+          "task-1"
+        ],
+        "demand": {
+          "version": 1,
+          "queued": -1,
+          "pinned": 0,
+          "declined": 0,
+          "windowSeconds": 300
+        }
+      },
+      "events": [],
+      "refused": true
+    },
+    {
+      "name": "invalid cancel refuses before rejoin",
+      "answer": {
+        "version": 1,
+        "known": false,
+        "cancel": [
+          42
+        ]
+      },
+      "events": [],
+      "refused": true
+    }
+  ],
+  "relay": [
+    {
+      "name": "body at bound",
+      "limit": 40,
+      "announced": 40,
+      "chunks": [
+        21,
+        19
+      ],
+      "accepted": true,
+      "reads": 2,
+      "cancelled": false
+    },
+    {
+      "name": "declared over bound stops before read",
+      "limit": 40,
+      "announced": 41,
+      "chunks": [
+        21,
+        20
+      ],
+      "accepted": false,
+      "reads": 0,
+      "cancelled": true
+    },
+    {
+      "name": "chunked over bound stops on crossing",
+      "limit": 40,
+      "chunks": [
+        21,
+        20,
+        20
+      ],
+      "accepted": false,
+      "reads": 2,
+      "cancelled": true
+    },
+    {
+      "name": "oversized error still reports HTTP status",
+      "limit": 40,
+      "announced": 41,
+      "chunks": [
+        21,
+        20
+      ],
+      "status": 400,
+      "accepted": false,
+      "reads": 0,
+      "cancelled": true
+    }
+  ]
+}

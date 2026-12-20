@@ -6,17 +6,17 @@ import {loadProductFunctionsV1} from "../../../../../../../../🔨️modules/�
 import cases from "./compiler-case.json" with {type:"json"};
 
 for(const row of cases)test(row.name,async()=>{
- const database=new Database(":memory:"),probes:string[]=[];
+ const database=new Database(":memory:"),probes:string[]=[],mountedProbes:string[]=[];
  try{
   const {requireRepositoryCompilerCaseV1,repositoryCompilerCaseUsableV1}=await loadProductFunctionsV1(new URL("../../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🔠️case.ts",import.meta.url),["requireRepositoryCompilerCaseV1","repositoryCompilerCaseUsableV1"],{
-   checkResourceLeaseControl:()=>{},nativeStorageBackendOfDirectoryV1:()=>({id:row.backend}),substrate:{definitions:{Protocol:{const:{directoryBackend:"directory-partition",mountedBackend:"mounted-image"}}}},repositoryPartitionBaseDirectoryV1:(_:string,id:string)=>{expect(id).toBe("rust");return "/state/rust";},dirname,
+   checkResourceLeaseControl:()=>{},repositoryCompilerLanePresentV1:()=>false,nativeStorageBackendOfDirectoryV1:()=>({id:row.backend}),substrate:{definitions:{Protocol:{const:{directoryBackend:"directory-partition",mountedBackend:"mounted-image"}}}},repositoryPartitionBaseDirectoryV1:(_:string,id:string)=>{expect(id).toBe("rust");return "/state/rust";},dirname,
    lstat:async(path:string)=>{if(path!==row.existing)throw Object.assign(Error("missing"),{code:"ENOENT"});return{isDirectory:()=>true,isSymbolicLink:()=>false};},
-   realpath:async(path:string)=>path,probeNativeDirectoryCaseSensitivityV1:(path:string)=>{probes.push(path);return row.sensitive;},nativeDirectoryProtocolV1:()=>({refusals:{caseInsensitive:"Case-sensitive host filesystem required"}}),
+   realpath:async(path:string)=>path,probeNativeDirectoryCaseSensitivityV1:(path:string)=>{probes.push(path);return row.sensitive;},nativeDirectoryProtocolV1:()=>({root:"mounted",refusals:{caseInsensitive:"Case-sensitive host filesystem required"}}),nativeImageMountedCaseSensitiveV1:async(path:string)=>{mountedProbes.push(path);return row.sensitive;},
   });
-  const oracle=database.query("select case when ?1 <> 'darwin' or (?3 = 'directory-partition' and ?2) then 1 else 0 end accepted").get(row.platform,Number(row.sensitive),row.backend) as {accepted:number};
-  expect(await repositoryCompilerCaseUsableV1("/repo",{},row.platform),"usable").toBe(row.accepted);probes.length=0;
+  const oracle=database.query("select case when ?1 <> 'darwin' or (?3 in ('directory-partition','mounted-image') and ?2) then 1 else 0 end accepted").get(row.platform,Number(row.sensitive),row.backend) as {accepted:number};
+  expect(await repositoryCompilerCaseUsableV1("/repo",{},row.platform),"usable").toBe(row.accepted);probes.length=0;mountedProbes.length=0;
   let accepted=true;try{await requireRepositoryCompilerCaseV1("/repo",{},row.platform);}catch(error){accepted=false;expect(String(error)).toContain("Case-sensitive host filesystem required");}
-  expect(accepted).toBe(Boolean(oracle.accepted));expect(accepted).toBe(row.accepted);expect(probes).toEqual(row.platform==="darwin"&&row.backend==="directory-partition"?[row.existing]:[]);
+  expect(accepted).toBe(Boolean(oracle.accepted));expect(accepted).toBe(row.accepted);expect(probes).toEqual(row.platform==="darwin"&&row.backend==="directory-partition"?[row.existing]:[]);expect(mountedProbes).toEqual(row.platform==="darwin"&&row.backend==="mounted-image"?["/state/rust/mounted"]:[]);
  }finally{database.close();}
 });
 

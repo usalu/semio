@@ -1,0 +1,26 @@
+{
+  "operation": "service",
+  "handlers": [
+    "resident::run_status"
+  ],
+  "cases": [
+    {
+      "id": "start",
+      "args": [
+        "service",
+        "host",
+        "start"
+      ],
+      "native": false
+    },
+    {
+      "id": "status",
+      "args": [
+        "service",
+        "host",
+        "status"
+      ],
+      "native": true
+    }
+  ]
+}

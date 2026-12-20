@@ -25,7 +25,7 @@ import {PLANNED_COMMANDS_V1} from "../../🌡️host-capacity/🎯️planned-com
 export const PLAN_HANDOFF_V1="SEMIO_BUILD_PLAN_REPLY";
 
 /** 📨️ What one invocation asks the host service for. */
-export type InvocationPlanRequestV1=Readonly<{arguments:readonly string[];tool:string;graphPolicy?:"fresh"|"current";targets:readonly string[]}>;
+export type InvocationPlanRequestV1=Readonly<{arguments:readonly string[];tool:string;buildMode?:string;graphPolicy?:"fresh"|"current";targets:readonly string[]}>;
 
 /** 📋️ The plan of the service as the invocation consumes it. */
 export type ScopedPlanV1=Readonly<{version:1;scope:Readonly<{version:1;targets:readonly {project:string;target:string}[];includeToolClosure:boolean}>;projects:readonly string[];tasks:readonly {project:string;target:string}[];edges:readonly {from:{project:string;target:string};to:{project:string;target:string}}[];projectsRead:number}>;
@@ -44,12 +44,13 @@ export async function invocationPlanRequestV1(root:string,args:readonly string[]
  const selected=parseBuildInvocationV1(args,environment);
  if(!PLANNED_COMMANDS_V1.includes(selected.args[0]??"")||buildInvocationRequestsHelpV1(selected.args))return undefined;
  if(selected.args[0]==="run"&&selected.args[1]?.startsWith("@semio-tech/repo-dashboard-rs:"))return undefined;
- const resolved=resolveBuildInvocationV1(root,selected.args,environment).args,{readNativeRepoRecoveryPlanV1}=await import("../../🚀️bootstrap/⌨️cli/🟦️.ts");
+ const {args:resolved,env:{SEMIO_BUILD_MODE:buildMode}}=resolveBuildInvocationV1(root,selected.args,environment);
+ const {readNativeRepoRecoveryPlanV1}=await import("../../🚀️bootstrap/⌨️cli/🟦️.ts");
  if(readNativeRepoRecoveryPlanV1(root,resolved))return undefined;
  const selection=buildInvocationGraphSelectionV1(resolved);
  const roots=selection.kind==="closure"?selection.roots:selection.kind==="tasks"?selection.tasks:undefined;
  const targets=roots?.map(({project,target})=>project+":"+target)??["*:*"];
- return Object.freeze({arguments:resolved,tool:selected.tool,...selected.graphPolicy?{graphPolicy:selected.graphPolicy}:{},targets});
+ return Object.freeze({arguments:resolved,tool:selected.tool,...buildMode===undefined?{}:{buildMode},...selected.graphPolicy?{graphPolicy:selected.graphPolicy}:{},targets});
 }
 
 const revisionLibraryV1=fileURLToPath(new URL("../../",import.meta.url)),revisionSkippedV1=new Set(["🧪️tests","📖️texts"]),revisionFileV1=/\.(?:ts|mjs|json)$/u,revisionImportV1=/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"'\n]+)\1/gu;

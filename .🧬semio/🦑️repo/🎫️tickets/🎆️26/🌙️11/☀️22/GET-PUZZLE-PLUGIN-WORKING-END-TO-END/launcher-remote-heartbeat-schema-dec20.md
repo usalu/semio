@@ -1,0 +1,7 @@
+# Remote heartbeat and demand-sidecar contracts, December 20
+
+Launcher promotion failed because the worker referenced a missing heartbeat wire definition. The existing HTTP schema accepts at most 512 running task IDs of at most 64 characters. The scheduler reports cancellations only for IDs in that validated request. The response schema now expresses the same 512-item limit. The current reader allows 262,144 bytes. The server's JSON encoder emits each code point in at most six bytes. The item bounds and a 1,024-byte allowance for the envelope yield a conservative maximum of 199,168 bytes.
+
+The two focused heartbeat tests passed. A real scheduler response containing 512 maximally escaped IDs and maximum declared demand fields serialized to 198,279 bytes. The schema rejected a response with 513 IDs. All 71 local references in the remote execution schema resolve.
+
+The worker's release-yield sidecar also referenced a missing closed demand row and read limit. The current schema defines both, allows a 4,096-byte row, and treats workspace work as a heavy stage. The demand suite passed all five tests against this schema, including the real maximum-row boundary. The general and worker-executing suites passed all nine tests after the schema update. The model recorded in the older 08:58 snapshot classified dependencies as a heavy stage, which accounts for the two earlier fixture failures before the concurrent policy update.

@@ -65,3 +65,59 @@ async fn every_set_field_rule_names_a_catalogued_kind() {
         assert!(KINDS.contains(&rule.kind), "rule {} names unknown kind {}", rule.path, rule.kind);
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn tank_shell_evidence_events_apply_and_reverse_in_order() {
+    use semio_s_artifact_norm_en1998_model::{En1998TankShellAssessment, En1998TankShellSection};
+    use semio_s_artifact_norm_en1998_mut_silos_tanks_tank::{shell_events::*, SilosTanksTankMutation as Tank};
+    let mut snapshot = En1998Snapshot::full_showcase();
+    let tank_id = snapshot.tanks[0].id.clone();
+    let assessment = En1998TankShellAssessment { id: "shell-1".into(), tank_id: tank_id.clone(), scope: "cylindrical-steel".into(), height_m: 10.0, roster_source: String::new(), sections: vec![] };
+    let section = |id: &str, bottom_m, top_m| En1998TankShellSection { id: id.into(), bottom_m, top_m, source: "analysis".into(), radius_m: 10.0, thickness_m: 0.01, modulus_pa: 210e9, yield_pa: 235e6, min_pressure_pa: 0.0, max_pressure_pa: 50000.0, quality: "normal".into(), elastic_demand_pa: 0.0, plastic_demand_pa: 0.0, elastic_coverage_source: "full course".into() };
+    let events = vec![
+        Tank::OpenTankShellAssessment(OpenTankShellAssessment { index: None, assessment }),
+        Tank::DocumentTankShellSection(DocumentTankShellSection { assessment_id: "shell-1".into(), index: None, section: section("base", 0.0, 5.0) }),
+        Tank::DocumentTankShellSection(DocumentTankShellSection { assessment_id: "shell-1".into(), index: None, section: section("upper", 5.0, 10.0) }),
+        Tank::RecordTankShellBasis(RecordTankShellBasis { assessment_id: "shell-1".into(), tank_id, scope: "unconfirmed".into(), height_m: 10.0 }),
+        Tank::RecordTankShellRosterEvidence(RecordTankShellRosterEvidence { assessment_id: "shell-1".into(), source: "drawing".into() }),
+        Tank::WithdrawTankShellSection(WithdrawTankShellSection { assessment_id: "shell-1".into(), section_id: "base".into() }),
+        Tank::WithdrawTankShellAssessment(WithdrawTankShellAssessment { assessment_id: "shell-1".into() }),
+    ];
+    for event in events {
+        let event = En1998Mutation::SilosTanksTank(event);
+        let before = snapshot.clone();
+        let inverse = event.inverse(&before).expect("inverse");
+        let after = protocol::apply_diff_cold(event.diff(&before).diff(), &before).expect("event applies");
+        let mut restored = after.clone();
+        for undo in inverse { restored = protocol::apply_diff_cold(undo.diff(&restored).diff(), &restored).expect("inverse applies"); }
+        assert_eq!(restored, before);
+        snapshot = after;
+    }
+    assert!(snapshot.tank_shell_assessments.is_empty());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn tank_shell_inspector_seeds_and_records_basis_and_course_edits() {
+    use semio_framework_value::ToValue;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut snapshot = En1998Snapshot::full_showcase();
+    let edits = vec![
+        NormEdit::InsertItem { path: "tankShellAssessments".into(), index: 0, value: None },
+        NormEdit::SetField { path: "tankShellAssessments[0].scope".into(), value: "cylindrical-steel".to_string().to_value() },
+        NormEdit::SetField { path: "tankShellAssessments[0].rosterSource".into(), value: "drawing".to_string().to_value() },
+        NormEdit::InsertItem { path: "tankShellAssessments[0].sections".into(), index: 0, value: None },
+        NormEdit::SetField { path: "tankShellAssessments[0].sections[0].thicknessM".into(), value: 0.012_f64.to_value() },
+    ];
+    for edit in edits {
+        let mutations = resolve_edit(&snapshot, &edit).expect("inspector edit resolves");
+        assert_eq!(mutations.len(), 1);
+        snapshot = protocol::apply_diff_cold(mutations[0].diff(&snapshot).diff(), &snapshot).expect("inspector event applies");
+    }
+    let assessment = &snapshot.tank_shell_assessments[0];
+    assert_eq!(assessment.tank_id, snapshot.tanks[0].id);
+    assert_eq!(assessment.scope, "cylindrical-steel");
+    assert_eq!(assessment.roster_source, "drawing");
+    assert_eq!(assessment.sections[0].top_m, snapshot.tanks[0].height_m);
+    assert_eq!(assessment.sections[0].thickness_m, 0.012);
+    assert_eq!(assessment.sections[0].quality, "unconfirmed");
+}

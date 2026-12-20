@@ -4,6 +4,7 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {runFleetRunCliV1} from "../🟦️.ts";
+import {snapshotPreparationMegabytesV1} from "../../../../../📸️snapshot/🪶️preparation/🟦️.ts";
 import {remoteMeasuredRecordV1} from "../../📏️measured/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {CHECKOUT_TEST_POLICY_V1} from "../../../🔬️checkout-test/📐️policy/🟦️.ts";
@@ -22,7 +23,7 @@ test("fleet run uses one effective memory budget through automatic placement",as
    writeFileSync(join(root,file),"");
    if(row.learnedPeak!==null)expect(remoteMeasuredRecordV1({root,memoRoot:checkoutTestMemoRootV1(root),id:"test-file",arguments:arguments_,exitCode:0,peakMegabytes:row.learnedPeak})).toBe(true);
    const learned=row.learnedPeak===null?null:Math.ceil(row.learnedPeak*rules.marginBasisPoints/10000);
-   const expected=oracle.get(row.requestedMemory,learned,rules.minimumMegabytes,schema.policy.budget.maximumMemoryMegabytes,row.requestedHeadroom,row.ledgerFree,row.available,schema.policy.headroom.reserveMegabytes);
+   const expected=oracle.get(row.requestedMemory,learned,Math.max(rules.minimumMegabytes,snapshotPreparationMegabytesV1),schema.policy.budget.maximumMemoryMegabytes,row.requestedHeadroom,row.ledgerFree,row.available,schema.policy.headroom.reserveMegabytes);
    expect(expected,row.name).toEqual({workerBudget:row.workerBudget,placement:row.placement,ships:Number(row.ships)});
    const requests:unknown[]=[],peaks:(string|undefined)[]=[],lines:string[]=[];
    const args=["run","--on=any",...row.requestedMemory===null?[]:[`--memory=${row.requestedMemory}`],...row.requestedHeadroom===null?[]:[`--headroom=${row.requestedHeadroom}`],"test-file","--json",file];
@@ -46,7 +47,7 @@ test("fleet run uses one effective memory budget through automatic placement",as
     expect(peaks,row.name).toEqual([String(row.workerBudget)]);
    }else{
     expect(requests,row.name).toHaveLength(0);
-    expect(lines[0],row.name).toContain(`has ${row.placement} MB of room`);
+    expect(lines[0],row.name).toContain(`needs ${row.placement} MB`);
    }
   }
  }finally{db.close();rmSync(root,{recursive:true,force:true});}

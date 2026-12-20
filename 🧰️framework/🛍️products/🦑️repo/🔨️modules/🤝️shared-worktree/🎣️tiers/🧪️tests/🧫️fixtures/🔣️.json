@@ -6189,6 +6189,1155 @@
    "verdict": "release"
   }
  ],
+ "publishBases": [
+  {
+   "name": "replay 2026-12-20 case A1: new content on no base over the head of another origin is held",
+   "head": "c473cc5b",
+   "base": null,
+   "sha256": "c2f85af4",
+   "earlier": [
+    "c8d80d16"
+   ],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "hold"
+  },
+  {
+   "name": "replay 2026-12-20 case A2: new content on no base over a newer head is held",
+   "head": "bfaeabb5",
+   "base": null,
+   "sha256": "ccd78f07",
+   "earlier": [
+    "87f7fc70"
+   ],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "hold"
+  },
+  {
+   "name": "replay 2026-12-20 case B: the previous version on the applied head is the old file when the file predates the head",
+   "head": "972ce651",
+   "base": "972ce651",
+   "sha256": "15aac28f",
+   "earlier": [
+    "15aac28f"
+   ],
+   "headApplied": true,
+   "fileBeforeHead": true,
+   "merge": "unavailable",
+   "verdict": "old-file"
+  },
+  {
+   "name": "the previous version on the applied head, written after the head, is a deliberate revert and publishes",
+   "head": "972ce651",
+   "base": "972ce651",
+   "sha256": "15aac28f",
+   "earlier": [
+    "15aac28f"
+   ],
+   "headApplied": true,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "publish"
+  },
+  {
+   "name": "an earlier version while the head is not applied yet is the old file",
+   "head": "972ce651",
+   "base": "15aac28f",
+   "sha256": "15aac28f",
+   "earlier": [
+    "15aac28f"
+   ],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "old-file"
+  },
+  {
+   "name": "an earlier version on a base older than the head is the old file",
+   "head": "972ce651",
+   "base": "aaaaaaaa",
+   "sha256": "15aac28f",
+   "earlier": [
+    "15aac28f",
+    "aaaaaaaa"
+   ],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "clean",
+   "verdict": "old-file"
+  },
+  {
+   "name": "an edit on the applied head publishes",
+   "head": "972ce651",
+   "base": "972ce651",
+   "sha256": "dddddddd",
+   "earlier": [
+    "15aac28f"
+   ],
+   "headApplied": true,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "publish"
+  },
+  {
+   "name": "an edit on a base older than the head with a clean merge is merged",
+   "head": "972ce651",
+   "base": "15aac28f",
+   "sha256": "dddddddd",
+   "earlier": [
+    "15aac28f"
+   ],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "clean",
+   "verdict": "merge"
+  },
+  {
+   "name": "an edit on a base older than the head with clashing lines is held",
+   "head": "972ce651",
+   "base": "15aac28f",
+   "sha256": "dddddddd",
+   "earlier": [
+    "15aac28f"
+   ],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "conflict",
+   "verdict": "hold"
+  },
+  {
+   "name": "an edit on a base older than the head whose bytes are not at hand is held",
+   "head": "972ce651",
+   "base": "15aac28f",
+   "sha256": "dddddddd",
+   "earlier": [
+    "15aac28f"
+   ],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "hold"
+  },
+  {
+   "name": "a path without a live head publishes (new path, restored delete)",
+   "head": null,
+   "base": null,
+   "sha256": "dddddddd",
+   "earlier": [],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "publish"
+  },
+  {
+   "name": "the content of the head publishes nothing new and is left to the adopt verdict",
+   "head": "972ce651",
+   "base": null,
+   "sha256": "972ce651",
+   "earlier": [],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "publish"
+  },
+  {
+   "name": "a base that is the head but not applied by this register is held when the content is new",
+   "head": "972ce651",
+   "base": "972ce651",
+   "sha256": "dddddddd",
+   "earlier": [],
+   "headApplied": false,
+   "fileBeforeHead": false,
+   "merge": "unavailable",
+   "verdict": "hold"
+  }
+ ],
+ "contentFirstSeen": [
+  {
+   "name": "replay g1-m03 2026-12-20: g1-m04 republished the base content with a fresh hlc, the author's edit is older than the republish but newer than the content",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "827e17fa"
+    },
+    {
+     "hlc": "1797603600000-000000-g1-m04",
+     "sha256": "827e17fa"
+    },
+    {
+     "hlc": "1797607200000-000000-g1-m04",
+     "sha256": "827e17fa"
+    }
+   ],
+   "sha256": "827e17fa",
+   "baseHlc": "1797607200000-000000-g1-m04",
+   "mtimeMs": 1797603000000,
+   "start": "1797600000000-000000-g1-server",
+   "verdict": "publish"
+  },
+  {
+   "name": "a file older than the first event of its content is a stale copy",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "827e17fa"
+    },
+    {
+     "hlc": "1797603600000-000000-g1-m04",
+     "sha256": "827e17fa"
+    }
+   ],
+   "sha256": "827e17fa",
+   "baseHlc": "1797603600000-000000-g1-m04",
+   "mtimeMs": 1797599400000,
+   "start": "1797600000000-000000-g1-server",
+   "verdict": "stale"
+  },
+  {
+   "name": "a file older than the republish but within the slack of the content is an edit",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "827e17fa"
+    },
+    {
+     "hlc": "1797603600000-000000-g1-m04",
+     "sha256": "827e17fa"
+    }
+   ],
+   "sha256": "827e17fa",
+   "baseHlc": "1797603600000-000000-g1-m04",
+   "mtimeMs": 1797599940000,
+   "start": "1797600000000-000000-g1-server",
+   "verdict": "publish"
+  },
+  {
+   "name": "X, Y, X again: the first appearance of X ever counts, the author's edit on X between the appearances publishes",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa"
+    },
+    {
+     "hlc": "1797600600000-000000-g1-server",
+     "sha256": "bbbbbbbb"
+    },
+    {
+     "hlc": "1797607200000-000000-g1-m04",
+     "sha256": "aaaaaaaa"
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "baseHlc": "1797607200000-000000-g1-m04",
+   "mtimeMs": 1797600300000,
+   "start": "1797600000000-000000-g1-server",
+   "verdict": "publish"
+  },
+  {
+   "name": "X, Y, X again: a file older than the first appearance of X ever is stale",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa"
+    },
+    {
+     "hlc": "1797600600000-000000-g1-server",
+     "sha256": "bbbbbbbb"
+    },
+    {
+     "hlc": "1797607200000-000000-g1-m04",
+     "sha256": "aaaaaaaa"
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "baseHlc": "1797607200000-000000-g1-m04",
+   "mtimeMs": 1797599400000,
+   "start": "1797600000000-000000-g1-server",
+   "verdict": "stale"
+  },
+  {
+   "name": "a delete in between does not move the first appearance",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa"
+    },
+    {
+     "hlc": "1797600001000-000000-g1-server",
+     "sha256": null
+    },
+    {
+     "hlc": "1797600002000-000000-g1-server",
+     "sha256": "aaaaaaaa"
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "baseHlc": "1797600002000-000000-g1-server",
+   "mtimeMs": 1797599800000,
+   "start": "1797600000000-000000-g1-server",
+   "verdict": "stale"
+  },
+  {
+   "name": "a content the journal never carried has no start and the register row decides",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "bbbbbbbb"
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "baseHlc": "1797605000000-000000-g1-server",
+   "mtimeMs": 1797601000000,
+   "start": null,
+   "verdict": "stale"
+  },
+  {
+   "name": "a content the journal never carried and a file after the register row is an edit",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "bbbbbbbb"
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "baseHlc": "1797605000000-000000-g1-server",
+   "mtimeMs": 1797605500000,
+   "start": null,
+   "verdict": "publish"
+  },
+  {
+   "name": "journal order, not listing order, does not matter",
+   "journal": [
+    {
+     "hlc": "1797600003000-000000-g1-m04",
+     "sha256": "aaaaaaaa"
+    },
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa"
+    },
+    {
+     "hlc": "1797600001000-000000-g1-server",
+     "sha256": "bbbbbbbb"
+    },
+    {
+     "hlc": "1797600002000-000000-g1-server",
+     "sha256": "aaaaaaaa"
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "baseHlc": "1797600003000-000000-g1-m04",
+   "mtimeMs": 1797600002500,
+   "start": "1797600000000-000000-g1-server",
+   "verdict": "publish"
+  }
+ ],
+ "fileBeforeApplies": [
+  {
+   "name": "scenario 'a local delete beats a stale replay': the own put applied at 1 s, the restore stamped 1 s later is no old file",
+   "headOrigin": "a",
+   "origin": "a",
+   "headMs": 1797600050000,
+   "rowMtimeMs": 1700000001000,
+   "mtimeMs": 1700000002000,
+   "verdict": false
+  },
+  {
+   "name": "an own publish followed by a restore stamped one second later with the real clock is no old file",
+   "headOrigin": "a",
+   "origin": "a",
+   "headMs": 1797600000000,
+   "rowMtimeMs": 1797599999600,
+   "mtimeMs": 1797600000600,
+   "verdict": false
+  },
+  {
+   "name": "an own publish and a restore in the same second of a coarse clock (equal stamps, racy window) is no old file",
+   "headOrigin": "a",
+   "origin": "a",
+   "headMs": 1797600000000,
+   "rowMtimeMs": 1797599999600,
+   "mtimeMs": 1797599999600,
+   "verdict": false
+  },
+  {
+   "name": "an own head with a file stamped before the head hlc but not before the row is no old file",
+   "headOrigin": "a",
+   "origin": "a",
+   "headMs": 1797600000000,
+   "rowMtimeMs": 1797599999100,
+   "mtimeMs": 1797599999500,
+   "verdict": false
+  },
+  {
+   "name": "a file older than the register row of the head is the old file, whoever published the head",
+   "headOrigin": "a",
+   "origin": "a",
+   "headMs": 1797600000000,
+   "rowMtimeMs": 1797599999600,
+   "mtimeMs": 1797599995000,
+   "verdict": true
+  },
+  {
+   "name": "a head of another origin applied here: a file older than that head is the old file",
+   "headOrigin": "g1-server",
+   "origin": "a",
+   "headMs": 1797600000000,
+   "rowMtimeMs": 1797600002000,
+   "mtimeMs": 1797599940000,
+   "verdict": true
+  },
+  {
+   "name": "a head of another origin and a file written after the apply is no old file",
+   "headOrigin": "g1-server",
+   "origin": "a",
+   "headMs": 1797600000000,
+   "rowMtimeMs": 1797600002000,
+   "mtimeMs": 1797600009000,
+   "verdict": false
+  },
+  {
+   "name": "replay 2026-12-20 case B on g1-m13: the folded head was never written, the old file is older than the row",
+   "headOrigin": "g1-server",
+   "origin": "g1-m13",
+   "headMs": 1797600000000,
+   "rowMtimeMs": 1797600010000,
+   "mtimeMs": 1797600005000,
+   "verdict": true
+  },
+  {
+   "name": "without a verified row only a head of another origin can prove the file old",
+   "headOrigin": "g1-server",
+   "origin": "a",
+   "headMs": 1797600000000,
+   "rowMtimeMs": null,
+   "mtimeMs": 1797599940000,
+   "verdict": true
+  },
+  {
+   "name": "without a verified row an own head proves nothing",
+   "headOrigin": "a",
+   "origin": "a",
+   "headMs": 1797600000000,
+   "rowMtimeMs": null,
+   "mtimeMs": 1797599940000,
+   "verdict": false
+  }
+ ],
+ "keptEdits": [
+  {
+   "name": "queued-publish: a file 40 days before a foreign head is held",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1794144000000,
+   "sameContent": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "queued-publish: a file one hour before a foreign head is held",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797596400000,
+   "sameContent": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "queued-publish: a concurrent edit stamped after the foreign head publishes",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797600005000,
+   "sameContent": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a synthetic stamp (1.7e9 s, below the floor) before a foreign head is no evidence: new content publishes",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1700000001000,
+   "sameContent": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a file with the content of the foreign head is adopted, whatever its stamp",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797596400000,
+   "sameContent": true,
+   "verdict": "adopt"
+  },
+  {
+   "name": "a file before an own head is not judged here and publishes",
+   "headOrigin": "c",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797596400000,
+   "sameContent": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a republish of unchanged content does not make the head younger: a file written after the content began publishes",
+   "headOrigin": "g1-m04",
+   "origin": "c",
+   "headMs": 1797607200000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797603000000,
+   "sameContent": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a file written before the content began is held even though the republish is younger still",
+   "headOrigin": "g1-m04",
+   "origin": "c",
+   "headMs": 1797607200000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797599700000,
+   "sameContent": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "without a journal the hlc of the head is the moment",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": null,
+   "mtimeMs": 1797599700000,
+   "sameContent": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "a file stamped exactly at the head is a concurrent edit and publishes",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797600000000,
+   "sameContent": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a file saved within the slack of the stale-base policy before the foreign head is a concurrent edit and publishes",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797599940000,
+   "sameContent": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a file saved just outside the slack before the foreign head is held",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1797599879000,
+   "sameContent": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "a real stamp just above the floor, long before the head, is held",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1775575189000,
+   "sameContent": false,
+   "verdict": "hold"
+  },
+  {
+   "name": "a stamp just below the floor is a synthetic time and publishes",
+   "headOrigin": "g1-m18",
+   "origin": "c",
+   "headMs": 1797600000000,
+   "firstSeenMs": 1797600000000,
+   "mtimeMs": 1775575188999,
+   "sameContent": false,
+   "verdict": "publish"
+  }
+ ],
+ "replays": [
+  {
+   "name": "m13 replay 2026-12-14: no base, a different foreign head, the bytes are in committed history",
+   "base": null,
+   "head": "foreign",
+   "git": "known",
+   "verdict": "replay"
+  },
+  {
+   "name": "the newest committed version over uncommitted fleet work is a replay too",
+   "base": null,
+   "head": "foreign",
+   "git": "known",
+   "verdict": "replay"
+  },
+  {
+   "name": "bytes that committed history does not hold are new work and publish as today",
+   "base": null,
+   "head": "foreign",
+   "git": "unknown",
+   "verdict": "publish"
+  },
+  {
+   "name": "staged or uncommitted work is unknown to committed history and publishes",
+   "base": null,
+   "head": "foreign",
+   "git": "unknown",
+   "verdict": "publish"
+  },
+  {
+   "name": "a git error or timeout holds and retries, never publishes",
+   "base": null,
+   "head": "foreign",
+   "git": "error",
+   "verdict": "retry"
+  },
+  {
+   "name": "without a .git folder the check cannot decide and publishes as today",
+   "base": null,
+   "head": "foreign",
+   "git": "no-git",
+   "verdict": "publish"
+  },
+  {
+   "name": "a put on a base is a deliberate restore on the applied head and publishes whatever git says",
+   "base": "aaaaaaaa",
+   "head": "foreign",
+   "git": "known",
+   "verdict": "publish"
+  },
+  {
+   "name": "no head, an own head or the same content leave nothing to overwrite",
+   "base": null,
+   "head": "other",
+   "git": "known",
+   "verdict": "publish"
+  },
+  {
+   "name": "an unreadable journal holds and retries even when git knows the bytes",
+   "base": null,
+   "head": "unreadable",
+   "git": "known",
+   "verdict": "retry"
+  },
+  {
+   "name": "a put beyond the checked paths of a round is held for a later round, never published unchecked",
+   "base": null,
+   "head": "other",
+   "git": "unchecked",
+   "verdict": "retry"
+  },
+  {
+   "name": "a put on a base is never held by the check limit",
+   "base": "aaaaaaaa",
+   "head": "foreign",
+   "git": "unchecked",
+   "verdict": "publish"
+  }
+ ],
+ "keptClashes": [
+  {
+   "name": "d1: an older local edit on other lines than the head merges",
+   "merge": "clean",
+   "older": true,
+   "olderPolicy": "on-top",
+   "verdict": "merge"
+  },
+  {
+   "name": "d3: a newer local edit on other lines than the head merges",
+   "merge": "clean",
+   "older": false,
+   "olderPolicy": "on-top",
+   "verdict": "merge"
+  },
+  {
+   "name": "d2: an older local edit on the same lines is a clash, the head stays (variant A, last writer wins per path)",
+   "merge": "conflict",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "head-stays"
+  },
+  {
+   "name": "d2 with the policy on top: the local edit goes on top",
+   "merge": "conflict",
+   "older": true,
+   "olderPolicy": "on-top",
+   "verdict": "on-top"
+  },
+  {
+   "name": "d4: a newer local edit on the same lines goes on top whatever the policy",
+   "merge": "conflict",
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top"
+  },
+  {
+   "name": "d4 with the policy on top",
+   "merge": "conflict",
+   "older": false,
+   "olderPolicy": "on-top",
+   "verdict": "on-top"
+  },
+  {
+   "name": "an applied base whose bytes are gone is a clash: older, the head stays",
+   "merge": "unavailable",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "head-stays"
+  },
+  {
+   "name": "an applied base whose bytes are gone is a clash: older, on top by the other policy",
+   "merge": "unavailable",
+   "older": true,
+   "olderPolicy": "on-top",
+   "verdict": "on-top"
+  },
+  {
+   "name": "an applied base whose bytes are gone is a clash: newer goes on top",
+   "merge": "unavailable",
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top"
+  },
+  {
+   "name": "a clean merge wins over the policy",
+   "merge": "clean",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "merge"
+  }
+ ],
+ "replays": [
+  {
+   "name": "m13 replay 2026-12-14: no base, a different foreign head, the bytes are in committed history",
+   "base": null,
+   "head": "foreign",
+   "git": "known",
+   "verdict": "replay"
+  },
+  {
+   "name": "the newest committed version over uncommitted fleet work is a replay too",
+   "base": null,
+   "head": "foreign",
+   "git": "known",
+   "verdict": "replay"
+  },
+  {
+   "name": "bytes that committed history does not hold are new work and publish as today",
+   "base": null,
+   "head": "foreign",
+   "git": "unknown",
+   "verdict": "publish"
+  },
+  {
+   "name": "staged or uncommitted work is unknown to committed history and publishes",
+   "base": null,
+   "head": "foreign",
+   "git": "unknown",
+   "verdict": "publish"
+  },
+  {
+   "name": "a git error or timeout holds and retries, never publishes",
+   "base": null,
+   "head": "foreign",
+   "git": "error",
+   "verdict": "retry"
+  },
+  {
+   "name": "without a .git folder the check cannot decide and publishes as today",
+   "base": null,
+   "head": "foreign",
+   "git": "no-git",
+   "verdict": "publish"
+  },
+  {
+   "name": "a put on a base is a deliberate restore on the applied head and publishes whatever git says",
+   "base": "aaaaaaaa",
+   "head": "foreign",
+   "git": "known",
+   "verdict": "publish"
+  },
+  {
+   "name": "no head, an own head or the same content leave nothing to overwrite",
+   "base": null,
+   "head": "other",
+   "git": "known",
+   "verdict": "publish"
+  },
+  {
+   "name": "an unreadable journal holds and retries even when git knows the bytes",
+   "base": null,
+   "head": "unreadable",
+   "git": "known",
+   "verdict": "retry"
+  },
+  {
+   "name": "a put beyond the checked paths of a round is held for a later round, never published unchecked",
+   "base": null,
+   "head": "other",
+   "git": "unchecked",
+   "verdict": "retry"
+  },
+  {
+   "name": "a put on a base is never held by the check limit",
+   "base": "aaaaaaaa",
+   "head": "foreign",
+   "git": "unchecked",
+   "verdict": "publish"
+  }
+ ],
+ "keptClashes": [
+  {
+   "name": "d1: an older local edit on other lines than the head merges",
+   "merge": "clean",
+   "older": true,
+   "olderPolicy": "on-top",
+   "verdict": "merge"
+  },
+  {
+   "name": "d3: a newer local edit on other lines than the head merges",
+   "merge": "clean",
+   "older": false,
+   "olderPolicy": "on-top",
+   "verdict": "merge"
+  },
+  {
+   "name": "d2: an older local edit on the same lines is a clash, today it goes on top",
+   "merge": "conflict",
+   "older": true,
+   "olderPolicy": "on-top",
+   "verdict": "on-top"
+  },
+  {
+   "name": "d2 with the other policy: the head stays",
+   "merge": "conflict",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "head-stays"
+  },
+  {
+   "name": "d4: a newer local edit on the same lines goes on top whatever the policy",
+   "merge": "conflict",
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top"
+  },
+  {
+   "name": "d4 with the policy on top",
+   "merge": "conflict",
+   "older": false,
+   "olderPolicy": "on-top",
+   "verdict": "on-top"
+  },
+  {
+   "name": "an applied base whose bytes are gone is a clash: older, today on top",
+   "merge": "unavailable",
+   "older": true,
+   "olderPolicy": "on-top",
+   "verdict": "on-top"
+  },
+  {
+   "name": "an applied base whose bytes are gone is a clash: older, head stays by policy",
+   "merge": "unavailable",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "head-stays"
+  },
+  {
+   "name": "an applied base whose bytes are gone is a clash: newer goes on top",
+   "merge": "unavailable",
+   "older": false,
+   "olderPolicy": "head-stays",
+   "verdict": "on-top"
+  },
+  {
+   "name": "a clean merge wins over the policy",
+   "merge": "clean",
+   "older": true,
+   "olderPolicy": "head-stays",
+   "verdict": "merge"
+  }
+ ],
+ "blindPuts": [
+  {
+   "name": "replay m04 2026-12-20: a replica without register publishes a file equal to the fleet head",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": false,
+   "verdict": "adopt"
+  },
+  {
+   "name": "equal to the head after earlier contents is adopted, not published",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": "bbbbbbbb",
+     "executable": false
+    },
+    {
+     "hlc": "1797600002000-000000-g1-m03",
+     "sha256": "cccccccc",
+     "executable": false
+    }
+   ],
+   "sha256": "cccccccc",
+   "base": null,
+   "executable": false,
+   "verdict": "adopt"
+  },
+  {
+   "name": "equal to the head with a base is adopted too",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": "bbbbbbbb",
+     "executable": false
+    }
+   ],
+   "sha256": "bbbbbbbb",
+   "base": "aaaaaaaa",
+   "executable": false,
+   "verdict": "adopt"
+  },
+  {
+   "name": "equal to the head, machine without mode, is adopted",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": true
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": null,
+   "verdict": "adopt"
+  },
+  {
+   "name": "equal to the head, head without a recorded mode, is adopted",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa"
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": true,
+   "verdict": "adopt"
+  },
+  {
+   "name": "equal to the head with another mode is a chmod and publishes",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": true,
+   "verdict": "publish"
+  },
+  {
+   "name": "an older content on no base over a newer head is stale",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": "bbbbbbbb",
+     "executable": false
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": false,
+   "verdict": "stale"
+  },
+  {
+   "name": "the journal order, not the listing order, decides which event is the newest",
+   "journal": [
+    {
+     "hlc": "1797600002000-000000-g1-m03",
+     "sha256": "cccccccc",
+     "executable": false
+    },
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": "bbbbbbbb",
+     "executable": false
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": false,
+   "verdict": "stale"
+  },
+  {
+   "name": "an older content on a base is a deliberate revert and publishes",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": "bbbbbbbb",
+     "executable": false
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": "bbbbbbbb",
+   "executable": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "new content on no base publishes",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    }
+   ],
+   "sha256": "dddddddd",
+   "base": null,
+   "executable": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a path without history publishes",
+   "journal": [],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a newest delete publishes a restored file",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": null
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a newest delete with other content publishes",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": null
+    }
+   ],
+   "sha256": "dddddddd",
+   "base": null,
+   "executable": false,
+   "verdict": "publish"
+  },
+  {
+   "name": "a head that returned to an earlier content is adopted when the disk has it",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": "bbbbbbbb",
+     "executable": false
+    },
+    {
+     "hlc": "1797600002000-000000-g1-m03",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": "bbbbbbbb",
+   "executable": false,
+   "verdict": "adopt"
+  },
+  {
+   "name": "an older content before a newest delete is no stale head, the path was deleted last",
+   "journal": [
+    {
+     "hlc": "1797600000000-000000-g1-server",
+     "sha256": "aaaaaaaa",
+     "executable": false
+    },
+    {
+     "hlc": "1797600001000-000000-g1-m02",
+     "sha256": "bbbbbbbb",
+     "executable": false
+    },
+    {
+     "hlc": "1797600002000-000000-g1-m03",
+     "sha256": null
+    }
+   ],
+   "sha256": "aaaaaaaa",
+   "base": null,
+   "executable": false,
+   "verdict": "publish"
+  }
+ ],
  "staleWriters": [
   {
    "name": "replay lanes 2026-12-17: g1-m03 puts new content on the base the head replaced, ten hours after the head",

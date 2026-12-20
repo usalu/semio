@@ -1,0 +1,5 @@
+{
+  "started": { "operationId": "17", "generation": "4" },
+  "foreignGeneration": { "operationId": "17", "generation": "5" },
+  "fault": "guest fault"
+}

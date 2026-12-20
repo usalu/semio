@@ -1,0 +1,23 @@
+{
+  "files": {
+    "a/Cargo.toml": "[workspace]\nmembers = [\"editor/tool\", \"editor\", \"schema/tests\"]\n",
+    "a/editor/tool/Cargo.toml": "[package]\nname = \"fill\"\nversion = \"1.0.0\"\nworkspace = \"../..\"\n[lib]\npath = \"lib.rs\"\n",
+    "a/editor/tool/lib.rs": "pub fn fill() {}\n",
+    "a/editor/Cargo.toml": "[package]\nname = \"editor\"\nversion = \"1.0.0\"\n[lib]\npath = \"lib.rs\"\n",
+    "a/editor/lib.rs": "pub fn editor() {}\n",
+    "a/schema/tests/Cargo.toml": "[package]\nname = \"mirror\"\nversion = \"1.0.0\"\nworkspace = \"../..\"\n[lib]\npath = \"lib.rs\"\n",
+    "a/schema/tests/lib.rs": "#[cfg(test)]\n#[path = \"../../editor/tool/🧪️tests/🔬️unit/leaf.rs\"]\nmod tests;\n",
+    "a/editor/tool/🧪️tests/🔬️unit/leaf.rs": "#[test]\nfn leaf() {}\n"
+  },
+  "file": "a/editor/tool/🧪️tests/🔬️unit/leaf.rs",
+  "owner": "a/schema/tests/Cargo.toml",
+  "workspace": "a",
+  "cases": [
+    {
+      "file": "a/editor/tool/🧪️tests/🔬️unit/leaf.rs",
+      "crate": "mirror",
+      "kind": "lib",
+      "target": null
+    }
+  ]
+}

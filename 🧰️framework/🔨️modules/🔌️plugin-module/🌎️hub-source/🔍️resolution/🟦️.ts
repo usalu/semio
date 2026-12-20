@@ -16,6 +16,20 @@ import { verifyTrustedPluginModuleFileV1, type TrustedPluginModuleBundleV1, type
 /** 🪪️ `PluginModuleSourceV1`: where a hub program's verified bytes came from. */
 export type PluginModuleSourceV1 = "store" | "local" | "hub";
 
+type HubProgramBindingV1 = Readonly<{
+  pluginId: string;
+  generationId: string;
+  bundleSha256: string;
+  peers: Readonly<Record<string, string>>;
+}>;
+
+/** 🧷️ Checks whether a loaded program belongs to the requested generation and peer closure. */
+export function hubProgramReuseMatchesV1(loaded: HubProgramBindingV1 | undefined, requested: HubProgramBindingV1): boolean {
+  if (loaded === undefined || loaded.pluginId !== requested.pluginId || loaded.generationId !== requested.generationId || loaded.bundleSha256 !== requested.bundleSha256) return false;
+  const peers = Object.entries(requested.peers);
+  return Object.keys(loaded.peers).length === peers.length && peers.every(([id, program]) => Object.hasOwn(loaded.peers, id) && loaded.peers[id] === program);
+}
+
 /** 🔍️ The resolved source, with the verified local bytes when the staged module is the catalog's own. */
 export type PluginModuleSourceResolutionV1 =
   | Readonly<{ source: "store" }>

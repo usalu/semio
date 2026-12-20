@@ -14,7 +14,8 @@
       },
       "suspended": []
     },
-    "hold": false
+    "hold": false,
+    "held": 0
   },
   {
     "name": "focused operation cannot fit guard",
@@ -31,7 +32,8 @@
       },
       "suspended": []
     },
-    "hold": true
+    "hold": true,
+    "held": 0
   },
   {
     "name": "guard can let a small run pass",
@@ -48,7 +50,8 @@
       },
       "suspended": []
     },
-    "hold": false
+    "hold": false,
+    "held": 0
   },
   {
     "name": "danger holds focused operation",
@@ -65,7 +68,8 @@
       },
       "suspended": []
     },
-    "hold": true
+    "hold": true,
+    "held": 0
   },
   {
     "name": "suspended rows defeat guard exception",
@@ -86,7 +90,8 @@
         }
       ]
     },
-    "hold": true
+    "hold": true,
+    "held": 1
   },
   {
     "name": "expired guard is historical",
@@ -103,7 +108,8 @@
       },
       "suspended": []
     },
-    "hold": false
+    "hold": false,
+    "held": 0
   },
   {
     "name": "normal fresh",
@@ -120,7 +126,8 @@
       },
       "suspended": []
     },
-    "hold": false
+    "hold": false,
+    "held": 0
   },
   {
     "name": "unpublished private state",
@@ -128,46 +135,200 @@
     "operation": "run",
     "now": 100001,
     "warden": null,
-    "hold": false
+    "hold": false,
+    "held": 0
   },
   {
     "name": "uncovered warning holds a native Cargo request",
-    "need": 2048, "operation": "cargo", "now": 100001, "pressure": "warn",
-    "warden": null, "hold": true
+    "need": 2048,
+    "operation": "cargo",
+    "now": 100001,
+    "pressure": "warn",
+    "warden": null,
+    "hold": true,
+    "held": 0
   },
   {
     "name": "uncovered critical pressure holds a named build below the memory threshold",
-    "need": 128, "operation": "run", "now": 100001, "pressure": "critical",
-    "warden": null, "hold": true
+    "need": 128,
+    "operation": "run",
+    "now": 100001,
+    "pressure": "critical",
+    "warden": null,
+    "hold": true,
+    "held": 0
   },
   {
     "name": "uncovered warning leaves a small diagnostic available",
-    "need": 128, "operation": "status", "now": 100001, "pressure": "warn",
-    "warden": null, "hold": false
+    "need": 128,
+    "operation": "status",
+    "now": 100001,
+    "pressure": "warn",
+    "warden": null,
+    "hold": false,
+    "held": 0
   },
   {
     "name": "a calm host can bootstrap without an existing warden",
-    "need": 2048, "operation": "run", "now": 100001, "pressure": "normal",
-    "warden": null, "hold": false
+    "need": 2048,
+    "operation": "run",
+    "now": 100001,
+    "pressure": "normal",
+    "warden": null,
+    "hold": false,
+    "held": 0
   },
   {
     "name": "an observe-only warden cannot protect a warned host",
-    "need": 2048, "operation": "run", "now": 100001, "pressure": "warn",
-    "warden": {"atMs": 100000, "hold": false, "mode": "observe"}, "hold": true
+    "need": 2048,
+    "operation": "run",
+    "now": 100001,
+    "pressure": "warn",
+    "warden": {
+      "atMs": 100000,
+      "hold": false,
+      "mode": "observe"
+    },
+    "hold": true,
+    "held": 0
   },
   {
     "name": "a stale enforcing state cannot protect a warned host",
-    "need": 2048, "operation": "run", "now": 140001, "pressure": "warn",
-    "warden": {"atMs": 100000, "hold": false, "mode": "enforce"}, "hold": true
+    "need": 2048,
+    "operation": "run",
+    "now": 140001,
+    "pressure": "warn",
+    "warden": {
+      "atMs": 100000,
+      "hold": false,
+      "mode": "enforce"
+    },
+    "hold": true,
+    "held": 0
   },
   {
     "name": "a future enforcing state cannot protect a warned host",
-    "need": 2048, "operation": "run", "now": 100001, "pressure": "warn",
-    "warden": {"atMs": 100002, "hold": false, "mode": "enforce"}, "hold": true
+    "need": 2048,
+    "operation": "run",
+    "now": 100001,
+    "pressure": "warn",
+    "warden": {
+      "atMs": 100002,
+      "hold": false,
+      "mode": "enforce"
+    },
+    "hold": true,
+    "held": 0
   },
   {
     "name": "a fresh enforcing warden supplies its ordinary decision",
-    "need": 2048, "operation": "run", "now": 100001, "pressure": "warn",
-    "warden": {"atMs": 100000, "hold": false, "mode": "enforce"}, "hold": false
+    "need": 2048,
+    "operation": "run",
+    "now": 100001,
+    "pressure": "warn",
+    "warden": {
+      "atMs": 100000,
+      "hold": false,
+      "mode": "enforce"
+    },
+    "hold": false,
+    "held": 0
+  },
+  {
+    "name": "future ordinary publication contributes no suspended or flapped counts",
+    "need": 4096,
+    "operation": "run",
+    "now": 100001,
+    "pressure": "normal",
+    "warden": {
+      "atMs": 100002,
+      "hold": true,
+      "mode": "enforce",
+      "suspended": [
+        {
+          "pid": 1
+        }
+      ],
+      "flapped": 3
+    },
+    "hold": false,
+    "held": 0
+  },
+  {
+    "name": "future warning remains uncovered regardless of supplied counts",
+    "need": 4096,
+    "operation": "run",
+    "now": 100001,
+    "pressure": "warn",
+    "warden": {
+      "atMs": 100002,
+      "hold": false,
+      "mode": "enforce",
+      "suspended": [
+        {
+          "pid": 1
+        }
+      ],
+      "flapped": 3
+    },
+    "hold": true,
+    "held": 0
+  },
+  {
+    "name": "stale counts are historical beyond the boundary",
+    "need": 4096,
+    "operation": "run",
+    "now": 130001,
+    "warden": {
+      "atMs": 100000,
+      "hold": true,
+      "mode": "enforce",
+      "suspended": [
+        {
+          "pid": 1
+        }
+      ],
+      "flapped": 3
+    },
+    "hold": false,
+    "held": 0
+  },
+  {
+    "name": "counts belong to a publication exactly at the freshness cutoff",
+    "need": 4096,
+    "operation": "run",
+    "now": 130000,
+    "warden": {
+      "atMs": 100000,
+      "hold": true,
+      "mode": "enforce",
+      "suspended": [
+        {
+          "pid": 1
+        }
+      ],
+      "flapped": 3
+    },
+    "hold": true,
+    "held": 4
+  },
+  {
+    "name": "publication exactly at evaluation time is valid",
+    "need": 4096,
+    "operation": "run",
+    "now": 100000,
+    "warden": {
+      "atMs": 100000,
+      "hold": false,
+      "mode": "enforce",
+      "suspended": [
+        {
+          "pid": 1
+        }
+      ],
+      "flapped": 3
+    },
+    "hold": false,
+    "held": 4
   }
 ]

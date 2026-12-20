@@ -1,4 +1,5 @@
 import mcpPort from "./mcp-port.json" with {type:"json"};
+import serveLocalProfile from "./serve-local-profile.json" with {type:"json"};
 import dryRun from "./mcp-dry-run.json" with {type:"json"};
 import microCommitFixture from "../../../📚️library/🎛️commands/📝️commit/🔀️run-commit/🧪️tests/🔣️.json" with {type:"json"};
 import {expect,test} from "bun:test";
@@ -20,6 +21,28 @@ function launch(args:readonly string[],input?:string):string{
  expect(proc.exitCode,proc.stderr.toString()).toBe(0);
  return proc.stdout.toString();
 }
+
+
+for(const row of serveLocalProfile.cases)test(`local serve ${row.id} runs before mesh startup`,()=>{
+ if(program===null)throw Error("Repo launcher not found");
+ const scratch=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"serve-door-")),selected=join(scratch,"repo"),state=join(scratch,"state");
+ try{
+  mkdirSync(selected);
+  writeFileSync(join(selected,"package.json"),JSON.stringify({workspaces:[]}));
+  writeFileSync(join(selected,"📋️project.json"),"{}");
+  const child=Bun.spawnSync([program,"--repo",selected,"serve",...row.args],{
+   cwd:selected,env:{...environment,SEMIO_WORKSPACE_ROOT:selected,SEMIO_MACHINE_STATE_DIRECTORY:state,SEMIO_REPO_PROFILE:"json",SEMIO_REPO_SELF_REINSTALL:"off",SEMIO_REPO_SEAL:"sealed"},
+   stdin:"ignore",stdout:"pipe",stderr:"pipe",timeout:5000,
+  });
+  const errors=child.stderr.toString();
+  expect(child.exitCode,errors).toBe(row.exit);
+  const trace=errors.split("\n").filter(line=>line.startsWith("{")).map(line=>JSON.parse(line)).find(result=>Array.isArray(result.rows));
+  expect(trace,errors).toBeDefined();
+  const phases=trace.rows.map((frame:{phase:string})=>frame.phase);
+  for(const phase of serveLocalProfile.required)expect(phases).toContain(phase);
+  for(const phase of serveLocalProfile.forbidden)expect(phases).not.toContain(phase);
+ }finally{rmSync(scratch,{recursive:true,force:true});}
+});
 
 test("the public native launcher handles help, version and a child process",()=>{
  expect(launch(["mcp","--dry-run"])).toBe("");

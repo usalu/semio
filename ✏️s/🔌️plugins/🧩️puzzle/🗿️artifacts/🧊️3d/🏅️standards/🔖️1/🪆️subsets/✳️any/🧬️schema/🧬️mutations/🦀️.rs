@@ -298,6 +298,10 @@ pub const SCHEMA_LEAVES: ::semio_framework_schema_registry::FacetLeaves = ::semi
 //#endregion 🔖️SchemaLeaves
 
 //#region 🌳️Modules
+#[path = "🧳️retained/🦀️.rs"]
+mod retained;
+pub use retained::Puzzle3dMutationPreparation;
+
 #[path = "."]
 pub mod io {
     #[path = "."]

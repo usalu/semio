@@ -35,6 +35,7 @@
       ],
       "selected": [
         "mount",
+        "examples",
         "inspection",
         "evaluate-mesh-workbench",
         "evaluate-box-fillet",
@@ -108,11 +109,51 @@
         "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs"
       ],
       "selected": [
+        "examples",
         "evaluate-mesh-workbench",
         "evaluate-box-fillet",
         "edit",
         "undo-redo",
         "export"
+      ]
+    },
+    {
+      "name": "the Procedural component manifest",
+      "changed": [
+        "🌎️hub/🧩️compositions/🌀️procedural/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+      ],
+      "selected": [
+        "mount",
+        "examples"
+      ]
+    },
+    {
+      "name": "the shared browser entry",
+      "changed": [
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🚀️entry/🟦️.ts"
+      ],
+      "selected": [
+        "mount",
+        "examples"
+      ]
+    },
+    {
+      "name": "the renderer role switch",
+      "changed": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts"
+      ],
+      "selected": [
+        "examples"
+      ]
+    },
+    {
+      "name": "the box fillet scene verifier",
+      "changed": [
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🔬️box-fillet-scene/🟦️.ts"
+      ],
+      "selected": [
+        "examples",
+        "evaluate-box-fillet"
       ]
     }
   ],

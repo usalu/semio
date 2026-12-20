@@ -1,1 +1,33 @@
-{"cases":[{"id":"wall","guid":"0000000000000000000001","type":"IfcWall"},{"id":"stair","guid":"0000000000000000000002","type":"IfcStair"},{"id":"fill","guid":"0000000000000000000003","type":"IfcDoor"},{"id":"plain-opening","guid":"0000000000000000000004","type":"IfcOpeningElement"}]}
+{
+  "cases": [
+    {
+      "id": "wall",
+      "guid": "0000000000000000000001",
+      "type": "IfcWall"
+    },
+    {
+      "id": "stair",
+      "guid": "0000000000000000000002",
+      "type": "IfcStair"
+    },
+    {
+      "id": "fill",
+      "guid": "0000000000000000000003",
+      "type": "IfcDoor"
+    },
+    {
+      "id": "plain-opening",
+      "guid": "0000000000000000000004",
+      "type": "IfcOpeningElement"
+    }
+  ],
+  "retirement": {
+    "deleted": "wall",
+    "remainingSelection": [
+      "stair"
+    ],
+    "remainingIsolation": [
+      "stair"
+    ]
+  }
+}

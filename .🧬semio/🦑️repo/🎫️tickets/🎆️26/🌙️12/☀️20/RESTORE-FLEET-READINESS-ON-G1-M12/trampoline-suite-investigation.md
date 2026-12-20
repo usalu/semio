@@ -1,0 +1,7 @@
+# Trampoline Suite Investigation
+
+The full managed run 20261220T174035074Z-35093-58gzmb ended without a Bun assertion summary shortly after the cold-kernel case. Its next case exercises a named fleet launch and inherited pin. A controlled run of the actual trampoline, launcher and pin functions completed both named launch and inherited-pin refusal (run 20261220T225755200Z-81922-ciy21i). This does not reproduce the managed runner environment and does not establish why that run stopped.
+
+The following stale-pin case also used the real capacity gate even though it tests pin selection; this could wait behind unrelated machine work. Its unowned token is now discarded by scoped pin handling, so the ordinary-command expectation of strict inherited admission was no longer meaningful. A controlled run with the old unowned fixture failed that expectation (run 20261220T225837088Z-84759-ezdmqg); with an owned pin it passed both current-command and ordinary-command checks (run 20261220T225902775Z-86606-gkqc92). The project test now uses the ownership helper and an injected capacity port so it tests pin behavior without competing with other work. Its dependency graph bundles (run 20261220T225925288Z-88139-s2mpzt).
+
+The full managed suite remains unrun after these changes and blocker g1-m12-1058 remains open. The identified stale fixture was after the point at which the earlier run stopped; it is not asserted to be that run's cause.

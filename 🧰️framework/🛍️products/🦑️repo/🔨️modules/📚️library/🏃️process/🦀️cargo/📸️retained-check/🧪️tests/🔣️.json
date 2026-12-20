@@ -10,5 +10,6 @@
   {"id":"drive-qualified manifest","manifest":"X:/Cargo.toml","schema":false,"accepted":false},
   {"id":"backslash manifest","manifest":"src\\Cargo.toml","schema":false,"accepted":false},
   {"id":"relative source root","root":"relative","schema":true,"accepted":false},
+  {"id":"unknown profile","profile":"debug","schema":false,"accepted":false},
   {"id":"unknown bypass flag","extra":true,"schema":false,"accepted":false}
 ]

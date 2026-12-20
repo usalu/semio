@@ -1,0 +1,11 @@
+case	layout	connection	settlement	retry	accept	acquires
+continuity	exact	detach	pure	same	yes	1
+first-connection	exact	wait	none	none	yes	1
+unconfirmed	exact	detach	ordinary	none	no	1
+eof	exact	eof	none	none	no	1
+bad-detach	exact	wrong	none	none	no	1
+broken-ack	exact	ack-lost	none	none	no	1
+owner-replaced	exact	detach	changed	none	no	1
+book-rollback	exact	detach	rollback	none	no	1
+port-parent-different	other	wait	none	none	no	0
+broker-shutdown	exact	stop	none	none	no	1

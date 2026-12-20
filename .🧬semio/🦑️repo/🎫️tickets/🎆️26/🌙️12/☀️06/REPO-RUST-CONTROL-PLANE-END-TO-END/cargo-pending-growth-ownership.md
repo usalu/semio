@@ -1,0 +1,17 @@
+# Native Cargo pending growth ownership
+
+The Rust growth crate now exposes one in-process pending growth slot per broker owner. It starts one acquire with a fixed deadline. The wrapper owns cancellation until that same broker explicitly takes custody while the wrapper is still connected. The wrapper can then leave while the original acquire continues. A new approved attempt waits for readiness and claims under the same owner with the exact key. The returned booking has one consumer.
+
+Dropping either owner token at its relevant boundary, stopping the session, or reaching the original deadline closes the request and releases an unclaimed booking. A cancelled acquisition keeps its slot until the driver drains. A late successful acquisition is released before a new request can occupy the slot. The result uses scoped ownership, so a ready booking is returned on abandonment without relying on the wrapper to release it.
+
+The standalone pinned Rust harness passed four tests. Six neutral TSV vectors run against both the Rust tests and a Python oracle. The tests cover the original acquire surviving an explicit handoff, rejection of foreign owners and different units, ordinary disconnect, disconnect before handoff, parent shutdown, racing claims, release on deadline and owner drop, and release of a late booking before a new acquire begins. The harness compiles only the standard-library module and fake port. It creates no host booking and exercises no scheduler socket or Cargo invocation.
+
+## Production attachment
+
+The broker's growth admission still calls `Stage::settle` from `🛰️broker/🦀️.rs` after reading the ordinary `admit` frame. That frame describes the compiler unit but has no authenticated attempt identity. The Unix socket and Windows pipe handlers currently pass streams and disconnection state to the broker. Neither proves scoped membership in a particular Cargo child attempt. The existing `gone` cancellation therefore remains in effect.
+
+To attach the new slot, `Launch` should issue one scoped attempt capability through its existing owned child transport and prove the connecting wrapper belongs to that attempt. The broker should bind the verified native parent, immutable source scope, complete unit invocation and requested growth amount before starting the acquire. A historical forecast label or crate name is insufficient because different compiler invocations may share it. The broker must explicitly take custody while the peer is still authorized, before it sends its temporary refusal. EOF, an invalid capability or a mixed or non-admission Cargo failure must close the original request.
+
+After the contained child releases Cargo locks, `hooks::drive` can verify the exact pure admission outcome and hold the adopted token while waiting. The next authenticated attempt may take the booking once for the identical unit and amount. Connect the actual growth port's booking release and revocation to the slot before activation, including revocation after return but before claim, and attach normal account charging only on successful claim. A live, uninterrupted host growth worker preserves its original fair queue position. The existing growth client can create a fresh worker ID after a worker exits. The slot cannot attest preserved queue age in that event or across an outer production retry that ends the broker.
+
+No live scheduler behavior, wire frame, or Cargo retry hook was changed by this slice.

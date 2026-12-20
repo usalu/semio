@@ -1,3 +1,6 @@
+import schema from "../../../../../🧬️schema/📸️snapshot/🔣️.json" with { type: "json" };
+import { ownedSnapshotSchema } from "../../../../../🧬️schema/📸️snapshot/📦️owned/🟦️.ts";
+import Ajv2020 from "ajv/dist/2020.js";
 import { pdfImageFromNativeJson,pdfStateFromNativeJson,pdfFormFromNativeJson,pdfShadingFromNativeJson,pdfPatternFromNativeJson } from "../../../../📝️text/📸️snapshot/🪪️native-json/🖼️resource/🟦️.ts";
 /** 🖼️ Independent SQLite interpretation proves every image field and intrinsic codec relationship. */
 import { expect,test } from "bun:test";
@@ -11,6 +14,21 @@ import { writePdfImage,readPdfImage,pdfResourceNumberColumns } from "../../🖼�
 import { writePdfState,readPdfState,writePdfForm,readPdfForm } from "../../🖼️resource/🎚️state/🟦️.ts";
 import { writePdfShading,readPdfShading,writePdfPattern,readPdfPattern } from "../../🖼️resource/🌈️shading/🟦️.ts";
 import { exportSqliteDatabase,importSqliteDatabase } from "@semio-tech/framework/io/sqlite-snapshot";
+
+test("owned projection preserves the authored wire schema",()=>{
+  const paths:string[][]=[];
+  const visit=(node:unknown,path:string[])=>{if(node===null||typeof node!=="object")return;const row=node as Record<string,unknown>;if(row.type==="string"&&row.contentEncoding==="base64")paths.push(path);for(const [key,value] of Object.entries(row))visit(value,[...path,key]);};
+  visit(schema,[]);expect(paths).toHaveLength(6);
+  for(const path of paths){const value=path.reduce<unknown>((node,key)=>(node as Record<string,unknown>)[key],ownedSnapshotSchema);expect(value).toEqual({$ref:"#/$defs/PdfBytes"});}
+});
+
+test("owned image bytes follow the bounded octet schema",async()=>{
+  const cases=JSON.parse(await Bun.file(new URL("../🧫️fixtures/🖼️owned-bytes.json",import.meta.url)).text());
+  const fixture=JSON.parse(await Bun.file(new URL("../../../../📝️text/📸️snapshot/🪪️native-json/🖼️resource/🧪️tests/🧫️fixtures/🔣️.json",import.meta.url)).text());
+  const image=pdfImageFromNativeJson(fixture.image),validate=new Ajv2020().compile({type:"array",items:{type:"integer",minimum:0,maximum:255}});
+  for(const item of cases){const candidate={...image,body:{kind:"samples",packed:item.value}};let accepted=true;try{parsePdfImage(candidate)}catch{accepted=false}expect(accepted,item.name).toBe(item.accepted);expect(accepted,item.name).toBe(validate(item.value));}
+  const sparse=Array(1);expect(validate(sparse)).toBe(false);expect(()=>parsePdfImage({...image,body:{kind:"samples",packed:sparse}})).toThrow();
+});
 
 test("Native JSON resource admission uses the canonical owned Binary64 domain",async()=>{
   const fixture=JSON.parse(await Bun.file(new URL("../../../../📝️text/📸️snapshot/🪪️native-json/🖼️resource/🧪️tests/🧫️fixtures/🔣️.json",import.meta.url)).text());

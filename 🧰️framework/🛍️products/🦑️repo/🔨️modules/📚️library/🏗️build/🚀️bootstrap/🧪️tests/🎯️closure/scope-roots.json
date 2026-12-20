@@ -1,0 +1,23 @@
+[
+  {
+    "name": "live needs install",
+    "frozen": false,
+    "ready": false,
+    "producer": true,
+    "readmission": false
+  },
+  {
+    "name": "snapshot needs install",
+    "frozen": true,
+    "ready": false,
+    "producer": true,
+    "readmission": true
+  },
+  {
+    "name": "snapshot already ready",
+    "frozen": true,
+    "ready": true,
+    "producer": false,
+    "readmission": false
+  }
+]

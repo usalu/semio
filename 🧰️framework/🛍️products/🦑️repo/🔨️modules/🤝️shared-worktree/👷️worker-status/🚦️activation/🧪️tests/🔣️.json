@@ -1,0 +1,65 @@
+[
+  {
+    "request": {
+      "generation": "next",
+      "accepted": false,
+      "verifiedGrantGeneration": null,
+      "verifiedServiceGeneration": null
+    },
+    "expected": "staged"
+  },
+  {
+    "request": {
+      "generation": "next",
+      "accepted": true,
+      "verifiedGrantGeneration": null,
+      "verifiedServiceGeneration": null
+    },
+    "expected": "pending"
+  },
+  {
+    "request": {
+      "generation": "next",
+      "accepted": true,
+      "verifiedGrantGeneration": "next",
+      "verifiedServiceGeneration": null
+    },
+    "expected": "pending"
+  },
+  {
+    "request": {
+      "generation": "next",
+      "accepted": true,
+      "verifiedGrantGeneration": null,
+      "verifiedServiceGeneration": "next"
+    },
+    "expected": "pending"
+  },
+  {
+    "request": {
+      "generation": "next",
+      "accepted": true,
+      "verifiedGrantGeneration": "old",
+      "verifiedServiceGeneration": "next"
+    },
+    "expected": "pending"
+  },
+  {
+    "request": {
+      "generation": "next",
+      "accepted": true,
+      "verifiedGrantGeneration": "next",
+      "verifiedServiceGeneration": "old"
+    },
+    "expected": "pending"
+  },
+  {
+    "request": {
+      "generation": "next",
+      "accepted": true,
+      "verifiedGrantGeneration": "next",
+      "verifiedServiceGeneration": "next"
+    },
+    "expected": "ready"
+  }
+]

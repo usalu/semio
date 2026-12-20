@@ -117,3 +117,42 @@ fn member_genesis_envelope_cancel_retains_uri_until_one_whole_release_grant() {
         close(&mut encoder);
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn document_genesis_spr_streams_exact_canonical_identity_with_optional_owner() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    let maximum = fixture["maximumCopyBytes"].as_u64().unwrap() as usize;
+    for row in fixture["cases"].as_array().unwrap() {
+        let expected = reference(&row["expected"]);
+        let owner = OwnerRef { parent: reference(&row["owner"]["parent"]), slot: row["owner"]["slot"].as_str().unwrap().into(), child_id: row["owner"]["child_id"].as_str().unwrap().into() };
+        let schema = row["schema"].as_str().unwrap();
+        for (mode, owner) in [("root", None), ("owned-root", Some(&owner))] {
+            let source = DocumentGenesisSprSource { schema, expected: &expected, owner };
+            let canonical = semio_os_store_text_io::text_format::stamp_document_spr_identity(
+                &semio_os_store_text_io::text_format::empty_document_spr(&expected.artifact_id, schema).await,
+                &expected.artifact_id, schema, &expected.dialect, owner,
+            ).await.unwrap();
+            let mut encoder = DocumentGenesisSprEncoder::new();
+            let birth = encoder.next_capacity_byte_demand(source).unwrap();
+            assert_eq!(birth == 0, owner.is_none());
+            let mut output = Vec::new();
+            for _ in 0..1000 {
+                let mut chunk = [0; 7];
+                let (progress, events) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| encoder.encode_step(source, &mut chunk, grant(maximum, birth, 0)).unwrap());
+                assert!(progress.processed_bytes <= maximum);
+                assert_eq!(events.requested_bytes, progress.retained_capacity_bytes);
+                assert_eq!(events.released_bytes, 0);
+                output.extend_from_slice(&chunk[..progress.written_bytes]);
+                if progress.complete { break; }
+            }
+            assert_eq!(encoder.encoded_length(source).unwrap(), Some(canonical.len()));
+            assert_eq!(output, canonical);
+            assert_eq!(semio_framework_hash::hex_lower(&semio_framework_hash::Sha256::digest(&output)), row["expectedSprSha256"][mode].as_str().unwrap());
+            let foreign = expected.clone();
+            assert!(encoder.encoded_length(DocumentGenesisSprSource { expected: &foreign, ..source }).is_err());
+            let RetainedCloneStep::Complete(progress) = encoder.close_granted(grant(0, 0, birth)).unwrap() else { panic!("SPR close must settle") };
+            assert_eq!(progress.released_bytes, birth);
+            assert!(encoder.terminal_is_empty());
+        }
+    }
+}

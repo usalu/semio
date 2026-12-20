@@ -15,7 +15,12 @@ describe("kept artifact admission", () => {
       expect(admission.document.documentId).toBe(fixture.documentId);
       expect(admission.document.surface).toEqual(fixture.surface);
       expect(admission.document.target.length).toBeLessThanOrEqual(256);
-      expect(decodeDocumentArchiveBytes(admission.archive)).toEqual(fixture.archive);
+      expect(decodeDocumentArchiveBytes(admission.archive)).toEqual({
+        ...fixture.archive,
+        parent_pack: Uint8Array.from(fixture.archive.parent_pack),
+        parent_spr: Uint8Array.from(fixture.archive.parent_spr),
+        members: fixture.archive.members.map(member => ({ ...member, envelope_pack: Uint8Array.from(member.envelope_pack) })),
+      });
       expect(admission.binding).toEqual({ kind: "folder", dataClass: "persistedLocalOnly", path: admission.document.target });
     }
   });
@@ -26,5 +31,16 @@ describe("kept artifact admission", () => {
       expect(await localArtifactAdmissionV1(input, "/device", 10)).toEqual({ refusal: "invalid-request" });
     }
     expect(await localArtifactAdmissionV1(fixture, `/${"x".repeat(220)}`, 10)).toEqual({ refusal: "invalid-request" });
+  });
+
+  it("admits the exact storage path limit and refuses the next character", async () => {
+    for (const prefix of ["/", "C:\\"]) {
+      const root = prefix + "x".repeat(fixture.rootLengthAtStorageLimit - prefix.length);
+      const admission = await localArtifactAdmissionV1(fixture, root, 10);
+      expect("refusal" in admission).toBe(false);
+      if ("refusal" in admission) continue;
+      expect(`${admission.document.target}/.semio/.genesis-4294967295-ffffffffffffffff.stage`.length).toBe(256);
+      expect(await localArtifactAdmissionV1(fixture, `${root}x`, 10)).toEqual({ refusal: "invalid-request" });
+    }
   });
 });

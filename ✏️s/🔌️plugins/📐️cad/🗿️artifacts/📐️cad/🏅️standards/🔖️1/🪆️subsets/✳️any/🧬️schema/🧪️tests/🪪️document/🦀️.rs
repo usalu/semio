@@ -41,6 +41,17 @@ fn cad_document_contract_round_trips_exact_child_identities() {
         assert!(semio_framework_pack_json::from_json_str::<CadArtifact>(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).is_err(), "CadArtifact must reject the document field {}", row["field"]);
         assert!(semio_framework_pack_json::from_json_str::<CadSnapshot>(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).is_err(), "CadSnapshot must reject the document field {}", row["field"]);
     }
+    for row in fixture["invalidDocuments"].as_array().unwrap() {
+        let mut wrong_child = snapshot.clone();
+        let target = match row["kind"].as_str() {
+            Some("shapeSubset") => &mut wrong_child.shape_model.as_mut().unwrap().target,
+            Some("drawingSubset") => &mut wrong_child.drawings.first_mut().unwrap().target,
+            _ => continue,
+        };
+        target.dialect.subset = row["value"].as_str().unwrap().into();
+        assert!(CadSnapshot::decode_pack(&wrong_child.encode_pack()).is_err(), "{}", row["kind"]);
+        assert!(CadSnapshot::parse_dsl(&wrong_child.print_dsl()).is_err(), "{}", row["kind"]);
+    }
     for row in fixture["invalidDiffs"].as_array().unwrap() {
         assert!(semio_framework_pack_json::from_json_str::<CadDiff>(&row.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).is_err());
     }

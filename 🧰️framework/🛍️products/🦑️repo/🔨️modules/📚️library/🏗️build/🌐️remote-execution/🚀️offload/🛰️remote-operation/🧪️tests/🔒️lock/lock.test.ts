@@ -32,7 +32,7 @@ test("the default ensure step runs the launcher without --locked and without the
  try{
   mkdirSync(join(root,"ws"),{recursive:true});writeFileSync(join(root,"ws/Cargo.lock"),"version = 4\n");
   const calls:{program:string;args:readonly string[];cwd:string;offline:string|undefined}[]=[];
-  const make=(write:string|undefined,status=0,stderr="")=>remoteLockEnsureWithV1(async(program,args,input)=>{calls.push({program,args,cwd:input.cwd,offline:input.environment.CARGO_NET_OFFLINE});if(write!==undefined)writeFileSync(join(root,"ws/Cargo.lock"),write);return{status,stderr};});
+  const make=(write:string|undefined,status:number|null=0,stderr="")=>remoteLockEnsureWithV1(async(program,args,input)=>{calls.push({program,args,cwd:input.cwd,offline:input.environment.CARGO_NET_OFFLINE});if(write!==undefined)writeFileSync(join(root,"ws/Cargo.lock"),write);return{status,stderr};});
   const input={root,manifest:"ws/Cargo.toml",environment:{SEMIO_REPO_BINARY:"/bin/repo"},signal};
   expect(await make(undefined)(input)).toBe("current");
   expect(await make("version = 4\n[[package]]\nname = \"b\"\n")(input)).toBe("refreshed");

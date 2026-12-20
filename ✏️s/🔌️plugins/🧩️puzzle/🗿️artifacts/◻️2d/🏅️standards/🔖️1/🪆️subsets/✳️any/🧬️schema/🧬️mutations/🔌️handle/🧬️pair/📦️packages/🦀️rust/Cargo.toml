@@ -1,0 +1,42 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-puzzle-2d-handle-pair"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Typed add/remove node-handle mutation pair"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-ui-locale = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-schema = { path = "../../../../../📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-records = { path = "../../../../../🧱️records/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-snapshot = { path = "../../../../../📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-mut-any-2 = { path = "../../../../🟢️node/🔒change-node-locked/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-mut-any-4 = { path = "../../../🪢️connect-handles/📦️packages/🦀️rust" }
+serde = { workspace = true, features = ["derive"], optional = true }
+
+[features]
+testkit = ["dep:serde", "semio-s-artifact-puzzle-2d-records/testkit", "semio-s-artifact-puzzle-2d-schema/testkit", "semio-s-artifact-puzzle-2d-snapshot/testkit", "semio-s-artifact-puzzle-2d-mut-any-2/testkit", "semio-s-artifact-puzzle-2d-mut-any-4/testkit"]
+
+[dev-dependencies]
+serde = { workspace = true, features = ["derive"] }
+semio-s-artifact-puzzle-2d-records = { path = "../../../../../🧱️records/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-schema = { path = "../../../../../📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-snapshot = { path = "../../../../../📸️snapshot/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-mut-any-2 = { path = "../../../../🟢️node/🔒change-node-locked/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-mut-any-4 = { path = "../../../🪢️connect-handles/📦️packages/🦀️rust", features = ["testkit"] }

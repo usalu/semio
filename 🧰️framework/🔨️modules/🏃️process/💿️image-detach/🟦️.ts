@@ -347,3 +347,14 @@ export async function guardedImageDetachArgumentsV1(request: Readonly<{ image: s
 /** ⏳️ Whether a failed detach said the image is only busy, so waiting `busyPauseMilliseconds` and trying again (up to `busyAttempts` times, then forcing) is the port's policy. Pure.
  * @see ./🧬️schema/🔣️.json */
 export const isBusyDetachFailureV1 = (text: string): boolean => new RegExp(protocol.busyPattern, "u").test(text);
+
+/** 🛂️ Detaches an unmounted image only after private owner verification and two fresh exact listings; this does not issue ownership. */
+export async function detachUnmountedDiskImageAsyncV1(request:Readonly<{image:string;device:string;verify:()=>Promise<void>;check?:()=>void}>,ports:ImageDetachAsyncPortsV1,real:(path:string)=>string=realPathV1):Promise<ImageDetachResultV1>{
+ const refused=(reason:ImageDetachReasonV1):ImageDetachResultV1=>({detached:false,forced:false,reason});
+ if(isProtectedDiskImageV1(request.image,real))return refused("protected-image");
+ if(!/^\/dev\/disk[0-9]+$/u.test(request.device))return refused("not-a-device");
+ const list=async()=>{if(ports.list)return ports.list();const ran=await ports.run(protocol.program,protocol.listArguments);return ran.status===0?diskImageRowsOfOutputV1(ran.stdout??"",real):undefined;};
+ const inspect=(rows:readonly ImageRowV1[]|undefined):ImageDetachReasonV1|undefined=>{if(rows===undefined)return "listing-failed";const image=real(request.image),matches=rows.filter(row=>real(row.image)===image);if(matches.length!==1)return "unlisted";const row=matches[0]!;if(isProtectedDiskImageV1(row.image,real))return "protected-image";if(row.mounts.length!==0)return "busy";if(!row.devices.includes(request.device))return "unlisted";if(rows.some(other=>other!==row&&other.devices.includes(request.device)))return "device-reused";return undefined;};
+ for(let pass=0;pass<2;pass++){request.check?.();await request.verify();request.check?.();const reason=inspect(await list());if(reason!==undefined)return refused(reason);}
+ request.check?.();const result=await ports.run(protocol.program,fillArguments(protocol.politeArguments,{target:request.device}));return result.status===0?{detached:true,forced:false}:{detached:false,forced:false,reason:"failed",status:result.status,message:result.message};
+}

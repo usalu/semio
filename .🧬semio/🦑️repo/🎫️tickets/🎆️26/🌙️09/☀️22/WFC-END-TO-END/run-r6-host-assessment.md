@@ -21,3 +21,17 @@ Headless inference no longer invokes eager derived-rule expansion: both inferenc
 ## Grid2D Rule Precedence
 
 Headless and interactive bounded scans now honor the tiny snapshot expansion helper: authored directions take precedence, followed by the first derived rule in authored order, including a denial. The shared predicate checks one authored rule per turn; transformed directions are deduplicated without allocation. A focused native law compares scan precedence with the snapshot expansion for conflicting derived rules and checks unique directions. The worst case remains quadratic without a funded and explicitly retired index. `repo test-rust` session 15977 started against promoted snapshot 209908f6b53b, which predates the new law; no current native pass is claimed.
+
+## Grid2D Browser Staging Capacity
+
+The active Grid2D launcher’s generated-input stage (PID 91346) requested 1792 MiB and remained queued behind older work. Its React path already selects the declared plugin and runtime closure, computes its Cargo manifest closure, and restricts generator checks to matching owned consumers; it does not use a stale warm guest. The stage request is fixed once submitted. Capacity status showed four separate `root:dev mcp stdio` service grants of 1024 MiB each; the root coordinator was informed so it can retire only its own redundant sessions if appropriate. No process, capacity policy or freshness gate was changed. A lighter isolated React scanner remains a possible follow-up, but would need real peak-memory and parity evidence before changing the grant.
+
+## Scoped Native Feasibility
+
+All five WFC artifacts have separate Cargo workspaces: WFC2D, WFC3D, Grid2D, Grid3D and bitmap. A scoped native selection can use repository Cargo ingress with the artifact workspace manifest and package selection; the prior test-rust attempt targeted the root workspace and did not find the WFC2D package. At the capacity snapshot, 2135 MiB headroom had already been provisionally allocated to earlier 512 and 1472 MiB requests, leaving 151 MiB, insufficient for another known native compiler grant. Existing scoped WFC2D and WFC3D runs and the Grid2D snapshot law remained queued; the only recorded compiler failures in the Grid2D session were exit-75 memory admission refusals for dependencies, followed by the broker’s warm retry. No current-source WFC native verdict is claimed.
+
+## Single-Job Cargo Ingress
+
+For the older running ingress, `repo cargo --store=shared --configuration=prototype -- check -j 1 --manifest-path <artifact>/Cargo.toml -p <crate> --lib` supplies one job to both the Cargo capacity request and the session jobserver preference. The `-j 1` must be on the Cargo side before any test-argument separator. This limits Cargo jobserver concurrency; it does not prescribe rustc’s own internal thread count. `CARGO_BUILD_JOBS=1` alone is not sufficient evidence for the session preference because that code reads explicit Cargo words.
+
+The observed growth with outer `--parallelism=1` is an older ingress ordering bug: the session computed preferred jobs before the limit was injected into Cargo words. Current shared source normalizes/injects the limit before session creation and includes JSON-vector tests, but the active installed implementation may predate it. Avoid combining the outer flag and explicit `-j` with that older implementation because its unconditional insertion can duplicate the Cargo option. This is a source review only; no build was started.

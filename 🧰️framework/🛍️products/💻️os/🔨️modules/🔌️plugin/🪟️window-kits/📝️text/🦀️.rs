@@ -214,6 +214,15 @@ impl TextWindowKit {
 
     /// 🏷️ Renders a text draft with the owning workflow's localized accessible name.
     pub fn render_draft_named(view: &TextDraftView, locale: Locale, name_en: &str, name_de: &str) -> UiAssemblyResult<BuiltNode> {
+        Self::render_draft_inner(view, locale, name_en, name_de, None)
+    }
+
+    /// 📄️ Publishes the complete draft through the addressed scene-resource receiver.
+    pub fn render_draft_with_resources(view: &TextDraftView, locale: Locale, requests: &semio_plugin_window_transient::WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+        Self::render_draft_inner(view, locale, "Text editor", "Texteditor", Some(requests))
+    }
+
+    fn render_draft_inner(view: &TextDraftView, locale: Locale, name_en: &str, name_de: &str, requests: Option<&semio_plugin_window_transient::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
         let settings = TextDraftSettings {
             read_only: false,
             edit_action: &view.action_id,
@@ -236,6 +245,6 @@ impl TextWindowKit {
         let settings_json = serde_json::to_string(&settings).map_err(|_| ui_assembly_error("text-window.draft-settings"))?;
         let mut scene = semio_ui_scene::TextEditorScene::base(view.text.clone(), view.language.clone(), None);
         scene.settings_json = Some(settings_json);
-        scene_surface(&view.surface_id, SurfaceKind::TextEditor, &scene, surface_name(locale, name_en, name_de), None)
+        match requests { Some(requests) => semio_plugin_window_transient::scene_surface_with_resources(&view.surface_id, SurfaceKind::TextEditor, &scene, surface_name(locale, name_en, name_de), None, requests), None => scene_surface(&view.surface_id, SurfaceKind::TextEditor, &scene, surface_name(locale, name_en, name_de), None) }
     }
 }

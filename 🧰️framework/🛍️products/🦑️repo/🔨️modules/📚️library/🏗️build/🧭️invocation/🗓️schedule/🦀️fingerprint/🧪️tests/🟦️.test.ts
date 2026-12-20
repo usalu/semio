@@ -7,7 +7,7 @@ import fixture from "../../🦀️source/🧫️fixtures/🔣️.json" with { ty
 import { cargoFingerprintInWorkerV1 } from "../🟦️.ts";
 
 test("the Cargo worker returns its resolved fingerprint after reading source", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cargo-fingerprint-worker-"));
+  const root = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "cargo-fingerprint-worker-"));
   try {
     for (const [file, content] of Object.entries(fixture.files)) {
       const path = join(root, file);

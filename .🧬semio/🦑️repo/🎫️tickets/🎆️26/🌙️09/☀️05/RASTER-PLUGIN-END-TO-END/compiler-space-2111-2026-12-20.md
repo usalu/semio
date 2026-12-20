@@ -1,0 +1,7 @@
+# Compiler space at 21:11
+
+The dedicated mounted compiler filesystem had 5057 MiB available of 11776 MiB, while the filesystem containing its image had 30528 MiB available. The binding admission is the compiler volume’s own headroom, not the backing host’s reported free blocks. The abandoned descriptor lane `qc477bf` measured 243352 KiB and warm Raster lane `p6990cb` 2231168 KiB by `du`.
+
+The existing managed idle-lane collector takes an individual claim, verifies liveness and build custody and preserves owned receipts, and its pressure retry excludes the currently requested lane. The general collector may select other retained but idle lanes under pressure: `p6990cb` had a restart hold expiring at 21:12:12 UTC, and neither lane appeared as held in the subsequent lease snapshot. Consequently a broad pressure collection cannot be assumed to preserve that warm lane. `qc477bf` has no hold in its lane record, but its actual eligibility must be decided by the owner’s live claim and descriptor checks. No collection was run.
+
+Current pooled `recoverStorage` only sheds same-filesystem idle lanes and does not grow this fixed compiler image. Lower-level image/directory growth functions exist, but no supported live caller was established that expands the funded compiler child and parent charge while preserving active custody. Evidence runs `20261220T211150356Z-78695-e0ifj4`, `20261220T211203910Z-79577-2vjpx9`, `20261220T211209965Z-79941-ffzjyv`, `20261220T211223691Z-80810-4ds0xy`, `20261220T211247889Z-82572-zwwfmy`, and `20261220T211252718Z-82882-j0kexw`.

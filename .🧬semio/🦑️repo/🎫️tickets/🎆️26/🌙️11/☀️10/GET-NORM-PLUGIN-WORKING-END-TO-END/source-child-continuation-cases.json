@@ -1,0 +1,37 @@
+[
+  {
+    "id": "vacant",
+    "retiring": 0,
+    "hasOutcome": 0,
+    "pending": 0,
+    "start": 1
+  },
+  {
+    "id": "awaiting",
+    "retiring": 0,
+    "hasOutcome": 0,
+    "pending": 1,
+    "start": 0
+  },
+  {
+    "id": "completed-unsettled",
+    "retiring": 0,
+    "hasOutcome": 1,
+    "pending": 1,
+    "start": 0
+  },
+  {
+    "id": "retiring",
+    "retiring": 1,
+    "hasOutcome": 0,
+    "pending": 0,
+    "start": 0
+  },
+  {
+    "id": "outcome-without-reservation",
+    "retiring": 0,
+    "hasOutcome": 1,
+    "pending": 0,
+    "start": 0
+  }
+]

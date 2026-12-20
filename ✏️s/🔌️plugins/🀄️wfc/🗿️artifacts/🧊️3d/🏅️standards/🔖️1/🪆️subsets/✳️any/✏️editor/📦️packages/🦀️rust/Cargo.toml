@@ -16,7 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [features]
-testkit = ["semio-s-artifact-wfc-3d-inferences/testkit", "semio-s-artifact-wfc-3d-transient/testkit"]
+testkit = ["semio-s-artifact-wfc-3d-inferences/testkit", "semio-s-artifact-wfc-3d-transient/testkit", "semio-s-artifact-wfc-3d-fill/testkit"]
 
 [dependencies]
 pack = { workspace = true }

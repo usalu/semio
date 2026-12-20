@@ -1,4 +1,11 @@
 {
+ "attachmentCases": [
+  {"name": "unmounted image remains attached", "mounted": false, "attachment": "own", "removed": false},
+  {"name": "unmount leaves image attached", "mounted": true, "attachment": "own", "removed": false},
+  {"name": "unknown inventory", "mounted": false, "attachment": "unknown", "removed": false},
+  {"name": "another image", "mounted": false, "attachment": "other", "removed": true},
+  {"name": "no attachments", "mounted": false, "attachment": "none", "removed": true}
+ ],
  "version": 1,
  "plans": [
   {

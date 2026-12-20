@@ -1,0 +1,9 @@
+[
+  {"name":"native replay is unsupported", "mode":"unsupported", "reply":"drop", "outcome":"unsupported", "requests":[]},
+  {"name":"replay switched off", "mode":"off", "reply":"drop", "outcome":"disabled", "requests":[]},
+  {"name":"replay unconfigured", "mode":null, "reply":"drop", "outcome":"disabled", "requests":[]},
+  {"name":"replay mode unknown", "mode":"unknown", "reply":"drop", "outcome":"disabled", "requests":[]},
+  {"name":"broker recorded the outcome", "mode":"on", "reply":"recorded", "outcome":"recorded", "requests":["cached"]},
+  {"name":"broker refused the outcome", "mode":"on", "reply":"refused", "outcome":"refused", "requests":["cached"]},
+  {"name":"broker closed before a reply", "mode":"on", "reply":"drop", "outcome":"no-reply", "requests":["cached"]}
+]

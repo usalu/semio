@@ -1,0 +1,5 @@
+# Historical Conflict Content
+
+The replica conflict ledger reports the 2026-12-17 losing version of `🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust/Cargo.toml` unavailable through the replica. Its SHA-256 is `c3802eff1b1e61403fbd6b5d057153e11ef6d2284a036f7f0bb2e8ac3cfb976b` and equals its recorded base hash.
+
+A read-only comparison through `repo tools exec git -- show` and `repo tools exec node` found exactly that SHA-256 for the file at commit `95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e` in this machine's Git history. Commit `a4148354808dd81549833809b8df39a44340809e` contains SHA-256 `5373f960a99cb7328ed72e340a8c104825cb0a30d6259a3355434b3db05d4123`, matching the recorded winner. The older bytes are therefore recoverable from local history as observed, even though replica retrieval reports them missing. Git history is not shared by the replica; this finding does not prove that the bytes have another durable copy. No file was restored, and no conflict was acknowledged.

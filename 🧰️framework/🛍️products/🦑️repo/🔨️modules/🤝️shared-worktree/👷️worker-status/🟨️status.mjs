@@ -188,7 +188,7 @@ export function workerStatusRequestErrorV1(request){
  return undefined;
 }
 
-/** 🔐️ The first 16 hex digits of the sha-256 of this implementation and the topology reader: the identity a status reports and a rollback compares. */
+/** 🔐️ The first 16 hex digits of the sha-256 of this implementation, the topology reader and the tool accounts reader: the identity a status reports and a rollback compares, so a changed reader restarts the service. */
 /** 🚦️ The environment the macOS and Linux service definitions carry so that the service is not queued in the host capacity admission (`🧬️service.json#/$defs/admission`). */
 export const workerStatusAdmissionV1=Object.freeze({environment:Object.freeze({...service.$defs.admission.const.environment})});
 
@@ -224,7 +224,7 @@ export async function bootWorkerStatusV1(ports,start,{sinceMs=Date.now()}={}){
 
 export function workerStatusImplementationV1(){
  const hash=createHash("sha256");
- for(const name of ["🟨️status.mjs","🟨️topology.mjs"])hash.update(readFileSync(join(dirname(fileURLToPath(import.meta.url)),name)));
+ for(const name of ["🟨️status.mjs","🟨️topology.mjs","🟨️accounts.mjs"])hash.update(readFileSync(join(dirname(fileURLToPath(import.meta.url)),name)));
  return hash.digest("hex").slice(0,16);
 }
 

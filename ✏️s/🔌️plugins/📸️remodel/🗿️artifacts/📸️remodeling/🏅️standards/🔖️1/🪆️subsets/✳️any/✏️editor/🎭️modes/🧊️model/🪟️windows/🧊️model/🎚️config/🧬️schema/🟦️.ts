@@ -15,8 +15,8 @@ export interface RemodelingModelWindowConfig {
   layers: RemodelingLayerVisibility;
 }
 
-/** 🧬️ Atomic replacement of one exact Model window configuration. */
-export type RemodelingModelWindowConfigMutation = { kind: "snapshot"; config: RemodelingModelWindowConfig };
+/** 🧬️ A change to one Model window field. */
+export type RemodelingModelWindowConfigMutation = { kind: "set-camera"; camera: Viewport3dOrbit } | { kind: "set-layers"; layers: RemodelingLayerVisibility };
 
 /** 🧬️ Parses one exact Remodeling Model-window configuration. */
 export function parseRemodelingModelWindowConfig(value: unknown): RemodelingModelWindowConfig {
@@ -32,4 +32,4 @@ export function parseRemodelingModelWindowConfig(value: unknown): RemodelingMode
 }
 
 /** 🔁️ Applies one Model window configuration mutation. */
-export const applyRemodelingModelWindowConfigMutation = (_base: RemodelingModelWindowConfig, mutation: RemodelingModelWindowConfigMutation): RemodelingModelWindowConfig => structuredClone(mutation.config);
+export const applyRemodelingModelWindowConfigMutation = (base: RemodelingModelWindowConfig, mutation: RemodelingModelWindowConfigMutation): RemodelingModelWindowConfig => mutation.kind === "set-camera" ? { ...structuredClone(base), camera: structuredClone(mutation.camera) } : { ...structuredClone(base), layers: structuredClone(mutation.layers) };

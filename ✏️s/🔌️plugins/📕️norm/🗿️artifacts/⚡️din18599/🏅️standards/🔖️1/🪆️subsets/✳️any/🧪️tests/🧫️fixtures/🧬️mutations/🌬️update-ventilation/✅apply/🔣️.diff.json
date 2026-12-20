@@ -14,12 +14,13 @@
   "heating": null,
   "dhw": null,
   "ventilation": {
-    "airflowM3H": 154.0,
+    "airflowM3H": 154,
     "heatRecoveryEta": null,
     "fanPowerW": null
   },
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

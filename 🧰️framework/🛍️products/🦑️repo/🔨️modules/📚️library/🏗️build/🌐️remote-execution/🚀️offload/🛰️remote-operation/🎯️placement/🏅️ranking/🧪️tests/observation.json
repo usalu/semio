@@ -1,0 +1,58 @@
+[
+  {
+    "id": "immediate",
+    "elapsed": 0,
+    "age": 1,
+    "expire": 4,
+    "fallback": false,
+    "resultAge": 1
+  },
+  {
+    "id": "rounded",
+    "elapsed": 1,
+    "age": 1,
+    "expire": 4,
+    "fallback": false,
+    "resultAge": 2
+  },
+  {
+    "id": "boundary",
+    "elapsed": 4000,
+    "age": 0,
+    "expire": 4,
+    "fallback": false,
+    "resultAge": 4
+  },
+  {
+    "id": "expired",
+    "elapsed": 4001,
+    "age": 0,
+    "expire": 4,
+    "fallback": true,
+    "resultAge": 0
+  },
+  {
+    "id": "clock-reversed",
+    "elapsed": -1,
+    "age": 0,
+    "expire": 4,
+    "fallback": true,
+    "resultAge": 0
+  },
+  {
+    "id": "invalid-age",
+    "elapsed": 500,
+    "age": -1,
+    "expire": 4,
+    "fallback": true,
+    "resultAge": 0
+  },
+  {
+    "id": "row-aged-out",
+    "elapsed": 3001,
+    "age": 1,
+    "expire": 4,
+    "fallback": true,
+    "resultAge": 0
+  }
+]

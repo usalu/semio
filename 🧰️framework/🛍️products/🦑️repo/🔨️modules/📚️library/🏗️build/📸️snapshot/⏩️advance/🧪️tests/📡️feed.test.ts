@@ -1,11 +1,13 @@
 import {expect,test} from "bun:test";
-import {appendFileSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {snapshotAcquireV1,snapshotBasePathsV1,type SnapshotAdvancePortsV1} from "../🟦️.ts";
 import {snapshotEffectiveLimitsV1,snapshotLimitsWithRootsV1} from "../../🟦️.ts";
 import type {SnapshotFeedAnswerV1} from "../../📡️feed/🟦️.ts";
+import roster from "./feed-roster.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
 
 const scratch=(run:(directory:string)=>Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-feed-adv-")),store=join(directory,"store");try{mkdirSync(store,{recursive:true});await storeGateV1.settle(store);await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
@@ -91,3 +93,39 @@ test("roots the persistent snapshot already knows are the effective roots: no li
  expect(snapshotEffectiveLimitsV1("/nonexistent/semio-checkout",known)).toBe(known);
  expect(snapshotEffectiveLimitsV1(mkdtempSync(join(tmpdir(),"semio-roots-")),policy as never).roots).toEqual(policy.roots);
 });
+
+test("feed roster changes add and remove Cargo and dependency owner roots",scratch(async directory=>{
+ const root=live(directory);
+ let paths:readonly string[]=[],token=0;
+ const ports=options(directory,async()=>({token:String(++token),paths}));
+ for(const row of roster){
+  write(root,row.manifest,row.before);
+  write(root,row.owner,row.ownerContents);
+  write(root,row.file,row.fileContents);
+ }
+ const initial=(await acquire(root,"lane",ports))!;
+ const oracle=(path:string)=>{
+  const result=spawnSync("python3",["-I",join(import.meta.dir,"../../📡️feed/🧪️tests/🐍️tree.py"),path],{encoding:"utf8"});
+  expect(result.status,result.stderr).toBe(0);
+  return JSON.parse(result.stdout);
+ };
+ const initialTree=oracle(initial.snapshotRoot);
+ for(const [index,row] of roster.entries()){
+  write(root,row.manifest,row.after);
+  paths=[row.manifest];
+  const expanded=(await acquire(root,"lane",{...ports,extraPaths:row.explicitPath?paths:[]}))!;
+  expect(read(expanded.snapshotRoot,row.file)).toBe(row.fileContents);
+  const full=(await fresh(root,"verify",options(directory,undefined,{base:join(directory,"verify-"+index)})))!;
+  expect([expanded.via,expanded.digest,expanded.files]).toEqual(["listing",full.digest,full.files]);
+  expect(oracle(expanded.snapshotRoot)).toEqual(oracle(full.snapshotRoot));
+  paths=[];
+  const unchanged=(await acquire(root,"lane",ports))!;
+  expect([unchanged.via,unchanged.witness,unchanged.digest]).toEqual(["journal","feed",expanded.digest]);
+  write(root,row.manifest,row.before);
+  paths=[row.manifest];
+  const reduced=(await acquire(root,"lane",ports))!;
+  expect([reduced.via,reduced.digest,reduced.files]).toEqual(["listing",initial.digest,initial.files]);
+  expect(existsSync(join(reduced.snapshotRoot,row.file))).toBe(false);
+  expect(oracle(reduced.snapshotRoot)).toEqual(initialTree);
+ }
+}));

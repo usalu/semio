@@ -5,7 +5,6 @@
 //! **OPC diff**: the shared [`OpcDiff`] of `zip::opc::diff` (content-type entries, parts and relationship owners as positional list deltas); the XML parts are a
 //! positional list delta of the kernel (`protocol::list_delta`) whose patch carries the part's content type and its document diff.
 
-use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use crate::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxXmlPart};
 use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::{element_matches, expanded_element_name, namespace_scope, SML_NS, SML_NS_STRICT};
 use crate::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
@@ -52,6 +51,7 @@ pub use semio_s_artifact_stdio_xlsx_base_worksheet_edit::retained_part_index::Re
 pub mod retained_root {
 //! 🧭 Bounded root classification before selecting a retained worksheet diff.
 use super::super::{XlsxDiff,XlsxSnapshot,retained_parts::RetainedXmlDiff,retained_source::SparseDiffSourceFrontier,worksheet_insertion::{WorksheetPartBinding,WorksheetPartLookup}};
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::revision::WorksheetChildInsertion;
 use semio_s_artifact_stdio_xlsx_base_worksheet_edit::worksheet_root_name::WorksheetRootNameProof;

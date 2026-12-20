@@ -1,0 +1,6 @@
+{
+  "case": "compact",
+  "clockReads": [0, 24],
+  "closeTurns": [0],
+  "maximumTurns": 100000
+}

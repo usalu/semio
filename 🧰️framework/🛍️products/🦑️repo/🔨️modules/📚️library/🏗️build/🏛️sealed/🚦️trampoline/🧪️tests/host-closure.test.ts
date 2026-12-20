@@ -1,12 +1,19 @@
 import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
 import{readFileSync}from"node:fs";
+import{fileURLToPath}from"node:url";
 import{requireNxAuthorizerEntrySitesDeclaredV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import Ajv from"ajv";
 import cases from"./host-closure.json"with{type:"json"};
 import schema from"./host-closure.schema.json"with{type:"json"};
 import{sealedGraphHostClosureCompleteV1,sealedKernelClosureKindsV1}from"../🧩️host-closure/🟦️.ts";
 import{inheritedPartitionValidV1}from"../🟦️.ts";
+test("the sealed child reads the complete stored snapshot without a caller-owned descriptor",async()=>{
+ const {runSealedDoorV1}=await import("../🚀️launch/🟦️.ts");
+ const bytes=readFileSync(new URL("./pin-roots.json",import.meta.url));
+ const code=`const bytes=require("node:fs").readFileSync(3);process.exit(bytes.equals(Buffer.from(${JSON.stringify(bytes.toString("base64"))},"base64"))?0:9)`;
+ expect(await runSealedDoorV1({launch:["-e",code],snapshotPath:fileURLToPath(new URL("./pin-roots.json",import.meta.url)),root:process.cwd(),environment:process.env,readsGraph:false,reported:false,startReportMilliseconds:1000,timeoutMilliseconds:3000})).toBe(0);
+});
 test("task graph host inherits only its exact trusted kernel closure",()=>{expect(new Ajv().validate(schema,cases)).toBe(true);const db=new Database(":memory:");for(const row of cases){const actual=sealedKernelClosureKindsV1(row.argv,row.inherited?{SEMIO_SEALED_PARTITION_PIN:"test"}:{});expect(actual).toEqual(row.want);const expected=db.query<{value:string},[string,string,string,number,number]>("select case when ?4=1 then 'preflight' when ?1='run' then 'task,utility' when ?1='service' and ?2='host' and ?3='run' and ?5=1 then 'utility' else 'all' end as value").get(row.argv[1]??"",row.argv[2]??"",row.argv[3]??"",Number(row.argv.includes("--help")),Number(row.inherited))!.value;expect(actual.join(",")).toBe(expected);}const parent=sealedKernelClosureKindsV1(cases[0]!.argv,{}),child=sealedKernelClosureKindsV1(cases[1]!.argv,{SEMIO_SEALED_PARTITION_PIN:"test"});expect(inheritedPartitionValidV1(true,true,true,true,child.every(k=>parent.includes(k)))).toBe(true);expect(inheritedPartitionValidV1(true,true,true,true,child.every(k=>["task"].includes(k)))).toBe(false);expect(inheritedPartitionValidV1(true,true,true,false,true)).toBe(false);db.close();});
 
 test("global tool flags preserve task and inherited host closure",()=>{expect(sealedKernelClosureKindsV1(["repo","--tool=semio","run","workspace:components"],{})).toEqual(["task","utility"]);expect(sealedKernelClosureKindsV1(["repo","--tool=semio","service","host","run"],{SEMIO_SEALED_PARTITION_PIN:"test"})).toEqual(["utility"]);});

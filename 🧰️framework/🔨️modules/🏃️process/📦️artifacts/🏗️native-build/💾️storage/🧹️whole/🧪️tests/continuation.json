@@ -1,0 +1,14 @@
+[
+  {
+    "id": "exact",
+    "expected": "abc",
+    "actual": "abc",
+    "allow": true
+  },
+  {
+    "id": "changed",
+    "expected": "abc",
+    "actual": "def",
+    "allow": false
+  }
+]

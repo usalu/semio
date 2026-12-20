@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["maximumLineBytes", "maximumLines", "maximumEvidenceBytes"],
+  "properties": {
+    "maximumLineBytes": {"const": 1048576},
+    "maximumLines": {"const": 131072},
+    "maximumEvidenceBytes": {"const": 4194304}
+  }
+}

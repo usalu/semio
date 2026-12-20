@@ -1,0 +1,55 @@
+{
+  "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "package": "semio-framework-repo-cli",
+  "target": "semio_framework_repo_cli",
+  "targets": [
+    {
+      "kind": "library",
+      "name": "semio_framework_repo_cli",
+      "path": "src/lib.rs",
+      "lines": 5100,
+      "padding": 300000,
+      "modules": 35
+    },
+    {
+      "kind": "binary",
+      "name": "strict-lines",
+      "path": "src/lines.rs",
+      "lines": 4096,
+      "padding": 0,
+      "modules": 0
+    },
+    {
+      "kind": "binary",
+      "name": "strict-files",
+      "path": "src/files.rs",
+      "lines": 1,
+      "padding": 0,
+      "modules": 32,
+      "cfg": "wasm32"
+    },
+    {
+      "kind": "binary",
+      "name": "strict-bytes",
+      "path": "src/bytes.rs",
+      "lines": 1,
+      "padding": 269000,
+      "modules": 0
+    },
+    {
+      "kind": "test",
+      "name": "semio_framework_repo_cli",
+      "path": "src/check.rs",
+      "lines": 18000,
+      "padding": 0,
+      "modules": 0
+    }
+  ],
+  "libraryLinesLimit": 18500,
+  "testLinesLimit": 20000,
+  "fallback": {
+    "lines": 4000,
+    "files": 32,
+    "bytes": 262144
+  }
+}

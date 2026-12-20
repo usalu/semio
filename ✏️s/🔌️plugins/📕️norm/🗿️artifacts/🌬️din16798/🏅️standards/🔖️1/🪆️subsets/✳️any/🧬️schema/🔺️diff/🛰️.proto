@@ -127,4 +127,10 @@ message Din16798Diff {
   Din16798ZoneDelta zones = 9;
   // @state artifact
   Din16798VentSystemDelta vent_systems = 10;
+  optional bytes envelope_pressure_test = 11;
+  optional bool clear_envelope_pressure_test = 12;
+  optional bytes site_wind = 13;
+  optional bool clear_site_wind = 14;
+  optional bytes steady_pressure = 15;
+  optional bool clear_steady_pressure = 16;
 }

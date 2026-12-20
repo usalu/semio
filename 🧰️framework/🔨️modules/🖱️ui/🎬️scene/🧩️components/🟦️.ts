@@ -74,5 +74,6 @@ export type ActionOperationControlV1 = Readonly<{
 
 /** 📨️ Optional action admission observer; terminal settlement remains the `onAction` return value. */
 export type ActionDispatchLifecycleV1 = Readonly<{
+  taskTitle?: string;
   started: (operation: ActionOperationControlV1) => void;
 }>;

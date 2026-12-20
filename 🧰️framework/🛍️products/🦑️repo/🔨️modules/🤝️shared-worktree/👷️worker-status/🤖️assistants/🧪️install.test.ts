@@ -13,7 +13,7 @@ import scope from "../../../📚️library/🏗️build/🧰️tool-setup/🎯�
 
 const os = {darwin: "macos", win32: "windows", linux: "linux"} as const;
 const sha256 = (file: string) => execFileSync("shasum", ["-a", "256", file], {encoding: "utf8"}).split(" ")[0]!;
-const serve = (files: Record<string, Uint8Array>) => Bun.serve({port: 0, fetch: request => {const body = files[new URL(request.url).pathname]; return body === undefined ? new Response("missing", {status: 404}) : new Response(body);}});
+const serve = (files: Record<string, Uint8Array>) => Bun.serve({port: 0, fetch: request => {const body = files[new URL(request.url).pathname]; return body === undefined ? new Response("missing", {status: 404}) : new Response(new Uint8Array(body));}});
 
 test("the pins match their schema, name every tool of the record and only hosts the tool exists for", () => {
   expect(new Ajv2020({allErrors: true}).compile(schema)(assistantPinsV1)).toBe(true);

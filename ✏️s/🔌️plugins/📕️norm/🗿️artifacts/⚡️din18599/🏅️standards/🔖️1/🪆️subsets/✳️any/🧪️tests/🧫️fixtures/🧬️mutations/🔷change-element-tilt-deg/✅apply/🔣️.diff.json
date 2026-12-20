@@ -25,7 +25,7 @@
           "areaM2": null,
           "uValueWM2k": null,
           "orientationDeg": null,
-          "tiltDeg": 80.0,
+          "tiltDeg": 80,
           "gValue": null,
           "fc": null,
           "transparentAreaRatio": null,
@@ -40,5 +40,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

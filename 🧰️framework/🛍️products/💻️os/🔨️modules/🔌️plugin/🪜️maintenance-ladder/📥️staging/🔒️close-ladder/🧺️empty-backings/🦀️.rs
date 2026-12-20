@@ -11,6 +11,9 @@ macro_rules! shared {
 macro_rules! exclusive {
     ($entry:expr)=>{&mut $entry as &mut dyn EmptyBacking}
 }
+macro_rules! named {
+    ($entry:expr)=>{(stringify!($entry), &$entry as &dyn EmptyBacking)}
+}
 macro_rules! mounted_backings {
     ($app:ident,$access:ident)=>{[
         $access!($app.roster.peer_roster_publications),
@@ -55,6 +58,13 @@ macro_rules! factory_fields {
 macro_rules! occupied {
     ($entry:expr)=>{$entry.is_some()}
 }
+macro_rules! named_occupied {
+    ($entry:expr)=>{(stringify!($entry), $entry.is_some())}
+}
+
+fn first_occupied_backing<'a>(owners: impl IntoIterator<Item = (&'static str, &'a dyn EmptyBacking)>)->Option<&'static str>{
+    owners.into_iter().find_map(|(name,owner)|(owner.release_bytes()!=Some(0)).then_some(name))
+}
 
 fn take_store_factory<A:ArtifactApp>(stores:&mut semio_plugin_instance_stores::stores_components::InstanceStores<A>)->Option<Arc<dyn FactoryRetirement>>{
     macro_rules! take {
@@ -68,6 +78,19 @@ fn transfer_demand()->RetirementDemand{RetirementDemand{depth:1,..Default::defau
 fn transferred()->RetainedCloneStep{RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})}
 
 impl<'v,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceExtension> LadderRef<'v,A,M,X>{
+    /// 🔎️ Identifies the first mounted owner that still prevents terminal release.
+    pub fn first_occupied_mounted_backing(&self)->Option<&'static str>{
+        if let Some(name)=first_occupied_backing(mounted_backings!(self,named)){return Some(name)}
+        let stores=self.stores;
+        if let Some((name,_))=factory_fields!(stores,named_occupied).into_iter().find(|(_,occupied)|*occupied){return Some(name)}
+        if self.close.close_store_factory.is_some(){return Some("close.close_store_factory")}
+        if self.roster.peer_roster_scope.is_some(){return Some("roster.peer_roster_scope")}
+        if self.close.close_peer_roster_scope.is_some(){return Some("close.close_peer_roster_scope")}
+        if self.tools.instance_operation_owner.retains_aliases(){return Some("tools.instance_operation_owner")}
+        if self.close.close_instance_operation_aliases.is_some(){return Some("close.close_instance_operation_aliases")}
+        None
+    }
+
     fn mounted_empty_backing_demand(&self)->Option<RetirementDemand>{
         mounted_backings!(self,shared).into_iter().find_map(|owner|owner.release_bytes().filter(|bytes|*bytes!=0))
             .map(|release_bytes|RetirementDemand{release_bytes,depth:1,..Default::default()})
@@ -144,5 +167,26 @@ impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceE
         if !plugin_grant_funds(demand,grant){return Ok(Some(RetainedCloneStep::Progress(Default::default())))}
         self.close.close_instance_operation_aliases=self.tools.instance_operation_owner.take_aliases_for_retirement();
         Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})))
+    }
+}
+
+#[cfg(test)]
+mod occupancy_tests {
+    use super::*;
+
+    #[test]
+    fn first_occupied_reports_live_values_and_unreleased_empty_storage() {
+        let empty = std::collections::VecDeque::<u8>::new();
+        let mut queue = std::collections::VecDeque::<u8>::with_capacity(2);
+        queue.push_back(1);
+        let locate = |queue: &std::collections::VecDeque<u8>| first_occupied_backing([
+            ("empty", &empty as &dyn EmptyBacking),
+            ("queue", queue as &dyn EmptyBacking),
+        ]);
+        assert_eq!(locate(&queue), Some("queue"));
+        queue.clear();
+        assert_eq!(locate(&queue), Some("queue"));
+        queue.shrink_to_fit();
+        assert_eq!(locate(&queue), None);
     }
 }

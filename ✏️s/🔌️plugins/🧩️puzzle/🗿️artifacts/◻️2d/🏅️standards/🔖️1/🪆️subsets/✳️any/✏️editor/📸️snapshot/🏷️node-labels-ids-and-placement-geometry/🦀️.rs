@@ -69,6 +69,65 @@ pub fn puzzle2d_entity_label(snapshot: &Value, kinds: &[String], id: &str) -> Op
     label.filter(|label| label != id).map(|label| LocalizedLabel::data(&label))
 }
 
+/// 🗂️ First occurrence of each entity id in one immutable snapshot.
+#[derive(Debug, Default)]
+pub struct Puzzle2dEntityIndex {
+    nodes: std::collections::HashMap<String, usize>,
+    regions: std::collections::HashMap<String, usize>,
+    edges: std::collections::HashMap<String, usize>,
+    handles: std::collections::HashMap<String, usize>,
+}
+
+impl Puzzle2dEntityIndex {
+    pub fn new(snapshot: &Value) -> Self {
+        let mut index = Self::default();
+        for (at, node) in board_snapshot_nodes(snapshot).iter().enumerate() {
+            if let Some(id) = node.get("id").and_then(Value::as_str) { index.nodes.entry(id.to_owned()).or_insert(at); }
+            for handle in node.get("handles").and_then(Value::as_array).into_iter().flatten() {
+                if let Some(id) = handle.get("id").and_then(Value::as_str) { index.handles.entry(id.to_owned()).or_insert(at); }
+            }
+        }
+        for (at, region) in snapshot_target_regions(snapshot).iter().enumerate() {
+            if let Some(id) = region.get("id").and_then(Value::as_str) { index.regions.entry(id.to_owned()).or_insert(at); }
+        }
+        for (at, edge) in board_snapshot_edges(snapshot).iter().enumerate() {
+            if let Some(id) = edge.get("id").and_then(Value::as_str) { index.edges.entry(id.to_owned()).or_insert(at); }
+        }
+        index
+    }
+
+    pub fn label(&self, snapshot: &Value, kinds: &[String], id: &str) -> Option<LocalizedLabel> {
+        let wants = |kind: &str| kinds.is_empty() || kinds.iter().any(|declared| declared == kind);
+        let node_of = |node_id: &str| self.nodes.get(node_id).and_then(|at| board_snapshot_nodes(snapshot).get(*at)).map(|node| puzzle2d_node_display_label(node, snapshot)).unwrap_or_else(|| node_id.to_string());
+        let node = wants(PUZZLE2D_GRANULARITY_NODE).then(|| self.nodes.get(id).and_then(|at| board_snapshot_nodes(snapshot).get(*at))).flatten();
+        let region = wants(PUZZLE2D_GRANULARITY_TARGET_REGION).then(|| self.regions.get(id).and_then(|at| snapshot_target_regions(snapshot).get(*at))).flatten();
+        let edge = wants(PUZZLE2D_GRANULARITY_EDGE).then(|| self.edges.get(id).and_then(|at| board_snapshot_edges(snapshot).get(*at))).flatten();
+        let label = if let Some(node) = node {
+            Some(puzzle2d_node_display_label(node, snapshot))
+        } else if let Some(region) = region {
+            region.get("label").and_then(Value::as_str).filter(|label| !label.is_empty()).map(str::to_string)
+        } else if let Some(edge) = edge {
+            let endpoint = |key: &str| edge.get(key).and_then(Value::as_str).map(|handle| node_of(handle.split_once(':').map_or(handle, |(node, _)| node)));
+            endpoint("source").zip(endpoint("target")).map(|(source, target)| format!("{source} → {target}"))
+        } else if wants(PUZZLE2D_GRANULARITY_HANDLE) {
+            self.handles.get(id).and_then(|at| board_snapshot_nodes(snapshot).get(*at)).and_then(|node| {
+                let handle = node.get("handles").and_then(Value::as_array)?.iter().find(|handle| handle.get("id").and_then(Value::as_str) == Some(id))?;
+                Some(format!("{} · {}", puzzle2d_node_display_label(node, snapshot), handle.get("handleKind").and_then(Value::as_str).unwrap_or(id)))
+            })
+        } else { None };
+        label.filter(|label| label != id).map(|label| LocalizedLabel::data(&label))
+    }
+}
+
+impl semio_framework_value::retirement::RetireOwned for Puzzle2dEntityIndex {
+    type RetirementCursor = semio_framework_value::retirement_fields_type!(std::collections::HashMap<String, usize>, std::collections::HashMap<String, usize>, std::collections::HashMap<String, usize>, std::collections::HashMap<String, usize>);
+    fn retirement_seed(self) -> Self::RetirementCursor {
+        semio_framework_value::retirement_fields_seed!(self.nodes, self.regions, self.edges, self.handles)
+    }
+    fn retirement_birth_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self::RetirementCursor>()) }
+    fn controlled_retirement_supported() -> bool { true }
+}
+
 fn puzzle2d_label_root(label: &str) -> String {
     let Some((base, suffix)) = label.rsplit_once(' ') else {
         return label.to_string();
@@ -460,3 +519,7 @@ pub fn puzzle2d_selection_is_locked(snapshot: &Value, node_ids: &[String]) -> bo
         })
     })
 }
+
+#[cfg(test)]
+#[path = "🧪️entity-index/🦀️.rs"]
+mod entity_index_tests;

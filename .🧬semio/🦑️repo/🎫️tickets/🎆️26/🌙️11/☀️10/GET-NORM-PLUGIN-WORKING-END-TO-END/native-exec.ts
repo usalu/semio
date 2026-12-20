@@ -1,6 +1,8 @@
 #!/usr/bin/env repo
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import {isExactCargoSyncV1,isExactHubCargoSyncV1,isScopedCargoTupleV1} from "./native-cargo-admission.ts";
+import {createHash} from "node:crypto";
+import { basename, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { terminateOwnedChildTreeGracefullyV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts";
@@ -29,6 +31,14 @@ const sourceRoot = source.snapshot?.root ?? root;
 const directory = resolve(sourceRoot, cwd);
 const program = resolve(directory, argv[0]);
 const environment = { SEMIO_BUILD_MODE: "prototype", ...process.env } as NodeJS.ProcessEnv;
+const cargoScript="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/📜️script.ts";
+const exactCargo=directory===sourceRoot&&isExactCargoSyncV1(target,program,resolve(sourceRoot,cargoScript),argv.slice(1));
+const scopedName=basename(program),exactScoped=sourceRoot===root&&directory===import.meta.dir&&["sync-hub-cargo.ts","sync-framework-cargo.ts","sync-din4108-cargo.ts"].includes(scopedName)&&isExactHubCargoSyncV1(target,program,resolve(import.meta.dir,scopedName),argv.slice(1));
+const scopedSource=exactScoped?await readFile(program,"utf8"):undefined,scopedManifest=scopedSource?[...scopedSource.matchAll(/\bmanifest="([^"]+)"/gu)]:[];
+if(exactScoped&&(scopedManifest.length!==1||!isScopedCargoTupleV1(scopedName,scopedManifest[0]![1]!)))throw Error("Exact scoped Cargo script and manifest required");
+const scopedDigest=scopedSource===undefined?undefined:createHash("sha256").update(scopedSource).digest("hex");
+async function verifyCargoOriginal():Promise<void>{if(!exactCargo&&!exactScoped)return;if(exactScoped&&createHash("sha256").update(await readFile(program)).digest("hex")!==scopedDigest)throw Error("Exact scoped Cargo sync source changed");const project=JSON.parse(await readFile(resolve(sourceRoot,"📋️project.json"),"utf8"));if(project.name!=="workspace"||project.targets?.["deps-cargo"]?.options?.command!==`repo \"${cargoScript}\" sync cargo`)throw Error("Exact authored Cargo sync target required");}
+await verifyCargoOriginal();
 const policy = BUILD_HOST_CAPACITY_POLICY_V1;
 const command = sizeHostRequestV1(policy, { id: newHostCapacityIdV1(), operation: "command" });
 if (!command) throw Error("Repository command capacity policy is missing");
@@ -40,7 +50,7 @@ const releaseArgs = ["run", target, "--configuration=release", "--parallel=1"];
 const releaseAsk = canonicalRun ? buildCapacityAskV1(releaseArgs, environment, policy) : undefined;
 const releaseRequest = releaseAsk && sizeHostRequestV1(policy, { id: command.id, ...releaseAsk, environment });
 if (canonicalRun && !releaseAsk || heldPlay && !releaseRequest?.minimumMegabytes) throw Error("Repository native run capacity policy is missing");
-const memory = canonicalInstall ? policy.estimates.installFloorMegabytes ?? command.fixedMegabytes : releaseRequest?.minimumMegabytes ?? (browserBudget ? browserBudget.megabytes : command.fixedMegabytes);
+const memory = canonicalInstall ? policy.estimates.installFloorMegabytes ?? command.fixedMegabytes : releaseRequest?.minimumMegabytes ?? (browserBudget ? browserBudget.megabytes : exactCargo||exactScoped ? command.minimumMegabytes : command.fixedMegabytes);
 const cpu = releaseRequest?.cpuPerJob ?? (browserBudget ? browserBudget.cpu : command.cpuPerJob);
 const controller = new AbortController();
 const signal = controller.signal;
@@ -71,6 +81,8 @@ async function launch(env: NodeJS.ProcessEnv, signal: AbortSignal, arguments_: r
   const envelope = createScriptProcessEnvelope(readScriptPolicy({ version: 1, owner: "native-exec", maximumElapsedMilliseconds: 0 }), await createBuildBootstrapCapabilitiesV1(sourceRoot, ["run", stageTarget], env), Date.now());
   requireReservation(env);
   signal.throwIfAborted();
+  await verifyCargoOriginal();
+  requireReservation(env);
   const mapped=env.SEMIO_HELD_EXACT_RESOLVER==="1";if(mapped&&!new Set([resolve(import.meta.dir,"retained-exact-resolver-probe.ts"),resolve(import.meta.dir,"retained-resolver-child-probe.ts"),resolve(import.meta.dir,"retained-exact-issuer-law.ts")]).has(resolve(directory,arguments_[0]!)))throw Error("The retained resolver is limited to its ticket-owned probes");
   const config=resolve(import.meta.dir,resolve(directory,arguments_[0]!)===resolve(import.meta.dir,"retained-exact-issuer-law.ts")?"retained-source-resolver-overlay-probe.json":"retained-source-resolver-probe.json");
   const command=mapped?["tools","exec","--light","bun","--","--tsconfig-override",config,...arguments_]:arguments_;

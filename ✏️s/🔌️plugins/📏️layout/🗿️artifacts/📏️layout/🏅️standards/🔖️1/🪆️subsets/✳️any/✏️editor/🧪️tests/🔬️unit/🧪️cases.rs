@@ -18,6 +18,14 @@ use semio_plugin::PluginApp;
 use semio_plugin::{ArtifactEditor, ArtifactView, DslValue, Media, MediaClass, MediaError, MediaForm, MediaPayload, MediaType};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 
+#[path = "../../📋️clipboard/🧪️tests/window.rs"]
+mod clipboard_window;
+
+fn layout_history_manifest() -> semio_plugin::App {
+    semio_plugin::App { definition: create_layout_app(), examples: Vec::new() }
+}
+semio_plugin::history_edit_acceptance_law!("layout", LayoutPlayApp, layout_history_manifest, "../../../../..");
+
 #[path = "📦️archive.rs"]
 mod archive;
 
@@ -86,6 +94,7 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "zoomToSelection" => "zoom-to-selection",
             "setWindowOption" => "set-window-option",
             "setTransformHandle" => "set-transform-handle",
+            "pickImage" => "pick-image",
             other => panic!("every_command() row {other} missing from this test's expected-keyword table"),
         }
     };
@@ -143,7 +152,6 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::RotateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::RotateSelection { ids: vec!["frame-1".into()], angle: 0.25, phase: None, reason: None }),
         LayoutCommand::ScaleSelection(semio_s_artifact_layout_layout_editor_commands::gumball::ScaleSelection { ids: vec!["frame-1".into()], sx: 1.5, sy: 1.25, phase: Some("abort".into()), reason: Some("captureLost".into()) }),
         LayoutCommand::PatchDocument(semio_s_artifact_layout_layout_editor_commands::patch_document::PatchDocument { field: "name".into(), value: "Press sheet".into() }),
-        LayoutCommand::ClearPageDrawing(semio_s_artifact_layout_layout_editor_commands::clear_page_drawing::ClearPageDrawing { page_id: "page-1".into() }),
         LayoutCommand::StreamTranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 3.0, dy: 4.0, phase: Some("stream".into()), reason: None }),
         LayoutCommand::StreamRotateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::RotateSelection { ids: vec!["frame-1".into()], angle: 0.25, phase: Some("stream".into()), reason: None }),
         LayoutCommand::StreamScaleSelection(semio_s_artifact_layout_layout_editor_commands::gumball::ScaleSelection { ids: vec!["frame-1".into()], sx: 1.5, sy: 1.25, phase: Some("stream".into()), reason: None }),
@@ -152,6 +160,8 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::ZoomToSelection(semio_s_artifact_layout_layout_editor_commands::zoom_to_selection::ZoomToSelection { surface_id: None }),
         LayoutCommand::SetWindowOption(semio_s_artifact_layout_layout_editor_commands::set_window_option::SetWindowOption { surface_id: None, option: "guides".into(), enabled: false }),
         LayoutCommand::SetTransformHandle(semio_s_artifact_layout_layout_editor_commands::set_transform_handle::SetTransformHandle { handle: "move".into(), enabled: true }),
+        LayoutCommand::ClearPageDrawing(semio_s_artifact_layout_layout_editor_commands::clear_page_drawing::ClearPageDrawing { page_id: "page-1".into() }),
+        LayoutCommand::PickImage(semio_s_artifact_layout_layout_editor_commands::pick_image::PickImage {}),
     ]
 }
 

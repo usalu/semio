@@ -13,6 +13,7 @@ import { specificOsDevBuildInventoryV1 } from "../../../../../../../✏️s/🧑
 import { MODULE_PLUGIN_ROUTE, moduleDirectoryName } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 
 const workspace = process.cwd();
+const repo = process.env.SEMIO_REPO_BINARY || "repo";
 const generated = join(import.meta.dir, "🗑️generated");
 const toolkit = ["tools", "exec", "--light", "bun", "--"];
 const origin = "http://127.0.0.1:8789";
@@ -23,8 +24,8 @@ const { systemAncestryV1 } = await import(join(workspace, "🧰️framework/🔨
 const { runOwnedCommand } = await import(join(workspace, "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts"));
 
 const ancestry = (pid: number) => systemAncestryV1(process.platform, pid, 32) as readonly { pid: number; started: string }[];
-const watch = (stage: string, attempt: string) => (pid: number) => ({ command: "repo", args: [...toolkit, import.meta.path, stage, attempt, String(pid)] });
-const script = (name: string, env: Record<string, string | undefined>) => ({ command: "repo", args: [...toolkit, join(import.meta.dir, name)], env });
+const watch = (stage: string, attempt: string) => (pid: number) => ({ command: repo, args: [...toolkit, import.meta.path, stage, attempt, String(pid)] });
+const script = (name: string, env: Record<string, string | undefined>) => ({ command: repo, args: [...toolkit, join(import.meta.dir, name)], env });
 
 async function available(port: number): Promise<void> {
   const check = createServer();
@@ -33,7 +34,7 @@ async function available(port: number): Promise<void> {
 }
 
 async function execute(out: string, name: string, args: string[], env: Record<string, string | undefined>, limitMs: number): Promise<void> {
-  await runOwnedCommand("repo", args, workspace, name, 0, {
+  await runOwnedCommand(repo, args, workspace, name, 0, {
     env, signal: AbortSignal.timeout(limitMs), input: "",
     output: { maximumBytes: 16_000_000, maximumLines: 250_000, stream: true },
     outputConsumer: bytes => appendFileSync(join(out, `${name}.log`), bytes),
@@ -80,7 +81,7 @@ if (stage === "start") {
   for (const port of [8789, 8791, 6084]) await available(port);
   mkdirSync(out, { mode: 0o700 });
   const args = ["./📜️script.ts", "dev", "hub", origin, "--packages", "stdio,stdio-text,gis,sourcing,space", pidValue ? `--source-cut=${pidValue}` : "--source-cut"];
-  process.exit(await runLifecycle({ command:"repo", args, env:{ ...process.env, SEMIO_BUILD_MODE:"release" } }, pid => ({ ...watch("hub", name)(pid), env: { ...process.env, S_PRESENCE_EXPECTED_SOURCE_CUT: pidValue } }), out));
+  process.exit(await runLifecycle({ command:repo, args, env:{ ...process.env, SEMIO_BUILD_MODE:"release" } }, pid => ({ ...watch("hub", name)(pid), env: { ...process.env, S_PRESENCE_EXPECTED_SOURCE_CUT: pidValue } }), out));
 }
 
 const pid = Number(pidValue);
@@ -121,7 +122,7 @@ if (stage === "relay") {
   const record = readRetainedHubReadyReceiptV1(stored.receipt);
   await verifyHub(record, stored.owner);
   const serveEnv = { ...env, S_OS_PORT: "6084", S_HUB_URL: relay, S_LOCAL_ONLY: undefined, S_LOCAL_RELAY_URL: undefined, S_LOCAL_RELAY_SECRET: undefined, SEMIO_VITE_HMR: "0", SEMIO_DEV_MODULE_SOURCE: "external-hub", S_DATA_DIR: join(out,"data"), SEMIO_VITE_CACHE_DIRECTORY: join(repositoryCachePartitionRootDataV1(workspace,"products"),"vite","sourcing-hub-test",name) };
-  process.exit(await runLifecycle({ command: "repo", args: ["./📜️script.ts", "dev", "playground", "sourcing", "react", "prototype", `--source-cut=${record.sourceDigest}`], env: serveEnv },watch("serve",name),serveOut));
+  process.exit(await runLifecycle({ command: repo, args: ["./📜️script.ts", "dev", "playground", "sourcing", "react", "prototype", `--source-cut=${record.sourceDigest}`], env: serveEnv },watch("serve",name),serveOut));
 }
 
 assert.equal(stage,"serve");

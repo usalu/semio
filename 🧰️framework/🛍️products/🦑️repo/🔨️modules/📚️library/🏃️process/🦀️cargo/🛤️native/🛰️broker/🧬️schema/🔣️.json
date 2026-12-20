@@ -23,8 +23,159 @@
         "broker": {
           "heartbeatMilliseconds": 1000,
           "listenerPollMilliseconds": 50,
-          "queueMilliseconds": 3600000
+          "queueMilliseconds": 3600000,
+          "maximumFrameBytes": 65536,
+          "maximumPendingFrames": 16
         }
+      }
+    },
+    "OwnedGrowthFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "op",
+        "attempt",
+        "sourceDigest",
+        "localInputKey"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "op": {
+          "enum": [
+            "growth-attach",
+            "growth-detach"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+        },
+        "localInputKey": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "OwnedGrowthReply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "op",
+        "attempt",
+        "sourceDigest",
+        "localInputKey"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "op": {
+          "enum": [
+            "growth-attached",
+            "growth-pending",
+            "growth-detached"
+          ]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+        },
+        "localInputKey": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "OwnedGrowthRefusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "op", "reason"],
+      "properties": {
+        "v": {"const": 1},
+        "op": {"const": "growth-refused"},
+        "reason": {"enum": ["unit-authority", "unqualified-growth"]}
+      }
+    },
+    "WardenObservation": { "const": { "maximumStateBytes": 1048576 } },
+    "UnitTreePolicy": {
+      "const": {
+        "maximumProcesses": 32,
+        "maximumSamples": 4096,
+        "sampleDeadlineMilliseconds": 25,
+        "maximumGapMilliseconds": 2200,
+      "slots": 128,
+      "maximumRecordBytes": 4096,
+      "maximumKeyBytes": 512
+      }
+    },
+    "UnitTreeObservation": {
+      "description": "Successful native unit diagnostic. Tree RSS is the greatest sum across bounded, identity-verified samples of the sole compiler child of the connected wrapper. Observed coverage describes the awaited cadence, not every instant or unique physical memory. Pressure describes only already observed host publications. Direct process peaks and forecasts are independent.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "peakRssBytes",
+        "samples",
+        "missed",
+        "coverage",
+        "pressure"
+      ],
+      "properties": {
+        "peakRssBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096
+        },
+        "missed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096
+        },
+        "coverage": {
+          "enum": [
+            "unavailable",
+            "partial",
+            "observed"
+          ]
+        },
+        "pressure": {
+          "enum": [
+            "unavailable",
+            "normal-observed",
+            "pressure-observed"
+          ]
+        }
+      }
+    },
+    "UnitTreeRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "key", "atMs", "tree"],
+      "properties": {
+        "version": {"const": 1},
+        "key": {"type": "string", "minLength": 1, "maxLength": 512},
+        "atMs": {"type": "integer", "minimum": 1},
+        "tree": {"$ref": "#/definitions/UnitTreeObservation"}
       }
     },
     "Admission": {
@@ -73,7 +224,7 @@
           ".git"
         ],
         "available": {
-          "description": "Admission against available host memory on top of the resident-set budget. Warden guard, warden danger and swap-out above the freeze threshold hold every start. Otherwise a unit starts when available memory is unknown or its predicted peak fits the available bytes less the margin and the unrealized share of running units. An idle broker with insufficient room starts one unit after the wait only while the warden is calm. A prior warden cancellation doubles the wait.",
+          "description": "Admission against available host memory on top of the resident-set budget. Warden guard, warden danger and swap-out above the freeze threshold hold every start. Otherwise a unit starts when available memory is unknown or its predicted peak fits the available bytes less the margin and the unrealized share of running units. An idle broker with insufficient room starts one unit after the wait only while the warden is calm. Before it observes a current publication, the broker permits its cold bootstrap. Once it accepts any fresh publication, including one made before start, it holds new work if the feed is lost, stale or older than the last accepted publication until fresh state recovers. A prior warden cancellation doubles the wait.",
           "marginBasisPoints": 1500,
           "waitMilliseconds": 180000,
           "pollMilliseconds": 1000,

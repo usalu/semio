@@ -1,0 +1,13 @@
+# Reinstall flight cancellation
+
+A foreground owner's cancellation predicate previously reached waiters, capture and retry pauses. Once its install child started, the tee used an unconditional child wait. The supervisor could therefore acknowledge Ctrl-C while its active installer remained alive.
+
+[Reinstall output ownership](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs:211) now runs the same command through the existing native owned-child lifecycle. The Unix process group or Windows Job Object settles before the flight ends. Both output streams retain their live sinks, the shared background log and the bounded error tail. The progress watcher belongs to the exact held flight directory and is stopped and joined on settlement. A requested stop becomes Cancelled before success or retry, including when a child's signal trap exits zero. Genuine child exit status and the retry schedule remain the same. [Flight persistence](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🦀️.rs:414) rechecks cancellation before writing the success/failure record. Cancellation does not reverse an installation publication already committed before cancellation.
+
+The focused fixture starts a real scratch child whose signal trap exits zero, requests cancellation after the child creates its start marker and checks that the active child never reaches normal completion. It asserts one invocation, no generation lookup, no terminal flight record, no leftover progress file and a released flight lock. The existing output-stream test checks exit 7 and both retained streams. The existing backoff test also rejects retry for a cancelled temporary failure.
+
+The source changes were mounted after signed source cut `64f337d0c2b9` was captured. The cut remains separate. No Cargo manifest or lock was edited, and no live service was signalled.
+
+## Focused native verification
+
+Run `20261220T142550921Z-94147-c9mm1k` passed three exact tests under a normal 512 MiB Repo admission. The live-child cancellation and tee tests each finished in 0.22 seconds. The transient-policy test verified the existing 30, 60 and 300 second results and the cancellation refusal. The [ticket probe](./reinstall-cancel-physical.mjs) compiled the authored Rust files by reference in the CLI's Rust 2021 edition and linked the existing owned-child runtime from shared prototype lane `p79450`. Only unused launcher entry ports were closed in the probe. It used the real native process group, local file lock, production tee and scratch-only flight storage. The check did not run Cargo or the full CLI suite. Windows was not exercised.

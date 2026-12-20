@@ -38,10 +38,10 @@
       ],
       "expectedOrder": [
         "warm",
+        "refresh-complete",
         "build:layout",
         "build:beams",
-        "model-published",
-        "refresh-complete"
+        "model-published"
       ]
     },
     {
@@ -93,12 +93,12 @@
       "failedBuild": "beams",
       "expectedOrder": [
         "warm",
+        "refresh-complete",
         "build:layout",
         "build:beams",
         "companion-failed:beams",
         "build:walls",
-        "model-published",
-        "refresh-complete"
+        "model-published"
       ]
     }
   ],

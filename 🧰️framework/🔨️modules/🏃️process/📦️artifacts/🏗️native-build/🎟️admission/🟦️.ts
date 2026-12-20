@@ -19,6 +19,7 @@ import { basename, dirname, extname, isAbsolute, join, parse, posix, relative, r
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { captureSchedulerReceiptV1, detachSchedulerExecutableV1, readSchedulerReceiptV1, schedulerIdentityV1, schedulerSourceDigestV1, schedulerReceiptSourceDigestV1, schedulerExecutableMatchesV1, requireSchedulerSourceProofV1, schedulerReceiptFileV1, schedulerReceiptHoldsV1, schedulerSelectedManifestV1, writeSchedulerReceiptV1 } from "./🔖️scheduler/🟦️.ts";
+import {captureSchedulerOutputV1} from "./🔖️scheduler/📥️capture/🟦️.ts";
 import { acquireQueuedResourceLease } from "../../../🔒️leases/🟦️.ts";
 import { terminateOwnedChildTree } from "../../../🪓️termination/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -32,7 +33,7 @@ import buildPolicy from "../../../../../🛍️products/🦑️repo/🔨️modul
 import { rustTokens } from "../../../../📚️compiler/📖️syntax/🦀️rust/📦️packages/🟦️typescript/🟦️.ts";
 import { readRustSourceClosureV1 } from "../📥️source/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
-import { LEARNED_PEAKS_POLICY_V1, admitObservationV1, olderObservationShapeV1, trustedObservationV1, unitPressuredV1, forwardProgressBytesV1, forecastHistoryV1, freshUnitObservationsV1, unitLearnedPeakMegabytesV1, type UnitObservationV1 } from "./📒️learned-peaks/🟦️.ts";
+import { LEARNED_PEAKS_POLICY_V1, admitObservationV1, olderObservationShapeV1, forecastHistoryV1, forwardProgressBytesV1, freshUnitObservationsV1, trustedObservationV1, unitLearnedPeakMegabytesV1, unitPressuredV1, type UnitObservationV1 } from "./📒️learned-peaks/🟦️.ts";
 import { formatWaitV1, waitNameV1, waitValuesV1, type UnitWaitV1 } from "./⏳️waits/🟦️.ts";
 export { forecastHistoryV1, freshUnitObservationsV1, unitLearnedPeakMegabytesV1, type UnitObservationV1 } from "./📒️learned-peaks/🟦️.ts";
 export { formatWaitV1, waitNameV1, waitValuesV1, type UnitWaitV1 } from "./⏳️waits/🟦️.ts";
@@ -208,8 +209,7 @@ export function componentFinalPeaksV1(history: ReadonlyMap<string, readonly Unit
 export function componentFinalCratePeaksV1(history: ReadonlyMap<string, readonly UnitObservationV1[]>, profileOf: (crate: string) => string | undefined): Map<string, number> {
   const crates = new Map<string, number>();
   for (const [key, rows] of history) {
-    const [identity = "", target = "host", profile = "", types = ""] = key.split("|"), crate = identity.slice(identity.indexOf("@") + 1);
-    const trusted=rows.filter(trustedObservationV1);
+    const [identity = "", target = "host", profile = "", types = ""] = key.split("|"), crate = identity.slice(identity.indexOf("@") + 1), trusted = rows.filter(trustedObservationV1);
     if (target === "host" || !types.split(",").includes("cdylib") || !crate || !trusted.length || profileOf(crate) !== profile) continue;
     crates.set(crate, Math.max(crates.get(crate) ?? 0, Math.ceil(Math.max(...trusted.map((row) => row.peakRssBytes)) / 1048576)));
   }
@@ -231,7 +231,7 @@ export function latestUnitObservationsV1<T extends Pick<UnitObservationV1, "key"
   return [...latest.values()];
 }
 
-/** 🗜️ The peak a completed unit is recorded with: the larger of its peak resident bytes and its largest charged sample (`phys_footprint` on macOS). Under memory pressure the OS compresses and swaps a compiler's pages, so resident stays far below what the process is charged with and killed for: the cad component final of 2026-11-24 peaked at 2198 MB resident and 8036 MB charged.
+/** 🗜️ The peak the ceiling watchdog judges a completed unit by: the larger of its peak resident bytes and its largest charged sample (`phys_footprint` on macOS). Under memory pressure the OS compresses and swaps a compiler's pages, so resident stays far below what the process is charged with and killed for: the cad component final of 2026-11-24 peaked at 2198 MB resident and 8036 MB charged. The ledger records both measures apart (`ObservationV1`) and the forecast reads the resident one only.
  * @see ./🧪️tests/🗜️charged-peak/🟦️.ts */
 export function unitPeakBytesV1(peakRssBytes: number, peakChargedBytes: number): number { return Math.max(peakRssBytes, peakChargedBytes); }
 
@@ -434,6 +434,13 @@ export function admissionWouldWaitV1(state: AdmissionStateV1, waiting: readonly 
   return !admitWaitersV1(state, ordered).includes(ordered.indexOf(candidate));
 }
 
+/** 🏝️ Whether a unit runs alone within the memory grant its build holds while nothing of its broker runs: it fits the grant beside the foreign work of the build, or the available memory of the host covers it although it exceeds the grant by at most `toleranceBasisPoints` of the grant (the grant is its own reservation and peak estimates are approximate; the warden protects the host), or it has waited `stallMilliseconds`.
+ * @see ./🧪️tests/🏝️alone/🟦️.ts */
+export function admissionAloneV1(input: Readonly<{ predictedBytes: number; foreignBytes: number; grantBytes: number; availableBytes: number | undefined; waitedMilliseconds: number; stallMilliseconds: number; toleranceBasisPoints: number }>): boolean {
+  if (input.predictedBytes <= input.grantBytes) return input.predictedBytes + input.foreignBytes <= input.grantBytes || input.availableBytes !== undefined && input.predictedBytes <= input.availableBytes || input.waitedMilliseconds >= input.stallMilliseconds;
+  return input.availableBytes !== undefined && input.predictedBytes <= input.availableBytes && (input.predictedBytes - input.grantBytes) * 10000 <= input.grantBytes * input.toleranceBasisPoints;
+}
+
 /** 🧊️ Admission freeze with hysteresis: freeze when measured rustc memory exceeds the budget or swap-out exceeds its rate; resume below the resume fraction. */
 export function admissionFrozenV1(wasFrozen: boolean, sample: Readonly<{ actualBytes: number; budgetBytes: number; swapOutBytesPerSecond: number | null }>): boolean {
   const policy = ADMISSION_POLICY_V1;
@@ -531,7 +538,7 @@ export function compactUnitHistoryV1(rows: readonly UnitObservationV1[]): Map<st
   return history;
 }
 
-/** 📖️ Reads the store. A record is complete exactly when its line is newline-terminated: the unterminated tail of an interrupted append is dropped, and a terminated line that is not JSON at all (a torn or zero-filled block left by a killed writer or a full disk) is dropped as a miss, so the next compaction evicts it; every line that parses must satisfy `ObservationV1`. */
+/** 📖️ Reads the store. A record is complete exactly when its line is newline-terminated: the unterminated tail of an interrupted append is dropped, and a terminated line that is not JSON at all (a torn or zero-filled block left by a killed writer or a full disk) is dropped as a miss, so the next compaction evicts it; a complete line of the older shape (`olderObservationShapeV1`) is dropped the same way, and every other line that parses must satisfy `ObservationV1`. */
 export async function readUnitHistoryV1(path: string): Promise<Map<string, UnitObservationV1[]>> {
   if (!existsSync(path)) return new Map();
   const text = await readFile(path, "utf8"), end = text.lastIndexOf("\n") + 1, rows: UnitObservationV1[] = [];
@@ -539,7 +546,7 @@ export async function readUnitHistoryV1(path: string): Promise<Map<string, UnitO
     if (stop === start) continue;
     let row: unknown;
     try { row = JSON.parse(text.slice(start, stop)); } catch (error) { if (error instanceof SyntaxError) continue; throw error; }
-    if(!olderObservationShapeV1(row))rows.push(admitObservationV1(row));
+    if (!olderObservationShapeV1(row)) rows.push(admitObservationV1(row));
   }
   return compactUnitHistoryV1(rows);
 }
@@ -767,7 +774,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const strictPhysicalRoom = (options.strictFinals === true || parentAllowance !== undefined) && strictFinalLinkV1(entry.request);
     const requirePhysicalRoom = strictPhysicalRoom || parentAllowance !== undefined && entry.request.target !== "host" && entry.request.crateTypes.includes("cdylib");
     const granted = parentAllowance !== undefined && !requirePhysicalRoom && running.size === 0 && (entry.forced === true || entry.serial === true || entry.predictedBytes <= (parentBudget() ?? 0));
-    const alone = parentAllowance !== undefined && running.size === 0 && !exclusiveHold() && entry.predictedBytes <= parentAllowance && (entry.predictedBytes + nonCompiler() <= parentAllowance || atMs - entry.requestMs >= bounds.stallMilliseconds);
+    const alone = parentAllowance !== undefined && running.size === 0 && !exclusiveHold() && admissionAloneV1({ predictedBytes: entry.predictedBytes, foreignBytes: nonCompiler(), grantBytes: parentAllowance, availableBytes, waitedMilliseconds: atMs - entry.requestMs, stallMilliseconds: bounds.stallMilliseconds, toleranceBasisPoints: growthPolicy.toleranceBasisPoints });
     let wardenTrigger: string | null | undefined;
     if (alone && wardenLevel === "guard") try { wardenTrigger = readTrigger(); } catch { wardenTrigger = undefined; }
     let wardenShedding = false;
@@ -886,7 +893,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     rescuing.add(first);
     void growParent(first.request.crate === buildScriptCrateV1 ? first.key : first.request.crate, need, control.signal, () => undefined, growthPolicy.overheadWaitMilliseconds).then((outcome) => {
       if (outcome.kind !== "grown") {
-        if (outcome.kind === "refused" && outcome.reason === "parent-memory" && !strictWasmLinkV1(first.request) && waiting.includes(first) && !control.signal.aborted) { first.serial = true; first.predictedBytes = Math.min(first.predictedBytes, parentAllowance ?? first.predictedBytes); schedule(); }
+        if ((outcome.kind === "alone" || outcome.kind === "refused" && outcome.reason === "parent-memory") && !strictWasmLinkV1(first.request) && waiting.includes(first) && !control.signal.aborted) { first.serial = true; first.predictedBytes = Math.min(first.predictedBytes, parentAllowance ?? first.predictedBytes); schedule(); }
         return;
       }
       if (!waiting.includes(first) || control.signal.aborted) { outcome.release(); return; }
@@ -954,7 +961,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   waitsTimer.unref?.();
   const componentPeaks = new Map<string, readonly number[]>();
   const coldWarned = new Set<string>();
-  type EstimateV1 = Readonly<{ key: string; history: readonly UnitObservationV1[]; lines: number; predictedBytes: number; cancelled: boolean; cold: boolean }>;
+  type EstimateV1 = Readonly<{ key: string; history: readonly UnitObservationV1[]; lines: number; predictedBytes: number; trustedBytes: number | null; cancelled: boolean; cold: boolean }>;
   let cancelsRead: Readonly<{ atMs: number; rows: Promise<readonly AdmissionCancellationV1[]> }> | undefined;
   const cancelsRecent = (): Promise<readonly AdmissionCancellationV1[]> => {
     const at = now();
@@ -970,7 +977,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
       progress.stage = "warden";
       const predictedBytes = predictPostLinkBytesV1(history.map((row) => row.peakRssBytes), tool, inputBytes), records = await cancelsRecent(), needle = `${tool.name} `;
       const named = records.filter((record) => record.reason !== "ceiling" && record.command.includes(needle));
-      return { key, history, lines, cold: !history.length, cancelled: named.length > 0, predictedBytes: named.length ? Math.max(predictedBytes, Math.ceil(Math.max(...named.map((record) => record.megabytes)) * 1048576 * availablePolicy.cancelledFactorBasisPoints / 10000)) : predictedBytes };
+      return { key, history, lines, cold: !history.length, trustedBytes: history.length ? predictedBytes : null, cancelled: named.length > 0, predictedBytes: named.length ? Math.max(predictedBytes, Math.ceil(Math.max(...named.map((record) => record.megabytes)) * 1048576 * availablePolicy.cancelledFactorBasisPoints / 10000)) : predictedBytes };
     }
     const historyProfile = key.split("|")[2]!;
     const componentPeakKey = JSON.stringify([historyProfile, request.target]);
@@ -986,7 +993,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const named = records.filter((record) => record.reason !== "ceiling" && (buildScript
       ? record.buildScriptOutput === request.outDir
       : record.command.includes(needle)));
-    return { key, history, lines, cold, cancelled: named.length > 0, predictedBytes: named.length ? Math.max(predicted, Math.ceil(Math.max(...named.map((record) => record.megabytes)) * 1048576 * availablePolicy.cancelledFactorBasisPoints / 10000)) : predicted };
+    return { key, history, lines, cold, trustedBytes: history.length ? forecast : null, cancelled: named.length > 0, predictedBytes: named.length ? Math.max(predicted, Math.ceil(Math.max(...named.map((record) => record.megabytes)) * 1048576 * availablePolicy.cancelledFactorBasisPoints / 10000)) : predicted };
   };
   type GrowthOutcome = Readonly<{ kind: "grown"; extraBytes: number; release: () => void } | { kind: "alone" } | { kind: "refused"; reason: "beyond-host" | "no-host-fits" | "parent-memory"; allowanceBytes: number; waited?: true; timedOut?: true } | { kind: "cancelled" }>;
   let settling: Promise<void> | undefined;
@@ -997,8 +1004,9 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const local = safely(port.local);
     if (!local) return held();
     const need = Math.ceil(predictedBytes / mebi), grant = Math.floor(allowance / mebi), base = { unit, predicted: need, grant };
-    const verdict = decideGrantGrowthV1({ needMegabytes: need, grantMegabytes: grant, local, fleet: safely(port.fleet), offered });
+    const verdict = decideGrantGrowthV1({ needMegabytes: need, grantMegabytes: grant, local, fleet: safely(port.fleet), offered, toleranceBasisPoints: policy.toleranceBasisPoints });
     if (verdict.kind === "fits") return { kind: "grown", extraBytes: 0, release: () => undefined };
+    if (verdict.kind === "tolerated") { say("tolerated", { ...base, extra: verdict.extraMegabytes, available: verdict.availableMegabytes }); return { kind: "alone" }; }
     if (verdict.kind === "alone") { say("alone", { ...base, holdable: verdict.holdableMegabytes, physical: verdict.physicalMegabytes }); return { kind: "alone" }; }
     if (verdict.kind === "beyond-host") { say("beyondHost", { ...base, holdable: verdict.holdableMegabytes, largest: verdict.largestMegabytes }); return { kind: "refused", reason: "beyond-host", allowanceBytes: verdict.holdableMegabytes * mebi }; }
     if (verdict.kind === "refused") { say("refused", { ...base, origin: verdict.largestOrigin, largest: verdict.largestMegabytes }); return { kind: "refused", reason: "no-host-fits", allowanceBytes: verdict.largestMegabytes * mebi }; }
@@ -1031,7 +1039,8 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const ceilingBytes = recorded === undefined ? budgetBytes : Math.min(budgetBytes, predictPeakBytesV1([recorded], { kloc: 0, component: null }));
     const globalPeak = predictPeakBytesV1((options.history.get(key) ?? []).filter(trustedObservationV1).map((row) => row.peakRssBytes), { kloc: 0, component: null });
     const localPeak = predictPeakBytesV1((local ?? []).filter(trustedObservationV1).map((row) => row.peakRssBytes), { kloc: 0, component: null });
-    return { key, history: [], lines: 0, cold: true, cancelled: false, predictedBytes: Math.max(ceilingBytes, globalPeak, localPeak) };
+    const trusted = [...options.history.get(key) ?? [], ...local ?? []].some(trustedObservationV1);
+    return { key, history: [], lines: 0, cold: true, cancelled: false, trustedBytes: trusted ? Math.max(globalPeak, localPeak) : null, predictedBytes: Math.max(ceilingBytes, globalPeak, localPeak) };
   };
   const estimate = async (request: AdmitRequestV1, pass: BrokerPassV1): Promise<EstimateV1> => {
     const progress = { stage: "start" }, seconds = Math.round(bounds.predictMilliseconds / 1000);
@@ -1117,10 +1126,9 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           if (!pass) throw refuseNativeBuildV1("invalid","admission.unknown-build-pass",{pass:String(request.pass)});
           asking.set(socket, request.pid);
           followParentGrant();
-          const { key, history, lines, predictedBytes: predicted, cancelled, cold } = await estimate(request, pass);
+          const { key, history, lines, predictedBytes: predicted, trustedBytes, cancelled, cold } = await estimate(request, pass);
           if (closed || gone.signal.aborted) return;
-          const trustedBytes=history.length?predictPeakBytesV1(history.map(row=>row.peakRssBytes),{kloc:0,component:null}):null;
-          let predictedBytes = forwardProgressBytesV1({predictedBytes:predicted,trustedBytes,capacityBytes:Math.min(totalBytes,physicalBytes-reserve,parentAllowance??Infinity)});
+          let predictedBytes = forwardProgressBytesV1({ predictedBytes: predicted, trustedBytes, capacityBytes: Math.min(totalBytes, physicalBytes - reserve, parentAllowance ?? Infinity) });
           const overheadBytes = nonCompiler();
           let overheadGrowthTried = false, serial = false, alone = false;
           const fleetOnly=pass.placement==="fleet-only";
@@ -1203,7 +1211,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           giveBackGrowth(entry);
           lastActivityMs = now();
           socket.end();
-          completed.push(Object.freeze({ key: entry.key, pass: request.pass, profile: entry.profile, target: request.target, crate: request.crate, package: request.package, version: request.version, crateTypes: request.crateTypes, primary: request.primary, artifact: unitArtifactV1(request), dependencies: request.externs.map((path) => { const extern = externArtifactsV1(path); return { artifacts: extern.candidates, edge: extern.edge }; }), buildScriptOutDir: request.buildScriptOutDir, lines: entry.lines, ...request.localInputKey ? { localInputKey: request.localInputKey } : {}, predictedBytes: entry.predictedBytes, requestMs: entry.requestMs, admittedMs: entry.admittedMs, startMs: done.startMs, endMs: done.endMs, rmetaMs: done.rmetaMs, peakRssBytes: done.peakRssBytes, peakChargedBytes: entry.peakChargedBytes, pressured: unitPressuredV1({peakRssBytes:done.peakRssBytes,peakChargedBytes:entry.peakChargedBytes,swapped:entry.swapped}), userMs: done.userMs, sysMs: done.sysMs, exit: done.exit }));
+          completed.push(Object.freeze({ key: entry.key, pass: request.pass, profile: entry.profile, target: request.target, crate: request.crate, package: request.package, version: request.version, crateTypes: request.crateTypes, primary: request.primary, artifact: unitArtifactV1(request), dependencies: request.externs.map((path) => { const extern = externArtifactsV1(path); return { artifacts: extern.candidates, edge: extern.edge }; }), buildScriptOutDir: request.buildScriptOutDir, lines: entry.lines, ...request.localInputKey ? { localInputKey: request.localInputKey } : {}, predictedBytes: entry.predictedBytes, requestMs: entry.requestMs, admittedMs: entry.admittedMs, startMs: done.startMs, endMs: done.endMs, rmetaMs: done.rmetaMs, peakRssBytes: done.peakRssBytes, peakChargedBytes: entry.peakChargedBytes, pressured: entry.swapped || unitPressuredV1({ peakRssBytes: done.peakRssBytes, peakChargedBytes: entry.peakChargedBytes, swapped: false }), userMs: done.userMs, sysMs: done.sysMs, exit: done.exit }));
           try { options.onCompleted?.(completed[completed.length - 1]!); } catch (error) { console.error(`[admission] ${error instanceof Error ? error.message : String(error)}`); }
           schedule();
         } else throw refuseNativeBuildV1("invalid","admission.unexpected-broker-message",{line:String(line.slice(0, 200))});
@@ -1263,7 +1271,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
       nonRustc.push({ atMs: at, bytes: sample.nonRustcBytes });
       while (nonRustc.length && nonRustc[0]!.atMs < at - ADMISSION_POLICY_V1.nonRustcWindowMs) nonRustc.shift();
       swapOutBytesPerSecond = sample.swapOutBytesPerSecond;
-      if(admissionSwappingV1(sample.swapOutBytesPerSecond))for(const entry of running)entry.swapped=true;
+      if (admissionSwappingV1(swapOutBytesPerSecond)) for (const entry of running) entry.swapped = true;
       schedule();
     },
     stats: () => {const currentBudget=budget(),currentParentBudget=parentBudget(),physicalHolds={available:0,warden:0,swap:0,spendableBytes:null as number|null};let unknown=false;for(const entry of waiting)if(entry.held&&entry.held.budgetBytes===currentBudget&&entry.held.parentBudgetBytes===currentParentBudget&&entry.held.running===running.size&&entry.held.frozen===frozen){physicalHolds[entry.held.reason]++;if(entry.held.reason==="available"){const value=entry.held.spendableBytes;if(value===null)unknown=true;else physicalHolds.spendableBytes=physicalHolds.spendableBytes===null?value:Math.min(physicalHolds.spendableBytes,value);}}if(unknown)physicalHolds.spendableBytes=null;return { running: running.size, waiting: waiting.length, frozen, budgetBytes: currentBudget, predictedRunningBytes: [...running].reduce((sum, entry) => sum + entry.predictedBytes, 0), actualRunningBytes: [...running].reduce((sum, entry) => sum + entry.rssBytes, 0), chargedRunningBytes: charged(), lastActivityMs,physicalHolds };},
@@ -1279,21 +1287,21 @@ export const NATIVE_BUILD_UNIT_CACHE_LANE_V1 = "g";
 export function compilerWrapperEnvironmentV1(scheduler: string, laneRoot: string, environment: Readonly<Record<string, string | undefined>>, workspaceRoot?: string): Record<string, string> {
   const root = environment.SEMIO_UNIT_CACHE_ROOT, wrapper = environment.SEMIO_UNIT_CACHE_WRAPPER;
   if (!root || !wrapper || environment.SEMIO_UNIT_CACHE === "off") return {};
-  return { SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL: "1", ...unitCacheChainEnvironmentV1({ wrapper, cacheRoot: root, lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, laneRoot, inner: [scheduler, environment.RUSTC ?? "rustc"], focus: [], ...(workspaceRoot === undefined ? {} : { workspaceRoot }), slots: Number(environment.SEMIO_UNIT_CACHE_SLOTS ?? availableParallelism()), ...(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS ? { lightSlots: Number(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS) } : {}), environment, features: { buildScripts: true, brokerReplay: true }, ...(environment.SEMIO_UNIT_CACHE_TOOLCHAIN ? { toolchain: environment.SEMIO_UNIT_CACHE_TOOLCHAIN } : {}) }) };
+  return { SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL: "1", ...unitCacheChainEnvironmentV1({ wrapper, cacheRoot: root, lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, laneRoot, inner: [scheduler, environment.RUSTC ?? "rustc"], focus: [], ...(workspaceRoot === undefined ? {} : { workspaceRoot }), slots: Number(environment.SEMIO_UNIT_CACHE_SLOTS ?? availableParallelism()), ...(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS ? { lightSlots: Number(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS) } : {}), environment, features: { buildScripts: true, brokerReplay: "on" }, ...(environment.SEMIO_UNIT_CACHE_TOOLCHAIN ? { toolchain: environment.SEMIO_UNIT_CACHE_TOOLCHAIN } : {}) }) };
 }
 
 /** 🪓️ Whether a unit ended because the warden cancelled it above its runtime ceiling: its exit is the `SIGTERM` the cancel sends (`128 + 15`) and the peak it reached is above the ceiling of its crate and target, the budget of its kind or its carving budget (`runtimeCeilingOfCommandV1`). The peak of such a unit is a lower bound of what it needs, and the one measurement a refused retry would otherwise never produce.
  * @see ./🏔️ceiling/🟦️.ts */
 export function unitCeilingCancelledV1(policy: CompileBudgetPolicyV1, unit: Pick<UnitRecordV1, "key" | "exit" | "peakRssBytes" | "peakChargedBytes">): boolean {
-  const parts = unitKeyPartsV1(unit.key);
-  if (unit.exit !== 128 + 15 || !parts || !(unitPeakBytesV1(unit.peakRssBytes,unit.peakChargedBytes??0)>0)) return false;
+  const parts = unitKeyPartsV1(unit.key), peak = unitPeakBytesV1(unit.peakRssBytes, unit.peakChargedBytes ?? 0);
+  if (unit.exit !== 128 + 15 || !parts || !(peak > 0)) return false;
   const entry = carvingOfUnitV1(policy, parts);
-  return Math.ceil(unitPeakBytesV1(unit.peakRssBytes,unit.peakChargedBytes??0) / 1048576) > Math.max(unitBudgetMegabytesV1(policy, unit.key), entry?.budgetMegabytes ?? 0);
+  return Math.ceil(peak / 1048576) > Math.max(unitBudgetMegabytesV1(policy, unit.key), entry?.budgetMegabytes ?? 0);
 }
 
 /** 🪜️ The observation of one compiled unit that succeeded or was cancelled at its ceiling (`unitCeilingCancelledV1`), `null` for any other failed unit and for a cached one: peak, measured output footprint, wall, CPU and remaining critical path, at the time the unit ended. A cancelled unit teaches the forecast the peak it reached, so the next admission sizes it above its ceiling (and queues it for a larger machine, `unitBeyondHostV1`) instead of killing it at the same ceiling again. */
 export function unitObservationV1(unit: UnitRecordV1, remainingMs: number, outputBytes: number): UnitObservationV1 | null {
-  return (unit.exit === 0 || unitCeilingCancelledV1(UNIT_CEILING_POLICY_V1, unit)) && !unit.cache && unit.peakChargedBytes!==undefined && unit.pressured!==undefined ? { v: 1, key: unit.key, peakRssBytes: unit.peakRssBytes, peakChargedBytes:unit.peakChargedBytes, pressured:unit.pressured, outputBytes, wallMs: Math.max(0, unit.endMs - unit.startMs), cpuMs: unit.userMs + unit.sysMs, remainingMs: Math.max(0, Math.round(remainingMs)), atMs: unit.endMs, ...unit.lines === undefined ? {} : { lines: unit.lines } } : null;
+  return (unit.exit === 0 || unitCeilingCancelledV1(UNIT_CEILING_POLICY_V1, unit)) && !unit.cache ? { v: 1, key: unit.key, peakRssBytes: unit.peakRssBytes, peakChargedBytes: unit.peakChargedBytes ?? 0, pressured: unit.pressured ?? false, outputBytes, wallMs: Math.max(0, unit.endMs - unit.startMs), cpuMs: unit.userMs + unit.sysMs, remainingMs: Math.max(0, Math.round(remainingMs)), atMs: unit.endMs, ...unit.lines === undefined ? {} : { lines: unit.lines } } : null;
 }
 
 /** 📈️ Only a successful local compiler completion supplies a forecast measurement. */
@@ -1320,8 +1328,11 @@ export function schedulerCargoSelectionV1(examples=false,mode:"prototype"|"relea
 }
 
 /** 🔖️ Returns only executables held by the current toolchain, environment and scheduler source receipt. */
-export function readSchedulerExecutablesV1(targetDirectory:string,toolchain:string,environment:Readonly<Record<string,string|undefined>>):ReadonlyMap<string,string>|undefined{
- const {manifest}=schedulerCargoSelectionV1();const held=schedulerReceiptHoldsV1(readSchedulerReceiptV1(join(targetDirectory,schedulerReceiptFileV1())),schedulerIdentityV1(toolchain,environment),manifest);if(!held)return undefined;try{const digest=schedulerSourceDigestV1(manifest);return [...held.values()].every(path=>schedulerExecutableMatchesV1(path,digest))?held:undefined;}catch{return undefined;}
+export function readSchedulerExecutablesV1(targetDirectory:string,toolchain:string,environment:Readonly<Record<string,string|undefined>>,report?:(line:string)=>void):ReadonlyMap<string,string>|undefined{
+ const {manifest}=schedulerCargoSelectionV1();const held=schedulerReceiptHoldsV1(readSchedulerReceiptV1(join(targetDirectory,schedulerReceiptFileV1())),schedulerIdentityV1(toolchain,environment),manifest);
+ try{if(held){const digest=schedulerSourceDigestV1(manifest);if([...held.values()].every(path=>schedulerExecutableMatchesV1(path,digest)))return held;}}catch{}
+ if(report)try{report("Scheduler receipt or source proof is unavailable / Scheduler-Quittung oder Quellnachweis ist nicht verfügbar");}catch{}
+ return undefined;
 }
 
 /** 🛑️ How a cargo process ended, as the compilation failure names it: its exit code, or the signal that ended it and whether this build sent it (`deadline` of its lease, `abort` of its signal) or something else did (the host, memory pressure), so a killed compile is never reported as a plain exit 1. */
@@ -1341,15 +1352,18 @@ export async function buildSchedulerV1(options: Readonly<{ cwd: string; targetDi
   const cancel = (why: "deadline" | "abort"): void => { stoppedBy ??= why; terminateOwnedChildTree(child); }, onAbort = (): void => cancel("abort");
   const stopDeadline = watchResourceLeaseControlDeadlineV1(options.control, () => cancel("deadline"));
   signal.addEventListener("abort", onAbort, { once: true });
-  const executables = new Map<string, string>(), diagnostics: string[] = [];
+  const settled = new Promise<string>((accept) => { child.once("error", (error) => accept(`error ${error.message}`)); child.once("close", (code, ended) => accept(cargoEndStatusV1(code, ended, stoppedBy))); });
+  if (signal.aborted) onAbort();
   try {
-    const [status] = await Promise.all([
-      new Promise<string>((accept) => { child.once("error", (error) => accept(`error ${error.message}`)); child.once("close", (code, ended) => accept(cargoEndStatusV1(code, ended, stoppedBy))); }),
-      (async () => { for await (const line of createInterface({ input: child.stdout!, crlfDelay: Infinity })) { try { const message = JSON.parse(line); if (message.reason === "compiler-artifact" && typeof message.executable === "string") executables.set(message.target.name, message.executable); } catch { diagnostics.push(line); } } })(),
-      (async () => { for await (const line of createInterface({ input: child.stderr!, crlfDelay: Infinity })) if (diagnostics.length < 200) diagnostics.push(line); })(),
-    ]);
+    const [status,{executables,diagnostics,executableLimitExceeded}] = await Promise.all([settled,captureSchedulerOutputV1(child.stdout!,child.stderr!).catch(async error=>{
+      terminateOwnedChildTree(child);
+      await settled;
+      checkResourceLeaseControl(options.control);
+      throw error;
+    })]);
     checkResourceLeaseControl(options.control);
-    if (status !== "0" || !executables.has("semio-build-scheduler")) throw refuseNativeBuildV1("failed","admission.build-scheduler-compilation-failed",{status,diagnostics:diagnostics.join("\n")});
+    if (status !== "0" || !executables.has("semio-build-scheduler")) throw refuseNativeBuildV1("failed","admission.build-scheduler-compilation-failed",{status,diagnostics});
+    if (executableLimitExceeded) throw refuseNativeBuildV1("invalid","admission.build-scheduler-executable-receipt-could-not-be");
     if(identity){
       await options.storage.recheck();
       for(const path of executables.values()){

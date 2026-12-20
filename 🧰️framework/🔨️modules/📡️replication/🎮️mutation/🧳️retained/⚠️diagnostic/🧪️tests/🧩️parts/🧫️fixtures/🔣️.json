@@ -1,16 +1,194 @@
 {
   "contract": "semio.original-diagnostic-message-parts/v1",
   "cases": [
-    {"name": "id-in-front", "parts": [{"target": 0}, {"text": " is missing"}], "ids": ["wall-7", "unused"], "body": 4},
-    {"name": "id-in-the-middle", "parts": [{"text": "Entity \""}, {"target": 0}, {"text": "\" not found"}], "ids": ["wall-7", "unused"], "body": 4},
-    {"name": "id-twice", "parts": [{"target": 0}, {"text": " duplicates "}, {"target": 0}], "ids": ["beam", "unused"], "body": 4},
-    {"name": "two-ids", "parts": [{"text": "Bind "}, {"target": 1}, {"text": " to "}, {"target": 0}], "ids": ["left", "right"], "body": 4},
-    {"name": "empty-id", "parts": [{"text": "Entity \""}, {"target": 0}, {"text": "\" not found"}], "ids": ["", "unused"], "body": 4},
-    {"name": "empty-edges", "parts": [{"target": 0}, {"text": ""}, {"target": 1}], "ids": ["", ""], "body": 4},
-    {"name": "multi-byte-id", "parts": [{"text": "Entity \""}, {"target": 0}, {"text": "\" not found"}], "ids": ["雪🧱é", "unused"], "body": 4},
-    {"name": "id-longer-than-one-page", "parts": [{"text": "Entity \""}, {"target": 0}, {"text": "\" not found"}], "ids": [{"pattern": "é", "repeat": 1500}, "unused"], "body": 4096},
-    {"name": "static-single-part", "parts": [{"text": "The addressed entity is missing."}], "ids": ["unused", "unused"], "body": 4}
+    {
+      "name": "id-in-front",
+      "parts": [
+        {
+          "target": 0
+        },
+        {
+          "text": " is missing"
+        }
+      ],
+      "ids": [
+        "wall-7",
+        "unused"
+      ],
+      "body": 4
+    },
+    {
+      "name": "id-in-the-middle",
+      "parts": [
+        {
+          "text": "Entity \""
+        },
+        {
+          "target": 0
+        },
+        {
+          "text": "\" not found"
+        }
+      ],
+      "ids": [
+        "wall-7",
+        "unused"
+      ],
+      "body": 4
+    },
+    {
+      "name": "id-twice",
+      "parts": [
+        {
+          "target": 0
+        },
+        {
+          "text": " duplicates "
+        },
+        {
+          "target": 0
+        }
+      ],
+      "ids": [
+        "beam",
+        "unused"
+      ],
+      "body": 4
+    },
+    {
+      "name": "two-ids",
+      "parts": [
+        {
+          "text": "Bind "
+        },
+        {
+          "target": 1
+        },
+        {
+          "text": " to "
+        },
+        {
+          "target": 0
+        }
+      ],
+      "ids": [
+        "left",
+        "right"
+      ],
+      "body": 4
+    },
+    {
+      "name": "empty-id",
+      "parts": [
+        {
+          "text": "Entity \""
+        },
+        {
+          "target": 0
+        },
+        {
+          "text": "\" not found"
+        }
+      ],
+      "ids": [
+        "",
+        "unused"
+      ],
+      "body": 4
+    },
+    {
+      "name": "empty-edges",
+      "parts": [
+        {
+          "target": 0
+        },
+        {
+          "text": ""
+        },
+        {
+          "target": 1
+        }
+      ],
+      "ids": [
+        "",
+        ""
+      ],
+      "body": 4
+    },
+    {
+      "name": "multi-byte-id",
+      "parts": [
+        {
+          "text": "Entity \""
+        },
+        {
+          "target": 0
+        },
+        {
+          "text": "\" not found"
+        }
+      ],
+      "ids": [
+        "雪🧱é",
+        "unused"
+      ],
+      "body": 4
+    },
+    {
+      "name": "id-longer-than-one-page",
+      "parts": [
+        {
+          "text": "Entity \""
+        },
+        {
+          "target": 0
+        },
+        {
+          "text": "\" not found"
+        }
+      ],
+      "ids": [
+        {
+          "pattern": "é",
+          "repeat": 1500
+        },
+        "unused"
+      ],
+      "body": 4096
+    },
+    {
+      "name": "static-single-part",
+      "parts": [
+        {
+          "text": "The addressed entity is missing."
+        }
+      ],
+      "ids": [
+        "unused",
+        "unused"
+      ],
+      "body": 4
+    },
+    {
+      "name": "exact-byte-bound",
+      "parts": [
+        {
+          "target": 0
+        }
+      ],
+      "ids": [
+        {
+          "pattern": "é",
+          "repeat": 2048
+        },
+        "unused"
+      ],
+      "body": 4096
+    }
   ],
   "workBoundPerTurn": 4096,
-  "tooLong": {"pattern": "x", "repeat": 4100}
+  "tooLong": {
+    "pattern": "x",
+    "repeat": 4097
+  }
 }

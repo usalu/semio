@@ -28,6 +28,8 @@
     "/definitions/Reason",
     "/definitions/WaitProgress",
     "/definitions/Decision",
+    "/definitions/GrantCharge",
+    "/definitions/GrantCharges",
     "/definitions/Evaluation",
     "/definitions/Plan",
     "/definitions/GrantLiveness",
@@ -177,6 +179,7 @@
         "idleLendKeepMegabytes": 512,
         "idleLendKeepBasisPoints": 15000,
         "maximumJobs": 1024,
+        "maximumChargeRows": 32,
         "maximumFileBytes": 65536,
         "bootToleranceMilliseconds": 120000,
         "footprintDeadlineMilliseconds": 600,
@@ -1781,6 +1784,8 @@
     "Grant": {
       "type": "object",
       "additionalProperties": false,
+      "if": {"required": ["footprintUnknown"]},
+      "then": {"properties": {"observedMegabytes": {"type": "null"}}},
       "required": [
         "id",
         "operation",
@@ -1794,6 +1799,7 @@
         "bootAtMs"
       ],
       "properties": {
+        "footprintUnknown": {"const": true},
         "id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{8,32}$"
@@ -2289,6 +2295,33 @@
         }
       }
     },
+    "GrantCharge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "basis", "reservedMegabytes", "creditedMegabytes", "committedMegabytes", "unrealizedMegabytes"],
+      "properties": {
+        "id": { "type": "string" },
+        "basis": { "const": "grant" },
+        "reservedMegabytes": { "type": "number", "minimum": 0 },
+        "creditedMegabytes": { "type": ["number", "null"], "minimum": 0 },
+        "committedMegabytes": { "type": "number", "minimum": 0 },
+        "unrealizedMegabytes": { "type": "number", "minimum": 0 }
+      }
+    },
+    "GrantCharges": {
+      "description": "The original physical root roster before simulated loans and light-lane grants; lent rows do not charge. Oversized rosters are refused rather than truncated.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decisionAtMs", "activeCount", "truncated", "committedMegabytes", "unrealizedMegabytes", "rows"],
+      "properties": {
+        "decisionAtMs": { "type": "number", "minimum": 0 },
+        "activeCount": { "type": "integer", "minimum": 0 },
+        "truncated": { "const": false },
+        "committedMegabytes": { "type": "number", "minimum": 0 },
+        "unrealizedMegabytes": { "type": "number", "minimum": 0 },
+        "rows": { "type": "array", "maxItems": 16384, "items": { "$ref": "#/definitions/GrantCharge" } }
+      }
+    },
     "Evaluation": {
       "type": "object",
       "additionalProperties": false,
@@ -2344,6 +2377,7 @@
           "minimum": 1,
           "description": "Optional, present only when positive: the unused part of the light lane (`lightLane`) that the heavy requests never see, so the wait line shows it between the available memory and the floor."
         },
+        "grantCharges": { "$ref": "#/definitions/GrantCharges" },
         "reachableMegabytes": {
           "type": "integer",
           "description": "The most the host could give to one request if every holder released its grant: the smaller of the memory above the floor with every observed grant returned and the budget share."
@@ -3668,6 +3702,12 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 1048576
+        },
+        "quietMinimumMegabytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576,
+          "description": "Optional. The least a forecast-quiet run reserves however little the quiet runs of its class peaked at: a quiet run still reads the project graph slice in its own process, which holds about 350 MB live (1.5 million objects) and gates its own admission at the soft and hard share of the grant, so a smaller grant leaves it collecting and waiting until its stage times out. Never above `quietMaximumMegabytes`; a quiet run that outgrows it still asks for growth."
         },
         "quietFollowUpMilliseconds": {
           "type": "integer",

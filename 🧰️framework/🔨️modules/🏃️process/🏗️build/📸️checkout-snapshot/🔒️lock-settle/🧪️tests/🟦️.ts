@@ -168,3 +168,24 @@ test("a remembered settlement skips cargo and restores the settled lock",async()
   expect(calls.length).toBeGreaterThan(used);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+test("an exact scoped settlement refuses an unproven owner before any Cargo work",async()=>{
+ const signal=new AbortController().signal;
+ const independent=JSON.parse(Bun.spawnSync([requireTestToolV1("python"),"-I",join(import.meta.dir,"scoped-oracle.py"),join(import.meta.dir,"scoped.json"),"--strict"]).stdout.toString());
+ for(const [index,row] of scoped.entries()){
+  if(!("refusal" in row))continue;
+  expect(independent[index]).toEqual({roots:[],refusal:row.refusal});
+  const calls:string[]=[];
+  const owners=(manifest:string)=>row.owners[manifest as keyof typeof row.owners];
+  const scope={manifests:row.manifests,workspaceManifest:(_stage:string,manifest:string)=>owners(manifest),unresolved:"refuse" as const};
+  const request={stage:import.meta.dir,files:row.files,signal,language:"en" as const,scope,ensure:async({manifest}:{manifest:string})=>{calls.push(manifest);return "current" as const;}};
+  await expect(settleSnapshotCargoLocksV1(request)).rejects.toThrow(row.refusal);
+  expect(calls).toEqual([]);
+ }
+ const row=scoped[0]!,cause=Error("Duplicate Cargo workspace member");
+ const scope={manifests:row.manifests,workspaceManifest:()=>{throw cause;},unresolved:"refuse" as const};
+ const ensure=async()=>{throw Error("unexpected Cargo execution");};
+ const refusal=await settleSnapshotCargoLocksV1({stage:import.meta.dir,files:row.files,signal,scope,ensure,language:"en"}).catch(error=>error);
+ expect(refusal.message).toContain("owner-error");
+ expect(refusal.cause).toBe(cause);
+});

@@ -1,0 +1,72 @@
+[
+  {
+    "name": "completed worker with current publication",
+    "generation": "current",
+    "cancellation": "none",
+    "binding": "exact",
+    "pin": true
+  },
+  {
+    "name": "competing publication retains exact previous",
+    "generation": "previous",
+    "cancellation": "none",
+    "binding": "exact",
+    "pin": true
+  },
+  {
+    "name": "competing publication evicts the expected generation",
+    "generation": "evicted",
+    "cancellation": "none",
+    "binding": "exact",
+    "pin": false
+  },
+  {
+    "name": "published snapshot has changed",
+    "generation": "damaged",
+    "cancellation": "none",
+    "binding": "exact",
+    "pin": false
+  },
+  {
+    "name": "already cancelled before worker spawn",
+    "generation": "current",
+    "cancellation": "before-start",
+    "binding": "exact",
+    "pin": false
+  },
+  {
+    "name": "worker killed after settlement before clean exit",
+    "generation": "current",
+    "cancellation": "while-alive",
+    "binding": "exact",
+    "pin": false
+  },
+  {
+    "name": "cancelled after clean worker exit",
+    "generation": "current",
+    "cancellation": "after-close",
+    "binding": "exact",
+    "pin": false
+  },
+  {
+    "name": "another checkout store",
+    "generation": "current",
+    "cancellation": "none",
+    "binding": "wrong-root",
+    "pin": false
+  },
+  {
+    "name": "receipt replayed from another process",
+    "generation": "current",
+    "cancellation": "none",
+    "binding": "wrong-owner",
+    "pin": false
+  },
+  {
+    "name": "receipt identifies a competing current generation",
+    "generation": "previous",
+    "cancellation": "none",
+    "binding": "wrong-digest",
+    "pin": false
+  }
+]

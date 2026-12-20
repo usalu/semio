@@ -42,6 +42,8 @@ fn unpoll<E>(poll:RetainedWorkPoll<RetainedCloneProgress,E>)->RetainedWorkOutcom
 fn stepped(poll:OriginalRetirementPoll<RetainedCloneProgress>)->OriginalRetirementPoll{match poll{RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},RetainedWorkPoll::Complete(turn)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress),work:turn.work})}}
 fn funds(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
 fn receipt(demand:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}}
+const RECORD_BATCH_BYTES:usize=4096;
+const RECORD_BATCH_WORK:u64=4096;
 impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceiving<T>{
  /// 🎟️ Binds actual immutable source and static schema without constructing a second wire or record.
  pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
@@ -52,18 +54,51 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceivin
  }
  fn validate<S:RetainedWireByteSource+?Sized>(&self,source:&S)->Result<(),ValueError>{if self.source!=source.original_source_identity(){return Err(invalid("original snapshot Pack source identity changed"))}Ok(())}
  fn validate_control(&self,native:&dyn NativeDecodeCloseControl)->Result<(),ValueError>{if self.control!=(native.ledger_identity(),native.retirement_recipient_identity()){return Err(invalid("original snapshot receiving changed its actual receiving owner"))}Ok(())}
- /// 📐️ Quotes one envelope byte, original Pack action, field binding or fixed output transfer.
+ /// 📐️ Quotes one envelope byte, a bounded Pack batch, field binding or fixed output transfer.
  pub fn demands<S:RetainedWireByteSource+?Sized>(&self,source:&S,body:usize)->Result<RetirementDemand,ValueError>{
   self.validate(source)?;if self.closing||self.closed{return Ok(Default::default())}match self.phase{
    0=>Ok(metadata::<u8>()),1=>Ok(RetirementDemand{depth:2,..Default::default()}),
-   2=>if self.record.as_ref().unwrap().is_ready(){Ok(nested(metadata::<FieldValue>())?)}else{nested(self.record.as_ref().unwrap().demands(source)?)},
+   2=>if self.record.as_ref().unwrap().is_ready(){Ok(nested(metadata::<FieldValue>())?)}else{let mut demand=nested(self.record.as_ref().unwrap().demands(source)?)?;demand.copy_bytes=demand.copy_bytes.max(body.min(RECORD_BATCH_BYTES));Ok(demand)},
    3=>if self.binding.is_ready(){nested(metadata::<T>())}else{nested(self.binding.demands(&self.generic.value,body)?)},
    _=>Ok(Default::default()),
   }
  }
+ /// 🎯️ Distinguishes a local effect from a nested Source operation before either is opened.
+ pub fn select_advance<S:RetainedWireByteSource+?Sized>(&self,source:&S,body:usize,maximum_work_units:u64)->Result<OwnedAdvanceSelection,ValueError>{
+  self.validate(source)?;if self.closing||self.closed{return Err(invalid("snapshot receiver is closing"))}
+  if self.phase!=3{return Ok(OwnedAdvanceSelection::Local{work:if self.phase==2&&self.record.as_ref().is_some_and(|record|!record.is_ready()){maximum_work_units.min(RECORD_BATCH_WORK).max(RetainedRecordReceiving::action_work_ceiling())}else{1}})}
+  if self.binding.is_ready(){return Ok(OwnedAdvanceSelection::Local{work:self.binding.take_work_demand()?})}
+  self.binding.select_advance(&self.generic.value,body,maximum_work_units)
+ }
+ /// 🪆️ Drives the actual nested Source directly, without opening a second outer work effect.
+ pub fn step_nested<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
+  let demand=match self.validate_control(native).and_then(|_|self.demands(source,body)){Ok(demand)=>demand,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};
+  if !funds(grant,demand)||maximum_work_units==0{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:0})}
+  match self.select_advance(source,body,maximum_work_units){Ok(OwnedAdvanceSelection::Nested{work,items}) if work<=maximum_work_units&&items<=grant.maximum_items=>{},Ok(OwnedAdvanceSelection::Nested{..})=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:0}),Ok(_)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid("snapshot receiver did not select nested Source work").into()),work:0}),Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
+  match native.source_witness(){Ok(witness)=>self.binding.advance_nested(&mut self.generic.value,native,witness,body,maximum_work_units,child(grant)),Err(error)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
+ }
  /// 🪜️ Runs inside the caller's one original effect; a denied frontier preserves every source and partial destination.
  pub fn step<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let result=self.step_action(source,native,body,effect);RetainedWorkOutcome{result,work:effect.performed_work()}
+ }
+ /// ⏯️ Preserves local Pending; selected nested Source work uses `step_nested` directly.
+ pub fn step_poll<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
+  if self.phase!=3{return RetainedWorkPoll::Complete(self.step(source,native,body,effect))}
+  let checked=self.validate_control(native).and_then(|_|self.demands(source,body));
+  let demand=match checked{Ok(demand)=>demand,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:effect.performed_work()})};
+  if self.closing||self.closed||effect.maximum_work_units()==0||!funds(effect.grant(),demand){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:effect.performed_work()})}
+  let child=child(effect.grant());
+  if !self.binding.is_ready(){
+   let selected=match self.binding.select_advance(&self.generic.value,body,effect.maximum_work_units()){Ok(selected)=>selected,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:effect.performed_work()})};
+   return match selected{
+    OwnedAdvanceSelection::Local{..}=>self.binding.advance_local(&mut self.generic.value,body,&mut effect.nested(child)),
+    OwnedAdvanceSelection::Nested{..}=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"nested snapshot work requires its original Source turn").into()),work:effect.performed_work()}),
+   }
+  }
+  match self.binding.take_into(&mut self.output.value,&mut effect.nested(child)){
+   RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},
+   RetainedWorkPoll::Complete(turn)=>{if turn.result.is_ok()&&self.output.value.is_some(){self.phase=4;}RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(OriginalReceivingPrimary::from),work:turn.work})}
+  }
  }
  /// 🧱️ Relays the actual local field poll; nested Source actions require a recovery-capable caller.
  pub fn step_local_poll<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
@@ -87,7 +122,7 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceivin
   match self.phase{
    0=>{native.checkpoint()?;perform(effect,1)?;let expected=semio_os_semio::declared_binary_prefix_byte(self.envelope,semio_os_semio::Component::Pack,1,self.position)?;if source.byte_at(self.position)!=expected{return Err(invalid("original snapshot Pack envelope differs from its authored identity").into())}self.position+=1;if self.position==self.prefix{self.phase=1;}Ok(receipt(demand))},
    1=>{let turn=RetainedRecordReceiving::admit_document(source,(self.prefix,self.source.extent),T::RECORD,self.limits.clone(),child);perform(effect,turn.work)?;let Some((record,progress))=turn.result?else{return Ok(Default::default())};self.record=Some(record);self.phase=2;Ok(progress)},
-   2=>{let record=self.record.as_mut().ok_or_else(||invalid("native snapshot record is absent"))?;if !record.is_ready(){return record.step(source,native,&mut effect.nested(child)).result}let mut original=None;let turn=record.take_into(&mut original,child);perform(effect,turn.work)?;let progress=turn.result?;if let Some(record)=original{*self.generic.value=Some(FieldValue::Record(record));self.phase=3;}Ok(progress)},
+   2=>{let record=self.record.as_mut().ok_or_else(||invalid("native snapshot record is absent"))?;if !record.is_ready(){let work=effect.remaining_work_units()?.min(RECORD_BATCH_WORK);if work<RetainedRecordReceiving::action_work_ceiling(){return Ok(Default::default())}return record.advance(source,native,&mut effect.nested(child),work).result}let mut original=None;let turn=record.take_into(&mut original,child);perform(effect,turn.work)?;let progress=turn.result?;if let Some(record)=original{*self.generic.value=Some(FieldValue::Record(record));self.phase=3;}Ok(progress)},
    3=>{
     if !self.binding.is_ready(){return match self.binding.select_advance(&self.generic.value,body,effect.maximum_work_units())?{
      OwnedAdvanceSelection::Local{..}=>unpoll(self.binding.advance_local(&mut self.generic.value,body,&mut effect.nested(child))).result,
@@ -110,9 +145,11 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceivin
  /// 📬️ Moves the same typed owner after a separately funded recipient admission.
  pub fn take_demand(&self)->Result<RetirementDemand,ValueError>{Ok(metadata::<T>())}
  pub fn take_into(&mut self,output:&mut Option<T>,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{let demand=metadata::<T>();if output.is_some()||!self.is_ready()||!funds(grant,demand){return Ok(Default::default())}*output=self.output.value.take();self.phase=5;Ok(receipt(demand))}
+ pub fn recovery_pending(&self)->bool{self.binding.recovery_pending()}
+ pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{if let Err(error)=self.validate_control(control){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}self.binding.recover_pending(control)}
  /// 🧹️ Each retained typed, generic and physical parser owner closes under its own next demand.
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
-  if self.closed{return Ok(Default::default())}if !self.closing{return Ok(metadata::<bool>())}if !self.output.terminal_is_empty(){return nested(self.output.close_demands(body)?)}if !self.binding.terminal_is_empty(){return nested(self.binding.close_demands(body)?)}if !self.generic.terminal_is_empty(){return nested(self.generic.close_demands(body)?)}if let Some(record)=&self.record{if !record.terminal_is_empty(){return nested(record.close_demands(body)?)}return Ok(metadata::<Option<RetainedRecordReceiving>>())}Ok(metadata::<bool>())
+  if self.recovery_pending(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"snapshot receiving requires its pending Source recovery before close"))}if self.closed{return Ok(Default::default())}if !self.closing{return Ok(metadata::<bool>())}if !self.output.terminal_is_empty(){return nested(self.output.close_demands(body)?)}if !self.binding.terminal_is_empty(){return nested(self.binding.close_demands(body)?)}if !self.generic.terminal_is_empty(){return nested(self.generic.close_demands(body)?)}if let Some(record)=&self.record{if !record.terminal_is_empty(){return nested(record.close_demands(body)?)}return Ok(metadata::<Option<RetainedRecordReceiving>>())}Ok(metadata::<bool>())
  }
  /// ♻️ Every partial value remains resident when admission refuses or cancellation starts closure.
  /// ♻️ Settles the close poll as the erased cursor step.
@@ -145,6 +182,59 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> RetirementCursor for OriginalS
  semio_framework_value::native_retirement_reply!();
  fn terminal_is_empty(&self)->bool{Self::terminal_is_empty(self)}
  fn terminal_release_bytes(&self)->Option<usize>{Some(size_of::<Self>())}
+}
+
+/// ✅️ Holds the completed snapshot until one bounded domain checkpoint per turn accepts it.
+pub struct ValidatedSnapshotRecordReceiving<T:DslOwnedReceivingRecord+BorrowedDslRecord>{
+ receiver:OriginalSnapshotRecordReceiving<T>,checkpoint:fn(&T,usize)->Result<bool,ValueError>,position:usize,complete:bool,
+}
+impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> ValidatedSnapshotRecordReceiving<T>{
+ /// 📐️ Quotes the receiver header and its one original box before allocation.
+ pub fn box_birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*size_of::<Self>()+2*size_of::<Option<Box<Self>>>()+size_of::<OriginalSnapshotRecordReceiving<T>>()+size_of::<fn(&T,usize)->Result<bool,ValueError>>()+size_of::<usize>()+size_of::<bool>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()}}
+ /// 📦️ Places the admitted original receiver in a paid box without copying source bytes.
+ pub fn admit_box<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,checkpoint:fn(&T,usize)->Result<bool,ValueError>)->RetainedWorkOutcome<Option<(Box<Self>,RetainedCloneProgress)>,ValueError>{
+  let result=(||{let demand=Self::box_birth_demand();let grant=effect.grant();if !funds(grant,demand)||effect.maximum_work_units()==0{return Ok(None)}if effect.actual().is_some(){return Err(invalid("snapshot receiver allocation marker is occupied"))}perform(effect,1)?;let placement=2*size_of::<Self>()+2*size_of::<Option<Box<Self>>>();let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-placement,maximum_capacity_bytes:grant.maximum_capacity_bytes-demand.capacity_bytes,..grant};let Some((receiver,progress))=Self::admit(source,envelope,limits,native,child,checkpoint)?else{return Ok(None)};*effect.actual()=Some(0);let receiver=Box::new(receiver);*effect.actual()=Some(demand.capacity_bytes);let progress=RetainedCloneProgress{copied_items:1,copied_bytes:placement+progress.copied_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()};Ok(Some((receiver,progress)))})();
+  RetainedWorkOutcome{result,work:effect.performed_work()}
+ }
+ pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,grant:RetainedCloneGrant,checkpoint:fn(&T,usize)->Result<bool,ValueError>)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+  let overhead=size_of::<fn(&T,usize)->Result<bool,ValueError>>()+size_of::<usize>()+size_of::<bool>();
+  if grant.maximum_copy_bytes<overhead{return Ok(None)}
+  let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
+  let Some((receiver,mut progress))=OriginalSnapshotRecordReceiving::admit(source,envelope,limits,native,child)?else{return Ok(None)};
+  progress.copied_bytes+=overhead;Ok(Some((Self{receiver,checkpoint,position:0,complete:false},progress)))
+ }
+ pub fn demands<S:RetainedWireByteSource+?Sized>(&self,source:&S,body:usize)->Result<RetirementDemand,ValueError>{
+  self.receiver.validate(source)?;if self.complete{return Ok(Default::default())}if self.receiver.is_ready(){Ok(metadata::<(usize,bool)>())}else{self.receiver.demands(source,body)}
+ }
+ pub fn select_advance<S:RetainedWireByteSource+?Sized>(&self,source:&S,body:usize,maximum_work_units:u64)->Result<OwnedAdvanceSelection,ValueError>{if self.receiver.is_ready(){self.receiver.validate(source)?;Ok(OwnedAdvanceSelection::Local{work:1})}else{self.receiver.select_advance(source,body,maximum_work_units)}}
+ pub fn step_nested<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.receiver.step_nested(source,native,body,maximum_work_units,grant)}
+ pub fn step_poll<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
+  if !self.receiver.is_ready(){return self.receiver.step_poll(source,native,body,effect)}
+  let result=(||->Result<RetainedCloneProgress,ValueError>{self.receiver.validate_control(native)?;let demand=self.demands(source,body)?;if self.complete||effect.maximum_work_units()==0||!funds(effect.grant(),demand){return Ok(Default::default())}perform(effect,1)?;let value=self.receiver.output.value.as_ref().ok_or_else(||invalid("validated snapshot output is absent"))?;if (self.checkpoint)(value,self.position)?{self.complete=true}else{self.position=self.position.checked_add(1).ok_or_else(||invalid("snapshot validation frontier overflow"))?}Ok(receipt(demand))})();
+  RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(OriginalReceivingPrimary::from),work:effect.performed_work()})
+ }
+ pub fn is_ready(&self)->bool{self.complete&&self.receiver.is_ready()}
+ pub fn recovery_pending(&self)->bool{self.receiver.recovery_pending()}
+ pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.receiver.recover_pending(control)}
+ pub fn take_demand(&self)->Result<RetirementDemand,ValueError>{self.receiver.take_demand()}
+ pub fn take_into(&mut self,output:&mut Option<T>,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{if !self.is_ready(){return Ok(Default::default())}self.receiver.take_into(output,grant)}
+ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.receiver.close_demands(body)}
+ pub fn close_poll(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{self.receiver.close_poll(body,effect)}
+ pub fn terminal_is_empty(&self)->bool{self.receiver.terminal_is_empty()}
+}
+impl<T:DslOwnedReceivingRecord+BorrowedDslRecord+Send+'static> semio_os_store_text_io::PagedSnapshotReceiver<T> for ValidatedSnapshotRecordReceiving<T>{
+ fn demands(&self,source:&dyn RetainedWireByteSource,body:usize)->Result<RetirementDemand,ValueError>{self.demands(source,body)}
+ fn select_advance(&self,source:&dyn RetainedWireByteSource,body:usize,work:u64)->Result<semio_os_store_text_io::PagedSnapshotAction,ValueError>{Ok(match self.select_advance(source,body,work)?{OwnedAdvanceSelection::Local{work}=>semio_os_store_text_io::PagedSnapshotAction::Local{work},OwnedAdvanceSelection::Nested{work,items}=>semio_os_store_text_io::PagedSnapshotAction::Nested{work,items}})}
+ fn step_local(&mut self,source:&dyn RetainedWireByteSource,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_poll(source,native,body,effect)}
+ fn step_nested(&mut self,source:&dyn RetainedWireByteSource,native:&mut NativeDecodeControl<'_>,body:usize,work:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_nested(source,native,body,work,grant)}
+ fn recovery_pending(&self)->bool{self.recovery_pending()}
+ fn recover_pending(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.recover_pending(control)}
+ fn is_ready(&self)->bool{self.is_ready()}
+ fn take_demand(&self)->Result<RetirementDemand,ValueError>{self.take_demand()}
+ fn take_into(&mut self,output:&mut Option<T>,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{self.take_into(output,grant)}
+ fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.close_demands(body)}
+ fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{let body=effect.grant().maximum_copy_bytes;self.close_poll(body,effect)}
+ fn terminal_is_empty(&self)->bool{self.terminal_is_empty()}
 }
 impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalArtifactSnapshotReceiving<T> for OriginalSnapshotRecordReceiving<T>{
  fn demands(&self,source:&[u8],body:usize)->Result<RetirementDemand,ValueError>{self.demands(source,body)}

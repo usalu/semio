@@ -18,6 +18,19 @@ pub(super) fn corrected_fields(family: &str, fields: &[String], date: u32) -> Op
             assessed.extend([(5, parallel.is_some_and(|value| value > 0)), (6, serial.is_some_and(|value| value >= 0)), (7, numeric(7))]);
             ("vdi3805.27.record.710.03", "27-0005", assessed)
         }
+        "710.31" => {
+            let kind = field(3).and_then(|value| value.parse::<u8>().ok());
+            let insulation = field(10).and_then(|value| value.parse::<u8>().ok());
+            let mut assessed = vec![(1, field(1) == Some("710.31")), (2, index.is_some_and(|value| value > 0)), (3, matches!(kind, Some(1 | 2)))];
+            assessed.extend((4..=8).map(|position| (position, numeric(position))));
+            assessed.push((10, field(10).is_none_or(|value| value.is_empty() || matches!(insulation, Some(0 | 1)))));
+            ("vdi3805.27.record.710.31", "27-0006", assessed)
+        }
+        "710.32" => {
+            let kind = field(3).and_then(|value| value.parse::<u8>().ok());
+            let integer = |position| field(position).is_none_or(|value| value.is_empty() || value.parse::<i64>().is_ok());
+            ("vdi3805.27.record.710.32", "27-0007", vec![(1, field(1) == Some("710.32")), (2, index.is_some_and(|value| value > 0)), (3, matches!(kind, Some(1 | 2))), (4, integer(4)), (5, integer(5)), (6, numeric(6))])
+        }
         "710.04" => {
             let connection = field(3).and_then(|value| value.parse::<u8>().ok());
             ("vdi3805.27.record.710.04", "27-0008", vec![(1, field(1) == Some("710.04")), (2, index.is_some_and(|value| value > 0)), (3, connection.is_some_and(|value| (1..=4).contains(&value))), (4, numeric(4)), (5, numeric(5))])

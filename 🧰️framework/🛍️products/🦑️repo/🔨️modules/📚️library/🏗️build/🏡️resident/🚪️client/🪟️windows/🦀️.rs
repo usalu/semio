@@ -5,10 +5,12 @@ mod win;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufReader, Read};
 use std::os::windows::{ffi::OsStrExt, fs::OpenOptionsExt, io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle}};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
+
+use super::status::{self, StatusReply};
 
 const WAIT_OBJECT: u32 = 0;
 const WAIT_TIMEOUT: u32 = 258;
@@ -32,7 +34,12 @@ impl Interrupt {
         else { Err(io::Error::last_os_error()) }
     }
 
-    pub(super) fn received(&self) -> bool { INTERRUPTED.swap(false, Ordering::Relaxed) }
+    pub(super) fn received(&self) -> bool { INTERRUPTED.load(Ordering::Relaxed) }
+
+    pub(super) fn finish(self) -> bool {
+        drop(self);
+        INTERRUPTED.load(Ordering::Relaxed)
+    }
 }
 
 impl Drop for Interrupt {
@@ -54,7 +61,7 @@ fn dial_until(endpoint: &Path, deadline: Instant, interrupt: &Interrupt) -> io::
             .security_qos_flags(SECURITY_IDENTIFICATION).custom_flags(FILE_FLAG_OVERLAPPED).open(endpoint) {
             Ok(pipe) => return Ok(pipe),
             Err(error) if error.raw_os_error() == Some(ERROR_PIPE_BUSY) => {
-                let interval = super::status::remaining(deadline, interrupt)?.as_millis().clamp(1, 50);
+                let interval = status::remaining(deadline, interrupt)?.as_millis().clamp(1, 50);
                 if unsafe { win::WaitNamedPipeW(pipe_name.as_ptr(), interval as u32) } == 0 {
                     let error = io::Error::last_os_error();
                     if error.raw_os_error() != Some(121) { return Err(error); }
@@ -65,18 +72,31 @@ fn dial_until(endpoint: &Path, deadline: Instant, interrupt: &Interrupt) -> io::
     }
 }
 
-pub(super) fn host_status(endpoint: PathBuf, wire: &[u8], deadline: Instant, interrupt: &Interrupt) -> io::Result<Option<serde_json::Value>> {
-    let pipe = dial_until(&endpoint, deadline, interrupt)?;
+pub(super) fn open_held(endpoint: &Path, deadline: Instant, interrupt: &Interrupt) -> io::Result<File> {
+    status::remaining(deadline, interrupt)?;
+    let pipe = dial_until(endpoint, deadline, interrupt)?;
     if !same_account(&pipe)? { return Err(io::Error::from(io::ErrorKind::PermissionDenied)); }
+    Ok(pipe)
+}
+
+pub(super) fn still_held(pipe: &mut File) -> io::Result<bool> {
+    let mut available = 0;
+    let ok = unsafe { win::PeekNamedPipe(pipe.as_raw_handle(), null_mut(), 0, null_mut(), &mut available, null_mut()) };
+    if ok == 0 { return Err(io::Error::last_os_error()); }
+    Ok(available == 0 && same_account(pipe)?)
+}
+
+pub(super) fn host_status(endpoint: &Path, wire: &[u8], deadline: Instant, interrupt: &Interrupt, selection: StatusReply) -> io::Result<Option<serde_json::Value>> {
+    let pipe = open_held(endpoint, deadline, interrupt)?;
     let event = || last_handle(unsafe { win::CreateEventW(null(), 1, 0, null()) });
     let write = event()?;
     let read = event()?;
     let channel = Channel { pipe: &pipe, event: &write };
-    let wait = super::status::remaining(deadline, interrupt)?.as_millis().max(1) as u32;
+    let wait = status::remaining(deadline, interrupt)?.as_millis().max(1) as u32;
     let count = channel.transfer(wait, |pipe, count, overlap| unsafe { win::WriteFile(pipe, wire.as_ptr().cast(), wire.len() as u32, count, overlap) });
     if matches!(count, Ok(count) if count == wire.len()) {
         let channel = Channel { pipe: &pipe, event: &read };
-        return super::status::read_reply(BufReader::new(channel), deadline, interrupt);
+        return status::read_reply(BufReader::new(channel), deadline, interrupt, selection);
     }
     Ok(None)
 }

@@ -390,8 +390,9 @@ impl ZoneVerdict {
         if !self.closing || self.advance_request.is_none() || control.ledger_identity() != self.ledger || control.retirement_recipient_identity() != self.recipient || !control.source_witness()?.matches(self.turn) { return Err(invalid()); }
         let demand = if frame.has_pending_recovery() { frame.pending_request().ok_or_else(invalid)?.0 } else { Self::local_owned_take_demand()? };
         let binding = preceding.settled_receipt_binding().ok_or_else(invalid)?;let cursor = &mut self.cursor;
-        control.receive_settled_receipt_effect_preserving(preceding, binding, demand, 1, frame, authority, |control, effect, authority, action, proof, _| {
-            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| cursor.take_local_recovery_owned_retirement(control, proof, output, effect, reply)), effect, action)
+        let proof = control.with_original_work_and_construction(|work, recipient| preceding.settled_receipt_proof(recipient, work, binding))?.ok_or_else(invalid)?;
+        control.receive_original_effect_preserving_receipt_with(demand, 1, frame, authority, |control, effect, authority, action, _| {
+            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| cursor.take_local_recovery_owned_retirement(control, &proof, output, effect, reply)), effect, action)
         })
     }
     /// 📐️ Quotes owned reset and its linked Post identities.
@@ -432,8 +433,9 @@ impl ZoneVerdict {
         let demand = if frame.has_pending_recovery() { frame.pending_request().ok_or_else(invalid)?.0 } else { Cursor::local_owned_reset_demand()? };
         let take_binding = take.settled_receipt_binding().ok_or_else(invalid)?;let take_proof = control.with_original_work_and_construction(|work, recipient| take.settled_receipt_proof(recipient, work, take_binding))?.ok_or_else(invalid)?;
         let consumer_binding = consumer.settled_receipt_binding().ok_or_else(invalid)?;let cursor = &mut self.cursor;
-        control.receive_settled_receipt_effect_preserving(consumer, consumer_binding, demand, 1, frame, authority, |control, effect, authority, action, consumer_proof, _| {
-            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| cursor.reset_local_recovery_owned_retirement(control, &take_proof, take_binding, owner, consumer_ack, consumer_proof, reset_ack, effect, reply)), effect, action)
+        let consumer_proof = control.with_original_work_and_construction(|work, recipient| consumer.settled_receipt_proof(recipient, work, consumer_binding))?.ok_or_else(invalid)?;
+        control.receive_original_effect_preserving_receipt_with(demand, 1, frame, authority, |control, effect, authority, action, _| {
+            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| cursor.reset_local_recovery_owned_retirement(control, &take_proof, take_binding, owner, consumer_ack, &consumer_proof, reset_ack, effect, reply)), effect, action)
         })
     }
     /// 🎯️ Reports a cancelled original arm whose local child never started.
@@ -452,8 +454,9 @@ impl ZoneVerdict {
         if !self.closing || self.advance_request.is_none() || control.ledger_identity() != self.ledger || control.retirement_recipient_identity() != self.recipient || !control.source_witness()?.matches(self.turn) { return Err(invalid()); }
         let demand = if frame.has_pending_recovery() { frame.pending_request().ok_or_else(invalid)?.0 } else { Self::cancel_fresh_request_demand()? };
         let binding = arm.settled_receipt_binding().ok_or_else(invalid)?;let cursor = &mut self.cursor;
-        control.receive_settled_receipt_effect_preserving(arm, binding, demand, 1, frame, authority, |control, effect, authority, action, proof, _| {
-            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| cursor.cancel_local_request_linked(control, proof, binding, ack, effect, reply)), effect, action)
+        let proof = control.with_original_work_and_construction(|work, recipient| arm.settled_receipt_proof(recipient, work, binding))?.ok_or_else(invalid)?;
+        control.receive_original_effect_preserving_receipt_with(demand, 1, frame, authority, |control, effect, authority, action, _| {
+            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| cursor.cancel_local_request_linked(control, &proof, binding, ack, effect, reply)), effect, action)
         })
     }
     /// 📐️ Quotes owned reset and its take, consumer and arm links.
@@ -500,8 +503,9 @@ impl ZoneVerdict {
         let take_binding = take.settled_receipt_binding().ok_or_else(invalid)?;let take_proof = control.with_original_work_and_construction(|work, recipient| take.settled_receipt_proof(recipient, work, take_binding))?.ok_or_else(invalid)?;
         let arm_binding = arm.settled_receipt_binding().ok_or_else(invalid)?;let arm_proof = control.with_original_work_and_construction(|work, recipient| arm.settled_receipt_proof(recipient, work, arm_binding))?.ok_or_else(invalid)?;
         let consumer_binding = consumer.settled_receipt_binding().ok_or_else(invalid)?;let cursor = &mut self.cursor;
-        control.receive_settled_receipt_effect_preserving(consumer, consumer_binding, demand, 1, frame, authority, |control, effect, authority, action, consumer_proof, _| {
-            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| cursor.reset_local_recovery_owned_armed_retirement(control, &take_proof, take_binding, owner, consumer_ack, consumer_proof, &arm_proof, arm_binding, arm_ack, reset_ack, effect, reply)), effect, action)
+        let consumer_proof = control.with_original_work_and_construction(|work, recipient| consumer.settled_receipt_proof(recipient, work, consumer_binding))?.ok_or_else(invalid)?;
+        control.receive_original_effect_preserving_receipt_with(demand, 1, frame, authority, |control, effect, authority, action, _| {
+            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| cursor.reset_local_recovery_owned_armed_retirement(control, &take_proof, take_binding, owner, consumer_ack, &consumer_proof, &arm_proof, arm_binding, arm_ack, reset_ack, effect, reply)), effect, action)
         })
     }
     /// 📐️ Quotes transfer of the exact owned local result and its successor link.
@@ -534,8 +538,9 @@ impl ZoneVerdict {
         if !self.closing || self.advance_request.is_none() || control.ledger_identity() != self.ledger || control.retirement_recipient_identity() != self.recipient || !control.source_witness()?.matches(self.turn) { return Err(invalid()); }
         let demand = if frame.has_pending_recovery() { frame.pending_request().ok_or_else(invalid)?.0 } else { Self::local_owned_consumer_demand()? };
         let binding = take.settled_receipt_binding().ok_or_else(invalid)?;
-        control.receive_settled_receipt_effect_preserving(take, binding, demand, 1, frame, authority, |_, effect, authority, action, proof, _| {
-            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| owner.transfer(proof, binding, output, ack, effect, reply)), effect, action)
+        let proof = control.with_original_work_and_construction(|work, recipient| take.settled_receipt_proof(recipient, work, binding))?.ok_or_else(invalid)?;
+        control.receive_original_effect_preserving_receipt_with(demand, 1, frame, authority, |_, effect, authority, action, _| {
+            authority.drive(&mut NativeLocalOperation::Reply(&mut |effect, reply| owner.transfer(&proof, binding, output, ack, effect, reply)), effect, action)
         })
     }
     /// 📐️ Quotes the private local outcome retirement frontier.

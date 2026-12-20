@@ -11,20 +11,92 @@
     ]
   },
   "initialRecovery": [
-    { "name": "light diagnostics refuse without an active replacement", "light": true, "enabled": true, "moved": false, "decision": "refuse" },
-    { "name": "light diagnostics can follow an active replacement", "light": true, "enabled": true, "moved": true, "decision": "follow" },
-    { "name": "ordinary stale commands inspect install eligibility", "light": false, "enabled": true, "moved": false, "decision": "inspect" },
-    { "name": "ordinary stale commands follow prior installation", "light": false, "enabled": true, "moved": true, "decision": "follow" },
-    { "name": "explicit opt-out still refuses", "light": true, "enabled": false, "moved": true, "decision": "refuse" }
+    {
+      "name": "light diagnostics refuse without an active replacement",
+      "light": true,
+      "enabled": true,
+      "moved": false,
+      "decision": "refuse"
+    },
+    {
+      "name": "light diagnostics can follow an active replacement",
+      "light": true,
+      "enabled": true,
+      "moved": true,
+      "decision": "follow"
+    },
+    {
+      "name": "ordinary stale commands inspect install eligibility",
+      "light": false,
+      "enabled": true,
+      "moved": false,
+      "decision": "inspect"
+    },
+    {
+      "name": "ordinary stale commands follow prior installation",
+      "light": false,
+      "enabled": true,
+      "moved": true,
+      "decision": "follow"
+    },
+    {
+      "name": "explicit opt-out still refuses",
+      "light": true,
+      "enabled": false,
+      "moved": true,
+      "decision": "refuse"
+    }
   ],
   "transientCases": [
-    { "name": "preempted install is repeated after the first pause", "code": 75, "cancelled": false, "repeated": 0, "pause": 30 },
-    { "name": "the pause doubles", "code": 75, "cancelled": false, "repeated": 1, "pause": 60 },
-    { "name": "the pause is capped", "code": 75, "cancelled": false, "repeated": 4, "pause": 300 },
-    { "name": "the repeats are bounded", "code": 75, "cancelled": false, "repeated": 5, "pause": null },
-    { "name": "a signal stop without cancellation is repeated", "code": 143, "cancelled": false, "repeated": 0, "pause": 30 },
-    { "name": "a cancelled caller never repeats", "code": 143, "cancelled": true, "repeated": 0, "pause": null },
-    { "name": "a real failure is not repeated", "code": 1, "cancelled": false, "repeated": 0, "pause": null }
+    {
+      "name": "preempted install is repeated after the first pause",
+      "code": 75,
+      "cancelled": false,
+      "repeated": 0,
+      "pause": 30
+    },
+    {
+      "name": "the pause doubles",
+      "code": 75,
+      "cancelled": false,
+      "repeated": 1,
+      "pause": 60
+    },
+    {
+      "name": "the pause is capped",
+      "code": 75,
+      "cancelled": false,
+      "repeated": 4,
+      "pause": 300
+    },
+    {
+      "name": "the repeats are bounded",
+      "code": 75,
+      "cancelled": false,
+      "repeated": 5,
+      "pause": null
+    },
+    {
+      "name": "a signal stop without cancellation is repeated",
+      "code": 143,
+      "cancelled": false,
+      "repeated": 0,
+      "pause": 30
+    },
+    {
+      "name": "a cancelled caller never repeats",
+      "code": 143,
+      "cancelled": true,
+      "repeated": 0,
+      "pause": null
+    },
+    {
+      "name": "a real failure is not repeated",
+      "code": 1,
+      "cancelled": false,
+      "repeated": 0,
+      "pause": null
+    }
   ],
   "sourceRootCases": [
     {
@@ -275,5 +347,60 @@
         "readsSnapshot": true
       }
     ]
-  }
+  },
+  "refusalCases": [
+    {
+      "name": "nobody holds the flight",
+      "holder": null,
+      "presence": "alive",
+      "refuses": null
+    },
+    {
+      "name": "the holder is an ancestor of the waiter: it would wait for itself",
+      "holder": 4242,
+      "presence": "ancestor",
+      "refuses": "ancestor"
+    },
+    {
+      "name": "the holder process is gone but a survivor keeps the lock",
+      "holder": 4242,
+      "presence": "gone",
+      "refuses": "no longer exists"
+    },
+    {
+      "name": "a live holder that makes progress is waited for",
+      "holder": 4242,
+      "presence": "alive",
+      "idleSeconds": 10,
+      "refuses": null
+    },
+    {
+      "name": "a live holder idle past the stuck bound is refused",
+      "holder": 4242,
+      "presence": "alive",
+      "idleSeconds": 900,
+      "refuses": "stuck"
+    },
+    {
+      "name": "a live holder idle just below the stuck bound is waited for",
+      "holder": 4242,
+      "presence": "alive",
+      "idleSeconds": 899,
+      "refuses": null
+    },
+    {
+      "name": "a holder queued for capacity is not stuck however long it waits",
+      "holder": 4242,
+      "presence": "alive",
+      "idleSeconds": 3000,
+      "queued": true,
+      "refuses": null
+    },
+    {
+      "name": "a live holder without a progress record is waited for",
+      "holder": 4242,
+      "presence": "alive",
+      "refuses": null
+    }
+  ]
 }

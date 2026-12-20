@@ -231,6 +231,30 @@ pub fn code_snapshot_directory(root: &Path, digest: &str) -> PathBuf { code_dire
 /// 🧰️ The companions of the sealed code, the files that no module imports but that provisioning runs from a checkout (`paths` of `SealCompanionsPolicy` of the resilience schema; twin of `sealCompanionsV1`).
 pub fn seal_companions() -> Vec<String> { serde_json::from_str::<Value>(RESILIENCE).expect("resilience schema")["definitions"]["SealCompanionsPolicy"]["const"]["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect() }
 
+/// 🛰️ The code the sidecar roles run (`SealRolesPolicy` of the resilience schema; twin of `sealRolesV1`): the launcher as a `/` path relative to the worktree, the name of the file of a role module, the module directories of every role and the extensions of the literal run-time reads.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SealRoles { pub sidecar: String, pub module: String, pub roles: Vec<(String, Vec<String>)>, pub extensions: Vec<String> }
+
+/// 🛰️ The roles of the schema.
+pub fn seal_roles() -> SealRoles {
+    let schema: Value = serde_json::from_str(RESILIENCE).expect("resilience schema");
+    let policy = &schema["definitions"]["SealRolesPolicy"]["const"];
+    let names = |value: &Value| value.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>();
+    SealRoles { sidecar: policy["sidecar"].as_str().unwrap_or_default().to_owned(), module: policy["module"].as_str().unwrap_or_default().to_owned(), roles: policy["roles"].as_object().into_iter().flatten().map(|(role, modules)| (role.clone(), names(modules))).collect(), extensions: names(&policy["reads"]["extensions"]) }
+}
+
+impl SealRoles {
+    /// 🚪️ The directory of the launcher as a `/` path relative to the worktree.
+    pub fn directory(&self) -> String { self.sidecar.rsplit_once('/').map_or(String::new(), |(directory, _)| directory.to_owned()) }
+    /// 🚪️ The entries of the roles: the launcher and the module file of the module directories of every role, each once, in the order of the schema.
+    pub fn entries(&self) -> Vec<String> {
+        let directory = self.directory();
+        let mut entries = vec![self.sidecar.clone()];
+        for name in self.roles.iter().flat_map(|(_, modules)| modules) { let entry = format!("{directory}/{name}/{}", self.module); if !entries.contains(&entry) { entries.push(entry); } }
+        entries
+    }
+}
+
 impl History {
     /// 📖️ Reads the history; an absent or unclosed file is an empty history.
     pub fn read(root: &Path) -> Self {

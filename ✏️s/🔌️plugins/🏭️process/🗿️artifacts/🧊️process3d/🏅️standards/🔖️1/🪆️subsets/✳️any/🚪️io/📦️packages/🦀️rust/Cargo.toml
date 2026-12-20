@@ -31,7 +31,7 @@ semio-s-artifact-process-process3d-inferences = { workspace = true }
 semio-s-artifact-process-process3d-model = { workspace = true }
 semio-s-artifact-process-process3d-model-diff = { workspace = true }
 semio-s-artifact-process-process3d-mutations = { workspace = true }
-semio-s-artifact-stdio-gltf = { workspace = true }
+semio-s-artifact-stdio-gltf-formats = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧊️gltf/📜️formats/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-obj = { workspace = true }
 semio-s-artifact-stdio-step = { workspace = true }

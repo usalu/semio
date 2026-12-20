@@ -15,7 +15,9 @@
       "const": {
         "maximumLineBytes": 1048576,
         "maximumMessages": 100000,
-        "maximumMessageBytes": 67108864
+        "maximumMessageBytes": 67108864,
+        "maximumDiagnosticBytes": 65536,
+        "maximumDiagnosticRows": 64
       }
     },
     "Projection": {

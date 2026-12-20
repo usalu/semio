@@ -1,0 +1,11 @@
+# WGPU asset decode route audit
+
+The existing native asset decode turn is independently funded but does not implement a cross-platform paged-input to raster-upload producer route. This is a source audit; no build or runtime was launched.
+
+- 🏠️os-host/🦀️.rs:121,619,640 defines and issues the native asset decode grant: 8 items, 4 MiB copy and capacity, 16 MiB release. Native winit pumps it through AppMailbox::asset_decode_step.
+- Browser 🎞️frame-worker/🎟️original/🟦️.ts:39,57,81 dispatches both frame and asset decode turns from the same admitted original operation source. The browser worker passes the received grant to runtime.asset_decode_step; it does not use the native 4 MiB grant constructor. The grant depends on the admitted source; this audit does not establish a larger independently issued browser grant.
+- 🧊️renderer/🔁️asset-decode-jobs/🦀️.rs owns a fetched RendererAssetProbe through worker turns, cancellation, and boundary return, inheriting the calling context grant. Its interface is not a generic pending-raster paged-input submission. 🧊️renderer/📮️mailbox-impl/🖼️asset-decode-pump-and-reference-images/🦀️.rs:36 collects ready UI image/map tile fetches into a vector and calls existing loaders; it does not return a PreparedRasterProducer.
+- 🔲️pixels/📷️png/📥️decode/🦀️.rs:93 can transfer an untouched ControlledRetirement<PagedBytes<N>> into PngDecodeJob::admit_paged under paid work and preserve that original source. However lines 256 and 321 reserve a single complete RGBA vector and return a RasterImage. An RGBA allocation larger than 4 MiB cannot fit the native per-turn capacity grant.
+- 🔲️pixels/📸️jpeg/📥️decode/🦀️.rs:6,35-36,71 takes a Vec<u8> input and reserves contiguous coefficient, sample, and RGBA allocations, returning RasterImage. The largest individual allocation must fit the current turn grant.
+
+A complete solution needs a separately admitted browser/native owner with explicit source transfer and cancellation/retirement, plus a bounded output-to-upload producer representation and JPEG input/output support. Existing frame-worker wake/receipt scheduling, native decode authority, worker job boundary, and PNG paged source admission are reusable pieces; none alone proves the complete route. No changes were made to production source.

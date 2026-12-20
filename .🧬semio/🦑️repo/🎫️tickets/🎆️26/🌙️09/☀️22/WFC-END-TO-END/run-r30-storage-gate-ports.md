@@ -1,0 +1,7 @@
+# Component Storage Gate Port Mismatch
+
+Browser run 20261220T210007161Z-58902-lvbt4s passed 931/931 Cargo source admission units, including Grid2D create-tile, then failed before compiler start at ports.reconcile in admitPassStorageV1. The caller did not provide the required callback.
+
+Published commit 95907161be5b removed the previous mounted-volume correction and switched the driver to direct measured mount headroom; its matching gate and schema also removed in-pass image growth and moved recovery outside the held pass. The live gate was an older mixed implementation that still required the removed callback and read growth message fields missing in the current schema. Retained the newer device-attribution and outer protected recovery logic, aligned the gate with the matching current schema, and removed the unused stale in-pass growth option. All remaining gate reads remeasure the supplied headroom after wait, reclaim and before refusal; no no-op callback or permissive fallback was added.
+
+The production-shaped gate regression failed before repair with the reported missing callback (20261220T211225127Z-89439-xfh6uo) and then passed as part of 23 gate tests, 986 assertions including Python and SQLite checks (20261220T211352967Z-92818-qsdn3z). An additional TypeScript AST check confirms the actual production call supplies each required port (20261220T211421883Z-93898-nl8i20). Scoped repo limits passes. No browser build was launched.

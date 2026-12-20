@@ -3,6 +3,7 @@ pub(super) enum Mode {
     Text,
     Json,
     Summary,
+    Charges,
     PressureHistory,
 }
 
@@ -32,6 +33,7 @@ pub(super) fn status_arguments(args:&[String])->Option<Mode> {
         ["capacity","status"]=>Some(Mode::Text),
         ["capacity","status","--json"]=>Some(Mode::Json),
         ["capacity","status","--summary","--json"]|["capacity","status","--json","--summary"]=>Some(Mode::Summary),
+        ["capacity","status","--charges","--json"]|["capacity","status","--json","--charges"]=>Some(Mode::Charges),
         ["capacity","status","--pressure-history"]=>Some(Mode::PressureHistory),
         _=>None,
     }

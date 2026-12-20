@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-cli-graph-reset"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native graph reset command over the native graph producer store."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+semio-framework-repo-cache-custody = { path = "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust" }
+semio-framework-repo-graph-producer = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-repo-library-build-graph = { path = "../../../../🦀️rust/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }

@@ -49,8 +49,10 @@ export const matches = (schema: Schema, value: unknown, own: Schema, at: string,
     const items = value as unknown[];
     if (typeof schema["minItems"] === "number" && items.length < (schema["minItems"] as number)) return (errors.push(`${at}: fewer than ${schema["minItems"]} items`), false);
     if (typeof schema["maxItems"] === "number" && items.length > (schema["maxItems"] as number)) return (errors.push(`${at}: more than ${schema["maxItems"]} items`), false);
-    if (Array.isArray(schema["items"])) return items.every((item, index) => matches((schema["items"] as Schema[])[index] ?? {}, item, own, `${at}[${index}]`, errors));
-    if (schema["items"]) return items.every((item, index) => matches(schema["items"] as Schema, item, own, `${at}[${index}]`, errors));
+    if (schema["items"]) for (let index=0;index<items.length;index++) {
+      const itemSchema=Array.isArray(schema["items"]) ? (schema["items"] as Schema[])[index] ?? {} : schema["items"] as Schema;
+      if (!matches(itemSchema,items[index],own,`${at}[${index}]`,errors)) return false;
+    }
   }
   if (kind === "object") {
     const row = value as Record<string, unknown>;

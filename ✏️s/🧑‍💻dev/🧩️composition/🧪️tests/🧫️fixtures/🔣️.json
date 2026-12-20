@@ -3,10 +3,19 @@
   "package": "semio-s-composition-laws",
   "suites": [
     {
+      "target": "generation2d-mounted-viewer",
+      "path": "🧪️tests/🖼️generation2d-mounted-viewer/🦀️.rs",
+      "sha256": "4831eaf99caec3d0b0642d322d9886bdcc116c15364e720c684cb450e56413bc",
+      "laws": [
+        "mounted_demo_viewer_evaluates_draws_and_closes"
+      ],
+      "targetPath": "🧪️tests/🖼️generation2d-mounted-viewer/🦀️.rs"
+    },
+    {
       "target": "generation2d-example-export",
       "path": "🧪️tests/🖼️generation2d-example-export/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🖼️bundled-example-export/🦀️.rs",
-      "sha256": "c90a07824aa881cd753aae1dabe345fee22a24f2bb9332d40c7459a2934c0795",
+      "sha256": "55bb28cb2e0ebed2a3a3ac8fdd291659177b38eda16fdd970557cf55f96afdf6",
       "laws": [
         "bundled_example_exports_its_evaluated_rectangle_to_every_page_format"
       ],

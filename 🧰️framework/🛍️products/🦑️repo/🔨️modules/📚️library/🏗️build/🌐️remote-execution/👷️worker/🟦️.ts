@@ -5,7 +5,7 @@ import {ownProcessIdentityV1,processRecordAliveV1} from "../../../../../../../�
 import {createHash,randomBytes,randomUUID} from "node:crypto";
 import {accessSync,constants,createReadStream,createWriteStream,statSync} from "node:fs";
 import {readFile} from "node:fs/promises";
-import {chmod,copyFile,lstat,mkdir,readdir,readlink,realpath,rename,rm,stat,utimes,writeFile} from "node:fs/promises";
+import {chmod,copyFile,lstat,mkdir,readdir,readlink,realpath,rename,rm,stat,unlink,utimes,writeFile} from "node:fs/promises";
 import {availableParallelism,hostname,platform as osPlatform,totalmem} from "node:os";
 import {delimiter,dirname,isAbsolute,join,normalize,sep} from "node:path";
 import {pipeline} from "node:stream/promises";
@@ -16,26 +16,39 @@ import {expandRemoteExecutionRootV1,remoteExecutionCommandProgramV1,remoteExecut
 import {COMMAND_POLICY_V1,commandTextV1,commandToolKeyV1,commandToolSourceV1,parseCommandProgramV1} from "../🚀️offload/🧰️command/📐️policy/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadCrateTypesOfV1} from "../🚀️offload/📐️policy/🟦️.ts";
 import {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCapabilityRequestedV1,checkoutTestChunkKeyV1,checkoutTestLogRefusalEntryV1,checkoutTestProgramIsV1,encodeCheckoutTestChunkV1,validateCheckoutTestActionV1} from "../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
+import {RETAINED_RUST_TRANSPORT_POLICY_V1,retainedRustActionInputV1,retainedRustActionTargetV1,retainedRustCapabilityRequestedV1,retainedRustProgramIsV1} from "../../🦀️test-rust/📸️retained/🚚️transport/🟦️.ts";
 import {snapshotPreparationCarryV1} from "../../📸️snapshot/🪶️preparation/🟦️.ts";
 import {createCheckoutTestChunkWriterV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import type {CheckoutTestBeginV1,RemoteExecutionCheckoutTestsV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import {createRemoteExecutionMeterV1,remoteExecutionProcessTableV1} from "./📏️task-memory/🟦️.ts";
 import {remoteExecutionCodegenArgumentsV1,remoteExecutionCodegenSerialRequestedV1,withRemoteExecutionCodegenPoolV1} from "./🧵️codegen/🟦️.ts";
 import type {RemoteExecutionAdmissionV1,RemoteExecutionHeldUnitV1,RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
-import {remoteExecutionPeakEntryV1,remoteExecutionThreadsEntryV1,readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,remoteExecutionDigestV1,requireRemoteExecutionShapeV1,type RemoteExecutionConfinementV1,type RemoteExecutionDigestV1,type RemoteExecutionNetworkV1,type RemoteExecutionHeartbeatAnswerV1,type RemoteExecutionPollAnswerV1,type RemoteExecutionPropertyV1,type RemoteExecutionRefusalV1,type RemoteExecutionSandboxV1,type RemoteExecutionTaskResultV1,type RemoteExecutionTaskStatusV1,type RemoteExecutionTaskV1,type RemoteExecutionWorkerRegisteredV1} from "../🟦️.ts";
+import {type RemoteExecutionDemandV1,remoteExecutionPeakEntryV1,remoteExecutionThreadsEntryV1,readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,remoteExecutionDigestV1,requireRemoteExecutionShapeV1,type RemoteExecutionConfinementV1,type RemoteExecutionDigestV1,type RemoteExecutionNetworkV1,type RemoteExecutionHeartbeatAnswerV1,type RemoteExecutionPollAnswerV1,type RemoteExecutionPropertyV1,type RemoteExecutionRefusalV1,type RemoteExecutionSandboxV1,type RemoteExecutionTaskResultV1,type RemoteExecutionTaskStatusV1,type RemoteExecutionTaskV1,type RemoteExecutionWorkerRegisteredV1} from "../🟦️.ts";
 import {runtimeIdentityV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import {OFFLOAD_REFUSAL_PREFIX_V1} from "../🚀️offload/🩺️failure/🟦️.ts";
 import {workerRustSourceRemapV1} from "../🚀️offload/🧰️toolchain/🟦️.ts";
 import {casObjectPathV1,casRootV1} from "../../🗄️cas/🗃️store/🟦️.ts";
 import {casReserveBytesV1,measureCasPartitionV1} from "../../🗄️cas/🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1} from "../../🗄️cas/🧬️schema/🟦️.ts";
+import executionSchema from "../../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
 import {remoteExecutionDiskNeedBytesV1} from "../🛰️agent/💽️disk/🟦️.ts";
 import type {RemoteExecutionNeedClassV1} from "../🌡️load/🧮️need/🟦️.ts";
 import type {NativeDirectorySharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {createWorkerMaintenanceV1} from "./🧹️maintenance/🟦️.ts";
+import {remoteExecutionHomeBlobLimitV1} from "./🏠️home/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import {readRemoteCachePolicyV1} from "../../🌐️remote-cache/🟦️.ts";
+
+/** 💓 Applies the effects of a closed scheduler heartbeat after validating the answer. */
+function acceptWorkerHeartbeatV1(answer:unknown,ports:Readonly<{register():void;cancel(ids:readonly string[]):void;demand?:(demand:RemoteExecutionDemandV1|undefined)=>void}>):void{
+ if(answer===undefined)return;
+ requireRemoteExecutionShapeV1("HeartbeatAnswer",answer,"Closed heartbeat answer required");
+ const heartbeat=answer as RemoteExecutionHeartbeatAnswerV1;
+ if(!heartbeat.known)ports.register();
+ ports.cancel(heartbeat.cancel);
+ if(heartbeat.known)ports.demand?.(heartbeat.demand);
+}
 
 /** ⏳️ The longest pause between two registration attempts: five seconds while the scheduler is away, the hold ceiling of the remote cache policy (`remoteCache.refusal.holdMaximumMilliseconds`) once it answered 401 or 403, because a refused credential only changes when somebody changes it and asking every five seconds helps nobody. */
 export const remoteExecutionRegistrationCeilingMillisecondsV1=(message:string,refusedMilliseconds:number=readRemoteCachePolicyV1().refusal.holdMaximumMilliseconds):number=>/^Scheduler answered (401|403)\b/u.test(message)?refusedMilliseconds:5000;
@@ -52,8 +65,8 @@ export type RemoteExecutionUnitAskV1=Readonly<{stage:"poll";held:readonly Remote
 /** 🧵️ What a worker tells its host to size the code generation threads of one linked unit: the cores its other running actions hold (the grant of a linked unit, else one each), the peak this unit was admitted with (0: none declared) and the peaks of the other running units. */
 export type RemoteExecutionThreadsAskV1=Readonly<{others:number;peakMegabytes:number;held:readonly RemoteExecutionHeldUnitV1[];reservation?:string}>;
 
-/** 🪪️ The task's live host reservation and its established process capability. */
-export type RemoteExecutionReservationV1=Readonly<{id:string;environment:Readonly<Record<string,string>>}>;
+/** 🪪️ The task's live host reservation, established process capability and revocation signal. */
+export type RemoteExecutionReservationV1=Readonly<{id:string;environment:Readonly<Record<string,string>>;preempted?:AbortSignal}>;
 
 /** 🎟️ Acquires the task's host reservation before running its preparation and holds it through terminal cleanup. */
 export type RemoteExecutionReserveV1=(task:Readonly<{megabytes:number;needClass?:RemoteExecutionNeedClassV1;observedMegabytes:()=>number|null}>,run:(reservation?:RemoteExecutionReservationV1)=>Promise<void>)=>Promise<Readonly<{admit:true;finished:Promise<void>}>|Extract<RemoteExecutionAdmissionV1,{admit:false}>>;
@@ -61,7 +74,7 @@ export type RemoteExecutionReserveV1=(task:Readonly<{megabytes:number;needClass?
 export type RemoteExecutionWorkerOptionsV1=Readonly<{
  scheduler:string;token?:string|undefined;cacheToken?:string|undefined;fetch?:typeof fetch|undefined;cacheFetch?:typeof fetch|undefined;actions?:RemoteExecutionActionPolicyV1;unconfinedForTests?:boolean;name?:string;concurrency:number;directory:string;sandbox:"auto"|RemoteExecutionSandboxV1;materialize:"clone"|"copy";maximumBlobBytes:number;inlineOutputBytes:number;
  properties?:readonly RemoteExecutionPropertyV1[];platform?:string;signal:AbortSignal;onEvent?:(event:RemoteExecutionWorkerEventV1)=>void;content?:RemoteExecutionContentV1;keepWork?:boolean;
- origin?:string;capacity?:Readonly<{cores:number;memoryMegabytes:number}>;network?:"deny"|"allow";tools?:RemoteExecutionToolsV1;commands?:RemoteExecutionToolsV1;checkoutTests?:RemoteExecutionCheckoutTestsV1;confinement?:"required"|"best-effort";admit?:(running:number,unit:RemoteExecutionUnitAskV1)=>Promise<RemoteExecutionAdmissionV1>;reserve?:RemoteExecutionReserveV1;observe?:(state:RemoteExecutionWorkerStateV1)=>void;admitRetryMilliseconds?:number;threads?:(ask:RemoteExecutionThreadsAskV1)=>Promise<number>;
+ origin?:string;capacity?:Readonly<{cores:number;memoryMegabytes:number}>;network?:"deny"|"allow";tools?:RemoteExecutionToolsV1;commands?:RemoteExecutionToolsV1;checkoutTests?:RemoteExecutionCheckoutTestsV1;confinement?:"required"|"best-effort";admit?:(running:number,unit:RemoteExecutionUnitAskV1)=>Promise<RemoteExecutionAdmissionV1>;reserve?:RemoteExecutionReserveV1;observe?:(state:RemoteExecutionWorkerStateV1)=>void;onDemand?:(demand:RemoteExecutionDemandV1|undefined)=>void;admitRetryMilliseconds?:number;threads?:(ask:RemoteExecutionThreadsAskV1)=>Promise<number>;
 }>;
 
 /** 🛠️ The tools a worker owns by name: an action whose program is `@tool:<name>` runs the tool of that name, and its confined process may read the listed directories. The toolchain itself is never shipped, a worker that lacks the tool refuses the action with a precondition failure. */
@@ -130,6 +143,13 @@ export function remoteExecutionBlobBoundBytesV1(input:Readonly<{maximumBytes:num
  return Math.max(0,Math.min(input.maximumBytes,work,host));
 }
 
+export type RemoteExecutionBlobPruneReportV1=Readonly<{count:number;logicalBytes:number;observedAllocatedBytes:number;observedAllocationCount:number}>;
+
+function remoteExecutionObservedAllocationV1(info:Readonly<{blocks?:number;nlink:number}>):number|null{
+ const bytes=(info.blocks??NaN)*512;
+ return info.nlink===1&&Number.isSafeInteger(bytes)&&bytes>=0?bytes:null;
+}
+
 /** 💽️ The worker's local, bounded, content-addressed blob cache: every blob is fetched once, verified against its digest and written atomically; least recently used blobs are evicted beyond the bound, but never one that was used within the last ten minutes (an action that runs or is being prepared holds its inputs, so a bound below one input closure cannot make every action fetch its whole closure again). */
 export class RemoteExecutionBlobCacheV1{
  private readonly pending=new Map<string,Promise<string>>();
@@ -195,8 +215,18 @@ export class RemoteExecutionBlobCacheV1{
 
  /** 🧹️ Removes the least recently used blobs until the cache fits its bound. Inside a cache image every step (the shard listing, one shard with its sizes, one batch of removals) runs under its shared lease, so the cache never holds the image longer than one step and a cancellation ends it between steps. */
  async prune(dryRun=false,scope:RemoteExecutionImageScopeV1={}):Promise<number>{
-  const reader=scope.reader??direct,rows:{path:string;size:number;time:number}[]=[],now=Date.now(),protectedAfter=now-BLOB_PROTECT_MILLISECONDS_V1;
-  let total=0,removed=0;
+  return (await this.pruneReport(dryRun,scope)).count;
+ }
+
+ /** 📏️ Accounts for the selected blobs using the same metadata as pruning. */
+ async pruneReport(dryRun=false,scope:RemoteExecutionImageScopeV1={},reclaimBytes=0):Promise<RemoteExecutionBlobPruneReportV1>{
+  const reader=scope.reader??direct,rows:{path:string;size:number;time:number;allocation:number|null}[]=[],now=Date.now(),protectedAfter=now-BLOB_PROTECT_MILLISECONDS_V1;
+  const report={count:0,logicalBytes:0,observedAllocatedBytes:0,observedAllocationCount:0};
+  const removed=(size:number,allocation:number|null):void=>{
+   report.count++;report.logicalBytes+=size;
+   if(allocation!==null){report.observedAllocatedBytes+=allocation;report.observedAllocationCount++;}
+  };
+  let total=0;
   scope.signal?.throwIfAborted();
   for(const shard of await reader.run(()=>readdir(this.directory).catch(()=>[] as string[]))){
    scope.signal?.throwIfAborted();
@@ -207,38 +237,54 @@ export class RemoteExecutionBlobCacheV1{
      if(!info?.isFile())continue;
      if(name.endsWith(".tmp")){if(!dryRun&&now-info.mtimeMs>3600000)await rm(path,{force:true});continue;}
      total+=info.size;
-     if(info.mtimeMs<=protectedAfter)rows.push({path,size:info.size,time:info.mtimeMs});
+     if(info.mtimeMs<=protectedAfter)rows.push({path,size:info.size,time:info.mtimeMs,allocation:dryRun?remoteExecutionObservedAllocationV1(info):null});
     }
    });
   }
   const bound=Math.min(this.maximumBytes,this.room?.(total)??Infinity);
-  if(total<=bound)return 0;
+  const overBudget=total>bound,target=bound*0.9;
+  const budgetPending=()=>overBudget&&total>target;
+  const reclaimPending=(pending=0)=>report.observedAllocatedBytes+pending<reclaimBytes;
+  if(!budgetPending()&&!reclaimPending())return Object.freeze(report);
   rows.sort((left,right)=>left.time-right.time);
-  const target=bound*0.9;
   if(dryRun){
-   for(const row of rows){if(total<=target)break;total-=row.size;removed++;}
-   return removed;
+   for(const row of rows){
+    scope.signal?.throwIfAborted();
+    if(!budgetPending()&&!reclaimPending())break;
+    if(!budgetPending()&&(row.allocation??0)<=0)continue;
+    total-=row.size;
+    removed(row.size,row.allocation);
+   }
+   return Object.freeze(report);
   }
-  for(let at=0;at<rows.length&&total>target;at+=IMAGE_STEP_ENTRIES_V1){
+  let at=0;
+  while(at<rows.length&&(budgetPending()||reclaimPending())){
    scope.signal?.throwIfAborted();
    await reader.run(async()=>{
     const batch=rows.slice(at,at+IMAGE_STEP_ENTRIES_V1);
     const current=await Promise.all(batch.map(row=>lstat(row.path).catch(()=>undefined)));
-    const victims:string[]=[];
+    const victims:{path:string;size:number;allocation:number|null}[]=[];
+    let pending=0;
     for(const [index,row] of batch.entries()){
-     if(total<=target)break;
+     const forBudget=budgetPending();
+     if(!forBudget&&!reclaimPending(pending))break;
+     at++;
      const info=current[index];
      total-=row.size;
      if(!info?.isFile())continue;
-     if(info.mtimeMs>protectedAfter){total+=info.size;continue;}
-     victims.push(row.path);
+     const allocation=remoteExecutionObservedAllocationV1(info);
+     if(info.mtimeMs>protectedAfter||(!forBudget&&(allocation??0)<=0)){total+=info.size;continue;}
+     pending+=allocation??0;
+     victims.push({path:row.path,size:info.size,allocation});
     }
     scope.signal?.throwIfAborted();
-    await Promise.all(victims.map(path=>rm(path,{force:true})));
-    removed+=victims.length;
+    await Promise.all(victims.map(async victim=>{
+     try{await unlink(victim.path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}
+     removed(victim.size,victim.allocation);
+    }));
    });
   }
-  return removed;
+  return Object.freeze(report);
  }
 }
 
@@ -325,24 +371,44 @@ function resolveExecutable(first:string,env:Readonly<Record<string,string>>,root
 type Collected={exitCode:number;stdout:Uint8Array;stderr:Uint8Array;timedOut:boolean;cancelled:boolean};
 const LIMIT=64*1048576;
 
-function execute(argv:readonly string[],env:Readonly<Record<string,string>>,cwd:string,timeoutMilliseconds:number,signal:AbortSignal,onSpawn?:(pid:number)=>void,onStderr?:(chunk:Buffer)=>void):Promise<Collected>{
+function execute(argv:readonly string[],env:Readonly<Record<string,string>>,cwd:string,timeoutMilliseconds:number,signal:AbortSignal,onSpawn?:(pid:number)=>void,onStderr?:(chunk:Buffer)=>void,retainedRust?:Readonly<{stdin:Uint8Array;snapshotDescriptor:number}>):Promise<Collected>{
  return new Promise(resolve=>{
-  const out:Buffer[]=[],err:Buffer[]=[];let outSize=0,errSize=0,timedOut=false,cancelled=false,settled=false;
+  const out:Buffer[]=[],err:Buffer[]=[];let outSize=0,errSize=0,timedOut=false,cancelled=false,settled=false,timer:ReturnType<typeof setTimeout>|undefined,force:ReturnType<typeof setTimeout>|undefined;
+  let child:ReturnType<typeof spawn>;
+  const stop=():void=>{
+   if(!retainedRust){killTree(child.pid);return;}
+   if(force!==undefined)return;
+   child.stdin!.end();
+   force=setTimeout(()=>killTree(child.pid),readRemoteExecutionPolicyV1().server.cancelGraceSeconds*1000);
+  };
+  const abort=():void=>{cancelled=true;stop();};
   const finish=(exitCode:number,extra?:string):void=>{
-   if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",abort);
+   if(settled)return;settled=true;if(timer!==undefined)clearTimeout(timer);if(force!==undefined)clearTimeout(force);signal.removeEventListener("abort",abort);
    if(extra)err.push(Buffer.from(extra));
    resolve({exitCode,stdout:Buffer.concat(out),stderr:Buffer.concat(err),timedOut,cancelled});
   };
-  let child;
-  try{child=spawn(argv[0]!,argv.slice(1),{cwd,env:{...env},stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32",windowsHide:true});}
+  if(signal.aborted){cancelled=true;finish(1);return;}
+  try{child=spawn(argv[0]!,argv.slice(1),{cwd,env:{...env},stdio:retainedRust?["pipe","pipe","pipe",retainedRust.snapshotDescriptor]:["ignore","pipe","pipe"],detached:process.platform!=="win32",windowsHide:true});}
   catch(error){finish(127,`Cannot start ${argv[0]}: ${(error as Error).message}\n`);return;}
   if(child.pid!==undefined&&process.platform!=="win32")onSpawn?.(child.pid);
-  const abort=():void=>{cancelled=true;killTree(child.pid);},timer=setTimeout(()=>{timedOut=true;killTree(child.pid);},timeoutMilliseconds);
+  timer=setTimeout(()=>{timedOut=true;stop();},timeoutMilliseconds);
   signal.addEventListener("abort",abort,{once:true});
-  child.stdout.on("data",(chunk:Buffer)=>{if(outSize<LIMIT){out.push(chunk);outSize+=chunk.length;}});
-  child.stderr.on("data",(chunk:Buffer)=>{if(errSize<LIMIT){err.push(chunk);errSize+=chunk.length;}onStderr?.(chunk);});
+  const outputLimit=retainedRust?RETAINED_RUST_TRANSPORT_POLICY_V1.maximumReceiptBytes+1:LIMIT;
+  child.stdout!.on("data",(chunk:Buffer)=>{
+   if(outSize<outputLimit){
+    const part=retainedRust?chunk.subarray(0,outputLimit-outSize):chunk;
+    out.push(part);outSize+=part.length;
+   }
+  });
+  child.stderr!.on("data",(chunk:Buffer)=>{if(!retainedRust&&errSize<LIMIT){err.push(chunk);errSize+=chunk.length;}onStderr?.(chunk);});
   child.on("error",error=>{finish(127,`Cannot start ${argv[0]}: ${error.message}\n`);});
   child.on("close",(code,received)=>{killTree(child.pid);finish(code??(received?128+((({SIGHUP:1,SIGINT:2,SIGQUIT:3,SIGABRT:6,SIGKILL:9,SIGSEGV:11,SIGPIPE:13,SIGTERM:15}) as Record<string,number>)[received]??0):1));});
+  if(retainedRust){
+   const header=Buffer.alloc(4);
+   header.writeUInt32BE(retainedRust.stdin.byteLength);
+   child.stdin!.on("error",stop);
+   child.stdin!.write(Buffer.concat([header,retainedRust.stdin]));
+  }
   if(signal.aborted)abort();
  });
 }
@@ -364,7 +430,12 @@ const wardenCancelsV1=async(sinceMs:number):Promise<readonly Readonly<{pid:numbe
 const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
 
 /** 🧰️ Executes one action the way the protocol describes: fetch the action, its command and its input tree, build a private input root, run the command in the sandbox with exactly the declared environment, collect the declared outputs into the store and answer an ActionResult. Failures of the infrastructure are statuses, failures of the action are exit codes. */
-export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutionV1):Promise<RemoteExecutionExecutionResultV1>{
+export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecutionV1):Promise<RemoteExecutionExecutionResultV1>{
+ const preempted=input.reservation?.preempted;
+ const run=preempted===undefined?input:{...input,signal:AbortSignal.any([input.signal,preempted])};
+ const stopped=():RemoteExecutionExecutionResultV1=>preempted?.aborted&&run.signal.reason===preempted.reason
+  ?{outcome:"refused",status:{code:8,message:"Host capacity reservation preempted"},actionResult:null,refusal:"memory"}
+  :{outcome:"cancelled",status:{code:1,message:"Cancelled"},actionResult:null};
  const started=Date.now(),task=randomBytes(6).toString("hex"),work=join(run.work??join(run.directory,"work"),task),root=join(work,"r"),links:{target:string;path:string}[]=[],blobs=run.blobs??new RemoteExecutionBlobCacheV1(join(run.directory,"blobs"),run.content,Number.MAX_SAFE_INTEGER);
  const fail=(code:number,message:string,missing?:RemoteExecutionDigestV1[]):RemoteExecutionExecutionResultV1=>({outcome:"failed",status:{code,message,...(missing?{missing}:{})},actionResult:null});
  const directories=new Map<string,Directory>(),inputs:RemoteExecutionInputFetchV1={cachedFiles:0,cachedBytes:0,localFiles:0,localBytes:0,fetchedFiles:0,fetchedBytes:0};
@@ -414,13 +485,18 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
   return[...gone.values()];
  };
  try{
+  run.signal.throwIfAborted();
   const actionBytes=await run.content.read(run.instance,run.action,run.signal);
   if(!actionBytes)return fail(9,`Missing blob ${run.action.hash}/${run.action.size}`,[run.action]);
   const action=decodeProtobufV1(REAPI_V1.action,actionBytes),commandDigest=unwire(action.command_digest),commandBytes=await run.content.read(run.instance,commandDigest,run.signal);
   if(!commandBytes)return fail(9,`Missing blob ${commandDigest.hash}/${commandDigest.size}`,[commandDigest]);
   const command=decodeProtobufV1(REAPI_V1.command,commandBytes) as {arguments:string[];environment_variables:{name:string;value:string}[];output_files:string[];output_directories:string[];output_paths:string[];working_directory:string};
   if(command.arguments.length===0)return fail(3,"Command without arguments");
-  const wanted=remoteExecutionMatchPropertiesV1((action.platform?.properties?.length?action.platform.properties:(command as {platform?:{properties?:readonly RemoteExecutionPropertyV1[]}}).platform?.properties)??[]);
+  const requested=((action.platform?.properties?.length?action.platform.properties:(command as {platform?:{properties?:readonly RemoteExecutionPropertyV1[]}}).platform?.properties)??[]) as readonly RemoteExecutionPropertyV1[];
+  const wanted=remoteExecutionMatchPropertiesV1(requested),retainedRust=retainedRustProgramIsV1(command.arguments[0]);
+  const retainedTarget=retainedRust?retainedRustActionTargetV1(command,requested,action.do_not_cache):undefined;
+  if(retainedRustCapabilityRequestedV1(requested)!==retainedRust||retainedRust&&(retainedTarget===undefined||!run.properties||!run.checkoutTests?.beginRetainedRust||!run.reservation||run.actions==="none"))return fail(9,"Dedicated retained Rust worker action refused");
+  if(retainedRust&&(actionBytes.byteLength!==run.action.size||sha256(actionBytes)!==run.action.hash||commandBytes.byteLength!==commandDigest.size||sha256(commandBytes)!==commandDigest.hash))return fail(15,"Retained Rust action or command digest differs");
   if(checkoutTestCapabilityRequestedV1(wanted)&&!checkoutTestProgramIsV1(command.arguments[0]))return fail(9,`${OFFLOAD_REFUSAL_PREFIX_V1}: ${checkoutTestBothV1("refusal.shape",{detail:"program"})}`);
   if(run.properties!==undefined){
    const lacking=wanted.filter(row=>!remoteExecutionPlatformMatchesV1([row],run.properties!));
@@ -429,15 +505,16 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
   if(checkoutTestProgramIsV1(command.arguments[0])){
    const refusal=run.actions==="none"?"this worker runs no actions":run.checkoutTests===undefined?checkoutTestBothV1("refusal.disabled"):validateCheckoutTestActionV1(command);
    if(refusal!==undefined)return fail(9,`${OFFLOAD_REFUSAL_PREFIX_V1}: ${refusal}`);
-  }else if(remoteExecutionCommandProgramV1(command.arguments[0]!)){
+  }else if(!retainedRust&&remoteExecutionCommandProgramV1(command.arguments[0]!)){
    const refusal=run.actions==="none"?"this worker runs no actions":run.commands===undefined?"this worker offers no command actions":validateRemoteExecutionCommandActionV1(command,{tools:run.commands,confined:run.sandbox.name!=="isolated-root",network:run.network===true});
    if(refusal!==undefined)return fail(9,`${OFFLOAD_REFUSAL_PREFIX_V1}: ${refusal}`);
-  }else if(run.actions!=="any"){
+  }else if(!retainedRust&&run.actions!=="any"){
    const refusal=run.actions==="none"?"this worker runs no actions":validateRemoteExecutionRustcActionV1(command);
    if(refusal!==undefined)return fail(9,`${OFFLOAD_REFUSAL_PREFIX_V1}: ${refusal}`);
   }
   if(command.output_paths.length===0&&(command.output_files.length>0||command.output_directories.length>0))return fail(3,"Command declares only REAPI 2.0 output_files or output_directories; declare output_paths (REAPI 2.1)");
   const rootDigest=action.input_root_digest?unwire(action.input_root_digest):{hash:EMPTY_HASH,size:0},fetchStart=Date.now();
+  if(retainedRust&&(rootDigest.size>4096||!retainedRustActionInputV1(await loadDirectory(rootDigest))))return fail(3,"One bounded signed retained Rust submission required");
   surveyed=rootDigest;
   await materialize(rootDigest,root,0);
   for(const link of links){
@@ -472,24 +549,34 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
    if(toolName==="rustc")args.push(...workerRustSourceRemapV1(tool.path,args.slice(1)));
   }
   let checkoutRun:Extract<CheckoutTestBeginV1,{kind:"run"}>|undefined;
-  if(checkoutTestProgramIsV1(command.arguments[0])){
-   const begun=await run.checkoutTests!.begin(await readFile(join(root,...CHECKOUT_TEST_POLICY_V1.request.path.split("/"))).catch(()=>new Uint8Array()),run.signal,path=>readFile(join(root,...path.split("/"))));
+  if(retainedRust||checkoutTestProgramIsV1(command.arguments[0])){
+   const inputPath=retainedRust?RETAINED_RUST_TRANSPORT_POLICY_V1.requestFile:CHECKOUT_TEST_POLICY_V1.request.path;
+   const bytes=await readFile(join(root,...inputPath.split("/"))).catch(()=>new Uint8Array());
+   const begun=retainedRust?
+    await run.checkoutTests!.beginRetainedRust!(bytes,{...retainedTarget!,seconds:run.timeoutSeconds,reservation:run.reservation},run.signal):
+    await run.checkoutTests!.begin(bytes,run.signal,path=>readFile(join(root,...path.split("/"))));
    if(begun.kind==="refuse")return {outcome:"refused",status:{code:8,message:begun.message},actionResult:null,refusal:begun.reason};
    if(begun.kind==="fail")return fail(begun.code,begun.message);
+   if(retainedRust!==!!begun.retainedRust||retainedRust&&begun.answer!==undefined){begun.dispose();return fail(9,"Retained Rust worker child handoff required");}
    checkoutRun=begun;
   }
   const first=args[0]!,executable=checkoutRun===undefined?resolveExecutable(first,env,root,cwd):undefined,executionStart=Date.now();
   const linked=executable!==undefined&&toolName==="rustc"&&offloadCrateTypesOfV1(args).includes("cdylib"),asked=linked&&!remoteExecutionCodegenSerialRequestedV1(args)?Math.max(1,Math.floor(await run.threads?.().catch(()=>1)??1)):1;
   let granted=1,taskPid:number|undefined;
-  const chunks=checkoutRun===undefined?undefined:createCheckoutTestChunkWriterV1({nonce:checkoutRun.nonce,origin:checkoutRun.origin,write:(index,chunk)=>run.content.writeActionResult(run.instance,checkoutTestChunkKeyV1(chunk.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(chunk),exit_code:0}),run.signal)});
-  const collected:Collected=checkoutRun?.answer!==undefined?{...checkoutRun.answer,timedOut:false,cancelled:false}:checkoutRun!==undefined?await execute([...checkoutRun.argv],checkoutRun.prepareSnapshot&&run.reservation?{...checkoutRun.env,...snapshotPreparationCarryV1(run.reservation.environment)}:checkoutRun.env,checkoutRun.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);checkoutRun!.onSpawn?.(pid);},chunks===undefined?undefined:chunk=>{chunks.push(chunk);checkoutRun!.onOutput?.(chunk);}).then(async raw=>raw.cancelled||raw.timedOut?raw:{...raw,...await checkoutRun!.finish(raw)}).finally(()=>{checkoutRun!.dispose();}):executable===undefined?{exitCode:127,stdout:new Uint8Array(0),stderr:new TextEncoder().encode(`Executable not found: ${first}\n`),timedOut:false,cancelled:false}:await withRemoteExecutionCodegenPoolV1(linked?asked:1,scratch,async pool=>{
+  const chunks=checkoutRun===undefined||retainedRust?undefined:createCheckoutTestChunkWriterV1({nonce:checkoutRun.nonce,origin:checkoutRun.origin,write:(index,chunk)=>run.content.writeActionResult(run.instance,checkoutTestChunkKeyV1(chunk.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(chunk),exit_code:0}),run.signal)});
+  const finishCheckout=async(raw:Collected):Promise<Collected>=>{
+   if(raw.cancelled||raw.timedOut||run.signal.aborted)return raw;
+   try{return {...raw,...await checkoutRun!.finish(raw)};}
+   catch(error){if(!run.signal.aborted)throw error;return raw;}
+  };
+  const collected:Collected=checkoutRun?.answer!==undefined?{...checkoutRun.answer,timedOut:false,cancelled:false}:checkoutRun!==undefined?await execute([...checkoutRun.argv],checkoutRun.prepareSnapshot&&run.reservation?{...checkoutRun.env,...snapshotPreparationCarryV1(run.reservation.environment)}:checkoutRun.env,checkoutRun.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);checkoutRun!.onSpawn?.(pid);},chunks===undefined?undefined:chunk=>{chunks.push(chunk);checkoutRun!.onOutput?.(chunk);},checkoutRun.retainedRust).then(finishCheckout).finally(()=>{checkoutRun!.dispose();}):executable===undefined?{exitCode:127,stdout:new Uint8Array(0),stderr:new TextEncoder().encode(`Executable not found: ${first}\n`),timedOut:false,cancelled:false}:await withRemoteExecutionCodegenPoolV1(linked?asked:1,scratch,async pool=>{
    granted=pool===undefined?1:asked;
    const wrapped=run.sandbox.wrap({argv:[executable,...(linked?remoteExecutionCodegenArgumentsV1(args.slice(1),granted):args.slice(1))],env:{...pool===undefined?env:{...env,...pool},[OFFLOAD_POLICY_V1.fleetFirst.receivedEnvironment]:OFFLOAD_POLICY_V1.fleetFirst.received},cwd,root,network:run.network===true,...(readable.length>0?{readable}:{})});
    return execute(wrapped.argv,wrapped.env,wrapped.cwd,run.timeoutSeconds*1000,run.signal,pid=>{taskPid=pid;run.meter?.attach(pid);});
   }),executionEnd=Date.now();
   await chunks?.close();
   await checkoutRun?.onEnd?.(collected.cancelled||run.signal.aborted?"cancelled":collected.timedOut?"timeout":"ended");
-  if(collected.cancelled||run.signal.aborted)return {outcome:"cancelled",status:{code:1,message:"Cancelled"},actionResult:null};
+  if(collected.cancelled||run.signal.aborted)return stopped();
   if(collected.timedOut)return fail(4,`Action exceeded its timeout of ${run.timeoutSeconds}s`);
   if(collected.exitCode===137&&remoteExecutionWardenCancelledV1({exitCode:collected.exitCode,cancels:await(run.wardenCancels??wardenCancelsV1)(executionStart).catch(()=>[]),work,...taskPid===undefined?{}:{pid:taskPid}}))return {outcome:"refused",status:{code:8,message:`${commandTextV1("en","refusal.warden-cancelled")} / ${commandTextV1("de","refusal.warden-cancelled")}`},actionResult:null,refusal:"warden-cancelled"};
   const uploadStart=Date.now(),uploads=new Map<string,{digest:RemoteExecutionDigestV1;source:Uint8Array|string}>();
@@ -520,7 +607,7 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
    }else if(info.isFile())outputFiles.push({path:shown,...(await fileNode(full,clean).then(({digest,is_executable})=>({digest,is_executable})))});
   }
   const measured=run.meter?.peak(),stdoutDigest=digestOf(collected.stdout),stderrDigest=digestOf(collected.stderr);
-  const inlineOut=collected.stdout.length<=run.inlineOutputBytes,inlineErr=collected.stderr.length<=run.inlineOutputBytes;
+  const inlineOut=retainedRust||collected.stdout.length<=run.inlineOutputBytes,inlineErr=collected.stderr.length<=run.inlineOutputBytes;
   if(!inlineOut)stage(stdoutDigest,collected.stdout);
   const diagnosticOnly=checkoutRun!==undefined&&!inlineErr&&!uploads.has(stderrDigest.hash);
   if(!inlineErr&&!diagnosticOnly)stage(stderrDigest,collected.stderr);
@@ -542,6 +629,7 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
    logRefusal=error instanceof RemoteExecutionContentErrorV1?checkoutTestLogRefusalEntryV1(error.status):undefined;
    if(logRefusal===undefined||run.signal.aborted)throw error;
   }
+  run.signal.throwIfAborted();
   const end=Date.now(),result=encodeProtobufV1(REAPI_V1.actionResult,{
    output_files:outputFiles.sort((left,right)=>left.path<right.path?-1:1),output_directories:outputDirectories,output_symlinks:outputSymlinks,
    exit_code:collected.exitCode,...(inlineOut?{stdout_raw:collected.stdout}:{stdout_digest:wire(stdoutDigest)}),...(inlineErr?{stderr_raw:collected.stderr}:logRefusal===undefined?{stderr_digest:wire(stderrDigest)}:{}),
@@ -549,7 +637,7 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
   });
   return {outcome:"completed",status:{code:0,message:""},actionResult:result};
  }catch(error){
-  if(run.signal.aborted)return {outcome:"cancelled",status:{code:1,message:"Cancelled"},actionResult:null};
+  if(run.signal.aborted)return stopped();
   if(error instanceof MissingBlob){
    const named=surveyed===undefined?[error.digest]:await survey(surveyed).catch(()=>[error.digest]),all=[error.digest,...named.filter(digest=>digest.hash!==error.digest.hash)];
    return fail(9,all.length===1?error.message:`${error.message} and ${all.length-1} more`,all);
@@ -562,28 +650,51 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
 }
 
 /** 🧾️ Collects the workers' home for `repo cache gc`: trims the shared blob cache to its bound and retires the private input roots of workers that are gone (their owner record names a dead process; a folder without one after `ownerlessWorkSeconds`); answers one language-neutral line for the ledger report. The home of the area `remote-execution-worker` (the sidecar agents' home inside its partition image) is the one the agents write, the area `remote-execution` is the checkout directory of the policy; a home whose image is not attached answers `absent`. */
-export async function collectRemoteExecutionForLedgerV1(workspace:string,dryRun:boolean,signal:AbortSignal,area:string="remote-execution",images?:RemoteExecutionImagesV1):Promise<string>{
+export async function collectRemoteExecutionForLedgerV1(workspace:string,dryRun:boolean,signal:AbortSignal,area:string="remote-execution",images?:RemoteExecutionImagesV1,reclaimBytes=0):Promise<string>{
  const policy=readRemoteExecutionPolicyV1().worker;
- let home:string;
- if(area==="remote-execution-worker"){
-  try{home=(await import("../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts")).cacheAreaHomeV1(workspace,area).directory;}catch{return "absent";}
- }else home=isAbsolute(policy.directory)?policy.directory:join(workspace,policy.directory);
- const reader=images?.reader(home)??direct,cache=new RemoteExecutionBlobCacheV1(join(home,"blobs"),undefined as never,policy.maximumBlobBytes);
+ let home=isAbsolute(policy.directory)?policy.directory:join(workspace,policy.directory),maximumBlobBytes=policy.maximumBlobBytes;
+ if(area==="remote-execution-worker"||area==="remote-execution"){
+  try{
+   const declared=(await import("../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts")).cacheAreaHomeV1(workspace,area);
+   if(area==="remote-execution-worker")home=declared.directory;
+   maximumBlobBytes=remoteExecutionHomeBlobLimitV1(maximumBlobBytes,home,declared);
+  }catch{return "absent";}
+ }
+ const target=area==="remote-execution-worker"&&Number.isSafeInteger(reclaimBytes)&&reclaimBytes>0?reclaimBytes:0;
+ const reader=images?.reader(home)??direct,cache=new RemoteExecutionBlobCacheV1(join(home,"blobs"),undefined as never,maximumBlobBytes);
  if(!await reader.run(()=>stat(home).then(info=>info.isDirectory(),()=>false)))return "absent";
  const retired=await retireRemoteExecutionWorkV1(join(home,"work"),{ownerlessSeconds:policy.ownerlessWorkSeconds,dryRun,signal,reader});
  if(signal.aborted)return "cancelled";
- let removed:number;try{removed=await cache.prune(dryRun,{reader,signal});}catch(error){if(signal.aborted)return "cancelled";throw error;}
- return `${dryRun?"would remove":"removed"} ${removed} blobs and ${retired.roots} input roots of ${retired.workers} dead workers`;
+ let removed:RemoteExecutionBlobPruneReportV1;try{removed=await cache.pruneReport(dryRun,{reader,signal},target);}catch(error){if(signal.aborted)return "cancelled";throw error;}
+ return `${dryRun?"would remove":"removed"} ${removed.count} blobs (${removed.logicalBytes} logical bytes, ${removed.observedAllocatedBytes} observed allocated bytes across ${removed.observedAllocationCount} of ${removed.count} blobs) and ${retired.roots} input roots of ${retired.workers} dead workers${target===0?"":`; observed allocation target ${target} bytes, shortfall ${Math.max(0,target-removed.observedAllocatedBytes)} bytes`}`;
 }
 
 /** 📮️ Talks to the scheduler's worker API. */
 function schedulerClient(base:string,token:string|undefined,call:typeof fetch=fetch){
  const root=base.replace(/\/+$/u,"");
- return async<T>(method:string,path:string,body:unknown,signal?:AbortSignal,timeout=30000):Promise<T|undefined>=>withDeadline(timeout,signal,async bounded=>{
+ return async<T>(method:string,path:string,body:unknown,signal?:AbortSignal,timeout=30000,maximumReplyBytes?:number):Promise<T|undefined>=>withDeadline(timeout,signal,async bounded=>{
   const response=await call(root+path,{method,signal:bounded,headers:{"content-type":"application/json",...(token?{authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   if(response.status===204){await response.body?.cancel();return undefined;}
-  if(!response.ok){const text=await response.text().catch(()=>"");throw Error(`Scheduler answered ${response.status}: ${text.trim()}`);}
-    return await response.json() as T;
+  const boundedResponse=async():Promise<Response>=>{
+   if(maximumReplyBytes===undefined||!response.body)return response;
+   const over=()=>Error(`Scheduler heartbeat response exceeds ${maximumReplyBytes} bytes`);
+   if(Number(response.headers.get("content-length"))>maximumReplyBytes){await response.body.cancel().catch(()=>{});throw over();}
+   let bytes=0;
+   const body=response.body.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
+    transform(chunk,stream){
+     bytes+=chunk.byteLength;
+     if(bytes>maximumReplyBytes)throw over();
+     stream.enqueue(chunk);
+    },
+   }),{signal:bounded});
+   return new Response(body);
+  };
+  if(!response.ok){
+   const text=await boundedResponse().then(reply=>reply.text()).catch(()=>"");
+   bounded.throwIfAborted();
+   throw Error(`Scheduler answered ${response.status}: ${text.trim()}`);
+  }
+  return await (await boundedResponse()).json() as T;
  });
 }
 
@@ -639,7 +750,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  const heartbeat=setInterval(()=>{
   if(beating)return;
   beating=true;const id=registered!.id;
-  void call<RemoteExecutionHeartbeatAnswerV1>("POST",`/v1/workers/${id}/heartbeat`,{version:1,running:[...running.keys()],...(reportsUsage?{usage:meter.usage().filter(row=>running.has(row.task)).slice(0,512)}:{})},options.signal,10000).then(answer=>{beatLost=false;if(answer){if(!answer.known)void register();cancel(answer.cancel);}}).catch(error=>{if(reportsUsage&&/Scheduler answered 400/u.test((error as Error).message)){reportsUsage=false;say("reconnecting","heartbeat without memory usage: the scheduler does not know it");return;}if(!beatLost&&!options.signal.aborted)say("reconnecting",`heartbeat lost: ${(error as Error).message}`);beatLost=true;}).finally(()=>{beating=false;});
+  void call<RemoteExecutionHeartbeatAnswerV1>("POST",`/v1/workers/${id}/heartbeat`,{version:1,running:[...running.keys()],...(reportsUsage?{usage:meter.usage().filter(row=>running.has(row.task)).slice(0,512)}:{})},options.signal,10000,executionSchema.definitions.HeartbeatWire.const.maximumReplyBytes).then(answer=>{acceptWorkerHeartbeatV1(answer,{register:()=>{void register();},cancel,...options.onDemand===undefined?{}:{demand:options.onDemand}});beatLost=false;}).catch(error=>{if(reportsUsage&&/Scheduler answered 400/u.test((error as Error).message)){reportsUsage=false;say("reconnecting","heartbeat without memory usage: the scheduler does not know it");return;}if(!beatLost&&!options.signal.aborted)say("reconnecting",`heartbeat lost: ${(error as Error).message}`);beatLost=true;}).finally(()=>{beating=false;});
  },registered.heartbeatSeconds*1000);
  heartbeat.unref();
  void maintenance.tick();
@@ -705,7 +816,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
      const verdict=!active.admit?active:options.reserve===undefined?{admit:true as const,finished:run()}:await options.reserve({megabytes,...task.needClass===undefined?{}:{needClass:task.needClass},observedMegabytes:()=>meter.usage().find(row=>row.task===task.id)?.megabytes??0},run).catch(unavailable);
     if(!verdict.admit){
      refusing=true;publish();say("refused",`${answer.task.id} ${verdict.reason}${verdict.why===undefined?"":`: ${verdict.why}`}`);
-     await send(answer.task.id,{version:1,outcome:"refused",status:{code:8,message:`The machine has no headroom: ${verdict.reason}${verdict.why===undefined?"":` (${verdict.why})`}`},actionResult:null,refusal:verdict.reason});
+     await send(answer.task.id,{version:1,outcome:"refused",status:{code:8,message:`The machine has no headroom: ${verdict.reason}${verdict.why===undefined?"":` (${verdict.why})`}`},actionResult:null,refusal:verdict.reason,...verdict.megabytes===undefined?{}:{refusalMegabytes:verdict.megabytes}});
      continue;
     }
      const finished=verdict.finished;

@@ -146,17 +146,17 @@ pub fn snapshot_edit_commands() -> Vec<semio_plugin::CommandDefinition> {
     let encoding = || ActionArgDef::text("valueEncoding", LocalizedLabel::native("Value Encoding", "Wertkodierung"));
     let mutation = |id, en, de, args| semio_plugin::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args).with_in_palette(false);
     vec![
-        mutation(SET_SNAPSHOT_VALUE_ACTION_ID, "Set Value", "Wert setzen", vec![path(), path_chunks(), value(), encoding()]),
-        mutation(INSERT_SNAPSHOT_VALUE_ACTION_ID, "Insert Value", "Wert einfügen", vec![path(), path_chunks(), value(), encoding()]),
-        mutation(REMOVE_SNAPSHOT_VALUE_ACTION_ID, "Remove Value", "Wert entfernen", vec![path(), path_chunks()]),
+        mutation(SET_SNAPSHOT_VALUE_ACTION_ID, "Set Value", "Wert setzen", vec![path(), path_chunks(), value(), encoding()]).describe(LocalizedLabel::native("Set the value at a snapshot path.", "Den Wert an einem Snapshot-Pfad setzen.")),
+        mutation(INSERT_SNAPSHOT_VALUE_ACTION_ID, "Insert Value", "Wert einfügen", vec![path(), path_chunks(), value(), encoding()]).describe(LocalizedLabel::native("Insert a value at a snapshot path.", "Einen Wert an einem Snapshot-Pfad einfügen.")),
+        mutation(REMOVE_SNAPSHOT_VALUE_ACTION_ID, "Remove Value", "Wert entfernen", vec![path(), path_chunks()]).describe(LocalizedLabel::native("Remove the value at a snapshot path.", "Den Wert an einem Snapshot-Pfad entfernen.")).destructive(),
         mutation(
             MOVE_SNAPSHOT_VALUE_ACTION_ID,
             "Move Value",
             "Wert verschieben",
             vec![ActionArgDef::text("from", LocalizedLabel::native("From", "Von")).min_length(0), ActionArgDef::text_list("fromChunks", LocalizedLabel::native("From Chunks", "Von-Segmente")), path(), path_chunks()],
-        ),
-        mutation(RENAME_SNAPSHOT_KEY_ACTION_ID, "Rename Key", "Schlüssel umbenennen", vec![path(), path_chunks(), ActionArgDef::text("value", LocalizedLabel::native("Key", "Schlüssel")).min_length(0).required()]),
-        mutation(REPLACE_SNAPSHOT_SOURCE_ACTION_ID, "Replace Source", "Quelltext ersetzen", vec![ActionArgDef::text("value", LocalizedLabel::native("Source", "Quelltext")).required()]),
+        ).describe(LocalizedLabel::native("Move a snapshot value from one path to another.", "Einen Snapshot-Wert von einem Pfad zu einem anderen verschieben.")),
+        mutation(RENAME_SNAPSHOT_KEY_ACTION_ID, "Rename Key", "Schlüssel umbenennen", vec![path(), path_chunks(), ActionArgDef::text("value", LocalizedLabel::native("Key", "Schlüssel")).min_length(0).required()]).describe(LocalizedLabel::native("Rename the object key at a snapshot path.", "Den Objektschlüssel an einem Snapshot-Pfad umbenennen.")),
+        mutation(REPLACE_SNAPSHOT_SOURCE_ACTION_ID, "Replace Source", "Quelltext ersetzen", vec![ActionArgDef::text("value", LocalizedLabel::native("Source", "Quelltext")).required()]).describe(LocalizedLabel::native("Replace the entire snapshot with the supplied source.", "Den gesamten Snapshot durch den angegebenen Quelltext ersetzen.")).destructive(),
     ]
 }
 

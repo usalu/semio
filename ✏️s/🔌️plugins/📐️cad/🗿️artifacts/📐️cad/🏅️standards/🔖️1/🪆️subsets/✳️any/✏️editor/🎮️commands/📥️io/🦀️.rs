@@ -7,7 +7,7 @@ use semio_s_artifact_cad_cad_kit::{cad_solid_export_effect, cad_spatial_export_e
 use semio_s_artifact_cad_cad_modes::{windows::config::cad_pane_from_view, windows::config::runtime_of};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import, decode_cad_import, CadImportDecoded, CadImportFormat, CadImportRefusal};
-use semio_s_artifact_cad_cad_io::{scene_from_spatial_payload, unwrap_spatial_load_payload, CAD_SOLID_EXPORT_DIALECT_OBJ, CAD_SOLID_EXPORT_DIALECT_STEP, CAD_SOLID_EXPORT_DIALECT_STL};
+use semio_s_artifact_cad_cad_io::{unwrap_spatial_load_payload, CAD_SOLID_EXPORT_DIALECT_OBJ, CAD_SOLID_EXPORT_DIALECT_STEP, CAD_SOLID_EXPORT_DIALECT_STL};
 use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot};
 use semio_framework_value::DslValue;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
@@ -39,7 +39,10 @@ pub mod import_cad_file {
             }
             CadImportDecoded::Document(value) => {
                 let unwrapped = unwrap_spatial_load_payload(&value).unwrap_or(value);
-                let scene = scene_from_spatial_payload(&unwrapped).or_else(|| <CadSnapshot as semio_framework_value::FromValue>::from_value(unwrapped).ok());
+                if matches!(unwrapped.get("schema").and_then(DslValue::as_str), Some("spatial.modelspace" | "spatial.model")) {
+                    return Err(Fault::new(FaultOrigin::App, FaultCode::new(CadImportRefusal::UNREADABLE_CODE), "This spatial document needs an archive-capable import route to preserve its model and topology."));
+                }
+                let scene = <CadSnapshot as semio_framework_value::FromValue>::from_value(unwrapped).ok();
                 let scene = scene.ok_or_else(|| CadImportRefusal::Unreadable(format).fault())?;
                 Ok((Emit { effects: vec![reset_document_effect(&scene)], ..Default::default() }, true))
             }
@@ -71,9 +74,9 @@ pub mod save_selected {
 
     pub fn handle(_payload: &SaveSelected, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let pane = cad_pane_from_view(ctx.view_state.as_ref().ok_or_else(|| Fault::from("cad.window.invalid: selected export has no host view context"))?)?;
-        let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
-        let export = export_spatial_json(&view, "selected", Some(pane))?;
-        Ok(Emit::effect(cad_spatial_export_effect(&export, "cad.selected.spatial.dsl")))
+        let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), ctx.interaction.clone());
+        let export = export_spatial_json(&view, &doc.children, "selected", Some(pane))?;
+        Ok(Emit::effect(cad_spatial_export_effect(&export, "cad.selected.spatial.json")))
     }
 }
 //#endregion 🔖️SaveSelected
@@ -90,7 +93,7 @@ pub mod save_in_play {
         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
         let effect = match export_solid_modelspace(&view, CAD_SOLID_EXPORT_DIALECT_STEP) {
             Some(export) => cad_solid_export_effect(export),
-            None => cad_spatial_export_effect(&export_spatial_json(&view, "modelspace", None)?, "cad.modelspace.spatial.dsl"),
+            None => cad_spatial_export_effect(&export_spatial_json(&view, &doc.children, "modelspace", None)?, "cad.modelspace.spatial.json"),
         };
         Ok(Emit::effect(effect))
     }

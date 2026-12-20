@@ -157,7 +157,7 @@ pub fn render(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, loca
 /// 🧭️ Restored local navigation suppresses the initial artwork fit; `revision` is the build identity of `plan` that keys the record cache.
 pub fn render_with_camera(plan: Option<&DocumentScenePlan>, revision: Option<u32>, document: &DrawingSnapshot,config: &config::DrawingViewerCanvasWindowConfig, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let scene = camera_scene(plan, revision, document, config, None)?;
-    scene_surface(SURFACE_ID, SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"), None)
+    scene_surface(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"), None)
 }
 
 /// 🖼️ Serves a completed raster lane from the same mounted visual as its inline drawing layers.

@@ -1,0 +1,22 @@
+[
+  {
+    "childRefused": false,
+    "observationRefused": false,
+    "clean": true
+  },
+  {
+    "childRefused": true,
+    "observationRefused": false,
+    "clean": false
+  },
+  {
+    "childRefused": false,
+    "observationRefused": true,
+    "clean": false
+  },
+  {
+    "childRefused": true,
+    "observationRefused": true,
+    "clean": false
+  }
+]

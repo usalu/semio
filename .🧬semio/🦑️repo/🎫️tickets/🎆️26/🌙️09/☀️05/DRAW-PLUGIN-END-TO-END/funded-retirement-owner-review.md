@@ -1,0 +1,7 @@
+# Funded Retirement Owner Review
+
+Both requested exports appeared concurrently in `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts`; no duplicate implementation was added. The allocation reader requires an accepted cleanup descendant and live resource control, then delegates to the existing cleanup check for the original enrollment, exact request, parent port/root, backing identity, allocation and requested phase. The settled predicate requires the same issued cleanup scope, enrollment and request, its used flag and its source's retired phase.
+
+The only `source.settle()` call is in `retireNativeStorageChildChargeV1`, after the retirement writer rereads the exact journal bytes, verifies allocation absence and synchronizes metadata. That call precedes completion of the enclosing physical close, so the settled predicate alone does not establish that close succeeded. Its caller has separate loan and closure obligations. Existing `🌱️birth/🧾️claim/🧪️tests/witness.test.ts` checks that forged cleanup tokens fail, but does not exercise a successful issued lifecycle or independently verify the new exports against a SQLite oracle. The cleanup command's focused test uses stubbed allocation functions. Thus this review does not certify end-to-end retirement.
+
+The focused `repo test-file` invocation for these two files remained queued for over a minute and was cancelled; no pass is claimed. No production files were changed in this review.

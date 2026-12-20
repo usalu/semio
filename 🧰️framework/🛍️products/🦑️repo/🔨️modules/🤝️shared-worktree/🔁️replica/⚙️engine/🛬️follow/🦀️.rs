@@ -35,6 +35,7 @@ impl Follower for Replica {
     fn echo_restores(&self) -> &HashSet<String> { &self.echo_restores }
     fn echo_restores_mut(&mut self) -> &mut HashSet<String> { &mut self.echo_restores }
     fn kept_edits_mut(&mut self) -> &mut HashMap<String, u64> { &mut self.kept_edits }
+    fn kept_marks_mut(&mut self) -> &mut HashMap<String, (u64, Option<String>)> { &mut self.kept_marks }
     fn twin_index(&self) -> &Option<(usize, u64, HashMap<String, String>)> { &self.twin_index }
     fn twin_index_mut(&mut self) -> &mut Option<(usize, u64, HashMap<String, String>)> { &mut self.twin_index }
     fn miss(&mut self, path: &str, hlc: &str, sha256: &str, now: u64) { self.strand.miss(path, hlc, sha256, now); }

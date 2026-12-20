@@ -57,7 +57,7 @@
       "executor": "repo:script",
       "cache": true,
       "options": {
-        "command": "repo ./📜️script.ts test quick --test generation2d-example-export",
+        "command": "repo ./📜️script.ts test quick --test generation2d",
         "cwd": "✏️s/🧑‍💻dev/🧩️composition/📦️packages/🦀️rust",
         "forwardAllArgs": true
       },

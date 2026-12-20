@@ -1,0 +1,7 @@
+# Compiler Image Contingency
+
+Normal Darwin compiler ingress adopts the committed, deterministically quoted compiler child through `repositoryRegisteredDarwinCompilerPlacementV1` in the repository compiler storage owner. The Process artifact route does not expose a caller-selected alternate mounted writer generation. The public `repo cargo --store=isolated` option creates disposable `u/isolated/<nonce>` scratch inside the selected compiler store; it isolates output, not the physical volume, and is not an option of the Process dev artifact route.
+
+The shared writer headroom owner runs the single-flight idle unit collector before attempting recovery. Recovery escalates to exclusive compiler-writer custody only if that custody is immediately free; active writers keep it unavailable and are not disrupted. A budget flag influences machine-budget planning and does not by itself enlarge an already committed mounted child. The Darwin substrate birth and grow implementation acts on its owned funded placement under its image and commitment custody; no sanctioned public command to grow or switch the actively held child without releasing that custody was identified.
+
+Consequently the supported non-disruptive route is the existing automatic collector/headroom retry, with the explicit `repo cache gc --area=cargo-unit-hashes --store=<compiler-root>/u --reclaim=<bytes> --dry-run` available to inspect eligible retired units. If it cannot reclaim enough, no second managed image or live-grow override is established by this audit. No mutation or heavy command was run.

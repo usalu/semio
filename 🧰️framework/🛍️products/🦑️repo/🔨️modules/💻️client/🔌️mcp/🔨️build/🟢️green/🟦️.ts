@@ -1,18 +1,21 @@
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
-import {mkdir,rename,rm,writeFile} from "node:fs/promises";
+import {lstat,mkdir,rename,rm,writeFile} from "node:fs/promises";
 import {spawnSync} from "node:child_process";
-import {basename,dirname,join} from "node:path";
+import {basename,dirname,join,resolve} from "node:path";
+import {observePhysicalFileV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createFleetRegistryV1,readFleetMachineV1,verifyFleetDocumentV1} from "../../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {publishBuiltArtifactsV1,readBuiltArtifactsManifestV1,shareBuiltArtifactsV1,type BuiltArtifactsPublicationV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts";
+import {publishBuiltArtifactsV1,readBuiltArtifactsManifestV1,shareBuiltArtifactsV1,type BuiltArtifactsManifestV1,type BuiltArtifactsPublicationV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts";
 import {type FleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
-import {GREEN_GENERATION_POLICY_V1 as P,greenPayloadArtifactsV1,greenPayloadIdentityV1,greenPayloadPresentV1,greenPublishV1,greenReceiptOfBuildV1,greenReceiptsV1,greenSelectV1,greenSignV1,greenTextV1,greenTripleV1,greenVerifiedV1,type GreenReceiptV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
-import {GREEN_CONTRACTS_V1,greenContractsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
+import {GREEN_GENERATION_POLICY_V1 as P,greenPayloadArtifactsV1,greenPayloadIdentityV1,greenExclusionTextV1,greenExclusionsV1,greenPayloadPresentV1,greenPublishV1,greenReceiptOfBuildV1,greenReceiptsV1,greenSelectV1,greenSignV1,greenTextV1,greenTripleV1,greenVerifiedV1,type GreenReceiptV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
+import {GREEN_CONTRACTS_V1,greenContractDocumentsV1,greenContractsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
+import {greenAcceptedDigestsV1,greenWitnessesWriteV1,type GreenWitnessV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🧾️witness/🟦️.ts";
 import {type SetupHostV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts";
 import {nativeRepoLayoutV1} from "../../📥️installation/✅️verification/🟨️.mjs";
 import release from "../📦️release/🔣️.json" with {type:"json"};
 import generation from "../../📥️installation/🧬️schema/🧬️generation.json" with {type:"json"};
+import type {GreenFrontendClaimV1,NativeGreenContractReaderV1} from "./🔬️observation/🟦️.ts";
 
 const protocol=generation.$defs.Protocol.const,sha256=(path:string):string|undefined=>{try{return createHash("sha256").update(readFileSync(path)).digest("hex");}catch{return undefined;}};
 
@@ -42,21 +45,55 @@ export function greenSmokeV1(binary:string):boolean{
 function greenContractsRecordV1(binary:string,digest:string):string{return join(dirname(dirname(binary)),P.contractsDirectory,digest+".json");}
 
 /** 🧾️ Writes the contract record of the binary with `digest` by temporary file and rename; throws when the record cannot be written. */
-async function writeGreenContractsRecordV1(binary:string,digest:string,contracts:Readonly<Record<string,string>>):Promise<void>{
+async function writeGreenContractsRecordV1(binary:string,digest:string,contracts:Readonly<Record<string,string>>,witnesses?:Readonly<Record<string,string>>):Promise<void>{
  const target=greenContractsRecordV1(binary,digest),temporary=`${target}.${process.pid}.tmp`;
- await mkdir(dirname(target),{recursive:true});await writeFile(temporary,JSON.stringify({version:1,binary:digest,contracts})+"\n");
+ await mkdir(dirname(target),{recursive:true});await writeFile(temporary,JSON.stringify({version:1,binary:digest,contracts,...witnesses===undefined?{}:{witnesses}})+"\n");
  await rename(temporary,target);
 }
 
 /** 📝️ Records the contract digests of the source cut a binary was compiled from next to the binary, bound to its digest: the build knows its cut, a later publication must never ask the live tree, which moves on while an install runs. Returns whether the record was written (the binary embeds every contract file of the cut verbatim). Never throws.
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts */
-export async function recordGreenContractsV1(options:Readonly<{root:string;binary:string}>):Promise<boolean>{
+export async function recordGreenContractsV1(options:Readonly<{root:string;binary:string;expected?:GreenFrontendClaimV1;signal?:AbortSignal;remainingMs?:()=>number;selectNative?:()=>Promise<NativeGreenContractReaderV1|undefined>}>):Promise<boolean>{
  try{
-  const bytes=readFileSync(options.binary),contracts=greenContractsV1(options.root,bytes);
-  if(contracts===undefined)return false;
-  await writeGreenContractsRecordV1(options.binary,createHash("sha256").update(bytes).digest("hex"),contracts);
+  const {root,binary,expected,signal,remainingMs=()=>Number.MAX_SAFE_INTEGER}=options;
+  if(signal?.aborted||remainingMs()<=0)return false;
+  const documents=greenContractDocumentsV1(root);
+  if(documents===undefined)return false;
+  const contracts=Object.fromEntries(documents.map(document=>[document.path,document.digest])),texts=Object.fromEntries(documents.map(document=>[document.path,document.bytes.toString("utf8")]));
+  const native=expected&&await options.selectNative?.();
+  if(native&&expected){
+   const evidence=await native(documents.map(document=>document.bytes));
+   if(!evidence||evidence.frontend.byteLength!==expected.bytes||evidence.frontend.sha256!==expected.sha256||evidence.matches.length!==documents.length||!evidence.matches.every(match=>match===true)||signal?.aborted||remainingMs()<=0)return false;
+   await writeGreenContractsRecordV1(binary,evidence.frontend.sha256,contracts,texts);
+   return true;
+  }
+  const maxBytes=expected?.bytes??(await lstat(binary)).size,chunkBytes=65536;
+  const unmatched=new Set(documents.map(document=>document.bytes).filter(bytes=>bytes.length>0));
+  const overlap=Math.max(0,...Array.from(unmatched,bytes=>bytes.length-1)),window=Buffer.alloc(chunkBytes+overlap);
+  let carry=0;
+  const observed=await observePhysicalFileV1(resolve(binary),{
+   maxBytes,maxWork:Math.ceil(maxBytes/chunkBytes)+5,chunkBytes,cancelled:()=>signal?.aborted??false,remainingMs,onProgress:()=>{},
+  },bytes=>{
+   if(unmatched.size===0)return;
+   window.set(bytes,carry);
+   const length=carry+bytes.length,search=window.subarray(0,length);
+   for(const pattern of unmatched)if(search.indexOf(pattern)>=0)unmatched.delete(pattern);
+   carry=Math.min(overlap,length);
+   window.copyWithin(0,length-carry,length);
+  });
+  if(unmatched.size>0||(expected&&(observed.sha256!==expected.sha256||observed.byteLength!==expected.bytes))||signal?.aborted||remainingMs()<=0)return false;
+  await writeGreenContractsRecordV1(binary,observed.sha256,contracts,texts);
   return true;
  }catch{return false;}
+}
+
+/** 🧾️ Joins the retained frontend to its frozen cut before selecting any worker or publishing a record. */
+export async function recordRetainedGreenContractsV1(options:Readonly<{cut:Readonly<{root:string;digest:string}>;identity:string;binary:string;retained?:BuiltArtifactsManifestV1;signal?:AbortSignal;remainingMs?:()=>number;selectNative?:(expected:GreenFrontendClaimV1)=>Promise<NativeGreenContractReaderV1|undefined>}>):Promise<boolean>{
+ const {cut,identity,binary,retained,signal,remainingMs,selectNative}=options;
+ if(retained?.sourceClosure!==cut.digest||retained.identity!==identity||retained.kind!=="native-repo"||retained.name!=="repo-release")return false;
+ const matches=retained.artifacts.filter(artifact=>artifact.path===basename(binary)),expected=matches[0];
+ if(matches.length!==1||!expected)return false;
+ return recordGreenContractsV1({root:cut.root,binary,expected,signal,remainingMs,selectNative:selectNative&&(()=>selectNative(expected))});
 }
 
 /** 📖️ The contract digests recorded for exactly this binary, `undefined` when there is no record, it is of another binary or not of the shape. */
@@ -71,6 +108,17 @@ export function recordedGreenContractsV1(binary:string):Readonly<Record<string,s
  }catch{return undefined;}
 }
 
+/** 🧾️ The texts of the contract files recorded for exactly this binary (what it embeds), each with the digest the record names; empty when there is no record or none was kept. A reader of the fleet files them as witnesses.
+ * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🧾️witness/🟦️.ts */
+export function recordedGreenWitnessesV1(binary:string):readonly GreenWitnessV1[]{
+ try{
+  const digest=sha256(binary);if(digest===undefined)return [];
+  const record=JSON.parse(readFileSync(greenContractsRecordV1(binary,digest),"utf8")) as {version?:unknown;binary?:unknown;contracts?:Record<string,unknown>;witnesses?:Record<string,unknown>};
+  if(record.version!==1||record.binary!==digest||typeof record.contracts!=="object"||record.contracts===null||typeof record.witnesses!=="object"||record.witnesses===null)return [];
+  return GREEN_CONTRACTS_V1.flatMap(row=>{const text=record.witnesses![row.path],contract=record.contracts![row.path];return typeof text==="string"&&typeof contract==="string"?[{path:row.path,digest:contract,text}]:[];});
+ }catch{return [];}
+}
+
 class RestoreOnlyV1 extends Error{}
 
 /** 🏁️ What the adoption did: `adopted` (a green payload now lies in the build output), `current` (the installed binary already is the newest green one; its payload lies in the build output), `build` (nothing usable: the caller compiles). */
@@ -78,29 +126,39 @@ export type GreenAdoptionV1=Readonly<{state:"adopted"|"current"|"build";receipt?
 
 /** 🟢️ Takes the newest green generation of this host class instead of compiling the live tree: the receipts of the fleet are ranked by the selection rule, the payload of the first one that restores (every file checked against its digest and the manifest of its source cut) is staged aside, proven by the digests of its receipt and its smoke, and only then placed into the build output where the install finds it, so a failed adoption leaves the output and the installation untouched and the next receipt or the local compile follows.
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts */
-export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;publication:BuiltArtifactsPublicationV1;context:FleetFetchContextV1;home:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number;stale?:boolean;check?:()=>void;smoke?:(binary:string)=>boolean}>):Promise<GreenAdoptionV1>{
+export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;publication:BuiltArtifactsPublicationV1;context:FleetFetchContextV1;home:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number;stale?:boolean;source?:string;check?:()=>void;smoke?:(binary:string)=>boolean;verifyArtifact?:(base:string,executables:readonly string[])=>boolean}>):Promise<GreenAdoptionV1>{
  const environment=options.environment??process.env,say=options.say??((line:string)=>console.log(line)),check=options.check??(()=>{}),smoke=options.smoke??greenSmokeV1;
  const triple=greenTripleV1(options.host),root=options.context.root,output=dirname(options.binary);
  if(triple===undefined||options.context.storeRoot===undefined||root===undefined){const reason=triple===undefined?"no host class":"no fleet store";say(greenTextV1("build",{triple:triple??"?",reason},environment));return {state:"build",reason};}
  const contracts=greenContractsV1(root);
  if(contracts===undefined){const reason="noContracts";say(greenTextV1("build",{triple,reason},environment));return {state:"build",reason};}
  if(options.stale===true)say(greenTextV1("heal",{},environment));
- const receipts=greenReceiptsV1(options.context.storeRoot,triple),verified=await greenVerifiedV1(greenRegistryVerifyV1({root,storeRoot:options.context.storeRoot,environment}),receipts),installed=greenInstalledV1(options.home,environment),decision=greenSelectV1({receipts,verified,triple,...installed===undefined?{}:{installedBinary:installed.binary,...installed.release===undefined?{}:{installedRelease:installed.release}},...options.stale===true?{installedStale:true}:{},need:{contracts},nowMs:options.nowMs??Date.now()});
- if(decision.action==="build"){say(greenTextV1("build",{triple,reason:decision.reason!},environment));return {state:"build",reason:decision.reason!};}
+ const receipts=greenReceiptsV1(options.context.storeRoot,triple),verified=await greenVerifiedV1(greenRegistryVerifyV1({root,storeRoot:options.context.storeRoot,environment}),receipts),installed=greenInstalledV1(options.home,environment);
+ const select=(waive:readonly "incompatible"[])=>({receipts,verified,triple,...installed===undefined?{}:{installedBinary:installed.binary,...installed.release===undefined?{}:{installedRelease:installed.release}},...options.stale===true?{installedStale:true}:{},need:{contracts,accepts:greenAcceptedDigestsV1({root,storeRoot:options.context.storeRoot,triple,receipts,need:contracts})},nowMs:options.nowMs??Date.now(),waive});
+ let decision=greenSelectV1(select([])),input=select([]);
+ const exclusions=()=>{for(const row of greenExclusionsV1(input).slice(0,P.maximumExclusionLines))say(greenExclusionTextV1(row,environment));};
+ if(decision.action==="build"&&decision.reason==="incompatible"&&options.source===P.sourceAdopt){
+  const waived=select(["incompatible"]),fallback=greenSelectV1(waived);
+  if(fallback.action!=="build"){exclusions();say(greenTextV1("fallback",{triple},environment));decision=fallback;input=waived;}
+ }
+ if(decision.action==="build"){exclusions();say(greenTextV1("build",{triple,reason:decision.reason!},environment));return {state:"build",reason:decision.reason!};}
  for(const [index,digest] of decision.order.entries()){
   check();
   const receipt=receipts.find(row=>greenPayloadIdentityV1(row)===digest)!;
   if(!await greenPayloadPresentV1(options.context,receipt,options.host))continue;
   const closure=receipt.sourceClosure.slice(0,12),name=receipt.generation.slice(0,12),values={generation:name,triple,closure};
-  const members=greenPayloadArtifactsV1(receipt),names=members.map(row=>row.name),here=members.every(row=>sha256(row===receipt.binary?options.binary:join(output,row.name))===row.sha256);
+  const members=greenPayloadArtifactsV1(receipt),names=members.map(row=>row.name),executables=[receipt.binary.name,...receipt.dispatcher?[receipt.dispatcher.name]:[]],here=members.every(row=>sha256(row===receipt.binary?options.binary:join(output,row.name))===row.sha256);
   const state=index===0&&decision.action==="current"?"current":"adopted";
+  const signingRefusal="payload does not satisfy the machine signing requirement / Die Nutzdaten erfüllen die Signaturanforderung dieses Rechners nicht";
+  if(here&&options.verifyArtifact?.(output,executables)===false){say(greenTextV1("rejected",{...values,reason:signingRefusal},environment));continue;}
   if(here&&await writeGreenContractsRecordV1(options.binary,receipt.binary.sha256,receipt.contracts).then(()=>true,()=>false)){say(greenTextV1(state==="current"?"current":"adopted",values,environment));return {state,receipt};}
   const staging=machinePathV1(root,...P.stagingDirectory,`${digest.slice(0,16)}-${process.pid}`);
   try{
    await rm(staging,{recursive:true,force:true});await mkdir(staging,{recursive:true});
-   const outcome=await shareBuiltArtifactsV1({kind:receipt.kind,name:receipt.name,sourceClosure:receipt.sourceClosure,identity:receipt.identity,base:staging,artifacts:names,executables:[receipt.binary.name,...receipt.dispatcher?[receipt.dispatcher.name]:[]],context:options.context,environment,say:()=>{},...options.host===undefined?{}:{host:options.host}},async()=>{throw new RestoreOnlyV1();}).catch(error=>{if(error instanceof RestoreOnlyV1)return undefined;throw error;});
+   const outcome=await shareBuiltArtifactsV1({kind:receipt.kind,name:receipt.name,sourceClosure:receipt.sourceClosure,identity:receipt.identity,base:staging,artifacts:names,executables,context:options.context,environment,say:()=>{},...options.host===undefined?{}:{host:options.host}},async()=>{throw new RestoreOnlyV1();}).catch(error=>{if(error instanceof RestoreOnlyV1)return undefined;throw error;});
    if(outcome?.source!=="restored")throw Error(greenTextV1("rejected",{...values,reason:"payload not restorable"},{SEMIO_LANGUAGE:"en"}));
    if(members.some(row=>sha256(join(staging,row.name))!==row.sha256))throw Error("payload differs from its receipt");
+   if(options.verifyArtifact?.(staging,executables)===false)throw Error(signingRefusal);
    if(!smoke(join(staging,receipt.binary.name)))throw Error("smoke failed");
    check();
    await writeGreenContractsRecordV1(options.binary,receipt.binary.sha256,receipt.contracts);
@@ -141,6 +199,7 @@ export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;
   if(contracts===undefined)return stop("the build left no contract record of its source cut for this binary");
   const row=greenReceiptOfBuildV1({manifest,contracts,releaseReceipt:receiptFile,generation:options.generation,triple,publisher:readFleetMachineV1(root)?.originId??"unknown",nowMs:options.nowMs??Date.now(),smoke:{help:true,toolDispatch:true}});
   if(row===undefined)return stop("the receipt is not of the schema");
+  greenWitnessesWriteV1(options.context.storeRoot,triple,recordedGreenWitnessesV1(options.binary));
   const signed=greenSignV1(root,row);
   if(signed===undefined)return stop("this machine holds no fleet identity key to sign the receipt");
   if(signed.signature.origin!==row.publisher)return stop("the publisher has no matching signing identity");

@@ -1,0 +1,39 @@
+[
+ {
+  "name": "the server of the group releases",
+  "machine": {
+   "originId": "g1-server",
+   "group": "g1"
+  },
+  "releases": true
+ },
+ {
+  "name": "a worker does not",
+  "machine": {
+   "originId": "g1-m12",
+   "group": "g1"
+  },
+  "releases": false
+ },
+ {
+  "name": "the server of another group does not",
+  "machine": {
+   "originId": "g2-server",
+   "group": "g1"
+  },
+  "releases": false
+ },
+ {
+  "name": "a worker whose name contains server does not",
+  "machine": {
+   "originId": "g1-server-2",
+   "group": "g1"
+  },
+  "releases": false
+ },
+ {
+  "name": "a machine outside a fleet decides for itself",
+  "machine": null,
+  "releases": true
+ }
+]

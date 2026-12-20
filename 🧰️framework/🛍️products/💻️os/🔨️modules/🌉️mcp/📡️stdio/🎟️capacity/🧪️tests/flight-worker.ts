@@ -10,9 +10,9 @@ const store=createFileSchedulerStoreV1(join(root,"scheduler"),{...SCHEDULER_POLI
 const environment:NodeJS.ProcessEnv={...process.env,SEMIO_LANGUAGE:"en"};delete environment.SEMIO_SCHEDULED_JOB;
 const timer=setInterval(()=>{if(existsSync(join(root,id+".cancel")))controller.abort(Error("cancelled"));},10);
 try{
- await runMcpPreparationFlightV1(async()=>key,async(fingerprint,work,signal)=>{
+ await runMcpPreparationFlightV1(async()=>key==="unverified"?undefined:key,async(fingerprint,work,signal)=>{
   const result=await runScheduledInvocationV1({args:["mcp-native-preparation","fixture"],fingerprint,workspace:root,environment,signal,store,
-   write:()=>{},onAttached:()=>writeFileSync(join(root,id+".joined"),"1"),
+   write:line=>{if(line.startsWith("Queued in the scheduler at position "))writeFileSync(join(root,id+".queued"),"1");},onAttached:()=>writeFileSync(join(root,id+".joined"),"1"),
    work:async context=>{await work(context.signal);}});
   if(result.exit!=="ok"){signal.throwIfAborted();throw Error("shared "+result.exit);}
  },async signal=>{
@@ -21,5 +21,5 @@ try{
   if(kind==="fail")throw Error("leader failure");
  },controller.signal,()=>{});
  writeFileSync(join(root,id+".ok"),"1");
-}catch(error){writeFileSync(join(root,id+".error"),String(error));}
+}catch(error){writeFileSync(join(root,id+".error"),error instanceof Error?error.stack??error.message:String(error));}
 finally{clearInterval(timer);}

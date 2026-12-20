@@ -1,0 +1,65 @@
+[
+  {
+    "issued": true,
+    "live": true,
+    "sameInvocation": true,
+    "refined": true,
+    "matchingKey": true,
+    "revokeDuringBody": false,
+    "name": "retained"
+  },
+  {
+    "issued": false,
+    "live": true,
+    "sameInvocation": true,
+    "refined": true,
+    "matchingKey": true,
+    "revokeDuringBody": false,
+    "name": "wrong-issuer"
+  },
+  {
+    "issued": true,
+    "live": false,
+    "sameInvocation": true,
+    "refined": true,
+    "matchingKey": true,
+    "revokeDuringBody": false,
+    "name": "expired"
+  },
+  {
+    "issued": true,
+    "live": true,
+    "sameInvocation": false,
+    "refined": true,
+    "matchingKey": true,
+    "revokeDuringBody": false,
+    "name": "foreign-invocation"
+  },
+  {
+    "issued": true,
+    "live": true,
+    "sameInvocation": true,
+    "refined": false,
+    "matchingKey": true,
+    "revokeDuringBody": false,
+    "name": "foreign-control"
+  },
+  {
+    "issued": true,
+    "live": true,
+    "sameInvocation": true,
+    "refined": true,
+    "matchingKey": false,
+    "revokeDuringBody": false,
+    "name": "foreign-workspace-or-mode"
+  },
+  {
+    "issued": true,
+    "live": true,
+    "sameInvocation": true,
+    "refined": true,
+    "matchingKey": true,
+    "revokeDuringBody": true,
+    "name": "revoked-during-body"
+  }
+]

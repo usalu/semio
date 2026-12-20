@@ -2,10 +2,10 @@
   "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
   "root": "🧰️framework/🔨️modules/📁️filesystem",
   "documents": {
-    "https://json.schemas.assets.semio-tech.com/framework/filesystem/observation/changes/coverage.json": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧬️schema/coverage.json",
     "https://json.schemas.assets.semio-tech.com/framework/filesystem/observation/descriptor/component.json": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🧬️schema/🔣️.json",
     "https://semio.tech/framework/filesystem/observation": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🧬️schema/🔣️.json",
     "https://semio.tech/framework/filesystem/observation/changes": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/filesystem/observation/changes/coverage": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧬️schema/coverage.json",
     "https://semio.tech/framework/filesystem/observation/churn": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🔣️.json",
     "https://semio.tech/framework/filesystem/observation/churn/descriptor": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🧷️descriptor.json",
     "https://semio.tech/framework/filesystem/observation/churn/races": "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🌊️races.json",

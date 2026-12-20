@@ -91,9 +91,9 @@ export function remoteExecutionHandlersV1(content:RemoteExecutionContentV1,sched
    const instance=instanceOf(request.instance_name),action=digestOf(request.action_digest);
    for await(const snapshot of scheduler.execute({instance,action,skipCacheLookup:request.skip_cache_lookup===true,...(call.principal===undefined?{}:{submittedBy:call.principal})},call.signal))yield remoteExecutionOperationV1(snapshot);
   },
-  [`${EXEC}/WaitExecution`]:async function*(request:ProtobufMessageV1,call:{signal:AbortSignal}){
-   let stream=scheduler.wait(request.name,call.signal);
-   if(!stream){const pending=scheduler.handoffPending();if(pending!==undefined){await Promise.race([pending,new Promise<void>(done=>{setTimeout(done,3000).unref();})]);stream=scheduler.wait(request.name,call.signal);}}
+  [`${EXEC}/WaitExecution`]:async function*(request:ProtobufMessageV1,call:{signal:AbortSignal;principal?:string}){
+   let stream=scheduler.wait(request.name,call.signal,call.principal);
+   if(!stream){const pending=scheduler.handoffPending();if(pending!==undefined){await Promise.race([pending,new Promise<void>(done=>{setTimeout(done,3000).unref();})]);stream=scheduler.wait(request.name,call.signal,call.principal);}}
    if(!stream)throw new GrpcErrorV1(GRPC_CODES_V1.NOT_FOUND,`Unknown operation: ${request.name}`);
    for await(const snapshot of stream)yield remoteExecutionOperationV1(snapshot);
   },
@@ -261,6 +261,13 @@ export async function startRemoteExecutionServerV1(options:RemoteExecutionServer
     const cancelling=/^\/v1\/operations\/([A-Za-z0-9-]{1,64})\/cancel$/u.exec(path);
     if(cancelling&&method==="POST"){const guard=await allowed(request,peer,"operator");return "denied" in guard?guard.denied:Response.json({cancelled:scheduler.abort(cancelling[1]!)});}
     if(path==="/v1/fleet/load"&&method==="GET"){const guard=await allowed(request,peer,"status");if("denied" in guard)return guard.denied;const document=scheduler.fleetLoad();requireRemoteExecutionShapeV1("FleetLoad",document,"Closed fleet load required");return Response.json(document);}
+    if(path==="/v1/fleet/demand"&&method==="POST"){
+     const guard=await allowed(request,peer,"operator");if("denied" in guard)return guard.denied;
+     const body=await jsonBody(request,guard.access);
+     try{requireRemoteExecutionShapeV1("DemandReport",body,"Closed demand report required");}catch(error){return text(400,(error as Error).message);}
+     if(guard.access!==undefined&&guard.access.role!=="static"&&(body as {requester:string}).requester!==guard.access.origin)return text(403,"Forbidden: the report names another origin");
+     scheduler.reportDemand(body as never);return Response.json({accepted:true});
+    }
     if(path==="/v1/fleet/load"&&method==="POST"){
      const guard=await allowed(request,peer,"worker");if("denied" in guard)return guard.denied;
      const body=await jsonBody(request,guard.access);

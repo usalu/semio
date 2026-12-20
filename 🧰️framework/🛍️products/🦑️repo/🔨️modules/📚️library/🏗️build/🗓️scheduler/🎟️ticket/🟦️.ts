@@ -2,7 +2,7 @@ import {decideSubmitV1,schedulerJobPartsV1,schedulerTextV1,schedulerTicketStateV
 import {diagnoseV1} from "../../🩺️diagnostics/🟨️.mjs";
 import {wardenProcessStartV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {holdWardenClaimV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🪪️hold/🟦️.ts";
-import {type SchedulerStoreV1,type SchedulerTransactionV1,type SchedulerTransactOptionsV1} from "../💾️store/🟦️.ts";
+import {schedulerPidNamespaceV1,type SchedulerStoreV1,type SchedulerTransactionV1,type SchedulerTransactOptionsV1} from "../💾️store/🟦️.ts";
 import {beginAdmissionWaitV1} from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
@@ -37,9 +37,10 @@ export async function runScheduledV1(store:SchedulerStoreV1,request:JobRequestV1
  const supported=process.platform==="darwin"||process.platform==="linux",start=selfStart??(supported?wardenProcessStartV1(process.pid):"");
  if(supported&&start==="")throw refuseBuildV1("invalid","scheduler.scheduler-could-not-verify-runner-process-identity");
  if(start!=="")selfStart=start;
+ const pidNamespace=schedulerPidNamespaceV1();
  const submit=async(asking:JobRequestV1):Promise<void>=>{
   const {process:_,...request}=asking;
-  const verified={...request,...start===""?{}:{process:{pid:process.pid,start}}};
+  const verified={...request,...start===""?{}:{process:{pid:process.pid,start,...pidNamespace===undefined?{}:{pidNamespace}}}};
   const submitted=await transact("submit",(state,at)=>{const decision=decideSubmitV1(policy,state,verified,at);if(decision.outcome.kind==="attached")options.onAttached?.();if(decision.outcome.kind==="merged")options.onMerged?.();return{events:decision.events,result:decision.outcome};});
   if(submitted.kind==="busy")throw Error(both("error.busy",{queued:policy.maxQueued}));
   if(submitted.kind==="invalid")throw Error(both("error.invalid",{details:submitted.details??""}));

@@ -1,0 +1,3 @@
+# Nested Version Comparison
+
+All four nested preserved files differ from their current counterparts. The two teaching-test versions have 100 and 101 lines versus 127 now, with replacements as well as additions. The preserved cleanup source has 517 lines versus 687 now and many changed regions. The preserved attestation test has 1,416 lines versus 1,477 now with several changed regions. These are historical versions from other origins, and a line comparison does not establish intent or whether a change was superseded. Their bytes remain preserved; overwriting the active shared files would discard newer work.

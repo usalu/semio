@@ -23,6 +23,8 @@ pub mod linearize;
 pub mod plumbing;
 #[path = "🏃️runner/🦀️.rs"]
 pub mod runner;
+#[path = "📚️committed/🦀️.rs"]
+pub mod committed;
 #[path = "🧹️sweep/🦀️.rs"]
 pub mod sweep;
 #[path = "🪟️view/🦀️.rs"]

@@ -241,8 +241,14 @@ impl CommandIngressTurn<'_> {
                 if matches!(command.as_ref(),Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(_)))){semio_plugin_runtime_exchange::exch_plugin_exchange::retain_decoded_exchange_failure(command,Some(failure),(cx.operation(),cx.generation()),None);return Ok(())}return Err(failure)}
         }}}
         if !step_until_slice(cx,|cx|close_exchange_owner(exchange,exchange_close,cx))?{return Ok(())}
-        if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !step_until_slice(cx,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx)))?{return Ok(())}}
-        if command.is_some(){let bytes=std::mem::size_of_val(command);let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(())}command.take();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);}
+        if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !step_until_slice(cx,|cx|cx.with_original_retirement(|cx|owner.close_original_success_step(cx)))?{return Ok(())}}
+        if command.is_some(){
+            let demand=match command.as_ref(){Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=>owner.archive_handoff_demand(),_=>None};
+            let bytes=std::mem::size_of_val(command);let extra=demand.unwrap_or_default();let progress=semio_framework_value::RetainedCloneProgress{copied_items:1+usize::from(demand.is_some()),copied_bytes:bytes.saturating_add(extra.copy_bytes),retained_capacity_bytes:extra.capacity_bytes,released_bytes:extra.release_bytes};
+            if cx.retirement_should_yield()||cx.fuel_remaining()<progress.copied_items as u64||cx.retained_grant().maximum_depth<extra.depth.max(1)||!progress.fits(cx.retained_grant()){return Ok(())}cx.retained_progress().checked_add(progress)?;
+            if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !cx.with_original_retirement(|cx|owner.publish_archive_abandon(cx))?{return Ok(())}}
+            command.take();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
+        }
         end_pending_command_turns();let mut produced=output.take().expect("actual semantic output survives controlled input retirement");self.status=terminal_command_ingress(cursor.clone(),produced.command_terminal_fault.take());self.loan.put_state(None);route_exchange_output(cursor.instance,produced,effects,cx)
     }
 

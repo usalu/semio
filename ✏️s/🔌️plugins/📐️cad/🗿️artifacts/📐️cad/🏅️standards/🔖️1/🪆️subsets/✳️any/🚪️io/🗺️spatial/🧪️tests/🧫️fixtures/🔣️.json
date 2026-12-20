@@ -1,0 +1,27 @@
+{
+  "schema": "spatial.modelspace",
+  "revision": 1,
+  "models": [
+    {
+      "id": "spatial.shape",
+      "childId": "shape-original",
+      "semioModel": {
+        "schema": "stdio.semio.model",
+        "spatial": [],
+        "elements": [{
+          "id": "object-a",
+          "class": { "kind": "other", "name": "spatial.shape.box" },
+          "placement": { "translation": { "x": 1, "y": 2, "z": 3 }, "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 }, "scale": { "x": 1, "y": 1, "z": 1 } },
+          "geometry": { "kind": "brep", "brepId": "topology-a" },
+          "spatialId": null,
+          "psets": []
+        }],
+        "relations": []
+      }
+    }
+  ],
+  "breps": [{
+    "childId": "topology-a",
+    "snapshot": { "schema": "stdio.semio.brep", "vertices": [{ "id": "vertex-a", "point": { "x": 1, "y": 2, "z": 3 }, "tol": 0 }], "edges": [], "loops": [], "faces": [], "shells": [], "solids": [], "coedges": [], "nextLabel": 1 }
+  }]
+}

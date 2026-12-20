@@ -72,6 +72,25 @@ pub fn accepts_arguments(args: &[String]) -> bool {
         && args[1..].iter().all(|word| !word.is_empty() && !word.starts_with('-'))
 }
 
+/// 🚦️ Selects invalid preflight operands while leaving unrelated or incomplete launcher input untouched.
+pub fn rejects_launcher_arguments(args: &[String], operation_index: impl Fn(&[String]) -> Option<usize>) -> Option<bool> {
+    let mut tail = args;
+    let mut at = operation_index(tail)?;
+    if tail[at] == "build" { tail = &tail[at+1..];at = operation_index(tail)?; }
+    if tail[at] != "preflight" { return None; }
+    let mut filtered = vec!["preflight".to_owned()];
+    let mut words = tail[at+1..].iter();
+    while let Some(word) = words.next() {
+        let (flag, value) = word.split_once('=').map_or((word.as_str(),None),|(name,value)|(name,Some(value)));
+        if matches!(flag,"--language"|"--workers"|"--graph-policy"|"--tool") {
+            if value.is_none() { words.next()?; }
+        } else {
+            filtered.push(word.clone());
+        }
+    }
+    Some(!accepts_arguments(&filtered))
+}
+
 /// ⌨️ Reports invalid preflight operands without entering a resource scope.
 pub fn arguments_diagnostic() -> Diagnostic { message("arguments", &[]) }
 

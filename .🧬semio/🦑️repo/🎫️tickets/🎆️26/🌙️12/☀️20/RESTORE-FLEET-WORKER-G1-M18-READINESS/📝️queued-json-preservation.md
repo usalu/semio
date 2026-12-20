@@ -1,0 +1,3 @@
+# Queued Root JSON Preservation
+
+The local and checkpoint-queued `offload-reachable.json` contents differed at the checkpoint inspection. Both were copied to `/Users/ueli/Library/Application Support/semio/recovery/g1-m18-queued-json-22b3d194bf49`, fsynced and rehashed: `a1fac8871c7677ef36a3a26b8f071cc5f27975d256193bfa5b60ead003ad93d0` and `35f8874f118a7386f7ae180924c57bd35b0402afcbe9d1062f701b5c606ac55a`, respectively. Source bytes were read from stable open files; the checkpoint blob was also checked against its declared hash. This preserves two versions on the same local device, without changing either source or claiming which one should win. The live queue and WAL may have advanced since the checkpoint.

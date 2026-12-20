@@ -1,0 +1,164 @@
+# Cargo Loan Edge Reconciliation
+
+Added the direct retained-to-decoding-loan edge only where both unique package stanzas already existed. Each update was checked to reverse to the exact previous bytes by removing the inserted line. The active CAD artifact lock was excluded. Other dependency drift was not assessed.
+
+A separate verification process located the retained stanza in each updated file, removed exactly its new edge in memory, and compared the resulting SHA-256 with the recorded prior hash: 147 of 147 matched. This verifies no other bytes changed in those files during this reconciliation; it does not prove that the locks have no unrelated pre-existing drift. Two locks lacked the decoding-loan package stanza and were left untouched, as listed below. No Cargo resolution or build was run.
+
+Follow-up offline resolution: the Trinity graph manifest's supported `repo cargo --store=isolated --configuration=prototype --parallelism=1 -- update --offline --workspace --dry-run` completed successfully in run `20261220T113915693Z-93186-w6u0sy` but proposed nine package additions, including unrelated SQLite snapshot physical, job context ledger, plugin media-export retirement and UI value packages. Cargo confirmed the dry run did not update the lock. The instructed stop condition therefore applies to graph: no actual update was started. Graph lock remained 963 packages and SHA-256 `2939656fa60dc9bc1756bc17c78bc726c1b348d516a30b9d09b8842cce74533a`; semio-content remained 784 packages and SHA-256 `316dd9f9d8238f8775253ab5b9c35a1439c1c8c0fc98418ce13e51ed100a244e`, matching their pre-run bytes. No network resolution or compilation was requested.
+
+The separately authorized semio-content offline dry run `20261220T114039922Z-94801-b2r6mb` likewise proposed the same nine package additions and reported no lockfile update. Both lock SHA-256 values were checked again afterward and remained identical to their pre-run values. Neither actual workspace update was run because each resolution includes unrelated package additions.
+
+Updated files (147):
+
+- `Cargo.lock` — prior SHA-256 `56062beae68857de919862f4d6528405f3ba387d2afbf2fa5f5d6d1433cb8c2d`
+- `✏️s/🔌️plugins/🀄️wfc/Cargo.lock` — prior SHA-256 `a8e77c7b2124f607487a4254861fe2773ef5b1c4cde12c59b81ab7a75e9158a2`
+- `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock` — prior SHA-256 `495fb52f1f8f1958037459e923241cf271678291d717d7fff36907da0e627180`
+- `✏️s/🔌️plugins/🎪️demonstrator/🏭️bridge/Cargo.lock` — prior SHA-256 `c9077d343ad1290d026a5a718ef96681536f68b45a9c06c7a049b06c433c1be0`
+- `✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/Cargo.lock` — prior SHA-256 `7803a0098acfab48f713b3e77e69db87599385bf4b4c2a490b82eb8b47de316f`
+- `✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock` — prior SHA-256 `8c3c81dd1c48a47f4483c8db1615bb7558362c82ae63dc00d28f4ed0cff19d5f`
+- `✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock` — prior SHA-256 `c4029fe1d081e7fcc87382a6e68362bbc6881d2b751bd034dedfd133ae2e760b`
+- `✏️s/🔌️plugins/🏗️fem/Cargo.lock` — prior SHA-256 `8edc91eb53d0ff7017798beff39f43fa3afffa368670d7887eb2813ae90940d4`
+- `✏️s/🔌️plugins/🏗️fem/⚙️engine/📍node/Cargo.lock` — prior SHA-256 `63c5ee24184d33726ebb9ec017c661cfe6ad137b34214bc4bd907ac5a39af676`
+- `✏️s/🔌️plugins/🏗️fem/⚙️engine/🧱️material/Cargo.lock` — prior SHA-256 `023cc975fc050d99b08328a105b8c48cb415edfd3cfbea69484ce942dbf4bc46`
+- `✏️s/🔌️plugins/🏗️fem/🏭️bridge/Cargo.lock` — prior SHA-256 `9cf2aa62ed39dfedc1e072d848ed0593aaf9b7b37ba8831096fc64c142863fe2`
+- `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock` — prior SHA-256 `5440088cdb1118269478f4ba3f20277f7cfa8b2fed61148ddf243db692e9fd63`
+- `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock` — prior SHA-256 `dbecd5d5b0c9438fe654db6cf8ede5c3cbe46337a82e9100421cee4aa3f3323f`
+- `✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock` — prior SHA-256 `c2be387335707402e20e890c74e44f5057dda67681ee25060c74374d5705465b`
+- `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock` — prior SHA-256 `19fcdd8510bddcf6556b8349de4ff2ea626c6c7bbb0da7151d5f46c23c22c08a`
+- `✏️s/🔌️plugins/🏛️architect/🏭️bridge/Cargo.lock` — prior SHA-256 `aaa3dd5f3e0e4b63fed6dd9e2eca4430bf4fdcb382ed21678fb7dff3f57056e4`
+- `✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/Cargo.lock` — prior SHA-256 `d9d4b2538e6a1114afec4900a09ae03208a314b60fe04d4143f4bffab79d9d4a`
+- `✏️s/🔌️plugins/🏭️process/🏭️bridge/Cargo.lock` — prior SHA-256 `3176922c85084ea9d0b85d7dad2087c651b81b54596531dce9c4f6f9c239875c`
+- `✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock` — prior SHA-256 `27fd587143880a91f6280de72ee9ef006bb327c73e3311a94b27daa9cd57699e`
+- `✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.lock` — prior SHA-256 `dd4e552cceabe9e0dcd3235e2379150bee2d42a64d08e0ebe9145502ebc5e115`
+- `✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.lock` — prior SHA-256 `abe3ae6b9384077fd04f7186e772d6e3464fe0e490e7d1c125f6c6a07a285cf7`
+- `✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.lock` — prior SHA-256 `cbb84ac8c6c055157ea7e7acf075663c9fd88580ac0eda261d8df8b0ba5bcee7`
+- `✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.lock` — prior SHA-256 `97362adf56389f8a664d8f6461113ab62aa941f3aaf3a9772c50454d8eeb8238`
+- `✏️s/🔌️plugins/💠️lowpoly/🏭️bridge/Cargo.lock` — prior SHA-256 `a4ea42ffd460d239d01716487de0e663c09c14274a74eaa657edf035f6e57435`
+- `✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/Cargo.lock` — prior SHA-256 `793f17fc54daaffafd38067e57d437bcffa5f3e2b4f8b89dbfebf58a2a46f1bc`
+- `✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock` — prior SHA-256 `38034f23ea6e62716acb74cca252256d790bd04ce9a26f8467e0575736c46589`
+- `✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock` — prior SHA-256 `00fb441dde17165f82aaacd070151429f078afb1dd364bc273625f055ba8a773`
+- `✏️s/🔌️plugins/📋️forms/🏭️bridge/Cargo.lock` — prior SHA-256 `94e1494edc92e604b811d233fafdc1ff27b76fd5c3cf9c91ec03f57f9fc80cb3`
+- `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/Cargo.lock` — prior SHA-256 `a4ce0906a4d91bf8438c3d831289bf13258269910ef6b2c73f70488a5436ff66`
+- `✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock` — prior SHA-256 `0e265478a8ad99dff70831fa0f35c0469e6c82b6c11c9d5442d3b3a901c7b574`
+- `✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock` — prior SHA-256 `84aaa0c0dc2874df18e52513ed3d119904ebaaf77b701a3f097b3f22e95ecd04`
+- `✏️s/🔌️plugins/📐️cad/🏭️bridge/Cargo.lock` — prior SHA-256 `b1ebfea239d3470ea61a547bdcd6b1c62075fa88694ba8addc026cba43cf3a01`
+- `✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/Cargo.lock` — prior SHA-256 `4772a73af4398c3f36388ee23078c87060cc674e87e4829f57ab35b5c3c2f42c`
+- `✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.lock` — prior SHA-256 `beadc88efe552e8b80d1c2fac4b13b81898bcc6d2876de90eae3319362ad3d1b`
+- `✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/Cargo.lock` — prior SHA-256 `1f4b2da0f3a6be7fa537ace0aca9334fe732c8979e7a2591cadf601c94a243be`
+- `✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/Cargo.lock` — prior SHA-256 `59dabc38d0ae5a74e4545f9ceba14a847731b1ad689cd2d62e0d9a38166c0aa7`
+- `✏️s/🔌️plugins/📕️norm/Cargo.lock` — prior SHA-256 `c5c695c71b6f734495f14d1e37440fff8e776c1ce2a2ac9d1a974123bd8ba0c2`
+- `✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock` — prior SHA-256 `cac390672ba54cc5fea339f0f3b93d41504e5082720b38673e72dd054934755f`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock` — prior SHA-256 `09455e8ae8df21c495cdbc49c77fe6afb10321d542d4b87ce2a975a53f1c08e0`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock` — prior SHA-256 `d9eca0c34bcd94da6f17dd743ae662022f9126f0aabd266bf7dc009ac45a5ce6`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock` — prior SHA-256 `f8fef42364b0a2d5a297817ea77007c4989bbaeaf92deeb37974713d97a14947`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock` — prior SHA-256 `e444b6c059da7b5a10d4ac28ffea78d39c8e0a2b9a7645e9853fbcd31dcd977b`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock` — prior SHA-256 `c496814265fae482e75317895c94fc36190b8eb5eb010eff448e7b86fe12f53b`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock` — prior SHA-256 `697f82bbabe1e081811353423ef3b27933c400538e0b597ef8e7d9e2783d7d57`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock` — prior SHA-256 `01e25d61f142123e29f81ba7cc9841c1bb16aa9a2d98c26e040dc39218b6991d`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock` — prior SHA-256 `8ac4f1c9695daae2f202ece0c82004a3b116920c5bc8b061b4cbc29040847fa7`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock` — prior SHA-256 `ba0cf7b8f8978b9ff0cf2a5cf193cfdae85b1db0ed7b1aa215972279e40c091c`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock` — prior SHA-256 `ad3349121eab21a820f113b6d5887a687c58cb1f6ca176a19e867ac4374ed8e6`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock` — prior SHA-256 `ebb3797e723a883b11fb9ba4a12dd4792e0819cbf7fa48fd64cb9dc671e33872`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock` — prior SHA-256 `8d9db36cebf94a363365b5acec545c9c85416f9ffc09876c8ec31c5da7c8f4d4`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock` — prior SHA-256 `b94b9c5b15a7c019547b6a153cc3685fe5ead3a121d942cff64557df7ece2546`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock` — prior SHA-256 `aeb5b08678c25462e4e8ad4ed568b70dd133791d404151438851fa6cd3a8e23f`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock` — prior SHA-256 `854b9aed1f093f14a69c71c6161f4a7e2ecf9cc552c4c61db109b43897dfd7f1`
+- `✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock` — prior SHA-256 `63ff83a3df1cc95b47a717449a23ec939fab2e32ef89e76b7692e23dd8af0816`
+- `✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock` — prior SHA-256 `8b5660cd145650e1e7ab5ab0008fe257cbd53051e41ad9174525a771adecf0ad`
+- `✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.lock` — prior SHA-256 `a21f46e3249380b09d4ab16430f27673661c8ce98b4cc32d13789836e3cd6a95`
+- `✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock` — prior SHA-256 `92fb6462a8d82b83b1f59ad4bf445839782811b8bda5b5e15ac78080d4f338e1`
+- `✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock` — prior SHA-256 `0afc0e2cee4178940b576d684c081906e2ff828452d5ffdf9626b77534e1e4bb`
+- `✏️s/🔌️plugins/📜️imperative/🧩️extensions/🎮️control/Cargo.lock` — prior SHA-256 `58d0dfe221da4297ff0459ece33324325c4ed39b34ce2d96a00a589203f1c3c2`
+- `✏️s/🔌️plugins/📜️imperative/🧩️extensions/📝️text/Cargo.lock` — prior SHA-256 `ddf088f60847c6d242fae913da1fba10be9ea425705bdabb5b24130aa3f0936f`
+- `✏️s/🔌️plugins/📜️imperative/🧩️extensions/📣️effect/Cargo.lock` — prior SHA-256 `aa2a828b8661506989d89a6530082bd93dbba08045000d500df4826b2833370d`
+- `✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧠️logic/Cargo.lock` — prior SHA-256 `8c0343fa0c30d1e0caea036fbcebaadb96684ce298d33bb24ac47d177a0e64ab`
+- `✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.lock` — prior SHA-256 `e0037743d7622496df8f4c1a2e1cce70b2b931c39f6a6a0393427886bee1117a`
+- `✏️s/🔌️plugins/📸️remodel/🏭️bridge/Cargo.lock` — prior SHA-256 `65025c18e7006d6f7ff259aa8ed7b157c764278c4bb208c80469f178d4f150dd`
+- `✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock` — prior SHA-256 `bcdd429c4a7dd11a5089eef8d5770ba40c6267c8c1c1b8d0ce7907569e824773`
+- `✏️s/🔌️plugins/🔋️energy/Cargo.lock` — prior SHA-256 `6fb4efffc5f37ab207e9357c248f2e936b5498f95224dd2de95c167aa2cbd955`
+- `✏️s/🔌️plugins/🔋️energy/🏭️bridge/Cargo.lock` — prior SHA-256 `822e13b266723d2d035d473bc70047db11accbaad02e28b32270f0e105b861c8`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.lock` — prior SHA-256 `5d3e906f00f641e9cdc4edb72fa47e0b1979c058c9b1d9e5372266130b9cbbb4`
+- `✏️s/🔌️plugins/🔋️energy/🧩️extensions/🌦️epw/Cargo.lock` — prior SHA-256 `8cda60fd335f828a9089164976860760ecced75f89562eede1d802725688f679`
+- `✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock` — prior SHA-256 `f120319482d96505745e7b14435bf81875ffd60917623f92580e1c87062fc299`
+- `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock` — prior SHA-256 `5e75b6eaa09a2dba5ab5459ebe0452a127fbe49e2573415422065a720b2f25c1`
+- `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.lock` — prior SHA-256 `7ac92aaacb66bd52fbdd8d066018f1bb8c96b99086476a34cba891e7ac98dd87`
+- `✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock` — prior SHA-256 `2f98dfcb53d59a0fd3c3188c97a1c6e732bac59b9416625dcb8a8d87ef3f5aac`
+- `✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock` — prior SHA-256 `85fe22d981108436a9c1dce7cef6a9cbbb660f2f845cc0badf301a245344acf2`
+- `✏️s/🔌️plugins/🖍️draw/🏭️bridge/Cargo.lock` — prior SHA-256 `073fc58dbf0504603d2c6333e4f5e60fd7f43227b7e9daf550d18a8fb16a8ed1`
+- `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock` — prior SHA-256 `c8d9cdcd616c5a5a36da2851e13dd65e3b0f7c3a99709fc66c91385bd8e72022`
+- `✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock` — prior SHA-256 `b00dd8ef78826a9a2b5d120bae6357b42e3968ff6b2dcfa6c066dd45cbecad0a`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock` — prior SHA-256 `c9044a10d82121bfb216dcc59823164d4b45ba76dc43cef8a2f4b13b10425a27`
+- `✏️s/🔌️plugins/🗄️stdio/Cargo.lock` — prior SHA-256 `70f7de52e3294c09c87cfcfc4602ba4faf94a6d67635dd76ccb70467cb67fea8`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/Cargo.lock` — prior SHA-256 `bb3e86a3ad3b338aeb4e517b6b5d9862c776b08d5985c2e517934e3d72e40c30`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/⚡️idf/Cargo.lock` — prior SHA-256 `f460da670ed2c1e9afa88501a882b17fe1693e1f432fb3a5dd11c06a83237f69`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/Cargo.lock` — prior SHA-256 `c81bb6e0c8a6403907fdd1f62f8ba3ec502a79948d7f017b0d0086b24a14d457`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/Cargo.lock` — prior SHA-256 `4a57d605b4acfaa336806dbf18c0c8701a9675ff691eb01ae9417a88c1db51b2`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/Cargo.lock` — prior SHA-256 `be9d7472bc5c0284e52f5f4c5b623800589383e71094a8a371cfa1c0e6d4e130`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/Cargo.lock` — prior SHA-256 `c720e38aee0291c36265767c2c40d1948160609fa80dadf031ede7c06f5589ad`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎥️mp4/Cargo.lock` — prior SHA-256 `d374064cf7503ca9d3990660f6aa4a5ddc434e9e2ad44a42c112e0141f9096ad`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/Cargo.lock` — prior SHA-256 `ccb199ae9d7653d92637512dee326f58ee3aac286b06816a13c8d61e80d909fe`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎵️mp3/Cargo.lock` — prior SHA-256 `764bc3832e206499c874206619cbac9153469a041d1efb00c6d618348aaa4ea3`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock` — prior SHA-256 `353848275996be192aefa29220ebfc9d6f2a043872e4c4e2f34e3f66671f9ef8`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💬️bcf/Cargo.lock` — prior SHA-256 `059f8c022e4c11e908a245ea2b00349e9b5c73d0c488df4dcb1d12fd2d1bce01`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/Cargo.lock` — prior SHA-256 `0892b6ce116698de7d6a580aaddcad8d830d8e2be796096abcd5f13fbb5a162e`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.lock` — prior SHA-256 `649a337befc2aeb13bb2da3d7533e006bb149f4c94d8168be9cd14a83e2c6799`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/Cargo.lock` — prior SHA-256 `f46f1a7b5d638f05bb494534fc5fd4672301dcd7794c39471fbbfd81211c3c34`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/Cargo.lock` — prior SHA-256 `0c8c12ec8192b223467c7f43d73651d363aebdafe1c45031c568fd7320abb4a9`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/Cargo.lock` — prior SHA-256 `3cfbd86bdb9d10a0394a8b84036c04ca6ab5bfa08c634e68f3a0dbf4479f004d`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock` — prior SHA-256 `4635833a9a651f564db6bd80eed19042227d112340a58136fcb497d8a7419a1e`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.lock` — prior SHA-256 `396f938a6dc2c818ce99834fc41c4277a3d58224e18cfde480844fb356ff4d7e`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock` — prior SHA-256 `6d267e93978d063453905ba1ceb6059c71c049a0d45d2bb96ed2a38926876e26`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/Cargo.lock` — prior SHA-256 `66e4bf15de267d3e47c820fc772c15eb41d99b1df0e8c9d8b33168970ba9195d`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/Cargo.lock` — prior SHA-256 `28822c139be9e3d64da289b188cde2e65cdf7dae97463d3170af99582fc07f26`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/Cargo.lock` — prior SHA-256 `603b2626c8c840e03efe2bf5ac858488e4d79cf4e7d44da2da083d4ac2be0bbd`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/Cargo.lock` — prior SHA-256 `e13f2409504e61a2e162229ecb51983f7e46537c59afea7987be52007f9b4465`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📼️avi/Cargo.lock` — prior SHA-256 `2374d242c95f132d384362c1425f43d5412f4d81d79955456c1bff6b47da439b`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📽️pptx/Cargo.lock` — prior SHA-256 `fb14cb579f3c9241edd391f15b90f2bdeb37dadfd07cd1a481e93798e3bcf142`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/Cargo.lock` — prior SHA-256 `b4b871f33fd79f3178c529a3df67f58c1438f5c6c4600bb1db09dc6db213f6dc`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/Cargo.lock` — prior SHA-256 `dcccd3a51e70318a2952d481bad61be4ed5209611a2de9ea4cdfd1ab5f55a4e6`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/Cargo.lock` — prior SHA-256 `4756b26795bc333de92489b622c65f9698be16ce9b687758f33eaf56db4a2d07`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/Cargo.lock` — prior SHA-256 `9ca3351d1d559071d481bed0945a88e6414fe875409fb170b84905ad3997d0ce`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.lock` — prior SHA-256 `87381ea6ddd2b3673dc3228c87f429b1de8d9e9c3c8c5d86e045940379e61c7c`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/Cargo.lock` — prior SHA-256 `33fdd2784e686a632bfae48878fec767a68dc846d0f470b25f5f13f8262624af`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗜️deflate/Cargo.lock` — prior SHA-256 `f3cf8918eba677ff4232eaa8fc582e45a252f724c97b6d46f732b62c3e05a716`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/Cargo.lock` — prior SHA-256 `94cf07675018a3ae6ea261af03ed4f6a156bb720b8b483a2efdc11422fb0878e`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/Cargo.lock` — prior SHA-256 `c0055fafe930ed578208f43ae3510713c1be32d8e4155dfada12cbccc5a206a6`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/Cargo.lock` — prior SHA-256 `7f5da636ca6d502a6c7a22fa959880e874b2335e772d16f757ec71aec25af0b1`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/Cargo.lock` — prior SHA-256 `a3642f51090cba4033bd79ae417b8219e279863386f0ba06868bfc47bf11d9b0`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock` — prior SHA-256 `9b386763c5137048f4231b2f38c4212f8e36dbd294b1bbc7ae6ff8bfbe92ed9a`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🏭️bridge/Cargo.lock` — prior SHA-256 `80a06fb73533192513ac8eba05ea76017928c2e9f6e6d7caeffd2fba42ae249e`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/Cargo.lock` — prior SHA-256 `206d1a557306549acc32da08e45b4d08b58e2e525ed862de96d89f8f467adf8f`
+- `✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock` — prior SHA-256 `04b526d8d27c103c3c07f6b59fc476202cf9e6f79534248ff861f73c76e3420d`
+- `✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock` — prior SHA-256 `ff950e25b494eeec3c7b5e51c885628b6635db44546e528265b9a8a4d336ab11`
+- `✏️s/🔌️plugins/🧩️puzzle/Cargo.lock` — prior SHA-256 `7fb24c86c0a7cebf6e621ad1712052e54688db796891e1f9111ecf9c39296272`
+- `✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock` — prior SHA-256 `bff4acec55503a55d224313303ce811f10a7fed63f787c43a9e7e3592e523bf8`
+- `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock` — prior SHA-256 `deb9249e02f1eb51db85c5ef2567aa519792b392e0ab09829a0b23becdf8c094`
+- `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock` — prior SHA-256 `bee2f2bec145a3d596388819cf96665a83916768000ebeb8485acded0cd50ac6`
+- `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock` — prior SHA-256 `b95a10f0e10695e66461868c4215a7e3fadd8295ca98257aa04f9e079c9c7aa9`
+- `✏️s/🔌️plugins/🧱️block/Cargo.lock` — prior SHA-256 `dcd0e3e0e6f7ea6a2e0d1d29d634b24be4952cb3ee3ba9a0f0925e539046ffc2`
+- `✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock` — prior SHA-256 `114c2a033a448897fabdcc64d9055d28a8bbf414b1a3c966c4c35196328342fd`
+- `✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock` — prior SHA-256 `e031b0993bfe302906079e3523a1f82bb068e9273b99dcf6bcec9613089ef083`
+- `✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/Cargo.lock` — prior SHA-256 `8eeb76f214fe81b5a5f32ce82d4cecd43bf0a90c95d2c84e60326d1691b8ec24`
+- `✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/Cargo.lock` — prior SHA-256 `dbb5547d75fb64b3f46a408f2e4f9c19f4d55e5f2d6049491fd8c29d5c6216a0`
+- `✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock` — prior SHA-256 `bd629778d02bad96a3ccc7af677009e6d46ed51b7971ddb7f6c3198fc4241ec4`
+- `✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock` — prior SHA-256 `0eadb4e12303e72eb39ad968a5d4aa657fdc7cdb9f6b6be343cbd2814c4d0ae2`
+- `✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock` — prior SHA-256 `5e7e7ae2e5adb72776c7adbbb31b7ada728b3f7c02294cd79e2140802dcdc336`
+- `✏️s/🔌️plugins/🪐️space/🫀️catalog-documents/Cargo.lock` — prior SHA-256 `0bd24a459ca290acabc38e8e65d84e2474b53da5e873a86da09bdc67f4f49578`
+- `✏️s/🔌️plugins/🪵️sourcing/🏭️bridge/Cargo.lock` — prior SHA-256 `ed8a9c74ca29779bfada64bc29a51baf0fe69249ad5e87b50635a89ac1f1dd2a`
+- `✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/Cargo.lock` — prior SHA-256 `ce46f7536dde011da8450b2a2004fa699c043b424928f1e8ad2fda55146cc530`
+- `✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs/Cargo.lock` — prior SHA-256 `569517c6d953c634c21a4706da038965885fb934b4072869572ab079a1f124b3`
+- `✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.lock` — prior SHA-256 `210a94fdd590e2cbcd3c16c51aaa79dd583ba4f61cb47ddfe523f9bc3524babd`
+- `✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.lock` — prior SHA-256 `b8906478897f679d51efaf8bfe56ae1b161441bf19c2deb15af57315f10e5719`
+- `✏️s/🧑‍💻dev/🌊️flow/Cargo.lock` — prior SHA-256 `845ad01cdeb91bd387317320556c2d0ff725d20363682ef407c021eb854a3213`
+- `✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock` — prior SHA-256 `94054136e14127085604f7ef43ca8457e93cc80a1683945aa638109512f39254`
+- `✏️s/🧑‍💻dev/💡️services/Cargo.lock` — prior SHA-256 `65934a1629e95292cff67343bd2b5ce4a4bc00d9363071eaa4fcd76d5acf630a`
+- `✏️s/🧑‍💻dev/📐️cad/Cargo.lock` — prior SHA-256 `2c3df4eb99cdd6106920194ccbee88f02baa5d9786852549f373e326694803f8`
+- `✏️s/🧑‍💻dev/🧩️composition/Cargo.lock` — prior SHA-256 `ee2692a0357fabd37ac910b21cce6bb98bb7d71d87edc4bdc74814e110c50d5b`
+- `✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock` — prior SHA-256 `bd999d3a7304b3217b05f2819c46fcaab75c2e95b65f2f688ebe3ffd87838090`
+- `🌎️hub/Cargo.lock` — prior SHA-256 `ee72326f2acd706f59b8f6a10dcc94cb3dea6fce9526b93fffbcdb6d46e88699`
+- `🎓️teaching/Cargo.lock` — prior SHA-256 `b21f8a8f58a574418248f454cdf7653a2f23fd340ca402fd25be3dd3591a005f`
+
+Skipped files (2):
+
+- `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🪆️content/🧿️semio/📦️packages/🦀️rust/Cargo.lock (missing or ambiguous package)`
+- `✏️s/🧑‍💻dev/🔱️trinity/🪆️graph/📦️packages/🦀️rust/Cargo.lock (missing or ambiguous package)`

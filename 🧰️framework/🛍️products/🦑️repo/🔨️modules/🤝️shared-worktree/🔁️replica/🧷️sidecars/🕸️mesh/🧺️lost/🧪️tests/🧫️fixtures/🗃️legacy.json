@@ -1,0 +1,693 @@
+{
+ "description": "EN: Language-agnostic vectors of the older children of `.cache/f/lost` that are no rounds (`<hlc>` folders without a manifest, `index-` copies, jsonl files) for the ops `entries`, `tree` and `fetch` of the gate verb `lost`: listing with paging and a lower time bound, the tree of one entry, reading named files, and the protections (links, `..`, separators, control characters, round names, size bounds). Links are created by the tests; the expected answers are written by hand. DE: Sprachunabhängige Vektoren für die älteren Einträge von `.cache/f/lost`, die keine Runden sind.",
+ "policy": {
+  "directory": ".cache/f/lost",
+  "maximumPathCharacters": 60,
+  "maximumReadPaths": 3,
+  "maximumReadFileBytes": 10,
+  "maximumReadTotalBytes": 16,
+  "rounds": {
+   "folderPattern": "^[0-9]{13}-[0-9a-f]{12}$",
+   "defaultPage": 3,
+   "maximumPage": 4,
+   "maximumManifestBytes": 300
+  },
+  "layout": {
+   "manifestName": ".lost.json",
+   "origin": "mesh-gate"
+  },
+  "legacy": {
+   "maximumNameCharacters": 40,
+   "defaultPage": 3,
+   "maximumPage": 4,
+   "maximumTreeFiles": 4,
+   "maximumTreeDepth": 3
+  }
+ },
+ "nodes": [
+  {
+   "path": "1700000000000-info-exclude",
+   "type": "file",
+   "content": "x=1\n",
+   "mtime": 1700000001000
+  },
+  {
+   "path": "1797559724261-000000-g1-m14/big.bin",
+   "type": "file",
+   "content": "0123456789abcdefghij",
+   "mtime": 1700000002000
+  },
+  {
+   "path": "1797559724261-000000-g1-m14/link.txt",
+   "type": "link",
+   "target": "{root}/outside.txt"
+  },
+  {
+   "path": "1797559724261-000000-g1-m14/src/a.txt",
+   "type": "file",
+   "content": "alpha",
+   "mtime": 1700000002000
+  },
+  {
+   "path": "1797559724261-000000-g1-m14/src/deep/b.txt",
+   "type": "file",
+   "content": "beta",
+   "mtime": 1700000002000
+  },
+  {
+   "path": "1797559724261-000000-g1-m14/src/deep/x/y.txt",
+   "type": "file",
+   "content": "why",
+   "mtime": 1700000002000
+  },
+  {
+   "path": "1797559724261-000000-g1-m14",
+   "type": "dirtime",
+   "mtime": 1700000002000
+  },
+  {
+   "path": "evil",
+   "type": "link",
+   "target": "{root}/elsewhere"
+  },
+  {
+   "path": "index-1797559724261",
+   "type": "file",
+   "content": "INDEXDATA",
+   "mtime": 1700000004000
+  },
+  {
+   "path": "stale-writes.jsonl",
+   "type": "file",
+   "content": "{\"a\":1}\n{\"b\"}\n",
+   "mtime": 1700000005000
+  },
+  {
+   "path": "weird name é.txt",
+   "type": "file",
+   "content": "abc",
+   "mtime": 1700000006000
+  },
+  {
+   "path": "bad\nname",
+   "type": "file",
+   "content": "hidden",
+   "mtime": 1700000007000
+  },
+  {
+   "path": "1700000100000-000000000001/f.txt",
+   "type": "file",
+   "content": "round",
+   "mtime": 1700000008000
+  },
+  {
+   "path": "1700000100000-000000000001/.lost.json",
+   "type": "file",
+   "content": "{}",
+   "mtime": 1700000008000
+  },
+  {
+   "path": "1700000100000-000000000001",
+   "type": "dirtime",
+   "mtime": 1700000008000
+  }
+ ],
+ "elsewhere": [
+  {
+   "path": "secret.txt",
+   "content": "ELSEWHERE"
+  }
+ ],
+ "entries": [
+  {
+   "id": "default-page",
+   "request": {
+    "op": "entries"
+   },
+   "expected": {
+    "rows": [
+     {
+      "entry": "1700000000000-info-exclude",
+      "kind": "f",
+      "writtenMs": 1700000001000,
+      "bytes": 4
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "kind": "d",
+      "writtenMs": 1700000002000,
+      "bytes": null
+     },
+     {
+      "entry": "evil",
+      "kind": "l",
+      "writtenMs": null,
+      "bytes": null
+     }
+    ],
+    "next": "evil"
+   }
+  },
+  {
+   "id": "after-cursor",
+   "request": {
+    "op": "entries",
+    "after": "evil",
+    "limit": 4
+   },
+   "expected": {
+    "rows": [
+     {
+      "entry": "index-1797559724261",
+      "kind": "f",
+      "writtenMs": 1700000004000,
+      "bytes": 9
+     },
+     {
+      "entry": "stale-writes.jsonl",
+      "kind": "f",
+      "writtenMs": 1700000005000,
+      "bytes": 14
+     },
+     {
+      "entry": "weird name é.txt",
+      "kind": "f",
+      "writtenMs": 1700000006000,
+      "bytes": 3
+     }
+    ],
+    "next": null
+   }
+  },
+  {
+   "id": "limit-capped",
+   "request": {
+    "op": "entries",
+    "limit": 100
+   },
+   "expected": {
+    "rows": [
+     {
+      "entry": "1700000000000-info-exclude",
+      "kind": "f",
+      "writtenMs": 1700000001000,
+      "bytes": 4
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "kind": "d",
+      "writtenMs": 1700000002000,
+      "bytes": null
+     },
+     {
+      "entry": "evil",
+      "kind": "l",
+      "writtenMs": null,
+      "bytes": null
+     },
+     {
+      "entry": "index-1797559724261",
+      "kind": "f",
+      "writtenMs": 1700000004000,
+      "bytes": 9
+     }
+    ],
+    "next": "index-1797559724261"
+   }
+  },
+  {
+   "id": "since-bound",
+   "request": {
+    "op": "entries",
+    "sinceMs": 1700000003000
+   },
+   "expected": {
+    "rows": [
+     {
+      "entry": "evil",
+      "kind": "l",
+      "writtenMs": null,
+      "bytes": null
+     },
+     {
+      "entry": "index-1797559724261",
+      "kind": "f",
+      "writtenMs": 1700000004000,
+      "bytes": 9
+     },
+     {
+      "entry": "stale-writes.jsonl",
+      "kind": "f",
+      "writtenMs": 1700000005000,
+      "bytes": 14
+     }
+    ],
+    "next": "stale-writes.jsonl"
+   }
+  },
+  {
+   "id": "nothing-after-last",
+   "request": {
+    "op": "entries",
+    "after": "zzzz"
+   },
+   "expected": {
+    "rows": [],
+    "next": null
+   }
+  }
+ ],
+ "trees": [
+  {
+   "id": "hlc-folder-without-manifest",
+   "entry": "1797559724261-000000-g1-m14",
+   "expected": {
+    "rows": [
+     {
+      "path": "big.bin",
+      "kind": "f",
+      "bytes": 20,
+      "mtimeMs": 1700000002000
+     },
+     {
+      "path": "link.txt",
+      "kind": "l",
+      "bytes": null,
+      "mtimeMs": null
+     },
+     {
+      "path": "src/a.txt",
+      "kind": "f",
+      "bytes": 5,
+      "mtimeMs": 1700000002000
+     },
+     {
+      "path": "src/deep/b.txt",
+      "kind": "f",
+      "bytes": 4,
+      "mtimeMs": 1700000002000
+     }
+    ],
+    "truncated": true
+   }
+  },
+  {
+   "id": "file-entry",
+   "entry": "index-1797559724261",
+   "expected": {
+    "rows": [
+     {
+      "path": "",
+      "kind": "f",
+      "bytes": 9,
+      "mtimeMs": 1700000004000
+     }
+    ],
+    "truncated": false
+   }
+  },
+  {
+   "id": "link-entry",
+   "entry": "evil",
+   "expected": {
+    "rows": [],
+    "truncated": false,
+    "error": "link"
+   }
+  },
+  {
+   "id": "round-name-is-not-legacy",
+   "entry": "1700000100000-000000000001",
+   "expected": {
+    "rows": [],
+    "truncated": false,
+    "error": "name"
+   }
+  },
+  {
+   "id": "traversal-name",
+   "entry": "../x",
+   "expected": {
+    "rows": [],
+    "truncated": false,
+    "error": "name"
+   }
+  },
+  {
+   "id": "control-character",
+   "entry": "bad\nname",
+   "expected": {
+    "rows": [],
+    "truncated": false,
+    "error": "name"
+   }
+  },
+  {
+   "id": "missing",
+   "entry": "nothing-here",
+   "expected": {
+    "rows": [],
+    "truncated": false,
+    "error": "missing"
+   }
+  },
+  {
+   "id": "manifest-name",
+   "entry": ".lost.json",
+   "expected": {
+    "rows": [],
+    "truncated": false,
+    "error": "name"
+   }
+  }
+ ],
+ "fetches": [
+  {
+   "id": "two-files",
+   "files": [
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src/a.txt"
+    },
+    {
+     "entry": "index-1797559724261",
+     "path": ""
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src/a.txt",
+      "bytes": 5,
+      "mtimeMs": 1700000002000,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "base64": "YWxwaGE="
+     },
+     {
+      "entry": "index-1797559724261",
+      "path": "",
+      "bytes": 9,
+      "mtimeMs": 1700000004000,
+      "sha256": "d9c01c3efce30ac656e41dce4b1e9a60a3e43ecb1b505169af0b0ca9839677cd",
+      "base64": "SU5ERVhEQVRB"
+     }
+    ],
+    "rest": [],
+    "bytes": 14
+   }
+  },
+  {
+   "id": "total-bound",
+   "files": [
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src/a.txt"
+    },
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src/deep/b.txt"
+    },
+    {
+     "entry": "index-1797559724261",
+     "path": ""
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src/a.txt",
+      "bytes": 5,
+      "mtimeMs": 1700000002000,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "base64": "YWxwaGE="
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src/deep/b.txt",
+      "bytes": 4,
+      "mtimeMs": 1700000002000,
+      "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753",
+      "base64": "YmV0YQ=="
+     }
+    ],
+    "rest": [
+     {
+      "entry": "index-1797559724261",
+      "path": ""
+     }
+    ],
+    "bytes": 9
+   }
+  },
+  {
+   "id": "count-bound",
+   "files": [
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src/a.txt"
+    },
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src/a.txt"
+    },
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src/a.txt"
+    },
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src/deep/b.txt"
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src/a.txt",
+      "bytes": 5,
+      "mtimeMs": 1700000002000,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "base64": "YWxwaGE="
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src/a.txt",
+      "bytes": 5,
+      "mtimeMs": 1700000002000,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "base64": "YWxwaGE="
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src/a.txt",
+      "bytes": 5,
+      "mtimeMs": 1700000002000,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "base64": "YWxwaGE="
+     }
+    ],
+    "rest": [
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src/deep/b.txt"
+     }
+    ],
+    "bytes": 15
+   }
+  },
+  {
+   "id": "too-large",
+   "files": [
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "big.bin"
+    },
+    {
+     "entry": "stale-writes.jsonl",
+     "path": ""
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "big.bin",
+      "error": "too-large"
+     },
+     {
+      "entry": "stale-writes.jsonl",
+      "path": "",
+      "error": "too-large"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "link-file",
+   "files": [
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "link.txt"
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "link.txt",
+      "error": "link"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "link-entry",
+   "files": [
+    {
+     "entry": "evil",
+     "path": "secret.txt"
+    },
+    {
+     "entry": "evil",
+     "path": ""
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "evil",
+      "path": "secret.txt",
+      "error": "link"
+     },
+     {
+      "entry": "evil",
+      "path": "",
+      "error": "link"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "path-parts",
+   "files": [
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src/../big.bin"
+    },
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "/etc/passwd"
+    },
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src//a.txt"
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src/../big.bin",
+      "error": "path"
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "/etc/passwd",
+      "error": "path"
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src//a.txt",
+      "error": "path"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "names",
+   "files": [
+    {
+     "entry": "1700000100000-000000000001",
+     "path": "f.txt"
+    },
+    {
+     "entry": "../x",
+     "path": ""
+    },
+    {
+     "entry": ".lost.json",
+     "path": ""
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "1700000100000-000000000001",
+      "path": "f.txt",
+      "error": "name"
+     },
+     {
+      "entry": "../x",
+      "path": "",
+      "error": "name"
+     },
+     {
+      "entry": ".lost.json",
+      "path": "",
+      "error": "name"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "directory-and-missing",
+   "files": [
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "src"
+    },
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": "nope.txt"
+    },
+    {
+     "entry": "1797559724261-000000-g1-m14",
+     "path": ""
+    }
+   ],
+   "expected": {
+    "rows": [
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "src",
+      "error": "not-file"
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "nope.txt",
+      "error": "missing"
+     },
+     {
+      "entry": "1797559724261-000000-g1-m14",
+      "path": "",
+      "error": "not-file"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  }
+ ]
+}

@@ -7,6 +7,7 @@
   "heatedVolumeM3": null,
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
+  "airTreatmentEvidence": null,
   "thermalBridgeCorrection": null,
   "automationClass": null,
   "zones": {
@@ -20,15 +21,19 @@
           "labelEn": null,
           "labelDe": null,
           "usageProfile": null,
+          "fanSchedule": null,
+          "facadeDaylight": null,
+          "lightingRoomIndex": null,
           "areaM2": null,
           "volumeM3": null,
           "thetaIHeatC": null,
-          "thetaICoolC": 25.0,
+          "thetaICoolC": 25,
           "occupants": null,
           "internalGainsWM2": null,
           "lightingPowerWM2": null,
           "thermalMassClass": null,
-          "cWirkWhM2k": null
+          "cWirkWhM2k": null,
+          "occupancyProfile": null
         }
       }
     ]

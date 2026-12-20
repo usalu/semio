@@ -1,0 +1,5 @@
+# Layout Blueprint Import
+
+Graph run `20261220T034134499Z-37662-w4uyuu` reported the missing layout blueprint config import. Live `✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️blueprint/🟦️.ts` still used `../🎚️config/🧬️schema/🟦️`, which points to a nonexistent sibling of the blueprint directory. The declared config is inside the blueprint directory at `📐️blueprint/🎚️config/🧬️schema/🟦️.ts`. The source import and accompanying reference now use `./🎚️config/🧬️schema/🟦️`.
+
+Registered light Bun resolution before the edit failed with `Cannot find module ../🎚️config/🧬️schema/🟦️` (run `20261220T050101662Z-71204-86zl3a`). After the edit, Bun resolved the literal import to the declared config and imported both the config and blueprint modules, checking their exports (run `20261220T050115665Z-71710-czabxa`). The explicit resolution check matters because the blueprint import is type-only and Bun removes it during transpilation. No graph or native build was started.

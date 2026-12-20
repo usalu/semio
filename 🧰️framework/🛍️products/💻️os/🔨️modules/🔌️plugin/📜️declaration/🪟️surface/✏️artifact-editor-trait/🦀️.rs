@@ -422,6 +422,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }
+    /// 🗺️ Opts into topology derived solely from the current committed snapshot.
+    fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
+        None
+    }
     /// 🖱️ Chooses an initial local selection for the opened document.
     fn document_open_selection() -> Option<fn(&Self::Snapshot) -> Option<semio_plugin_decl_emission::InteractionWrite>> {
         None
@@ -581,6 +585,19 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn decode_natural_file(_bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
         Err(MediaError::NotImplemented)
     }
+
+    /// 📥️ Declares one exact binary archive input independently of natural-file export.
+    fn original_archive_media_type(_port: &str, _format_kind: &str) -> Option<semio_framework::MediaType> { None }
+
+    /// 📦️ Donates an entirely funded producer without retaining the borrowed target or media.
+    fn begin_original_archive_media(
+        _target: semio_plugin_decl_app::OriginalMediaArchiveTarget<'_>, _media: &Media,
+        _receiver: &mut Option<Box<dyn semio_plugin_decl_app::OriginalMediaArchiveProducer>>,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "archive input has no declared producer").into())
+    }
+
     /// 🧊️ Transfers owned natural bytes into this format's decoder. The explicit
     /// synchronous owner is the temporary small-input refusal path, never a bounded-parser claim.
     fn build_natural_file_decode_owner(bytes: Vec<u8>, _contract: semio_framework::ToolExecutionContract) -> Result<NaturalFileDecodeOwner<Self::Snapshot>, MediaError> {

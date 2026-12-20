@@ -1,4 +1,30 @@
-use semio_os_channel_archive_ingress::{folder_archive_load::*, DocumentArchiveIngressSeal};
+use semio_os_channel_archive_ingress::{folder_archive_load::*, DocumentArchiveIngressSeal, FolderDocumentIdentity};
+
+#[test]
+fn folder_document_identity_matches_neutral_vectors_and_sqlite_blob_equality() {
+    use std::{io::Write, process::{Command, Stdio}};
+    let input = include_str!("../🧫️fixtures/📬️folder-load-wire/🪪️identity.json");
+    let rows: Vec<serde_json::Value> = serde_json::from_str(input).unwrap();
+    for row in &rows {
+        let witness = (row["witness"][0].as_u64().unwrap(), row["witness"][1].as_u64().unwrap());
+        let current = (row["currentWitness"][0].as_u64().unwrap(), row["currentWitness"][1].as_u64().unwrap());
+        let identity = FolderDocumentIdentity::from_label(row["document"].as_str().unwrap(), witness).unwrap();
+        assert_eq!(identity.matches_witness(Some(current)), row["witnessMatch"].as_bool().unwrap());
+        assert!(!identity.matches_witness(None));
+        assert_eq!(identity.matches(row["history"].as_str().unwrap()), row["match"].as_bool().unwrap());
+    }
+    assert!(FolderDocumentIdentity::from_label("", (7, 9)).is_none());
+    assert!(FolderDocumentIdentity::from_label("a\n", (7, 9)).is_none());
+    assert!(FolderDocumentIdentity::from_label(&"a".repeat(513), (7, 9)).is_none());
+    assert!(FolderDocumentIdentity::from_label(&"😀".repeat(512), (7, 9)).is_some());
+    let script = r#"import{Database}from'bun:sqlite';const rows=JSON.parse(await Bun.stdin.text());const db=new Database(':memory:');const q=db.query('SELECT CAST(? AS BLOB)=CAST(? AS BLOB) AS same, ?=? AND ?=? AS witness');await Bun.write(Bun.stdout,JSON.stringify(rows.map(r=>{const x=q.get(r.document,r.history,r.witness[0],r.currentWitness[0],r.witness[1],r.currentWitness[1]);return [Boolean(x.same),Boolean(x.witness)]})));db.close()"#;
+    let mut child = Command::new("bun").args(["-e", script]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let actual: Vec<(bool, bool)> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(actual, rows.iter().map(|row| (row["match"].as_bool().unwrap(), row["witnessMatch"].as_bool().unwrap())).collect::<Vec<_>>());
+}
 
 fn hex(text: &str) -> Vec<u8> {
     (0..text.len() / 2).map(|at| u8::from_str_radix(&text[2 * at..2 * at + 2], 16).unwrap()).collect()

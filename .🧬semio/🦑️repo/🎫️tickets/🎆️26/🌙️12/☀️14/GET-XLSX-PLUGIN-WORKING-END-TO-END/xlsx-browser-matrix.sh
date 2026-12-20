@@ -4,14 +4,21 @@ set -euo pipefail
 ticket=${0:A:h}
 root=${ticket%%/.🧬semio/*}
 journey="$root/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/e2e-worksheet-windows.ts"
-output="$ticket/🗑️generated/browser-matrix"
+output=${XLSX_MATRIX_OUTPUT:-$ticket/🗑️generated/browser-matrix}
 url=${1:-http://127.0.0.1:6272/}
 mode=("${@:2}")
 mkdir -p "$output"
 
+locales=(en de)
+case ${XLSX_MATRIX_LOCALE:-} in
+  en|de) locales=("$XLSX_MATRIX_LOCALE") ;;
+  "") ;;
+  *) exit 2 ;;
+esac
 failed=0
-for locale in en de; do
+for locale in "${locales[@]}"; do
   for dialect in base strict transitional; do
+    [[ -z ${XLSX_BROWSER_REBUILD_FILE:-} || ! -f $XLSX_BROWSER_REBUILD_FILE ]] || exit 76
     flags=()
     [[ $dialect == transitional ]] || flags+=("--$dialect")
     log="$output/$dialect-$locale.log"

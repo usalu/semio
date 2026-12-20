@@ -30,6 +30,48 @@ test("the narrow reader validates the fleet wire schema and makes only the sched
  await expect(readRemoteExecutionFleetLoadV1({root:"/nonexistent",environment},Object.assign(()=>Promise.resolve(new Response(JSON.stringify(invalid))),{preconnect:fetch.preconnect}))).rejects.toThrow();
 });
 
+test("scheduler observation ends inside its budget even when the transport does not settle", async () => {
+ const {readRemoteExecutionFleetLoadV1} = await import("../../../🚢️status/🟦️.ts");
+ const {readRemoteExecutionPolicyV1} = await import("../../../🟦️.ts");
+ const validate = new Ajv().compile({
+  type: "array", minItems: 2, items: {
+   type: "object", additionalProperties: false,
+   required: ["cancelBefore", "expectedError", "expectedRequests"],
+   properties: {
+    cancelBefore: {type:"boolean"},
+    expectedError: {enum:["AbortError","TimeoutError"]},
+    expectedRequests: {enum:[0,1]},
+   },
+  },
+ });
+ expect(validate(fixture.schedulerObservation)).toBe(true);
+ const policy = readRemoteExecutionPolicyV1();
+ const environment = {[policy.environment.endpoint]:"http://example.test:1",[policy.environment.scheduler]:"http://example.test:2"};
+ for (const row of fixture.schedulerObservation) {
+  const request = new AbortController();
+  const signals: Array<AbortSignal | null | undefined> = [];
+  if (row.cancelBefore) request.abort();
+  const stalled = Promise.withResolvers<Response>();
+  const fetcher = Object.assign((_url: RequestInfo|URL, init?: RequestInit) => {
+   signals.push(init?.signal);
+   return stalled.promise;
+  }, {preconnect:fetch.preconnect});
+  const observing = readRemoteExecutionFleetLoadV1({root:"/nonexistent",environment,signal:request.signal,timeoutMilliseconds:75},fetcher);
+  let stop!: ReturnType<typeof setTimeout>;
+  const outer = new Promise<never>((_, reject) => {
+   stop = setTimeout(() => reject(Error("The observation outlived its budget")), 700);
+  });
+  try {
+   await expect(Promise.race([observing, outer])).rejects.toMatchObject({name:row.expectedError});
+  } finally {
+   clearTimeout(stop);
+   stalled.resolve(new Response());
+  }
+  expect(signals).toHaveLength(row.expectedRequests);
+  expect(signals.every(signal => signal?.aborted === true)).toBe(true);
+ }
+}, 1000);
+
 test("the operation ranks by injected load within the effective budget before limiting the Ready peers",async()=>{
  const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts"),declined:string[]=[];
  const ports={replica:{origin:"requester",cut:async()=>({}),peers:async()=>fixture.ready},load:async()=>fixture,openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test"}),ship:async()=>({declined:true,detail:"fixture"})};

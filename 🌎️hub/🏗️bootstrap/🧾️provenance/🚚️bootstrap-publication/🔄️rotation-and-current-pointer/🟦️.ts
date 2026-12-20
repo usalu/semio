@@ -163,9 +163,10 @@ export function trustedBootstrapReadCurrentPointer(dataRoot: string): Readonly<{
   }
   const bytes = Buffer.from(trustedBootstrapReadRegular(pointerPath, 64 * 1024, "trusted catalog current pointer", () => {}));
   try {
-    const row = documentOpenNeutralObject(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)), ["profileId", "generationId", "bundleSha256", "publicationRevision"]);
+    const row = documentOpenNeutralObject(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)), ["profileId", "generationId", "bundleSha256", "publicationRevision"], ["sourceCutDigest"]);
     if (typeof row.generationId !== "string" || typeof row.bundleSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(row.generationId) || !/^[0-9a-f]{64}$/u.test(row.bundleSha256)) throw new Error("trusted catalog current digest is invalid");
-    const pointer = Object.freeze({ profileId: documentOpenNeutralText(row.profileId), generationId: row.generationId, bundleSha256: row.bundleSha256, publicationRevision: trustedBootstrapPublicationRevision(row.publicationRevision) });
+    if (row.sourceCutDigest !== undefined && (typeof row.sourceCutDigest !== "string" || !/^[0-9a-f]{64}$/u.test(row.sourceCutDigest))) throw new Error("trusted catalog source cut is invalid");
+    const pointer = Object.freeze({ profileId: documentOpenNeutralText(row.profileId), generationId: row.generationId, bundleSha256: row.bundleSha256, publicationRevision: trustedBootstrapPublicationRevision(row.publicationRevision), ...(row.sourceCutDigest === undefined ? {} : { sourceCutDigest: row.sourceCutDigest as string }) });
     if (!bytes.equals(Buffer.from(`${JSON.stringify(pointer)}\n`, "utf8"))) throw new Error("trusted catalog current pointer is not exact canonical metadata");
     return Object.freeze({ pointer, sha256: createHash("sha256").update(bytes).digest("hex") });
   } finally {
@@ -179,7 +180,7 @@ export function trustedBootstrapCurrent(dataRoot: string): TrustedBootstrapPubli
   const pointer = current.pointer;
   if (!/^local-(?:[a-z0-9]+-)+open-v1$/u.test(pointer.profileId)) throw new Error("trusted catalog current profile is not a local selection this builder mints");
   const bundlePath = join(dataRoot, "trusted-catalog", "generations", pointer.generationId, "trusted-catalog.json");
-  const receipt = Object.freeze({ profileId: pointer.profileId, generationId: pointer.generationId, bundleSha256: pointer.bundleSha256, bundlePath, publicationRevision: pointer.publicationRevision, currentSha256: current.sha256 });
+  const receipt = Object.freeze({ profileId: pointer.profileId, generationId: pointer.generationId, bundleSha256: pointer.bundleSha256, bundlePath, publicationRevision: pointer.publicationRevision, currentSha256: current.sha256, ...(pointer.sourceCutDigest === undefined ? {} : { sourceCutDigest: pointer.sourceCutDigest }) });
   trustedBootstrapReadCurrentBundle(receipt, () => {});
   return receipt;
 }

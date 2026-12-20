@@ -136,7 +136,8 @@ export function closedWorkspaceV1(input:Readonly<{root:string;workspace:string;c
  if(!isDeepStrictEqual(again.workspace?.members,members)||!isDeepStrictEqual(again.workspace?.exclude,excluded.length===0?undefined:excluded)||policy.inheritedWorkspaceTables.some(name=>!isDeepStrictEqual(again.workspace?.[name],tables[name]))||policy.inheritedTables.some(name=>!isDeepStrictEqual(again[name],table[name]))||!isDeepStrictEqual(again["cargo-features"],table["cargo-features"])||!isDeepStrictEqual(again.workspace?.resolver,tables.resolver))throw new ClosedWorkspaceRefusalV1("shape","manifest");
  let lock:string;try{lock=prunedLockV1(readFileSync(join(at,policy.lock),"utf8"),new Set(input.closure.crates.map(row=>row.name)));}catch(error){if(error instanceof ClosedWorkspaceRefusalV1)throw error;throw new ClosedWorkspaceRefusalV1("lock",String((error as Error).message));}
  const place=slash(relative(root,at))||".",chain=listing(root,place==="."?[]:place.split("/")),crates=input.closure.crates.map(row=>row.directory).sort(order);
- return Object.freeze({root,workspace:place,crates:Object.freeze(crates),members:Object.freeze(members),manifest,lock,chain:Object.freeze(chain),digest:sha(JSON.stringify([policy.version,root,place,manifest,lock,chain]))});
+ const inputs=input.closure.inputs.map(row=>[row.path,row.digest] as const).sort((a,b)=>order(a[0],b[0]));
+ return Object.freeze({root,workspace:place,crates:Object.freeze(crates),members:Object.freeze(members),manifest,lock,chain:Object.freeze(chain),digest:sha(JSON.stringify([policy.identityVersion,root,place,manifest,lock,chain,inputs]))});
 }
 
 function link(source:string,destination:string):void{

@@ -38,9 +38,12 @@ interface StepperProps extends ElementProps {
   step?: number;
   /** 🔀️ Mixed-selection state: shows a blank/placeholder value instead of {@link value}, mirroring {@link Input}'s `mixed` prop. */
   mixed?: boolean;
+  empty?: boolean;
+  required?: boolean;
   /** 🎯️ Fraction digits shown and committed (`NumberStepperProps.precision`); every value is rounded by the shared law. */
   precision?: number;
   onChange?: (value: number) => void;
+  onClear?: () => void;
   /** ➕️➖️ Relative-delta path for increment/decrement (click, drag, arrow keys); falls back to computing an absolute {@link onChange} when omitted. */
   onDelta?: (delta: number) => void;
   onPointerDown?: () => void;
@@ -68,7 +71,7 @@ interface StepperProps extends ElementProps {
 /**
  * 🎛️ Numeric stepper with increment, decrement, and drag-to-adjust.
  **/
-export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, precision, onChange, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, disabled = false, snapValues, displayFactor = null, unit = null, limits = null }) => {
+export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, disabled = false, snapValues, displayFactor = null, unit = null, limits = null }) => {
   const borderRef = useSharedBorderFrameRef<HTMLDivElement>();
   const isInPropertyValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
   const mixedLabel = useLabel("ui.common.mixedValues");
@@ -163,6 +166,11 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const text = e.target.value;
     setDraft(text);
+    if (text === "" && !e.target.validity.badInput && onClear) {
+      setRefusal(null);
+      onClear();
+      return;
+    }
     const typed = Number(text.trim());
     if (text.trim() === "" || !Number.isFinite(typed)) {
       setRefusal({ message: null });
@@ -278,8 +286,9 @@ export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, 
         data-slot="input"
         data-stepper-input="true"
         data-mixed={mixed ? "true" : undefined}
-        placeholder={mixed && !hasBeenEdited ? mixedLabel || "—" : undefined}
-        value={mixed && !hasBeenEdited ? "" : (draft ?? shownText(displayedValue))}
+        placeholder={mixed && !hasBeenEdited ? mixedLabel || "—" : empty ? "—" : undefined}
+        value={mixed && !hasBeenEdited ? "" : (draft ?? (empty ? "" : shownText(displayedValue)))}
+        required={required}
         onChange={handleInputChange}
         onFocus={() => {
           if (!hasBeenEdited) setHasBeenEdited(true);

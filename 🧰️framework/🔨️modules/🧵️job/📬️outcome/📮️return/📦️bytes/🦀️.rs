@@ -2,13 +2,13 @@
 use super::*;
 
 /// 🧱️ This sole contiguous backing is born and filled only through its actual original receiving context.
-pub struct OriginalContiguousJobBytes{bytes:Option<Vec<u8>>,source:Option<OriginalCallerSourceLoan>,binding:OriginalSourceBinding,capacity:usize,active:bool,admission:OriginalConstructionAdmission,candidate:Option<usize>,failure:Option<OriginalConstructionFailure>}
+pub struct OriginalContiguousJobBytes{bytes:Option<Vec<u8>>,source:Option<OriginalCallerSourceLoan>,binding:OriginalSourceBinding,capacity:usize,active:bool,taking:bool,admission:OriginalConstructionAdmission,candidate:Option<usize>,failure:Option<OriginalConstructionFailure>}
 impl OriginalContiguousJobBytes{
  pub fn admit(length:usize,output:&mut Option<Self>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   let demand=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:length,release_bytes:0,depth:1};if cx.should_yield()||cx.is_cancelled()||!demand.fits(cx.retained_grant()){return Ok(false)}
   let parent=cx.original_source_parent()?;parent.validate_borrowed_context(cx)?;
-  if output.is_none(){*output=Some(Self{bytes:None,source:None,binding:OriginalSourceBinding::borrow(cx),capacity:length,active:true,admission:Default::default(),candidate:None,failure:None});registry_control(cx,false)?;return Ok(false)}
-  let owner=output.as_mut().ok_or_else(||ValueError::invariant("output absent"))?;if !owner.active||!owner.binding.matches(cx)||owner.capacity!=length{return Err(refusal("contiguous birth changed its original source or exact extent").into())}
+  if output.is_none(){*output=Some(Self{bytes:None,source:None,binding:OriginalSourceBinding::borrow(cx),capacity:length,active:true,taking:false,admission:Default::default(),candidate:None,failure:None});registry_control(cx,false)?;return Ok(false)}
+  let owner=output.as_mut().ok_or_else(||ValueError::invariant("output absent"))?;if !owner.active||owner.taking||!owner.binding.matches(cx)||owner.capacity!=length{return Err(refusal("contiguous birth changed its original source or exact extent").into())}
   if owner.source.is_none(){parent.admit_loan(&mut owner.source,cx)?;return Ok(false)}
   owner.source.as_ref().ok_or_else(||ValueError::invariant("source absent"))?.validate_context(cx)?;
   if owner.bytes.is_some()&&!owner.admission.is_failed(){return if owner.admission.terminal_is_empty(){Ok(true)}else{owner.admission.reset_step(cx)}}
@@ -21,10 +21,22 @@ impl OriginalContiguousJobBytes{
  pub fn borrowed_bytes(&self)->Option<&[u8]>{self.bytes.as_deref().map(|bytes|&bytes[..self.retained_length()])}
  /// 📏️ Returns the published prefix while an append still owes its original settlement.
  pub fn retained_length(&self)->usize{self.bytes.as_ref().map_or(0,|bytes|self.candidate.unwrap_or(bytes.len()))}
- pub fn ready(&self)->bool{self.bytes.is_some()&&self.source.is_some()}
+ pub fn ready(&self)->bool{!self.taking&&self.bytes.is_some()&&self.source.is_some()}
+ /// ⏳️ Reports the one-way transition that settles the original loan before transfer.
+ pub fn taking(&self)->bool{self.taking}
  pub fn complete(&self)->bool{self.ready()&&self.retained_length()==self.capacity}
  pub fn terminal_is_empty(&self)->bool{!self.active&&self.bytes.is_none()&&self.source.is_none()&&self.failure.is_none()&&self.candidate.is_none()&&self.admission.terminal_is_empty()}
+ /// 📏️ Quotes the same next backing, construction or original-loan retirement action.
+ pub fn retirement_demands(&self)->RetirementDemand{
+  if self.terminal_is_empty(){return Default::default()}
+  if !self.admission.terminal_is_empty(){return self.admission.interrupted_retirement_demand()}
+  if let Some(bytes)=self.bytes.as_ref(){return RetirementDemand{release_bytes:bytes.capacity(),depth:1,..Default::default()}}
+  if self.failure.is_some()||self.candidate.is_some(){return RetirementDemand{depth:1,..Default::default()}}
+  if let Some(source)=self.source.as_ref().filter(|source|!source.terminal_is_empty()){return source.retirement_demands()}
+  RetirementDemand{depth:1,..Default::default()}
+ }
  pub fn append(&mut self,bytes:&[u8],cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  if self.taking{return Err(refusal("contiguous append cannot resume during owned take").into())}
   if !self.binding.matches(cx){return Err(refusal("contiguous append refused foreign original source").into())}
   self.source.as_ref().ok_or_else(||refusal("contiguous append lost its original source loan"))?.validate_context(cx)?;
   let committed=self.retained_length();
@@ -43,16 +55,37 @@ impl OriginalContiguousJobBytes{
    Err(error)=>{if !self.admission.is_failed(){return Err(error)}if !self.admission.take_failure_into_step(&mut self.failure,cx)?{return Ok(false)}Err(self.failure.as_ref().map_or_else(||refusal("contiguous append failure absent"),OriginalConstructionFailure::refusal).into())}
   }
  }
+ /// 🫴️ Settles the original loan and transfers the exact complete backing to its one destination.
+ pub fn take_into(&mut self,output:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  if !self.active||!self.binding.matches(cx){return Err(refusal("contiguous take refused foreign original source").into())}
+  cx.original_source_parent()?.validate_borrowed_context(cx)?;
+  if output.is_some()||self.failure.is_some()||self.candidate.is_some()||self.bytes.as_ref().is_none_or(|bytes|bytes.len()!=self.capacity)||self.source.is_none(){return Err(refusal("contiguous take requires the complete original backing and empty destination").into())}
+  if cx.is_cancelled(){return Ok(false)}
+  let demand=RetirementDemand{copy_bytes:2*std::mem::size_of::<Option<Vec<u8>>>()+std::mem::size_of::<Option<OriginalCallerSourceLoan>>()+1,depth:1,..Default::default()};
+  if cx.should_yield()||!semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(false)}
+  if !self.taking{self.taking=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
+  if !self.admission.terminal_is_empty(){self.admission.reset_step(cx)?;return Ok(false)}
+  if let Some(source)=self.source.as_mut(){if !source.terminal_is_empty(){source.close_step(cx.original_source_parent()?,cx)?;return Ok(false)}}
+  close_original_retained_step(cx,demand,|_|{*output=self.bytes.take();self.source.take();self.active=false;semio_framework_value_retained_clone::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:1}})?;
+  Ok(output.is_some())
+ }
  fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
   if self.terminal_is_empty(){return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})}if !self.binding.matches(cx){return Err(refusal("contiguous close refused foreign original source").into())}cx.original_source_parent()?.validate_borrowed_context(cx)?;
   if let Some(source)=self.source.as_ref(){if !source.terminal_is_empty(){source.validate_retirement_context(cx)?;}}
+  if !self.admission.terminal_is_empty(){
+   let before=cx.retained_progress();
+   self.admission.retire_interrupted_step(cx)?;
+   let after=cx.retained_progress();
+   return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{
+    copied_items:after.copied_items-before.copied_items,
+    copied_bytes:after.copied_bytes-before.copied_bytes,
+    retained_capacity_bytes:after.retained_capacity_bytes-before.retained_capacity_bytes,
+    released_bytes:after.released_bytes-before.released_bytes,
+   }})
+  }
   if let Some(bytes)=self.bytes.as_ref(){let demand=RetirementDemand{release_bytes:bytes.capacity(),depth:1,..Default::default()};return close_original_retained_step(cx,demand,|_|{drop(self.bytes.take());semio_framework_value_retained_clone::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..Default::default()})),work:1}})}
   if self.failure.is_some(){return close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{self.failure.take();semio_framework_value_retained_clone::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})}
   if self.candidate.is_some(){return close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{self.candidate.take();semio_framework_value_retained_clone::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})}
-  if !self.admission.terminal_is_empty(){
-   let progress=self.admission.retire_step(cx)?.progress();
-   return Ok(InteractiveJobCloseStep::Pending{progress})
-  }
   if let Some(source)=self.source.as_mut(){if !source.terminal_is_empty(){return source.close_step(cx.original_source_parent()?,cx)}}
   close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{self.source.take();self.active=false;semio_framework_value_retained_clone::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})
  }

@@ -11,6 +11,13 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_norm_din16798_diff::Din16798Diff;
 use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
 
+#[path = "📐️change-envelope-pressure-test/🦀️.rs"]
+pub mod change_envelope_pressure_test;
+#[path = "💨️change-site-wind/🦀️.rs"]
+pub mod change_site_wind;
+#[path = "🌀️change-steady-pressure/🦀️.rs"]
+pub mod change_steady_pressure;
+
 #[path = "🧭️edit-rules/🦀️.rs"]
 mod edit_rules;
 pub use crate::edit_rules::{resolve_edit, EDIT_RULES};
@@ -78,6 +85,9 @@ use semio_s_artifact_norm_din16798_mut_zones::clear_zone_unoccupied_ventilation;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[mutations(snapshot = Din16798Snapshot, diff = Din16798Diff, schema = "s.norm.din16798", reference = Din16798Snapshot, reference_diff = Din16798Diff)]
 pub enum Din16798Mutation {
+    ChangeEnvelopePressureTest(change_envelope_pressure_test::ChangeEnvelopePressureTest),
+    ChangeSiteWind(change_site_wind::ChangeSiteWind),
+    ChangeSteadyPressure(change_steady_pressure::ChangeSteadyPressure),
     ChangeAnnex(change_annex::ChangeAnnex),
     ChangeThetaRm(change_theta_rm::ChangeThetaRm),
     ChangeOutdoorCo2(change_outdoor_co2::ChangeOutdoorCo2),
@@ -141,6 +151,9 @@ pub enum Din16798Mutation {
 }
 
 pub const KINDS: &[&str] = &[
+    "change-envelope-pressure-test",
+    "change-site-wind",
+    "change-steady-pressure",
     "change-annex",
     "change-theta-rm",
     "change-outdoor-co2",

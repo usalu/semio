@@ -1,0 +1,8 @@
+[
+  { "acceptedPhase": true, "used": true, "sourcePhase": "retired", "boundRequest": true, "boundEnrollment": true, "accepted": true },
+  { "acceptedPhase": false, "used": true, "sourcePhase": "retired", "boundRequest": true, "boundEnrollment": true, "accepted": false },
+  { "acceptedPhase": true, "used": true, "sourcePhase": "retiring", "boundRequest": true, "boundEnrollment": true, "accepted": false },
+  { "acceptedPhase": true, "used": false, "sourcePhase": "retired", "boundRequest": true, "boundEnrollment": true, "accepted": false },
+  { "acceptedPhase": true, "used": true, "sourcePhase": "retired", "boundRequest": false, "boundEnrollment": true, "accepted": false },
+  { "acceptedPhase": true, "used": true, "sourcePhase": "retired", "boundRequest": true, "boundEnrollment": false, "accepted": false }
+]

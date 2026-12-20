@@ -1,0 +1,58 @@
+[
+  {
+    "platform": "linux",
+    "state": "Z",
+    "observed": "same",
+    "birth": true,
+    "alive": false
+  },
+  {
+    "platform": "darwin",
+    "state": "?E",
+    "observed": "same",
+    "birth": true,
+    "alive": false
+  },
+  {
+    "platform": "darwin",
+    "state": "S",
+    "observed": "same",
+    "birth": true,
+    "alive": true
+  },
+  {
+    "platform": "linux",
+    "state": null,
+    "observed": "same",
+    "birth": true,
+    "alive": true
+  },
+  {
+    "platform": "linux",
+    "state": "S",
+    "observed": "reused",
+    "birth": true,
+    "alive": false
+  },
+  {
+    "platform": "linux",
+    "state": "S",
+    "observed": "unknown",
+    "birth": true,
+    "alive": true
+  },
+  {
+    "platform": "linux",
+    "state": "Z",
+    "observed": "same",
+    "birth": false,
+    "alive": true
+  },
+  {
+    "platform": "win32",
+    "state": "Z",
+    "observed": "same",
+    "birth": true,
+    "alive": true
+  }
+]

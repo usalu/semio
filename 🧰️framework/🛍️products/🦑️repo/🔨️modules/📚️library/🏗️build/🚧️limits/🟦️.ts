@@ -10,7 +10,7 @@ import {lockCheckV1,type LockFindingV1} from "./🔒️lock/🟦️.ts";
 import {modulePathFindingsV1,moduleScopeV1} from "./🧭️module-paths/🟦️.ts";
 import {deriveAggregatesV1,deriveContractV1,deriveFindingsV1,type DeriveContractV1} from "./🔁️retire-cold/🟦️.ts";
 import {estimateCapacityV1,estimateUnitsV1} from "./📐️estimate/🟦️.ts";
-import {limitsCratesOfV1,limitsExcessV1,limitsMeasureCrateV1,limitsReadCrateV1,type LimitsCratePortsV1,type LimitsCrateV1,type LimitsClosureV1} from "./🦀️crates/🟦️.ts";
+import {limitsCratesOfV1,limitsMeasureCrateV1,limitsReadCrateV1,type LimitsCratePortsV1,type LimitsCrateV1,type LimitsClosureV1} from "./🦀️crates/🟦️.ts";
 import {limitsPredictV1,limitsRecordsV1,limitsSplitV1,type LimitsClassV1,type LimitsPredictionV1} from "./🔮️predict/🟦️.ts";
 import type {RustAggregateV1} from "./🧾️rust-source/🟦️.ts";
 import {debugProbeAlternativeV1,debugProbesOfV1} from "./🐞️probes/🟦️.ts";
@@ -249,15 +249,12 @@ export async function limitsRunV1(root:string,paths:readonly string[],ports:Limi
  }
  const {report,crates:known}=result.value,{measured:crates,page,pages}=await limitsCratesV1(root,inventory,ports,limits),now=ports.nowMs??Date.now(),records=crates.length?limitsRecordsV1(ports.telemetry??join(root,...limits.telemetry.directory),now,limits):new Map(),extra:LimitsMeasureRowV1[]=[];
  for(const {crate,closure} of crates){
-   const excess=limitsExcessV1(crate,closure),limit=crate.boundary.maxActiveLines;
-   const status=excess.includes("lines")?"over":limitsStatusV1(closure.lines,limit,limits.warnBasisPoints.crate);
-   const upper={files:crate.boundary.maxSourceFiles,bytes:crate.boundary.maxSourceBytes};
-   for(const axis of ["files","bytes"] as const){
-    const peak=closure.physical[axis],limit=upper[axis];
-    const status=excess.includes(axis)?"over":limitsStatusV1(peak.value,limit,limits.warnBasisPoints.crate);
-    if(status!=="ok")extra.push({kind:`source-${axis}`,subject:crate.name,value:peak.value,limit,basisPoints:share(peak.value,limit),status,detail:{unit:peak.entry,set:peak.set,...peak.largest===undefined?{}:{largest:peak.largest}}});
-   }
-  if(status!=="ok")extra.push({kind:"crate",subject:crate.name,value:closure.lines,limit,basisPoints:share(closure.lines,limit),status,detail:{unit:closure.entry,set:closure.set,files:closure.files.length,largest:largest(closure)}});
+  for(const [axis,kind] of [["files","source-files"],["bytes","source-bytes"],["lines","crate"]] as const){
+   const peak=closure.source[axis];
+   if(peak===undefined)continue;
+   const {value,limit,entry,set,files,largest}=peak,status=limitsStatusV1(value,limit,limits.warnBasisPoints.crate);
+   if(status!=="ok")extra.push({kind,subject:crate.name,value,limit,basisPoints:share(value,limit),status,detail:{unit:entry,set,...files===undefined?{}:{files},...largest===undefined?{}:{largest}}});
+  }
   const name=crate.name.replace(/-/gu,"_"),predictions=(["host","wasm32"] as readonly LimitsClassV1[]).map((targetClass):LimitsPredictionV1=>limitsPredictV1({targetClass,lines:closure.lines,dependencies:crate.dependencies,history:records.get(name+"|"+targetClass)??[]}));
   const worst=predictions.reduce((a,b)=>b.megabytes>a.megabytes?b:a),budget=Math.max(limits.predict.ceilingMegabytes,limitsUnitBudgetV1(crate.name).megabytes),predicted=limitsStatusV1(worst.megabytes,budget,limits.warnBasisPoints.predict);
   if(predicted==="ok")continue;

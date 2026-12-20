@@ -22,7 +22,7 @@
           "labelDe": null,
           "kind": null,
           "zoneId": null,
-          "areaM2": 40.0,
+          "areaM2": 40,
           "uValueWM2k": null,
           "orientationDeg": null,
           "tiltDeg": null,
@@ -40,5 +40,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

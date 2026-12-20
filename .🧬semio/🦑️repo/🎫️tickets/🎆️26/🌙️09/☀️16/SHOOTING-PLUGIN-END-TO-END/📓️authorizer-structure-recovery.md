@@ -1,0 +1,7 @@
+# Authorizer capture structure recovery
+
+The live authorizer imported an absent `nxAuthorizerMemoDirectoriesV1` export and the build door fell back to the stored generation. The function existed in read-only HEAD. The native fleet read could not run because it required the same live-kernel admission; the restored implementation uses the authored fresh `lstat` directory identity checks and current POSIX-normalized ancestor helper, with the same fail-closed path checks as replay. No unverified directory is admitted.
+
+A separate reproducible issue caused the prior sealer refusal: fresh ordinary captures and successfully verified memo replays did not retain their directory/observation structure, while the promoter requires it. Ordinary fresh captures now keep the observations they actually read; proven memo replay keeps the verified memo observations; memo writing reuses the captured identities. The direct authorizer import succeeds without fallback.
+
+The existing capture-structure suite passes three tests and 21 assertions, including held-current versus old-memo observations and a new neutral directory fixture with a SQLite ordering oracle, normalized forward-slash coordinates, and missing, non-directory and symbolic-link refusal. The existing memo suite passes three tests and 96 assertions. No installer or build was launched; the active managed install remains independently responsible for its own sealer outcome.

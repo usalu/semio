@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "distinct valid identities",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 7,
+      "expectedRevision": "aa",
+      "currentRevision": "aa",
+      "replacement": false,
+      "admit": true,
+      "advance": true
+    },
+    {
+      "name": "wrong registry",
+      "mount": 23,
+      "registry": 24,
+      "source": 7,
+      "context": 7,
+      "expectedRevision": "aa",
+      "currentRevision": "aa",
+      "replacement": false,
+      "admit": false,
+      "advance": false
+    },
+    {
+      "name": "wrong source",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 8,
+      "expectedRevision": "aa",
+      "currentRevision": "aa",
+      "replacement": false,
+      "admit": false,
+      "advance": false
+    },
+    {
+      "name": "stale revision",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 7,
+      "expectedRevision": "aa",
+      "currentRevision": "bb",
+      "replacement": false,
+      "admit": true,
+      "advance": false
+    },
+    {
+      "name": "replacement admitted",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 7,
+      "expectedRevision": "aa",
+      "currentRevision": "bb",
+      "replacement": true,
+      "admit": true,
+      "advance": true
+    }
+  ]
+}

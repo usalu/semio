@@ -1,0 +1,16 @@
+[workspace]
+[package]
+name="console-check"
+edition="2021"
+version="0.1.0"
+[dependencies]
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls-pemfile = "2"
+getrandom="0.3"
+axum="0.8"
+tokio={version="1",features=["rt-multi-thread","net","time","signal","sync","macros"]}
+ureq="2"
+serde_json="1"
+[[bin]]
+name="console-check"
+path="check.rs"

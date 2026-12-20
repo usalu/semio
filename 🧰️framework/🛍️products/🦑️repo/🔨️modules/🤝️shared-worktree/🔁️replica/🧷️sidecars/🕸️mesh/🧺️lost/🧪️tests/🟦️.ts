@@ -26,7 +26,7 @@ const build=()=>{
 };
 
 test("the path verdict and the stamp form answer every vector",()=>{
- for(const row of vectors.paths)expect(lostPathVerdictV1(row.path,policy as never,row.root)).toBe(row.expected);
+ for(const row of vectors.paths)expect<string|null>(lostPathVerdictV1(row.path,policy as never,row.root)).toBe(row.expected);
  for(const row of vectors.stamps){
   const root=build();
   if(row.expected)expect(lostSweepV1(root,row.stamp,[],policy as never).moved).toBe(0);else expect(()=>lostSweepV1(root,row.stamp,[],policy as never)).toThrow();
@@ -77,7 +77,7 @@ test("the listing answers one level, never follows a link, refuses outside direc
  const root=build();symlinkSync(join(root,"old"),join(root,"alias"));
  const first=lostListV1(root,["","old","old/ticket","keep"],{...policy,maximumListedEntries:100} as never);
  expect(first.rows.map(row=>row.dir)).toEqual(["","old","old/ticket"]);expect(first.rest).toEqual(["keep"]);
- const top=(first.rows[0] as {entries:[string,string,number,number][]}).entries.map(row=>[row[0],row[1]]);
+ const head=first.rows[0]!;if(!("entries" in head))throw Error("The listing of the top directory required");const top=head.entries.map(row=>[row[0],row[1]]);
  expect(top).toEqual([[".git","d"],["alias","l"],["keep","d"],["old","d"]]);
  const capped=lostListV1(root,["","old","keep"],policy as never);expect(capped.rows.map(row=>row.dir)).toEqual([""]);expect(capped.rest).toEqual(["old","keep"]);
  const next=lostListV1(root,first.rest,policy as never);expect(next.rows).toEqual([{dir:"keep",entries:[["known.txt","f",3,expect.any(Number)]]}]);
@@ -91,7 +91,7 @@ const expectedRow=(row:{path:string;bytes?:number;error?:string})=>row.error!==u
 test("the read answers every vector: path, size, time, sha256 and base64, refuses by kind and cuts at the bounds into rest",()=>{
  for(const row of vectors.read){
   const root=build(),result=lostReadV1(root,row.paths,{...policy,...row.policy} as never);
-  expect(result.rows).toEqual(row.expected.rows.map(expectedRow));expect(result.rest).toEqual(row.expected.rest);
+  expect<unknown>(result.rows).toEqual(row.expected.rows.map(expectedRow));expect(result.rest).toEqual(row.expected.rest);
   expect(result.bytes).toBe(row.expected.rows.reduce((sum:number,item:{bytes?:number})=>sum+(item.bytes??0),0));
  }
 });

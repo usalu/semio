@@ -114,6 +114,39 @@ describe("matrix pattern targets",()=>{
  });
 });
 
+describe("matrix verification steps",()=>{
+ const value=()=>({ ...matrix(), rows:[{id:"paint",description:name("Paint preview","Vorschau zeichnen"),budgetMs:350,steps:[{do:"verify",id:"painted-preview"}]}] });
+ const ajv=new Ajv2020({strict:false}).compile({...schema,$ref:"#/definitions/Matrix"});
+ test("a named verifier is admitted by both validators; inline code is refused",()=>{
+  expect(ajv(value())).toBe(true);
+  expect(parseMatrixV1(value()).rows[0]?.steps).toEqual([{do:"verify",id:"painted-preview"}]);
+  const inline=value();
+  Object.assign(inline.rows[0]!.steps[0]!,{script:"return true"});
+  expect(ajv(inline)).toBe(false);
+  expect(()=>parseMatrixV1(inline)).toThrow("Invalid interaction matrix");
+ });
+ test("polls a named verifier while the same step remains active",async()=>{
+  const page=fakePage([]);
+  let attempts=0;
+  const receipt=await runMatrixRowV1(parseMatrixV1(value()),"paint",{...run("de"),verify:{"painted-preview":async(port,signal)=>{
+   expect(port).toBe(page);
+   expect(signal.aborted).toBe(false);
+   if(++attempts===1)throw Error("no painted rectangle");
+  }}},page);
+  expect(receipt.passed).toBe(true);
+  expect(attempts).toBe(2);
+ });
+ test("reports an absent verifier and the last failed observation",async()=>{
+  const matrix=parseMatrixV1(value()),page=fakePage([]);
+  const missing=await runMatrixRowV1(matrix,"paint",run("de"),page);
+  expect(missing.failure?.phase).toBe("step-1-verify");
+  expect(missing.failure?.de).toContain("fehlt");
+  const failed=await runMatrixRowV1(matrix,"paint",{...run("de"),verify:{"painted-preview":async()=>{throw Error("no painted rectangle");}}},page);
+  expect(failed.failure?.phase).toBe("step-1-verify");
+  expect(failed.failure?.de).toContain("no painted rectangle");
+ });
+});
+
 describe("matrix download steps",()=>{
  const download=(extra:object={})=>matrix({rows:[{id:"export",description:name("Export","Export"),budgetMs:400,steps:[{do:"download",target:{role:"application",name:"forms:design"},key:"ControlOrMeta+Shift+E",extension:".stl",minBytes:1000,...extra}]}]});
  const ajv=new Ajv2020({strict:false}).compile({...schema,$ref:"#/definitions/Matrix"});

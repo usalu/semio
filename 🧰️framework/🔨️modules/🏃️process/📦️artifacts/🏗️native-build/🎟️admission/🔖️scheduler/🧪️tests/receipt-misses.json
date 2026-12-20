@@ -1,0 +1,10 @@
+[
+  {
+    "contents": null,
+    "reason": "receipt-missing"
+  },
+  {
+    "contents": "secret-invalid",
+    "reason": "receipt-unreadable"
+  }
+]

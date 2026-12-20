@@ -246,7 +246,7 @@ impl LayoutExportJob {
         if entered.is_some(){if !work.blocked(){work.note_source(entered==Some(true));}work.exit();}self.plan_work_demand=work.next_demand();cx.consume_retained(work.receipt())?;result?;Ok(())
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "fidelity-tests"))]
     pub(super) fn plan_one(&mut self)->Result<(),String>{
         let operation=self.operation;let mut caller=layout_export_fixture_caller(operation,operation.generation);
         let result=caller.turn(LAYOUT_EXPORT_FIXTURE_TURN,|cx|Ok(self.plan_one_in(cx,None)));

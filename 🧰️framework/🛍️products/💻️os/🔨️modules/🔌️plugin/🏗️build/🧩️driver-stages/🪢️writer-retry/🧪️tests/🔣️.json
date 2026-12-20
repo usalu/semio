@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "settled",
+      "attempts": 2,
+      "success": true
+    },
+    {
+      "name": "escaped",
+      "attempts": 1,
+      "success": false
+    }
+  ],
+  "failures": [
+    {
+      "name": "compiler"
+    },
+    {
+      "name": "enospc"
+    },
+    {
+      "name": "warden"
+    },
+    {
+      "name": "cancel"
+    }
+  ]
+}

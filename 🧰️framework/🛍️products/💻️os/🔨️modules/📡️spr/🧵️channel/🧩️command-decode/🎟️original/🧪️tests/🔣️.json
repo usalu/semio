@@ -57,5 +57,13 @@
     }
   ],
   "trailingAccepted": false,
-  "deniedOwner": "retained"
+  "deniedOwner": "retained",
+  "largeArchiveParent": {
+    "period": 251,
+    "releaseBytes": 1048576,
+    "cases": [
+      {"packBytes": 1048577, "sprBytes": 8193, "pagedPack": true},
+      {"packBytes": 8193, "sprBytes": 1048577, "pagedPack": false}
+    ]
+  }
 }

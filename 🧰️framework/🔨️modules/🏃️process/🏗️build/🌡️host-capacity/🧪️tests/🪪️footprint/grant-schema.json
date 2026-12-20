@@ -1,0 +1,26 @@
+[
+  {
+    "name": "normal observed",
+    "observed": 512,
+    "unknown": null,
+    "valid": true
+  },
+  {
+    "name": "unknown unobserved",
+    "observed": null,
+    "unknown": true,
+    "valid": true
+  },
+  {
+    "name": "unknown with observed value",
+    "observed": 512,
+    "unknown": true,
+    "valid": false
+  },
+  {
+    "name": "false unknown marker",
+    "observed": null,
+    "unknown": false,
+    "valid": false
+  }
+]

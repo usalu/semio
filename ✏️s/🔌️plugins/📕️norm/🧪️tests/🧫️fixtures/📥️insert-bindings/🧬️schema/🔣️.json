@@ -16,8 +16,8 @@
     },
     "rules": {
       "type": "array",
-      "minItems": 236,
-      "maxItems": 236,
+      "minItems": 239,
+      "maxItems": 239,
       "items": {
         "type": "object",
         "additionalProperties": false,

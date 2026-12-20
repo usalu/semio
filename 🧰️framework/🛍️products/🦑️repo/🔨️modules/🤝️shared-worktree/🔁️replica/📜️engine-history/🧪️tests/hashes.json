@@ -1,0 +1,109 @@
+{
+  "segments": [
+    {
+      "origin": "g1-a",
+      "name": "a.jsonl",
+      "lines": [
+        {
+          "version": 1,
+          "hlc": "1799000000000-000001-g1-a",
+          "operation": "put",
+          "path": "first",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 3,
+          "executable": false,
+          "base": null
+        },
+        "{",
+        {
+          "version": 1,
+          "hlc": "1799000000000-000001-g1-a",
+          "operation": "put",
+          "path": "with-invalid-base",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "bytes": 3,
+          "executable": false,
+          "base": "bad"
+        },
+        {
+          "version": 1,
+          "hlc": "1799000000000-000002-g1-a",
+          "operation": "delete",
+          "path": "gone",
+          "base": null
+        }
+      ]
+    },
+    {
+      "origin": "g1-a",
+      "name": "b.jsonl",
+      "lines": [
+        {
+          "version": 1,
+          "hlc": "1799000000000-000001-g1-a",
+          "operation": "put",
+          "path": "duplicate",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 3,
+          "executable": false,
+          "base": null
+        },
+        {
+          "version": 1,
+          "hlc": "1799000000000-000001-g1-a",
+          "operation": "put",
+          "path": "../outside",
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "bytes": 3,
+          "executable": false,
+          "base": null
+        },
+        {
+          "version": 1,
+          "hlc": "1799000000000-000003-g1-a",
+          "operation": "link",
+          "path": "alias",
+          "target": "first",
+          "base": null
+        }
+      ]
+    },
+    {
+      "origin": "g1-b",
+      "name": "a.jsonl",
+      "lines": [
+        {
+          "version": 1,
+          "hlc": "1799000000000-000001-g1-a",
+          "operation": "put",
+          "path": "second",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "bytes": 3,
+          "executable": false,
+          "base": null
+        }
+      ]
+    },
+    {
+      "origin": "g1-b",
+      "name": "bad.jsonl",
+      "lines": [
+        {
+          "version": 1,
+          "hlc": "1799000000000-000001-g1-a",
+          "operation": "put",
+          "path": "valid-line-in-unreadable-segment",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "bytes": 3,
+          "executable": false,
+          "base": null
+        }
+      ],
+      "invalidSuffix": 255
+    }
+  ],
+  "expected": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  ]
+}

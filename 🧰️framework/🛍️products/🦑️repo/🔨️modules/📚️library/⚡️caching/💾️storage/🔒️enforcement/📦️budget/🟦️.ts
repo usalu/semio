@@ -1,5 +1,8 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {join,resolve} from "node:path";
+import {statSync,statfsSync} from "node:fs";
+import {dirname,join,resolve} from "node:path";
+import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
+import {nativeImageRotationDrainMillisecondsV1,nativeImageRotationV1,type NativeImageRotationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {requireMaterializedPathV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {readPartitionReceiptBytesV1} from "./📌️receipt/🟦️.ts";
@@ -44,6 +47,19 @@ export class RepositoryCacheImageAbsentErrorV1 extends Error{readonly partition:
 /** 🐣️ Whether a partition is born (its receipt exists); the collectors ask this before they touch a partition, so a wiped state root is only read, never provisioned. */
 export function repositoryPartitionBornV1(workspace:string,partition:RepositoryCachePartitionIdV1):boolean{
  return readPartitionReceiptBytesV1(repositoryPartitionBaseDirectoryV1(workspace,partition))!=="missing";
+}
+/** 🔄️ How the host blocks of one image of a partition come back (`nativeImageRotationV1`): its declared capacity, the host allocation of its backing, the bytes used inside and the free bytes of the host volume against `hostReserveBytes`; an image that is not attached, has no readable receipt or cannot be measured is kept. @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts */
+export function repositoryPartitionRotationV1(workspace:string,partition:RepositoryCachePartitionIdV1,hostReserveBytes:number,platform:string=process.platform):NativeImageRotationV1{
+ try{
+  const directory=repositoryPartitionBaseDirectoryV1(workspace,partition),mount=join(directory,"m"),capacityBytes=readImageReceiptBytesV1(directory);
+  if(typeof capacityBytes!=="number"||statSync(mount).dev===statSync(directory).dev)return "keep";
+  const host=statfsSync(dirname(directory)),usedBytes=nativeImageVolumeUsedBytesSyncV1(mount,statfsSync(mount));
+  return nativeImageRotationV1(platform,{capacityBytes,allocatedBytes:statSync(join(directory,"fixed.dmg")).blocks*512,...usedBytes===undefined?{}:{usedBytes},hostFreeBytes:host.bavail*host.bsize,hostReserveBytes});
+ }catch{return "keep";}
+}
+/** ⏳️ The bound in milliseconds of the queued exclusive turn that retires an oversize image of a partition now: the drain bound while the host is below its reserve and the retirement returns blocks, else 0 (one nonwaiting try that any holder ends). */
+export function repositoryPartitionDrainMillisecondsV1(workspace:string,partition:RepositoryCachePartitionIdV1,hostReserveBytes:number):number{
+ return nativeImageRotationDrainMillisecondsV1(repositoryPartitionRotationV1(workspace,partition,hostReserveBytes));
 }
 /** 🛑️ Refuses (a partition with a `minimumBytes` cache image is not refused: it throws the typed degraded notice `ImageDegradedErrorV1`, so the build continues without the image), before anything is created, a partition whose image is not born yet when the honest free bytes of the host volume cannot hold its declared need and the initial extent of its creation (an elastic image its floor, a fixed one its need with the ledger share); a born image is never refused here, so the commands that free space still open it. While the partition is unborn, every other unborn partition with a need is judged first-hand too, so a host that cannot give the compiler image never births its sibling images (`o`, `d`, `p`, ...) that an aborted command would leave without receipt.
  * @see ./📐️elastic/🟦️.ts */

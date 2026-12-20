@@ -7,6 +7,7 @@
   "heatedVolumeM3": null,
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
+  "thermalBridgeCorrection": null,
   "automationClass": null,
   "zones": null,
   "elements": {
@@ -20,12 +21,12 @@
           "labelDe": "Zusatz",
           "kind": "Wall",
           "zoneId": "zone-living",
-          "areaM2": 42.0,
+          "areaM2": 42,
           "uValueWM2k": 0.2,
-          "orientationDeg": 0.0,
-          "tiltDeg": 90.0,
+          "orientationDeg": 0,
+          "tiltDeg": 90,
           "gValue": 0.6,
-          "fc": 1.0,
+          "fc": 1,
           "adjacency": "Outdoor",
           "transparentAreaRatio": null
         }
@@ -40,5 +41,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

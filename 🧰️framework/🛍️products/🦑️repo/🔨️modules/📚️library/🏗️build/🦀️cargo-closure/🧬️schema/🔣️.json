@@ -7,6 +7,7 @@
     "Policy": {
       "const": {
         "version": 1,
+        "identityVersion": 2,
         "manifest": "Cargo.toml",
         "lock": "Cargo.lock",
         "directory": ".cache/w",
@@ -49,6 +50,12 @@
           }
         }
       }
+    },
+    "ManifestIdentityFixture": {
+      "type": "object",
+      "required": ["before", "after", "edgeBefore", "edgeAfter"],
+      "additionalProperties": false,
+      "properties": { "before": { "type": "string" }, "after": { "type": "string" }, "edgeBefore": { "type": "string" }, "edgeAfter": { "type": "string" } }
     },
     "Case": {
       "type": "object",

@@ -1,0 +1,5 @@
+# Retained Factory Claim
+
+The live retained owner lacked the factory claim API used by the build driver and model reader. No implementation was found in the held checkout cuts and replica restore found no deleted owner candidate. The owner now supplies a separately branded, weakly held factory claim, bound to the exact pending and completed release Cargo batch, held source snapshot, factory manifests and snapshot ledger. Active use rechecks preparation, source and manifest evidence. Descriptor pairs are compared byte for byte.
+
+The issuer, batch, recheck, descriptor, stage, preflight, final and ordinary claim tests passed. The projection fixture was updated for the separately branded factory claim and passed. The existing held-Cargo integration fixture failed before claim issuance because its preparation overlay had no bound selection. A direct TypeScript check of the owner failed in the broad dependency graph with no diagnostics naming this owner. Factory production issuance and a successful full static check remain unverified.

@@ -38,7 +38,9 @@
       "id": "mount",
       "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🏔️mount/🟦️.ts",
       "touches": [
-        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs"
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🚀️entry",
+        "🌎️hub/🧩️compositions/🌀️procedural"
       ]
     },
     {
@@ -46,7 +48,13 @@
       "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📚️examples/🟦️.ts",
       "touches": [
         "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
-        "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧪️NavbarExampleSelect"
+        "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧪️NavbarExampleSelect",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🔬️box-fillet-scene",
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🚀️entry",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️surface-switch",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope"
       ]
     },
     {
@@ -69,7 +77,8 @@
       "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📐️evaluate-box-fillet/🟦️.ts",
       "touches": [
         "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow",
-        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact"
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🔬️box-fillet-scene"
       ]
     },
     {

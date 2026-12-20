@@ -1,0 +1,9 @@
+# Native Retained Checkout Ledger Lease
+
+The Rust checkout holder derives the exact managed base with the shared short-base policy and verified filesystem device observations. It acquires the same SQLite-compatible shared generation lease used by checkout retirement. It keeps physical descriptors for the base, lock directory and source generation. Buffered filesystem reads match the receipt's exact origin and expected digest, then stream and hash the bounded row ledger. Rechecks confirm the same lease and physical file stamps without rescanning the ledger.
+
+The lease takes its expected digest from the caller. A path or environment value alone does not impose that authority. The held row ledger is the capture's inventory. It does not by itself re-verify the bytes of every file named by those rows. This holder is prepared for an authenticated retained compiler entry. It does not enable owned Cargo handoff on the normal public command.
+
+The neutral fixture covers exact receipt/ledger, wrong origin, wrong receipt digest, changed ledger, missing ledger, and an abbreviated expected digest. SQLite and Python matched all six decisions. The mounted Rust tests additionally try exclusive acquisition from a separate process while the holder is live and after drop, test cancellation, and change the ledger behind the hold to check refusal. Those native tests have not run yet. Locked offline Cargo metadata, package path checks, scoped Rust parsing, and the authored size check passed. The two-file crate measured 266 active lines against 4,000. The separate short-base suite passed five Bun tests with nine path variants checked against Python.
+
+A read-only check independently matched the active release cut's 46,962,789-byte row ledger to its existing receipt without acquiring a new hold on the live install. The current build was captured before the new Rust lease crate.

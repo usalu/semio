@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Protocol": { "const": { "maximumLineBytes": 8388608, "maximumLines": 1000000, "maximumDiagnosticLines": 200, "maximumDiagnosticCharacters": 65536 } },
+    "Fixture": {
+      "type": "object", "required": ["version", "cases"], "additionalProperties": false,
+      "properties": {
+        "version": { "const": 1 },
+        "cases": { "type": "array", "items": { "type": "object", "required": ["stdout", "stderr", "executables", "overflow"], "additionalProperties": false, "properties": {
+          "stdout": { "type": "array", "items": { "type": "string" } }, "stderr": { "type": "array", "items": { "type": "string" } },
+          "executables": { "type": "object", "additionalProperties": { "type": "string" } }, "overflow": { "type": "boolean" }
+        } } }
+      }
+    }
+  }
+}

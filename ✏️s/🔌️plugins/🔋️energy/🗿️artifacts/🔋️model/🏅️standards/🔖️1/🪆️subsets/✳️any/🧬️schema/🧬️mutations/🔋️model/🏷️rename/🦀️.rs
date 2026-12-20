@@ -23,8 +23,8 @@ pub fn rename_model<Op: From<RenameModel>>(new_name: String) -> Op {
 
 impl<M> crate::retained::IdentityPayload<M> for RenameModel where M:From<RenameModel> {
  const FIELD:crate::retained::IdentityField=crate::retained::IdentityField::Name;
- const INVALID:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Fatal,code:"mutation.invariant",message:"An energy model name must not be blank."};
- const UNCHANGED:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Warning,code:"mutation.no-op",message:"The energy model already has this name."};
+ const INVALID:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Fatal, "mutation.invariant", "An energy model name must not be blank.");
+ const UNCHANGED:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Warning, "mutation.no-op", "The energy model already has this name.");
  fn source(payload:semio_framework_value::RetainedCloneRef<'_,Self>)->semio_framework_value::RetainedCloneRef<'_,String>{payload.project(0,|p|&p.new_name)}
  fn inverse(value:String)->M{Self{new_name:value}.into()}
 }

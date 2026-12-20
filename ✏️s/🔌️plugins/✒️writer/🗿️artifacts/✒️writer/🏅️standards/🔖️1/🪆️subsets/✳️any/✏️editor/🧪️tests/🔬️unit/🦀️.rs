@@ -695,8 +695,9 @@ async fn demo_example_load_settles_through_the_host_document_archive_door() {
     for _ in 0..100_000 {
         app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();
         app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
-        if let Some(page) = artifact_app_laws::take_fixture_result_page(&mut app.0, instance, semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 4096 }).expect("result page") {
-            assert!(app.acknowledge_typed_operation_result(page.token).unwrap());
+        if let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, instance, semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 4096 }, app.1.cx()).expect("result page") {
+            let token = artifact_app_laws::close_fixture_result_page(&mut page, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close, app.1.cx()).expect("close result page");
+            assert!(app.acknowledge_typed_operation_result(token).unwrap());
         }
         if let Some(semio_plugin::kernel::Effect::LoadDocument { pack, spr }) = app.take_typed_operation_effect() {
             loaded = Some((pack, spr));

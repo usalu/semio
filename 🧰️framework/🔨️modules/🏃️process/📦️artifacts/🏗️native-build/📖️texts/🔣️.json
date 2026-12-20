@@ -206,14 +206,6 @@
       "en": "Closed entered funding cleanup evidence required",
       "de": "Geschlossener Nachweis der Bereinigung der eingetretenen Finanzierung erforderlich"
     },
-    "storage.mounted-image-required": {
-      "en": "Mounted image required",
-      "de": "Eingehängtes Image erforderlich"
-    },
-    "storage.loop-device-required-for": {
-      "en": "Loop device required for {image}",
-      "de": "Loop-Gerät für {image} erforderlich"
-    },
     "storage.canonical-image-mount-required-for-a-refresh": {
       "en": "Canonical image mount required for a refresh",
       "de": "Kanonischer Image-Mount für eine Aktualisierung erforderlich"

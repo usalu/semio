@@ -166,7 +166,7 @@
     "original-intermediate"
   ],
   "diagnosticText": {"pattern":"a🧱","repetitions":819,"bytes":4095,"chunkBytes":2048},
-  "diagnosticSlots": {"targets":8,"turns":24,"workPerTurn":1},
+  "diagnosticSlots": {"targets":8,"phases":["field-close-start","cursor-close-start","target-slot-return","empty-number-slot"],"turns":32,"workPerTurn":1},
   "workCases": [
     {
       "name": "zero work denial",

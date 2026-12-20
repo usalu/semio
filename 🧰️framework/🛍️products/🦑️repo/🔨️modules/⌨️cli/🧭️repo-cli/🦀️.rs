@@ -42,9 +42,6 @@ pub mod help;
 #[path = "../../📚️library/🏗️build/🗂️queries/🦀️.rs"]
 pub mod build_queries;
 
-#[path = "../../📚️library/🏗️build/⌨️command/🛂️admission/🦀️.rs"]
-mod build_request;
-
 #[path = "../../📚️library/🏗️build/🧭️selection/👁️watch/🦀️.rs"]
 mod watch_request;
 
@@ -57,15 +54,15 @@ mod dependency_request;
 #[path = "../../📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs"]
 mod cargo_request;
 
-#[path = "../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/🦀️.rs"]
-pub mod compiler_ingress;
+pub use semio_framework_repo_compiler_ingress as compiler_ingress;
 
 
 /// 🎟️ Whether this process is the compiler wrapper of a native Cargo session: the marker is set and the first operand is a compiler program.
 #[cfg(unix)]
 pub fn compiler_wrapper(args: &[std::ffi::OsString]) -> bool {
+    let index = if args.get(1).is_some_and(|argument| semio_framework_repo_compiler_scheduler::scheduler::is_owned_compiler_selector(argument)) { 2 } else { 1 };
     std::env::var_os("SEMIO_CARGO_WRAPPER").is_some_and(|value| value == "1")
-        && args.get(1).and_then(|program| std::path::Path::new(program).file_stem()).is_some_and(|name| name == "rustc" || name == "clippy-driver")
+        && args.get(index).and_then(|program| std::path::Path::new(program).file_stem()).is_some_and(|name| name == "rustc" || name == "clippy-driver")
 }
 
 /// 🎟️ Runs the compiler wrapper; its exit status is the compiler's.
@@ -89,21 +86,7 @@ pub fn preflight_worker(args: &[std::ffi::OsString]) -> Option<i32> {
 pub mod preflight {
     pub fn try_run(args: &[String]) -> Option<i32> {
         use super::version::{self, build_operation_index};
-        let mut tail = args;
-        let mut at = build_operation_index(tail)?;
-        if tail[at] == "build" { tail = &tail[at+1..];at = build_operation_index(tail)?; }
-        if tail[at] != "preflight" { return None; }
-        let mut filtered = vec!["preflight".to_owned()];
-        let mut words = tail[at+1..].iter();
-        while let Some(word) = words.next() {
-            let (flag, value) = word.split_once('=').map_or((word.as_str(),None),|(name,value)|(name,Some(value)));
-            if matches!(flag,"--language"|"--workers"|"--graph-policy"|"--tool") {
-                if value.is_none() { words.next()?; }
-            } else {
-                filtered.push(word.clone());
-            }
-        }
-        if semio_framework_repo_preflight::accepts_arguments(&filtered) { return None; }
+        if !semio_framework_repo_preflight::rejects_launcher_arguments(args, build_operation_index)? { return None; }
         let notice = semio_framework_repo_preflight::arguments_diagnostic();
         let env=|name:&str|std::env::var(name).ok();
         let language = (|| {
@@ -145,10 +128,10 @@ mod bench_compare;
 /// 🛰️ The ensure step of the fleet mesh: starts the enrolment of this account from the newest verified store snapshot when it has no mesh.
 ///
 /// @see ../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs
-#[path = "../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs"]
-pub mod mesh_ensure;
+pub use semio_framework_repo_cli_mesh_ensure as mesh_ensure;
 
 pub use semio_framework_repo_cli_launcher_context as version;
+pub use semio_framework_repo_cli_build_request as build_request;
 use version::store_gate;
 
 #[path = "🧰️tools/🦀️.rs"]
@@ -161,7 +144,7 @@ use semio_framework_repo_tool_process as owned_child;
 pub fn install_flight(args: &[String]) -> Option<i32> {
     build_request::reinstall::publish_argv(args);
     let observed = script_runtime::observe_cancellation();
-    build_request::reinstall::guard(entrypoint::command_words(args), args, &|| observed.as_ref().is_some_and(|check| check()))
+    build_request::reinstall::guard(version::command_words(args), args, &|| observed.as_ref().is_some_and(|check| check()))
 }
 
 pub fn observe_cache_verification_cancellation() -> Option<impl Fn() -> bool+Sync> { script_runtime::observe_cancellation() }
@@ -185,11 +168,9 @@ pub mod session;
 #[path = "../../📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs"]
 mod cache_status;
 
-#[path = "../../📚️library/🏗️build/🚉️land/📋️status/⌨️command/🦀️.rs"]
-pub mod land_status;
+pub use semio_framework_repo_land_status_command as land_status;
 
-#[path = "../../📚️library/🏗️build/🚉️land/🗃️staging/⌨️command/🦀️.rs"]
-pub mod land_stage;
+pub use semio_framework_repo_land_stage_command as land_stage;
 
 #[path = "../../📚️library/🏗️build/🩺️doctor/⌨️command/🦀️.rs"]
 pub mod doctor;
@@ -206,29 +187,25 @@ pub use semio_framework_repo_installation as installation;
 #[path = "../../📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs"]
 pub mod resident;
 
-#[path = "../../📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs"]
-pub mod rust_change;
+pub use semio_framework_repo_rust_change_command as rust_change;
 
 use semio_framework_repo_scheduler_command as scheduler;
 
 #[path = "../../📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs"]
 pub mod fleet;
 
-#[path = "../../📚️library/🏗️build/🛰️serve/⌨️command/🦀️.rs"]
-pub mod serve_status;
+pub use semio_framework_repo_cli_serve_command as serve_status;
 
 pub use semio_framework_process_lease_status as lease_status;
 
-#[path = "../../📚️library/🏗️build/🔒️leases/⌨️command/🦀️.rs"]
-pub mod leases;
+pub use semio_framework_repo_cli_leases_command as leases;
 
 use semio_framework_repo_typecheck_command as typecheck;
 
 #[path = "../../📚️library/🎛️commands/🧬️schema/🔏️atomic-write/🦀️.rs"]
 mod atomic_write;
 
-#[path = "../../📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs"]
-mod test_rust;
+use semio_framework_repo_cli_test_rust_command as test_rust;
 
 mod test_file_plan {
     use std::io::Write;

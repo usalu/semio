@@ -15,7 +15,7 @@ pub use semio_framework_repo_fleet_status::text::{policy, SCHEMA};
 
 /// 🚪️ The store gate with the skip texts of both languages the readers report.
 pub mod store_gate {
-    pub use semio_framework_store_gate::{deadline, probe, probe_observed, read_bounded, read_observed};
+    pub use semio_framework_store_gate::{deadline, probe, probe_observed, read_bounded, read_observed, read_with_deadline};
 
     pub fn skip(access: &str) -> serde_json::Value {
         let text = |language| semio_framework_store_gate::skip_text(access, language);

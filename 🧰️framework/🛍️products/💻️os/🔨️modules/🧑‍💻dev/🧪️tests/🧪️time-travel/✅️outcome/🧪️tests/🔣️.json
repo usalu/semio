@@ -1,0 +1,9 @@
+[
+  { "name": "accepts completed evidence with passing verdicts", "run": { "verdicts": 8, "failed": 0, "uncaught": 0, "hard": 0, "cancelled": false, "invalidatedBy": null }, "expected": "pass" },
+  { "name": "refuses a navigation after passing verdicts", "run": { "verdicts": 4, "failed": 0, "uncaught": 0, "hard": 0, "cancelled": false, "invalidatedBy": "unplanned reload" }, "expected": "fail" },
+  { "name": "refuses a cancelled run", "run": { "verdicts": 4, "failed": 0, "uncaught": 0, "hard": 0, "cancelled": true, "invalidatedBy": null }, "expected": "fail" },
+  { "name": "refuses a run with no evidence", "run": { "verdicts": 0, "failed": 0, "uncaught": 0, "hard": 0, "cancelled": false, "invalidatedBy": null }, "expected": "fail" },
+  { "name": "refuses a failed scenario verdict", "run": { "verdicts": 8, "failed": 1, "uncaught": 0, "hard": 0, "cancelled": false, "invalidatedBy": null }, "expected": "fail" },
+  { "name": "refuses uncaught page errors", "run": { "verdicts": 8, "failed": 0, "uncaught": 1, "hard": 0, "cancelled": false, "invalidatedBy": null }, "expected": "fail" },
+  { "name": "refuses a hard guest fault", "run": { "verdicts": 8, "failed": 0, "uncaught": 0, "hard": 1, "cancelled": false, "invalidatedBy": null }, "expected": "fail" }
+]

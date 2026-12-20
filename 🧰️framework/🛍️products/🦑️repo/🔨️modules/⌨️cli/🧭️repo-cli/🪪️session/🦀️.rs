@@ -1,6 +1,8 @@
 //! 🪪️ Native commands for the process-owned agent-session registry.
 
-use super::{run_record::{machine_path, Run}, session_store as store, version};
+use semio_framework_repo_run_record::{machine_path, Run};
+use semio_framework_agent_sessions as store;
+use semio_framework_repo_cli_launcher_context as version;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};

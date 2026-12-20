@@ -50,13 +50,17 @@ def verdict(f,boot):
         if f["binding"]=="mismatch":return "refuse","identity-mismatch",[]
         return "keep",("settled" if f["binding"]=="not-applicable" else "owner-retires-rebound" if f["binding"]=="rebound" else "owner-retires"),[]
     if fam=="leaked-image":
-        detach=[("detach-image",f["key"])]
-        if f["backing"]=="absent":return "act","backing-removed",detach
-        stale=f["location"]=="workspace" and "attachment" in f
-        if f["location"]!="scratch" and not stale:return "keep","owned",[]
-        if not f["idle"]:return "keep","live",[]
-        if f["lease"]=="unavailable":return "keep","unleased",[]
-        return ("act","stale-attachment" if stale else "abandoned",detach) if f["lease"]=="free" else ("keep","live",[])
+        location,lease=f["location"],f["lease"]
+        lease_free=lease=="free"
+        backing_lost=f["backing"]=="absent"
+        eligible=False
+        if f.get("attachment") and lease!="held":
+            if location=="scratch":
+                eligible=backing_lost or (f["idle"] and lease_free)
+            elif location=="workspace":
+                eligible=backing_lost and lease_free
+        if eligible:return "act","abandoned-image",[("detach-image",f["key"])]
+        return "keep","image-retained",[]
     if fam=="image-receipt":
         if f["state"]=="unreadable":return "refuse","unreadable-receipt",[]
         if f["state"]=="absent":return "keep","unpublished",[]

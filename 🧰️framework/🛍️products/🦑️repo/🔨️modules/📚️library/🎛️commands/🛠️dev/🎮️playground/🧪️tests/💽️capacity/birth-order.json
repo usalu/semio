@@ -1,0 +1,67 @@
+[
+  {
+    "name": "fresh cut",
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "prototype",
+      "--source-cut"
+    ],
+    "received": false,
+    "guarded": true
+  },
+  {
+    "name": "named cut",
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "prototype",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "received": false,
+    "guarded": true
+  },
+  {
+    "name": "received cut",
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "prototype",
+      "--source-cut"
+    ],
+    "received": true,
+    "guarded": false
+  },
+  {
+    "name": "existing server",
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "prototype",
+      "--serve-existing",
+      "--source-cut"
+    ],
+    "received": false,
+    "guarded": false
+  },
+  {
+    "name": "ordinary react",
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "prototype"
+    ],
+    "received": false,
+    "guarded": false
+  }
+]

@@ -29,7 +29,10 @@
   "VE-24",
   "VE-25",
   "VE-26",
-  "VE-27"
+  "VE-27",
+  "VE-31-ENVELOPE-PRESSURE",
+  "VE-32-SITE-WIND",
+  "VE-33-STEADY-PRESSURE"
  ],
  "items": [
   {
@@ -466,6 +469,51 @@
     "en": "For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict.",
     "de": "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil."
    }
+  },
+  {
+   "id": "VE-31-ENVELOPE-PRESSURE",
+   "clause": "EN 16798-7:2017 Annex B B.3.3.15",
+   "entity": "Building",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-7.envelope-pressure-leakage"
+    ]
+   },
+   "description": {
+    "en": "Reports the envelope leakage coefficient from a documented pressure test.",
+    "de": "Erfasst den Leckagekoeffizienten der Gebäudehülle aus einer dokumentierten Druckprüfung."
+   }
+  },
+  {
+   "id": "VE-32-SITE-WIND",
+   "clause": "EN 16798-7:2017 6.4.2.2",
+   "entity": "Building",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-7.site-wind"
+    ]
+   },
+   "description": {
+    "en": "Reports site wind speed corrected with documented exposure factors.",
+    "de": "Erfasst die mit dokumentierten Expositionsfaktoren korrigierte Standortwindgeschwindigkeit."
+   }
+  },
+  {
+   "id": "VE-33-STEADY-PRESSURE",
+   "clause": "EN 16798-7:2017 6.4.2",
+   "entity": "Zone",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din16798-7.steady-pressure."
+    ]
+   },
+   "description": {
+    "en": "Reports a documented single-zone steady airflow and pressure balance.",
+    "de": "Erfasst eine dokumentierte stationäre Luftstrom- und Druckbilanz für eine Zone."
+   }
   }
  ],
  "sections": [
@@ -523,7 +571,10 @@
     "VE-06",
     "VE-07",
     "VE-08",
-    "VE-09"
+    "VE-09",
+    "VE-31-ENVELOPE-PRESSURE",
+    "VE-32-SITE-WIND",
+    "VE-33-STEADY-PRESSURE"
    ]
   },
   {

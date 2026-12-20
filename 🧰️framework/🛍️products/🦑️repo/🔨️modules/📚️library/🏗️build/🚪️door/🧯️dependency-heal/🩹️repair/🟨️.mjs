@@ -2,8 +2,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { isAbsolute, join, relative, resolve } from "node:path";
-import { dependencyHealContractV1, dependencyHealPlanV1, inspectDependencyTreeV1 } from "../🟨️.mjs";
+import { delimiter, isAbsolute, join, relative, resolve } from "node:path";
+import { dependencyHealContractV1, dependencyHealPlanV1, inspectDependencyTreeV1, lockedDependencyBootstrapPlanV1 } from "../🟨️.mjs";
 
 const stamps = () => JSON.parse(readFileSync(new URL("../../../../🎛️commands/🗂️registry/🥾️provision/🧷️stamp/🔣️.json", import.meta.url), "utf8"));
 const manager = () => JSON.parse(readFileSync(new URL("../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🍞️bun/🔣️.json", import.meta.url), "utf8"));
@@ -77,6 +77,16 @@ function bootstrapOfV1(base,plan,locked){
 
 /** 🔎️ Reuses a complete bootstrap only while no repair owns its lock. */
 export const dependencyHealBootstrapV1=(base,plan)=>bootstrapOfV1(base,plan,false);
+
+/** 📫️ Gives candidate children the entrypoints of the verified locked bootstrap. */
+export function dependencyHealChildEnvironmentV1(root, environment) {
+  const contract = dependencyHealContractV1;
+  if (!existsSync(join(root, ...contract.bootstrap.directory))) return environment;
+  const directory = dependencyHealBootstrapV1(root, lockedDependencyBootstrapPlanV1(root));
+  if (directory === undefined) return environment;
+  const modules = join(directory, contract.linkDirectory);
+  return { ...environment, NODE_PATH: [modules, environment.NODE_PATH].filter(Boolean).join(delimiter) };
+}
 
 /** 🩹️ Bootstraps the key packages of the sealed front door into a small directory of the control area (never into a storage partition, whose first reservation needs it empty), never creates or retargets any link of the replicated checkout (the front door resolves the key packages from that directory explicitly), voids both stamps and proves each package resolves from it. The normal `dependencies ensure` then installs everything else, runs lifecycle scripts and rebinds. Concurrent repairs wait for one another and cancellation ends the install. */
 export async function repairDependencyTreeV1(root, options = {}) {

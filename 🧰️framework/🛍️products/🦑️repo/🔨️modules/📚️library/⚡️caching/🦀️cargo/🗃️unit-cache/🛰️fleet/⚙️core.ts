@@ -8,7 +8,7 @@ import {tryAcquireRemoteWaitV1} from "../🔒️lock/🟦️.ts";
 import {unitWaitDecisionV1} from "../🔒️lock/⚖️wait/🟦️.ts";
 import {decodeActionResultV1,parseRemoteUnitV1,type KeyComponentsV1} from "./📦️wire/🟦️.ts";
 import {type UnitEventV1} from "../💾️store/🟦️.ts";
-import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1} from "./📡️client/🟦️.ts";
+import {createFleetClientV1,fleetFaultReasonV1,readFleetSettingsV1,type FleetClientV1} from "./📡️client/🟦️.ts";
 import {fleetCacheRootV1,remoteCacheFetchV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
 import {compilerReleaseV1,type CompilerReleaseV1,FLEET_POLICY_V1,hostIndependentV1,neutralReleaseV1,platformOfV1,portableRootsV1,portableTextV1,remoteKeyV1,slotIdV1,slotPartsV1,type PlatformV1,type PortableRootV1,type ToolRootsV1} from "./🪪️identity/🟦️.ts";
 import {fleetUploadPortV1} from "./🔌️upload-port/🟦️.ts";
@@ -244,9 +244,10 @@ export async function obtainFleetUnitV1(unit:FleetUnitV1,event:(kind:UnitEventV1
  const policy={...fleet.claim,...overrides},started=Date.now(),compile=(reason:string,held?:FleetHoldV1):FleetDecisionV1=>({outcome:"compile",hold:held,waitedMs:Date.now()-started,reason});
  let leave:(()=>void)|undefined;
  try{
-  const first=await fetchFleetUnitV1(unit);
+  const load=()=>fetchFleetUnitV1(unit);
+  const observed=unit.client.observeFault===undefined?{value:await load(),fault:undefined}:await unit.client.observeFault(load),first=observed.value;
   if(first==="hit"){event("remote-hit",Date.now()-started,0,"cache");return {outcome:"hit",waitedMs:0,via:"cache"};}
-  if(first==="fault"){event("remote-skip",Date.now()-started,0,"fault");return compile("fault");}
+  if(first==="fault"){event("remote-skip",Date.now()-started,0,fleetFaultReasonV1("fault",observed.fault));return compile("fault");}
   event("remote-miss",Date.now()-started,0);trace?.("remote-miss");
   trace?.("remote-claims");if(!unit.client.claimsUsable())return compile("no-claims");
   trace?.("remote-cost");const expected=knownCostV1(unit);let limit:number|undefined,deadline=Infinity,transient=0;

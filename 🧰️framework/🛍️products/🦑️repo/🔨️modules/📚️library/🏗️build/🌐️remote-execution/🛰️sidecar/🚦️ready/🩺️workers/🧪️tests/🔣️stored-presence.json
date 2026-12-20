@@ -1,0 +1,5 @@
+[
+  {"name":"empty","directories":[],"files":[],"present":false},
+  {"name":"server-file-and-invalid-origin","directories":["group-server",".internal"],"files":["g1-m09"],"present":false},
+  {"name":"worker-without-readiness-record","directories":["group-server","Worker_1.a"],"files":[],"present":true}
+]

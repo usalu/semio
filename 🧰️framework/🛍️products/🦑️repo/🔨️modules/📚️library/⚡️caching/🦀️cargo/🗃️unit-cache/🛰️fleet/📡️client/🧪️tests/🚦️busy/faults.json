@@ -1,0 +1,9 @@
+[
+  {"name":"the server failed", "reply":"http", "status":502, "result":"down", "category":"http"},
+  {"name":"the route is unsupported", "reply":"http", "status":405, "result":"down", "category":"unsupported"},
+  {"name":"the request was denied", "reply":"http", "status":401, "result":"denied", "category":"denied"},
+  {"name":"the cache was busy", "reply":"http", "status":503, "result":"miss", "category":null},
+  {"name":"the object was missing", "reply":"http", "status":404, "result":"miss", "category":null},
+  {"name":"the transport threw", "reply":"throw", "status":null, "result":"down", "category":"transport"},
+  {"name":"the request reached its deadline", "reply":"deadline", "status":null, "result":"down", "category":"timeout"}
+]

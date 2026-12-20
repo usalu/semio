@@ -1,6 +1,8 @@
 /** 🎭️ Runs the authored Draw instance lifecycle through the real browser component and bridge. */
 import { strict as assert } from "node:assert";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import { chromium } from "playwright";
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { decodeActorInstanceLifecycle, type ActorInstanceLifecycleReceipt } from "@semio-tech/framework-actor/lifetime";
@@ -16,9 +18,36 @@ const simulateWindowWork = process.env.DRAW_PROBE_WINDOW_METADATA_WORK === "true
 if (simulateWindowWork && (published || !closeObservation)) throw Error("Window work simulation requires a staged diagnostic component");
 const bridgeFile = published ? "🖍️draw/🌉️bridge.js" : "module/draw-lifecycle-bridge.js";
 const bridge = pluginComponentBridgeSource(name, name + ".wasm");
+const coreHashes: Record<string,string> = {};
+const hostHashes: Record<string,string> = {};
+const hashFile = async (path: string) => { const hash = createHash("sha256"); for await (const chunk of createReadStream(path)) hash.update(chunk); return hash.digest("hex"); };
+let expectedDescriptor: Uint8Array | undefined;
 if (published) {
-  const receipt = await Bun.file(join(moduleRoot, "🖍️draw", "🧾️receipt.json")).json();
-  console.log("[DEBUG] Draw lifecycle product", receipt.wasmSha256, receipt.semanticDescriptorSha256);
+  const pin = process.env.DRAW_PROBE_PIN, model = process.env.DRAW_PROBE_MODEL;
+  assert(/^[a-f0-9]{64}$/.test(pin ?? "") && model, "Published fixture requires an exact historical component pin and model directory");
+  const draw = join(moduleRoot, "🖍️draw");
+  const [receiptBytes, modelReceipt, browserDescriptor, descriptor, transpile] = await Promise.all([Bun.file(join(draw, "🧾️receipt.json")).bytes(), Bun.file(join(model, "🧾️receipt.json")).bytes(), Bun.file(join(draw, "🛂️.descriptor.semio")).bytes(), Bun.file(join(model, "🛂️.descriptor.semio")).bytes(), Bun.file(join(draw, "🧾️transpile.json")).json()]);
+  assert(Buffer.from(receiptBytes).equals(Buffer.from(modelReceipt)), "Model and browser receipts differ");
+  assert(Buffer.from(browserDescriptor).equals(Buffer.from(descriptor)), "Model and browser descriptors differ");
+  const receipt = JSON.parse(new TextDecoder().decode(receiptBytes)); assert.equal(receipt.wasmSha256, pin);
+  assert.equal(createHash("sha256").update(receiptBytes).digest("hex"), transpile.componentReceiptSha256); assert.equal(transpile.rawComponentSha256, pin);
+  const digest = async (path: string) => { const hash = createHash("sha256"); let size = 0; for await (const chunk of createReadStream(path)) { hash.update(chunk); size += chunk.length; } return { sha256: hash.digest("hex"), bytes: size }; };
+  assert.deepEqual(await digest(join(model, "📦️component.wasm")), { sha256: pin, bytes: receipt.wasmBytes });
+  const { rewritePreview2ShimImportSource } = await import(join(bundle, "🕸️imports/🟦️.ts"));
+  for (const file of transpile.transpile.files) {
+    assert(typeof file.path === "string" && !file.path.startsWith("/") && !file.path.split("/").includes(".."));
+    if (file.path === name + ".js") {
+      const deployed = await Bun.file(join(draw, file.path)).text(), prefix = "../🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/";
+      const raw = deployed.replaceAll(prefix, "@bytecodealliance/preview2-shim/").replace(/(from\s+['"]@bytecodealliance\/preview2-shim\/[\w-]+)\.js(['"])/g, "$1$2");
+      assert.deepEqual({ sha256: createHash("sha256").update(raw).digest("hex"), bytes: Buffer.byteLength(raw) }, { sha256: file.sha256, bytes: file.bytes }, "Historical raw transpile JS");
+      assert.equal(rewritePreview2ShimImportSource(raw, prefix), deployed, "Historical published JS is not the verified production rewrite");
+    } else assert.deepEqual(await digest(join(draw, file.path)), { sha256: file.sha256, bytes: file.bytes }, file.path);
+    if (/^semio_hub_draw_component\.core(?:2|3)?\.wasm$/.test(file.path)) coreHashes[file.path] = file.sha256;
+  }
+  assert.equal(Object.keys(coreHashes).length, 3, "Expected exactly three verified component cores"); expectedDescriptor = descriptor;
+  for (const file of ["🌉️bridge.js", "🟨️.js"]) hostHashes[file] = await hashFile(join(draw, file));
+  console.log("[DEBUG] observed historical host files", hostHashes);
+  console.log("[DEBUG] historical-stale Draw lifecycle fixture", pin, receipt.sourceTreeDigest, receipt.semanticDescriptorSha256);
 }
 const fixture = await Bun.file(join(root, "🌎️hub/🧩️compositions/🖍️draw/🧪️tests/🌐️guest/scenarios.json")).json();
 const actor = process.env.DRAW_PROBE_ACTOR;
@@ -76,22 +105,25 @@ try {
     page.on("pageerror", error => console.log("[DEBUG] Chromium page", error.stack?.slice(0, 5000)));
     try {
       await page.goto(server.url.href);
-      await page.evaluate(async ({ entry, caller, ordinal, actor, diagnostic }) => {
+      const observedDescriptor = await page.evaluate(async ({ entry, caller, ordinal, actor, diagnostic, published, coreHashes }) => {
         if (diagnostic) {
           const { _setEnv } = await import(new URL("/vendor/cli.js", location.href).href);
           _setEnv({ SEMIO_RUNTIME_DIAGNOSTICS: "1" });
         }
         const { createActorApi } = await import(new URL(entry, location.href).href);
         const state = { receipts: 0 } as ProbeState;
+        const coreModule = published ? async (url: string) => { const response = await fetch(url); if (!response.ok) throw Error("component core fetch failed " + response.status); const bytes = await response.arrayBuffer(); const name = decodeURIComponent(new URL(url).pathname.split("/").pop()!); const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join(""); if (coreHashes[name] !== hash) throw Error("component core hash mismatch " + name); return WebAssembly.compile(bytes); } : undefined;
         state.api = await createActorApi("draw-lifecycle-" + actor, 1n, {
           operation: BigInt(ordinal + 1), generation: 1n, grant: caller.grant,
           fuel: caller.fuel, maximumElapsedUs: BigInt(caller.lifetimeUs),
         }, () => BigInt(Math.floor(performance.now() * 1000)), {
           receipt() { state.receipts++; },
           hold(value: unknown) { console.error("Draw retained refusal", String(value)); },
-        });
+        }, coreModule);
         globalThis.drawLifecycleProbe = state;
-      }, { entry: "/" + bridgeFile, caller: fixture.caller, ordinal, actor: scenario.actor, diagnostic: !published });
+        return published ? Array.from(await (state.api as any).describe() as Uint8Array) : undefined;
+      }, { entry: "/" + bridgeFile, caller: fixture.caller, ordinal, actor: scenario.actor, diagnostic: !published, published, coreHashes });
+      if (published) assert(Buffer.from(observedDescriptor!).equals(Buffer.from(expectedDescriptor!)), "Historical browser bridge descriptor differs from the verified model bytes");
       let captured: ActorInstanceLifecycleReceipt | undefined;
       let retired: ActorInstanceLifecycleReceipt | undefined;
       let next: LifecycleEvent | undefined = { kind: "instance-open", payload: {
@@ -238,4 +270,5 @@ try {
 } finally {
   await browser?.close();
   await server.stop(true);
+  if (published) for (const [file, hash] of Object.entries(hostHashes)) assert.equal(await hashFile(join(moduleRoot, "🖍️draw", file)), hash, "Observed host file changed during historical fixture");
 }

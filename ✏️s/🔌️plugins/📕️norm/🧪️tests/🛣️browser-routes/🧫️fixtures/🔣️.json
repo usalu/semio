@@ -1,5 +1,12 @@
 {
  "version": 1,
+ "routeSelections": [
+  { "input": "en1992, din4108", "expected": ["din4108", "en1992"] },
+  { "input": "en1992, ,en1992", "expected": ["en1992"] },
+  { "input": "en1992,en0000", "expected": "unknown" },
+  { "input": "   ", "expected": "empty" },
+  { "input": " , , ", "expected": "empty" }
+ ],
  "routes": [
   {
    "id": "din4108",

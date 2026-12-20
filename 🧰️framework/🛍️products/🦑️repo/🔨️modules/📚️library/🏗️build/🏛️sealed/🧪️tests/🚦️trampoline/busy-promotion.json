@@ -1,0 +1,25 @@
+[
+  {
+    "name": "green waits twice then refuses",
+    "source": "green",
+    "retry": true,
+    "statuses": [
+      "busy",
+      "busy",
+      "blocked"
+    ],
+    "calls": 3,
+    "exit": 75
+  },
+  {
+    "name": "live source refuses busy without retry",
+    "source": "live",
+    "retry": false,
+    "statuses": [
+      "busy",
+      "blocked"
+    ],
+    "calls": 1,
+    "exit": 75
+  }
+]

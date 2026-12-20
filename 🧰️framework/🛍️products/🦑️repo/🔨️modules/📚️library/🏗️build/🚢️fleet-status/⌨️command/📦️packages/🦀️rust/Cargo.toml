@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cli-fleet-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native fleet command: bounded read-only projections of the fleet status, scheduler, rates, broken workers and readiness."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-io-ordered-json = { path = "../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+semio-framework-process-metrics = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust" }
+semio-framework-repo-dashboard-fleet = { path = "../../../../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status-readers = { path = "../../../📥️readers/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+semio-framework-repo-js-regex = { path = "../../../../../🔍️discovery/🔡️js-regex/📦️packages/🦀️rust" }
+semio-framework-repo-capacity-command = { path = "../../../../🌡️host-capacity/⌨️command/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-command = { path = "../../../../🗓️scheduler/⌨️command/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }

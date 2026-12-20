@@ -1,7 +1,7 @@
 /** 🔺️ `Iso16757Diff` wire twin: the sparse field delta a mutation raises, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `📇️registry/🧬️contract/🏭️generator/🟦️.ts`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireArray, normWireDefault, normWireInteger, normWireMap, normWireNullable, normWireObject, normWireRange, type NormWireReader, normWireRef, normWireRequired, normWireString } from "@semio-tech/norm-js/registry/contract";
+import { normWireAny, normWireArray, normWireLiteral, normWireRefuse, normWireDefault, normWireInteger, normWireMap, normWireNullable, normWireObject, normWireRange, type NormWireReader, normWireRef, normWireRequired, normWireString } from "@semio-tech/norm-js/registry/contract";
 import { parseType5Evidence, type Type5Evidence } from "../📸️snapshot/🟦️.ts";
 import { type CatalogueUnit, type CatalogueValue, type GeometryObject, type Iso16757Cardinality, type Iso16757ExchangeProcess, type Iso16757PropertyKind, type Iso16757SubjectKind, type LocalizedText, type Names, parseCatalogueUnit, parseCatalogueValue, parseGeometryObject, parseIso16757Cardinality, parseIso16757ExchangeProcess, parseIso16757PropertyKind, parseIso16757SubjectKind, parseLocalizedText, parseNames, parsePartNumberRule, parseProduct, parseProductClass, parseProductGroup, parseProductIndex, parseProductSeries, parsePropertyDefinition, parseSelectionConstraint, parseSubject, type PartNumberRule, type Product, type ProductClass, type ProductGroup, type ProductIndex, type ProductSeries, type PropertyDefinition, type SelectionConstraint, type Subject } from "../📸️snapshot/🟦️.ts";
 
@@ -307,9 +307,17 @@ export interface Iso16757SelectionConstraintsInserted {
   row: SelectionConstraint;
 }
 
+export interface Iso16757SelectionConstraintsRemoved {
+  index: number;
+  expectedId: string;
+}
+
+export type Iso16757SelectionConstraintsStep =
+  | { inserted: Iso16757SelectionConstraintsInserted; removed: null }
+  | { inserted: null; removed: Iso16757SelectionConstraintsRemoved };
+
 export interface Iso16757SelectionConstraintsRows {
-  removed: number[];
-  inserted: Iso16757SelectionConstraintsInserted[];
+  steps: Iso16757SelectionConstraintsStep[];
 }
 
 export interface Iso16757SelectionSeriesIdValue {
@@ -405,7 +413,14 @@ export const parseIso16757PropertyDefinitionsRemoved: NormWireReader<Iso16757Pro
 export const parseIso16757PropertyDefinitionsRows: NormWireReader<Iso16757PropertyDefinitionsRows> = normWireObject<Iso16757PropertyDefinitionsRows>({ removed: normWireRequired(normWireArray(normWireRef(() => parseIso16757PropertyDefinitionsRemoved))), inserted: normWireRequired(normWireArray(normWireRef(() => parseIso16757PropertyDefinitionsInserted))), moved: normWireRequired(normWireArray(normWireRef(() => parseIso16757PropertyDefinitionsMoved))), modified: normWireRequired(normWireArray(normWireRef(() => parseIso16757PropertyDefinitionsModified))) });
 export const parseIso16757ScriptLimitsPatch: NormWireReader<Iso16757ScriptLimitsPatch> = normWireObject<Iso16757ScriptLimitsPatch>({ maxSteps: normWireRequired(normWireNullable(normWireRange(normWireInteger, {"minimum":0}))), maxRecursion: normWireRequired(normWireNullable(normWireRange(normWireInteger, {"minimum":0}))), timeoutMs: normWireRequired(normWireNullable(normWireRange(normWireInteger, {"minimum":0}))) });
 export const parseIso16757SelectionConstraintsInserted: NormWireReader<Iso16757SelectionConstraintsInserted> = normWireObject<Iso16757SelectionConstraintsInserted>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parseSelectionConstraint) });
-export const parseIso16757SelectionConstraintsRows: NormWireReader<Iso16757SelectionConstraintsRows> = normWireObject<Iso16757SelectionConstraintsRows>({ removed: normWireRequired(normWireArray(normWireRange(normWireInteger, {"minimum":0}))), inserted: normWireRequired(normWireArray(normWireRef(() => parseIso16757SelectionConstraintsInserted))) });
+export const parseIso16757SelectionConstraintsRemoved: NormWireReader<Iso16757SelectionConstraintsRemoved> = normWireObject<Iso16757SelectionConstraintsRemoved>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), expectedId: normWireRequired((value, at) => {
+  const id = normWireString(value, at);
+  return id.length ? id : normWireRefuse(at ?? "$", "selection condition identity is empty");
+}) });
+const parseSelectionInsert = normWireObject<{ inserted: Iso16757SelectionConstraintsInserted; removed: null }>({ inserted: normWireRequired(parseIso16757SelectionConstraintsInserted), removed: normWireRequired(normWireLiteral(null)) });
+const parseSelectionRemove = normWireObject<{ inserted: null; removed: Iso16757SelectionConstraintsRemoved }>({ inserted: normWireRequired(normWireLiteral(null)), removed: normWireRequired(parseIso16757SelectionConstraintsRemoved) });
+export const parseIso16757SelectionConstraintsStep: NormWireReader<Iso16757SelectionConstraintsStep> = normWireAny(parseSelectionInsert, parseSelectionRemove);
+export const parseIso16757SelectionConstraintsRows: NormWireReader<Iso16757SelectionConstraintsRows> = normWireObject<Iso16757SelectionConstraintsRows>({ steps: normWireRequired(normWireArray(parseIso16757SelectionConstraintsStep)) });
 export const parseIso16757SelectionSeriesIdValue: NormWireReader<Iso16757SelectionSeriesIdValue> = normWireObject<Iso16757SelectionSeriesIdValue>({ value: normWireRequired(normWireNullable(normWireString)) });
 export const parseIso16757SubjectsInserted: NormWireReader<Iso16757SubjectsInserted> = normWireObject<Iso16757SubjectsInserted>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parseSubject) });
 export const parseIso16757SubjectsModified: NormWireReader<Iso16757SubjectsModified> = normWireObject<Iso16757SubjectsModified>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseIso16757SubjectsPatch)) });

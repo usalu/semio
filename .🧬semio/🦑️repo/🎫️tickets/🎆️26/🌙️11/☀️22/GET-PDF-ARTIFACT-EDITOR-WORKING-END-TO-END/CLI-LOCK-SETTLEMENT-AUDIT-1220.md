@@ -1,0 +1,12 @@
+# CLI lock settlement audit
+
+The 12 CLI dependencies flagged by scoped `repo limits` each have one manifest entry whose relative path resolves to an existing Cargo package with the exact requested name. Root `Cargo.lock` contains none of the 12 edges under `semio-framework-repo-cli`; ten package blocks exist, while `semio-framework-repo-cli-fleet-command` and `semio-framework-repo-cli-resident-client` have no root-lock package block. Their local source packages are present. Python TOML inspection ran as `20261220T101905375Z-64536-lx2yen`.
+
+The staged capture lock settler (`📸️checkout-snapshot/🔒️lock-settle/🟦️.ts:121`) reconciles staged locks offline using `ensureCargoLockV1` with refresh enabled, and settlement (`:153`) hashes the resulting staged lock before sealing. A memoized settled lock can be reused. Non-strict settlement reports an offline failure and retains the captured lock; strict settlement refuses capture. Once installer retry 70163 publishes its cut, verify the settled root lock contains both missing packages and all 12 CLI edges, and inspect any settlement failure. The live root is not changed by this process.
+
+For a later deliberate live-root repair, `repo limits` identifies managed `repo cargo --store=shared --configuration=prototype -- generate-lockfile --manifest-path ./Cargo.toml`. This is a shared root-lock mutation, and was not started. `repo dependencies lock --scope` advertises package-manager scope but its documented example is package.json; this audit did not establish it as a Cargo-root alternative. No installer, build, lock mutation or policy change was started.
+
+
+## Narrow reconciliation
+
+The coordinator confirmed installer cut `e8c21a66f1b0` settled all 133 normalized physical CLI dependency edges. Claimed and reread the live root lock, then inserted its 12 missing CLI dependency edges and the exact `semio-framework-repo-cli-fleet-command` and `semio-framework-repo-cli-resident-client` package blocks from that settled lock. The 287-name dependency closure had no other missing package names. Reversing precisely those additions reproduced the entire prior lock byte for byte, including the concurrent `semio-framework-value-paged-text` package entry. Python tomllib and Bun TOML independently confirmed all three package records match the settled cut (`20261220T102806098Z-99145-cntskv`, `20261220T102806100Z-99144-vlt425`). Scoped `repo limits` on the CLI manifest reports nothing near or over. No installer or build was started.

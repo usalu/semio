@@ -328,7 +328,7 @@ export function testFileCargoTargetManifestsV1(manifests:readonly string[],read:
  return {certain:values(index.certain),uncertain:values(index.uncertain)};
 }
 
-/** 🗺️ Maps a Rust test file to a proven Cargo test root or included test module. */
+/** 🗺️ Maps a Rust test file to a proven Cargo test root or included test module, checking its explicit component workspace only when closer domains have no owner. */
 export function testFileCargoSelectionV1(file:string,read:(path:string)=>string|null,rules:Pick<TestFilePolicyV1,"native">,siblings:(manifest:string,domain:string,file:string)=>readonly string[]=()=>[]):TestFileCargoSelectionV1{
  let nearest:string|undefined;
  const resolve=cargoModuleResolver(read),included:TestFileCargoSelectionV1[]=[],direct:TestFileCargoSelectionV1[]=[],uncertain:TestFileCargoSelectionV1[]=[],seen=new Set<string>(),domains:string[]=[];
@@ -357,8 +357,16 @@ export function testFileCargoSelectionV1(file:string,read:(path:string)=>string|
   }
   if(directory==="."||directory==="/")break;
  }
- if(nearest!==undefined)for(const domain of domains.slice(0,2)){
-  for(const manifest of siblings(nearest,domain,file)){const text=read(manifest);if(text===null)continue;const doc=cargoManifest(text),crate=doc.package?.name;if(typeof crate==="string")inspect(manifest,doc,crate);}
+ if(nearest!==undefined){
+  const inspectDomain=(domain:string)=>{for(const manifest of siblings(nearest!,domain,file)){const text=read(manifest);if(text===null)continue;const doc=cargoManifest(text),crate=doc.package?.name;if(typeof crate==="string")inspect(manifest,doc,crate);}};
+  for(const domain of domains.slice(0,2))inspectDomain(domain);
+  if(direct.length===0&&included.length===0&&uncertain.length===0){
+   const text=read(nearest),workspace=text===null?undefined:cargoManifest(text).package?.workspace;
+   if(typeof workspace==="string"&&!unix.isAbsolute(workspace)&&!workspace.includes("\\")){
+    const domain=unix.normalize(unix.join(unix.dirname(nearest),workspace)),manifest=domain+"/Cargo.toml",workspaceText=read(manifest);
+    if(domain!=="."&&domain!==".."&&!domain.startsWith("../")&&covers(domain,file)&&!domains.slice(0,2).includes(domain)&&workspaceText!==null&&cargoManifest(workspaceText).workspace!==undefined)inspectDomain(domain);
+   }
+  }
  }
  if(uncertain.length>0)throw refuseTestFileV1("invalid","runner.cargo-conditional",{file,targets:uncertain.map(row=>row.crate+":"+row.target).join(", ")});
  const matches=[...direct,...included];

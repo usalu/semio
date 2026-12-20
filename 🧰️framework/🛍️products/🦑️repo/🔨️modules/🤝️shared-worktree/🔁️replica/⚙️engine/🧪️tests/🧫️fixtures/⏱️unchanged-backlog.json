@@ -1,0 +1,75 @@
+{
+  "description": "EN: A worker already holds `paths` files (content `initial`) when one origin republishes every path `rounds` times with the same content (a blind full-tree publish), only every `changedEvery`-th path ends on new content. The blobs of the unchanged content are gone from the store: an event whose content equals what the replica holds must settle from the register row and the disk alone, with no blob read and no file write, and the queue must hold one row per path however many events came. DE: Ein Worker hält bereits `paths` Dateien, als ein Ursprung jeden Pfad `rounds`-mal mit gleichem Inhalt neu veröffentlicht (blinder Vollbaum-Publish); nur jeder `changedEvery`-te Pfad endet auf neuem Inhalt. Die Blobs des unveränderten Inhalts fehlen im Store: ein Ereignis mit dem gehaltenen Inhalt wird aus Registerzeile und Platte allein erledigt, ohne Blob-Lesen und ohne Schreiben.",
+  "origin": "g1-m04",
+  "paths": 400,
+  "directories": 20,
+  "rounds": 25,
+  "changedEvery": 20,
+  "maxTurns": 40,
+  "sliceMilliseconds": 1000,
+  "expected": {
+    "events": 10000,
+    "queuedPaths": 400,
+    "changedPaths": 20,
+    "treeDigest": "5ec0a499bddc85a478ad8b87c08f6be20c32aa7b65e51a430aa44cfb93ffd0c9",
+    "guards": {
+      "missing": {
+        "settledUnchanged": false,
+        "fileAfter": "absent"
+      },
+      "other-size": {
+        "settledUnchanged": false,
+        "fileAfter": "local"
+      },
+      "same-size-new-mtime": {
+        "settledUnchanged": false,
+        "fileAfter": "local"
+      },
+      "same-size-recorded-mtime-racy": {
+        "settledUnchanged": false,
+        "fileAfter": "local"
+      },
+      "same-size-recorded-mtime-trusted": {
+        "settledUnchanged": true,
+        "fileAfter": "local"
+      }
+    }
+  },
+  "guardHead": "head bytes 1234",
+  "guards": [
+    {
+      "name": "missing",
+      "tamper": "missing",
+      "mtime": "none",
+      "trusted": false
+    },
+    {
+      "name": "other-size",
+      "tamper": "bytes",
+      "bytes": "other size bytes!",
+      "mtime": "new",
+      "trusted": false
+    },
+    {
+      "name": "same-size-new-mtime",
+      "tamper": "bytes",
+      "bytes": "edit bytes 1234",
+      "mtime": "new",
+      "trusted": false
+    },
+    {
+      "name": "same-size-recorded-mtime-racy",
+      "tamper": "bytes",
+      "bytes": "edit bytes 1234",
+      "mtime": "recorded",
+      "trusted": false
+    },
+    {
+      "name": "same-size-recorded-mtime-trusted",
+      "tamper": "bytes",
+      "bytes": "edit bytes 1234",
+      "mtime": "recorded",
+      "trusted": true
+    }
+  ]
+}

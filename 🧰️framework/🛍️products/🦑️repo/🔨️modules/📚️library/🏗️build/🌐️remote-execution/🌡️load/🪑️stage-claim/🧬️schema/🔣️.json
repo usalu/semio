@@ -30,7 +30,8 @@
         "entitlementMegabytes": { "type": "integer", "minimum": 0 },
         "observedMegabytes": { "type": "integer", "minimum": 0 },
         "waiting": { "type": "boolean", "description": "The stage waits (queued on a lease, an admission or another build) and uses little: it keeps nothing back for growth until it runs again." },
-        "atMs": { "type": "integer", "minimum": 0 }
+        "atMs": { "type": "integer", "minimum": 0 },
+        "lends": { "type": "boolean", "description": "The stage is the refresh of a worker that is ready and serves remote actions: it keeps nothing back for growth (the hold is zero), so the room the ledger counts for a remote action is the room the action gets; the stage runs in the capacity class the yield policy names for lending." }
       }
     }
   }

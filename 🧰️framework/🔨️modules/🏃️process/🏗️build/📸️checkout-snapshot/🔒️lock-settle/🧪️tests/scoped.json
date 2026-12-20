@@ -78,7 +78,8 @@
       "a",
       "other",
       "tool"
-    ]
+    ],
+    "refusal": "missing-owner"
   },
   {
     "id": "missing locked owner falls back",
@@ -105,7 +106,8 @@
       "a",
       "other",
       "tool"
-    ]
+    ],
+    "refusal": "missing-owner-lock"
   },
   {
     "id": "empty proof falls back",
@@ -128,7 +130,8 @@
       "a",
       "other",
       "tool"
-    ]
+    ],
+    "refusal": "empty-manifests"
   },
   {
     "id": "wide workspace roster",

@@ -284,8 +284,24 @@ fn solved_instances(document: &Wfc3dSnapshot, transient: &Wfc3dTransient) -> Vec
         .collect()
 }
 
-fn delta_lane(changed: &[Value]) -> String {
-    serde_json::to_string(&json!({ "base": 0, "revision": 1, "count": changed.len(), "changed": changed, "removed": Vec::<String>::new() })).unwrap_or_else(|_| "{}".into())
+/// 🚚️ The lane of a full generation: every record changed, none removed.
+fn full_lane(records: &[Value], revision: u64) -> String {
+    serde_json::to_string(&json!({ "base": 0, "revision": revision, "count": records.len(), "changed": records, "removed": Vec::<String>::new() })).unwrap_or_else(|_| "{}".into())
+}
+
+/// 🚚️ The lane of one folded tick: the records of the slots it changed, chained on the lane `base` it extends. A slot the fill reopened that an authored pin still places is a change to the pin, not a removal. Without a chained lane, or under a contradiction that places nothing, the lane is one full generation.
+fn delta_lane(records: &[Value], contradiction: bool, lane: Option<&fill::Wfc3dFillLane>) -> String {
+    let Some(lane) = lane.filter(|lane| lane.base != 0 && !contradiction) else { return full_lane(records, lane.map_or(1, |lane| lane.revision)) };
+    let by_id: HashMap<&str, &Value> = records.iter().filter_map(|record| Some((record["id"].as_str()?, record))).collect();
+    let mut changed: Vec<&Value> = lane.changed.iter().filter_map(|(slot, _)| by_id.get(slot.as_str()).copied()).collect();
+    let mut removed: Vec<&str> = Vec::new();
+    for slot in &lane.removed {
+        match by_id.get(slot.as_str()) {
+            Some(record) => changed.push(record),
+            None => removed.push(slot.as_str()),
+        }
+    }
+    serde_json::to_string(&json!({ "base": lane.base, "revision": lane.revision, "count": records.len(), "changed": changed, "removed": removed })).unwrap_or_else(|_| "{}".into())
 }
 
 /// 🚚️ The AUTHORITATIVE instance set — one record per SOLVED slot, in document order.
@@ -293,18 +309,18 @@ pub fn instances_json(document: &Wfc3dSnapshot, transient: &Wfc3dTransient) -> S
     serde_json::to_string(&solved_instances(document, transient)).unwrap_or_else(|_| "[]".into())
 }
 
-/// 🚚️ The delta lane that rides ALONGSIDE the authoritative set. This window rebuilds its projection
-/// per render rather than keeping residency, so every publication is a full generation: `base` 0,
-/// `changed` the whole set, `removed` empty. A consumer that merges deltas gets a correct (if
-/// unhelpful) answer; one that ignores the lane reads `instances_json`, which is authoritative.
-pub fn instances_delta_json(document: &Wfc3dSnapshot, transient: &Wfc3dTransient) -> String {
-    delta_lane(&solved_instances(document, transient))
+/// 🚚️ The delta lane that rides ALONGSIDE the authoritative set. While a fill runs, `lane` is the lane its local fold last
+/// applied, so the publication is a revision-chained delta: `base` is the lane revision it extends, `changed` the records the
+/// tick placed or retiled, `removed` the slots it reopened. A keyframe, a missing fold or a contradiction publishes one full
+/// generation (`base` 0, `changed` the whole set). A consumer that ignores the lane reads `instances_json`, which is authoritative.
+pub fn instances_delta_json(document: &Wfc3dSnapshot, transient: &Wfc3dTransient, lane: Option<&fill::Wfc3dFillLane>) -> String {
+    delta_lane(&solved_instances(document, transient), transient.contradiction, lane)
 }
 
 /// 🚚️ Both lanes from ONE solved-slot pass.
-pub fn instance_lanes(document: &Wfc3dSnapshot, transient: &Wfc3dTransient) -> (String, String) {
+pub fn instance_lanes(document: &Wfc3dSnapshot, transient: &Wfc3dTransient, lane: Option<&fill::Wfc3dFillLane>) -> (String, String) {
     let records = solved_instances(document, transient);
-    (serde_json::to_string(&records).unwrap_or_else(|_| "[]".into()), delta_lane(&records))
+    (serde_json::to_string(&records).unwrap_or_else(|_| "[]".into()), delta_lane(&records, transient.contradiction, lane))
 }
 //#endregion 🔖️Instances
 
@@ -373,7 +389,7 @@ pub fn selectable_ids(document: &Wfc3dSnapshot, picked: &[String]) -> Vec<String
 /// 🏃️ The live fill tick while the run is non-terminal and carries a decodable payload.
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire> }
+struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32 }
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct FillTraceWire { slot_id: String, tile_id: String, discarded: bool }
@@ -394,26 +410,32 @@ fn unique_assignments<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resu
 }
 pub fn decode_original_fill<R: std::io::Read>(reader: R) -> Option<Wfc3dFillTickPayload> {
     let wire: FillWire = serde_json::from_reader(reader).ok()?;
-    Some(Wfc3dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc3dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect() })
+    Some(Wfc3dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc3dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided })
 }
 pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R)->Option<Wfc3dFillTickPayload> {
     if tool_id!=fill::TOOL_ID || matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted|semio_framework_tool_run::ToolRunState::Faulted){return None;}
     let payload=decode_original_fill(reader)?;
     ((state!=semio_framework_tool_run::ToolRunState::Finalized||payload.done)&&crate::editor::wfc3d::transient::source_matches(&payload.source_revision,Some(base_revision))).then_some(payload)
 }
+/// 🪣️ The live tick with its instance lane: a delta is resolved through the run's local fold and carries the lane that fold last applied; a keyframe carries one only when the fold sits at that very tick. A delta with no matching fold paints nothing until the next keyframe.
+pub fn live_fill(tool_run: Option<semio_plugin::OriginalToolRunView<'_>>) -> Option<(Wfc3dFillTickPayload, Option<fill::Wfc3dFillLane>)> {
+    let run=tool_run?;
+    let tick=select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?)?;
+    fill::Wfc3dFillFolds::resolve(run.identity.id,tick)
+}
 pub fn live_fill_payload(tool_run: Option<semio_plugin::OriginalToolRunView<'_>>) -> Option<Wfc3dFillTickPayload> {
-    let run=tool_run?;select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?)
+    live_fill(tool_run).map(|(payload,_)|payload)
 }
 
 pub fn render(document: &Wfc3dSnapshot, transient: &Wfc3dTransient, zoom: f64, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
     let _ = zoom;
-    render_picked(document, transient, &OrbitPose::default(), &[], locale)
+    render_picked(document, transient, &OrbitPose::default(), &[], None, locale)
 }
 
 /// 🧊️ Renders the assembly through the pane's own orbit and with the slots picked in it highlighted. Every instance id is
 /// its slot id, so a pick in the World3d surface selects the slot in the shared `slot` interaction domain.
-pub fn render_picked(document: &Wfc3dSnapshot, transient: &Wfc3dTransient, orbit: &OrbitPose, picked: &[String], locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
-    let (instances, delta) = instance_lanes(document, transient);
+pub fn render_picked(document: &Wfc3dSnapshot, transient: &Wfc3dTransient, orbit: &OrbitPose, picked: &[String], lane: Option<&fill::Wfc3dFillLane>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    let (instances, delta) = instance_lanes(document, transient, lane);
     let scene = World3dScene {
         instances_delta_json: Some(delta),
         status_json: Some(status_json(document, transient, locale)),

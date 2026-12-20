@@ -24,7 +24,10 @@
       "lightingPowerWM2": 10.5,
       "thermalMassClass": "Custom",
       "cWirkWhM2k": 77.25,
-      "fanSchedule": "individualOffice2018"
+      "fanSchedule": "individualOffice2018",
+      "occupancyProfile": null,
+      "facadeDaylight": null,
+      "lightingRoomIndex": null
     },
     {
       "id": "duplicate zone",
@@ -40,7 +43,10 @@
       "lightingPowerWM2": -4.5,
       "thermalMassClass": "Heavy",
       "cWirkWhM2k": -3.5,
-      "fanSchedule": null
+      "fanSchedule": null,
+      "occupancyProfile": null,
+      "facadeDaylight": null,
+      "lightingRoomIndex": null
     }
   ],
   "elements": [
@@ -107,7 +113,9 @@
     "pvAreaM2": 30.25,
     "pvEfficiency": 0.225,
     "solarThermalKwhA": 2500.5,
-    "pvMonthly": null
+    "pvMonthly": null,
+    "windProduction": null,
+    "heatLedCogeneration": null
   },
   "climate": {
     "thetaEC": [

@@ -131,7 +131,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let raw = semio_framework_pack_json::to_json_string(&(action, args.cloned())).into_bytes();
         let Some(permit)=self.as_dispatch().admit_framework_reserved_spawn(action,&raw,decoded_items,meta,cx).await?else{return Ok(None)};
         let mut admit = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
-        let receipt = semio_framework_value::NativeEncodeControl::new(INLINE_INTERACTION_MAX_OUTPUT_BYTES, &mut admit).pause().map_err(|(error, _)| plugin_sdk_fault(error.to_string()))?;
+        let receipt = match semio_framework_value::NativeEncodeControl::new(INLINE_INTERACTION_MAX_OUTPUT_BYTES, &mut admit).pause() {
+            Ok(receipt) => receipt,
+            Err((error, _)) => { self.tools.finish_reserved_emit_producer(&mut *self.pending, permit); return Err(plugin_sdk_fault(error.to_string()).into()); }
+        };
         drop(admit);
         let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
         let mut work = cx.native_encoder_work();
@@ -143,7 +146,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let paused = identity.pause().map_err(|error| plugin_sdk_fault(error.to_string()));
         cx.consume_fuel(work.performed());
         drop(observer);
-        self.pending.retire_reserved_permit(permit);
+        self.tools.finish_reserved_emit_producer(&mut *self.pending, permit);
         paused?;
         Ok(Some(applied?))
     }

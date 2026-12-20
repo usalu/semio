@@ -1,0 +1,38 @@
+[
+  {
+    "name": "sorted rows use their existing order and resolve the first duplicate",
+    "rows": ["alpha", "alpha", "delta", "omega"],
+    "indexed": false,
+    "positions": {"alpha": 0, "delta": 2, "omega": 3, "missing": null}
+  },
+  {
+    "name": "unordered rows retain their positions and resolve the first duplicate",
+    "rows": ["zulu", "beta", "alpha", "beta"],
+    "indexed": true,
+    "positions": {"alpha": 2, "beta": 1, "delta": null, "zulu": 0}
+  },
+  {
+    "name": "a new sorted snapshot releases the old ordering",
+    "rows": ["alpha", "omega"],
+    "indexed": false,
+    "positions": {"alpha": 0, "beta": null, "omega": 1, "zulu": null}
+  },
+  {
+    "name": "an empty snapshot has no origins",
+    "rows": [],
+    "indexed": false,
+    "positions": {"alpha": null}
+  },
+  {
+    "name": "clearing an unordered snapshot releases its ordering",
+    "rows": ["omega", "alpha"],
+    "indexed": true,
+    "positions": {"alpha": 1, "omega": 0}
+  },
+  {
+    "name": "a cleared Fleet view has no origins",
+    "rows": null,
+    "indexed": false,
+    "positions": {"alpha": null, "omega": null}
+  }
+]

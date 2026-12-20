@@ -29,6 +29,14 @@ path = "../../🧪️tests/🧪️.rs"
 name = "throughput"
 path = "../../🧪️tests/⏱️throughput.rs"
 
+[[test]]
+name = "set-backlog"
+path = "../../🧪️tests/⏱️set-backlog.rs"
+
+[[test]]
+name = "unchanged-backlog"
+path = "../../🧪️tests/⏱️unchanged-backlog.rs"
+
 [features]
 testkit = []
 

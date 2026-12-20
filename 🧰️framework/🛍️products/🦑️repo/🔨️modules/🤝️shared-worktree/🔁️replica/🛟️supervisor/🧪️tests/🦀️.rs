@@ -215,3 +215,23 @@ fn the_local_snapshot_layout_is_the_short_one_of_the_resilience_schema() {
     let digest = "ab".repeat(32);
     assert_eq!(code_snapshot_directory(&root, &digest), root.join(".cache").join("f").join("k").join("abababababab"));
 }
+
+#[test]
+fn only_files_named_by_the_specific_closed_seal_are_offered() {
+    let cases: Value = serde_json::from_str(include_str!("🧫️fixtures/🔏️file.json")).unwrap();
+    for (index, case) in cases.as_array().unwrap().iter().enumerate() {
+        let root = scratch(&format!("sealed-file-{index}"));
+        let path = case["path"].as_str().unwrap();
+        let files: Vec<Value> = case["listed"].as_array().unwrap().iter().map(|name| json!({"path": name, "bytes": 0, "sha256": "b".repeat(64), "executable": true})).collect();
+        let mut seal = json!({"version": 1, "digest": "a".repeat(64), "createdMs": 1, "moduleRoot": "module", "files": files});
+        if case["invalidSeal"] == true { seal["extra"] = json!(true); }
+        fs::write(root.join("sealed.json"), seal.to_string()).unwrap();
+        if case["present"] == true && path.split('/').all(|part| !part.is_empty() && part != "." && part != "..") {
+            let file = root.join("files").join(path);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, []).unwrap();
+        }
+        assert_eq!(code::store_file(&root, path).is_some(), case["expected"].as_bool().unwrap(), "{}", case["name"]);
+        fs::remove_dir_all(root).unwrap();
+    }
+}

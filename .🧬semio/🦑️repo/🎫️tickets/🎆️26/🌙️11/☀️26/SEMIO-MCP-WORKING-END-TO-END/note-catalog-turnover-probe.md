@@ -1,0 +1,9 @@
+# Note Catalog Turnover Verification
+
+The stock Note launcher initially waited behind the native build for 1,792 MiB, then completed the declared catalog stage. It refreshed 75 plugin crates and 158 playgrounds. The next model admission observed the exact configured catalog receipt change while reading it. The gateway returned a retryable model-build failure and began a new owned model build. The probe previously ended on that first failure, cancelling the retry as its client process closed.
+
+The stock probe can now opt into retrying the reported physical change of its exact configured catalog receipt. It continues to retry the declared model-missing result and stops on other model failures. The same overall or per-call deadlines still bound the requests. Six boundary cases passed in `20261220T115554437Z-51101-9y76nk`, covering the exact receipt, a different file, disabled opt-in, a nonretryable reply, normal model-missing, and a compiler failure. Stock retry `20261220T115609369Z-51618-rb0did` uses that opt-in with the authored gateway and no executable or model override.
+
+The next stock process served the retained gateway and passed context resolution, but its catalog admission waited more than 61 seconds for 1,792 MiB while three native Cargo growth requests also waited. The process had yet to publish a catalog or enter the model compiler. I closed this owned probe to give the native compiler the memory. The subsequent capacity query reported no waiting requests. The Note compiler lane still has its protected warm output, so the complete configured journey can resume after the native publication.
+
+The live model gate now permits one coalesced authorized refresh and, after that refresh, up to two renewed complete observations if a typed physical replacement races with the read. The focused gate and physical-replacement suites passed 11 tests and 40 assertions. The catalog staging suite passed five tests and 120 assertions.

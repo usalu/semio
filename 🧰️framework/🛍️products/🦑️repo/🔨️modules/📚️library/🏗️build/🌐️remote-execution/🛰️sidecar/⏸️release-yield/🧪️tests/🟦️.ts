@@ -8,6 +8,7 @@ import{readyDecideV1,readyRefreshV1,readyYieldLineV1,READY_POLICY_V1 as READY,ty
 import{ownerPoolTargetV1}from"../../🏊️pool/🟦️.ts";
 import{sweepSpoolsV1}from"../../📮️spool/🟦️.ts";
 import{readSpoolRegistryV1,registerSpoolV1,spoolRegistryDirectoryV1}from"../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📮️registry/🟦️.ts";
+import releaseCommands from "./release-commands.json" with {type:"json"};
 import{RELEASE_YIELD_POLICY_V1 as P,forgetReleaseBuildReadingV1,releaseBuildRunningV1,yieldsToReleaseBuildV1}from"../🟦️.ts";
 
 /** ⏸️ Contract: background automation (the refresh of a ready worker, the warm-ups of the owner pool, the upload of spooled units) yields while a release build runs on the machine, by the one priority table of the capacity gate; first runs and everything else stay as they are.
@@ -16,11 +17,11 @@ const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const order=hostSchema.definitions.Protocol.const.priorityOrder as Record<string,number>;
 const rows:string[][]=[[],["/usr/bin/ps -A -o args="],["cargo build --release"],["/Users/x/.cargo/bin/cargo build -p semio-core --release --locked"],["cargo test --release -p a"],["cargo build"],["cargo build --releases"],["repo release"],["/Users/x/.local/bin/repo release --dry-run"],["repo run app:build"],["bun test releasenotes.ts"],["vim cargo build --release.md"],["cargo.exe install --release foo"],["C:\\tools\\cargo.exe build --release"],["x","y cargo b --release","z"]];
-const oracle=(automation:string,build:string)=>{
+const oracle=(automation:string,build:string,commandRows:readonly (readonly string[])[]=rows)=>{
  const dir=mkdtempSync(join(tmpdir(),"release-yield-"));
  try{
   const file=(name:string,value:unknown)=>{const path=join(dir,name);writeFileSync(path,JSON.stringify(value));return path;};
-  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),file("p.json",P),file("t.json",order),file("c.json",rows),file("k.json",[automation,build])],{encoding:"utf8"});
+  const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),file("p.json",P),file("t.json",order),file("c.json",commandRows),file("k.json",[automation,build])],{encoding:"utf8"});
   expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as boolean[];
  }finally{rmSync(dir,{recursive:true,force:true});}
 };
@@ -30,6 +31,14 @@ test("a release build is a build of a higher class than the automation in the sh
  const expected=oracle(P.automationClass,P.releaseBuildClass);
  rows.forEach((row,index)=>expect(yieldsToReleaseBuildV1(row),JSON.stringify(row)).toBe(expected[index]!));
  expect(expected.filter(Boolean).length).toBe(7);expect(expected.some(value=>!value)).toBe(true);
+});
+
+test("foreground release flags before and after the command reach background yield",()=>{
+ const commands=releaseCommands.map(row=>[row.command]),expected=oracle(P.automationClass,P.releaseBuildClass,commands);
+ for(const [index,row] of releaseCommands.entries()){
+  expect(yieldsToReleaseBuildV1(commands[index]!),row.command).toBe(row.yield);
+  expect(expected[index],row.command).toBe(row.yield);
+ }
 });
 
 test("the table decides: automation never yields to a class served after it, nor to its own class",()=>{

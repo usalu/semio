@@ -186,13 +186,13 @@ pub fn project_scene(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint
 }
 
 /// 🖼️ Publishes the exact mounted raster lane with the editor's interactive scene.
-pub fn render(prepared:Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>,revision:u32,document:&DrawingSnapshot,config:&config::DrawingCanvasWindowConfig,preview:&DrawingGesturePreview,active_utility:&str,selection:&[String],point_selection:&[String],raster:Option<semio_s_artifact_draw_drawing_scene_mounted::LaneView<'_>>,frame:Option<semio_s_artifact_draw_drawing_scene_mounted::MountedFrame>,view:&semio_plugin::ViewModel)->UiAssemblyResult<BuiltNode>{
+pub fn render<S:semio_plugin::ScenePageSegment>(prepared:Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>,revision:u32,document:&DrawingSnapshot,config:&config::DrawingCanvasWindowConfig,preview:&DrawingGesturePreview,active_utility:&str,selection:&[String],point_selection:&[String],raster:Option<(&semio_framework_value::paged::PagedBytes<{usize::MAX}>,u64,&[S])>,frame:Option<([f64;2],[f64;4])>,view:&semio_plugin::ViewModel)->UiAssemblyResult<BuiltNode>{
     if raster.is_some()!=frame.is_some()||raster.is_some()&&prepared.is_none()||raster.is_none()&&prepared.is_some_and(|scene|scene.plan.nodes.iter().any(|node|matches!(&node.content,semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Image{..}))){return Err(semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas","Raster scene publication required"))}
-    let scene=project_scene(prepared,revision,document,config,preview,active_utility,selection,point_selection,frame)?;
+    let scene=project_scene(prepared,revision,document,config,preview,active_utility,selection,point_selection,frame.map(|(dimensions,bounds)|semio_s_artifact_draw_drawing_scene_mounted::MountedFrame{dimensions,bounds}))?;
     let name=semio_plugin::surface_name(view.locale,"Drawing canvas","Zeichenfläche");
-    if let Some(raster)=raster{
+    if let Some((lane,digest,segments))=raster{
         let requests=semio_plugin::WindowResourceRequests::scene(view,DRAWING_PLAY_BODY_COMPOSITE).ok_or_else(||semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas","Raster scene page receiver required"))?;
-        return semio_plugin::canvas2d_surface_from_borrowed_pages(DRAWING_PLAY_SURFACE_ID,scene,semio_plugin::Canvas2dSceneLane::RasterSources,raster.lane,raster.digest,raster.segments,name,None,&requests)
+        return semio_plugin::canvas2d_surface_from_borrowed_pages(DRAWING_PLAY_SURFACE_ID,scene,semio_plugin::Canvas2dSceneLane::RasterSources,lane,digest,segments,name,None,&requests)
     }
     scene_surface(DRAWING_PLAY_SURFACE_ID,semio_ui_contract::SurfaceKind::Canvas2d,&scene,name,None)
 }
@@ -200,9 +200,9 @@ pub fn render(prepared:Option<&semio_s_artifact_draw_drawing_scene_paint::scene:
 #[cfg(test)]
 mod tests{
  use super::*;
- use semio_s_artifact_draw_drawing_scene_mounted::{LaneView,MountedFrame};
+ use semio_s_artifact_draw_drawing_scene_mounted::{LaneSegment,MountedFrame};
  #[test]
  fn editor_projects_the_captured_frame_for_a_newer_snapshot(){let document=DrawingSnapshot{artboard:Some(DrawingArtboard{width:800.0,height:900.0}),..Default::default()};let frame=MountedFrame{dimensions:[100.0,120.0],bounds:[-2.0,-3.0,110.0,130.0]};let scene=project_scene(None,7,&document,&config::DrawingCanvasWindowConfig::default(),&DrawingGesturePreview::default(),"selectDirect",&[],&[],Some(frame)).unwrap();let records:Vec<serde_json::Value>=serde_json::from_str(&scene.layers_json).unwrap();assert_eq!(records.iter().find(|row|row["id"]=="artboard:dimensions").unwrap()["text"]["content"],"100 × 120");assert_eq!(scene.framing.unwrap().bounds,frame.bounds);}
  #[test]
- fn editor_rejects_unpaired_raster_publication(){let document=DrawingSnapshot::default();let config=config::DrawingCanvasWindowConfig::default();let preview=DrawingGesturePreview::default();let view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);let empty=semio_framework_value::paged::PagedBytes::<{usize::MAX}>::default();let frame=MountedFrame{dimensions:[1.0,1.0],bounds:[0.0,0.0,1.0,1.0]};let lane=||LaneView{lane:&empty,digest:0,segments:&[]};let node=render(None,0,&document,&config,&preview,"selectDirect",&[],&[],None,None,&view).unwrap();semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();assert!(render(None,0,&document,&config,&preview,"selectDirect",&[],&[],Some(lane()),Some(frame),&view).is_err());assert!(render(None,0,&document,&config,&preview,"selectDirect",&[],&[],None,Some(frame),&view).is_err());}
+ fn editor_rejects_unpaired_raster_publication(){let document=DrawingSnapshot::default();let config=config::DrawingCanvasWindowConfig::default();let preview=DrawingGesturePreview::default();let view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);let empty=semio_framework_value::paged::PagedBytes::<{usize::MAX}>::default();let frame=MountedFrame{dimensions:[1.0,1.0],bounds:[0.0,0.0,1.0,1.0]};let lane=||(&empty,0,&[] as &[LaneSegment]);let node=render::<LaneSegment>(None,0,&document,&config,&preview,"selectDirect",&[],&[],None,None,&view).unwrap();semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();assert!(render(None,0,&document,&config,&preview,"selectDirect",&[],&[],Some(lane()),Some((frame.dimensions,frame.bounds)),&view).is_err());assert!(render::<LaneSegment>(None,0,&document,&config,&preview,"selectDirect",&[],&[],None,Some((frame.dimensions,frame.bounds)),&view).is_err());}
 }

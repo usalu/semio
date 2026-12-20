@@ -35,6 +35,35 @@ fn puzzle3d_document_semantic_birth() -> RetainedCloneBirthDemand {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Puzzle3dPlayApp;
 
+fn puzzle3d_snapshot_interaction_topology(snapshot: &Puzzle3dPlaySnapshot) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+    PUZZLE3D_INTERACTION_TOPOLOGY_BUILDS.with(|counter| counter.set(counter.get().saturating_add(1)));
+    let document = snapshot.typed();
+    let mut ordered = Vec::new();
+    for object in &document.objects {
+        ordered.push(semio_plugin::TopologyNode { id: object.id.clone(), granularity: PUZZLE3D_GRANULARITY_OBJECT.into(), parent: None });
+        for vortex in &object.vortices {
+            ordered.push(semio_plugin::TopologyNode { id: puzzle3d_vortex_full_id(&object.id, &vortex.id), granularity: PUZZLE3D_GRANULARITY_VORTEX.into(), parent: Some(object.id.clone()) });
+        }
+    }
+    for attraction in &document.attractions {
+        ordered.push(semio_plugin::TopologyNode { id: attraction.id.clone(), granularity: PUZZLE3D_GRANULARITY_ATTRACTION.into(), parent: None });
+    }
+    for volume in &document.target_volumes {
+        ordered.push(semio_plugin::TopologyNode { id: volume.id.clone(), granularity: PUZZLE3D_GRANULARITY_TARGET_VOLUME.into(), parent: None });
+    }
+    for reference in &document.references {
+        ordered.push(semio_plugin::TopologyNode { id: reference.id.clone(), granularity: PUZZLE3D_GRANULARITY_REFERENCE.into(), parent: None });
+    }
+    if let Some(catalogs) = &document.meta.kind_catalogs {
+        for kind in &catalogs.objects {
+            ordered.push(semio_plugin::TopologyNode { id: kind.id.clone(), granularity: PUZZLE3D_GRANULARITY_KIND.into(), parent: None });
+        }
+    }
+    let mut domains = std::collections::BTreeMap::new();
+    domains.insert(PUZZLE3D_INTERACTION_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered });
+    Ok(semio_plugin::InteractionTopology { domains })
+}
+
 impl ArtifactEditor for Puzzle3dPlayApp {
     const DIALECT: Dialect = semio_s_artifact_puzzle_3d_model::PUZZLE3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = semio_s_artifact_puzzle_3d_model::PUZZLE_3D_SCHEMA;
@@ -379,34 +408,12 @@ impl ArtifactEditor for Puzzle3dPlayApp {
     /// makes "the user can see it" and "the user can pick it" the same statement
     /// (26/09/02/PUZZLE-3D-END-TO-END wave B9 lane 2).
     fn interaction_topology(doc: &ArtifactView<'_, Puzzle3dPlaySnapshot>, _cfg: &ConfigView<'_, Puzzle3dConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
- Ok((||{
-        PUZZLE3D_INTERACTION_TOPOLOGY_BUILDS.with(|counter| counter.set(counter.get().saturating_add(1)));
-        let snapshot = puzzle3d_scene_snapshot_from_document(doc.snapshot.typed());
-        let mut ordered = Vec::new();
-        for object in &snapshot.objects {
-            ordered.push(semio_plugin::TopologyNode { id: object.id.clone(), granularity: PUZZLE3D_GRANULARITY_OBJECT.into(), parent: None });
-            for vortex in &object.vortices {
-                ordered.push(semio_plugin::TopologyNode { id: puzzle3d_vortex_full_id(&object.id, &vortex.id), granularity: PUZZLE3D_GRANULARITY_VORTEX.into(), parent: Some(object.id.clone()) });
-            }
-        }
-        for attraction in &snapshot.attractions {
-            ordered.push(semio_plugin::TopologyNode { id: attraction.id.clone(), granularity: PUZZLE3D_GRANULARITY_ATTRACTION.into(), parent: None });
-        }
-        for volume in &snapshot.target_volumes {
-            ordered.push(semio_plugin::TopologyNode { id: volume.id.clone(), granularity: PUZZLE3D_GRANULARITY_TARGET_VOLUME.into(), parent: None });
-        }
-        for reference in &snapshot.references {
-            ordered.push(semio_plugin::TopologyNode { id: reference.id.clone(), granularity: PUZZLE3D_GRANULARITY_REFERENCE.into(), parent: None });
-        }
-        for kind in puzzle3d_kind_ids(&snapshot, "objects") {
-            ordered.push(semio_plugin::TopologyNode { id: kind, granularity: PUZZLE3D_GRANULARITY_KIND.into(), parent: None });
-        }
-        let mut domains = std::collections::BTreeMap::new();
-        domains.insert(PUZZLE3D_INTERACTION_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered });
-        semio_plugin::InteractionTopology { domains }
-    
-})())
-}
+        puzzle3d_snapshot_interaction_topology(doc.snapshot)
+    }
+
+    fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError>> {
+        Some(puzzle3d_snapshot_interaction_topology)
+    }
 
     /// 🔌️ Declares puzzle3d's typed media I/O surface — the implicit document ports plus the flagship
     /// `kit:in` seam: an input port accepting `Kit×Type` media tagged `kit.catalog`, fanning IN from

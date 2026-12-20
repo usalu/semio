@@ -64,6 +64,18 @@ export function identityDigestV1(path,options={}){
  try{return createHash("sha256").update(readFileSync(path)).digest("hex");}catch{return undefined;}
 }
 
+/** 🔍️ Proves an installed or restored binary has the exact designated signature of the approved machine pin. */
+export function verifyStableIdentityV1(path,pin,{platform=process.platform,run=(tool,args)=>runToolV1("/usr/bin/"+tool,args)}={}){
+ if(!supportedV1(platform))return false;
+ try{
+  const requirement=requirementV1("repo",pin);
+  const proof=run(policy.tool,["--verify","--strict","--all-architectures",`-R=${verifyExpressionV1(requirement)}`,path]);
+  if(proof.status!==0)return false;
+  const displayed=run(policy.tool,["-d","-r-",path]);
+  return displayed.status===0&&lineOf(displayed.output)===requirement;
+ }catch{return false;}
+}
+
 /** ✍️ Gives a binary (or, when the path is a folder such as an app bundle, the bundle in place) the stable identity of its kind: signs a copy next to a file (a signed copy never replaces bytes in place, the running image of an in-place overwrite is killed by macOS), unlocks the keychain, proves the copy satisfies the requirement with `codesign --verify -R` and renames it over the original. Idempotent (`already`), `unsupported` off macOS or when the mode is `off`, `failed` with the reason when the tool refuses; the original is untouched on every failure. The result carries the `requirement` that was applied. `run`, `environment` and `home` replace the system in tests; the function is the one entry for the install publication, the release publication and every native-build fallback.
  * @param {string} path the binary or bundle
  * @param {{kind?:"repo"|"host"|"status";platform?:string;environment?:Record<string,string|undefined>;run?:(file:string,args:string[])=>{status:number;output:string};home?:string}} [options] */

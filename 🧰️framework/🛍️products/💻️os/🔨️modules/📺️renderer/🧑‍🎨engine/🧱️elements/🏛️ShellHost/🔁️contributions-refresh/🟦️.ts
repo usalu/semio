@@ -61,7 +61,6 @@ import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, withLo
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
 import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
 import type { WindowEngagement } from "@semio-tech/framework";
-import { panelFocusController } from "../🎯️focus-window/panel-focus.ts";
 
 //#region FrameworkOsShell
 /** 🧩️ What one contributions push is computed against — captured per publish, never read off a
@@ -87,8 +86,6 @@ type ContributionsEnvironment = {
 type UiRefreshLaneRequest = {
   readonly session: ActiveSession;
   readonly scope: UiDirtyScope;
-  readonly guestScope: UiDirtyScope;
-  readonly retainedSurfaces?: readonly string[];
   readonly extraInstances?: readonly ExtraWindowInstance[];
   readonly replaceBodies: boolean;
   readonly hostInputs: boolean;
@@ -238,25 +235,16 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
    * that races a refresh cannot leave a freshly mounted pane on a pending body. */
   const unmountedSkippedWindowBodiesRef = useRef<ReadonlyMap<string, string>>(new Map<string, string>());
   const runUiRefreshPass = useCallback(
-    async (nextSession: ActiveSession, scopeArg: UiDirtyScope, extraInstancesOverride: readonly ExtraWindowInstance[] | undefined, replaceBodies: boolean, captureOwedEffects: (owed: { effects: readonly Effect[]; session: ActiveSession; owner: ReturnType<typeof captureEffectOwner>; scope: UiDirtyScope }) => void, retainedSurfaces?: readonly string[]) => {
+    async (nextSession: ActiveSession, scopeArg: UiDirtyScope, extraInstancesOverride: readonly ExtraWindowInstance[] | undefined, replaceBodies: boolean, captureOwedEffects: (owed: { effects: readonly Effect[]; session: ActiveSession; owner: ReturnType<typeof captureEffectOwner>; scope: UiDirtyScope }) => void) => {
       if (scopeArg.kind === "none") return;
-      const projection = retainedSurfaces !== undefined;
       const layoutSeedKey = `${nextSession.pluginId}:${nextSession.app.id}:${nextSession.instanceId}`;
-      const projectionOwnsLayout = () => {
-        const live = sessionRef.current;
-        return live?.pluginId === nextSession.pluginId && live.instanceId === nextSession.instanceId && layoutSeedKeyRef.current === layoutSeedKey;
-      };
-      if (projection && !projectionOwnsLayout()) return;
       const refreshOwner = captureEffectOwner(nextSession, captureDialogOrigin(nextSession));
       const generation = ++refreshGenerationRef.current;
       if (replaceBodies) replaceBodiesGenerationRef.current = generation;
       const loadedPlugins = loadedPluginsRef.current;
       const program = loadedPlugins.find((entry) => entry.handle.pluginId === nextSession.pluginId)?.handle;
-      if (!program || (projection && !program.projectRetainedUi)) return;
-      const panelFocus = program.subscribeSurfaceViews ? panelFocusController(nextSession.pluginId, nextSession.instanceId) : undefined;
-      panelFocus?.focusInitial(activeWindowIdRef.current ?? null);
-      const surfaceFocusGeneration = panelFocus?.generation();
-      const contributionsInstalled = projection ? undefined : publishContributions(nextSession, sessionProgramsV1(loadedPlugins, nextSession.pluginId));
+      if (!program) return;
+      const contributionsInstalled = publishContributions(nextSession, sessionProgramsV1(loadedPlugins, nextSession.pluginId));
       const isSessionSwitch = layoutSeedKeyRef.current !== layoutSeedKey;
       let scope = scopeArg;
       if (isSessionSwitch) {
@@ -269,25 +257,15 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         panelTreeConfigCacheRef.current = new Map();
       }
       const cache = uiRefreshCacheRef.current;
-      const certifyInstalledPanels = (targets: readonly PluginUiRefreshSectionResponse[]) => {
-        if (!panelFocus || surfaceFocusGeneration === undefined) return;
-        for (const target of targets) {
-          if (cache.get(`panel:${target.key}`)?.hash !== target.hash) continue;
-          const certificate = program.certifyRetainedUiProjection?.(nextSession.instanceId, target);
-          if (certificate) panelFocus.install(certificate.surfaceId, certificate.revision, surfaceFocusGeneration);
-        }
-      };
       const layoutSeed = isSessionSwitch ? applyFrameworkLayoutSeed(nextSession.app.defaultLayout, withLocalizedWindowKindLabels(nextSession.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : undefined;
       const extraInstancesForFetch = extraInstancesOverride ?? layoutSeed?.extraInstances ?? extraWindowInstancesRef.current;
       const windowInstances = sessionWindowInstances(nextSession.app, extraInstancesForFetch);
       const mountedIds = layoutSeed ? windowLayoutWindowIdsV1(layoutSeed.modeLayout) : mountedWindowIdsRef.current;
       const { fetched: fetchWindowInstances, skipped: unmountedWindowInstances } = partitionSessionWindows(windowInstances, mountedIds);
       const addressedWindow = fetchWindowInstances.find((instance) => instance.id === nextSession.viewState.windowId);
-      if (!projection) {
-        const pendingBodies = windowInstances.map((instance) => [instance.id, undefined] as const);
-        const pendingWindows = publishWindowBodiesV1(builtNodeStoreCacheRef.current, layoutSeedKey, pendingBodies);
-        dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => mergeRecordPreservingIdentity(current, pendingWindows) });
-      }
+      const pendingBodies = windowInstances.map((instance) => [instance.id, undefined] as const);
+      const pendingWindows = publishWindowBodiesV1(builtNodeStoreCacheRef.current, layoutSeedKey, pendingBodies);
+      dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => mergeRecordPreservingIdentity(current, pendingWindows) });
       const appRegistrationsJson = JSON.stringify(localProgramsV1(loadedPlugins).flatMap((entry) => (entry.manifest.apps ?? []).map((app) => ({ pluginId: entry.handle.pluginId, app }))));
       const treeStamp = treeWindowSchedulerRef.current!.stamp();
       const viewState: ViewModel = injectActiveTool({
@@ -305,7 +283,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), null, spawnedIdsRef.current ?? [], () => undefined),
       });
       const panelTabLeaves = flattenPanelTabLeaves(nextSession.app.panelTabs);
-      if (!projection && unmountedWindowInstances.length) {
+      if (unmountedWindowInstances.length) {
         for (const instance of unmountedWindowInstances) {
           cache.delete(`window:${instance.id}`);
           externalSlotNodesRef.current.delete(`${nextSession.pluginId}:${nextSession.instanceId}:window:${instance.id}`);
@@ -317,22 +295,15 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       }
       const built = buildUiRefreshRequest(scope, fetchWindowInstances, panelTabLeaves, viewState, cache);
       const browserActor = browserActorForSessionV1(nextSession);
-      const visibleRequest = browserActor === null ? built : withoutUiRefreshSectionsV1(built);
-      const request = visibleRequest && { ...visibleRequest, surfaceFocusGeneration };
-      const sectionRequest = projection ? null : uiRefreshSectionsOnlyV1(request);
+      const request = browserActor === null ? built : withoutUiRefreshSectionsV1(built);
+      const sectionRequest = uiRefreshSectionsOnlyV1(request);
       const bodyRequest = sectionRequest === null ? request : withoutUiRefreshSectionsV1(request);
       let sectionFailure: { readonly error: unknown } | null = null;
-      let projectedPanels: readonly PluginUiRefreshSectionResponse[] = [];
       if (bodyRequest) {
-        const response = await hopTrace.timeAsync(projection ? "refresh.retained" : "refresh.guest", { instanceId: nextSession.instanceId, scope: scope.kind, windows: (bodyRequest.windows ?? []).length, panels: (bodyRequest.panels ?? []).length, measuresRequested: built?.measures !== undefined, browserActorOwnsMeasures: browserActor !== null }, () =>
-          retainedSurfaces ? program.projectRetainedUi!(nextSession.instanceId, bodyRequest, retainedSurfaces) : program.refreshUi(nextSession.instanceId, bodyRequest),
+        const response = await hopTrace.timeAsync("refresh.guest", { instanceId: nextSession.instanceId, scope: scope.kind, windows: (bodyRequest.windows ?? []).length, panels: (bodyRequest.panels ?? []).length, measuresRequested: built?.measures !== undefined, browserActorOwnsMeasures: browserActor !== null }, () =>
+          program.refreshUi(nextSession.instanceId, bodyRequest),
         );
-        if (projection && !projectionOwnsLayout()) return;
-        if (projection && ![...(response.windows ?? []), ...(response.panels ?? []), response.engagements, response.measures, response.tools, response.catalogue, response.labels].some(entry => entry?.value !== undefined)) {
-          certifyInstalledPanels(response.panels ?? []);
-          return;
-        }
-        if (!projection) treeWindowSchedulerRef.current!.markCovered([...(bodyRequest.windows ?? []), ...(bodyRequest.panels ?? [])].flatMap((target) => target.bodyKey ? [target.bodyKey] : []), treeStamp);
+        treeWindowSchedulerRef.current!.markCovered([...(bodyRequest.windows ?? []), ...(bodyRequest.panels ?? [])].flatMap((target) => target.bodyKey ? [target.bodyKey] : []), treeStamp);
         if (response.requestedEffects?.length) captureOwedEffects({ effects: response.requestedEffects, session: nextSession, owner: refreshOwner, scope: scopeArg });
         if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
         const slotContext = {
@@ -361,10 +332,8 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         const [resolvedWindows, resolvedPanels] = await hopTrace.timeAsync("refresh.slots", { instanceId: nextSession.instanceId, scope: scope.kind }, () =>
           Promise.all([Promise.all((response.windows ?? []).map((entry) => resolveIfChanged(entry, "window"))), Promise.all((response.panels ?? []).map((entry) => resolveIfChanged(entry, "panel")))]),
         );
-        if (projection && !projectionOwnsLayout()) return;
         if (generation !== refreshGenerationRef.current && !(replaceBodies && generation === replaceBodiesGenerationRef.current)) return;
         applyUiRefreshResponseToCache(cache, { ...response, windows: resolvedWindows, panels: resolvedPanels });
-        projectedPanels = response.panels ?? [];
       }
       const publishBodies = (): void => {
         const appliedBodies = windowInstances.map((instance) => [instance.id, cache.get(`window:${instance.id}`)?.value as BuiltNode | undefined] as const);
@@ -376,7 +345,6 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         );
         dispatch({ type: "SET_PANEL_BODY_STORE_BY_KEY", value: (current) => mergeRecordPreservingIdentity(current, withProgramEntriesV1(current, null, spawnedIdsRef.current, panelStores)) });
         if (replaceBodies) forceReloadLiveUiStoresV1(layoutSeedKey, cache);
-        certifyInstalledPanels(projectedPanels);
       };
       let bodiesPublished = false;
       if (bodyRequest && sectionRequest) {
@@ -401,7 +369,6 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       dispatch({ type: "SET_APP_LABELS_OVERLAY", value: (current) => preserveJsonIdentity(current, freshAppLabelsOverlay) });
       closeApplySpan();
       traceCommitToNextFrame({ instanceId: nextSession.instanceId, scope: scope.kind });
-      if (projection) return;
       if (isSessionSwitch && layoutSeed) {
         layoutSeedKeyRef.current = layoutSeedKey;
         extraWindowInstancesRef.current = layoutSeed.extraInstances;
@@ -462,23 +429,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         passIngressRef.current = guestIngressGenerationV1(request.session.instanceId);
         await withUiRefreshEffectsV1<{ effects: readonly Effect[]; session: ActiveSession; owner: ReturnType<typeof captureEffectOwner>; scope: UiDirtyScope }>(async capture => {
           try {
-            let refreshFailure: { readonly error: unknown } | undefined;
-            try {
-              if (request.guestScope.kind !== "none") {
-                await hopTrace.timeAsync("refresh", { instanceId: request.session.instanceId, scope: request.guestScope.kind }, () =>
-                  runUiRefreshPassRef.current(request.session, request.guestScope, request.extraInstances, request.replaceBodies, capture),
-                );
-              }
-            } catch (error) {
-              refreshFailure = { error };
-            }
-            if (request.retainedSurfaces?.length) {
-              await runUiRefreshPassRef.current(request.session, { kind: "full" }, undefined, false, capture, request.retainedSurfaces).catch(error => {
-                if (!refreshFailure) throw error;
-                logUnlessRetiredV1("[os-shell] retained UI projection failed")(error);
-              });
-            }
-            if (refreshFailure) throw refreshFailure.error;
+            await hopTrace.timeAsync("refresh", { instanceId: request.session.instanceId, scope: request.scope.kind }, () =>
+              runUiRefreshPassRef.current(request.session, request.scope, request.extraInstances, request.replaceBodies, capture),
+            );
           } finally {
             passIngressRef.current = null;
           }
@@ -491,10 +444,8 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       (owed, next) => {
         if (owed.session.pluginId !== next.session.pluginId || owed.session.instanceId !== next.session.instanceId) return next;
         return {
-          session: next.guestScope.kind === "none" ? owed.session : next.session,
+          session: next.session,
           scope: mergeUiDirtyScopeV1(owed.scope, next.scope),
-          guestScope: mergeUiDirtyScopeV1(owed.guestScope, next.guestScope),
-          retainedSurfaces: [...new Set([...(owed.retainedSurfaces ?? []), ...(next.retainedSurfaces ?? [])])],
           extraInstances: next.extraInstances ?? owed.extraInstances,
           replaceBodies: owed.replaceBodies || next.replaceBodies,
           hostInputs: owed.hostInputs || next.hostInputs,
@@ -502,35 +453,20 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       },
       () => {},
       (running, next) =>
-        !next.retainedSurfaces?.length && uiRefreshAlreadyAnsweredV1(
-          { instanceId: running.session.instanceId, scope: running.guestScope, replaceBodies: running.replaceBodies, ingressAtSubmit: passIngressRef.current },
-          { instanceId: next.session.instanceId, scope: next.guestScope, replaceBodies: next.replaceBodies, hostInputs: next.hostInputs },
+        uiRefreshAlreadyAnsweredV1(
+          { instanceId: running.session.instanceId, scope: running.scope, replaceBodies: running.replaceBodies, ingressAtSubmit: passIngressRef.current },
+          { instanceId: next.session.instanceId, scope: next.scope, replaceBodies: next.replaceBodies, hostInputs: next.hostInputs },
           guestIngressGenerationV1(next.session.instanceId),
         ),
     );
   }
   const refreshUi = useCallback(
     async (nextSession: ActiveSession, scopeArg: UiDirtyScope = { kind: "full" }, extraInstancesOverride?: readonly ExtraWindowInstance[], replaceBodies = false, hostInputs = true) =>
-      uiRefreshLaneRef.current!.request({ session: nextSession, scope: scopeArg, guestScope: scopeArg, extraInstances: extraInstancesOverride, replaceBodies, hostInputs }),
+      uiRefreshLaneRef.current!.request({ session: nextSession, scope: scopeArg, extraInstances: extraInstancesOverride, replaceBodies, hostInputs }),
     [],
   );
   refreshUiRef.current = refreshUi;
   refreshDirectoryHomeRef.current = async (nextSession) => refreshUi(nextSession);
-
-  useEffect(() => {
-    if (!session) return;
-    const handle = loadedPluginsRef.current.find(entry => entry.handle.pluginId === session.pluginId)?.handle;
-    const unsubscribeViews = handle?.subscribeSurfaceViews?.(session.instanceId, event => {
-      panelFocusController(session.pluginId, session.instanceId).observe(event);
-    });
-    const unsubscribePublications = handle?.subscribeRetainedUiPublications?.(session.instanceId, retainedSurfaces => {
-      const live = sessionRef.current;
-      if (live?.pluginId !== session.pluginId || live.instanceId !== session.instanceId || loadedPluginsRef.current.find(entry => entry.handle.pluginId === live.pluginId)?.handle !== handle) return;
-      void uiRefreshLaneRef.current!.request({ session: live, scope: { kind: "full" }, guestScope: { kind: "none" }, retainedSurfaces, replaceBodies: false, hostInputs: false })
-        .catch(logUnlessRetiredV1("[os-shell] retained UI projection failed"));
-    });
-    return () => { unsubscribePublications?.(); unsubscribeViews?.(); };
-  }, [session?.instanceId, session?.pluginId, registry]);
 
   useEffect(() => {
     const windowKinds = session?.app.windowKinds;

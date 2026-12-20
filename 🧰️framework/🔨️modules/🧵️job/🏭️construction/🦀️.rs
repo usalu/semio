@@ -100,6 +100,12 @@ impl OriginalConstructionAdmission{
  pub fn frame_interrupted(&self)->bool{self.source.is_none()&&!self.complete&&!self.is_failed()&&!self.frame.has_no_retained_custody()}
  /// 🧭️ Whether this admission's in-flight construction belongs to the caller's actual Source.
  pub fn matches(&self,cx:&StepContext<'_>)->bool{self.binding.is_some_and(|binding|binding.matches(cx))}
+ /// 📏️ Quotes the next interrupted recovery or settled metadata retirement on its original Source.
+ pub fn interrupted_retirement_demand(&self)->RetirementDemand{
+  if self.recovery.is_some(){return RetirementDemand{copy_bytes:std::mem::size_of_val(&self.recovery)*2,depth:1,..Default::default()}}
+  if !self.frame.has_no_retained_custody(){return self.frame.pending_request().map(|(demand,_)|demand).unwrap_or(RetirementDemand{depth:1,..Default::default()})}
+  self.close_demand()
+ }
  /// 🛟️ Recovers an interrupted receiving frame on its original retirement Source before closing it.
  pub fn retire_interrupted_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   self.validate(cx)?;

@@ -54,9 +54,29 @@
     },
     "nightSetbackK": {
       "type": "number"
-    }
+    },
+    "envelopePressureTest": {
+      "anyOf": [{ "$ref": "#/$defs/EnvelopePressureTestEvidence" }, { "type": "null" }]
+    },
+    "siteWind": { "anyOf": [{ "$ref": "#/$defs/SiteWindEvidence" }, { "type": "null" }] },
+    "steadyPressure": { "anyOf": [{ "$ref": "#/$defs/SteadyPressureEvidence" }, { "type": "null" }] }
   },
   "$defs": {
+    "SiteWindEvidence": {"title":"Documented reference wind and site correction","description":"Wind speed at the meteorological 10 m reference height and the documented site and meteorological terrain factors for an EN 16798-7 exposure correction.","type":"object","additionalProperties":false,"required":["referenceWindSpeedMps","siteRoughnessFactor","siteTopographyFactor","meteorologicalRoughnessFactor","meteorologicalTopographyFactor","weatherReference","exposureReference"],"properties":{"referenceWindSpeedMps":{"type":"number","minimum":0},"siteRoughnessFactor":{"type":"number","exclusiveMinimum":0},"siteTopographyFactor":{"type":"number","exclusiveMinimum":0},"meteorologicalRoughnessFactor":{"type":"number","exclusiveMinimum":0},"meteorologicalTopographyFactor":{"type":"number","exclusiveMinimum":0},"weatherReference":{"type":"string","pattern":"\\S"},"exposureReference":{"type":"string","pattern":"\\S"}}},
+    "SteadyPressureEvidence": {"title":"Documented single-zone steady airflow condition","description":"One ventilation zone and one steady condition. Airflow path heights use the same reference plane. The matching documented site wind record supplies the corrected site wind speed. Mechanical outdoor-air supply and exhaust to the outside are prescribed mass rates.","type":"object","additionalProperties":false,"required":["zoneId","referenceTemperatureK","referenceDensityKgM3","outsideTemperatureK","insideTemperatureK","supplyKgH","extractKgH","paths","conditionReference","siteWindWeatherReference"],"properties":{"zoneId":{"type":"string","pattern":"\\S"},"referenceTemperatureK":{"type":"number","exclusiveMinimum":0},"referenceDensityKgM3":{"type":"number","exclusiveMinimum":0},"outsideTemperatureK":{"type":"number","exclusiveMinimum":0},"insideTemperatureK":{"type":"number","exclusiveMinimum":0},"supplyKgH":{"type":"number","minimum":0},"extractKgH":{"type":"number","minimum":0},"paths":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/SteadyPressurePath"},"contains":{"type":"object","required":["flowCoefficientM3HPaN"],"properties":{"flowCoefficientM3HPaN":{"type":"number","exclusiveMinimum":0}}}},"conditionReference":{"type":"string","pattern":"\\S"},"siteWindWeatherReference":{"type":"string","pattern":"\\S","description":"The weather reference of the building site-wind evidence for this condition."}}},
+    "SteadyPressurePath": {"type":"object","additionalProperties":false,"required":["id","kind","heightM","windPressureCoefficient","flowCoefficientM3HPaN","pressureExponent","reference"],"properties":{"id":{"type":"string","pattern":"\\S"},"kind":{"enum":["envelopeLeakage","vent","window"]},"heightM":{"type":"number","minimum":0},"windPressureCoefficient":{"type":"number"},"flowCoefficientM3HPaN":{"type":"number","minimum":0},"pressureExponent":{"type":"number","exclusiveMinimum":0,"maximum":1},"reference":{"type":"string","pattern":"\\S"}}},
+    "EnvelopePressureTestEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["permeabilityM3HM2", "referenceAreaM2", "referencePressurePa", "pressureExponent", "testReference"],
+      "properties": {
+        "permeabilityM3HM2": { "type": "number", "minimum": 0 },
+        "referenceAreaM2": { "type": "number", "exclusiveMinimum": 0 },
+        "referencePressurePa": { "type": "number", "exclusiveMinimum": 0 },
+        "pressureExponent": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "testReference": { "type": "string", "pattern": "\\S" }
+      }
+    },
     "ZoneDocument": {
       "title": "ZoneDocument",
       "type": "object",

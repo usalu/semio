@@ -3,6 +3,13 @@ import Ajv from "ajv";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fixture from "./🔣️.json" with { type: "json" };
+import { generation2dSnapshotFixtureAssetSelfTests } from "../🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🧪️tests/🔬️snapshot-fixture-asset/🟦️.ts";
+import { testGeneration2dPreviewEvalRunContract } from "../🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🟦️.ts";
+
+test("generation 2 naming and media input agree with the shared fixtures", () => {
+  generation2dSnapshotFixtureAssetSelfTests();
+});
+test("generation 2 preview scheduling matches the shared fixture", testGeneration2dPreviewEvalRunContract);
 
 test("generation codec fixture is independently valid", () => {
   const valid = new Ajv().validate({ type: "object", required: ["cases", "encoding"], additionalProperties: false, properties: { encoding: { const: "pack-value" }, cases: { type: "array", minItems: 2, maxItems: 2, items: { type: "object", required: ["dimension", "mutation", "directory"], additionalProperties: false, properties: { dimension: { enum: [2, 3] }, mutation: { type: "string", pattern: "^Generation[23]dMutation$" }, directory: { type: "string", minLength: 1 } } } } } }, fixture);

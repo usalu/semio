@@ -1,0 +1,389 @@
+{
+  "maximumMeasurementAgeMilliseconds": 10000,
+  "cases": [
+    {
+      "name": "exact fixed release default",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 500,
+      "bytes": 110,
+      "cap": 100,
+      "result": "advisory-over",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "exact release suffix",
+      "args": [
+        "run",
+        "repo-mcp:install:release"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "advisory-over",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "explicit release mode",
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--configuration=release"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 10000,
+      "bytes": 110,
+      "cap": 100,
+      "result": "advisory-over",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "explicit conflicting mode",
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--configuration=prototype"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "invalid",
+      "reads": 0,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "release-only target boundary",
+      "args": [
+        "run",
+        "repo-mcp:test"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "skip",
+      "reads": 0,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "avoid a foreign backend",
+      "args": [
+        "--tool=bazel",
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "skip",
+      "reads": 0,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "do not change dry-run",
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--dry-run"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "skip",
+      "reads": 0,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "do not change graph-only output",
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--graph=graph.json"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "skip",
+      "reads": 0,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "do not change help",
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--help"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "skip",
+      "reads": 0,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "literal argument does not make the run dry",
+      "args": [
+        "run",
+        "repo-mcp:install",
+        "--",
+        "--dry-run"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "advisory-over",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "existing handed-off execution",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": true,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "skip",
+      "reads": 0,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "exact cap is legal in a zero-byte sample",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 20,
+      "bytes": 100,
+      "cap": 100,
+      "result": "continue",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "fresh fit leaves original meter in place",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 20,
+      "bytes": 96,
+      "cap": 100,
+      "result": "continue",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "older by one millisecond is unknown",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 10001,
+      "bytes": 110,
+      "cap": 100,
+      "result": "unknown",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "future measurement is unknown",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": -1,
+      "bytes": 110,
+      "cap": 100,
+      "result": "unknown",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "negative use is not a measurement",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": -1,
+      "cap": 100,
+      "result": "unknown",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "zero cap is not a partition capacity",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 0,
+      "bytes": 110,
+      "cap": 0,
+      "result": "unknown",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "missing receipt avoids a scan",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "absent",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "unknown",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "waiting writer avoids a scan",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "busy",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "unknown",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "changed anchor avoids a scan",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "changed",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "unknown",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "abort before sample",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "cancel-before",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "cancel",
+      "reads": 0,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "abort during read is not unknown",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "cancel-in-read",
+      "age": 0,
+      "bytes": 110,
+      "cap": 100,
+      "result": "cancel",
+      "reads": 1,
+      "reclaim": "unknown"
+    },
+    {
+      "name": "fresh prior overage after a known managed reclaim is unknown",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 500,
+      "bytes": 110,
+      "cap": 100,
+      "result": "unknown",
+      "reads": 1,
+      "reclaim": "after"
+    },
+    {
+      "name": "a new overage observed after managed reclaim stays advisory",
+      "args": [
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 500,
+      "bytes": 110,
+      "cap": 100,
+      "result": "advisory-over",
+      "reads": 1,
+      "reclaim": "before"
+    },
+    {
+      "name": "exact semio release target",
+      "args": [
+        "--tool=semio",
+        "run",
+        "repo-mcp:install"
+      ],
+      "handoff": false,
+      "source": "owned",
+      "age": 500,
+      "bytes": 110,
+      "cap": 100,
+      "result": "advisory-over",
+      "reads": 1,
+      "reclaim": "unknown"
+    }
+  ]
+}

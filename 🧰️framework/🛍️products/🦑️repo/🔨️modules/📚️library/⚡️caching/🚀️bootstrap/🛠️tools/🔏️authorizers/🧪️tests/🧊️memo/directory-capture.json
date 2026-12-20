@@ -1,0 +1,18 @@
+{
+  "paths": [
+    "a/b/leaf.ts",
+    "a/root.ts",
+    "z.ts"
+  ],
+  "directories": [
+    "",
+    "a",
+    "a/b"
+  ],
+  "rejected": [
+    "a/../secret.ts",
+    "a\\b\\leaf.ts",
+    "missing/leaf.ts",
+    "file/leaf.ts"
+  ]
+}

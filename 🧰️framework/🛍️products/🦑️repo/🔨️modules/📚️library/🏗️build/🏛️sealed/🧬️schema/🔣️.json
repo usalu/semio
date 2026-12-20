@@ -1049,6 +1049,8 @@
     "Receipt": {
       "type": "object",
       "additionalProperties": false,
+      "if": { "required": ["exactSource"] },
+      "then": { "required": ["capturedAtMs"], "properties": { "tree": { "$ref": "#/definitions/Tree" } } },
       "required": [
         "version",
         "entry",
@@ -1081,6 +1083,7 @@
           "type": "integer",
           "minimum": 0
         },
+        "exactSource": { "const": true },
         "changes": {
           "$ref": "#/definitions/Changes"
         },

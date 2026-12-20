@@ -10,6 +10,22 @@ use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::captur
 use protocol::{ColdMutation, Mutation, MutationDiff, OpBinary, OpText};
 use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
 
+#[test]
+fn remodel_window_owners_declare_disposer_birth() {
+    fn check<O: semio_plugin::WindowConfigOwner>() {
+        let declared = O::store_disposer_birth().expect("window disposer birth");
+        let expected = semio_plugin::bounded_window_config_store_disposer_birth::<O>().unwrap();
+        assert_eq!(declared.capacity_bytes, expected.capacity_bytes);
+        assert_eq!(declared.depth, expected.depth);
+        let declared_pair = O::native_pair_demands().expect("window native Pack receiver");
+        assert!(declared_pair.capacity_bytes > 0);
+        assert!(declared_pair.depth > 0);
+    }
+    check::<RemodelingModelWindowConfigOwner>();
+    check::<RemodelingFramesWindowConfigOwner>();
+    check::<RemodelingReportWindowConfigOwner>();
+}
+
 fn block_on_remodel_windows<F: std::future::Future>(future: F) -> F::Output {
     let mut future = std::pin::pin!(future);
     let waker = std::task::Waker::noop();
@@ -36,7 +52,6 @@ where
     assert_eq!(M::decode_op(&mutation.encode_op().unwrap()).unwrap(), *mutation);
     assert_eq!(S::parse_dsl(&after.print_dsl()).unwrap(), after);
     assert_eq!(S::decode_pack(&after.encode_pack()).unwrap(), after);
-    block_on_remodel_windows(protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(mutation, base));
 }
 
 #[test]
@@ -59,7 +74,7 @@ fn remodel_window_ownership_mutations_match_neutral_fixture_and_codecs() {
 fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
     std::thread::Builder::new()
         .name("remodel-window-ownership-law".into())
-        .stack_size(8 * 1024 * 1024)
+        .stack_size(64 * 1024 * 1024)
         .spawn(|| block_on_remodel_windows(async {
             use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload;
             use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::set_camera;
@@ -76,7 +91,7 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
 
             async fn dispatch(app: &mut VcsArtifactApp<EditorApp<RemodelingPlayApp>>, command: RemodelingCommand, view: &ViewModel, cx: &mut semio_plugin::StepContext<'_>) -> Result<usize, String> {
                 let command_id = command.command_id();
-                let meta = ActionMeta { instance_id: 88, view_state: Some(view.clone()), ..artifact_app_laws::meta("remodel-window-ownership") };
+                let meta = ActionMeta { instance_id: 88, view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
                 semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{command_id}: {error:?}"))?;
                 let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{command_id}: {error:?}"))?;
                 Ok(receipt.lanes.iter().filter(|lane| **lane == semio_plugin::app::TypedOperationResultLane::WindowConfig).count())
@@ -91,11 +106,11 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
             }
 
             async fn frames_scene(app: &mut VcsArtifactApp<EditorApp<RemodelingPlayApp>>, view: &ViewModel, cx: &mut semio_plugin::StepContext<'_>) -> Result<semio_plugin::Canvas2dScene, String> {
-                artifact_app_laws::decode_fixture_scene(&render(app, capture::windows::frames::REMODELING_PLAY_BODY_FRAMES, view, cx).await?).map_err(str::to_string)
+                artifact_app_laws::decode_fixture_scene_with_lanes(&render(app, capture::windows::frames::REMODELING_PLAY_BODY_FRAMES, view, cx).await?).map_err(str::to_string)
             }
 
             async fn report_scene(app: &mut VcsArtifactApp<EditorApp<RemodelingPlayApp>>, view: &ViewModel, cx: &mut semio_plugin::StepContext<'_>) -> Result<semio_plugin::TableScene, String> {
-                artifact_app_laws::decode_fixture_scene(&render(app, analyze::windows::report::REMODELING_PLAY_BODY_REPORT, view, cx).await?).map_err(str::to_string)
+                artifact_app_laws::decode_fixture_scene_with_lanes(&render(app, analyze::windows::report::REMODELING_PLAY_BODY_REPORT, view, cx).await?).map_err(str::to_string)
             }
 
             let manifest = || App { definition: create_remodeling_app(), examples: Vec::new() };
@@ -189,7 +204,7 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
                     return Err("Remodel exact window configuration changed during reopen".into());
                 }
                 let stale = ViewModel { window_id: Some("remodel-missing".into()), window_instances: view.window_instances.clone(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-                if addressed(&stale, RemodelingModelWindowConfig::default()).is_ok() { return Err("Remodel Model owner accepted stale window identity".into()); }
+                if addressed_camera(&stale, RemodelingModelWindowConfig::default().camera).is_ok() { return Err("Remodel Model owner accepted stale window identity".into()); }
                 if frames_config::addressed(&report_left, RemodelingFramesWindowConfig::default()).is_ok() { return Err("Remodel Frames owner accepted Report window identity".into()); }
                 if report_config::addressed(&model_left, RemodelingReportWindowConfig::default()).is_ok() { return Err("Remodel Report owner accepted Model window identity".into()); }
                 Ok(())

@@ -70,3 +70,9 @@ export function cargoSilentExitV1(exit:number,evidence:Readonly<{diagnosed:boole
  if(ended)return `cargo was ended by ${ended.name} (exit ${exit}) without any diagnostic after ${started}: a process outside the driver signalled it (memory pressure, a lease or capacity sweep, a terminal or session closing), because the driver records the reason of every stop of its own`;
  return `cargo exited with ${exit} without any compiler error or stderr output after ${started}: Cargo was ended from outside the driver or its diagnostics were lost; the driver recorded no stop of its own`;
 }
+
+/** 🧹️ Retains the first cleanup failure distinct from the original failure by identity. */
+export function nativeBuildCleanupFailureV1(primaryFailed:boolean,primary:unknown,failures:readonly unknown[]):Readonly<{failed:false}|{failed:true;error:unknown}>{
+ for(const error of failures)if(!primaryFailed||!Object.is(primary,error))return{failed:true,error};
+ return{failed:false};
+}

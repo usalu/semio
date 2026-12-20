@@ -98,7 +98,7 @@ pub(super) async fn retained_latest_wins_slot_and_publication_fairness<A: Artifa
                     result_page_presented: false,
                     result_sequence: 0,
                     publication_progress: 0,
-                    publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
+                    publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, publication_recovery_scope: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
                     publication_stall_streak: 0,
                     ui_pending: false,
                     progress: None,
@@ -124,7 +124,7 @@ pub(super) async fn retained_latest_wins_slot_and_publication_fairness<A: Artifa
         let stuck = app.tools.tool_operations.get(1).expect("the structurally faulted operation stays mounted until it retires");
         assert_eq!(stuck.stage, MountedTypedCommandFullOperationStage::AwaitingAck, "a refused worker step leaves its own operation holding its own terminal fault page");
         let mut pages: Vec<(u64, TypedOperationResultLane, String)> = Vec::new();
-        while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(&mut app,7,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation).expect("original fixture page presentation") {
+        while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(&mut app,7,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation,cx).expect("original fixture page presentation") {
             let code = if page.lane == TypedOperationResultLane::Fault { semio_plugin_decl_app::tool_contract::decode_typed_operation_fault_page(page.bytes()).code.0 } else { String::new() };
             let operation = page.token.operation;
             pages.push((operation, page.lane, code));
@@ -186,7 +186,7 @@ pub(super) async fn retained_latest_wins_slot_and_publication_fairness<A: Artifa
                     result_page_presented: true,
                     result_sequence: 0,
                     publication_progress: 0,
-                    publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
+                    publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, publication_recovery_scope: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
                     publication_stall_streak: 0,
                     ui_pending: false,
                     progress: None,
@@ -289,7 +289,7 @@ pub(super) async fn retained_latest_wins_slot_and_publication_fairness<A: Artifa
                     result_page_presented: true,
                     result_sequence,
                     publication_progress: 0,
-                    publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
+                    publication_checkpoint: None, publication_ownership_progress: None, original_retirement_receipt: None, publication_recovery_scope: None, actor_capture: None,actor_capture_pending:semio_plugin_mounted_owner::actor_capture::ActorCapture::new(),
                     publication_stall_streak: 0,
                     ui_pending: false,
                     progress: None,

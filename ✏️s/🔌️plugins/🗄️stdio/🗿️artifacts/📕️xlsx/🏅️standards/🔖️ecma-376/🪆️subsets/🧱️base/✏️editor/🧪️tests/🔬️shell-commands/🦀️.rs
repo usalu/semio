@@ -17,6 +17,16 @@ const INTENT_TURN_LIMIT: usize = 8_192;
 /// 🔄️ One reactor turn exactly as a shard grants it: the caller's context renewed with the shard's fuel and the interactive grant, one optional event and one optional command page.
 async fn shard_turn(runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut laws::OriginalFixtureScope, event: &mut Option<Event>, page: &mut Option<(kernel::CommandPageCursor, kernel::FixedCommandPage)>) -> kernel::TurnResult {
     let grant = scope.cx().original_turn_ceiling().0;
+    shard_turn_with_grant(runtime, turn_state, scope, event, page, grant).await
+}
+
+/// 🎟️ Renews the original caller stock independently of the mounted owner's phase budget.
+async fn shard_turn_with_grant(
+    runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>,
+    scope: &mut laws::OriginalFixtureScope, event: &mut Option<Event>,
+    page: &mut Option<(kernel::CommandPageCursor, kernel::FixedCommandPage)>,
+    grant: semio_plugin::app::RetainedCloneGrant,
+) -> kernel::TurnResult {
     laws::fixture_renew_turn(scope.cx(), SHARD_TURN_FUEL, grant).expect("the turn renews");
     let input = kernel::RetainedTurnInput { operation: scope.cx().operation().0, generation: scope.cx().generation().0, epoch: 1, work: kernel::OriginalActorTurnWork { clock_binding: 1, absolute_deadline_us: u64::MAX, fuel: SHARD_TURN_FUEL }, grant: scope.cx().retained_grant() };
     let budget = kernel::Budget::from_retained(input, 64, 64, 1 << 20, 8);
@@ -48,13 +58,21 @@ async fn shard_open_instance(runtime: &Runtime, turn_state: std::pin::Pin<&semio
 }
 
 /// 🧹️ Closes the instance through the lifecycle until the owner is gone.
-async fn shard_close_instance(runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut laws::OriginalFixtureScope, lifetime: kernel::ActorInstanceLifetime) {
+async fn shard_close_instance(
+    runtime: &Runtime, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>,
+    scope: &mut laws::OriginalFixtureScope, lifetime: kernel::ActorInstanceLifetime, source_release: Option<usize>,
+) {
     use kernel::{ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt};
+    let mut grant = scope.cx().original_turn_ceiling().0;
+    let _source_limit = source_release.map(|release| {
+        grant.maximum_release_bytes = release;
+        laws::arm_host_turn_grant(grant)
+    });
     let mut pending = std::collections::VecDeque::from([Event::InstanceClose(ActorInstanceCloseRequest { lifetime, request_sequence: 9 })]);
     let mut retired = None;
     for _ in 0..16_384 {
         let mut event = pending.pop_front();
-        let result = shard_turn(runtime, turn_state, scope, &mut event, &mut None).await;
+        let result = shard_turn_with_grant(runtime, turn_state, scope, &mut event, &mut None, grant).await;
         if let Some(unconsumed) = event { pending.push_front(unconsumed) }
         if let Some(receipt) = result.ui_patch_receipt { for patch in result.ui_patches.iter() { pending.push_back(Event::PatchAck { receipt, surface: patch.surface.as_ref().to_string(), revision: patch.revision.0 }) } }
         match result.lifecycle_receipt {
@@ -66,9 +84,10 @@ async fn shard_close_instance(runtime: &Runtime, turn_state: std::pin::Pin<&semi
     let retired = retired.expect("the instance retires");
     for _ in 0..8 {
         let mut event = Some(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: retired }));
-        shard_turn(runtime, turn_state, scope, &mut event, &mut None).await;
-        if runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_none() { break }
+        shard_turn_with_grant(runtime, turn_state, scope, &mut event, &mut None, grant).await;
+        if runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_none() { return }
     }
+    panic!("the shell's retirement acknowledgement must remove the instance lifetime");
 }
 
 /// 🐚️ The shell's side of one instance: the events it posts back (acknowledgements of pages and patches) and the effects it received.
@@ -195,7 +214,7 @@ async fn shell_intent(shell: &mut Shell, runtime: &Runtime, turn_state: std::pin
     let surface = format!("{}:{kind}", shell.instance);
     let revision = shell.revisions.get(&surface).copied().unwrap_or(0);
     let intent = serde_json::json!({ "surface": surface, "revision": revision, "node": 1, "nodeKey": "control", "trigger": "activate", "action": { "scope": controller, "name": action, "version": 1 }, "args": args, "seq": seq });
-    shell.events.push_back(Event::UiIntent { instance: PluginInstanceId(shell.instance.to_string()), intent: semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::DslValue::from(&intent)) });
+    shell.events.push_back(Event::UiIntent { instance: PluginInstanceId(shell.instance.to_string()), intent: semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::DslValue::from(&intent)), origin: None });
     let mut census = std::collections::BTreeMap::<String, usize>::new();
     for turns in 1..=INTENT_TURN_LIMIT {
         shell.turn(runtime, turn_state, scope, &mut None).await;
@@ -272,7 +291,7 @@ async fn run_lifecycle(route: Route, grant: Option<semio_plugin::RetainedCloneGr
         spent.push((command_id, turns));
     }
     fuel.settle(scope.cx());
-    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
+    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime, None).await;
     spent
 }
 
@@ -317,6 +336,16 @@ async fn worksheet_lifecycle_commands_pressed_on_the_navigator_settle_under_the_
 /// 📚 Retires one large XLSX arriving through the same command pages and mounted grants as the shell.
 #[semio_framework_async_macros::async_test]
 async fn large_workbook_shell_archive_keeps_original_pages_through_instance_close() {
+    run_large_workbook_archive(false).await;
+}
+
+/// 🌳 A wide shared-string snapshot retires using the actual caller authority to cover one indivisible release.
+#[semio_framework_async_macros::async_test]
+async fn wide_shared_strings_use_original_close_authority() {
+    run_large_workbook_archive(true).await;
+}
+
+async fn run_large_workbook_archive(shared_strings: bool) {
     use calamine::Reader;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{
         construction::build_minimal_xlsx,
@@ -344,22 +373,34 @@ async fn large_workbook_shell_archive_keeps_original_pages_through_instance_clos
     let rows = fixture["capacityRows"].as_u64().unwrap() as u32;
     let columns = fixture["columns"].as_array().unwrap().len() as u32;
     let first = fixture["firstRow"].as_u64().unwrap() as u32;
-    let value = |index| format!("Archived value {index}");
+    let text_bytes = 2 * policy.close.maximum_release_bytes.div_ceil((rows * columns) as usize);
+    let value = |index: u32| {
+        const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        let mut state = u64::from(index) + 1;
+        let mut text = format!("Archived value {index}: ");
+        for _ in 0..text_bytes {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            text.push(char::from(ALPHABET[(state >> 58) as usize]));
+        }
+        text
+    };
     let snapshot = build_minimal_xlsx(XlsxWorkbook {
         sheets: vec![XlsxSheet { name: "Capacity".into(), cells: (0..rows * columns).map(|index| XlsxCell {
             row: first + index / columns,
             col: index % columns,
-            value: XlsxCellValue::SharedString(index as usize),
+            value: if shared_strings { XlsxCellValue::SharedString(index as usize) } else { XlsxCellValue::InlineString(value(index)) },
         }).collect() }],
-        shared_strings: (0..rows * columns).map(value).collect(),
+        shared_strings: if shared_strings { (0..rows * columns).map(value).collect() } else { Vec::new() },
     });
     let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<XlsxSnapshot, XlsxMutation>(
         STDIO_XLSX_DOCUMENT_SCHEMA, "xlsx", snapshot, None,
         &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer,
-    ).into_owners();
+    );
     let files = semio_os_kernel::os_store::text_format::print_document_pack(&envelope).await.unwrap();
     envelope.retire_unadopted();
-    assert!(files.pack.len() > policy.close.maximum_release_bytes, "fixture must exceed single-turn release");
+    assert!(files.pack.len() > policy.close.maximum_release_bytes, "fixture pack is {} bytes against a {} byte single-turn release", files.pack.len(), policy.close.maximum_release_bytes);
     let archive = host(&runtime, instance, |app| app.document_load_archive(&files).unwrap());
     let seq = laws::LAW_DOCUMENT_LOAD_OPERATION;
     let command = semio_os_kernel::AppCommand::LoadDocumentArchive { seq, archive };
@@ -384,5 +425,6 @@ async fn large_workbook_shell_archive_keeps_original_pages_through_instance_clos
         assert_eq!(sheet.get_value((first - 1 + index / columns, index % columns)),
             Some(&calamine::Data::String(value(index))));
     }
-    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
+    let source_release = shared_strings.then_some(policy.preparation.maximum_capacity_bytes);
+    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime, source_release).await;
 }

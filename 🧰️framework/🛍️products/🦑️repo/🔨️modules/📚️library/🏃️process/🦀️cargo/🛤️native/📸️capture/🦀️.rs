@@ -31,13 +31,14 @@ pub struct Unit { pub message: Json }
 /// 🧾 The units and build scripts of one complete successful invocation.
 pub struct Observed { pub units: Vec<Unit>, pub build_scripts: Vec<Json> }
 
-/// 📣 One compiler diagnostic of the JSON stream.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Diagnostic { pub level: String, pub code: Option<String>, pub message: String }
+#[path = "📣️diagnostics/🦀️.rs"]
+mod diagnostic_projection;
+pub use diagnostic_projection::Diagnostic;
+use diagnostic_projection::{DiagnosticLimits, DiagnosticProjection};
 
 /// 🧾 Collects one Cargo invocation JSON stream without mixing diagnostics or attempts.
 #[derive(Default)]
-pub struct Observer { units: Vec<Unit>, scripts: Vec<Json>, bytes: u64, finished: u64, success: bool, invalid: bool, closed: bool, errors: u64, warnings: u64, rows: Vec<Diagnostic>, truncated: bool }
+pub struct Observer { units: Vec<Unit>, scripts: Vec<Json>, bytes: u64, finished: u64, success: bool, invalid: bool, closed: bool, diagnostics: DiagnosticProjection }
 
 impl Observer {
     pub fn new() -> Self { Self::default() }
@@ -73,12 +74,11 @@ impl Observer {
 
     fn diagnose(&mut self, value: &Json) -> Option<String> {
         let message = value.get("message")?;
-        let level = message.get("level").and_then(Json::as_str).unwrap_or("").to_owned();
-        match level.as_str() { "error" | "error: internal compiler error" => self.errors += 1, "warning" => self.warnings += 1, _ => {} }
-        if self.rows.len() < 64 {
-            let code = message.get("code").and_then(|code| code.get("code")).and_then(Json::as_str).map(str::to_owned);
-            self.rows.push(Diagnostic { level: if level.is_empty() { "unknown".into() } else { level }, code, message: message.get("message").and_then(Json::as_str).unwrap_or("").to_owned() });
-        } else { self.truncated = true; }
+        let level = message.get("level").and_then(Json::as_str).unwrap_or("");
+        let code = message.get("code").and_then(|code| code.get("code")).and_then(Json::as_str);
+        let text = message.get("message").and_then(Json::as_str).unwrap_or("");
+        let limits = DiagnosticLimits { bytes: limit("maximumDiagnosticBytes") as usize, rows: limit("maximumDiagnosticRows") as usize };
+        self.diagnostics.observe(level, code, text, limits);
         message.get("rendered").and_then(Json::as_str).map(str::to_owned)
     }
 
@@ -92,8 +92,9 @@ impl Observer {
 
     /// 📣 The diagnostics seen so far, with the capacity refusals counted separately.
     pub fn diagnostics(&self, refused_units: u64) -> Value {
-        let rows: Vec<Value> = self.rows.iter().map(|row| json!({"level":row.level,"code":row.code,"message":row.message})).collect();
-        json!({"errors":self.errors,"warnings":self.warnings,"refusedUnits":refused_units,"rows":rows,"truncated":self.truncated})
+        let projection = &self.diagnostics;
+        let rows: Vec<Value> = projection.rows.iter().map(|row| json!({"level":row.level,"code":row.code,"message":row.message})).collect();
+        json!({"errors":projection.errors,"warnings":projection.warnings,"refusedUnits":refused_units,"rows":rows,"truncated":projection.truncated})
     }
 }
 

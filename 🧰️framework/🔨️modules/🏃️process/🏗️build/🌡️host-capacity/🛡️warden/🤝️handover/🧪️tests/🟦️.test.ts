@@ -30,8 +30,11 @@ test("the offer stays with the live child and exact lock until release is delive
  expect(offer.eligible(owner,"fedcba9876543210",1)).toBe(false);
  expect(offer.eligible(owner,code,100)).toBe(false);expect(offer.valid(owner,code,100)).toBe(false);
  live=false;expect(offer.eligible(owner,code,1)).toBe(false);expect(offer.valid(owner,code,1)).toBe(false);live=true;
- offer.release();expect(sent).toEqual({kind:"warden-release-v1"});expect(offer.state()).toBe("sending");
- callback!(null);expect(offer.state()).toBe("sent");offer.cancel();expect(disconnected).toBe(true);expect(offer.eligible(owner,code,1)).toBe(false);
+ const evidence={pid:port.pid,parent:owner.pid,start:owner.start,code};
+ offer.release();expect(sent).toEqual({kind:"warden-release-v1",...evidence});expect(offer.state()).toBe("sending");
+ callback!(null);expect(offer.state()).toBe("sending");
+ expect(offer.receive({kind:"warden-armed-v1",...evidence},1)).toBe(true);
+ expect(offer.state()).toBe("sent");offer.cancel();expect(disconnected).toBe(true);expect(offer.eligible(owner,code,1)).toBe(false);
 });
 
 test("a late delivery cannot revive a cancelled handover",async()=>{

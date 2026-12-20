@@ -1,12 +1,12 @@
 import {createHash,randomBytes} from "node:crypto";
 import {spawn} from "node:child_process";
-import {chmod,mkdir,open,readdir,readFile,realpath,rename,rm,stat,truncate,writeFile} from "node:fs/promises";
+import {chmod,lstat,mkdir,open,readdir,readFile,realpath,rename,rm,stat,truncate,writeFile} from "node:fs/promises";
 import {dirname,join,relative,resolve,sep} from "node:path";
 import {pathToFileURL} from "node:url";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {eventVersionV1} from "../📒️journal/🟦️.ts";
-import {importClosureV1,missingStaticImportsV1,moduleSourcesV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1} from "./🧱️attestation-support/🟦️.ts";
+import {importClosureV1,missingStaticImportsV1,moduleSourcesV1,roleClosureV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1,type RoleClosureV1,type SealHoleV1} from "./🧱️attestation-support/🟦️.ts";
 import type {SidecarStateV1} from "../🔁️replica/🧷️sidecars/🟦️.ts";
 import type {TrustV1} from "../🔏️trust/🟦️.ts";
 import {processHolderAliveV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -90,7 +90,7 @@ export function textsProblemV1(catalogue:unknown):string|null{
  return null;
 }
 
-/** 🔬️ Loads every module of the replica, compiles every definition of every embedded schema and validates every text catalogue below `root`; it opens no store and no worktree state. Never throws: the first problem comes back in `error`. */
+/** 🔬️ Loads every module of the replica, compiles every definition (`definitions` or `$defs`) of every embedded schema and validates every text catalogue below `root`; it opens no store and no worktree state. Never throws: the first problem comes back in `error`. */
 export async function selfCheckV1(root:string,signal?:AbortSignal):Promise<SelfCheckV1>{
  let modules=0,schemas=0,texts=0;
  try{
@@ -114,9 +114,9 @@ export async function selfCheckV1(root:string,signal?:AbortSignal):Promise<SelfC
     if(problem!==null)throw Error(`${path}: ${problem}`);
     texts++;
    }else{
-    const definitions=(document as {definitions?:Record<string,unknown>}).definitions;
-    if(typeof definitions!=="object"||definitions===null)throw Error(`${path}: schema without definitions`);
-    for(const name of Object.keys(definitions)){try{compileJsonSchemaSubset({$ref:`#/definitions/${name}`},document as never);}catch(error){throw Error(`${path}: definition ${name} does not compile: ${(error as Error).message}`);}}
+    const section=(document as {definitions?:unknown}).definitions===undefined?"$defs":"definitions",definitions=(document as Record<string,unknown>)[section];
+    if(typeof definitions!=="object"||definitions===null||Array.isArray(definitions))throw Error(`${path}: schema without definitions`);
+    for(const name of Object.keys(definitions)){try{compileJsonSchemaSubset({$ref:`#/${section}/${name}`},document as never);}catch(error){throw Error(`${path}: definition ${name} does not compile: ${(error as Error).message}`);}}
     schemas++;
    }
   }
@@ -205,8 +205,35 @@ export async function pruneCodeSnapshotsV1(root:string,keep:number,now:number=Da
 /** 🚪️ The sources that start the daemon, relative to the module: the supervisor (its static imports are the boot), the replica command it loads by a computed path, the self-check module and the digest module. A seal whose static imports from them have a hole is refused. */
 export const sealEntriesV1:readonly string[]=Object.freeze(["🔁️replica/🛟️supervisor/🟦️.ts","🔁️replica/⌨️command/🟦️.ts","🛡️resilience/🟦️.ts","🩺️attest/🟦️.ts"]);
 
-/** 🔒️ The inputs of a seal: the worktree root, the module root inside it, the digest the checked code has, how to compute that digest of a copy, the clock, how many snapshots to keep (2) and cancellation. */
-export type SealOptionsV1=Readonly<{root:string;moduleRoot:string;digest:string;digestOf:(moduleRoot:string)=>Promise<string>;now?:()=>number;keep?:number;signal?:AbortSignal}>;
+/** 🛰️ The code the sidecar roles run, as `SealRolesPolicy` of the resilience schema declares it: the launcher, the module directories each role imports and which literal reads count. */
+export type SealRolesV1=Readonly<{sidecar:string;module:string;roles:Readonly<Record<string,readonly string[]>>;reads:Readonly<{call:string;extensions:readonly string[]}>}>;
+
+/** 🛰️ The roles of the schema: a seal covers the closure of every one of them and a snapshot is chosen for a role only when its closure is whole. */
+export const sealRolesV1:SealRolesV1=schema.definitions.SealRolesPolicy.const;
+
+/** 🚪️ The entries of the sidecar roles, as `/` paths relative to the worktree: the launcher and the `🟦️.ts` of the module directories of `role`, of every role when none is named. */
+export function sealRoleEntriesV1(roles:SealRolesV1=sealRolesV1,role?:string):string[]{
+ const directory=roles.sidecar.split("/").slice(0,-1).join("/"),names=role===undefined?[...new Set(Object.values(roles.roles).flat())]:[...roles.roles[role]??[]];
+ return [roles.sidecar,...names.map(name=>`${directory}/${name}/${roles.module}`)];
+}
+
+/** 🕸️ The closure of the sidecar roles in the tree below `root`, `{files:[],holes:[]}` when the tree has no sidecar directory at all (a module checked out alone). */
+export async function sealRoleClosureV1(root:string,roles:SealRolesV1=sealRolesV1):Promise<RoleClosureV1>{
+ if(!await stat(resolve(root,...roles.sidecar.split("/").slice(0,-1))).then(info=>info.isDirectory(),()=>false))return {files:[],holes:[]};
+ return roleClosureV1(root,sealRoleEntriesV1(roles),roles.reads.extensions);
+}
+
+/** 🕳️ The holes of a sealed snapshot for the code of one role (`entries`, relative to the worktree): the files its closure needs that `files/` of the snapshot lacks. Empty when the snapshot can run the role. A snapshot sealed before the closure was sealed lacks the files it reads at run time and is refused here.
+ * @see ../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🪂️sealed-fallback/🟦️.ts `newestSealedSnapshotV1` */
+export async function snapshotRoleHolesV1(directory:string,entries:readonly string[],roles:SealRolesV1=sealRolesV1):Promise<readonly SealHoleV1[]>{
+ return (await roleClosureV1(join(directory,"files"),entries,roles.reads.extensions)).holes;
+}
+
+/** 📝️ The refusal reason of a hole, the first 256 characters of `incomplete-tree:<file> imports|reads <missing file>`. */
+export const sealHoleReasonV1=(hole:SealHoleV1):string=>`incomplete-tree:${hole.path===""?"entry":hole.path} ${hole.kind==="read"?"reads":"imports"} ${hole.target}`.slice(0,256);
+
+/** 🔒️ The inputs of a seal: the worktree root, the module root inside it, the digest the checked code has, how to compute that digest of a copy, the clock, how many snapshots to keep (2), the sidecar roles whose closure is sealed (the schema's) and cancellation. */
+export type SealOptionsV1=Readonly<{root:string;moduleRoot:string;digest:string;digestOf:(moduleRoot:string)=>Promise<string>;now?:()=>number;keep?:number;roles?:SealRolesV1;signal?:AbortSignal}>;
 
 /** ⚙️ Whether a file has an execute bit, `false` on a platform without one. */
 export const executableBitV1=async(file:string):Promise<boolean>=>process.platform==="win32"?false:((await stat(file)).mode&0o111)!==0;
@@ -222,25 +249,30 @@ export async function companionsCurrentV1(root:string,moduleRoot:string,seal:Sea
  return true;
 }
 
-/** 🔒️ Seals a copy of the code that was just checked into `.cache/f/k/<first 12 hex of the digest>/`: the module sources and every file they import, mirrored below `files/` at their repository-relative paths, then `sealed.json` with the hashes, written last into a private `.tmp-` directory that is renamed into place, so a snapshot either is complete or does not exist. The digest of the copy must equal `digest` (else the code changed while it was copied and nothing is sealed). An existing seal of the same digest is only refreshed to be the newest. Afterwards only the newest `keep` snapshots stay. */
+/** 🔒️ Seals a copy of the code that was just checked (and, for the sidecar roles, the closure of every role: the files they import and the files they read at run time by a literal `new URL("./x.json", …)`; a tree that lacks a file of it is refused as `incomplete-tree:…`) into `.cache/f/k/<first 12 hex of the digest>/`: the module sources and every file they import, mirrored below `files/` at their repository-relative paths, then `sealed.json` with the hashes, written last into a private `.tmp-` directory that is renamed into place, so a snapshot either is complete or does not exist. The digest of the copy must equal `digest` (else the code changed while it was copied and nothing is sealed). An existing seal of the same digest is only refreshed to be the newest, unless it lacks a companion or a file of the role closure: then a new one is built next to it and swapped in by two renames, so that a role that runs from it never finds its snapshot gone while the copy is made. Afterwards only the newest `keep` snapshots stay. */
 export async function sealCodeV1(options:SealOptionsV1):Promise<Readonly<{created:boolean;directory:string|null;reason:string|null}>>{
  const {root,moduleRoot,digest,signal}=options,now=options.now??Date.now,base=codeDirectoryV1(root),target=codeSnapshotDirectoryV1(root,digest),moduleRelative=posix(relative(root,moduleRoot));
  if(moduleRelative.startsWith("..")||moduleRelative==="")return {created:false,directory:null,reason:"module-outside-root"};
+ let replacing=false;
+ const closure=await sealRoleClosureV1(root,options.roles??sealRolesV1);
+ if(closure.holes.length>0)return {created:false,directory:null,reason:sealHoleReasonV1(closure.holes[0]!)};
  const existing=await readFile(join(target,"sealed.json"),"utf8").catch(()=>undefined);
  if(existing!==undefined){
   try{
    const seal=JSON.parse(existing) as SealedCodeV1;
    requireResilienceShapeV1("SealedCode",seal,"Closed sealed code required");
    if(!await companionsCurrentV1(root,moduleRoot,seal))throw Error("stale-companions");
+   const held=new Set(seal.files.map(file=>file.path));
+   if(closure.files.some(path=>!held.has(path)))throw Error("stale-roles");
    const temporary=join(target,`sealed.${tokenOf()}`);
    await writeFile(temporary,JSON.stringify({...seal,createdMs:now()}));await rename(temporary,join(target,"sealed.json"));
    await pruneCodeSnapshotsV1(root,options.keep??2,now());
    return {created:false,directory:target,reason:null};
-  }catch{await rm(target,{recursive:true,force:true});}
+  }catch{replacing=true;}
  }
  const sources=await moduleSourcesV1(moduleRoot),lacking=await missingStaticImportsV1(moduleRoot,sealEntriesV1.filter(path=>sources.includes(path)));
  if(lacking.length>0)return {created:false,directory:null,reason:`incomplete-tree:${lacking[0]!.path} imports ${lacking[0]!.target}`.slice(0,256)};
- const all=[...new Set([...sources,...await importClosureV1(moduleRoot,sources),...await existingCompanionsV1(moduleRoot)])].map(path=>resolve(moduleRoot,...path.split("/")));
+ const all=[...new Set([...[...new Set([...sources,...await importClosureV1(moduleRoot,sources),...await existingCompanionsV1(moduleRoot)])].map(path=>resolve(moduleRoot,...path.split("/"))),...closure.files.map(path=>resolve(root,...path.split("/")))])];
  const temporary=join(base,`.tmp-${tokenOf()}`),copied=join(temporary,"files"),files:{path:string;bytes:number;sha256:string;executable:boolean}[]=[];
  try{
   for(const file of all){
@@ -258,7 +290,12 @@ export async function sealCodeV1(options:SealOptionsV1):Promise<Readonly<{create
   requireResilienceShapeV1("SealedCode",seal,"Closed sealed code required");
   const handle=await open(join(temporary,"sealed.json"),"w");
   try{await handle.writeFile(JSON.stringify(seal));await handle.sync();}finally{await handle.close();}
-  try{await rename(temporary,target);}catch(error){if(!(await stat(join(target,"sealed.json")).then(()=>true,()=>false)))throw error;await rm(temporary,{recursive:true,force:true});}
+  if(replacing){
+   const aside=join(base,`.tmp-old-${tokenOf()}`);
+   await rename(target,aside).catch(()=>undefined);
+   try{await rename(temporary,target);}catch(error){await rename(aside,target).catch(()=>undefined);throw error;}
+   await rm(aside,{recursive:true,force:true});
+  }else try{await rename(temporary,target);}catch(error){if(!(await stat(join(target,"sealed.json")).then(()=>true,()=>false)))throw error;await rm(temporary,{recursive:true,force:true});}
  }catch(error){
   await rm(temporary,{recursive:true,force:true});
   if(signal?.aborted===true)throw error;
@@ -469,12 +506,110 @@ export function createFailuresV1(options:FailuresOptionsV1):FailuresV1{
  };
 }
 
-/** 🧹️ Removes preserved overwritten files that are older than `retainMs` (the directory name starts with the 13-digit millisecond of the hlc that overwrote them) and then the oldest ones beyond `maxEntries` directories; returns how many directories were removed. */
-export async function pruneLostV1(directory:string,options:Readonly<{now:number;retainMs:number;maxEntries:number}>):Promise<number>{
- const names=(await readdir(directory).catch(()=>[] as string[])).filter(name=>/^[0-9]{13}-/u.test(name)).sort();
- let removed=0,left=names.length;
+/** 📌️ The proof policy of the lost-and-found, bound into the code snapshot at promotion time and never read from the schema while the module loads; the test proves it equals `Policy.disk.emergency.lostProof` of the mesh schema, which the emergency cleanup of the gate reads.
+ * @see ../🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json */
+export const LOST_PROOF_POLICY_V1=Object.freeze({machine:".cache/f/machine.json",manifest:".lost.json",maximumManifestBytes:16384,root:"v1",origins:"v1/origins",segments:"segments",segmentPattern:"^[0-9]{12}\\.jsonl$",chunkBytes:1048576,milliseconds:4000,maximumCandidates:2000});
+
+/** 🔏️ Why a round of the lost-and-found stays (or `take`): `young`, `no-manifest`, `unproven` (no digest, or the kept file is not the size the manifest names), `store-unreadable`, `scan-timed-out` or `unpublished`. */
+export type LostRoundVerdictV1="take"|"young"|"no-manifest"|"unproven"|"store-unreadable"|"scan-timed-out"|"unpublished";
+/** 🔏️ Whether the store publishes the digest of a round. */
+export type LostProofV1="published"|"unpublished"|"store-unreadable"|"timed-out";
+/** 🧾️ What is known of one round: the manifest was whole, the digest and size it names, the size of the kept file. */
+export type LostRoundFactsV1=Readonly<{whole:false}|{whole:true;digest:string;bytes:number;fileBytes:number}>;
+
+/** 🔏️ Whether a round goes: only when it is old enough (`nowMs-writtenMs` at least `limitMs`) and its bytes are proven published. Twin of `reclaimLostVerdictV1` of the emergency cleanup of the gate, played by the same vectors.
+ * @see ../🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🧫️fixtures/🔣️.json */
+export function lostRoundVerdictV1(input:Readonly<{nowMs:number;writtenMs:number;whole:boolean;digest?:string;bytes?:number;fileBytes?:number;proof?:LostProofV1}>,limitMs:number):LostRoundVerdictV1{
+ if(input.nowMs-input.writtenMs<limitMs)return "young";
+ if(input.whole!==true)return "no-manifest";
+ if(input.digest===undefined||input.digest===""||input.fileBytes!==input.bytes)return "unproven";
+ return input.proof==="published"?"take":input.proof==="store-unreadable"?"store-unreadable":input.proof==="timed-out"?"scan-timed-out":"unpublished";
+}
+
+/** 🧾️ Reads the manifest of a round folder and looks at the kept file (no link is followed): `whole:false` for anything but the closed manifest of the layout with a plain file name and a plain kept file. */
+export async function lostRoundFactsV1(directory:string,name:string):Promise<LostRoundFactsV1>{
+ const policy=LOST_PROOF_POLICY_V1,folder=join(directory,name);
+ try{
+  const manifest=await lstat(join(folder,policy.manifest));
+  if(!manifest.isFile()||manifest.size>policy.maximumManifestBytes)return {whole:false};
+  const record=JSON.parse(await readFile(join(folder,policy.manifest),"utf8")) as Record<string,unknown>;
+  const plain=(value:unknown):value is string=>typeof value==="string"&&value!==""&&value!=="."&&value!==".."&&value!==policy.manifest&&!/[\\/\u0000]/u.test(value);
+  if(record===null||typeof record!=="object"||Array.isArray(record)||record.version!==1||typeof record.path!=="string"||record.path===""||typeof record.hlc!=="string"||typeof record.origin!=="string"||!plain(record.name)||!Number.isSafeInteger(record.bytes)||(record.bytes as number)<0||typeof record.sha256!=="string"||!/^(?:[0-9a-f]{64})?$/u.test(record.sha256))return {whole:false};
+  const kept=await lstat(join(folder,record.name));
+  return kept.isFile()?{whole:true,digest:record.sha256,bytes:record.bytes as number,fileBytes:kept.size}:{whole:false};
+ }catch{return {whole:false};}
+}
+
+/** 🔑️ The digests of `wanted` that a chunk of journal bytes (whole lines) publishes: only as the `sha256` of a `put` event, never as `base` and never because a blob exists. Twin of `reclaimPutDigestsV1` of the gate. */
+export function putDigestsV1(chunk:Buffer,wanted:ReadonlySet<string>,found:Set<string>):Set<string>{
+ const key=Buffer.from('"sha256":"');let from=0;
+ for(;;){
+  const at=chunk.indexOf(key,from);if(at<0)break;
+  from=at+key.length;
+  if(chunk[from+64]!==0x22)continue;
+  const digest=chunk.toString("latin1",from,from+64);
+  if(!wanted.has(digest)||found.has(digest))continue;
+  const start=chunk.lastIndexOf(10,at)+1,end=chunk.indexOf(10,at),line=chunk.toString("latin1",start,end<0?chunk.length:end);
+  if(line.includes('"operation":"put"'))found.add(digest);
+ }
+ return found;
+}
+
+/** 📚️ Which digests of `wanted` the journal of the store `storeRoot` publishes as the content of a `put` event: the segments `<store>/v1/origins/<origin>/segments/<12 digits>.jsonl` of all origins, newest first by write time, in chunks of whole lines. `state` is `complete`, `store-unreadable` (no `v1`, or any read error but a missing file) or `timed-out` (`deadline`); the digests in `found` are proven in every state. A blob of the store proves nothing. Twin of `reclaimPublishedV1` of the gate. Read-only. */
+export async function publishedDigestsV1(storeRoot:string,wanted:ReadonlySet<string>,deadline:number):Promise<Readonly<{state:"complete"|"store-unreadable"|"timed-out";found:ReadonlySet<string>}>>{
+ const policy=LOST_PROOF_POLICY_V1,found=new Set<string>(),result=(state:"complete"|"store-unreadable"|"timed-out")=>({state,found}),missing=(error:unknown):boolean=>["ENOENT","ENOTDIR"].includes((error as {code?:string}).code??"");
+ try{await stat(join(storeRoot,policy.root));}catch{return result("store-unreadable");}
+ try{
+  const origins=join(storeRoot,...policy.origins.split("/")),pattern=new RegExp(policy.segmentPattern,"u"),files:{file:string;at:number}[]=[];
+  for(const origin of await readdir(origins)){
+   let names:string[];try{names=await readdir(join(origins,origin,policy.segments));}catch(error){if(missing(error))continue;return result("store-unreadable");}
+   for(const name of names)if(pattern.test(name)){const file=join(origins,origin,policy.segments,name);try{files.push({file,at:(await stat(file)).mtimeMs});}catch(error){if(!missing(error))return result("store-unreadable");}}
+  }
+  files.sort((left,right)=>right.at-left.at||(left.file<right.file?-1:1));
+  const buffer=Buffer.alloc(policy.chunkBytes);
+  for(const {file} of files){
+   let handle;
+   try{
+    handle=await open(file,"r");
+    let carry=Buffer.alloc(0);
+    for(;;){
+     if(Date.now()>=deadline)return result("timed-out");
+     const {bytesRead}=await handle.read(buffer,0,buffer.length,null),data=Buffer.concat([carry,buffer.subarray(0,bytesRead)]),cut=bytesRead===0?data.length:data.lastIndexOf(10)+1;
+     putDigestsV1(data.subarray(0,cut),wanted,found);
+     carry=data.subarray(cut);
+     if(bytesRead===0)break;
+    }
+   }catch(error){if(!missing(error))return result("store-unreadable");}
+   finally{await handle?.close().catch(()=>undefined);}
+   if(found.size===wanted.size)return result("complete");
+  }
+  return result("complete");
+ }catch{return result("store-unreadable");}
+}
+
+/** 🧹️ Removes preserved overwritten files, the rounds `<13-digit ms>-…` of the lost-and-found, that are older than `retainMs` by the later of the time in their name (the fleet event, not the write) and the write time of the folder, and only when their content is proven published (`lostRoundVerdictV1`: the sha256 of the manifest is the content of a `put` event of the journal of the store); oldest first, at most `maxEntries` a pass. A round that is not proven stays, so an unreadable store or a check that ran out of time (`LOST_PROOF_POLICY_V1.milliseconds`) removes nothing. `storeRoot` defaults to the one of the `machine.json` beside `directory`. Returns how many directories were removed. */
+export async function pruneLostV1(directory:string,options:Readonly<{now:number;retainMs:number;maxEntries:number;storeRoot?:string}>):Promise<number>{
+ const policy=LOST_PROOF_POLICY_V1,names=(await readdir(directory).catch(()=>[] as string[])).filter(name=>/^[0-9]{13}-/u.test(name)).sort();
+ const old:string[]=[],written=new Map<string,number>();
  for(const name of names){
-  if(options.now-Number(name.slice(0,13))>options.retainMs||left>options.maxEntries){await rm(join(directory,name),{recursive:true,force:true});removed++;left--;}
+  const info=await lstat(join(directory,name)).catch(()=>undefined);
+  if(info===undefined||!info.isDirectory())continue;
+  const at=Math.max(Number(name.slice(0,13)),info.mtimeMs);
+  if(options.now-at>options.retainMs){old.push(name);written.set(name,at);}
+ }
+ const storeRoot=options.storeRoot??await readFile(join(dirname(directory),"machine.json"),"utf8").then(text=>(JSON.parse(text) as {storeRoot?:unknown}).storeRoot,()=>undefined);
+ const facts=new Map<string,LostRoundFactsV1>(),wanted=new Set<string>();
+ for(const name of old.slice(0,policy.maximumCandidates)){
+  const fact=await lostRoundFactsV1(directory,name);facts.set(name,fact);
+  if(fact.whole&&fact.digest!==""&&fact.bytes===fact.fileBytes)wanted.add(fact.digest);
+ }
+ const answer=wanted.size===0?{state:"complete" as const,found:new Set<string>()}:typeof storeRoot==="string"&&storeRoot!==""?await publishedDigestsV1(storeRoot,wanted,Date.now()+policy.milliseconds):{state:"store-unreadable" as const,found:new Set<string>()};
+ let removed=0;
+ for(const name of old){
+  if(removed>=options.maxEntries)break;
+  const fact=facts.get(name),proof:LostProofV1|undefined=fact===undefined?"timed-out":fact.whole?answer.found.has(fact.digest)?"published":answer.state==="complete"?"unpublished":answer.state==="timed-out"?"timed-out":"store-unreadable":undefined;
+  const verdict=lostRoundVerdictV1({nowMs:options.now,writtenMs:written.get(name)!,whole:fact?.whole===true,...fact?.whole===true?{digest:fact.digest,bytes:fact.bytes,fileBytes:fact.fileBytes}:{},...proof===undefined?{}:{proof}},options.retainMs);
+  if(verdict==="take"){await rm(join(directory,name),{recursive:true,force:true});removed++;}
  }
  return removed;
 }
@@ -851,4 +986,4 @@ export async function installBootStageV1(root:string,script:string):Promise<Read
 export {yieldingV1} from "./⏳️yielding/🟦️.ts";
 
 /** 🧱️ Re-exported from their own module so that a consumer of these alone does not load this replica self-check module. @see ./🧱️attestation-support/🟦️.ts */
-export {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,StoreStalledV1,withinDeadlineV1,type FailureSummaryV1} from "./🧱️attestation-support/🟦️.ts";
+export {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,roleClosureV1,StoreStalledV1,withinDeadlineV1,type FailureSummaryV1,type RoleClosureV1,type SealHoleV1} from "./🧱️attestation-support/🟦️.ts";

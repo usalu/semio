@@ -155,6 +155,28 @@ pub use artifact_app_trait::*;
 
 pub use semio_plugin_decl_natural_file_media::*;
 
+/// 📦️ A funded, source-bound media producer owned by the original command.
+pub trait OriginalMediaArchiveProducer: Send {
+    /// 🏗️ Advances against the exact source and donates only a complete archive.
+    fn advance(&mut self, target: OriginalMediaArchiveTarget<'_>, media: &Media, archive: &mut Option<protocol::DocumentArchivePack>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure>;
+    /// 📏️ Quotes the next nested producer close step.
+    fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError>;
+    /// 🧹️ Retires all producer state before the source may be released; repeated terminal calls succeed.
+    fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure>;
+    /// 📏️ Accounts for releasing the emptied producer allocation.
+    fn release_demand(&self) -> semio_framework_value::RetirementDemand;
+}
+
+/// 🪪️ Borrows the exact mounted identity for a funded whole-document archive producer.
+#[derive(Clone, Copy)]
+pub struct OriginalMediaArchiveTarget<'a> {
+    pub document_id: &'a str,
+    pub dialect: Dialect,
+    pub owner: Option<&'a store::OwnerRef>,
+    pub witness: (u64, u64),
+}
+
+
 pub use semio_plugin_decl_viewer_actions::{EphemeralSnapshot, TransactionPrepareOutcome, VIEWER_REJECTED_ACTION_IDS, is_time_travel_action_id, viewer_rejects_action};
 
 //#endregion 🔖️Limits

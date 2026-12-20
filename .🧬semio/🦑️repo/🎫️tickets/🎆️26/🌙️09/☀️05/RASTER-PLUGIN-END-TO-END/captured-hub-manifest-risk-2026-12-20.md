@@ -1,0 +1,7 @@
+# Captured Hub Manifest Risk
+
+The previous 1144 log shows playground:components entering cargo:workspace-selection and then compiling semio-hub-raster-component, ending in Rust source errors. It does not expose a complete Cargo argv or generated workspace path, and the 1312 log at the time of this audit had reached native-transpile workspace selection but had not shown the Raster component invocation. Those observations cannot prove whether this particular captured malformed member is read.
+
+The current retained preparation path passes the owned source overlay to withPreparedCargoDependencyBatchV1. In preparedPair, retained preparation deliberately skips closePreparationV1 and calls publishSelectedCargoWorkspaceMembershipV1 in check mode. Its membership derivation walks admitted member patterns and parses discovered Cargo.toml files. A separate closeCargoInvocationV1 can compute a path-dependency closure and materialize a pruned workspace, but its API explicitly falls back to the full workspace if selection or closure cannot be derived; package discovery itself catches malformed nonmatching members while scanning. This is not sufficient to conclude that the current invocation prunes the Hub before every Cargo metadata or membership read.
+
+The captured duplicate TOML is a risk, but its fatality is unproved without the actual overlay membership, selection and invocation for this run. No extra build, Cargo command, process action or source edit was made.

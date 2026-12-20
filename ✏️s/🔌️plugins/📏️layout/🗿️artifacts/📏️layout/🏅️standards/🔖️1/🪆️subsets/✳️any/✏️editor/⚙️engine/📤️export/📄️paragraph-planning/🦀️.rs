@@ -8,7 +8,7 @@ pub(super) struct ExportTextState{owners:Owners}
 impl RetireOwned for ExportTextState{type RetirementCursor=<Owners as RetireOwned>::RetirementCursor;fn retirement_seed(self)->Self::RetirementCursor{self.owners.retirement_seed()}fn retirement_birth_bytes(&self)->Option<usize>{self.owners.retirement_birth_bytes()}fn controlled_retirement_supported()->bool{true}}
 impl ExportTextState{
  pub fn new()->Self{Self{owners:Owners{text:LayoutParagraphState::new()}}}
- #[cfg(test)]
+ #[cfg(any(test, feature = "fidelity-tests"))]
  pub fn begin_label_fixture(&mut self,content:String,x:f32,y:f32,size:f32,rotation:f32,center:[f32;2]){self.owners.text.begin_label(content,x,y,size,[0.0,0.0,0.0,1.0],rotation,center,100.0).unwrap();}
  pub fn has_active(&self)->bool{self.owners.text.has_active()}
 

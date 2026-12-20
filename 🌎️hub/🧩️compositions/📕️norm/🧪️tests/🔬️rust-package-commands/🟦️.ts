@@ -155,7 +155,8 @@ function taxonomy(repoRoot: string): MutationLeafTaxonomy {
   rows.sort((left, right) => Buffer.from(left.source).compare(Buffer.from(right.source)));
   return { contractId: "semio.norm.mutation-leaf-taxonomy/v2", rows, schemaVersion: 2 };
 }
-function validateUniqueTaxonomy(value: MutationLeafTaxonomy): boolean {
+/** 🧭️ Checks that each source and aggregate variant has exactly one owner. */
+export function validateUniqueTaxonomy(value: MutationLeafTaxonomy): boolean {
   const sources = new Set<string>();
   const variants = new Set<string>();
   for (const row of value.rows) {
@@ -421,6 +422,7 @@ export function runMutationLeafTaxonomyGenerateScript(context: Readonly<{ root: 
   const directory = join(context.repoRoot, "✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2");
   const validate = new Ajv({ allErrors: true, strict: true }).compile(JSON.parse(readFileSync(join(directory, "🧬️schema/🔣️.json"), "utf8")));
   if (!validate(value)) throw new Error(`norm mutation-leaf taxonomy violates its schema: ${JSON.stringify(validate.errors)}`);
+  if (!validateUniqueTaxonomy(value)) throw new Error("norm mutation-leaf taxonomy contains a duplicate source or aggregate variant");
   writeFileSync(join(directory, "🔣️.json"), `${JSON.stringify(value, null, 2)}\n`);
   console.log(`norm mutation-leaf taxonomy generated: ${value.rows.length} payloads`);
 }

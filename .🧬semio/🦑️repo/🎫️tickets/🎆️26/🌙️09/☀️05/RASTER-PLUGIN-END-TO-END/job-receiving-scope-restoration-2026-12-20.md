@@ -1,0 +1,5 @@
+# Job Receiving Scope Restoration
+
+The managed native build run `20261220T055014543Z-5693-e1heyh` failed because the receiving state matched three removed operation variants. The live enum and callers use `ReceiveScoped { run, observe }`; its run takes the work fuel and its observer must see the returned output, retained delta and observed work. Updated the state match to that variant while retaining the existing private scoped outcome and observation-refusal flow. The g1-m07 peer has a different larger state split, so it was not copied over concurrent local changes.
+
+The current operation unit test referenced missing `scoped.json`. Restored the 111-byte peer fixture after verifying SHA-256 `4556f6e1863bd2f3c68f9541e5d02076f39f7c704479e8b2f5a3ce2ab306e295` and checking the authored observed booleans against the current test. The peer owner has a different test, so this is fixture compatibility verification rather than an identical owner comparison. Managed native retest is pending; no build was started here.

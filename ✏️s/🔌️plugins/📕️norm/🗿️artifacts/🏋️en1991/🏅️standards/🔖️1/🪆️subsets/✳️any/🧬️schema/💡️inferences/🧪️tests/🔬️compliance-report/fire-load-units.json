@@ -1,0 +1,5 @@
+{
+  "check": "en1991.1-2.fire-load",
+  "unit": "J/m²",
+  "assumed": 1000000
+}

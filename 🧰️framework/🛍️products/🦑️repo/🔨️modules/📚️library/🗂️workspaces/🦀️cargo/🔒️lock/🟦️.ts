@@ -9,12 +9,17 @@ import{CATALOG_LANGUAGES_V1}from"../../../../../../../🔨️modules/🏃️proc
 import{repositoryCachePartitionRootV1,repositoryLeaseDirectoryV1}from"../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import{cargoInvocationManifestV1,discoverCargoWorkspaces,type CargoWorkspaceScope}from"../🟦️.ts";
 import"../../../🏗️build/🦀️cargo-closure/🕸️planning/🟦️.ts";
+import{fleetFetchContextV1}from"../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
+import{cargoLockRegistryCratesV1,fleetCratesRestoreV1}from"../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🦀️crates/🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
 const limits=Object.freeze({maximumBytes:16777216,maximumLines:65536}),poll=250;
 
 /** 🗃️ Locates the machine-local lock receipts beside the Cargo preparation receipts, inside the Rust partition once it is mounted. */
 export function repositoryCargoLockReceiptDirectoryV1(workspace:string):string|null{const root=repositoryCachePartitionRootV1(workspace,"rust");if(!existsSync(root))return null;const directory=join(root,"cargo/lock");mkdirSync(directory,{recursive:true});return directory;}
+
+/** 🛟 Restores opportunistically without hiding cancellation. */
+export async function attemptRepositoryRegistryRestoreV1(restore:()=>Promise<unknown>,check:()=>void):Promise<void>{check();try{await restore();}catch{}check();}
 
 /** 🔌️ Runs the lock refresh with the caller's own Cargo program, environment, cancellation and a per-workspace try-lease of the repository lease directory. */
 function repositoryCargoLockPortV1(request:Omit<CargoLockEnsureRequestV1,"force">,leaseDirectory:string):CargoLockPortV1{
@@ -25,6 +30,7 @@ function repositoryCargoLockPortV1(request:Omit<CargoLockEnsureRequestV1,"force"
   async pause(milliseconds){checkResourceLeaseControl(control);await control.publish({resource:"cargo-lock:wait",mode:"exclusive",elapsedMs:0});await new Promise<void>((done,fail)=>{const timer=setTimeout(()=>{control.signal.removeEventListener("abort",abort);done();},milliseconds),abort=()=>{clearTimeout(timer);fail(control.signal.reason);};control.signal.addEventListener("abort",abort,{once:true});});await control.yieldContinuation();},
   report:line=>{process.stderr.write(line+"\n");},
   ensureRegistry:()=>ensureRepositoryCargoRegistryV1(request),
+  async restoreRegistry(content,home,offline){await attemptRepositoryRegistryRestoreV1(async()=>{const context=fleetFetchContextV1(request.environment,request.lockCustody?.receiptWorkspace??request.workspaceRoot,offline?{remote:undefined}:{});await fleetCratesRestoreV1(context,home,cargoLockRegistryCratesV1(content));},()=>checkResourceLeaseControl(control));},
  };
 }
 

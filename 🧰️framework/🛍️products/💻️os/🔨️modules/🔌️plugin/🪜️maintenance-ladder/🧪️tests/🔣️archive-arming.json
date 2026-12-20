@@ -1,0 +1,7 @@
+[
+  {"linked":true,"armed":false,"cancelled":false,"closing":false,"blocked":true},
+  {"linked":true,"armed":true,"cancelled":false,"closing":false,"blocked":false},
+  {"linked":true,"armed":false,"cancelled":true,"closing":false,"blocked":false},
+  {"linked":true,"armed":false,"cancelled":false,"closing":true,"blocked":false},
+  {"linked":false,"armed":false,"cancelled":false,"closing":false,"blocked":false}
+]

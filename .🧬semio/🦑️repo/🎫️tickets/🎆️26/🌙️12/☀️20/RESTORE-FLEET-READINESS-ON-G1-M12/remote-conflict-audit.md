@@ -1,0 +1,41 @@
+# Remote Conflict Audit
+
+At 19:13 UTC the local conflict listing contained 524 rows whose winner origin was g1-m12 or m12 and whose loser was another origin; 52 losing versions were not marked retrievable through the replica. Of those, 30 rows were recorded after the ticket opened at 03:25:33 UTC; all 30 distinct losing hashes matched locally retained files. Across all dates, 39 of the 52 missing hashes matched local retained files; the remaining 13 predate the ticket and were not found in this local scan. Availability elsewhere and semantic integration into the live tree are not proved by these checks.
+
+One recent retrievable conflict concerns the fleet daemon: loser g1-m05 SHA-256 18a50828d7d31e6da47fe1b1be4f021abacbfc792538bb82eb7c976d21fdaf05, recorded at 17:42 UTC. Its bytes remain in the fleet blob store. A read-only diff with the current live file shows the seconds-versus-milliseconds canary fix in the live file, but also a separate difference in offered(): the retained version uses supervisor code::store_file, while the live file directly checks files/ paths. The current supervisor source has no store_file definition. The difference cannot safely be restored by copying the file: it would lose the canary fix and reference a missing API. A peer read was attempted but needed a large snapshot promotion under memory contention and was cancelled. Blocker g1-m12-1060 tracks reconciliation. No conflict was acknowledged, no stored content deleted, and no source restored over another writer.
+
+At 19:17 UTC, the local Git history, retained-content files, and three local source snapshots contained no definition of supervisor `store_file`. The conflict ledger contained no g1-m05 losing row for the supervisor code file. This does not establish whether the counterpart exists on g1-m05 or in another source; keep its retained fleet-daemon change intact and reconcile it with a validated implementation before resolving g1-m12-1060.
+
+At 19:19 UTC the g1-m05 origin head in the shared store ended at HLC 1797630763224-000004-g1-m05. Its two currently retained journal segments had no event for either the fleet daemon file or supervisor code file. Earlier segments may have been compacted, so this does not establish when the retained m05 variant was authored or whether its helper existed on that machine.
+
+At 19:20 UTC the retained g1-m05 fleet-daemon blob was read directly: its 20,628 bytes match its recorded SHA-256. The content is preserved in the store, although its semantic change remains unreconciled.
+
+At 20:03 UTC, the supervisor source and resilience schema show that store snapshots are listed from validated sealed.json records, while the live offered() checks only physical file existence. The retained m05 variant asks a missing store_file helper for the object named by the seal. A reconciliation must verify membership in the specific validated seal, handle paths safely and preserve the canary timing fix; the recovered variant alone does not supply the helper or tests.
+
+At 20:05 UTC a read-only inventory of store snapshot directories found 13 seals with the expected basic version/digest/files shape. Seven had a physical bin/repo-darwin-aarch64 and all seven listed that path; no shape-valid seal listed it while missing the physical file. This is a point-in-time structural check, not full schema, content-hash, or portability validation; it does not replace reconciling the retained m05 seal-membership change.
+
+At 20:14 UTC, a fresh read of the replica conflict ledger returned the same 13,687 rows, including 524 with a local-origin winner and a remote-origin loser, and 667 with a local-origin loser. The latest relevant records still predate the previous audit; this check does not prove semantic reconciliation or preserve unrecorded work.
+
+At 20:15 UTC `repo fleet why-not-ready g1-m05` reported no sign of life for 14 minutes and a 3,809-minute-old readiness record. This does not prove the peer is unreachable, but makes its retained helper an unreliable immediate source; the saved conflict remains unmodified.
+
+At 20:38 UTC, a direct read of the g1-m05 supervisor source through the fleet mesh failed with SSH status 255 and `Permission denied (publickey)`. The retained daemon blob remains available but its missing helper could not be recovered from that peer. The error does not establish whether the configured address belongs to the intended host or why its key was refused.
+
+At 21:01 UTC `repo fleet mesh reach --json` classified g1-m05 as `stale-entry` with suggested `restart-mesh`; g1-m09 was never enrolled and g1-m19 was outside the roster. The g1-m05 classification is consistent with the earlier failed read but does not prove which host answered that SSH attempt. No peer service or roster was modified.
+
+
+At 21:33 UTC, prepared `sealed-file-cases.json` and `sealed-file-oracle.mjs` in this ticket. The nine language-independent cases distinguish a physically present file named by this specific seal, an unlisted file, a missing file, an invalid closed seal, and unsafe path components. The independent Ajv schema oracle passed all nine. This is specification preparation only: the production implementation has not been run against the cases, and the retained remote change is not yet reconciled. The current schema itself permits some unsafe relative-path components, so the proposed helper must check them explicitly.
+
+
+At 21:48 UTC a fresh conflict listing still had 13,687 rows, including 524 local-origin winners over a remote origin; the latest such row remained the retained g1-m05 fleet-daemon version recorded at 17:42 UTC. No newer local-winner conflict appeared in this ledger. This is a ledger observation, not proof that all remote versions were integrated.
+
+
+For the latest unavailable server-origin remote-operation schema conflict, the losing bytes match .cache/f/lost/1797782219121-464057ae86b0/🔣️.json and its recorded SHA-256. A fresh comparison with the current live schema found that the retained version requires and configures unboundNativeOperations with test-rust, whereas the current schema omits it and includes later scheduler-waiting changes. The current fleet-parser test explicitly asserts that this policy property is absent. This is a semantic conflict with a later live change, not a safe candidate for blind restoration; whether its safety intent is implemented elsewhere remains to be verified. No file was overwritten or conflict acknowledged.
+
+
+The current exact-rust-authority test explicitly expects test-rust to be absent from the general remote operation table and exercises refusal at both client and worker doors without owned worker authority. This is source-level evidence that the retained schema guard’s safety intent may have moved into a dedicated authority mechanism; the test was not run in this audit, and equivalence for all cases has not been established. The retained version therefore remains preserved for review rather than being copied over the later schema.
+
+## Specific-seal membership restoration
+
+The retained g1-m05 fleet implementation required the target binary to be named by the specific snapshot seal. The current fleet implementation checked only a physical file. A language-agnostic nine-case fixture and Rust test now cover a listed file, an unlisted file, a missing file, an invalid seal, and unsafe path components. The supervisor now checks the closed seal and safe relative path before returning a physical file, and fleet advertisement calls this helper. The independent Ajv fixture oracle passed. The Rust test and daemon build remain pending; this does not establish integration of the other retained conflicts.
+
+At 22:38 UTC a further availability check found two of the previously unmatched older remote versions as the current files, and two historical .git object files as hash-and-size verified fleet blobs. Of the 52 records marked unavailable by the ledger, 43 now have a verified local-retained, current-file or fleet-blob match and nine have none in those locations. The prior 13-unmatched figure covered only the retained-directory scan; the current result and its scope are in remote-availability-recheck.md. This still does not establish semantic integration or absence of unrecorded conflicts.

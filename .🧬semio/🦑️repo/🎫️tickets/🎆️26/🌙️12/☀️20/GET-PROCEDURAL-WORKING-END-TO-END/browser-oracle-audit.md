@@ -1,0 +1,12 @@
+# Browser Oracle Audit
+
+- The 2D examples journey (`✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧮️matrix/🔣️.json`) selects Demo and switches viewer/editor, but asserts only pressed role and editor Width 30. A blank viewer can pass. Add a mounted viewer assertion for evaluated rectangle and a rendered-pixel or image-region oracle.
+- The 3D box-fillet journey (`✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json`) checks five evaluated rows, no queued/computing/blocked/error rows, and visible canvas. It does not assert pixels or mesh data, so a blank canvas can pass. Add a deterministic readback or screenshot region for the selected geometry after evaluation.
+- Existing browser readback precedents: `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🔮️oracles/🎨️world3d-scene-shading/🎨️scene-shading-renderers/🟦️.ts` uses WebGL readPixels; `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚖️parity/🖼️pixels/🟦️.ts` decodes and compares screenshot regions. Check renderer lifetime/readback capabilities before choosing an oracle.
+- Existing Hub role-close regression `🌎️hub/🧩️compositions/🌀️procedural/🧪️tests/🚪️close-ladder/🦀️.rs` and its fixture measure bounded cleanup after accumulated 3D editor sessions. The browser role-switch test should exercise the normal archive path with non-empty evaluated state and assert completion plus preserved document; no deterministic current failure was established in this read-only audit.
+
+## Affected journey restoration
+
+The examples matrix uses ui:ui.panel.artifact and g3d-terms:status_ok; added examples to both corresponding affected-selection vectors. Recovered the exact bilingual 2D/3D journey test block from replica lost record 1797750810330-4291290be5e1, SHA-256 749db59e34b53717ba5d216ee104b5d90b4b7659933b3fec8fd0b81836f79410. Reconciled the lost 3D mount/examples scope with the new box-fillet scene verifier, restoring component/browser entry and renderer role switch cases and adding a verifier selection case.
+
+Generation2D agent added actual Draw and flow evaluation owner dependencies to its examples scope. Added language-neutral vectors for those paths and extended the independent Python oracle to check both 2D and 3D suites. Focused test 20261220T152320784Z-13425-5v6ybt passed 31 tests and 113 assertions, including both independent oracle suites. No build or browser journey was run.

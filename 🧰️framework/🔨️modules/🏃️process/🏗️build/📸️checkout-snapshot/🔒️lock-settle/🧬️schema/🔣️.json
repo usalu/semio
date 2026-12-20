@@ -36,11 +36,19 @@
    "en": "members that cannot be loaded ({detail}) keep Cargo from refreshing the lockfile",
    "de": "Mitglieder, die sich nicht laden lassen ({detail}), verhindern den Abgleich der Sperrdatei"
   },
+        "scopeRefused": {
+          "en": "Snapshot capture refused: the selected Cargo workspace lock could not be proven ({reason}).",
+          "de": "Snapshot-Erfassung abgelehnt: Die ausgewählte Cargo-Sperrdatei konnte nicht bestätigt werden ({reason})."
+        },
   "refused": {
           "en": "Snapshot capture refused: the Cargo lockfile of {root} cannot be settled offline: {detail}",
           "de": "Snapshot-Erfassung abgelehnt: Die Cargo-Sperrdatei von {root} lässt sich offline nicht abgleichen: {detail}"
         }
       }
+    },
+    "ScopeFallbackReason": {
+      "type": "string",
+      "enum": ["empty-manifests", "missing-manifest", "missing-owner", "missing-owner-lock", "owner-error"]
     },
     "ScopedFixture": {
       "type": "array",
@@ -75,6 +83,9 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "refusal": {
+            "$ref": "#/definitions/ScopeFallbackReason"
           },
           "roots": {
             "type": "array",

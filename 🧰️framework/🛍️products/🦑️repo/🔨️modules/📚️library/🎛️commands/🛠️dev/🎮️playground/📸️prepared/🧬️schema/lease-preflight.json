@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["version", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["issued", "valid", "matching", "expected"],
+        "additionalProperties": false,
+        "properties": {
+          "issued": { "type": "boolean" },
+          "valid": { "type": "boolean" },
+          "matching": { "type": "boolean" },
+          "expected": { "enum": ["control", "invalid", "renderer"] }
+        }
+      }
+    }
+  }
+}

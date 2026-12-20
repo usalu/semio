@@ -36,19 +36,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         Ok(false)
     }
 
-    pub fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,merge:bool,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        if admission.completed(){admission.validate_step(operation,archive,cx)?;return if self.ingest.document_archive_loads.get(operation).is_some_and(|entry|entry.merge==merge){Ok(true)}else{Err(plugin_sdk_fault("completed archive admission lost its actual registry recipient").into())}}
-        if !self.ingest.document_archive_loads.can_insert(operation){return Err(document_load_fault(DOCUMENT_LOAD_BUSY_CODE,"document archive operation identity is already live or its fixed slot is occupied").into())}
-        if !admission.validate_step(operation,archive,cx)?{return Ok(false)}
-        let capacity=std::mem::size_of::<protocol::DocumentArchivePack>();let bytes=std::mem::size_of::<ActiveDocumentArchiveLoad<A::Snapshot,A::Mutation>>()+capacity+std::mem::size_of::<u64>();
-        let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes+std::mem::size_of_val(admission)||grant.maximum_capacity_bytes<capacity||grant.maximum_release_bytes<capacity||grant.maximum_depth<2||cx.fuel_remaining()<2{return Ok(false)}
-        admission.transfer_step(cx,|cx|{
-            let history=document_archive_history_decoder(archive.parent_spr.len()).map_err(|error|document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,error.to_string()))?;
-            let mut active=ActiveDocumentArchiveLoad::new(operation,std::mem::take(archive),history);active.merge=merge;
-            self.ingest.document_archive_loads.insert_admitted(operation,active);
-            cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);Ok(())
-        })
+    /// 🎟️ Transfers the bounded archive into its operation registry with its exact byte backing.
+    pub fn begin_document_archive_load(
+        &mut self, operation: u64, archive: &mut protocol::DocumentArchivePack,
+        pages: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>,
+        admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,
+        merge: bool, cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        self.ingest.begin_document_archive_load(operation, archive, pages, admission, merge, None, cx)
     }
+
 }
 
 /// 🗃️ Prints the parent pack and the child members of one generation-fenced document archive export.

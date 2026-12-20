@@ -1,0 +1,53 @@
+{
+  "now": 1000000,
+  "cases": [
+    {
+      "name": "fresh",
+      "sync": true,
+      "wall": 1000000,
+      "manifest": true,
+      "until": true,
+      "expected": 2
+    },
+    {
+      "name": "fresh-no-until",
+      "sync": true,
+      "wall": 1000000,
+      "manifest": true,
+      "until": false,
+      "expected": 1
+    },
+    {
+      "name": "stale",
+      "sync": true,
+      "wall": 900000,
+      "manifest": true,
+      "until": true,
+      "expected": 0
+    },
+    {
+      "name": "off",
+      "sync": false,
+      "wall": 1000000,
+      "manifest": true,
+      "until": true,
+      "expected": 0
+    },
+    {
+      "name": "missing",
+      "sync": true,
+      "wall": 1000000,
+      "manifest": false,
+      "until": false,
+      "expected": 0
+    },
+    {
+      "name": "future",
+      "sync": true,
+      "wall": 1100000,
+      "manifest": true,
+      "until": true,
+      "expected": 0
+    }
+  ]
+}

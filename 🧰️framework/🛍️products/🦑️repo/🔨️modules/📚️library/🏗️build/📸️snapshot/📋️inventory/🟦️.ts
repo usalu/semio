@@ -66,14 +66,22 @@ async function observe(request:RequestV1,executable:string,signal:AbortSignal|un
  if(Buffer.byteLength(input)>protocol.maximumRequestBytes)return undefined;
  const deadline=new AbortController(),timeout=setTimeout(()=>deadline.abort(Error("source-snapshot-enumeration-timeout")),protocol.maximumMilliseconds);
  const active=signal?AbortSignal.any([signal,deadline.signal]):deadline.signal;
- const command=spawn(executable,[cut?protocol.deltaArgument:protocol.argument],{cwd:request.root,stdio:["pipe","pipe","ignore"],windowsHide:true,signal:active});
  let spawnError:Error|undefined;
- command.on("error",error=>{spawnError=error;});
- command.stdin.on("error",error=>{spawnError??=error;});
- const closed=new Promise<number|null>(resolve=>command.once("close",resolve));
+ let command:Readonly<{stdout:AsyncIterable<Uint8Array>;closed:Promise<number|null>;kill:()=>void}>;
+ try{
+  if(typeof Bun!=="undefined"){
+   const child=Bun.spawn([executable,cut?protocol.deltaArgument:protocol.argument],{cwd:request.root,stdin:Buffer.from(input),stdout:"pipe",stderr:"ignore",signal:active});
+   command={stdout:child.stdout,closed:child.exited,kill:()=>{if(child.exitCode===null&&child.signalCode===null)child.kill();}};
+  }else{
+   const child=spawn(executable,[cut?protocol.deltaArgument:protocol.argument],{cwd:request.root,stdio:["pipe","pipe","ignore"],windowsHide:true,signal:active});
+   child.on("error",error=>{spawnError=error;});child.stdin.on("error",error=>{spawnError??=error;});
+   const closed=new Promise<number|null>(resolve=>child.once("close",resolve));child.stdin.end(input);
+   command={stdout:child.stdout,closed,kill:()=>{if(child.exitCode===null&&child.signalCode===null)child.kill();}};
+  }
+ }catch(error){clearTimeout(timeout);if(active.aborted)throw active.reason;if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}
+ const closed=command.closed;
  const decoder=new StringDecoder("utf8"),entries=new Map<string,string>(),removed:string[]=[];
  let pending="",bytes=0,rows=0,bulkDirectories=0,ready=false,finished=false,mismatch=false,checked=0;
- command.stdin.end(input);
  function accept(line:string){
   if(!ready){if(line!==(cut?protocol.deltaReady:protocol.ready))throw invalid();ready=true;return;}
   if(finished)throw invalid();
@@ -123,7 +131,7 @@ async function observe(request:RequestV1,executable:string,signal:AbortSignal|un
   throw error;
  }finally{
   clearTimeout(timeout);
-  if(command.exitCode===null&&command.signalCode===null)command.kill();
+  command.kill();
   await closed;
  }
 }

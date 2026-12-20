@@ -1,0 +1,5 @@
+# Native Unit Fleet Fallback
+
+In `cargo-artifacts-VH39xy.log`, the `semio_os_mcp_plugin_runtime` countdown reached zero while a larger fleet worker remained unclaimed. The countdown did not itself represent a compiler failure. Lines 108640–108643 later record fallback after 686 seconds: the local unit takes every compile slot and runs under the memory warden. A subsequent process sample confirmed native rustc PID 64293 under scheduler PID 63992 and wrapper PID 33336, 13 seconds elapsed and approximately 1,457 MiB RSS. This establishes local execution, not completion or a published receipt.
+
+The log classifies the unit above the ordinary per-unit budget but within this host's physical capacity; it does not state a precise predicted unit memory requirement. One capacity sample recorded 4,109 MB host available and a 3,276 MB floor, with the Note model-passes grant and its unit-growth grant still active. Those grant values are not the native unit's predicted peak. The supported transition occurred automatically; no manual action, cancellation, build or source edit was performed.

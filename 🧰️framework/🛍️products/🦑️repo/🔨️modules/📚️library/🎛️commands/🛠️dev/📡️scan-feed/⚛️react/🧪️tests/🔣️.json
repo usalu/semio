@@ -1,0 +1,52 @@
+{
+  "entries": [
+    {
+      "pluginId": "one",
+      "cratePath": "one"
+    },
+    {
+      "pluginId": "two",
+      "cratePath": "two"
+    }
+  ],
+  "selected": [
+    "one"
+  ],
+  "owners": [
+    "engine"
+  ],
+  "support": [
+    "support"
+  ],
+  "contracts": [
+    {
+      "ownership": "owned",
+      "target": "generated",
+      "nativeConsumers": [
+        "engine"
+      ]
+    },
+    {
+      "ownership": "owned",
+      "target": "unrelated",
+      "nativeConsumers": [
+        "two"
+      ]
+    },
+    {
+      "ownership": "external",
+      "target": "foreign",
+      "nativeConsumers": [
+        "engine"
+      ]
+    }
+  ],
+  "expectedRoots": [
+    "one",
+    "engine",
+    "support"
+  ],
+  "expectedTargets": [
+    "generated"
+  ]
+}

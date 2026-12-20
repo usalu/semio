@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "defaults",
+      "boundary": null,
+      "accepted": true
+    },
+    {
+      "name": "empty override",
+      "boundary": {},
+      "accepted": true
+    },
+    {
+      "name": "active lines only",
+      "boundary": {
+        "maxActiveLines": 3600
+      },
+      "accepted": true
+    },
+    {
+      "name": "bytes and files",
+      "boundary": {
+        "maxSourceBytes": 262144,
+        "maxSourceFiles": 32
+      },
+      "accepted": true
+    },
+    {
+      "name": "all limits",
+      "boundary": {
+        "maxSourceBytes": 262144,
+        "maxSourceFiles": 32,
+        "maxActiveLines": 3600
+      },
+      "accepted": true
+    },
+    {
+      "name": "zero",
+      "boundary": {
+        "maxActiveLines": 0
+      },
+      "accepted": false
+    },
+    {
+      "name": "fractional",
+      "boundary": {
+        "maxSourceFiles": 2.5
+      },
+      "accepted": false
+    },
+    {
+      "name": "negative",
+      "boundary": {
+        "maxSourceBytes": -1
+      },
+      "accepted": false
+    },
+    {
+      "name": "string",
+      "boundary": {
+        "maxActiveLines": "3600"
+      },
+      "accepted": false
+    },
+    {
+      "name": "unknown field",
+      "boundary": {
+        "maxActiveLines": 3600,
+        "version": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "array",
+      "boundary": [],
+      "accepted": false
+    }
+  ]
+}

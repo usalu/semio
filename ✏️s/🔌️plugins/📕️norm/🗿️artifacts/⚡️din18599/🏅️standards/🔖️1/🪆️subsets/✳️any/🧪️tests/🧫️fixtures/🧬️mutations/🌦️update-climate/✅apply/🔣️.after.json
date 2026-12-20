@@ -3,8 +3,8 @@
   "attachment": "Detached",
   "useClass": "Residential",
   "method": "DetailedMonthly",
-  "netFloorAreaM2": 140.0,
-  "heatedVolumeM3": 364.0,
+  "netFloorAreaM2": 140,
+  "heatedVolumeM3": 364,
   "gegQpFactor": 0.55,
   "deltaUWbWM2k": 0.03,
   "automationClass": "B",
@@ -14,15 +14,19 @@
       "labelEn": "Living",
       "labelDe": "Wohnen",
       "usageProfile": "WFH",
-      "areaM2": 140.0,
-      "volumeM3": 364.0,
-      "thetaIHeatC": 20.0,
-      "thetaICoolC": 26.0,
+      "areaM2": 140,
+      "volumeM3": 364,
+      "thetaIHeatC": 20,
+      "thetaICoolC": 26,
       "occupants": 4,
       "internalGainsWM2": 3.5,
-      "lightingPowerWM2": 8.0,
+      "lightingPowerWM2": 8,
       "thermalMassClass": "Medium",
-      "cWirkWhM2k": 90.0
+      "cWirkWhM2k": 90,
+      "facadeDaylight": null,
+      "lightingRoomIndex": null,
+      "fanSchedule": null,
+      "occupancyProfile": null
     }
   ],
   "elements": [
@@ -32,12 +36,12 @@
       "labelDe": "Nordwand",
       "kind": "Wall",
       "zoneId": "zone-living",
-      "areaM2": 42.0,
+      "areaM2": 42,
       "uValueWM2k": 0.2,
-      "orientationDeg": 0.0,
-      "tiltDeg": 90.0,
+      "orientationDeg": 0,
+      "tiltDeg": 90,
       "gValue": 0.6,
-      "fc": 1.0,
+      "fc": 1,
       "adjacency": "Outdoor",
       "transparentAreaRatio": null
     },
@@ -47,12 +51,12 @@
       "labelDe": "Ostwand",
       "kind": "Wall",
       "zoneId": "zone-living",
-      "areaM2": 36.0,
+      "areaM2": 36,
       "uValueWM2k": 0.2,
-      "orientationDeg": 90.0,
-      "tiltDeg": 90.0,
+      "orientationDeg": 90,
+      "tiltDeg": 90,
       "gValue": 0.6,
-      "fc": 1.0,
+      "fc": 1,
       "adjacency": "Outdoor",
       "transparentAreaRatio": null
     },
@@ -62,12 +66,12 @@
       "labelDe": "Südwand",
       "kind": "Wall",
       "zoneId": "zone-living",
-      "areaM2": 42.0,
+      "areaM2": 42,
       "uValueWM2k": 0.2,
-      "orientationDeg": 180.0,
-      "tiltDeg": 90.0,
+      "orientationDeg": 180,
+      "tiltDeg": 90,
       "gValue": 0.6,
-      "fc": 1.0,
+      "fc": 1,
       "adjacency": "Outdoor",
       "transparentAreaRatio": null
     },
@@ -77,12 +81,12 @@
       "labelDe": "Westwand",
       "kind": "Wall",
       "zoneId": "zone-living",
-      "areaM2": 36.0,
+      "areaM2": 36,
       "uValueWM2k": 0.2,
-      "orientationDeg": 270.0,
-      "tiltDeg": 90.0,
+      "orientationDeg": 270,
+      "tiltDeg": 90,
       "gValue": 0.6,
-      "fc": 1.0,
+      "fc": 1,
       "adjacency": "Outdoor",
       "transparentAreaRatio": null
     },
@@ -92,12 +96,12 @@
       "labelDe": "Dach",
       "kind": "Roof",
       "zoneId": "zone-living",
-      "areaM2": 150.0,
+      "areaM2": 150,
       "uValueWM2k": 0.14,
-      "orientationDeg": 180.0,
-      "tiltDeg": 35.0,
+      "orientationDeg": 180,
+      "tiltDeg": 35,
       "gValue": 0.6,
-      "fc": 1.0,
+      "fc": 1,
       "adjacency": "Outdoor",
       "transparentAreaRatio": null
     },
@@ -107,12 +111,12 @@
       "labelDe": "Bodenplatte",
       "kind": "Floor",
       "zoneId": "zone-living",
-      "areaM2": 140.0,
+      "areaM2": 140,
       "uValueWM2k": 0.25,
-      "orientationDeg": 0.0,
-      "tiltDeg": 0.0,
+      "orientationDeg": 0,
+      "tiltDeg": 0,
       "gValue": 0.6,
-      "fc": 1.0,
+      "fc": 1,
       "adjacency": "Ground",
       "transparentAreaRatio": null
     },
@@ -122,10 +126,10 @@
       "labelDe": "Südfenster",
       "kind": "Window",
       "zoneId": "zone-living",
-      "areaM2": 18.0,
+      "areaM2": 18,
       "uValueWM2k": 0.95,
-      "orientationDeg": 180.0,
-      "tiltDeg": 90.0,
+      "orientationDeg": 180,
+      "tiltDeg": 90,
       "gValue": 0.55,
       "fc": 0.7,
       "adjacency": "Outdoor",
@@ -137,12 +141,12 @@
       "labelDe": "Nordfenster",
       "kind": "Window",
       "zoneId": "zone-living",
-      "areaM2": 6.0,
+      "areaM2": 6,
       "uValueWM2k": 0.95,
-      "orientationDeg": 0.0,
-      "tiltDeg": 90.0,
+      "orientationDeg": 0,
+      "tiltDeg": 90,
       "gValue": 0.55,
-      "fc": 1.0,
+      "fc": 1,
       "adjacency": "Outdoor",
       "transparentAreaRatio": null
     },
@@ -154,10 +158,10 @@
       "zoneId": "zone-living",
       "areaM2": 2.1,
       "uValueWM2k": 1.3,
-      "orientationDeg": 0.0,
-      "tiltDeg": 90.0,
+      "orientationDeg": 0,
+      "tiltDeg": 90,
       "gValue": 0.6,
-      "fc": 1.0,
+      "fc": 1,
       "adjacency": "Outdoor",
       "transparentAreaRatio": null
     }
@@ -171,15 +175,15 @@
   },
   "dhw": {
     "dwellingCount": 1,
-    "specificDemandKwhPersonA": 500.0,
-    "storageLossKwhA": 200.0,
-    "distributionLossKwhA": 150.0,
+    "specificDemandKwhPersonA": 500,
+    "storageLossKwhA": 200,
+    "distributionLossKwhA": 150,
     "energyCarrier": "natural_gas"
   },
   "ventilation": {
-    "airflowM3H": 140.0,
+    "airflowM3H": 140,
     "heatRecoveryEta": 0.8,
-    "fanPowerW": 60.0
+    "fanPowerW": 60
   },
   "cooling": {
     "plant": null
@@ -188,10 +192,12 @@
     "controlFactor": 0.8
   },
   "renewables": {
-    "pvAreaM2": 18.0,
+    "pvAreaM2": 18,
     "pvEfficiency": 0.18,
-    "solarThermalKwhA": 1200.0,
-    "pvMonthly": null
+    "solarThermalKwhA": 1200,
+    "pvMonthly": null,
+    "windProduction": null,
+    "heatLedCogeneration": null
   },
   "climate": {
     "thetaEC": [
@@ -203,24 +209,24 @@
       16.6,
       18.4,
       17.9,
-      14.0,
+      14,
       9.2,
       4.4,
-      1.0
+      1
     ],
     "gHWM2": [
-      30.0,
-      50.0,
-      95.0,
-      145.0,
-      185.0,
-      200.0,
-      195.0,
-      170.0,
-      120.0,
-      70.0,
-      35.0,
-      20.0
+      30,
+      50,
+      95,
+      145,
+      185,
+      200,
+      195,
+      170,
+      120,
+      70,
+      35,
+      20
     ]
   },
   "climateTable": {
@@ -233,5 +239,7 @@
         "subset": "table"
       }
     }
-  }
+  },
+  "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null
 }

@@ -132,7 +132,7 @@ fn decide(evidence: &Value, observation: &Observation) -> (&'static str, String)
     } else if ready.is_null() {
         ("no-record", String::new())
     } else if observation.freshness != "fresh" {
-        let cause = if observation.freshness != "stale" { observation.freshness } else if observation.heartbeat_updated_ms.is_some_and(|beat| observation.at_ms.saturating_sub(beat) < offline_window()) { "loop-stopped" } else { "machine-silent" };
+        let cause = if observation.freshness != "stale" { observation.freshness } else if evidence["syncHeld"] == true { "sync-held" } else if observation.heartbeat_updated_ms.is_some_and(|beat| observation.at_ms.saturating_sub(beat) < offline_window()) { "loop-stopped" } else { "machine-silent" };
         ("unverified-record", format!("@detail-record-{cause}"))
     } else if ready["consentBlocked"] == true {
         ("credential", "@detail-consent".into())

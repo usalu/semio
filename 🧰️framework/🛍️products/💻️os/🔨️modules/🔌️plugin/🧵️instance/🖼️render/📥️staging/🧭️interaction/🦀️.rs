@@ -151,15 +151,23 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🗺️ `A::interaction_topology` for the LIVE document generation, built at most once per generation
     /// — see [`Self::interaction_topology_memo`] for why one pick used to build it twice.
     async fn app_interaction_topology(&mut self) -> Result<&protocol::InteractionTopology, Fault> {
-        self.refresh_cache().await?;
+        let snapshot_topology = A::snapshot_interaction_topology();
+        if snapshot_topology.is_none() {
+            self.refresh_cache().await?;
+        }
         let key = (self.stores.store.generation(), self.stores.config_store.generation());
         if self.interaction.interaction_topology_memo.as_ref().map(|(cached, _)| *cached) != Some(key) {
-            let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
-            let parent_document_id = self.stores.store.envelope().id.clone();
-            let (_, snapshot, config, history) = self.history.cache.as_ref().expect("cache refreshed above");
-            let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
-            let cfg = ConfigView { snapshot: config.as_ref(), window: None };
-            let topology = A::interaction_topology(&doc, &cfg).await.map_err(|error| plugin_sdk_fault(error.into_message()))?;
+            let topology = if let Some(build) = snapshot_topology {
+                let snapshot = self.stores.store.snapshot_owner();
+                build(snapshot.as_ref()).map_err(|error| plugin_sdk_fault(error.into_message()))?
+            } else {
+                let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
+                let parent_document_id = self.stores.store.envelope().id.clone();
+                let (_, snapshot, config, history) = self.history.cache.as_ref().expect("cache refreshed above");
+                let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
+                let cfg = ConfigView { snapshot: config.as_ref(), window: None };
+                A::interaction_topology(&doc, &cfg).await.map_err(|error| plugin_sdk_fault(error.into_message()))?
+            };
             self.interaction.interaction_topology_memo = Some((key, topology));
         }
         Ok(&self.interaction.interaction_topology_memo.as_ref().expect("memo filled above").1)

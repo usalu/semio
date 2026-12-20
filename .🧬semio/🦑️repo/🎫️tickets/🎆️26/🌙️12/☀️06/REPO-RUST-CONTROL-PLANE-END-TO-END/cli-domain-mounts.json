@@ -1,0 +1,5 @@
+[
+  {"module":"land_status","package":"semio-framework-repo-land-status-command","build": "🚉️land/📋️status/⌨️command"},
+  {"module":"land_stage","package":"semio-framework-repo-land-stage-command","build": "🚉️land/🗃️staging/⌨️command"},
+  {"module":"rust_change","package":"semio-framework-repo-rust-change-command","build": "🦀️rust-change/⌨️command"}
+]

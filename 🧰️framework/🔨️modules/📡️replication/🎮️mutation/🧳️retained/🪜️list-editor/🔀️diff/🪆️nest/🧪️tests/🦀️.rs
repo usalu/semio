@@ -93,6 +93,9 @@ fn nest_preflight<S:Store,D:Case<S>>(owner:&mut Owner<S,D>,diff:RetainedCloneRef
  drive_reply::<RetainedDiffPreflightStep,OriginalRetirementFailure>(g,WIDE,|answer|match answer{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()},|effect,reply:Reply<'_,RetainedDiffPreflightStep>,recover|if recover{recover_preflight_retained_diff_into(owner,diff,original,post,BODY,WIDE,effect,receiving,reply)}else{preflight_retained_diff_into(owner,diff,original,post,BODY,WIDE,effect,receiving,reply)}).result.unwrap()
 }
 fn nest_commit<S:Store,D:Case<S>>(owner:&mut Owner<S,D>,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,S>,post:&mut PostFixture<S>,g:RetainedCloneGrant)->Result<RetainedCloneStep,OriginalRetirementFailure>{
+ if !owner.commit_requires_reply() && !owner.commit_requires_original_control() {
+  return drive(g,WIDE,|effect|semio_framework_value::RetainedWorkPoll::Complete(crate::retained::commit_retained_diff(owner,diff,original,&mut *post,effect))).result;
+ }
  let(target,handback)=post.access(PagedOneItemPostMode::Mutable).unwrap().mutable_with_handback().unwrap();let mut handback=handback;
  drive_reply::<RetainedCloneStep,OriginalRetirementFailure>(g,WIDE,|answer|match answer{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()},|effect,reply:Reply<'_>,recover|owner.commit_handback_into(diff,original,target,handback.take(),None,BODY,WIDE,effect,reply,recover)).result
 }

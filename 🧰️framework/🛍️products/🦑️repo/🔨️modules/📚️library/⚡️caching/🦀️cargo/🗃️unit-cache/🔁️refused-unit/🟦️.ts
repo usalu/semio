@@ -1,4 +1,4 @@
-import {ADMISSION_BOUNDS_V1,retryWhenTempfailV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
+import {ADMISSION_BOUNDS_V1,retryWhenTempfailV1,TempfailOutputV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 
 /** 🔁️ The exit status of the build scheduler for a unit the broker refused beyond its parent memory grant (`EX_TEMPFAIL`).
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs */
@@ -34,6 +34,6 @@ export async function settleRefusedUnitV1<T extends Readonly<{status:number}>>(i
 /** 🔁️ Runs one Cargo build step again while it failed only on units that waited for admission or memory, without a limit of runs (see `retryWhenTempfailV1`); `build` gets a sink for every output line of the step (all streams) and the step is reset by the caller at each start. A failure of any other kind and a cancellation rethrow the last error. */
 export async function retryCargoBuildOnTempfailV1(build:(seen:(line:string)=>void)=>Promise<void>,ports:Readonly<{cancelled:()=>boolean;report:(text:string)=>void;wait?:(milliseconds:number)=>Promise<void>}>):Promise<void>{
  let failure:unknown;
- const outcome=await retryWhenTempfailV1({run:async()=>{const lines:string[]=[];try{await build(line=>{lines.push(line);});failure=undefined;return{status:0,lines};}catch(error){failure=error;return{status:101,lines};}},wait:ports.wait??(milliseconds=>new Promise<void>(done=>{setTimeout(done,milliseconds);})),cancelled:ports.cancelled,report:ports.report});
+ const outcome=await retryWhenTempfailV1({run:async()=>{const output=new TempfailOutputV1();try{await build(line=>output.line(line));failure=undefined;return{status:0,onlyTempfail:false};}catch(error){failure=error;return{status:101,onlyTempfail:output.onlyTempfail};}},wait:ports.wait??(milliseconds=>new Promise<void>(done=>{setTimeout(done,milliseconds);})),cancelled:ports.cancelled,report:ports.report});
  if(outcome.status!==0)throw failure??Error("The Cargo build was cancelled");
 }

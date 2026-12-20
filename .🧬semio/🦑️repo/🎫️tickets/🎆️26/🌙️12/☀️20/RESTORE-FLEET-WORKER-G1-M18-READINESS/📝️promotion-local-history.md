@@ -1,0 +1,5 @@
+# Promotion File Local History
+
+The saved local conflict index names two historical g1-m18 versions of the promotion trampoline, with loser digests `5f075bf15fefe232645d48e303f4e67867e7ef0fdeb81e13f53c946561371aa1` and `6848f23044fe6ca49ea86db13f26d52b9510fb659e1fe62640b2288417f369be`. Both blobs are present in the shared store and independently match their recorded digests. Both differ substantially from the current file, which has since evolved; byte preservation does not prove that every historical intent is represented in the latest implementation. Neither conflict was acknowledged, restored, or overwritten.
+
+Checkpoint generation 3533 still queued the later promotion fix with digest `1798f28697dc9500401824e4fc401756763cc1f36cd540857785e3e92ef70c63`; the local file matched the older recorded local-state digest. The queued blob exists and validates, so its absence is not the reason it is pending. The checkpoint alone does not disclose whether a conflict, ordering, or another condition delays application. Its total queue fell to 25,976.

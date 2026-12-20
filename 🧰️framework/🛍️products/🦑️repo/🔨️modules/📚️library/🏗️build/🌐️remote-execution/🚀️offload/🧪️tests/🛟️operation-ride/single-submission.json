@@ -1,0 +1,6 @@
+[
+  {"id":"accepted","ack":true,"waitFound":true,"bearer":false},
+  {"id":"lost operation","ack":true,"waitFound":false,"bearer":false},
+  {"id":"ambiguous first response","ack":false,"waitFound":false,"bearer":false},
+  {"id":"bearer only","ack":false,"waitFound":false,"bearer":true}
+]

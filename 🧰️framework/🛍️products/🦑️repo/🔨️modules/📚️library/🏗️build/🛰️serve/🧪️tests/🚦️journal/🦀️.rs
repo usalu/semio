@@ -124,3 +124,61 @@ fn held_serve_reads_stay_with_the_original_generation() {
     fs::create_dir(generation.join(journal_name)).unwrap();
     assert!(super::read(&generation, 1000, |_| true).is_none());
 }
+
+#[test]
+fn live_watch_consumes_each_finished_row_once() {
+    use semio_framework_filesystem_workspace::ObservedDirectory;
+    use std::{fs, io::{self, Write}, path::PathBuf};
+    use super::{EventReader, Watch};
+
+    struct Scratch(PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/journal-watch.json")).unwrap();
+    let scratch = Scratch(std::env::temp_dir().canonicalize().unwrap().join(format!(
+        "serve-watch-{}-{}", std::process::id(),
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+    )));
+    fs::create_dir(&scratch.0).unwrap();
+    let path = scratch.0.join(POLICY["journalFile"].as_str().unwrap());
+    let mut watch = Watch::new(ObservedDirectory::open(&scratch.0).unwrap());
+    assert!(watch.observe(24, |_| true, &|| false).unwrap().is_none());
+    let mut bytes = fs::OpenOptions::new().create_new(true).append(true).open(&path).unwrap();
+    let mut counter = EventReader::default();
+    let mut seen = 0;
+    for step in fixture.as_array().unwrap() {
+        let added = step["append"].as_str().unwrap();
+        bytes.write_all(added.as_bytes()).unwrap();
+        let mut events = Vec::new();
+        counter.consume(added.as_bytes(), 4096, true, &|| false, |wire| {
+            if let Ok(value) = serde_json::from_slice::<Value>(wire) { events.push(value["kind"].clone()); }
+        }).unwrap();
+        seen += added.len() as u64;
+        assert_eq!(counter.bytes, seen);
+        assert_eq!(json!(events), step["newEvents"]);
+        let phase = watch.observe(24, |_| true, &|| false).unwrap().map(|record| record.phase());
+        assert_eq!(json!(phase), step["phase"]);
+    }
+    drop(bytes);
+    fs::OpenOptions::new().write(true).truncate(true).open(path).unwrap();
+    assert!(matches!(watch.observe(24, |_| true, &|| false), Err(error) if error.kind() == io::ErrorKind::InvalidData));
+}
+
+#[test]
+fn journal_cancellation_keeps_unfinished_input_for_the_next_read() {
+    use std::{cell::Cell, io::{BufReader, ErrorKind}};
+    use super::EventReader;
+
+    let mut source = BufReader::with_capacity(2, &b"first row\nsecond row\n"[..]);
+    let mut reader = EventReader::default();
+    let polls = Cell::new(0);
+    let cancel = || { polls.set(polls.get() + 1); polls.get() > 3 };
+    let stopped = reader.consume(&mut source, 128, true, &cancel, |_| panic!("incomplete row delivered"));
+    assert!(matches!(stopped, Err(error) if error.kind() == ErrorKind::Interrupted));
+    assert_eq!(reader.bytes, 6);
+    let mut rows = Vec::new();
+    reader.consume(source, 128, true, &|| false, |row| rows.push(row.to_vec())).unwrap();
+    assert_eq!(rows, [b"first row\n".to_vec(), b"second row\n".to_vec()]);
+}

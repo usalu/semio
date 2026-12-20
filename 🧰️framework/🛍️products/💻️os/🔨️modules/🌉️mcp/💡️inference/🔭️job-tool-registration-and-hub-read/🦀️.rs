@@ -42,8 +42,8 @@ pub fn deterministic_inference_request_id(subject: &HubInferenceSubjectV1, docum
 /// owns for the document under a deterministic request id and returns its owner-private receipt. A
 /// guest service answers `None` — a read never spends guest time — so the caller falls through to
 /// the discovery path, which tells the reader to run it with `inference_run` or `inference_submit`.
-pub fn hub_inference_read(workspace: &Arc<HeadlessWorkspace>, artifact_id: &str, inference_schema: &str) -> Option<Result<serde_json::Value, GatewayError>> {
-    let service = match resolve_document_inference_service(workspace, artifact_id, Some(inference_schema), None) {
+pub fn hub_inference_read(workspace: &Arc<HeadlessWorkspace>, artifact_id: &str, inference_schema: &str, plugin_id: Option<&str>) -> Option<Result<serde_json::Value, GatewayError>> {
+    let service = match resolve_document_inference_service(workspace, artifact_id, Some(inference_schema), plugin_id) {
         Ok(service) if service.site == InferenceExecutionSiteV1::Hub => service,
         Ok(_) | Err(_) => return None,
     };

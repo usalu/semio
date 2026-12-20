@@ -62,3 +62,43 @@ test("Linux lifecycle installs, drains, starts, swaps units and restores failed 
     rmSync(target); expect((await installWorkerStatusV1(ports, "broken", "en")).action).toBe("failed"); expect(existsSync(target)).toBe(false);
   } finally {if (old === undefined) delete process.env.XDG_RUNTIME_DIR; else process.env.XDG_RUNTIME_DIR = old; rmSync(root, {recursive: true, force: true});}
 });
+
+test("deferred systemd provisioning requests a non-blocking launch and leaves the unit installed", async () => {
+  const root = mkdtempSync(join(tmpdir(), "worker-linux-defer-"));
+  const runtime = join(root, "run"), priorRuntime = process.env.XDG_RUNTIME_DIR, priorConfig = process.env.XDG_CONFIG_HOME;
+  mkdirSync(runtime); writeFileSync(join(runtime, "bus"), "");
+  process.env.XDG_RUNTIME_DIR = runtime; process.env.XDG_CONFIG_HOME = join(root, "config");
+  let launched = false, probesAfterLaunch = 0, rejectLaunch = false;
+  const calls: string[][] = [];
+  const ports: WorkerStatusPortsV1 = {
+    uid: 123, user: "worker", home: root, directory: join(root, "status"),
+    run: (_command, args) => {
+      calls.push([...args]);
+      if (args.includes("--now") && rejectLaunch) return {status: 1, stdout: "", stderr: "refused"};
+      if (args.includes("--now")) launched = true;
+      return {status: 0, stdout: launched ? "LoadState=loaded\nMainPID=42\n" : "", stderr: ""};
+    },
+    identity: async () => {
+      if (launched) probesAfterLaunch++;
+      return undefined;
+    },
+    drain: async () => false,
+    sleep: async () => {},
+  };
+  try {
+    const outcome = await installWorkerStatusV1(ports, "test unit", "en", "defer");
+    expect(outcome).toMatchObject({action: "pending", loaded: true, identity: null});
+    expect(readFileSync(join(root, "config", "systemd", "user", "semio-fleet-worker-status.service"), "utf8")).toBe("test unit");
+    expect(probesAfterLaunch).toBe(0);
+    expect(calls.filter(args => args.includes("--now"))).toEqual([["--user", "--no-block", "enable", "--now", "semio-fleet-worker-status.service"]]);
+    expect(calls.some(args => args.includes("stop") || args.includes("disable"))).toBe(false);
+    rejectLaunch = true;
+    const refused = await installWorkerStatusV1(ports, "test unit", "en", "defer");
+    expect(refused).toMatchObject({action: "failed", identity: null});
+    expect(calls.some(args => args.includes("stop") || args.includes("disable"))).toBe(false);
+  } finally {
+    if (priorRuntime === undefined) delete process.env.XDG_RUNTIME_DIR; else process.env.XDG_RUNTIME_DIR = priorRuntime;
+    if (priorConfig === undefined) delete process.env.XDG_CONFIG_HOME; else process.env.XDG_CONFIG_HOME = priorConfig;
+    rmSync(root, {recursive: true, force: true});
+  }
+});

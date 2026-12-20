@@ -12,11 +12,6 @@
     ]
   },
   {
-    "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🟦️.ts",
-    "computed": 1,
-    "literals": []
-  },
-  {
     "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
     "computed": 2,
     "literals": []
@@ -29,6 +24,25 @@
       "../🧬️jco-module-rewrites/🟦️.ts",
       "../🧾️contract/🟦️.ts",
       "../🦀️native-transpile/🟦️.ts"
+    ]
+  },
+  {
+    "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🟦️.ts",
+    "computed": 1,
+    "literals": []
+  },
+  {
+    "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts",
+    "computed": 1,
+    "literals": [
+      "./👷️agent/🟦️.ts",
+      "./🗓️scheduler/🟦️.ts",
+      "./🗄️cache/🟦️.ts",
+      "./🕸️graph/🟦️.ts",
+      "./🏊️pool/🟦️.ts",
+      "./🚦️ready/🟦️.ts",
+      "./📮️spool/🟦️.ts",
+      "./🏥️health/🟦️.ts"
     ]
   }
 ]

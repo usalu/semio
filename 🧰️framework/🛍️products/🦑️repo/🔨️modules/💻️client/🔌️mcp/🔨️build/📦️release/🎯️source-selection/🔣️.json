@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Closed Frozen Release Source Selection",
+  "definitions": {
+    "Digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "Path": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "File": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "executable"],
+      "properties": {
+        "path": { "$ref": "#/definitions/Path" },
+        "sha256": { "$ref": "#/definitions/Digest" },
+        "executable": { "type": "boolean" }
+      }
+    },
+    "Extent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "kind", "present", "files"],
+      "properties": {
+        "path": { "$ref": "#/definitions/Path" },
+        "kind": { "enum": ["file", "directory"] },
+        "present": { "type": "boolean" },
+        "files": { "type": "array", "maxItems": 4096, "items": { "$ref": "#/definitions/File" } }
+      }
+    },
+    "Unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "inputs", "generated"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 96 },
+        "inputs": {
+          "type": "array", "maxItems": 4096, "uniqueItems": true,
+          "items": { "$ref": "#/definitions/Path" }
+        },
+        "generated": { "$ref": "#/definitions/Digest" }
+      }
+    },
+    "ReadSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "graph", "recipe", "metadataManifests", "extents", "units"],
+      "properties": {
+        "version": { "const": 1 },
+        "graph": { "$ref": "#/definitions/Digest" },
+        "recipe": { "$ref": "#/definitions/Digest" },
+        "metadataManifests": {
+          "type": "array", "minItems": 1, "maxItems": 4096, "uniqueItems": true,
+          "items": { "$ref": "#/definitions/Path" }
+        },
+        "extents": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/definitions/Extent" } },
+        "units": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "$ref": "#/definitions/Unit" } }
+      }
+    }
+  }
+}

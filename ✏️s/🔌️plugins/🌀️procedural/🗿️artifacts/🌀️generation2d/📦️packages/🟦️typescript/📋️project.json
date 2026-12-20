@@ -9,8 +9,8 @@
   ],
   "namedInputs": {
     "default": [
-      "{workspaceRoot}/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/**/*.{ts,tsx,json,semio,wit,sql}",
-      "{workspaceRoot}/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/**/*"
+      "{workspaceRoot}/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/**/*.{ts,tsx,json,semio,wit,sql}",
+      "{workspaceRoot}/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/**/*"
     ]
   },
   "targets": {

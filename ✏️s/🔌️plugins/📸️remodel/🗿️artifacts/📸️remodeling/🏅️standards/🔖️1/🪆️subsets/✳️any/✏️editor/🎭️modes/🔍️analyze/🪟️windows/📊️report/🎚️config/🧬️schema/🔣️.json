@@ -4,8 +4,35 @@
   "title": "RemodelingReportWindowConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["reportTable"],
+  "required": [
+    "reportTable"
+  ],
   "properties": {
-    "reportTable": { "type": "string", "x-semio-state": "config" }
+    "reportTable": {
+      "type": "string",
+      "x-semio-state": "config"
+    }
+  },
+  "$defs": {
+    "Mutation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "report_table"
+          ],
+          "properties": {
+            "kind": {
+              "const": "set-report-table"
+            },
+            "report_table": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    }
   }
 }

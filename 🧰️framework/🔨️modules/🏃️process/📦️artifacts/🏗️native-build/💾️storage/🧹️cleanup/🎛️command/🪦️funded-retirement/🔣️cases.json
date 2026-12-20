@@ -1,0 +1,37 @@
+[
+  {
+    "name": "none",
+    "entries": [],
+    "blocked": false
+  },
+  {
+    "name": "intent",
+    "entries": [
+      "record"
+    ],
+    "blocked": true
+  },
+  {
+    "name": "interrupted publication",
+    "entries": [
+      "pending"
+    ],
+    "blocked": true
+  },
+  {
+    "name": "quarantine only",
+    "entries": [
+      "quarantine"
+    ],
+    "blocked": true
+  },
+  {
+    "name": "all",
+    "entries": [
+      "record",
+      "pending",
+      "quarantine"
+    ],
+    "blocked": true
+  }
+]

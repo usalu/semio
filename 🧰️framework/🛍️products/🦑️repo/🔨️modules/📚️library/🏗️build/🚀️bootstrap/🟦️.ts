@@ -51,7 +51,7 @@ export const buildParserScopeV1=(root:string):string=>relative(root,fileURLToPat
 /** 🏗️ Builds the dependency installer of one selection, with the same exclusive-hold recheck as the complete installer. */
 export function javascriptInstallerV1(selection:JavascriptDependencyStoreSelectionV1):BuildEnvironmentInstallerV1{
  return async(root,original,phase,recheck)=>{
-  const {prepareJavascriptDependencies}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{withGrowableJavascriptDependencyStorageV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🟦️.ts");
+  const {prepareJavascriptDependencies}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{withGrowableJavascriptDependencyStorageV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🌿️storage/🟦️.ts");
   checkResourceLeaseControl(phase);await withGrowableJavascriptDependencyStorageV1(root,original,phase,(store,control)=>installUnlessReadyV1(store,control,recheck,()=>prepareJavascriptDependencies("sync",root,store,control,selection)).then(()=>undefined));checkResourceLeaseControl(phase);
  };
 }
@@ -86,14 +86,18 @@ export function javascriptDeclaredScopesV1(root:string):string[]{
 /** 🪜️ Installs, on demand and with the progress and cancellation of the dependency storage hold, the scopes a planned task closure needs after the graph exists, whatever the install mode: a worker that installed only the scopes of its stages gets any other scope the moment a command needs it, and a scope whose receipt is current costs one receipt check. */
 export async function ensureBuildScopesV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,projectRoots:()=>readonly string[],environment:Readonly<Record<string,string|undefined>>):Promise<readonly string[]>{
  requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);
+ const machineRoot=buildBootstrapRootV1(root,invocation);
  const owners=javascriptScopeOwnersV1(javascriptDeclaredScopesV1(root),[...projectRoots(),...buildPolicy.javascriptInstallRoots]);
  if(!owners.length)return owners;
  try{
-  const {cacheAreaHomeV1}=await import("../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts"),{readJavascriptDependencySyncReceiptV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🧾️incremental/💾️storage/🟦️.ts"),{syncRequestRowsV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🧾️incremental/🟦️.ts"),receipt=readJavascriptDependencySyncReceiptV1(join(cacheAreaHomeV1(root,"dependencies").directory,"m"));
+  const {cacheAreaHomeV1}=await import("../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts"),{readJavascriptDependencySyncReceiptV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🧾️incremental/💾️storage/🟦️.ts"),{syncRequestRowsV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🧾️incremental/🟦️.ts"),receipt=readJavascriptDependencySyncReceiptV1(join(cacheAreaHomeV1(machineRoot,"dependencies").directory,"m"));
   if(receipt!==undefined&&syncRequestRowsV1(receipt,{kind:"scopes",owners})!=="incomplete")return owners;
  }catch{}
- const {prepareJavascriptDependencies}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{withGrowableJavascriptDependencyStorageV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🟦️.ts");
- await withGrowableJavascriptDependencyStorageV1(root,invocation,phaseControl,(store,control)=>prepareJavascriptDependencies("sync",root,store,control,{kind:"scopes",owners}));checkResourceLeaseControl(phaseControl);return owners;
+ const {prepareJavascriptDependencies}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{withGrowableJavascriptDependencyStorageV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🌿️storage/🟦️.ts");
+ await withGrowableJavascriptDependencyStorageV1(machineRoot,invocation,phaseControl,(store,control)=>prepareJavascriptDependencies("sync",machineRoot,store,control,{kind:"scopes",owners}));
+ checkResourceLeaseControl(phaseControl);
+ if(resolve(root)!==resolve(machineRoot))throw(await import("../📥️source/🔏️closure/🔁️dependencies/🟦️.ts")).dependencyReadmissionV1();
+ return owners;
 }
 
 
@@ -111,7 +115,7 @@ function parserSourceProgressV1(control:ResourceLeaseControl,check:()=>void):(pr
 /** 🏁️ Installs the complete locked JavaScript dependencies under the exclusive hold, once a peer has not already done it. */
 export const completeBuildEnvironmentInstallerV1:BuildEnvironmentInstallerV1=async(root,original,phase,recheck)=>{
   const {prepareJavascriptDependencies}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts");
-  const {withGrowableJavascriptDependencyStorageV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🟦️.ts");checkResourceLeaseControl(phase);await withGrowableJavascriptDependencyStorageV1(root,original,phase,(store,control)=>installUnlessReadyV1(store,control,recheck,()=>prepareJavascriptDependencies("sync",root,store,control,{kind:"all"})).then(()=>undefined),{ready:recheck});checkResourceLeaseControl(phase);
+  const {withGrowableJavascriptDependencyStorageV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/🪴️image-growth/🌿️storage/🟦️.ts");checkResourceLeaseControl(phase);await withGrowableJavascriptDependencyStorageV1(root,original,phase,(store,control)=>installUnlessReadyV1(store,control,recheck,()=>prepareJavascriptDependencies("sync",root,store,control,{kind:"all"})).then(()=>undefined),{ready:recheck});checkResourceLeaseControl(phase);
 };
 
 

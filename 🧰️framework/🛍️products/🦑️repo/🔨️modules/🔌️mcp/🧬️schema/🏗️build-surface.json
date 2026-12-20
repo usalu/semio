@@ -67,6 +67,7 @@
         "flags": { "description": "The flags the tool accepts when the catalogue names none for the subcommand.", "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/FlagName" } },
         "required": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/FlagName" } },
         "anyOf": { "description": "Groups of flags of which at least one group must be present.", "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/FlagName" } } },
+        "exclusiveFlags": { "description": "Two optional boolean flags that cannot both be true.", "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": { "$ref": "#/$defs/FlagName" } },
         "bind": { "description": "Flags fixed by the server; they are not inputs.", "type": "object", "additionalProperties": { "type": ["boolean", "string"] } },
         "defaults": { "description": "Default values of inputs; the input stays available.", "type": "object", "additionalProperties": { "type": ["boolean", "string", "integer"] } },
         "positional": { "type": "array", "items": { "$ref": "#/$defs/Positional" } },

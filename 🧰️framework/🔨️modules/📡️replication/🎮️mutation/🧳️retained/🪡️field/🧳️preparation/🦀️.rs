@@ -20,6 +20,9 @@ impl<T: RetainedClone> Default for RetainedFieldPreparation<T> {
 }
 
 impl<T: RetainedClone> RetainedFieldPreparation<T> {
+    /// 🌱️ Reports an untouched field with no original custody.
+    pub fn is_pristine(&self)->bool{!self.closing&&!self.consumed&&!self.ready&&self.value.is_none()&&self.retirement.is_empty()&&self.advance_route.is_none()&&self.take_reply.is_none()&&self.close_route.is_none()&&self.cursor.is_pristine()}
+
     /// 🏗️ Quotes the initialized lazy cursor, empty value and close owner, and local flags.
     pub fn embedded_birth_work()->Result<u64,ValueError>{RetainedFieldCursor::<T>::embedded_birth_work()?.checked_add(1).and_then(|n|n.checked_add(1)).and_then(|n|n.checked_add(6)).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"retained field embedded birth work overflow"))}
 
@@ -165,5 +168,5 @@ impl<T:RetainedClone> semio_framework_value_retained_clone::retained_clone::Orig
 impl<T:RetainedClone> Drop for RetainedFieldProducer<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.field.terminal_is_empty()&&self.source.terminal_is_empty(),"field producer retains original owners");if self.field.terminal_is_empty()&&self.source.terminal_is_empty(){unsafe{std::mem::ManuallyDrop::drop(&mut self.field);std::mem::ManuallyDrop::drop(&mut self.source)}}}}
 
 impl<T: RetainedClone> Drop for RetainedFieldPreparation<T> {
-    fn drop(&mut self) { let empty = self.terminal_is_empty(); assert!(std::thread::panicking() || empty, "retained field preparation requires typed complete closure"); if empty { unsafe { std::mem::ManuallyDrop::drop(&mut self.value); std::mem::ManuallyDrop::drop(&mut self.take_reply); } } }
+    fn drop(&mut self) { let empty = self.terminal_is_empty() || self.is_pristine(); assert!(std::thread::panicking() || empty, "retained field preparation requires typed complete closure"); if empty { unsafe { std::mem::ManuallyDrop::drop(&mut self.value); std::mem::ManuallyDrop::drop(&mut self.take_reply); } } }
 }

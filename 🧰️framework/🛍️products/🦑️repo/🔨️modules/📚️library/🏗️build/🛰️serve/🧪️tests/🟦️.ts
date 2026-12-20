@@ -15,6 +15,8 @@ import{createServer}from"node:net";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
 import journalRead from"./🧫️fixtures/journal-read.json"with{type:"json"};
+import journalWatch from"./🧫️fixtures/journal-watch.json"with{type:"json"};
+import nativeRoutes from"./🧫️fixtures/native-route.json"with{type:"json"};
 import rootRetirement from"./🧫️fixtures/root-retirement.json"with{type:"json"};
 import waits from"./🧫️fixtures/wait.json"with{type:"json"};
 import logs from"./🧫️fixtures/logs.json"with{type:"json"};
@@ -59,6 +61,41 @@ test("list exposes the current name and excludes retired generations",async()=>{
   expect(names).toEqual(rootRetirement.list.visible);
   expect(names).toEqual(oracle);
  }finally{database.close();rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("live journal fixtures project only complete new rows",()=>{
+ const db=new Database(":memory:");
+ let pending="",delivered=0;
+ const journal:ServeEventV1[]=[];
+ try{
+  for(const step of journalWatch){
+   pending+=step.append;
+   const complete=pending.split("\n");
+   pending=complete.pop()!;
+   const decoded=db.query<{row:string},[string]>("SELECT value AS row FROM json_each(?1) WHERE json_valid(value) ORDER BY CAST(key AS INTEGER)").all(JSON.stringify(complete)).map(({row})=>JSON.parse(row) as ServeEventV1);
+   journal.push(...decoded);
+   expect(decoded.map(row=>row.kind)).toEqual(step.newEvents);
+   delivered+=step.newEvents.length;
+   expect(journal.length).toBe(delivered);
+   const record=foldServeEventsV1(journal,{nowMs:24,heartbeatAtMs:null,supervisorAlive:true});
+   expect(record?.phase??null).toBe(step.phase);
+  }
+ }finally{db.close();}
+});
+
+
+test("public serve option refusals match the native ingress vectors",async()=>{
+ const root=scratch(),db=new Database(":memory:");
+ try{
+  const catalog=schema.definitions.Messages.const.messages as Record<string,{en:string;de:string}>;
+  const expected=db.query<{row:string},[string]>("SELECT value AS row FROM json_each(?1) WHERE json_type(value,'$.local') = 'array' ORDER BY CAST(key AS INTEGER)").all(JSON.stringify(nativeRoutes)).map(({row})=>JSON.parse(row) as {local:string[];record:{error:string;fields:Record<string,string>}});
+  expect(expected).toHaveLength(nativeRoutes.filter(row=>"local" in row).length);
+  for(const {local,record} of expected)for(const language of ["en","de"] as const){
+   const text=catalog[record.error]![language].replace(/\{(\w+)\}/gu,(_,key:string)=>record.fields[key]!);
+   await expect(runServeCommandV1(root,local,{environment:{SEMIO_LANGUAGE:language},write:()=>{}})).rejects.toThrow(text);
+  }
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });
 
 test("the fixture satisfies the closed schema",()=>{

@@ -1,0 +1,7 @@
+[
+  {"name":"waiting unit","lines":[["compiler progress",null],["[admission-tempfail] waited 120 s",true],["  process didn't exit successfully: rustc (exit status: 75)",null]],"retry":true},
+  {"name":"compiler diagnostic after waiting unit","lines":[["[admission-tempfail] waited 120 s",true],["error[E0425]: missing name",false]],"retry":false},
+  {"name":"compiler diagnostic before waiting unit","lines":[["error[E0425]: missing name",false],["[admission-tempfail] waited 120 s",true]],"retry":false},
+  {"name":"permanent memory refusal","lines":[["[admission-tempfail] waited 120 s",true],["[parent-memory-final] NOT RETRYABLE",false]],"retry":false},
+  {"name":"untagged failure","lines":[["cargo failed",null]],"retry":false}
+]

@@ -1,7 +1,7 @@
 //! 📜️ Norm command — `set-field`.
 
 use semio_s_artifact_norm_din18599_mutations::Din18599Mutation;
-use semio_s_artifact_norm_din18599_model::Din18599Snapshot;
+use semio_s_artifact_norm_din18599_model::{Din18599Snapshot, PvMonthlyEvidence, PvOperatingMode};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -13,13 +13,20 @@ pub struct SetField {
     pub value_json: String,
 }
 
-const LABELS_EN: [&str; 15] = ["Mean peak power (kW)", "Performance factor", "January (kWh/m²)", "February (kWh/m²)", "March (kWh/m²)", "April (kWh/m²)", "May (kWh/m²)", "June (kWh/m²)", "July (kWh/m²)", "August (kWh/m²)", "September (kWh/m²)", "October (kWh/m²)", "November (kWh/m²)", "December (kWh/m²)", "Potsdam plane (azimuth°/tilt°)"];
-const LABELS_DE: [&str; 15] = ["Mittlere Peakleistung (kW)", "Systemleistungsfaktor", "Januar (kWh/m²)", "Februar (kWh/m²)", "März (kWh/m²)", "April (kWh/m²)", "Mai (kWh/m²)", "Juni (kWh/m²)", "Juli (kWh/m²)", "August (kWh/m²)", "September (kWh/m²)", "Oktober (kWh/m²)", "November (kWh/m²)", "Dezember (kWh/m²)", "Potsdamer Modulebene (Azimut°/Neigung°)"];
+const LABELS_EN: [&str; 16] = ["Mean peak power (kW)", "Performance factor", "January (kWh/m²)", "February (kWh/m²)", "March (kWh/m²)", "April (kWh/m²)", "May (kWh/m²)", "June (kWh/m²)", "July (kWh/m²)", "August (kWh/m²)", "September (kWh/m²)", "October (kWh/m²)", "November (kWh/m²)", "December (kWh/m²)", "Potsdam plane (azimuth°/tilt°)", "Operating mode"];
+const LABELS_DE: [&str; 16] = ["Mittlere Peakleistung (kW)", "Systemleistungsfaktor", "Januar (kWh/m²)", "Februar (kWh/m²)", "März (kWh/m²)", "April (kWh/m²)", "Mai (kWh/m²)", "Juni (kWh/m²)", "Juli (kWh/m²)", "August (kWh/m²)", "September (kWh/m²)", "Oktober (kWh/m²)", "November (kWh/m²)", "Dezember (kWh/m²)", "Potsdamer Modulebene (Azimut°/Neigung°)", "Betriebsweise"];
 
-pub fn pv_draft(evidence: &Option<semio_s_artifact_norm_din18599_model::PvMonthlyEvidence>, locale: semio_ui_locale::Locale) -> String {
+pub fn pv_draft(evidence: &Option<PvMonthlyEvidence>, locale: semio_ui_locale::Locale) -> String {
     let labels = match locale { semio_ui_locale::Locale::En => LABELS_EN, semio_ui_locale::Locale::De => LABELS_DE };
     let values = evidence.as_ref().map(|e| std::iter::once(e.mean_peak_power_kw).chain(std::iter::once(e.performance_factor)).chain(e.plane_irradiation_kwh_m2).collect::<Vec<_>>());
+    let mode_label = evidence.as_ref().map(|saved| match (saved.operating_mode, locale) {
+        (PvOperatingMode::SiteUse, semio_ui_locale::Locale::En) => "On-site use",
+        (PvOperatingMode::SiteUse, semio_ui_locale::Locale::De) => "Eigenverbrauch",
+        (PvOperatingMode::FullGridExport, semio_ui_locale::Locale::En) => "Full grid export",
+        (PvOperatingMode::FullGridExport, semio_ui_locale::Locale::De) => "Volleinspeisung",
+    }).unwrap_or_default();
     labels.iter().enumerate().map(|(i, label)| {
+        if i == 15 { return format!("{label} = {mode_label}"); }
         let value = values.as_ref().and_then(|values| values.get(i)).map(ToString::to_string).unwrap_or_default();
         let value = match locale { semio_ui_locale::Locale::En => value, semio_ui_locale::Locale::De => value.replace('.', ",") };
         format!("{label} = {value}")
@@ -30,7 +37,14 @@ fn pv_draft_json(text: &str) -> Option<String> {
     if matches!(text.trim().to_lowercase().as_str(), "remove" | "entfernen") { return Some("null".into()); }
     let lines: Vec<_> = text.lines().collect();
     if lines.len() != LABELS_EN.len() { return None; }
-    let (label, preset) = lines.last()?.split_once('=')?;
+    let (label, mode) = lines[15].split_once('=')?;
+    if label.trim() != LABELS_EN[15] && label.trim() != LABELS_DE[15] { return None; }
+    let operating_mode = match mode.trim().to_lowercase().as_str() {
+        "on-site use" | "eigenverbrauch" => PvOperatingMode::SiteUse,
+        "full grid export" | "volleinspeisung" => PvOperatingMode::FullGridExport,
+        _ => return None,
+    };
+    let (label, preset) = lines[14].split_once('=')?;
     if label.trim() != LABELS_EN[14] && label.trim() != LABELS_DE[14] { return None; }
     let reference = if preset.trim().is_empty() {
         None
@@ -80,7 +94,13 @@ fn pv_draft_json(text: &str) -> Option<String> {
         if !value.is_finite() || value < 0.0 { return None; }
         values.push(value);
     }
-    Some(format!("{{\"meanPeakPowerKw\":{},\"performanceFactor\":{},\"planeIrradiationKwhM2\":[{}]}}", values[0], values[1], values[2..].iter().map(ToString::to_string).collect::<Vec<_>>().join(",")))
+    let evidence = PvMonthlyEvidence {
+        operating_mode,
+        mean_peak_power_kw: values[0],
+        performance_factor: values[1],
+        plane_irradiation_kwh_m2: values[2..].try_into().ok()?,
+    };
+    Some(semio_framework_pack_json::to_json_string(&evidence))
 }
 //#endregion 🔖️Payload
 
@@ -88,8 +108,18 @@ fn pv_draft_json(text: &str) -> Option<String> {
 pub fn handle(payload: &SetField, doc: &ArtifactView<'_, Din18599Snapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Din18599Mutation, NoConfigMutation>, Fault> {
     let (path, value) = match payload.path.as_str() {
         "renewables.pvMonthlyDraft" => ("renewables.pvMonthly", pv_draft_json(&payload.value_json).unwrap_or_default()),
+        crate::wind_production_draft::DRAFT_PATH => ("renewables.windProduction", crate::wind_production_draft::parse(&payload.value_json).unwrap_or_default()),
+        crate::cogeneration_draft::DRAFT_PATH => ("renewables.heatLedCogeneration", crate::cogeneration_draft::parse(&payload.value_json).unwrap_or_default()),
         crate::air_treatment_draft::DRAFT_PATH => ("airTreatmentEvidence", crate::air_treatment_draft::parse(&payload.value_json).unwrap_or_default()),
         crate::bridge_draft::DRAFT_PATH => ("thermalBridgeCorrection", crate::bridge_draft::parse(&payload.value_json).unwrap_or_default()),
+        path if path.starts_with("zones[id=") && path.ends_with(crate::facade_daylight_draft::DRAFT_SUFFIX) => (
+            path.trim_end_matches("Draft"),
+            crate::facade_daylight_draft::parse(doc.snapshot, path, &payload.value_json).unwrap_or_default(),
+        ),
+        path if path.starts_with("zones[id=") && path.ends_with(crate::room_index_draft::DRAFT_SUFFIX) => (
+            path.trim_end_matches("Draft"),
+            crate::room_index_draft::parse(doc.snapshot, path, &payload.value_json).unwrap_or_default(),
+        ),
         path => (path, payload.value_json.clone()),
     };
     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, path, &value, |document, edit| semio_s_artifact_norm_din18599_mutations::resolve_edit(document, edit))
@@ -103,7 +133,8 @@ mod tests {
         let blank = pv_draft(&None, semio_ui_locale::Locale::En);
         let draft = blank.replace("Mean peak power (kW) = ", "Mean peak power (kW) = 5")
             .replace("Performance factor = ", "Performance factor = 0.8")
-            .replace("Potsdam plane (azimuth°/tilt°) = ", "Potsdam plane (azimuth°/tilt°) = 180/0");
+            .replace("Potsdam plane (azimuth°/tilt°) = ", "Potsdam plane (azimuth°/tilt°) = 180/0")
+            .replace("Operating mode = ", "Operating mode = On-site use");
         let value: semio_s_artifact_norm_din18599_model::PvMonthlyEvidence = serde_json::from_str(&pv_draft_json(&draft).unwrap()).unwrap();
         for (row, actual) in include_str!("pv-potsdam.tsv").lines().skip(1).zip(value.plane_irradiation_kwh_m2) {
             let c: Vec<_> = row.split('\t').collect();
@@ -120,6 +151,22 @@ mod tests {
         }
         assert!(pv_draft_json(&draft.replace("180/0", "180/91")).is_none());
         assert!(pv_draft_json(&draft.replace("January (kWh/m²) = ", "January (kWh/m²) = 12")).is_none());
+    }
+
+    #[test]
+    fn operating_mode_is_explicit_and_localized() {
+        let saved: PvMonthlyEvidence = serde_json::from_str(include_str!("../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/pv-monthly.json")).unwrap();
+        for (locale, local_site, local_export) in [
+            (semio_ui_locale::Locale::En, "On-site use", "Full grid export"),
+            (semio_ui_locale::Locale::De, "Eigenverbrauch", "Volleinspeisung"),
+        ] {
+            let draft = pv_draft(&Some(saved.clone()), locale);
+            assert!(pv_draft_json(&draft.replace(local_site, "")).is_none());
+            let export = draft.replace(local_site, local_export);
+            let restored: PvMonthlyEvidence = serde_json::from_str(&pv_draft_json(&export).unwrap()).unwrap();
+            assert_eq!(restored.operating_mode, PvOperatingMode::FullGridExport);
+            assert!(pv_draft(&Some(restored), locale).contains(local_export));
+        }
     }
 
     #[test]

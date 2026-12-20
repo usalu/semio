@@ -2,6 +2,12 @@
  "description": "EN: Stage failure lines and the normalized blocker summary they give; volatile parts (time stamps, references, process ids, paths, digests) never split one fault into many blockers. DE: Zeilen fehlgeschlagener Stufen und die normalisierte Blocker-Zusammenfassung; flüchtige Teile (Zeitstempel, Referenzen, Prozess-Ids, Pfade, Digests) teilen einen Fehler nie in mehrere Blocker.",
  "summaries": [
   {
+   "name": "a stop by the supervisor keeps its reason when the time stamp and process are folded away",
+   "line": "Stopped by this readiness supervisor (process 47801) at 2026-12-19T07:39:58.050Z: timeout. The reason was recorded in the stage record before the signal was sent. / Von diesem Bereitschafts-Aufseher (Prozess 47801) um 2026-12-19T07:39:58.050Z gestoppt: timeout. Der Grund wurde vor dem Senden des Signals im Stufenprotokoll vermerkt.",
+   "code": "stage-failed",
+   "expected": "Stopped by this readiness supervisor: timeout. The reason was recorded in the stage record before the signal was sent."
+  },
+  {
    "name": "lease database with reference",
    "line": "Internal error: Existing lease database required (reference c267f9ab)",
    "code": "stage-failed",
@@ -269,6 +275,116 @@
     "\u001b[2m      at async <anonymous> (/c/x/ts:24:13)\u001b[0m"
    ],
    "expected": "The graph failed to settle"
+  },
+  {
+   "name": "a node pin that differs from engines.node is the cause, not the generic provisioning failure after it",
+   "lines": [
+    "[semio] Homebrew not available; install pkg-config, Cairo, Pango and DejaVu fonts before running native C++ builds (CMake and Ninja are provisioned by the repository).",
+    "[semio] The Node.js pin 24.22.3 in /Users/x/semio/bootstrap/schema/.json differs from package.json engines.node 24.15.0; update the pin.",
+    "[semio] Node.js provisioning failed; install the Node.js version pinned in package.json engines.node and rerun setup."
+   ],
+   "expected": "[semio] The Node.js pin 24.22.3 in <path> differs from package.json engines.node 24.15.0; update the pin."
+  },
+  {
+   "name": "a wrapper crash names its own error",
+   "lines": [
+    "wrapper crashed: TypeError: undefined is not an object (evaluating 'policy.stages.some') / Wrapper abgestürzt: TypeError: undefined is not an object (evaluating 'policy.stages.some')",
+    "      at deferred (/Users/x/semio/wrapper/ts:28:120)",
+    "Bun v1.4.2 (macOS arm64)"
+   ],
+   "expected": "wrapper crashed: TypeError: undefined is not an object (evaluating 'policy.stages.some')"
+  },
+  {
+   "name": "a refused promotion that stops a sync is the cause",
+   "lines": [
+    "[implementation] No sealed snapshot exists yet and the live tree cannot be promoted: a/b.ts:1:1 has no export",
+    "[implementation] repo dependencies sync . cannot run: no sealed group covers its kernels; nothing ran (exit 75)"
+   ],
+   "expected": "[implementation] repo dependencies sync . cannot run: no sealed group covers its kernels; nothing ran (exit 75)"
+  },
+  {
+   "name": "a native fallback failure names its first rustc error, not the generic fallback line (g1-m03-40)",
+   "lines": [
+    "    |",
+    "    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
+    "warning: variable does not need to be mutable",
+    "   --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/../../📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs:103:9",
+    "    |",
+    "103 |     let mut launch = match session::Launch::begin(root, &cargo, true, custody) { Ok(launch) => launch, Err(refusal) => { eprintln!(...",
+    "    |         ----^^^^^^",
+    "    |         |",
+    "    |         help: remove this `mut`",
+    "    |",
+    "    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default",
+    "For more information about this error, try `rustc --explain E0616`.",
+    "warning: `semio-framework-repo-cli` (lib) generated 21 warnings",
+    "error: could not compile `semio-framework-repo-cli` (lib) due to 14 previous errors; 21 warnings emitted / Der native Compile-Fallback ist fehlgeschlagen (reference 26ec4c0b)",
+    "repository:command failed with exit code 1",
+    "build:neutral-child failed with exit code 1",
+    "repository:command failed with exit code 1",
+    "First failure (rustc) in semio-framework-repo-cli: error[E0616]: field `name` of struct `journal::Record` is private / Erster Fehler (rustc) in semio-framework-repo-cli: error[E0616]: field `name` of struct `journal::Record` is private",
+    "Run 20261218T120035779Z-55301-xybmlc ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261218T120035779Z-55301-xybmlc / Lauf 20261218T120035779Z-55301-xybmlc endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261218T120035",
+    "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=of"
+   ],
+   "expected": "error[E0616]: field `name` of struct `journal::Record` is private"
+  },
+  {
+   "name": "the same first error in another run is the same blocker (g1-m03-43)",
+   "lines": [
+    "179 |                 let phase = record.as_ref().map_or(Phase::Starting, |record| record.phase());",
+    "    |                                                                                          ++",
+    "error[E0616]: field `phase` of struct `journal::Record` is private",
+    "   --> 🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/../../📚️library/🏗️build/🛰️serve/⌨️command/🦀️.rs:207:82",
+    "    |",
+    "207 |         return Some(show(&record, json, language).map_or(1, |_| i32::from(record.phase == Phase::Failed)));",
+    "    |                                                                                  ^^^^^ private field",
+    "    |",
+    "help: a method `phase` also exists, call it with parentheses",
+    "    |",
+    "207 |         return Some(show(&record, json, language).map_or(1, |_| i32::from(record.phase() == Phase::Failed)));",
+    "    |                                                                                       ++",
+    "For more information about this error, try `rustc --explain E0616`.",
+    "error: could not compile `semio-framework-repo-cli` (lib) due to 14 previous errors / Der native Compile-Fallback ist fehlgeschlagen (reference c028bcde)",
+    "repository:command failed with exit code 1",
+    "build:neutral-child failed with exit code 1",
+    "repository:command failed with exit code 1",
+    "First failure (rustc) in semio-framework-repo-cli: error[E0616]: field `name` of struct `journal::Record` is private / Erster Fehler (rustc) in semio-framework-repo-cli: error[E0616]: field `name` of struct `journal::Record` is private",
+    "Run 20261218T124014471Z-5276-br44st ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261218T124014471Z-5276-br44st / Lauf 20261218T124014471Z-5276-br44st endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261218T124014471",
+    "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=of"
+   ],
+   "expected": "error[E0616]: field `name` of struct `journal::Record` is private"
+  },
+  {
+   "name": "an umbrella line gives way to the nearest specific error before it",
+   "lines": [
+    "error[E0616]: field `phase` of struct `journal::Record` is private",
+    "  --> a/b.rs:207:82",
+    "For more information about this error, try `rustc --explain E0616`.",
+    "error: could not compile `semio-framework-repo-cli` (lib) due to 14 previous errors; 21 warnings emitted",
+    "repository:command failed with exit code 1"
+   ],
+   "expected": "error[E0616]: field `phase` of struct `journal::Record` is private"
+  },
+  {
+   "name": "an umbrella line without a specific error before it stays the cause",
+   "lines": [
+    "warning: unused variable",
+    "error: could not compile `x` (lib) due to 3 previous errors",
+    "repository:command failed with exit code 1"
+   ],
+   "expected": "error: could not compile `x` (lib) due to 3 previous errors"
+  },
+  {
+   "name": "a workspace member of a captured cut is named by its path inside the checkout (g1-m13-259)",
+   "lines": [
+    "repository:command failed with exit code 1",
+    "build:neutral-child failed with exit code 1",
+    "repository:command failed with exit code 1",
+    "First failure (bun test): error: failed to load manifest for workspace member `/Users/ueli/.l/3f08/c/e2904ebb35a6/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🔒️in-use/📦️packages/🦀️rust` / Erster Fehler (bun test): error: failed to load manifest for workspace member",
+    "Run 20261218T121731415Z-96418-fjiq8h ended with exit code 1: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261218T121731415Z-96418-fjiq8h / Lauf 20261218T121731415Z-96418-fjiq8h endete mit Exit-Code 1: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261218T121731",
+    "The repo install failed (exit status: 1); its last output follows. Fix it and retry, or set SEMIO_REPO_SELF_REINSTALL=off for the plain refusal. / Die Installation von repo ist fehlgeschlagen (exit status: 1); ihre letzte Ausgabe folgt. Beheben und erneut versuchen, oder SEMIO_REPO_SELF_REINSTALL=of"
+   ],
+   "expected": "error: failed to load manifest for workspace member `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🔒️in-use/📦️packages/🦀️rust`"
   }
  ],
  "causeLines": [
@@ -356,6 +472,18 @@
     "de": "Exit-Status 1"
    },
    "expected": "Cause: the stage ended (exit status 1) and its log holds no cause line / Ursache: die Stufe endete (Exit-Status 1) und ihr Protokoll enthält keine Ursachenzeile"
+  },
+  {
+   "name": "a node pin mismatch is a declared cause and needs no cause line",
+   "lines": [
+    "[semio] The Node.js pin 24.22.3 in /Users/x/semio/bootstrap/schema/.json differs from package.json engines.node 24.15.0; update the pin.",
+    "[semio] Node.js provisioning failed; install the Node.js version pinned in package.json engines.node and rerun setup."
+   ],
+   "ending": {
+    "en": "exit status 1",
+    "de": "Exit-Status 1"
+   },
+   "expected": null
   }
  ],
  "flux": [

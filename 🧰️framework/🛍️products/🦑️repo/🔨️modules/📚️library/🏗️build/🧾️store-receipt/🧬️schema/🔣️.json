@@ -21,10 +21,15 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
     },
+    "RustPath": {
+      "type": "string",
+      "pattern": "^published/[a-f0-9]{20}/(prototype|release)$"
+    },
     "Entry": {
       "type": "object",
       "additionalProperties": false,
       "required": ["path", "kind", "bytes", "files", "sha256"],
+      "allOf": [{ "if": { "properties": { "store": {} }, "required": ["store"] }, "then": { "properties": { "path": { "type": "string", "pattern": "^published/[a-f0-9]{20}/(prototype|release)$" } } } }, { "if": { "properties": { "store": { "const": "rust" } }, "required": ["store"] }, "then": { "properties": { "path": { "$ref": "#/definitions/RustPath" }, "kind": { "const": "directory" } } } }],
       "if": { "properties": { "kind": { "const": "file" } } },
       "then": { "properties": { "files": { "const": 1 } } },
       "properties": {
@@ -35,6 +40,7 @@
           "maxLength": 224,
           "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*/$)[^\\\\\\u0000-\\u001f\\u007f]+$"
         },
+        "store": { "const": "rust" },
         "kind": { "enum": ["file", "directory"] },
         "bytes": { "type": "integer", "minimum": 0 },
         "files": { "type": "integer", "minimum": 0 },

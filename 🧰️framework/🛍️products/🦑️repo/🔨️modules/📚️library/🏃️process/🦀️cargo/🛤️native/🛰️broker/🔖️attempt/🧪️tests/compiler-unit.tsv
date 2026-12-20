@@ -1,0 +1,11 @@
+scenario	issued	peer	input	operation	change	ack	accepted
+exact	yes	exact	same	growth-attach	none	yes	yes
+no owned unit	no	exact	same	growth-attach	none	no	no
+dropped delivery	dropped	exact	same	growth-attach	none	no	no
+sibling wrapper	yes	sibling	same	growth-attach	none	no	no
+recycled wrapper	yes	reused	same	growth-attach	none	no	no
+different full input	yes	exact	other	growth-attach	none	no	no
+detach as initial frame	yes	exact	same	growth-detach	none	no	no
+EOF after acknowledgement	yes	exact	same	growth-attach	eof	yes	no
+changed authority before admit	yes	exact	same	growth-attach	book	yes	no
+changed ordinary frame	yes	exact	same	growth-attach	bytes	yes	no

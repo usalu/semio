@@ -1,13 +1,13 @@
 import { REAL_REPLACE_FILESYSTEM_V1,processAliveV1,replaceFileV1,type ReplaceHostV1 } from "./⚛️replace/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, constants, mkdirSync, rmSync, renameSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { open,lstat } from "node:fs/promises";
+import { open,lstat,realpath } from "node:fs/promises";
 import{withArtifactSourceCaptureV1,artifactCaptureEntriesV1,artifactCaptureDirectoryV1,recheckArtifactCaptureV1,withArtifactCapturedFileV1,commitArtifactCaptureV1,commitArtifactCaptureInPlaceV1,prepareArtifactCaptureCommitV1,drainArtifactCaptureV1,writeArtifactCaptureManifestV1,type ArtifactSourceCaptureV1}from"./📥️sources/📦️capture/🟦️.ts";
 import{withArtifactDescriptorSlotV1}from"./📥️sources/🟦️.ts";
 import{readArtifactPublicationManifestV1,type ArtifactPublicationManifestV1}from"./📋️manifest/🟦️.ts";
 import { waitingDelayV1 as delay } from "../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import { basename, dirname, resolve, join, isAbsolute, relative } from "node:path";
-import { acquireResourceLease, captureResourceLeaseWriterProofV1, requireResourceLeaseWriterProofV1, resourceLeasePathV1, checkResourceLeaseControl, ResourceLeaseTimeoutErrorV1, type ResourceLease, type ResourceLeaseAdmissionTimeoutV1, type ResourceLeaseControl, type ResourceLeaseWriterProofV1, type LeaseWait } from "../../🔒️leases/🟦️.ts";
+import { acquireResourceLease, captureResourceLeaseWriterProofV1, requireResourceLeaseWriterProofV1, requireResourceLeaseReadCustodyV1, resourceLeasePathV1, checkResourceLeaseControl, ResourceLeaseTimeoutErrorV1, type ResourceLease, type ResourceLeaseAdmissionTimeoutV1, type ResourceLeaseControl, type ResourceLeaseWriterProofV1, type LeaseWait } from "../../🔒️leases/🟦️.ts";
 
 import{requireIssuedResourceControlV1,requireAcceptedPhysicalCleanupControlV1,readAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1,checkAcceptedPhysicalCleanupV1}from"../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import type{AcceptedPhysicalCleanupV1}from"../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
@@ -212,6 +212,34 @@ export async function pinExecutableArtifact(source: string, cacheDirectory: stri
   }catch(error){failed=true;primary=error;throw error;}finally{try{lease.release();}catch(error){if(!failed)throw error;if(primary instanceof Error&&Object.isExtensible(primary))try{Object.defineProperty(primary,"executablePinCleanupError",{value:error});}catch{}}}
 }
 
+/** 🧷️ Holds and rechecks the exact published executable identity throughout one consumer. */
+export async function withPinnedExecutableArtifactV1<T>(path:string,owner:string,options:Readonly<{control:ResourceLeaseControl;leaseDirectory:string}>,body:(digest:string)=>Promise<T>):Promise<T>{
+ const {control,leaseDirectory}=options,signal=control.signal,directory=dirname(path),digest=basename(directory),name=basename(path),resource="artifact:"+directory;
+ requireIssuedResourceControlV1(control);
+ if(!isAbsolute(path)||!isAbsolute(leaseDirectory)||!/^[a-f0-9]{64}(?![\s\S])/u.test(digest))throw refuseProcessV1("invalid","artifacts.explicit-absolute-executable-publication-paths-required");
+ const lease=await acquireResourceLease({directory:leaseDirectory,resource,mode:"shared",signal,control});
+ try{
+  requireResourceLeaseReadCustodyV1(lease,leaseDirectory,resource,control);
+  const original=await lstat(path,{bigint:true});
+  const check=async()=>{
+   requireResourceLeaseReadCustodyV1(lease,leaseDirectory,resource,control);
+   const same=async()=>{
+    const now=await lstat(path,{bigint:true});
+    return now.isFile()&&now.nlink===1n&&now.dev===original.dev&&now.ino===original.ino&&now.size===original.size&&
+     now.mode===original.mode&&now.mtimeNs===original.mtimeNs&&now.ctimeNs===original.ctimeNs;
+   };
+   const manifest=await readArtifactPublicationManifestV1(directory,{control,signal});
+   if(manifest.owner!==owner||manifest.files.length!==1||manifest.files[0]!==name||await realpath(path)!==path||
+      !await same()||await executableDigest(path,signal,control)!==digest||!await same())throw refuseProcessV1("failed","artifacts.executable-artifact-changed-during-acquisition");
+   requireResourceLeaseReadCustodyV1(lease,leaseDirectory,resource,control);
+  };
+  await check();
+  const result=await body(digest);
+  await check();
+  return result;
+ }finally{lease.release();}
+}
+
 /** 🔭️ Whether the digest directory already holds exactly the owned executable its name promises; read under the shared lease every runner of it holds too, so a running process never conflicts with this check. */
 async function holdsExecutableDigestV1(directory:string,owner:string,name:string,digest:string,options:ArtifactPublicationOptions):Promise<boolean>{
  const control=options.control,signal=control?.signal??options.signal??new AbortController().signal,marker=".semio-artifact.json",executable=join(directory,name);
@@ -253,8 +281,8 @@ export async function retireArtifactDirectoriesV1(directories:readonly string[],
 /** 🔏️ Hashes executable bytes in bounded cancellable reads. */
 async function executableDigest(path: string, signal: AbortSignal, control?: ResourceLeaseControl): Promise<string> {
   signal.throwIfAborted();if(control)checkResourceLeaseControl(control);
-  const file=await open(path,"r"),hash=createHash("sha256"),bytes=Buffer.allocUnsafe(65536),started=Date.now();let chunks=0,failed=false,primary:unknown;
+  const file=await open(path,"r"),hash=createHash("sha256"),bytes=Buffer.allocUnsafe(65536),started=Date.now();let chunks=0,lastProgress=-Infinity,failed=false,primary:unknown;
   try {
-    signal.throwIfAborted();if(control)checkResourceLeaseControl(control);for(;;){signal.throwIfAborted();if(control)checkResourceLeaseControl(control);const {bytesRead}=await file.read(bytes,0,bytes.length,null);signal.throwIfAborted();if(control)checkResourceLeaseControl(control);if(!bytesRead)return hash.digest("hex");hash.update(bytes.subarray(0,bytesRead));if(control&&++chunks%64===0){await control.publish({resource:`artifact:${path}`,mode:"shared",elapsedMs:Date.now()-started});checkResourceLeaseControl(control);await control.yieldContinuation();checkResourceLeaseControl(control);}}
+    signal.throwIfAborted();if(control)checkResourceLeaseControl(control);for(;;){signal.throwIfAborted();if(control)checkResourceLeaseControl(control);const {bytesRead}=await file.read(bytes,0,bytes.length,null);signal.throwIfAborted();if(control)checkResourceLeaseControl(control);if(!bytesRead)return hash.digest("hex");hash.update(bytes.subarray(0,bytesRead));if(control&&++chunks%64===0){const now=Date.now();if(now-lastProgress>=1000){lastProgress=now;await control.publish({resource:`artifact:${path}`,mode:"shared",elapsedMs:now-started});checkResourceLeaseControl(control);}await control.yieldContinuation();checkResourceLeaseControl(control);}}
   }catch(error){failed=true;primary=error;throw error;}finally{try{await file.close();}catch(error){if(!failed)throw error;if(primary instanceof Error&&Object.isExtensible(primary))try{Object.defineProperty(primary,"executableDigestCloseError",{value:error});}catch{}}if(!failed){signal.throwIfAborted();if(control)checkResourceLeaseControl(control);}}
 }

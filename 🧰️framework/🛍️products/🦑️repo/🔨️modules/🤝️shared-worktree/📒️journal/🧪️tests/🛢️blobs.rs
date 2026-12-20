@@ -104,6 +104,23 @@ fn the_staging_reclaim_removes_dead_leftovers_and_old_files_and_keeps_placeholde
 }
 
 #[test]
+fn staging_reclamation_preserves_displaced_origin_files() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🛡️displaced-staging.json")).unwrap();
+    let root = scratch("displaced");
+    let store = root.join("store");
+    let tmp = store_paths(&store).tmp;
+    fs::create_dir_all(&tmp).unwrap();
+    for name in fixture["files"].as_array().unwrap() { fs::write(tmp.join(name.as_str().unwrap()), "x").unwrap(); }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 + 3_600_000;
+    let removed = fixture["removed"].as_u64().unwrap();
+    assert_eq!(reclaim_staging(&store, None, Some(1), now), Reclaimed { files: removed, bytes: removed });
+    let mut names: Vec<_> = fs::read_dir(tmp).unwrap().map(|item| item.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    names.sort();
+    assert_eq!(names, fixture["kept"].as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect::<Vec<_>>());
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn the_tombstone_horizon_vectors_hold() {
     let golden = golden();
     for row in golden["horizon"].as_array().unwrap() { assert_eq!(expired_tombstone(&Entry::from_value(&row["entry"]).unwrap(), row["snapshot"].as_str().unwrap()).unwrap(), row["expired"].as_bool().unwrap(), "{}", row["entry"]); }

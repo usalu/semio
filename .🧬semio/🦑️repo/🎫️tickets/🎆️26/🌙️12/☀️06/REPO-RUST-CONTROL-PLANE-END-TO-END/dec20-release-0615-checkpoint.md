@@ -1,0 +1,11 @@
+# Release and queue checkpoint at 06:15 UTC
+
+Read-only checkpoint, 2026-12-20. No workload or process was changed.
+
+The authoritative `.cache/f/runs/20261220T045512975Z-30576-y0icxd/run.json` still reports running, with stdout and stderr captures pending. Its recent output identifies the CLI Rust artifact build as still running after 4,502 seconds and repeatedly reports Cargo growth waiting for 2,048 MB behind three requests. The last compiler-artifact event in the bounded 100 KB tail named `semio_framework_repo_land_stage_command` (library). These are artifact-build and queue observations, not proof that a compiler is executing at this instant. No final CLI artifact, link, signing, publication or terminal success is established by this tail. The owner heartbeat PID 29897 was fresh with `waitingForCapacity:false`; that owner-level field does not contradict a child's recorded growth wait.
+
+The installed pointer remains release generation `1ae43ede178e45cffcdd8ad8c7515bdaf30db0e873c3993326f319464b2fe066`. The available reinstall terminal still belongs to the earlier exit-130 attempt and must not be attributed to this run. The previously documented current release's retained source cut and prior receipt remain in [release qualification map](dec20-release-qualification-map.md).
+
+At host sample 1797747289563, physical available was 7,128 MB, pressure normal, swap-out zero, load 2.11. Evaluation reported effective headroom 938 MB after 1,228 MB pressure charge, 3,276 MB floor and 1,686 MB unrealized reservations. The installer grant PID 31350 reserved 2,048 MB with 1,860 MB observed. Its recent growth log independently showed a lower earlier available figure; different samples must not be combined into one budget.
+
+The older exact CLI test `20261220T023253176Z-14162-ll3adv` remains running with captures pending, not a verdict. Its Cargo waiter PID 16887, ID `d4cd8f92ee79bf715eb7cdbebcde0c9c`, arrived at 1797734125316 and had waited 13,164,745 ms in that host sample. The queue reported 2,424 MB minimum, 1,486 MB short, with 450-second projected ETA; that ETA is not a completion promise. The test output's most recent wait line showed 13,159 seconds, consistent with its earlier read. Evidence: bounded reads `20261220T061500539Z-20806-efxvku` and native capacity status.

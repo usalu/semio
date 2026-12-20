@@ -98,3 +98,7 @@ test("a device that stays busy through every attempt refuses once and any other 
  expect(refused.key).toBe("process.nativeBuild.image-stranded");
  expect(other).toBe(1);
 });
+
+import topology from "./topology.json" with {type:"json"};
+import {nativeImageUnmountedTopologyV1} from "../🟦️.ts";
+test("unmounted topology agrees with neutral fixture and Python oracle",()=>{const ours=topology.cases.map(row=>nativeImageUnmountedTopologyV1(row.information,row.apfs,topology.image,row.mountTable)??null);expect(ours).toEqual(topology.cases.map(row=>row.expected));const python=testPythonV1();if(python===null)throw Error("Python required");const run=spawnSync(python,["-I",join(import.meta.dir,"topology.py"),join(import.meta.dir,"topology.json")],{encoding:"utf8"});expect(run.status).toBe(0);expect(JSON.parse(run.stdout)).toEqual(ours);});

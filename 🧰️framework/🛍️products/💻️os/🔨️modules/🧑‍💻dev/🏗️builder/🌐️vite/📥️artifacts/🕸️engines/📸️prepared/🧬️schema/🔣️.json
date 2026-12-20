@@ -6,6 +6,7 @@
       "const": {
         "version": 1,
         "variants": [
+          "shooting",
           "gis2d",
           "gis3d",
           "layout",

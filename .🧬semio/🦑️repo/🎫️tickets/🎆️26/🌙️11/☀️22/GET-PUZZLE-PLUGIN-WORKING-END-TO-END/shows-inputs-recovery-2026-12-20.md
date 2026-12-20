@@ -1,0 +1,5 @@
+# Compile-time mutation input visibility recovery
+
+Restored the lost visibility calculation in the mutation input reader and compiler, the compiled mutation descriptor field and derive emission, and the time-travel lookup through the row-aligned compiled table. Updated the history acceptance caller and the norm inspector fixture literal. The neutral corpus test now compares visibility with an independent serde_json traversal and expects refused schemas to remain visible. Missing compiled rows conservatively return visible.
+
+All eight changed Rust files passed `rustfmt --emit stdout` parsing. A standalone rustc probe extracted the actual visibility function and passed seven hidden, visible, nested and empty-object cases against representative types. This does not typecheck the production crates: the Cargo dependency is unavailable. Neither the fixture corpus nor the Puzzle 3D turn-67 heap regression was run. The separate topology/history-view allocation issue remains outside this change, so the complete publication heap gap is not verified fixed.

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "exact terminal",
+    "kind": "valid"
+  },
+  {
+    "name": "foreign token",
+    "kind": "foreign"
+  },
+  {
+    "name": "changed intent",
+    "kind": "changed"
+  },
+  {
+    "name": "missing claim after terminal",
+    "kind": "missing-claim"
+  },
+  {
+    "name": "unexpected claim",
+    "kind": "unexpected-claim"
+  },
+  {
+    "name": "canonical reappeared",
+    "kind": "original"
+  },
+  {
+    "name": "quarantine reappeared",
+    "kind": "quarantine"
+  }
+]

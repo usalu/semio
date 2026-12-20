@@ -374,9 +374,9 @@ fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: &A
         Err(error) => return CallToolResult::tool_error(&error),
     };
     let binding = workspace.plugin_artifact_binding(&artifact_id);
-    let owner = binding.as_ref().map(|binding| (binding.schema.as_str(), binding.plugin_id.as_str(), binding.app_id.as_str()));
+    let artifact_binding = binding.as_ref().map(|binding| (binding.schema.as_str(), binding.plugin_id.as_str(), binding.app_id.as_str()));
     let metadata = kinds.iter().map(|row| (row.schema.as_str(), row.plugin_id.as_str(), row.app_id.as_str(), row.media_out_ports.as_slice(), row.export_formats.as_slice()));
-    let (ports, declared_formats) = select_export_metadata(metadata, &plugin_id, owner);
+    let (ports, declared_formats) = select_export_metadata(metadata, &plugin_id, artifact_binding);
     let port = match &requested_format {
         Some(format) => match ports.iter().find(|port| *port == format) {
             Some(port) => port.clone(),

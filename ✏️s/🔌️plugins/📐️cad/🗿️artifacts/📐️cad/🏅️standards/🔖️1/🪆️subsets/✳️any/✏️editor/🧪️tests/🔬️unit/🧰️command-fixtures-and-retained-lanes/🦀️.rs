@@ -448,6 +448,42 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
     }
 }
 
+
+#[semio_framework_async_macros::async_test]
+async fn typed_spatial_archive_load_publishes_the_original_model_and_topology_children() {
+    use semio_s_artifact_cad_cad_io::spatial::{decode_modelspace, modelspace_archive};
+    use semio_s_artifact_cad_cad_model::{geometry::objects_from_model_snapshot, snapshot::cad_pane_model_slot};
+    use protocol::os_store::SpaceMember;
+
+    let fixture = include_str!("../../../../🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json");
+    let value = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let input = decode_modelspace(&value).unwrap();
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut app = new_registered_app(policy, &mut identity).await;
+    app.bind_instance_id(7).await;
+
+    let archive = {
+        let store = &*app.stores.store;
+        let parent = store.artifact_ref().expect("mounted CAD artifact identity");
+        let owner = store.log.envelope().owner.as_ref();
+        modelspace_archive(&input, &parent, owner).expect("exact archived spatial members")
+    };
+    assert_eq!(archive.members.len(), input.models.len() + input.breps.len());
+    admit_document_archive_load(&mut app, 104, archive, scope.cx()).expect("spatial archive admission");
+    settle_document_archive_load(&mut app, 104, &mut identity, scope.cx()).await.expect("spatial archive reaches Ready");
+
+    for member in &input.models {
+        assert!(app.child_store(cad_pane_model_slot(member.pane), &member.child_id).await.is_some());
+        assert_eq!(pane_objects(&app, member.pane).await, objects_from_model_snapshot(&member.model));
+    }
+    for member in &input.breps {
+        assert!(app.child_store("breps", &member.child_id).await.is_some());
+    }
+    close_registered_fixture_app(&mut app, policy, scope.cx()).expect("original caller paid app close");
+}
+
 /// 🛂️ An example id the app does not ship is refused by name — never a silent no-op that leaves the
 /// previous document standing while the shell's picker claims the switch happened.
 #[test]

@@ -16,6 +16,10 @@ pub struct SetField {
 
 //#region 🔖️Handler
 pub fn handle(payload: &SetField, doc: &ArtifactView<'_, Iso16757Snapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Iso16757Mutation, NoConfigMutation>, Fault> {
+    if payload.path == crate::selection_draft::PATH {
+        let value = crate::selection_draft::resolve(doc.snapshot, &payload.value_json).unwrap_or_default();
+        return semio_s_plugin_norm_app_surface::dispatch_insert_item(doc.snapshot, "selection.constraints", doc.snapshot.selection.constraints.len(), Some(&value), |document, edit| semio_s_artifact_norm_iso16757_mutations::resolve_edit(document, edit));
+    }
     let (path, value) = if payload.path.ends_with("].type5Draft") {
         crate::type5_evidence::resolve_draft(doc.snapshot, &payload.path, &payload.value_json).unwrap_or_else(|| (payload.path.clone(), String::new()))
     } else if let Some(path) = crate::symbolic_draft::resolve_path(doc.snapshot, &payload.path) {

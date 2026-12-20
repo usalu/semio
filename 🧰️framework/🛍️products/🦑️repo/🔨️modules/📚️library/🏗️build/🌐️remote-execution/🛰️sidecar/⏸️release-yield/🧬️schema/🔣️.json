@@ -10,11 +10,24 @@
         "releaseBuildClass": "interactive",
         "releaseBuildPatterns": [
           "(^|[\\\\/ ])cargo(\\.exe)? +(build|b|rustc|install)( .*)? --release( |$)",
-          "(^|[\\\\/ ])repo(\\.exe)? +(.* )?release( |$)",
-          "^(?:[^ ]*[\\\\/])?repo(?:\\.exe)? +(run|cargo|prelaunch) +(?:(?!--(?: |$))[^ ]+ +)*(?:--configuration|-c)(?:=| +)release(?: |$)"
+          "^(?:[^ ]*[\\\\/])?repo(?:\\.exe)? +(?:--(?:language|tool)(?:=| +)[^ ]+ +)*(?:release(?: |$)|(?:run|cargo|prelaunch) +(?:(?!--(?: |$))[^ ]+ +)*(?:--configuration|-c)(?:=| +)release(?: |$))"
         ],
         "processListMaximumAgeMilliseconds": 5000,
-        "workerExecuting": {"file": "remote-execution-running.json", "staleMilliseconds": 60000, "rewriteMilliseconds": 15000}
+        "workerExecuting": {"file": "remote-execution-running.json", "staleMilliseconds": 60000, "rewriteMilliseconds": 15000},
+        "demand": {"file": "remote-execution-demand.json", "staleMilliseconds": 60000, "maximumBytes": 4096, "heavyStages": ["native", "repo-mcp", "workspace"], "lendPriority": "lent"}
+      }
+    },
+    "DemandRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "pid", "updatedMs", "queued", "pinned", "declined"],
+      "properties": {
+        "version": {"const": 1},
+        "pid": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "updatedMs": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "queued": {"type": "integer", "minimum": 0, "maximum": 10000000},
+        "pinned": {"type": "integer", "minimum": 0, "maximum": 10000000},
+        "declined": {"type": "integer", "minimum": 0, "maximum": 65536}
       }
     }
   }

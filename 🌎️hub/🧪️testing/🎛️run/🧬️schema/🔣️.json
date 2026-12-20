@@ -53,7 +53,7 @@
         "cadDependencyOwner": "🌎️hub",
         "otherDependencyOwner": ".",
         "importPreflightMilliseconds": 900000,
-        "privateCadSource": {"buildMode": "release", "selectionPrefix": ["repo", "run", "os-hub-ts:two-client-e2e"], "scope": "private-snapshot", "fallback": "live"},
+        "privateCadSource": {"buildMode": "release", "selectionPrefix": ["repo", "run", "os-hub-ts:two-client-e2e"], "acceptanceSelection": "pinned-release", "scope": "private-snapshot", "fallback": "live"},
         "maximumArgumentBytes": 16384,
         "maximumOutputBytes": 1048576,
         "maximumOutputLines": 65536

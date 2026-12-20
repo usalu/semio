@@ -34,7 +34,7 @@ test("every state has an English and a German notice without an open parameter, 
  const states=Object.keys(healLoopSchemaV1.definitions.Messages.const).map(key=>key.replace("heal.loop-",""));
  expect(states.sort()).toEqual(healLoopSchemaV1.definitions.State.enum.filter((state:string)=>state!=="ok").sort());
  for(const state of states){
-  const notice=healLoopNoticeV1(state,{peer:"g1-m08",minutes:12,heard:268,attempts:2,hold:360,reason:"exit 70"});
+  const notice=healLoopNoticeV1(state,{peer:"g1-m08",minutes:12,heard:268,attempts:2,hold:360,reason:"exit 70",intent:"unmarked"});
   expect(notice.en).not.toMatch(/\{[a-z]+\}/u);expect(notice.de).not.toMatch(/\{[a-z]+\}/u);
   if(state.startsWith("silent-")&&state!=="silent-unknown"){expect(notice.en).toContain("268");expect(notice.de).toContain("268");}
  }
@@ -174,7 +174,7 @@ test("a round switches the synchronisation of a live replica on again, publishes
  const calls:string[]=[];
  const call=async(input:{peer:{originId:string};verb:string;args:string[]})=>{
   calls.push(`${input.peer.originId} ${input.verb}`);
-  if(input.verb==="status")return {status:0,answer:{ok:true,result:{version:1,platform:"linux",wallMs:now,uptimeSeconds:1,load:1,diskFreeBytes:200*1073741824,bootVersion:56,replicaPid:3941211,stopped:[],zombies:[],boot:{state:{phase:"running",ageMs:100,startedAgeMs:37_000_000,reason:""},facts:{sync:{enabled:false,ageMs:10*60*60_000}}}}}};
+  if(input.verb==="status")return {status:0,answer:{ok:true,result:{version:1,platform:"linux",wallMs:now,uptimeSeconds:1,load:1,diskFreeBytes:200*1073741824,bootVersion:56,replicaPid:3941211,stopped:[],zombies:[],boot:{state:{phase:"running",ageMs:100,startedAgeMs:37_000_000,reason:""},facts:{sync:{enabled:false,intent:"temporary",ageMs:10*60*60_000}}}}}};
   return {status:0,answer:{ok:true,result:{was:"off"}}};
  };
  const roster=[entry("g1-server"),entry("g1-m04")],round=(nowMs:number)=>{writeFileSync(join(origin,"attest.json"),JSON.stringify({wallMs:nowMs-10_000,daemonDigest:""}));return healRoundUnsignedV1({originKeys,storeRoot:store,self:"g1-server",directory,roster,revocations:{version:1,entries:[]},pinned:null,call,settleMs:10,nowMs});};
@@ -190,4 +190,22 @@ test("a round switches the synchronisation of a live replica on again, publishes
  expect(operator.map(row=>`${row.action} ${row.outcome}`)).toEqual(["operator refused"]);
  expect(operator[0].detail).toMatchObject({state:"sync-ineffective",operatorOnly:true});
  expect(calls.filter(line=>line==="g1-m04 sync-on").length).toBe(3);
+});
+
+test("a sync pause that is deliberate or unmarked is never switched on by any round, and its held state is remembered for why-not-ready",async()=>{
+ for(const intent of ["deliberate",null,"unknown-word"]){
+  const store=temporary(),directory=temporary(),now=Date.now(),origin=join(store,"v1","origins","g1-m05");
+  mkdirSync(origin,{recursive:true});
+  writeFileSync(join(origin,"ready.json"),JSON.stringify({updatedMs:now-30*60*60_000}));
+  const calls:string[]=[];
+  const call=async(input:{peer:{originId:string};verb:string;args:string[]})=>{
+   calls.push(`${input.peer.originId} ${input.verb}`);
+   if(input.verb==="status")return {status:0,answer:{ok:true,result:{version:1,platform:"linux",wallMs:now,uptimeSeconds:1,load:1,diskFreeBytes:200*1073741824,bootVersion:56,replicaPid:3941211,stopped:[],zombies:[],boot:{state:{phase:"running",ageMs:100,startedAgeMs:37_000_000,reason:""},facts:{sync:{enabled:false,...intent===null?{}:{intent},ageMs:30*60*60_000}}}}}};
+   return {status:0,answer:{ok:true,result:{was:"off"}}};
+  };
+  const roster=[entry("g1-server"),entry("g1-m05")],round=(nowMs:number)=>{writeFileSync(join(origin,"attest.json"),JSON.stringify({wallMs:nowMs-10_000,daemonDigest:""}));return healRoundUnsignedV1({originKeys,storeRoot:store,self:"g1-server",directory,roster,revocations:{version:1,entries:[]},pinned:null,call,settleMs:10,nowMs});};
+  for(const at of [0,5,40,80,125,600])expect((await round(now+at*MIN)).rows).toEqual([]);
+  expect(calls.filter(line=>!line.endsWith("status"))).toEqual([]);
+  expect(healLoopReadV1(store,"g1-m05")).toMatchObject({state:"sync-held",attempts:0});
+ }
 });

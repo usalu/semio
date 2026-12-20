@@ -1,0 +1,3 @@
+# Puzzle 2D operation wire source review
+
+A read-only source comparison of the current `Puzzle2dMutation` enum, `prepared_operation_wire_source` match, and binary protocol records found 36 enum variants, 36 matching source arms, and 36 protocol records. Every enum name corresponds to a protocol name and tags are unique. This is a static coverage check only: it does not validate field layouts, runtime encode/decode, guest execution, or a current component. Inspection of the 5D play snapshot codecs found that pack, DSL and SQLite delegation use the typed snapshot; no independently reproducible defect was established. No production source changed.

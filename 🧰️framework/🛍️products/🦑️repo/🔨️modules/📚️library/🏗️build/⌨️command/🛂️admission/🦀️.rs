@@ -1,13 +1,13 @@
 //! 🛂 Resolves native public build requests against the selected checkout's physical contract.
 
-use super::version::{self, build_operation_index};
+use semio_framework_repo_cli_launcher_context::{self as version, build_operation_index};
 use std::path::{Path, PathBuf};
 
 #[path = "🤝️compatibility/🦀️.rs"]
 mod compatibility;
 
 #[path = "🔁️reinstall/🦀️.rs"]
-pub(super) mod reinstall;
+pub mod reinstall;
 
 fn ordinary_arguments<'a>(args: &'a [String], owner: &str, offload: bool) -> Option<Vec<&'a str>> {
     let at = build_operation_index(args)?;
@@ -37,13 +37,13 @@ fn ordinary_arguments<'a>(args: &'a [String], owner: &str, offload: bool) -> Opt
 }
 
 /// 🔓 The private variables of a calling script envelope or source snapshot: a native owner of the call takes the call as its own and releases them from its process, so no child inherits them.
-pub(super) const PRIVATE_CALLER: [&str; 4] = ["SEMIO_SCRIPT_PROCESS_INVOCATION", "SEMIO_SOURCE_SNAPSHOT", "SEMIO_SOURCE_SNAPSHOT_USED", "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT"];
+const PRIVATE_CALLER: [&str; 4] = ["SEMIO_SCRIPT_PROCESS_INVOCATION", "SEMIO_SOURCE_SNAPSHOT", "SEMIO_SOURCE_SNAPSHOT_USED", "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT"];
 
 /// 🔓 Removes {@link PRIVATE_CALLER} from this process.
-pub(super) fn release_private_caller() { for name in PRIVATE_CALLER { std::env::remove_var(name); } }
+pub fn release_private_caller() { for name in PRIVATE_CALLER { std::env::remove_var(name); } }
 
 /// 🧬 Whether the process runs inside a Script envelope or a source snapshot (inherited `SEMIO_SCRIPT_PROCESS_INVOCATION` or `SEMIO_SOURCE_SNAPSHOT*`): such a call is not an ordinary ingress, so the native gate declines it and the full front door, which owns the envelope's declared launches, serves it.
-pub(super) fn inherited_snapshot(env: &dyn Fn(&str) -> Option<String>) -> bool {
+fn inherited_snapshot(env: &dyn Fn(&str) -> Option<String>) -> bool {
     PRIVATE_CALLER.iter().any(|name| env(name).is_some_and(|value| !value.is_empty()))
 }
 
@@ -51,14 +51,14 @@ pub(super) fn inherited_snapshot(env: &dyn Fn(&str) -> Option<String>) -> bool {
 const CONTRACT_PIN: &str = "SEMIO_NATIVE_CARGO_CONTRACT_SHA256";
 
 /// 📖 What the one resolver of the live contract found: no file at the path, or its bytes.
-pub(super) enum Live<'a> { Absent, Bytes(&'a [u8]) }
+enum Live<'a> { Absent, Bytes(&'a [u8]) }
 
 /// ⚖ The verdict on the contract of a call: admitted, stale (the contract changed in a behavioural way the binary does not embed) or missing (no file at the resolved path, so the binary predates a move of the contract).
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum ContractState { Admitted, Stale, Missing }
+pub enum ContractState { Admitted, Stale, Missing }
 
 /// 🧾 The verdict of one call against the contract this binary embeds: a pin equal to the digest of the embedded contract admits it without reading anything; else the live file of the checkout must be compatible with the embedded contract, which holds for any change of message text, description or additive optional field and fails for every behavioural one (see `🧬️schema/🤝️compatibility.json`).
-pub(super) fn contract_state(pin: Option<&str>, embedded: &str, live: Live<'_>) -> ContractState {
+fn contract_state(pin: Option<&str>, embedded: &str, live: Live<'_>) -> ContractState {
     let pin = pin.filter(|digest| !digest.is_empty());
     if pin.is_some_and(|digest| semio_framework_hash::sha256_hex(embedded.as_bytes()) == digest) { return ContractState::Admitted; }
     match live {
@@ -69,7 +69,7 @@ pub(super) fn contract_state(pin: Option<&str>, embedded: &str, live: Live<'_>) 
 
 /// 🧾 Whether the contract this binary embeds is the one the call is admitted against.
 #[cfg(test)]
-pub(super) fn contract_admitted(pin: Option<&str>, embedded: &str, live: Option<&[u8]>) -> bool {
+fn contract_admitted(pin: Option<&str>, embedded: &str, live: Option<&[u8]>) -> bool {
     contract_state(pin, embedded, live.map_or(Live::Absent, Live::Bytes)) == ContractState::Admitted
 }
 
@@ -84,7 +84,7 @@ fn read_live(path: &Path) -> Option<Vec<u8>> {
 }
 
 /// 🕰 Why a call was refused for its contract: the binary is older or newer than the contract (`Stale`), or the checkout has no contract at the resolved path (`Missing`, with that path), else nothing.
-pub(super) fn contract_refusal(contract_path: &str, contract: &str) -> Option<(ContractState, PathBuf)> {
+pub fn contract_refusal(contract_path: &str, contract: &str) -> Option<(ContractState, PathBuf)> {
     let env = |name: &str| std::env::var(name).ok();
     let pin = env(CONTRACT_PIN).filter(|digest| !digest.is_empty());
     let start = version::start_directory(&env).ok()?;
@@ -94,10 +94,10 @@ pub(super) fn contract_refusal(contract_path: &str, contract: &str) -> Option<(C
     match contract_state(pin.as_deref(), contract, live.as_deref().map_or(Live::Absent, Live::Bytes)) { ContractState::Admitted => None, state => Some((state, path)) }
 }
 
-pub(super) fn read<'a>(args: &'a [String], owner: &str, contract_path: &str, contract: &str) -> Option<(Vec<&'a str>, PathBuf)> { read_with(args, owner, contract_path, contract, false) }
+pub fn read<'a>(args: &'a [String], owner: &str, contract_path: &str, contract: &str) -> Option<(Vec<&'a str>, PathBuf)> { read_with(args, owner, contract_path, contract, false) }
 
 /// 🛂 Reads the request of an owner that runs inside a calling script envelope or snapshot and takes `--offload` itself.
-pub(super) fn read_native<'a>(args: &'a [String], owner: &str, contract_path: &str, contract: &str) -> Option<(Vec<&'a str>, PathBuf)> { read_with(args, owner, contract_path, contract, true) }
+pub fn read_native<'a>(args: &'a [String], owner: &str, contract_path: &str, contract: &str) -> Option<(Vec<&'a str>, PathBuf)> { read_with(args, owner, contract_path, contract, true) }
 
 fn read_with<'a>(args: &'a [String], owner: &str, contract_path: &str, contract: &str, native: bool) -> Option<(Vec<&'a str>, PathBuf)> {
     let tail = ordinary_arguments(args, owner, native)?;
@@ -119,7 +119,7 @@ fn read_with<'a>(args: &'a [String], owner: &str, contract_path: &str, contract:
     Some((tail, root))
 }
 
-pub(super) fn refuse(root: &Path, args: &[String], diagnostic: impl FnOnce(&str) -> String) -> Option<i32> {
+pub fn refuse(root: &Path, args: &[String], diagnostic: impl FnOnce(&str) -> String) -> Option<i32> {
     let env = |name: &str| std::env::var(name).ok();
     let registry = version::registry(root).ok()?;
     let protocol = version::language_protocol(root, &registry).ok()?;

@@ -8,6 +8,26 @@ import { refuseNativeBuildV1 } from "../📖️texts/🟦️.ts";
 
 /** 📋️ Descriptive plan DATA carries no compiler, Source or publication authority. */
 export type CargoArtifactPlanFactsV1=Readonly<{version:1;root:string;platform:"linux"|"darwin"|"win32";mode:"prototype"|"release";product:string;compiler:string;toolchain:string;configuration:string;source:string}>;
+import type {DeferredCargoSourcesV1} from "../📥️source/🎟️admission/🟦️.ts";
+export type CargoArtifactAuthoredPlanV1=Readonly<{
+ planIdentity:string;
+ selectedUnits:number;
+ generated:Readonly<{units:number;rustSources:number;dataFiles:number}>;
+}>;
+
+/** Counts generated source references per selected compiler unit after authored admission. */
+export function cargoArtifactAuthoredPlanV1(planIdentity:string,selectedUnits:number,deferred:DeferredCargoSourcesV1,control:ResourceLeaseControl):CargoArtifactAuthoredPlanV1 {
+ checkResourceLeaseControl(control);
+ let rustSources=0,dataFiles=0;
+ for(const {files} of deferred.values()){
+  checkResourceLeaseControl(control);
+  for(const rustSource of files.values()){
+   if(rustSource)rustSources++;
+   else dataFiles++;
+  }
+ }
+ return Object.freeze({planIdentity,selectedUnits,generated:Object.freeze({units:deferred.size,rustSources,dataFiles})});
+}
 const chunk=262144;
 const digest=(value:string):string=>createHash("sha256").update(value).digest("hex");
 const factFields=schema.required as readonly (keyof CargoArtifactPlanFactsV1)[];

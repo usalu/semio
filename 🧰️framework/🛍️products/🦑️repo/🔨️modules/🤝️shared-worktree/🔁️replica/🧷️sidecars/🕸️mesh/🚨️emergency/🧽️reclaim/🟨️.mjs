@@ -3,9 +3,10 @@
  * @see ../🟨️.mjs
  * @see ./🧪️tests/🟦️.ts */
 import {spawnSync} from "node:child_process";
-import {chmodSync,lstatSync,readFileSync,readdirSync,unlinkSync} from "node:fs";
+import {chmodSync,closeSync,lstatSync,openSync,readFileSync,readSync,readdirSync,statSync,unlinkSync} from "node:fs";
 import {join} from "node:path";
 import {emergencyHoldersV1,emergencyLeaseLiveV1,emergencyLeasesV1,emergencyParseOpenV1} from "../🟨️.mjs";
+import {lostRoundCheckV1} from "../../🧺️lost/🟨️.mjs";
 
 const DAY=86_400_000;
 
@@ -41,6 +42,7 @@ export const reclaimPortsV1=(base,policy)=>({
  thin:args=>{const ran=spawnSync(policy.snapshots.command,args,{encoding:"utf8",timeout:policy.snapshots.milliseconds,windowsHide:true});return {status:ran.status,error:String(ran.stderr||ran.error?.message||"").trim().slice(0,200)};},
  mountsOf:()=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8",timeout:policy.overlayVolume.milliseconds,windowsHide:true});return ran.status===0?String(ran.stdout).split("\n").map(line=>/^(\S+) on (.+?) \(/u.exec(line)).filter(match=>match!==null).map(match=>({device:match[1],path:match[2]})):null;},
  unlink:path=>unlinkSync(path),
+ published:(worktree,wanted,deadline)=>reclaimPublishedV1(worktree,wanted,policy.lostProof,deadline),
  allocated:path=>{try{const info=lstatSync(path);return info.blocks===undefined?info.size:info.blocks*512;}catch{return 0;}},
  lockPid:path=>{try{return Number(readFileSync(join(path,"pid"),"utf8"));}catch{return 0;}},
  dates:()=>{const ran=spawnSync(policy.snapshots.command,["listlocalsnapshotdates",policy.snapshots.mount],{encoding:"utf8",timeout:policy.snapshots.milliseconds,windowsHide:true});return ran.status===0?String(ran.stdout).split("\n").filter(line=>/^\d{4}-\d{2}-\d{2}-\d{6}$/u.test(line.trim())):null;}
@@ -87,6 +89,80 @@ export function reclaimCachesV1(request,ports,say=()=>{}){
  return {active:true,rows,bytes,files,...note===undefined?{}:{note}};
 }
 
+/** 🔏️ Whether a round of the replica lost-and-found goes: `take` or why it stays (`young` by the write time of the round, `no-manifest` without a whole manifest and kept file, `unproven` when the manifest names no digest or the kept file is not the size it names, `store-unreadable`, `scan-timed-out`, `unpublished`). A round goes only when it is old enough and its bytes are proven to be published: `proof` is `published` (the sha256 is a blob of the store or named by the fleet journal), `unpublished` (the store was read to its end and does not know it), `store-unreadable` or `timed-out`. Twin of `lostRoundVerdictV1` of `🛡️resilience`, played by the same vectors.
+ * @see ./🧪️tests/🧫️fixtures/🔣️.json */
+export const reclaimLostVerdictV1=(input,limitMs)=>input.nowMs-input.writtenMs<limitMs?"young":input.whole!==true?"no-manifest":input.digest===""||input.fileBytes!==input.bytes?"unproven":input.proof==="published"?"take":input.proof==="store-unreadable"?"store-unreadable":input.proof==="timed-out"?"scan-timed-out":"unpublished";
+
+/** 🔑️ The digests of `wanted` (a set of sha256) that a chunk of journal bytes publishes: a digest is published only as the `sha256` of an event whose operation is `put` (the content that event set), never as `base` (the content it replaced) and never because a blob of that name exists. `chunk` holds whole lines. Returns the digests found, added to `found`.
+ * @see ../../../../📒️journal/🟦️.ts `FleetEventV1` */
+export function reclaimPutDigestsV1(chunk,wanted,found){
+ const key=Buffer.from('"sha256":"');let from=0;
+ for(;;){
+  const at=chunk.indexOf(key,from);if(at<0)break;
+  from=at+key.length;
+  if(chunk[from+64]!==0x22)continue;
+  const digest=chunk.toString("latin1",from,from+64);
+  if(!wanted.has(digest)||found.has(digest))continue;
+  const start=chunk.lastIndexOf(10,at)+1,end=chunk.indexOf(10,at),line=chunk.toString("latin1",start,end<0?chunk.length:end);
+  if(line.includes('"operation":"put"'))found.add(digest);
+ }
+ return found;
+}
+
+/** 📚️ Which of the digests `wanted` (a set of sha256) the fleet journal of the store of the worktree publishes as the content of a `put` event: the store root of `.cache/f/machine.json` must answer, the segments `<store>/<origins>/<origin>/<segments>/<12 digits>.jsonl` are read newest first (by write time, all origins together) in chunks of whole lines, and the scan stops at `deadline` (`timed-out`); any unexpected read error is `store-unreadable`. A blob of the store is no proof: another machine may have written the file without any event. Answers `{state:"complete"|"store-unreadable"|"timed-out",found:Set}`; digests in `found` are proven whatever the state. Read-only.
+ * @see ../../🧬️schema/🔣️.json `Policy.disk.emergency.lostProof` */
+export function reclaimPublishedV1(worktree,wanted,rule,deadline,io={}){
+ const {readFile=readFileSync,stat=statSync,list=readdirSync,open=openSync,read=readSync,close=closeSync,now=Date.now}=io,found=new Set(),missing=error=>error?.code==="ENOENT"||error?.code==="ENOTDIR";
+ const result=state=>({state,found});
+ let store;
+ try{store=JSON.parse(readFile(join(worktree,...rule.machine.split("/")),"utf8")).storeRoot;if(typeof store!=="string"||store==="")return result("store-unreadable");stat(join(store,rule.root));}catch{return result("store-unreadable");}
+ try{
+  const origins=join(store,...rule.origins.split("/")),pattern=new RegExp(rule.segmentPattern,"u"),files=[];
+  for(const origin of list(origins)){
+   let names;try{names=list(join(origins,origin,rule.segments));}catch(error){if(missing(error))continue;return result("store-unreadable");}
+   for(const name of names)if(pattern.test(name)){const file=join(origins,origin,rule.segments,name);try{files.push({file,at:stat(file).mtimeMs});}catch(error){if(!missing(error))return result("store-unreadable");}}
+  }
+  files.sort((left,right)=>right.at-left.at||(left.file<right.file?-1:1));
+  const buffer=Buffer.alloc(rule.chunkBytes);
+  for(const {file} of files){
+   let handle,carry=Buffer.alloc(0);
+   try{
+    handle=open(file,"r");
+    for(;;){
+     if(now()>=deadline)return result("timed-out");
+     const count=read(handle,buffer,0,buffer.length,null),data=Buffer.concat([carry,buffer.subarray(0,count)]),cut=count===0?data.length:data.lastIndexOf(10)+1;
+     reclaimPutDigestsV1(data.subarray(0,cut),wanted,found);
+     carry=data.subarray(cut);
+     if(count===0)break;
+    }
+   }catch(error){if(!missing(error))return result("store-unreadable");}
+   finally{if(handle!==undefined)try{close(handle);}catch{}}
+   if(found.size===wanted.size)return result("complete");
+  }
+  return result("complete");
+ }catch{return result("store-unreadable");}
+}
+
+/** 🧾️ What the emergency cleanup knows about each old round of the lost-and-found `root` before it removes one: for every child older than `limit` (by its write time, at most `lostProof.maximumCandidates`, oldest first) the whole manifest (`whole`), the digest and size it names, the size of the kept file and whether the store publishes the digest (`proof`: `published`, `unpublished`, `store-unreadable`, `timed-out`), asked in one bounded call of `ports.published` that stops after `lostProof.milliseconds` or at the deadline of the request, so the scan never holds up the tiers after it; a child beyond the bound is `timed-out`. Nothing is written.
+ * @see ../../🧬️schema/🔣️.json `Policy.disk.emergency.lostProof` */
+export function reclaimLostProofsV1(root,children,request,ports,limit){
+ const rule=request.policy.lostProof,facts=new Map(),wanted=new Set(),shape={layout:{manifestName:rule.manifest},rounds:{maximumManifestBytes:rule.maximumManifestBytes}};
+ const old=children.filter(child=>request.nowMs-child.mtimeMs>=limit&&!ports.isLink(join(root,child.name)));
+ for(const [index,child] of old.entries()){
+  if(index>=rule.maximumCandidates){facts.set(child.name,{whole:false,overflow:true});continue;}
+  const check=lostRoundCheckV1(root,child.name,shape);
+  if(check.record===undefined||check.error!==undefined){facts.set(child.name,{whole:false});continue;}
+  facts.set(child.name,{whole:true,digest:check.record.sha256,bytes:check.record.bytes,fileBytes:check.bytes});
+  if(check.record.sha256!==""&&check.record.bytes===check.bytes)wanted.add(check.record.sha256);
+ }
+ const answer=wanted.size===0?{state:"complete",found:new Set()}:ports.published(request.worktree,wanted,Math.min(request.deadline,Date.now()+rule.milliseconds));
+ for(const [name,fact] of facts){
+  if(fact.overflow===true){facts.set(name,{whole:true,digest:"0".repeat(64),bytes:0,fileBytes:0,proof:"timed-out"});continue;}
+  if(fact.whole)fact.proof=answer.found.has(fact.digest)?"published":answer.state==="complete"?"unpublished":answer.state;
+ }
+ return facts;
+}
+
 /** 🗄️ Removes the children of a replica folder (`lost`: rounds, `runs`: run records) that are older than `days` and that no process holds, oldest first, as one row for the folder; then the provisioning leftover of this machine (`setup` of the policy): the folder `<home>/semio-<origin>-setup` of the origin that `.cache/f/machine.json` names, only once the machine has joined, only as a real directory without a `.git`, and only when no process holds anything inside and nothing inside was written for `setup.days`. */
 export function reclaimLeftoversV1(request,ports,say=()=>{}){
  const {policy,floorBytes}=request,rows=[],open=ports.open(),result={active:true,rows,bytes:0,files:0};
@@ -96,6 +172,7 @@ export function reclaimLeftoversV1(request,ports,say=()=>{}){
   if(!ports.exists(root))continue;
   const children=ports.list(root).map(item=>({name:item.name,mtimeMs:ports.mtime(join(root,item.name))})).sort((left,right)=>left.mtimeMs-right.mtimeMs||(left.name<right.name?-1:1));
   let bytes=0,files=0,removed=0,kept=0,failed=0,first="";
+  const proofs=kind==="lost"?reclaimLostProofsV1(root,children,request,ports,limit):null,spared=new Map();
   for(const child of children){
    if(request.cancelled?.()||Date.now()>=request.deadline||ports.free()>=request.targetBytes)break;
    const path=join(root,child.name);
@@ -103,10 +180,15 @@ export function reclaimLeftoversV1(request,ports,say=()=>{}){
    const holders=open===null?null:emergencyHoldersV1(open,[path,ports.realpath(path)],ports.self);
    const found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-limit):{newestMs:0,partial:false};
    if(reclaimVerdictV1({holders,partial:found.partial,newestMs:found.newestMs,nowMs:request.nowMs},limit)!=="take"){kept++;continue;}
+   if(proofs!==null){
+    const why=reclaimLostVerdictV1({nowMs:request.nowMs,writtenMs:child.mtimeMs,...proofs.get(child.name)??{whole:false}},limit);
+    if(why!=="take"){kept++;const row=spared.get(why)??{count:0,bytes:0,names:[]};row.count++;row.bytes+=proofs.get(child.name)?.fileBytes??0;if(row.names.length<3)row.names.push(child.name);spared.set(why,row);continue;}
+   }
    if(request.dryRun===true){removed++;continue;}
    const done=ports.empty(path,request.deadline,request.cancelled??(()=>false));bytes+=done.bytes;files+=done.files;
    if(done.done&&ports.remove(path))removed++;else{failed++;if(first==="")first=child.name;}
   }
+  for(const [why,row] of spared){const value={id:`${kind}-${why}`,kind,state:"kept",bytes:row.bytes,freedBytes:0,key:`mesh.emergency-lost-${why}`,params:{name:rule.directory,count:String(row.count),size:mib(row.bytes),days:String(rule.days),samples:row.names.join(", ")}};rows.push(value);say(value);}
   if(removed+kept+failed===0)continue;
   const value={id:kind,kind,state:request.dryRun===true?"would-remove":removed>0?"removed":failed>0?"failed":"kept",bytes,freedBytes:bytes,key:"mesh.emergency-leftovers",params:{name:rule.directory,size:mib(bytes),removed:String(removed),kept:String(kept),days:String(rule.days),failed:failed===0?"":`; failed / fehlgeschlagen: ${failed} (${first})`}};
   rows.push(value);say(value);result.bytes+=bytes;result.files+=files;

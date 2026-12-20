@@ -1,0 +1,12 @@
+# Root Lock Verification for the Clean Native Release Cut
+
+Native install `20261220T112747078Z-49617-8xgh7o` performed one root lock refresh before publishing its 188,790-file cut `3cc6036bf25648e041637cb8cc6a09bca0a21020cd6b74310138a7945f8ad71c`. The bounded log through the capture event contains no auxiliary workspace settlement. The retained ledger binds the refreshed root lock on row 2. [Root lock refresh](/Users/ueli/Documents/semio/.cache/f/runs/20261220T112747078Z-49617-8xgh7o/output.log:250) · [Exact release capture](/Users/ueli/Documents/semio/.cache/f/runs/20261220T112747078Z-49617-8xgh7o/output.log:299) · [Retained lock ledger row](/Users/ueli/.l/3f08/c/3cc6036bf256/.snapshot.rows:2)
+
+| Observation | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Previous live root lock | 860,946 | `74def9180b9e8da06629e76848465d57f30adfa2419c474593db6ed5ef8416ef` |
+| Refreshed retained lock and reconciled live lock | 861,581 | `dab4d35062d56684287e72e855a99eb39976f6cf8b3c54c6ca94e816b80ad882` |
+
+Python TOML and raw-byte comparisons found exactly two added workspace path package stanzas at version 0.1.0, totaling 635 bytes. `semio-framework-repo-cli-tool-declarations` has the two declared dependencies `serde` and `serde_json`. `semio-framework-repo-cli-cache-status-command` has eleven declared dependencies, including its existing cache, Cargo, CAS, version, runtime language and JSON owners. Their current and retained manifests match byte for byte. Every direct dependency name independently resolves to the retained package row using the existing workspace or physical path declaration. No existing package stanza, registry selection or checksum changed. The third newly explicit member, the native test-rust command, already had a lock stanza. [Tool declarations manifest](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🧰️direct-tool-declarations/📦️packages/🦀️rust/Cargo.toml:15) · [Cache status command manifest](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/📦️packages/🦀️rust/Cargo.toml:15)
+
+With authorization, the live lock was reconciled by inserting the two validated stanzas. The write rechecked the live lock, live dependency-manifest bytes, retained lock and cut receipt before replacing the root lock and then verified byte identity with the retained lock. The already-running release was left alone. No extra Cargo or capture was launched. [Live root lock](/Users/ueli/Documents/semio/Cargo.lock)

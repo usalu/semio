@@ -1,0 +1,5 @@
+# Darwin Funded Retirement Source Restore
+
+The compiler setup imported an absent `♻️retire/⚓️funded.ts`. Restored the exact authored source from authenticated g1-m02 and g1-m10, whose SHA-256 values both matched `4d6d22ee2c893fdd67b92aa351e345fd7f3c00e074032e4d34ee21adc042de7b`. Its selection, original parent and writer checks and native funded retirement handoff were preserved verbatim. All ten relative imports exist and the actual module linked in managed Bun, exposing both expected functions.
+
+The existing funding retry suite referenced a missing `funding-retry.json`; restored identical peer fixture SHA-256 `bae98517105c4faa79f62268c5f278c7a84f466925e34343a7ebad030e7b1da2`. Managed light Bun ran `ensure.test.ts`: 2 passed, 70 assertions, including SQLite decision oracle. These tests cover authorized lane birth and retry after verified settled funding refusal; they do not execute the restored retirement selection or real storage effects. No heavy build or storage operation was started.

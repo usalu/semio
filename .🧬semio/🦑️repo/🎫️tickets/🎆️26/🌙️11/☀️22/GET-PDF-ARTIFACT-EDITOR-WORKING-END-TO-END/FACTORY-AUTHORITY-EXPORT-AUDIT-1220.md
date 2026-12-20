@@ -1,0 +1,8 @@
+# Factory authority export audit
+
+The managed connected no-op route fails importing `requireRetainedComponentFactoryClaimV1`. The retained plan issuer currently defines the original component claim family only; the separate factory claim issuance, sealing, borrow, roster and declaration validators named by the factory model consumer are absent. The consumer also imports `verifyRetainedFactoryGroupV1` from driver stages, which is absent. The existing factory issuer fixture expects distinct token types, batch completion, exact cut and manifest checks; substituting the original claim would not establish those checks.
+
+No issuer definition was found in the enumerated retained default or alternate cuts. Replica conflict copies `3cf6b76e74988998c1ce5ff0490611f0af748ece6ca54784ded8f8f2f0325893` (issuer) and `3485d0ff4782534292aa27d617dfed75a79e4934c0fc0d27ff6e134ed60a4853` (driver) were inspected and contain neither missing factory family nor verifier; the temporary retrieved files were removed. Focused existing factory tests failed in `20261220T103712367Z-43123-msma8q`: issuer test has missing declarations, and final test has no verifier. Existing cases do not establish the full issuance and roster verification implementation. No authority logic or runtime source was changed, and the no-op route was not rerun with the missing export unresolved.
+
+
+Read-only fleet mesh checks of g1-m17 and g1-m14 found the same issuer SHA `8836168debf0527fa8a4c7e9eedb662fa48e1af0688475bcc85ca4894cc29986` and driver SHA `e324e599276cb7292231a44bfdf14309156191d68243d283f2516b6a1b823b3e`; neither contains the missing factory claim issuer or final verifier.

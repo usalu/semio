@@ -112,11 +112,11 @@ export function ensureUnitCacheShimV1(cacheRoot:string,runtime:string=unitCacheR
  return path;
 }
 
-import {unitCacheChainEnvironmentV1} from "./🌐️environment/🟦️.ts";
+import {unitCacheChainEnvironmentV1,type UnitCacheChainFeaturesV1} from "./🌐️environment/🟦️.ts";
 export {unitCacheChainEnvironmentV1,fleetRemoteEnvironmentV1,checkoutRootFromV1} from "./🌐️environment/🟦️.ts";
 
 /** 🧩️ The environment block of a launcher that makes its own wrapper: it ensures the sealed stand-in, then {@link unitCacheChainEnvironmentV1} assembles the block. Cargo runs the stand-in as `<wrapper> <rustc> <arguments>`, which serves a unit from the cache or falls back to the memory-admitting scheduler for every miss. `RUSTC` stays the real compiler, so build scripts that exec it work whatever the file mode of the script or `PATH`. A launcher adds this after its storage admission and never before; without a `scheduler` a miss runs the compiler directly. */
-export function unitCacheEnvironmentV1(input:Readonly<{cacheRoot:string;lane:string;laneRoot:string;scheduler?:string;compiler:string;toolchain:string;focus:readonly string[];slots?:number;lightSlots?:number;workspaceRoot?:string;environment?:Readonly<Record<string,string|undefined>>;runtime?:string;platform?:NodeJS.Platform;build?:UnitCacheNativeBuildV1;features?:Readonly<{buildScripts?:boolean;brokerReplay?:boolean}>}>):Record<string,string>{
+export function unitCacheEnvironmentV1(input:Readonly<{cacheRoot:string;lane:string;laneRoot:string;scheduler?:string;compiler:string;toolchain:string;focus:readonly string[];slots?:number;lightSlots?:number;workspaceRoot?:string;environment?:Readonly<Record<string,string|undefined>>;runtime?:string;platform?:NodeJS.Platform;build?:UnitCacheNativeBuildV1;features?:UnitCacheChainFeaturesV1}>):Record<string,string>{
  let wrapper:string;
  try{wrapper=ensureUnitCacheShimV1(input.cacheRoot,input.runtime??unitCacheRuntimeV1(input.environment??process.env),undefined,input.platform,input.build,undefined,unitCacheModeV1(input.environment??process.env));}
  catch(error){return{RUSTC_WRAPPER:"",SEMIO_UNIT_CACHE:"off",SEMIO_UNIT_CACHE_REFUSAL:unitCacheWrapperRefusalV1(String((error as Error)?.message??error).split("\n")[0]!)};}

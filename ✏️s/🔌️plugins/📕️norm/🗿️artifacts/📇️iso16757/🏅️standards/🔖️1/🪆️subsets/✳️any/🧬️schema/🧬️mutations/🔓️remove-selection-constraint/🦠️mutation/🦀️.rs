@@ -11,6 +11,7 @@ use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 #[value(rename_all = "camelCase")]
 pub struct RemoveSelectionConstraint {
     pub index: usize,
+    pub expected_id: String,
 }
 
 impl<Op> protocol::MutationKind<Iso16757Snapshot, Op> for RemoveSelectionConstraint where Op: protocol::Mutation<Iso16757Snapshot, Diff = semio_s_artifact_norm_iso16757_diff::Iso16757Diff> + From<crate::add_selection_constraint::mutation::AddSelectionConstraint> { const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "remove", entity: "selection-constraint", kind: "remove-selection-constraint", record: "RemovedSelectionConstraint" };

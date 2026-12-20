@@ -36,7 +36,7 @@ export function healLoopSilentStateV1(unmeshed,failure){
  return "silent-unknown";
 }
 
-/** 🧮️ The first sort of the state of a peer before the attempts are counted: `silent-*` when the mesh does not answer, `replica-exhausted` or `replica-stuck-starting` by the boot state of its status, `sync-paused` when the replica runs with its synchronisation switched off for the bound (its tree is frozen and `execute-only` children stay down), `loop-stopped` when the replica runs for the bound, the attestation is fresh and `ready.json` is as old as the bound (or missing), else `ok`; a retired peer is `ok`. A pure function. */
+/** 🧮️ The first sort of the state of a peer before the attempts are counted: `silent-*` when the mesh does not answer, `replica-exhausted` or `replica-stuck-starting` by the boot state of its status, `sync-paused` when the replica runs with a synchronisation pause declared `temporary` for the bound (its tree is frozen and `execute-only` children stay down), `sync-held` for any other pause (declared `deliberate` or unmarked: never switched on, no other state is judged), `loop-stopped` when the replica runs for the bound, the attestation is fresh and `ready.json` is as old as the bound (or missing), else `ok`; a retired peer is `ok`. A pure function. */
 function classify(input,policy){
  if(input.retired===true)return {state:"ok",params:{}};
  if(input.reachable!==true){
@@ -48,7 +48,10 @@ function classify(input,policy){
  if(phase==="exhausted")return {state:"replica-exhausted",params:{minutes:minutes(boot.ageMs??0),reason}};
  if(phase==="starting"&&Number.isFinite(boot.ageMs)&&boot.ageMs>=policy.stuckStartingMilliseconds)return {state:"replica-stuck-starting",params:{minutes:minutes(boot.ageMs),reason}};
  const paused=input.status?.boot?.facts?.sync;
- if(phase==="running"&&paused?.enabled===false&&Number.isFinite(paused.ageMs)&&paused.ageMs>=policy.syncPausedMilliseconds)return {state:"sync-paused",params:{minutes:minutes(paused.ageMs)}};
+ if(phase==="running"&&paused?.enabled===false){
+  if(paused.intent!=="temporary")return {state:"sync-held",params:{intent:paused.intent==="deliberate"?"deliberate":"unmarked"}};
+  if(Number.isFinite(paused.ageMs)&&paused.ageMs>=policy.syncPausedMilliseconds)return {state:"sync-paused",params:{minutes:minutes(paused.ageMs)}};
+ }
  const replicaAge=Number.isFinite(boot?.startedAgeMs)?boot.startedAgeMs:0,recordAge=input.readyAgeMs===null||input.readyAgeMs===undefined?replicaAge:input.readyAgeMs;
  if(phase==="running"&&input.status.replicaPid!==null&&input.status.replicaPid!==undefined&&replicaAge>=policy.recordExpireMilliseconds&&recordAge>=policy.recordExpireMilliseconds&&input.beatAgeMs!==null&&input.beatAgeMs!==undefined&&input.beatAgeMs<policy.beatFreshMilliseconds)return {state:"loop-stopped",params:{minutes:minutes(recordAge)}};
  return {state:"ok",params:{}};
@@ -62,6 +65,7 @@ export function healLoopVerdictV1(input,policy=healLoopPolicyV1){
  const operator=(state,attempts,params)=>({state,action:"operator",report:reportDue(state),attempts,params});
  if(sort.state==="ok")return {state:"ok",action:"none",report:false,attempts:0,params:{}};
  if(sort.state.startsWith("silent-"))return operator(sort.state,0,sort.params);
+ if(sort.state==="sync-held")return {state:"sync-held",action:"none",report:false,attempts:0,params:sort.params};
  const family=familyOf(sort.state),sameFamily=memory!==null&&familyOf(memory.state)===family&&memory.firstAttemptMs!==null&&now-memory.firstAttemptMs<policy.attemptWindowMilliseconds;
  const attempts=sameFamily?memory.attempts:0;
  if(sort.state==="loop-stopped"&&memory!==null&&memory.state==="roles-off"&&now-memory.atMs<policy.rolesOffHoldMilliseconds)return {...operator("roles-off",attempts,{minutes:sort.params.minutes,hold:minutes(policy.rolesOffHoldMilliseconds)}),report:memory.reportedMs===null||now-memory.reportedMs>=policy.rolesOffHoldMilliseconds};

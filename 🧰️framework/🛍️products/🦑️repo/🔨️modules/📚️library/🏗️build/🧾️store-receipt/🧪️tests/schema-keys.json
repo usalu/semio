@@ -1,0 +1,40 @@
+{
+  "schemas": [
+    "../🧬️schema/🔣️.json",
+    "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🧬️schema/🔣️.json",
+    "../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json"
+  ],
+  "cases": [
+    {
+      "name": "distinct keys",
+      "text": "{\"a\":1,\"b\":2}",
+      "duplicates": []
+    },
+    {
+      "name": "same key",
+      "text": "{\"a\":1,\"a\":2}",
+      "duplicates": [
+        "a"
+      ]
+    },
+    {
+      "name": "nested key",
+      "text": "{\"x\":{\"a\":1,\"a\":2}}",
+      "duplicates": [
+        "a"
+      ]
+    },
+    {
+      "name": "escaped key",
+      "text": "{\"a\":1,\"\\u0061\":2}",
+      "duplicates": [
+        "a"
+      ]
+    },
+    {
+      "name": "separate objects",
+      "text": "[{\"a\":1},{\"a\":2}]",
+      "duplicates": []
+    }
+  ]
+}

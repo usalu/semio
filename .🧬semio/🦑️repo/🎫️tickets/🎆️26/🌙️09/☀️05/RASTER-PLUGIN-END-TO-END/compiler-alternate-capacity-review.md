@@ -1,0 +1,7 @@
+# Compiler Alternate Capacity Review
+
+`withRepositoryCompilerStoreOwnedV1` in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts` selects the deterministic registered Darwin compiler child or the rust cache partition; compiler lanes share that image. It issues the compiler workspace reservation and binds all Cargo directories inside its backing. No arbitrary compiler image selector was found.
+
+`🍎️substrate/🌱️birth/🛠️setup.ts` provisions the deterministic funded case-sensitive child only when the original partition cannot serve a case-sensitive compiler. Existing suitable case-sensitive substrate returns early; fullness alone does not trigger a second image. Its deterministic child must fit the authored parent budget, have host commitments and a committed child charge, and adoption rechecks both image custodies.
+
+Compiler admission invokes `📏️capacity/♻️recovery/🟦️.ts`: idle unit cache and lane shedding, and compact inactive units under original writer custody. These callbacks do not grow the image. A generic elastic image headroom planner exists, but no compiler caller was found; Darwin compiler birth sizing describes future growth as not guaranteed. No supported command or configuration was established to grow the live compiler image or select a separate compiler-only image while retaining the same shared source and standard product/lease ownership.

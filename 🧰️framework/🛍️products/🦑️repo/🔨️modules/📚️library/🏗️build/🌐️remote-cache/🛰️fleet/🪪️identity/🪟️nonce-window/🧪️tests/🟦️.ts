@@ -34,14 +34,14 @@ test("the window equals the independent Python model on the vectors and on 300 s
  for(const [index,row] of rows.entries())expect({name:row.name,got:play(row)}).toEqual({name:row.name,got:model[index]});
 });
 
-test("the authored table holds a fleet burst: 600 000 live entries and the work of a request stays flat",()=>{
- expect(FLEET_NONCE_WINDOW_POLICY_V1.maximumNonces).toBe(600000);
+test("the authored table holds a fleet burst: 1 200 000 live entries and the work of a request stays flat",()=>{
+ expect(FLEET_NONCE_WINDOW_POLICY_V1.maximumNonces).toBe(1200000);
  const window=createFleetNonceWindowV1({lifetimeMilliseconds:121000});
- let at=0;for(let index=0;index<590000;index++){if(window.admit("o|"+index,at)!=="fresh")throw Error("not fresh");if(index%5000===4999)at+=1000;}
+ let at=0;for(let index=0;index<1190000;index++){if(window.admit("o|"+index,at)!=="fresh")throw Error("not fresh");if(index%10000===9999)at+=1000;}
  const began=performance.now();
  for(let index=0;index<20000;index++)window.admit("p|"+index,at);
  const perRequest=(performance.now()-began)/20000;
- expect(window.size).toBe(600000);
+ expect(window.size).toBe(1200000);
  expect(window.admit("q|full",at)).toBe("full");
  expect(perRequest,"a full or nearly full table must not cost a scan (the old sweep cost 49 ms)").toBeLessThan(0.05);
  const later=window.admit("r|late",at+122000);

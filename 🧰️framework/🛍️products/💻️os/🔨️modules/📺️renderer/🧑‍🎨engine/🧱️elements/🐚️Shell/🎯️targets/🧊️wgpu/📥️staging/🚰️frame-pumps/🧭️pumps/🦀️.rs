@@ -422,6 +422,37 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                     }
                 }
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            Ok(ShellDocumentOpenAnswer::FolderRestored { path, document_id, instance, result, custody_unresolved }) => {
+                let owns_session = self.docs.session.as_ref().is_some_and(|session| session.instance_id == instance && session.plugin_id == opening.plugin_id && session.app.id == opening.app_id);
+                let owns_preparation = opening.prepared.as_ref().is_some_and(|prepared| prepared.session.instance_id == instance && prepared.document_id == document_id && prepared.session.plugin_id == opening.plugin_id);
+                let current_identity = self.docs.sync_program_identity().is_some_and(|identity| identity.document_id == document_id);
+                match result {
+                    Ok(restored) if owns_session && owns_preparation && (restored || current_identity) && (restored || !opening.cancel_requested) => {
+                        let prepared = opening.prepared.take().expect("validated folder preparation");
+                        if let Err(error) = self.as_actions().finish_document_open(prepared).await {
+                            self.opening.document_opening = Some(opening);
+                            self.opening.fail_document_opening(error, &mut self.chrome, &self.prefs);
+                            return true;
+                        }
+                        self.as_window_actions().remember_restored_folder(document_id, opening.plugin_id, opening.app_id, path);
+                        if restored {
+                            self.as_session().refresh_history_snapshot().await;
+                            self.settle.owe_refresh(UiDirtyScope::Full);
+                            self.settle.owe_settle();
+                        }
+                    }
+                    result => {
+                        if !custody_unresolved && (opening.cancel_requested || !owns_session || !owns_preparation) {
+                            opening.phase = ShellDocumentOpenPhase::Cancelled;
+                            self.opening.document_opening = Some(opening);
+                        } else {
+                            self.opening.document_opening = Some(opening);
+                            self.opening.fail_document_opening(result.err().unwrap_or_else(|| "folder archive restore did not complete".into()), &mut self.chrome, &self.prefs);
+                        }
+                    }
+                }
+            }
             #[cfg(target_arch = "wasm32")]
             Ok(ShellDocumentOpenAnswer::BrowserRouting(routing)) => {
                 self.as_actions().continue_browser_routed(opening, routing).await;

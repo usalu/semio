@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-puzzle-2d-mutation-unit-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Authored Puzzle 2D mutation and retained clone laws"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dev-dependencies]
+semio-framework-async = { workspace = true }
+semio-framework-diagnostic = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-schema-state = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-framework-trace = { workspace = true }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-persistent = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+semio-os-command = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+semio-s-artifact-puzzle-2d-mut-any-10 = { path = "../../../../✋️selection/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-2d-mutations = { path = "../../../../../📸️snapshot/🧪️tests/🧬️retained-clone/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-puzzle-2d-records = { path = "../../../../../🧱️records/📦️packages/🦀️rust", features = ["testkit"] }
+serde_json = { workspace = true }

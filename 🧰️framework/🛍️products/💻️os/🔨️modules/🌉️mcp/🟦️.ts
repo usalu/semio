@@ -6,6 +6,7 @@ import type { ScriptServiceCapacityV1 } from "../../../../🔨️modules/🏃️
 import {type WarmMcpFrame} from "./📡️stdio/🚪️gateway/🟦️.ts";
 export {takeWarmMcpPreludeV1} from "./📡️stdio/🚪️gateway/🟦️.ts";
 import {type MissingMcpModelV1} from "./📡️stdio/📦️component-models/🕳️missing/🟦️.ts";
+import {createMcpCatalogRefreshV1,createMcpCatalogStageGateV1} from "./📡️stdio/📦️component-models/⏳️catalog-stage/🟦️.ts";
 import {MCP_MANIFEST_REL} from "./📡️stdio/🏗️staging/🟦️.ts";
 import {readNativeCatalogV1} from "../🔌️plugin/📇️registry/📥️runtime/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../📦️packages/🟦️typescript/🧬️schema/🟦️.ts";
@@ -175,7 +176,7 @@ async function awaitMcpServiceCapacityV1(invocation:ScriptInvocation,signal:Abor
 }
 
 /** 🗄️ Keeps the published executable and catalog components admitted throughout the stdio server lifetime. With a `probe` that finds a usable previous publication, that server answers at once from a private copy of its executable (the publication writer takes an exclusive lease, so no reader can stay admitted during the refresh) while its component readers stay held until the refreshed publication is admitted, or to the end when the refresh fails; the refreshed publication is then admitted for the rest of the lifetime and the gateway swaps to it only when it differs. Every staging target runs even when an earlier one failed (the catalog names the installed plugins and does not depend on the executable), the first failure is the launch status, and a catalog that staged after a failed executable is still served. */
-export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,env:NodeJS.ProcessEnv=process.env,catalogTarget?:string,stage:(target:string,progress:(line:string)=>void,signal:AbortSignal,checkout?:HeldMcpCheckoutV1)=>Promise<number>=(target,progress,signal)=>stageMcpBinaryAsync(repoRoot,progress,signal,target),onStop?:(reason:unknown)=>void,probe?:McpPublicationProbeV1,buildModel?:(missing:MissingMcpModelV1,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>,nativeReply?:WarmMcpFrame,servicePort?:ScriptServiceCapacityV1,prepareCheckout?:(progress:(line:string)=>void,signal:AbortSignal,consume:(checkout:HeldMcpCheckoutV1)=>Promise<void>)=>Promise<unknown>,launchHeldModel?:(checkout:HeldMcpCheckoutV1,selection:Awaited<ReturnType<typeof resolveHeldMcpModelRequestV1>>,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>):Promise<number>{
+export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,env:NodeJS.ProcessEnv=process.env,catalogTarget?:string,stage:(target:string,progress:(line:string)=>void,signal:AbortSignal,checkout?:HeldMcpCheckoutV1)=>Promise<number>=(target,progress,signal)=>stageMcpBinaryAsync(repoRoot,progress,signal,target),onStop?:(reason:unknown)=>void,probe?:McpPublicationProbeV1,buildModel?:(missing:MissingMcpModelV1,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>,nativeReply?:WarmMcpFrame,servicePort?:ScriptServiceCapacityV1,prepareCheckout?:(progress:(line:string)=>void,signal:AbortSignal,consume:(checkout:HeldMcpCheckoutV1)=>Promise<void>)=>Promise<unknown>,launchHeldModel?:(checkout:HeldMcpCheckoutV1,selection:Awaited<ReturnType<typeof resolveHeldMcpModelRequestV1>>,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>,launchLiveModel?:(selection:Awaited<ReturnType<typeof import("./📡️stdio/📦️component-models/🛡️publisher/🟦️.ts").inspectMcpPublisherV1>>,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>):Promise<number>{
  const {withAdmittedPublishedCargoExecutableV1}=await import("../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts");
  const {readBuildMode}=await import("../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts");
  const mode=readBuildMode((invocation.capabilities as Readonly<{buildMode?:unknown}>|undefined)?.buildMode??MCP_STDIO_BUILD_MODE_V1);
@@ -214,6 +215,8 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
  let restage = (_restart: boolean) => {};
  const phase=()=>createRequestedIssuedResourceControlV1(control,0,stopped.signal);
  let selected:string,acquired=false,usableServed=false,modelsBefore:string|undefined,refreshed=true,release!:()=>void,retireComponents=()=>{},preparing:Promise<number>|undefined,stageSignal:AbortSignal|undefined;
+ const catalogGate=catalogTarget&&!sourceRoot&&!prepareCheckout?createMcpCatalogStageGateV1():undefined;
+ let refreshCatalog:ReturnType<typeof createMcpCatalogRefreshV1>|undefined;
  const closed=new Promise<void>(resolve=>{release=resolve;});
  const hold=<T>(read:(consume:(value:T)=>Promise<void>)=>Promise<unknown>,until:Promise<void>=closed,attempt=false):Promise<T>=>new Promise((ready,refuse)=>{
   const publication=read(async value=>{stopped.signal.throwIfAborted();ready(value);await until;});
@@ -276,9 +279,9 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   });
   await serveUsable();
   settleExpected(usableServed);
-  const targets=[...(env.SEMIO_OS_MCP_BIN?[]:[MCP_BINARY_TARGET]),...(catalogTarget&&!sourceRoot?[catalogTarget]:[])];
+  const targets=[...(catalogTarget&&!sourceRoot?[catalogTarget]:[]),...(env.SEMIO_OS_MCP_BIN?[]:[MCP_BINARY_TARGET])];
   let failed=0;
-  for(const[index,target]of targets.entries()){signal.throwIfAborted();const status=await stage(mcpStagingTargetV1(target,mode),progress,signal,checkout);failed||=status;signal.throwIfAborted();if(status===0&&(before===undefined||failed!==0||index<targets.length-1))await serveUsable();}
+  for(const[index,target]of targets.entries()){signal.throwIfAborted();const status=await stage(mcpStagingTargetV1(target,mode),progress,signal,checkout);if(target===catalogTarget)catalogGate?.settle(status);failed||=status;signal.throwIfAborted();if(status===0&&(before===undefined||failed!==0||index<targets.length-1))await serveUsable();}
   if(failed!==0)return failed;
   signal.throwIfAborted();
   let retireFinal=()=>{};
@@ -340,6 +343,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   if(!acquired&&!usableServed)await Promise.allSettled([preparing]);
   signal.throwIfAborted();
   if(!acquired&&!usableServed)throw Error("the published MCP server is not admitted yet");
+  if(catalogGate)await catalogGate.wait(signal);
   let inspect:typeof import("./📡️stdio/📦️component-models/🛡️publisher/🟦️.ts").inspectMcpPublisherV1|undefined,publisher:Awaited<ReturnType<NonNullable<typeof inspect>>>|undefined;
   let childEnvironment=process.env;
   if(!buildModel){
@@ -361,8 +365,11 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
     publisher??=held.catalog;
     return ()=>launchHeldModel(modelCheckout,held,progress,signal);
    }
-   const selected=await inspect(sourceRoot??repoRoot,env.SEMIO_PLUGIN_CATALOG,row,signal,publisher);
+   const observe=()=>inspect!(sourceRoot??repoRoot,env.SEMIO_PLUGIN_CATALOG,row,signal,publisher);
+   if(catalogGate&&catalogTarget&&!publisher)refreshCatalog??=createMcpCatalogRefreshV1(()=>active(observation.signal,()=>stage(mcpStagingTargetV1(catalogTarget,mode),progress,observation.signal)),observation.signal);
+   const selected=refreshCatalog&&!publisher?await refreshCatalog(observe,signal):await observe();
    publisher??=selected;
+   if(launchLiveModel&&!sourceRoot)return ()=>launchLiveModel(selected,progress,signal);
    const {buildMcpComponentModelV1}=await import("./📡️stdio/📦️component-models/🚀️child/🟦️.ts");
    return ()=>buildMcpComponentModelV1(repoRoot,selected,mode,progress,signal,childEnvironment);
   };
@@ -430,7 +437,16 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
    if(env.SEMIO_OS_MCP_BIN)return;
    try{const line=mcpServingPublicationLineV1(probe,publication(token),servingCatalog,pid);if(line)process.stderr.write(line+"\n");}catch{}
   },
-  stage:(progress,signal,serving)=>{stageSignal=signal;preparing=active(signal,()=>prepare(progress,signal,serving));return preparing;},changed:()=>refreshed,args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,nativeReply,output:process.stdout,onStop:()=>{observation.abort();if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}
+  stage:(progress,signal,serving)=>{
+   stageSignal=signal;
+   preparing=active(signal,async()=>{
+    const status=await prepare(progress,signal,serving);
+    if(status===0&&!signal.aborted)capacity?.warmReady();
+    return status;
+   });
+   void preparing.then(()=>catalogGate?.settle(-1),()=>catalogGate?.settle(-1));
+   return preparing;
+  },changed:()=>refreshed,args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,nativeReply,output:process.stdout,onStop:()=>{observation.abort();if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}
  });}
  finally{
   observation.abort();

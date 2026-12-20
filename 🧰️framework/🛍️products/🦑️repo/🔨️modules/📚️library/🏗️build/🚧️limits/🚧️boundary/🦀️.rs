@@ -83,7 +83,7 @@ fn repository(root:&Path)->Option<Limits>{
 /// 📏️ Measures the largest closure of the entries of one crate through the shared closure walker; none for a crate none of whose entries can be read.
 fn measure(root:&Path,value:&crates::Crate,kinds:&[&str],cancelled:&dyn Fn()->bool)->Option<Counts>{
     let mut best:Option<Counts>=None;
-    crates::walk(root,value,Some(kinds),cancelled,&mut |_,_,_,files|{
+    crates::walk(root,value,Some(kinds),false,cancelled,&mut |_,_,_,files|{
         let mut counts=Counts::default();
         for row in files.values(){
             if row.embedded{counts.embedded_files+=1;counts.embedded_bytes+=row.bytes as u64;}

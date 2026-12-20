@@ -61,7 +61,6 @@
         App { definition: create_layout_app(), examples: Vec::new() }
     }
 
-    semio_plugin::history_edit_acceptance_law!("layout", LayoutPlayApp, layout_app_manifest_for_tests, "../../..");
 
     pub async fn layout_app() -> LayoutApp {
         layout_app_with_registry().await

@@ -1,0 +1,5 @@
+# Native Verification Comparison Review
+
+Read the current Rust verifier at `🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/🔍️verify/🦀️.rs`. Its `compare` turns `scan_shared` errors into `None` with `.ok()`, so the report loses the scan failure and may omit locally present paths. The returned refused paths are also not included in the `ok = total == 0` decision. The file loop does not consult the cancellation callback after the scan, and the index verification delegates to the stage runner, whose read-only safety still needs proof. These findings are separate from the missing daemon request handler and mean that merely wiring the existing comparison into the daemon would not establish a reliable complete-tree verification.
+
+A safe repair must propagate incomplete scans as failure, define the impact of refused paths in the report, make the long hash loop cancellable, avoid Git writes, account for concurrent mutation, and ensure the daemon is not stalled by hashing. This review does not certify the behavior of the currently running binary. No live replica or Git state was changed.

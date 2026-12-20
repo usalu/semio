@@ -246,6 +246,7 @@ impl UnitId {
             F::Area => QuantityKind::Area,
             F::Volume => QuantityKind::Volume,
             F::Mass => QuantityKind::Mass,
+            F::AreaDensity => QuantityKind::MassPerArea,
             F::Time => QuantityKind::Time,
             F::Temperature => QuantityKind::Temperature,
             F::Acceleration => QuantityKind::Acceleration,
@@ -253,8 +254,11 @@ impl UnitId {
             F::Force => QuantityKind::Force,
             F::Pressure => QuantityKind::Pressure,
             F::Moment => QuantityKind::Moment,
-            F::Energy | F::EnergyPerArea => QuantityKind::Energy,
+            F::Energy => QuantityKind::Energy,
+            F::EnergyPerArea => QuantityKind::EnergyPerArea,
+            F::EnergyPerPerson => QuantityKind::PowerPerPerson,
             F::Power => QuantityKind::Power,
+            F::FanPower => QuantityKind::FanPower,
             F::ThermalConductivity => QuantityKind::ThermalConductivity,
             F::HeatTransfer => QuantityKind::HeatTransferCoefficient,
             F::ThermalResistance => QuantityKind::ThermalResistance,
@@ -390,3 +394,25 @@ pub fn format_number(value: f64, precision: u8, locale: Locale) -> String {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+mod energy_dimensions_tests {
+    use super::*;
+
+    #[test]
+    fn energy_vectors_preserve_si_and_dimension() {
+        for row in include_str!("energy-vectors.tsv").lines() {
+            let fields: Vec<_> = row.split('\t').collect();
+            let unit = UnitId::ALL.iter().copied().find(|unit| unit.symbol() == fields[0]).unwrap();
+            let value: f64 = fields[1].parse().unwrap();
+            let expected: f64 = fields[2].parse().unwrap();
+            assert!((unit.to_si(value) - expected).abs() < 1e-8);
+            assert_eq!(format!("{:?}", unit.quantity_kind().unwrap()), fields[3]);
+        }
+        assert_eq!(Quantity::energy_kwh(2.5), Quantity::new(QuantityKind::Energy, 9_000_000.0));
+        let per_person = Quantity::power_per_person_kwh_a(8.766);
+        assert_eq!(per_person.kind, QuantityKind::PowerPerPerson);
+        assert!((per_person.value - 1.0).abs() < 1e-8);
+        assert_ne!(UnitId::KilowattHour.quantity_kind(), UnitId::MegajoulePerSquareMetre.quantity_kind());
+    }
+}

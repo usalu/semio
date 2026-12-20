@@ -1,0 +1,75 @@
+{
+  "image": "/safe/fixed.dmg",
+  "device": "/dev/disk6",
+  "cases": [
+    {
+      "id": "one unmounted",
+      "rows": [
+        {
+          "image": "/safe/fixed.dmg",
+          "devices": [
+            "/dev/disk6",
+            "/dev/disk7"
+          ],
+          "mounts": []
+        }
+      ],
+      "detached": true
+    },
+    {
+      "id": "mounted",
+      "rows": [
+        {
+          "image": "/safe/fixed.dmg",
+          "devices": [
+            "/dev/disk6"
+          ],
+          "mounts": [
+            "/m"
+          ]
+        }
+      ],
+      "detached": false
+    },
+    {
+      "id": "reused device",
+      "rows": [
+        {
+          "image": "/safe/fixed.dmg",
+          "devices": [
+            "/dev/disk6"
+          ],
+          "mounts": []
+        },
+        {
+          "image": "/other",
+          "devices": [
+            "/dev/disk6"
+          ],
+          "mounts": []
+        }
+      ],
+      "detached": false
+    },
+    {
+      "id": "duplicate",
+      "rows": [
+        {
+          "image": "/safe/fixed.dmg",
+          "devices": [
+            "/dev/disk6"
+          ],
+          "mounts": []
+        },
+        {
+          "image": "/safe/fixed.dmg",
+          "devices": [
+            "/dev/disk6"
+          ],
+          "mounts": []
+        }
+      ],
+      "detached": false
+    }
+  ]
+}

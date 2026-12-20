@@ -124,6 +124,7 @@ impl RetainedDiffApply<Puzzle2dSnapshot,Puzzle2dDiff> for Puzzle2dDiffApply{
  fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{let at=self.open().unwrap_or(0);router_closing!(self,at,shared,|c| c.close_work_demand(body.saturating_sub(1)))}
  fn requires_original_birth(&self)->bool{if !self.flight.idle(){return false}self.open().is_some_and(|at|self.birth(at,false))}
  fn requires_original_control(&self)->bool{if let Some(loaned)=self.flight.loaned(){return loaned}self.open().is_some_and(|at|self.controlled(at,false))}
+ fn close_original_birth_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{let at=self.open().ok_or_else(invalid)?;router_closing!(self,at,shared,|c|c.close_original_birth_demand(body))}
  fn close_original_birth_step(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->OriginalRetirementPoll{match self.open().unwrap_or(0){0=>self.nodes.close_original_birth_step(original,grant),1=>self.edges.close_original_birth_step(original,grant),2=>self.regions.close_original_birth_step(original,grant),_=>self.meta.close_original_birth_step(original,grant)}}
  fn close_reply<'r>(&mut self,mut original:Option<&mut OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{
   let g=effect.grant();let base=effect.performed_work();let mut work:u128=0;

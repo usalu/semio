@@ -7,7 +7,7 @@
   "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
   "State": {
    "description": "EN: `ok`; `loop-stopped` (live replica, expired record, fresh attestation); `roles-off` (a restart started no readiness role: its roles are switched off in the service environment, operator only); `restart-ineffective` (the loop stayed down after `maximumAttempts` restarts, operator only); `replica-exhausted` and `replica-stuck-starting` (the boot stage gave up, or stays in `starting`); `recovery-failed` (the replica restarts did not help, operator only); `silent-gate-down` (the host refuses the mesh connection: it runs but its gate does not), `silent-host-off` (no answer at all: off, asleep or off the network), `silent-unmeshed` (no usable mesh entry) and `silent-unknown` (any other refusal), all operator only. DE: Die Zustände der Regel.",
-   "enum": ["ok", "loop-stopped", "roles-off", "restart-ineffective", "replica-exhausted", "replica-stuck-starting", "recovery-failed", "sync-paused", "sync-ineffective", "silent-gate-down", "silent-host-off", "silent-unmeshed", "silent-unknown"]
+   "enum": ["ok", "loop-stopped", "roles-off", "restart-ineffective", "replica-exhausted", "replica-stuck-starting", "recovery-failed", "sync-paused", "sync-ineffective", "sync-held", "silent-gate-down", "silent-host-off", "silent-unmeshed", "silent-unknown"]
   },
   "Action": {"enum": ["none", "wait", "restart-ready", "restart-replica", "sync-on", "operator"]},
   "Policy": {
@@ -16,6 +16,7 @@
     "version": 1,
     "recordExpireMilliseconds": 1800000,
     "syncPausedMilliseconds": 7200000,
+    "heldRefreshMilliseconds": 600000,
     "beatFreshMilliseconds": 1800000,
     "stuckStartingMilliseconds": 900000,
     "silentAfterMilliseconds": 1200000,
@@ -74,7 +75,7 @@
    "properties": {"verdict": {"type": "array", "items": {"$ref": "#/definitions/Case"}}}
   },
   "Messages": {
-   "description": "EN: The typed notices, both languages. Parameters: `peer`, `minutes` (age of the record or of the stop), `heard` (minutes since the last sign of life, or `never`), `attempts`, `reason` (the boot reason, bounded) and `fix` (what the operator does). DE: Die typisierten Meldungen.",
+   "description": "EN: The typed notices, both languages. Parameters: `peer`, `minutes` (age of the record or of the stop), `heard` (minutes since the last sign of life, or `never`), `attempts`, `intent` (`deliberate` or `unmarked`, for `sync-held`), `reason` (the boot reason, bounded) and `fix` (what the operator does). DE: Die typisierten Meldungen.",
    "const": {
     "heal.loop-loop-stopped": {
      "en": "{peer}: the replica lives and attests, but the readiness loop wrote nothing for {minutes} min; restarting the readiness role (attempt {attempts}).",
@@ -107,6 +108,10 @@
     "heal.loop-sync-ineffective": {
      "en": "{peer}: its synchronisation was still off after {attempts} switch-ons ({minutes} min). Operator only: look at who switches it off (`repo fleet mesh call {peer} status`, facts.sync, and a relocation or a person on the machine); the healer asks again in {hold} min.",
      "de": "{peer}: ihre Synchronisation war nach {attempts} Einschaltversuchen ({minutes} min) weiter aus. Nur der Betreiber: nachsehen, wer sie abschaltet (`repo fleet mesh call {peer} status`, facts.sync, und eine Verlagerung oder eine Person an der Maschine); der Heiler fragt in {hold} min erneut."
+    },
+    "heal.loop-sync-held": {
+     "en": "{peer}: its synchronisation is switched off and stays off ({intent}): only a pause declared `temporary` is switched on again; a deliberate or unmarked pause is left alone. Operator: declare it with `repo replica sync off --intent=temporary` if the healer may end it, or keep it off on purpose.",
+     "de": "{peer}: ihre Synchronisation ist abgeschaltet und bleibt aus ({intent}): nur eine als `temporary` erklärte Pause wird wieder eingeschaltet; eine absichtliche oder unmarkierte Pause bleibt unberührt. Betreiber: mit `repo replica sync off --intent=temporary` erklären, wenn der Heiler sie beenden darf, oder absichtlich aus lassen."
     },
     "heal.loop-silent-gate-down": {
      "en": "{peer}: silent on the mesh for {heard} min: the host refuses the connection, so the machine runs but its mesh gate does not. Operator only: restart the mesh service on the machine.",

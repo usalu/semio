@@ -218,10 +218,11 @@ pub enum FillCounter {
     Observations,
     Decided,
     Backtracks,
+    Total,
 }
 
 impl FillCounter {
-    pub const ALL: [Self; 3] = [Self::Observations, Self::Decided, Self::Backtracks];
+    pub const ALL: [Self; 4] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total];
 
     pub fn index(self) -> u16 {
         self as u16
@@ -232,6 +233,7 @@ impl FillCounter {
             Self::Observations => "observations",
             Self::Decided => "decided",
             Self::Backtracks => "backtracks",
+            Self::Total => "total",
         }
     }
 
@@ -240,6 +242,7 @@ impl FillCounter {
             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
             Self::Decided => LocalizedLabel::native("Decided", "Festgelegt"),
             Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
+            Self::Total => LocalizedLabel::native("Total", "Gesamt"),
         }
     }
 }
@@ -337,6 +340,7 @@ pub struct Grid3dFillRunJob {
     stage: FillStage,
     observations: u64,
     backtracks: u64,
+    visible_turns: u64,
     last_payload: Grid3dFillPayload,
     settled: Option<FillSettled>,
     publication: Option<Box<wfc::job::Publication>>,
@@ -346,6 +350,11 @@ pub struct Grid3dFillRunJob {
 }
 
 impl Grid3dFillRunJob {
+    /// 👁️ Borrows the visible solver events in publication order.
+    pub fn observed_trace(&self) -> impl Iterator<Item = &Grid3dFillTraceEvent> {
+        self.trace.iter()
+    }
+
     pub fn new(identity: ToolRunIdentity, snapshot: Arc<Grid3dSnapshot>, port:semio_plugin::ToolRunJobPort) -> Self {
         let (masked_bits, open_cells) = Self::mask_index(&snapshot);
         Self {
@@ -370,6 +379,7 @@ impl Grid3dFillRunJob {
             stage: FillStage::InitializeDomains,
             observations: 0,
             backtracks: 0,
+            visible_turns: 0,
             last_payload: Grid3dFillPayload::default(),
             settled: None,
             publication: None,
@@ -503,6 +513,7 @@ impl Grid3dFillRunJob {
             let Some(child) = self.child.as_mut() else {
                 return self.fault("wfc-grid3d-fill-missing-child");
             };
+            let previous_visible = fresh;
             let pulse = child.advance_one();
             context.consume_fuel(1);
             child.drain_visible(&mut flips);
@@ -518,6 +529,9 @@ impl Grid3dFillRunJob {
             let (observations, _, backtracks) = child.metrics();
             self.observations = observations;
             self.backtracks = backtracks;
+            if fresh > previous_visible {
+                self.visible_turns = self.visible_turns.saturating_add(1);
+            }
             match pulse {
                 wfc::job::SearchPulse::Solved => {
                     solved = true;
@@ -529,7 +543,7 @@ impl Grid3dFillRunJob {
                 }
                 wfc::job::SearchPulse::Collapsed { .. } | wfc::job::SearchPulse::Discarded { .. } | wfc::job::SearchPulse::Worked => {}
             }
-            if fresh >= 48 {
+            if fresh >= 48 || (fresh > 0 && context.semantic_step_limit().is_some_and(|limit| self.visible_turns >= limit)) {
                 break;
             }
         }
@@ -571,12 +585,13 @@ impl Grid3dFillRunJob {
             sequence: 0,
             state,
             stage: self.stage.index(),
-            completed: decided,
-            total: Some(self.last_payload.assignments.len() as u64),
+            completed: self.visible_turns,
+            total: None,
             counters: vec![
                 ToolRunCounter { counter: FillCounter::Observations.index(), value: self.observations },
                 ToolRunCounter { counter: FillCounter::Decided.index(), value: decided },
                 ToolRunCounter { counter: FillCounter::Backtracks.index(), value: self.backtracks },
+                ToolRunCounter { counter: FillCounter::Total.index(), value: self.last_payload.assignments.len() as u64 },
             ],
             units_per_second: 0.0,
             conflicts: 0,

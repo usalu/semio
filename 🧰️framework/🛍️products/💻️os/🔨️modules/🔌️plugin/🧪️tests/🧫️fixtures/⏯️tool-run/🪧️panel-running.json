@@ -39,7 +39,7 @@
           "bindings": [],
           "children": [],
           "component": {
-            "completed": 0.0,
+            "completed": 0,
             "type": "progress",
             "valueText": "Filling (1/1): 0 units"
           },
@@ -49,6 +49,95 @@
             "height": "hug",
             "kind": "leaf",
             "width": "hug"
+          },
+          "menu": null,
+          "style": {}
+        },
+        {
+          "accessibility": {},
+          "activity": "idle",
+          "bindings": [],
+          "children": [
+            {
+              "accessibility": {},
+              "activity": "idle",
+              "bindings": [],
+              "children": [],
+              "component": {
+                "type": "text",
+                "value": "0"
+              },
+              "disabled": false,
+              "key": "framework.toolRun.1.progress-value",
+              "layout": {
+                "height": "hug",
+                "kind": "leaf",
+                "width": "hug"
+              },
+              "menu": null,
+              "style": {}
+            },
+            {
+              "accessibility": {},
+              "activity": "idle",
+              "bindings": [],
+              "children": [],
+              "component": {
+                "type": "text",
+                "value": "units"
+              },
+              "disabled": false,
+              "key": "framework.toolRun.1.progress-unit",
+              "layout": {
+                "height": "hug",
+                "kind": "leaf",
+                "width": "hug"
+              },
+              "menu": null,
+              "style": {}
+            }
+          ],
+          "component": {
+            "type": "container"
+          },
+          "disabled": false,
+          "key": "framework.toolRun.1.progress-count",
+          "layout": {
+            "align": "stretch",
+            "axis": "horizontal",
+            "gap": "none",
+            "grow": false,
+            "justify": "start",
+            "kind": "stack",
+            "padding": {
+              "all": "none"
+            },
+            "wrap": false
+          },
+          "menu": null,
+          "style": {}
+        },
+        {
+          "accessibility": {},
+          "activity": "idle",
+          "bindings": [],
+          "children": [],
+          "component": {
+            "type": "container"
+          },
+          "disabled": false,
+          "key": "framework.toolRun.1.counters",
+          "layout": {
+            "align": "stretch",
+            "axis": "vertical",
+            "gap": "none",
+            "grow": false,
+            "justify": "start",
+            "kind": "stack",
+            "padding": {
+              "all": "none"
+            },
+            "wrap": false
           },
           "menu": null,
           "style": {}

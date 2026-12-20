@@ -15,6 +15,18 @@ import bounds from "./📐️blob-bound/🔣️.json";
 import blobTransfer from "./blob-transfer.json";
 import reportShutdown from "./report-shutdown.json";
 
+import {generateKeyPairSync,sign} from "node:crypto";
+import {closeSync,openSync} from "node:fs";
+import {Database} from "bun:sqlite";
+import {shipOffloadActionV1} from "../../🚀️offload/📜️action/🟦️.ts";
+import type {CheckoutTestBeginV1,RetainedRustWorkerScheduleV1} from "../../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
+import type {FleetRegistryV1} from "../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
+import {retainedRustActionSpecV1,RETAINED_RUST_TRANSPORT_POLICY_V1} from "../../../🦀️test-rust/📸️retained/🚚️transport/🟦️.ts";
+import {finishRetainedRustTransportV1} from "../../../🦀️test-rust/📸️retained/🚚️transport/👷️worker.ts";
+import {retainedRustWorkerRequestTextV1,readSignedRetainedRustWorkerRequestV1,RETAINED_RUST_WORKER_REQUEST_LABEL_V1,type RetainedRustWorkerRequestV1} from "../../../🦀️test-rust/📸️retained/👷️worker/📥️request.ts";
+import {retainedRustReceiptTextV1,RETAINED_RUST_EXECUTION_SIGNATURE_LABEL_V1,type RetainedRustExecutionInvocationV1,type RetainedRustHarnessOutcomeV1} from "../../../🦀️test-rust/📸️retained/🧾️receipt/🟦️.ts";
+import retainedRustTransport from "./retained-rust-transport.json" with {type:"json"};
+
 const sha=(data:Uint8Array)=>createHash("sha256").update(data).digest("hex"),scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
 const temporary=():string=>{const path=mkdtempSync(join(testScratchRootV1("rexec-worker"),"s-"));scratch.push(path);return path;};
@@ -355,4 +367,78 @@ test("a worker whose single input is missing answers the plain message of that o
  memory.blobs.delete(sha(new TextEncoder().encode("only")));
  const result=await run(memory,digest,directory);
  expect(result.status.code).toBe(9);expect(result.status.missing).toHaveLength(1);expect(result.status.message).toBe(`Missing blob ${sha(new TextEncoder().encode("only"))}/4`);
+});
+
+test("scheduled retained Rust transport carries signed stdin and sealed reader to one dedicated child",async()=>{
+ const sql=new Database(":memory:"),memory=new Memory(),directory=temporary(),now=Date.now(),digest=(char:string)=>char.repeat(64);
+ const submit=generateKeyPairSync("ed25519"),worker=generateKeyPairSync("ed25519");
+ const request:RetainedRustWorkerRequestV1={version:1,kind:"retained-rust-worker",submitter:"g1-sender",worker:"g1-worker",nonce:"d".repeat(32),
+  issuedAtMs:now,expiresAtMs:now+120_000,budgetSeconds:60,platform:"darwin-arm64",language:"en",compilerGeneration:digest("b"),implementationDigest:digest("c"),
+  cut:{"g1-sender":{segment:1,bytes:1024}},selector:{version:1,digest:digest("a"),manifest:"Cargo.toml",package:"sample",target:{kind:"lib"},filter:"case"}};
+ const registry:FleetRegistryV1={refresh:async()=>{},learn:async()=>{},groupOf:()=>"g1",status:()=>({status:"ok"}),origins:()=>({}),key:(name,role)=>
+  name===request.submitter&&role==="submit"?submit.publicKey:name===request.worker&&role==="worker"?worker.publicKey:undefined};
+ const document=(label:string,text:string)=>Buffer.from(["semio-fleet-v1-document",label,text].join("\n"));
+ const signature=sign(null,document(RETAINED_RUST_WORKER_REQUEST_LABEL_V1,retainedRustWorkerRequestTextV1(request)),submit.privateKey).toString("base64url");
+ const body=JSON.stringify({request,signature}),submission=join(directory,"submission.json"),snapshot=join(directory,"sealed-snapshot");
+ writeFileSync(submission,body);writeFileSync(snapshot,"sealed fixture");
+ const {spec,platform}=retainedRustActionSpecV1(request,submission),built=await shipOffloadActionV1({spec,platform,content:memory,instance:"main"});
+ if("declined" in built)throw Error(built.detail);
+ const actionDigest={hash:built.digest.hash,size:built.digest.size_bytes},wireAction=decodeProtobufV1(REAPI_V1.action,memory.blobs.get(actionDigest.hash)!);
+ const wireCommand=decodeProtobufV1(REAPI_V1.command,memory.blobs.get(wireAction.command_digest.hash)!);
+ const wireDirectory=decodeProtobufV1(REAPI_V1.directory,memory.blobs.get(wireAction.input_root_digest.hash)!);
+ expect(wireAction.do_not_cache).toBe(true);
+ expect(wireDirectory.files.map((file:{name:string})=>file.name)).toEqual([RETAINED_RUST_TRANSPORT_POLICY_V1.requestFile]);
+ const invocation:RetainedRustExecutionInvocationV1={version:1,worker:request.worker,nonce:request.nonce,selector:request.selector,binary:"sample",implementationDigest:request.implementationDigest,
+  authority:{platform:"darwin",arch:"arm64",triple:"aarch64-apple-darwin",compiler:{generation:request.compilerGeneration,program:digest("d"),sysroot:digest("e"),linker:digest("f")},store:{allocation:"fixture",backing:digest("1")},capacity:{id:"2".repeat(32),parallelism:1}}};
+ const harness:RetainedRustHarnessOutcomeV1={verdict:"passed",exitCode:0,executed:1,ignored:0,executableDigest:digest("3"),terminalDigest:digest("4")};
+ const receipt={version:1,invocation,harness,signature:sign(null,document(RETAINED_RUST_EXECUTION_SIGNATURE_LABEL_V1,retainedRustReceiptTextV1(invocation,harness)),worker.privateKey).toString("base64url")};
+ let calls=0,generic=0,disposed=0,cancelling=false;
+ const ready=join(directory,"cancel-ready"),stopped=join(directory,"cancel-observed");
+ const reservation={id:"fixture-grant",environment:{}};
+ const checkoutTests={properties:[],async begin():Promise<CheckoutTestBeginV1>{generic++;throw Error("Generic checkout owner must not get retained Rust");},
+  async beginRetainedRust(bytes:Uint8Array,schedule:RetainedRustWorkerScheduleV1,signal:AbortSignal):Promise<CheckoutTestBeginV1>{
+   calls++;
+   expect(schedule).toEqual({worker:request.worker,submitter:request.submitter,seconds:60,reservation});
+   const signed=await readSignedRetainedRustWorkerRequestV1(JSON.parse(Buffer.from(bytes).toString("utf8")),{worker:request.worker,platform:request.platform,now,maximumMilliseconds:120_000},registry);
+   expect(signed).toEqual(request);
+   const descriptor=openSync(snapshot,"r");
+   const script="const fs=require('node:fs'); const read=(length)=>{const bytes=Buffer.alloc(length); for(let n=0;n<length;){const count=fs.readSync(0,bytes,n,length-n,null); if(!count)process.exit(5); n+=count;} return bytes;}; if(read(read(4).readUInt32BE()).toString()!==process.argv[1]||fs.readFileSync(3,'utf8')!=='sealed fixture')process.exit(4); if(process.argv[3]){ fs.writeFileSync(process.argv[3],'ready'); if(fs.readSync(0,Buffer.alloc(1))!==0)process.exit(6); fs.writeFileSync(process.argv[4],'cancelled'); } process.stderr.write('private child diagnostic'); process.stdout.write(process.argv[2]);";
+   return {kind:"run",argv:[process.execPath,"-e",script,body,JSON.stringify(receipt),...cancelling?[ready,stopped]:[]],env:{},cwd:directory,nonce:request.nonce,origin:request.worker,
+    retainedRust:{stdin:bytes,snapshotDescriptor:descriptor},dispose(){disposed++;closeSync(descriptor);},async finish(streams){signal.throwIfAborted();return finishRetainedRustTransportV1(request,streams,registry);}};
+  }};
+ try{
+  for(const vector of retainedRustTransport){
+   const oracle=sql.query("select (?1='dedicated' and ?2 and ?3 and not ?4 and ?5=1 and not ?6 and ?7 and ?8) as accepted")
+    .get(vector.program,Number(vector.marker),Number(vector.pin),Number(vector.cache),vector.files,Number(vector.environment),Number(vector.reservation),Number(vector.offer));
+   expect(oracle,vector.id).toEqual({accepted:Number(vector.accepted)});
+   const wanted=platform.filter(row=>(vector.marker||row.name!==RETAINED_RUST_TRANSPORT_POLICY_V1.property)&&(vector.pin||row.name!==OFFLOAD_POLICY_V1.property.pin));
+   const command=memory.put(encodeProtobufV1(REAPI_V1.command,{...wireCommand,arguments:vector.program==="dedicated"?spec.arguments:["node"],environment_variables:vector.environment?[{name:"FORWARDED",value:"no"}]:[]}));
+   const input=vector.files===1?wireAction.input_root_digest:wire(memory.put(encodeProtobufV1(REAPI_V1.directory,{...wireDirectory,files:[...wireDirectory.files,{...wireDirectory.files[0],name:"extra"}]})));
+   const action=memory.put(encodeProtobufV1(REAPI_V1.action,{...wireAction,command_digest:wire(command),input_root_digest:input,platform:{properties:wanted},do_not_cache:!vector.cache}));
+   const before=calls;
+   const result=await run(memory,action,directory,{checkoutTests,properties:vector.offer?platform:platform.filter(p=>p.name!==RETAINED_RUST_TRANSPORT_POLICY_V1.property),reservation:vector.reservation?reservation:undefined,inlineOutputBytes:1});
+   expect(calls-before,vector.id).toBe(Number(vector.accepted));
+   if(vector.accepted){
+    expect(result.status.code,vector.id).toBe(0);
+    const returned=decodeProtobufV1(REAPI_V1.actionResult,result.actionResult!) as {stdout_raw:Uint8Array;stderr_raw:Uint8Array;exit_code:number};
+    expect(returned.exit_code,vector.id).toBe(0);
+    expect(returned.stderr_raw.byteLength,vector.id).toBe(0);
+    expect(JSON.parse(Buffer.from(returned.stdout_raw).toString("utf8")),vector.id).toEqual(receipt);
+   }else expect(result.actionResult,vector.id).toBeNull();
+  }
+  expect(generic).toBe(0);
+  expect(disposed).toBe(1);
+  cancelling=true;
+  const controller=new AbortController();
+  const active=run(memory,actionDigest,directory,{checkoutTests,properties:platform,reservation,signal:controller.signal});
+  try{
+   for(let tries=0;tries<100&&!readdirSync(directory).includes("cancel-ready");tries++)await Bun.sleep(10);
+   expect(readFileSync(ready,"utf8")).toBe("ready");
+  }finally{controller.abort();}
+  expect(await active).toMatchObject({outcome:"cancelled",actionResult:null});
+  expect(readFileSync(stopped,"utf8")).toBe("cancelled");
+  expect(disposed).toBe(2);
+  const tampered={...receipt,invocation:{...receipt.invocation,implementationDigest:digest("8")}};
+  await expect(finishRetainedRustTransportV1(request,{exitCode:0,stdout:new TextEncoder().encode(JSON.stringify(tampered)),stderr:new Uint8Array()},registry)).rejects.toThrow();
+ }finally{sql.close();await built.release();}
 });

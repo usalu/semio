@@ -145,7 +145,7 @@ describe("pending window body", () => {
     expect(shellTreeSource).not.toMatch(/Object\.keys\(windowUiByWindowId\)\.length === 0 && currentBrowserActorUi === undefined\) return \[\]/);
     expect(panelHostingSource).toMatch(/windowUiByWindowId\[kind\.id\]\?\.store \?\? builtNodeStoreFor\(`window-pending:\$\{kind\.id\}`, PENDING_WINDOW_UI_NODE\)/);
     expect(panelHostingSource).toMatch(/windowUiByWindowId\[instance\.id\]\?\.store \?\? builtNodeStoreFor\(`window-pending:\$\{instance\.id\}`, PENDING_WINDOW_UI_NODE\)/);
-    expect(contributionsRefreshSource).toMatch(/publishWindowBodiesV1\(builtNodeStoreCacheRef\.current, appliedBodies\)/);
+    expect(contributionsRefreshSource).toMatch(/publishWindowBodiesV1\(builtNodeStoreCacheRef\.current, layoutSeedKey, appliedBodies\)/);
   });
 });
 

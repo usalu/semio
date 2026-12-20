@@ -1,0 +1,11 @@
+scenario	attach	pending	timeout	cancelled	ack	sends	proves
+exact timeout	exact	exact	yes	no	exact	yes	yes
+unverified attempt	stale	exact	yes	no	exact	no	no
+no capability reply	absent	exact	yes	no	exact	no	no
+stale pending frame	exact	stale	yes	no	exact	no	no
+ordinary queue	exact	ordinary	yes	no	exact	no	no
+ordinary queue replaces growth	exact	superseded	yes	no	exact	no	no
+before deadline	exact	exact	no	no	exact	no	no
+cancelled	exact	exact	yes	yes	exact	no	no
+lost acknowledgment	exact	exact	yes	no	absent	yes	no
+changed acknowledgment	exact	exact	yes	no	stale	yes	no

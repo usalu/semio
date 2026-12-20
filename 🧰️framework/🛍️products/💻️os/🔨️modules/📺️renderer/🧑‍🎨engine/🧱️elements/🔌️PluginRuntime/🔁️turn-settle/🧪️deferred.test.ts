@@ -36,3 +36,16 @@ test("the last acknowledged actor reply clears previously reported debt",async()
  await settleAcknowledgedPluginTurns(activation.actorId,[{...idle,deferredEvents:fixture.stale},idle],[],undefined,activation as never);
  expect(crossings).toBe(0);
 });
+
+test("patch acknowledgement does not erase deferred surface requests", async () => {
+ let crossings = 0;
+ const patch = (surface: string) => ({surface:{instance:1,surface}});
+ const activation = {actorId:"deferred-ui-receipt",assertActive(){},turn:async()=>{
+  crossings++;
+  return {...idle,status:{tag:crossings===1?"more-work":"idle"},deferredEvents:fixture.positive[crossings],uiPatches:[patch(crossings===1?"tree":"history")]};
+ }};
+ const initial = {...idle,status:{tag:"more-work"},deferredEvents:fixture.positive[0],uiPatches:[patch("table")]};
+ const accepted = await settlePluginTurn(activation.actorId,initial,"Interactive",new Set(["1:table","1:tree","1:history"]),async()=>({acknowledgements:[],turns:[idle]}),false,activation as never);
+ expect(crossings).toBe(2);
+ expect(accepted.uiPatches.map(p=>p.surface.surface)).toEqual(["table","tree","history"]);
+});

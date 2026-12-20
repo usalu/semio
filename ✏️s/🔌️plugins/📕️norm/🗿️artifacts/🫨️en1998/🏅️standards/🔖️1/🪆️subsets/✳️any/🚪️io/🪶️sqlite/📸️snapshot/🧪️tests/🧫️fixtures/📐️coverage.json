@@ -1,5 +1,5 @@
 {
-  "tableCount": 31,
+  "tableCount": 33,
   "scalarWords": 218,
   "scalarTables": [
     "site",
@@ -29,6 +29,8 @@
     "isolation_system",
     "pier_base",
     "critical_region",
+    "tank_shell_assessment",
+    "tank_shell_section",
     "case_number"
   ],
   "invalidAnnex": [

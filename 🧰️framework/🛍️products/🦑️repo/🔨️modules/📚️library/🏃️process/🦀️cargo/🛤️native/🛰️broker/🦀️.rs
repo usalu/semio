@@ -7,18 +7,24 @@ use serde::Deserialize;
 use serde_json::Value;
 use semio_framework_capacity_run_request::unit_ceiling;
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::sync::{Arc, Condvar, LazyLock, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Condvar, LazyLock, Mutex, OnceLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 static NATIVE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("native schema"));
 static WARDEN: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json")).expect("warden schema"));
 
 #[path = "🛡️warden/🦀️.rs"]
 mod warden;
+#[path = "🔗️peer/🦀️.rs"]
+pub mod peer;
+#[path = "🔖️attempt/🦀️.rs"]
+pub mod attempt;
+#[path = "🌲️tree-observation/🦀️.rs"]
+mod tree_peak;
 
 fn policy() -> &'static Value { &NATIVE["definitions"]["Admission"]["const"] }
 fn number(name: &str) -> f64 { policy()[name].as_f64().expect("admission policy number") }
@@ -469,26 +475,13 @@ fn memory_status() -> Option<(u64, u64)> {
     (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some((status.total, status.available))
 }
 
-struct WardenPressure {
-    at_ms: u64,
-    level: String,
-    trigger: Option<String>,
-    shedding: bool,
-    swap_out_bytes_per_second: Option<u64>,
-}
-
 fn warden_policy() -> &'static Value { &WARDEN["definitions"]["Policy"]["const"] }
 
-fn warden_pressure(directory: &Path) -> Option<WardenPressure> {
+fn warden_pressure(directory: &Path) -> Option<warden::Pressure> {
     let path = directory.join(warden_policy()["stateFile"].as_str()?);
-    let row: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
-    let level = row["level"].as_str()?;
-    if row["version"] != WARDEN["definitions"]["State"]["properties"]["version"]["const"] || !matches!(level, "calm" | "guard" | "danger") { return None; }
-    let rate = row["host"].get("swapOutMegabytesPerSecond")?;
-    let swap_out_bytes_per_second = if rate.is_null() { None } else {
-        Some((rate.as_f64().filter(|rate| *rate >= 0.0)? * (1 << 20) as f64).ceil() as u64)
-    };
-    Some(WardenPressure { at_ms: row["atMs"].as_u64()?, level: level.to_owned(), trigger: row["trigger"].as_str().map(str::to_owned), shedding: !row["suspended"].as_array()?.is_empty(), swap_out_bytes_per_second })
+    let maximum = NATIVE["definitions"]["WardenObservation"]["const"]["maximumStateBytes"].as_u64()?;
+    let version = WARDEN["definitions"]["State"]["properties"]["version"]["const"].as_u64()?;
+    warden::read_pressure(&path, maximum, version)
 }
 
 /// 📨️ The admission request of the scheduler wrapper (`AdmitRequestV1`), the fields the broker reads.
@@ -532,10 +525,11 @@ struct Entry {
     require_room: bool,
     held: Option<&'static str>,
     grown: Option<growth::Grown>,
+    owned_extra: Option<u64>,
 }
 
 #[derive(Default)]
-struct Book { entries: BTreeMap<u64, Entry>, next: u64, frozen: bool, completed: u64, warden: warden::Monitor }
+struct Book { entries: BTreeMap<u64, Entry>, next: u64, frozen: bool, completed: u64, warden: warden::Monitor, unit_pressure: Option<warden::Pressure> }
 
 /// ⚙️ What a broker needs to start.
 pub struct Config {
@@ -551,15 +545,20 @@ pub struct Config {
     pub hint_directory: Option<PathBuf>,
 }
 
+enum Schedule { Settled(bool), ObserveWarden }
+
 struct Shared {
     book: Mutex<Book>,
+    warden_read: Mutex<()>,
     changed: Condvar,
     config: Config,
     history: Mutex<BTreeMap<String, Vec<Observation>>>,
     sizes: Mutex<std::collections::HashMap<String, u64>>,
     stop: Arc<AtomicBool>,
     account: Arc<growth::Account>,
-    began_ms: u64,
+    attempts: attempt::Attempts,
+    owned_growth: attempt::growth::Pending,
+    owned_port: OnceLock<(attempt::ParentBook, Arc<dyn attempt::growth::ParentPort>)>,
 }
 
 impl Shared {
@@ -567,7 +566,7 @@ impl Shared {
         let history = read_history(&history_path(&config.store));
         let stop = Arc::new(AtomicBool::new(false));
         let account = growth::Account::new(config.parent_allowance_bytes, config.growth.clone(), stop.clone());
-        Arc::new(Self { book: Mutex::new(Book::default()), changed: Condvar::new(), config, history: Mutex::new(history), sizes: Mutex::new(Default::default()), stop, account, began_ms: wall_ms() })
+        Arc::new(Self { book: Mutex::new(Book::default()), warden_read: Mutex::new(()), changed: Condvar::new(), config, history: Mutex::new(history), sizes: Mutex::new(Default::default()), owned_growth: attempt::growth::Pending::new(stop.clone()), owned_port: OnceLock::new(), stop, account, attempts: attempt::Attempts::default() })
     }
 
     fn allowance(&self) -> Option<u64> { self.account.allowance() }
@@ -580,46 +579,73 @@ impl Shared {
 
     fn budget(&self) -> u64 { budget_bytes(self.config.physical_bytes, reserve_bytes(self.config.physical_bytes), self.allowance(), 0) }
 
-    fn schedule(&self, book: &mut Book) { self.reschedule(book); self.changed.notify_all(); }
+    fn schedule<'a>(&'a self, book: std::sync::MutexGuard<'a, Book>) -> bool {
+        let (_book, started) = self.reschedule(book);
+        self.changed.notify_all();
+        started
+    }
 
-    fn reschedule(&self, book: &mut Book) -> bool {
+    fn reschedule<'a>(&'a self, mut book: std::sync::MutexGuard<'a, Book>) -> (std::sync::MutexGuard<'a, Book>, bool) {
+        if let Schedule::Settled(started) = self.reschedule_locked(&mut book, None) { return (book, started); }
+        drop(book);
+        let _reader = self.warden_read.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some(directory) = self.config.warden_directory.as_deref() else { return (self.lock(), false); };
+        let pressure = warden_pressure(directory);
+        let mut book = self.lock();
+        let maximum_age = warden_policy()["staleMilliseconds"].as_u64().expect("warden freshness");
+        let signal = book.warden.observe(wall_ms(), maximum_age, pressure.as_ref().map(|sample| sample.at_ms));
+        book.unit_pressure = if matches!(&signal, warden::Signal::Observed) { pressure } else { None };
+        let result = self.reschedule_locked(&mut book, Some((signal, pressure.as_ref())));
+        (book, matches!(result, Schedule::Settled(true)))
+    }
+
+    fn reschedule_locked(&self, book: &mut Book, warden: Option<(warden::Signal, Option<&warden::Pressure>)>) -> Schedule {
+        let owned = book.entries.iter().find_map(|(&id, entry)| Some((id, entry.owned_extra?)));
+        let blocked = match owned {
+            Some(_) => book.entries.values().any(|entry| entry.running),
+            None => self.owned_port.get().is_some() && self.attempts.has_live_funding(),
+        };
+        if blocked {
+            return Schedule::Settled(false);
+        }
+        let allowance = if let Some((_, extra)) = owned {
+            self.config.parent_allowance_bytes.map(|base| base.saturating_add(extra))
+        } else {
+            self.allowance()
+        };
+        let budget = budget_bytes(self.config.physical_bytes, reserve_bytes(self.config.physical_bytes), allowance, 0);
         let charged: u64 = book.entries.values().filter(|entry| entry.running).map(|entry| entry.charged_bytes).sum();
-        book.frozen = admission_frozen(book.frozen, charged, self.budget(), None);
+        book.frozen = admission_frozen(book.frozen, charged, budget, None);
         let now = wall_ms();
         let state = State {
-            budget_bytes: self.budget(),
-            parent_memory_allowance_bytes: self.allowance(),
+            budget_bytes: budget,
+            parent_memory_allowance_bytes: allowance,
             frozen: book.frozen,
             now_ms: now,
             running: book.entries.values().filter(|entry| entry.running).map(|entry| Running { predicted_bytes: entry.predicted_bytes.max(entry.charged_bytes), expected_end_ms: entry.expected_end_ms, heavy: entry.heavy }).collect(),
         };
-        let waiting: Vec<(u64, Waiter)> = book.entries.iter().filter(|(_, entry)| !entry.running).map(|(&id, entry)| (id, entry.waiter)).collect();
+        let waiting: Vec<(u64, Waiter)> = book.entries.iter().filter(|(id, entry)| !entry.running && owned.is_none_or(|(exact, _)| exact == **id)).map(|(&id, entry)| (id, entry.waiter)).collect();
         let waiters: Vec<Waiter> = waiting.iter().map(|row| row.1).collect();
         let order = admission_order(&waiters);
         let ordered: Vec<Waiter> = order.iter().map(|&index| waiters[index]).collect();
         let candidates = admit_waiters(&state, &ordered);
-        let available = if self.config.holds && !candidates.is_empty() { host_available_bytes() } else { None };
-        let warden = self.config.warden_directory.as_deref().filter(|_| self.config.holds).map(|directory| {
-            let sample = warden_pressure(directory);
-            let maximum_age = warden_policy()["staleMilliseconds"].as_u64().expect("warden freshness");
-            let signal = book.warden.observe(self.began_ms, now, maximum_age, sample.as_ref().map(|sample| sample.at_ms));
-            (signal, sample)
-        });
+        if candidates.is_empty() { return Schedule::Settled(false); }
+        if self.config.holds && self.config.warden_directory.is_some() && warden.is_none() { return Schedule::ObserveWarden; }
+        let available = if self.config.holds { host_available_bytes() } else { None };
         let mut running_units = state.running.len();
         let mut started = false;
         let mut unrealized: u64 = book.entries.values().filter(|entry| entry.running).map(|entry| entry.predicted_bytes.saturating_sub(entry.charged_bytes)).sum();
         for position in candidates {
             let id = waiting[order[position]].0;
             let Some(entry) = book.entries.get_mut(&id) else { continue };
-            let allowance = self.allowance();
             let granted = allowance.is_some() && !entry.require_room && running_units == 0 && (entry.waiter.serial || allowance.is_some_and(|bytes| entry.predicted_bytes <= bytes));
             let alone = allowance.is_some_and(|bytes| running_units == 0 && entry.predicted_bytes <= bytes);
             let verdict = if matches!(&warden, Some((warden::Signal::Lost, _))) { (false, "warden") } else if self.config.holds {
-                let sample = match &warden { Some((warden::Signal::Observed, sample)) => sample.as_ref(), _ => None };
+                let sample = match &warden { Some((warden::Signal::Observed, sample)) => *sample, _ => None };
                 available_admission(&Availability {
                     predicted_bytes: entry.predicted_bytes, available_bytes: available, total_bytes: self.config.physical_bytes, running_unrealized_bytes: unrealized, running_units,
                     waited_milliseconds: now.saturating_sub(entry.request_ms), require_physical_room: entry.require_room, strict_physical_room: entry.strict && allowance.is_some(),
-                    forced: false, granted, alone, warden_level: warden.as_ref().map(|_| sample.map_or("calm", |sample| &sample.level).to_owned()), warden_trigger: sample.and_then(|sample| sample.trigger.clone()),
+                    forced: false, granted, alone, warden_level: warden.as_ref().map(|_| sample.map_or("calm", |sample| sample.level).to_owned()), warden_trigger: sample.and_then(|sample| sample.trigger).map(str::to_owned),
                     warden_shedding: sample.is_some_and(|sample| sample.shedding), swap_out_bytes_per_second: sample.and_then(|sample| sample.swap_out_bytes_per_second), cancelled: false,
                 })
             } else { (true, "fits") };
@@ -632,7 +658,7 @@ impl Shared {
             unrealized += entry.predicted_bytes;
         }
         if started { self.changed.notify_all(); }
-        started
+        Schedule::Settled(started)
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Book> { self.book.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) }
@@ -676,7 +702,27 @@ fn estimate(shared: &Shared, request: &AdmitRequest) -> (String, Waiter, u64, bo
 }
 
 type Reading = Box<dyn std::io::Read + Send>;
-type Writing = Box<dyn Write + Send>;
+type Writing = Box<dyn ConnectedWriter>;
+
+trait ConnectedWriter: Write + Send {
+    fn abort(&self);
+}
+
+#[cfg(unix)]
+impl ConnectedWriter for std::os::unix::net::UnixStream {
+    fn abort(&self) { peer::abort_unix(self); }
+}
+
+#[cfg(windows)]
+impl ConnectedWriter for std::fs::File {
+    fn abort(&self) { peer::abort_local_pipe(self); }
+}
+
+struct Connection {
+    read: Reading,
+    writer: Writing,
+    peer: Option<peer::PeerProcess>,
+}
 
 /// 🛑️ The wire refusal of a unit: `retryable:false` marks a parent-memory refusal no growth round could have lifted (`RefusalV1.retryable`), so the caller reports it as final instead of queueing it again.
 fn refuse(writer: &mut Writing, reason: &str, predicted: u64, allowance: u64, final_refusal: bool) {
@@ -684,15 +730,22 @@ fn refuse(writer: &mut Writing, reason: &str, predicted: u64, allowance: u64, fi
     say(writer, &format!(r#"{{"v":1,"op":"refused","reason":"{reason}","predictedBytes":{predicted},"allowanceBytes":{allowance}{tail}}}"#));
 }
 
+fn read_frame(reader: &mut impl BufRead, maximum: u64) -> Option<String> {
+    let mut bytes = Vec::new();
+    reader.take(maximum).read_until(b'\n', &mut bytes).ok()?;
+    if bytes.last() != Some(&b'\n') { return None; }
+    String::from_utf8(bytes).ok()
+}
+
 fn listen(shared: &Arc<Shared>, read: Reading) -> (mpsc::Receiver<String>, Arc<AtomicBool>) {
-    let (sender, lines) = mpsc::channel();
+    let (sender, lines) = mpsc::sync_channel(broker_rule("maximumPendingFrames") as usize);
     let gone = Arc::new(AtomicBool::new(false));
     let (flag, shared) = (gone.clone(), shared.clone());
+    let maximum = broker_rule("maximumFrameBytes");
     std::thread::spawn(move || {
         let mut reader = BufReader::new(read);
-        loop {
-            let mut line = String::new();
-            if reader.read_line(&mut line).unwrap_or(0) == 0 || sender.send(line).is_err() { break; }
+        while let Some(line) = read_frame(&mut reader, maximum) {
+            if sender.send(line).is_err() { break; }
         }
         flag.store(true, Ordering::Release);
         drop(shared.lock());
@@ -701,21 +754,98 @@ fn listen(shared: &Arc<Shared>, read: Reading) -> (mpsc::Receiver<String>, Arc<A
     (lines, gone)
 }
 
-fn serve(shared: Arc<Shared>, read: Reading, mut writer: Writing) {
+fn read_owned_growth_frame(line: &str) -> Option<attempt::wire::Frame> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields, rename_all = "camelCase")]
+    struct Raw {
+        v: u8,
+        op: String,
+        attempt: u64,
+        source_digest: String,
+        local_input_key: String,
+    }
+    if line.len() > 512 { return None; }
+    let raw: Raw = serde_json::from_str(line).ok()?;
+    attempt::wire::Frame::verified_shape(raw.v, &raw.op, raw.attempt, raw.source_digest, raw.local_input_key)
+}
+
+fn admit_owned_connection(
+    shared: &Shared, peer: Option<peer::PeerProcess>, first: &str,
+    lines: &mpsc::Receiver<String>, writer: &mut Writing, gone: &AtomicBool,
+) -> Option<(String, attempt::AdmittedPeer)> {
+    let connected = || !gone.load(Ordering::Acquire) && !shared.stop.load(Ordering::Acquire);
+    let result = (|| {
+        connected().then_some(())?;
+        let frame = read_owned_growth_frame(first)?;
+        let attached = shared.attempts.authorize(&frame, peer?)?;
+        attached.exchange(&frame, connected, |ack| say(writer, ack), || lines.recv_timeout(Duration::from_secs(5)).ok())
+    })();
+    if result.is_none() && connected() { say(writer, attempt::wire::REFUSAL); }
+    result
+}
+
+fn serve(shared: Arc<Shared>, connection: Connection) {
+    let Connection { read, mut writer, peer } = connection;
     let (lines, gone) = listen(&shared, read);
     let Ok(first) = lines.recv() else { return };
-    let Some(request) = serde_json::from_str::<Value>(&first).ok().filter(|row| row["op"] == "admit") else { return };
+    let Ok(request) = serde_json::from_str::<Value>(&first) else { return };
+    let (request, owned) = match request["op"].as_str() {
+        Some("admit") => (request, None),
+        Some("growth-attach" | "growth-detach") => {
+            let Some((line, owner)) = admit_owned_connection(&shared, peer, &first, &lines, &mut writer, &gone) else { return; };
+            let Ok(admit) = serde_json::from_str::<Value>(&line) else { return };
+            (admit, Some(owner))
+        }
+        _ => return,
+    };
+    let owned_live = || owned.as_ref().is_none_or(attempt::AdmittedPeer::current);
+    let measured_peer = peer.map(peer::PeerProcess::process).filter(|process| request["pid"].as_u64() == Some(process.pid));
     let Ok(admit) = serde_json::from_value::<AdmitRequest>(request) else { return };
     let (key, mut waiter, lines_of, cold) = estimate(&shared, &admit);
     let strict = strict_native_link(&admit) || strict_wasm_link(&admit);
     let unit = if admit.crate_name == "build_script_build" { key.clone() } else { admit.crate_name.clone() };
     let mut stage = growth::Stage::new(waiter.predicted_bytes);
     stage.offered = admit.alone;
-    let mut queued = || say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false}"#);
-    if !stage.settle(&shared.account, &unit, strict, cold, &gone, &mut queued) { shared.account.give_back(stage.grown.take()); return; }
-    let (predicted, total, allowance) = (stage.predicted, shared.config.physical_bytes, shared.allowance());
+    let mut owned_funding = None;
+    let heartbeat = Duration::from_millis(broker_rule("heartbeatMilliseconds"));
+    if let Some(owner) = owned.as_ref() {
+        if !owned_live() { say(&mut writer, attempt::wire::REFUSAL); return; }
+        let Some(base) = shared.config.parent_allowance_bytes else { say(&mut writer, attempt::wire::GROWTH_UNAVAILABLE); return; };
+        if waiter.predicted_bytes > base {
+            let Some((parent, port)) = shared.owned_port.get().filter(|_| waiter.predicted_bytes <= shared.config.physical_bytes) else {
+                say(&mut writer, attempt::wire::GROWTH_UNAVAILABLE);
+                return;
+            };
+            let extra_megabytes = (waiter.predicted_bytes - base).div_ceil(1 << 20);
+            let Some(extra_bytes) = extra_megabytes.checked_mul(1 << 20) else { say(&mut writer, attempt::wire::GROWTH_UNAVAILABLE); return; };
+            let request = attempt::growth::Request {
+                parent, peer: owner, unit: &key, predicted_bytes: waiter.predicted_bytes, extra_megabytes,
+                wait: growth::Policy::default().wait, pulse: heartbeat, gone: gone.clone(),
+            };
+            let result = shared.owned_growth.acquire(request, port.clone(), |frame| say(&mut writer, frame), |wait| match lines.recv_timeout(wait) {
+                Ok(line) => attempt::growth::Read::Frame(read_owned_growth_frame(&line)),
+                Err(mpsc::RecvTimeoutError::Timeout) => attempt::growth::Read::Idle,
+                Err(mpsc::RecvTimeoutError::Disconnected) => attempt::growth::Read::Closed,
+            });
+            let attempt::growth::Verdict::Funded(revoked) = result else { return; };
+            owned_funding = Some((extra_bytes, revoked));
+        }
+    } else {
+        let mut queued = || say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false}"#);
+        if !stage.settle(&shared.account, &unit, strict, cold, &gone, &mut queued) {
+            shared.account.give_back(stage.grown.take());
+            return;
+        }
+    }
+    let owned_extra = owned_funding.as_ref().map(|(extra, _)| *extra);
+    let allowance = if let Some(extra) = owned_extra {
+        shared.config.parent_allowance_bytes.map(|base| base.saturating_add(extra))
+    } else {
+        shared.allowance()
+    };
+    let (predicted, total) = (stage.predicted, shared.config.physical_bytes);
     let leave_hint = || if let Some(directory) = &shared.config.hint_directory { semio_framework_capacity_run_request::cargo::write_peak_hint(directory, &admit.package, predicted.div_ceil(1 << 20)); };
-    if stage.grown.is_some() { leave_hint(); }
+    if stage.grown.is_some() || owned_extra.is_some() { leave_hint(); }
     if stage.refusal.is_none() && predicted > total {
         shared.account.give_back(stage.grown.take());
         refuse(&mut writer, "beyond-host", predicted, total, false);
@@ -730,44 +860,82 @@ fn serve(shared: Arc<Shared>, read: Reading, mut writer: Writing) {
     }
     waiter.predicted_bytes = predicted;
     waiter.serial = stage.serial;
-    let require_room = strict || (allowance.is_some() && admit.target != "host" && admit.crate_types.iter().any(|kind| kind == "cdylib"));
+    let require_room = owned_extra.is_some() || strict || (allowance.is_some() && admit.target != "host" && admit.crate_types.iter().any(|kind| kind == "cdylib"));
     let id = {
         let mut book = shared.lock();
         let id = book.next;
         book.next += 1;
-        book.entries.insert(id, Entry { waiter: Waiter { arrival: id, ..waiter }, predicted_bytes: waiter.predicted_bytes, charged_bytes: 0, expected_end_ms: None, running: false, heavy: waiter.heavy, request_ms: wall_ms(), strict, require_room, held: None, grown: stage.grown.take() });
-        shared.schedule(&mut book);
+        book.entries.insert(id, Entry { waiter: Waiter { arrival: id, ..waiter }, predicted_bytes: waiter.predicted_bytes, charged_bytes: 0, expected_end_ms: None, running: false, heavy: waiter.heavy, request_ms: wall_ms(), strict, require_room, held: None, grown: stage.grown.take(), owned_extra });
+        shared.schedule(book);
         id
     };
     let leave = |shared: &Shared| {
-        let grown = { let mut book = shared.lock(); let grown = shared.discard(&mut book, id); shared.schedule(&mut book); grown };
+        let grown = { let mut book = shared.lock(); let grown = shared.discard(&mut book, id); shared.schedule(book); grown };
         if let Some(grown) = grown { grown.release(); }
     };
-    let heartbeat = Duration::from_millis(broker_rule("heartbeatMilliseconds"));
+    let funded_live = || owned_funding.as_ref().is_none_or(|(_, revoked)| matches!(revoked.try_recv(), Err(mpsc::TryRecvError::Empty)));
     let mut book = shared.lock();
     loop {
         if book.entries.get(&id).is_some_and(|entry| entry.running) { break; }
         if shared.stop.load(Ordering::Acquire) || gone.load(Ordering::Acquire) {
             let grown = shared.discard(&mut book, id);
-            shared.schedule(&mut book);
-            drop(book);
+            shared.schedule(book);
             if let Some(grown) = grown { grown.release(); }
             return;
         }
         if !say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false}"#) {
             let grown = shared.discard(&mut book, id);
-            shared.schedule(&mut book);
-            drop(book);
+            shared.schedule(book);
             if let Some(grown) = grown { grown.release(); }
             return;
         }
         book = shared.changed.wait_timeout(book, heartbeat).unwrap_or_else(|poisoned| poisoned.into_inner()).0;
-        if shared.config.holds { shared.reschedule(&mut book); }
+        if owned.is_some() {
+            drop(book);
+            if !owned_live() || !funded_live() {
+                leave(&shared);
+                say(&mut writer, attempt::wire::REFUSAL);
+                return;
+            }
+            book = shared.lock();
+        }
+        if shared.config.holds || shared.owned_port.get().is_some() { book = shared.reschedule(book).0; }
     }
     drop(book);
+    if !owned_live() || !funded_live() {
+        leave(&shared);
+        say(&mut writer, attempt::wire::REFUSAL);
+        return;
+    }
+    let admitted_at = wall_ms();
     if !say(&mut writer, r#"{"v":1,"op":"verdict","admitted":true}"#) { leave(&shared); return; }
+    let started = Instant::now();
+    let elapsed = || u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    let mut measurements = tree_peak::Measurement::default();
+    #[cfg(target_os = "macos")]
+    let mut tree = semio_framework_process_identity::OwnedChildTree::default();
+    #[cfg(target_os = "macos")]
+    let (tree_process_limit, tree_deadline) = {
+        let limits = &NATIVE["definitions"]["UnitTreePolicy"]["const"];
+        (limits["maximumProcesses"].as_u64().expect("unit tree process limit") as usize,
+            Duration::from_millis(limits["sampleDeadlineMilliseconds"].as_u64().expect("unit tree deadline")))
+    };
     loop {
-        let Ok(line) = lines.recv() else { leave(&shared); return };
+        let line = if owned.is_some() {
+            if !owned_live() || !funded_live() || shared.stop.load(Ordering::Acquire) {
+                writer.abort();
+                leave(&shared);
+                return;
+            }
+            match lines.recv_timeout(heartbeat) {
+                Ok(line) => line,
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(mpsc::RecvTimeoutError::Disconnected) => { leave(&shared); return; }
+            }
+        } else {
+            let Ok(line) = lines.recv() else { leave(&shared); return };
+            line
+        };
         let Ok(message) = serde_json::from_str::<Value>(&line) else { leave(&shared); return };
         match message["op"].as_str() {
             Some("heartbeat") => {
@@ -779,24 +947,61 @@ fn serve(shared: Arc<Shared>, read: Reading, mut writer: Writing) {
             Some("rss") => if let Ok(sample) = serde_json::from_value::<Rss>(message) {
                 let mut book = shared.lock();
                 if let Some(entry) = book.entries.get_mut(&id) { entry.charged_bytes = sample.charged_bytes; }
-                shared.schedule(&mut book);
+                shared.schedule(book);
             },
             Some("done") => {
-                if let Ok(done) = serde_json::from_value::<Done>(message) {
-                    if done.exit == 0 { record(&shared, &admit, &key, lines_of, &done); }
+                let done = serde_json::from_value::<Done>(message).ok();
+                if let Some(done) = done.as_ref().filter(|done| done.exit == 0) {
+                    record(&shared, &admit, &key, lines_of, done);
                 }
                 let grown = {
                     let mut book = shared.lock();
                     let grown = shared.discard(&mut book, id);
                     book.completed += 1;
-                    shared.schedule(&mut book);
+                    shared.schedule(book);
                     grown
                 };
                 if let Some(grown) = grown { grown.release(); }
+                if let (Some(peer), Some(_), Some(_)) = (owned.as_ref(), done.as_ref(), owned_extra) {
+                    peer.release_funding();
+                    shared.schedule(shared.lock());
+                }
+                if let Some(done) = done.filter(|done| done.exit == 0) {
+                    tree_peak::publish(&history_path(&shared.config.store), &key, done.end_ms, &measurements.finish(elapsed()));
+                }
                 return;
             }
             _ => { leave(&shared); return; }
         }
+        if let Some(process) = measured_peer {
+            measurements.observe(elapsed(), || {
+                classify_unit_pressure(shared.lock().unit_pressure, admitted_at, wall_ms())
+            }, cfg!(target_os = "macos"), || {
+                #[cfg(target_os = "macos")]
+                return tree.observe(process, admitted_at, tree_process_limit, tree_deadline,
+                    || shared.stop.load(Ordering::Acquire) || gone.load(Ordering::Acquire));
+                #[cfg(not(target_os = "macos"))]
+                {
+                    let _ = process;
+                    None
+                }
+            });
+        }
+    }
+}
+
+fn classify_unit_pressure(sample: Option<warden::Pressure>, admitted_at: u64, now: u64) -> tree_peak::Pressure {
+    use tree_peak::Pressure;
+    let maximum_age = warden_policy()["staleMilliseconds"].as_u64().expect("warden freshness");
+    let Some(sample) = sample.filter(|sample| sample.at_ms >= admitted_at &&
+        now.checked_sub(sample.at_ms).is_some_and(|age| age <= maximum_age)) else { return Pressure::Unavailable };
+    if sample.level != "calm" || sample.shedding || sample.host_pressure == Some("pressure") ||
+        sample.swap_out_bytes_per_second.is_some_and(|rate| rate >= number("swapOutBytesPerSecond") as u64) {
+        Pressure::PressureObserved
+    } else if sample.host_pressure == Some("normal") {
+        Pressure::NormalObserved
+    } else {
+        Pressure::Unavailable
     }
 }
 
@@ -834,7 +1039,12 @@ impl Broker {
                     Ok((stream, _)) => {
                         let shared = accepting.clone();
                         let _ = stream.set_nonblocking(false);
-                        if let Ok(writer) = stream.try_clone() { std::thread::spawn(move || serve(shared, Box::new(stream), Box::new(writer))); }
+                        if let Ok(writer) = stream.try_clone() {
+                            std::thread::spawn(move || {
+                                let peer = peer::observe_unix(&stream);
+                                serve(shared, Connection { read: Box::new(stream), writer: Box::new(writer), peer });
+                            });
+                        }
                     }
                     Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(poll),
                     Err(_) => std::thread::sleep(poll),
@@ -855,7 +1065,7 @@ impl Broker {
         }
         let name: Vec<u16> = config.endpoint.as_os_str().encode_wide().chain([0]).collect();
         let shared = Shared::new(config);
-        let first = unsafe { CreateNamedPipeW(name.as_ptr(), 0x0000_0003 | 0x0008_0000, 0, 255, 65536, 65536, 0, std::ptr::null_mut()) };
+        let first = unsafe { CreateNamedPipeW(name.as_ptr(), 0x0000_0003 | 0x0008_0000, peer::LOCAL_PIPE_MODE, 255, 65536, 65536, 0, std::ptr::null_mut()) };
         if first == -1 { return Err(std::io::Error::last_os_error()); }
         let accepting = shared.clone();
         let handle = std::thread::spawn(move || {
@@ -867,10 +1077,13 @@ impl Broker {
                 if connected {
                     if let Ok(writer) = file.try_clone() {
                         let shared = accepting.clone();
-                        std::thread::spawn(move || serve(shared, Box::new(file), Box::new(writer)));
+                        std::thread::spawn(move || {
+                            let peer = peer::observe_local_pipe(&file);
+                            serve(shared, Connection { read: Box::new(file), writer: Box::new(writer), peer });
+                        });
                     }
                 }
-                pipe = unsafe { CreateNamedPipeW(name.as_ptr(), 0x0000_0003, 0, 255, 65536, 65536, 0, std::ptr::null_mut()) };
+                pipe = unsafe { CreateNamedPipeW(name.as_ptr(), 0x0000_0003, peer::LOCAL_PIPE_MODE, 255, 65536, 65536, 0, std::ptr::null_mut()) };
                 if pipe == -1 { return; }
             }
         });
@@ -883,6 +1096,34 @@ impl Broker {
 
     /// 🔌️ The endpoint the scheduler connects to.
     pub fn endpoint(&self) -> &Path { &self.shared.config.endpoint }
+
+    /// 🪪️ Reserves one broker attempt for the owning Cargo launch before its child starts.
+    pub fn reserve_owned_attempt(&self, source_digest: &str, parent: attempt::ParentBook, current: attempt::BookObserver) -> Option<attempt::OwnedAttempt> {
+        self.shared.attempts.reserve(source_digest, parent, current)
+    }
+
+    /// 🎟️ Issues one compiler unit from the owned wrapper handle and its exact verified plan.
+    pub fn issue_owned_compiler_unit(
+        &self, attempt: &attempt::OwnedAttempt, wrapper: semio_framework_process_identity::OwnerObservation, local_input_key: &str, expected_admit: &str,
+    ) -> Option<attempt::CompilerUnitCapability> {
+        if !self.shared.attempts.owns(attempt) || expected_admit.len() >= broker_rule("maximumFrameBytes") as usize { return None; }
+        let expected = expected_admit.strip_suffix('\n')?;
+        if expected.contains(['\n', '\r']) { return None; }
+        let request: Value = serde_json::from_str(expected).ok()?;
+        if request["v"].as_u64() != Some(1) || request["op"].as_str() != Some("admit")
+            || request["pid"].as_u64() != Some(wrapper.pid)
+            || request["localInputKey"].as_str() != Some(local_input_key)
+        { return None; }
+        serde_json::from_value::<AdmitRequest>(request).ok()?;
+        attempt.issue_unit(wrapper, local_input_key, expected.to_owned())
+    }
+
+    /// 🔌 Mounts the retained owner's supplemental capacity port for its checked parent book.
+    pub fn bind_owned_growth(&self, parent: attempt::ParentBook, port: Arc<dyn attempt::growth::ParentPort>) -> bool {
+        self.shared.config.holds
+            && self.shared.config.parent_allowance_bytes.is_some_and(|allowance| allowance > 0)
+            && self.shared.owned_port.set((parent, port)).is_ok()
+    }
 
     /// ⏳️ The units that wait for the growth of their memory grant right now.
     pub fn growth_waits(&self) -> Vec<growth::Waiting> { self.shared.account.waiting() }

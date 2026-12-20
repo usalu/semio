@@ -225,28 +225,6 @@
       "events": [
         "build"
       ]
-    },
-    {
-      "name": "install-exclude",
-      "args": [
-        "run",
-        "repo-mcp:install",
-        "--exclude-dependencies"
-      ],
-      "fault": "none",
-      "target": null,
-      "events": []
-    },
-    {
-      "name": "install-exclude-true",
-      "args": [
-        "run",
-        "repo-mcp:install",
-        "--exclude-dependencies=true"
-      ],
-      "fault": "none",
-      "target": null,
-      "events": []
     }
   ],
   "declarations": [

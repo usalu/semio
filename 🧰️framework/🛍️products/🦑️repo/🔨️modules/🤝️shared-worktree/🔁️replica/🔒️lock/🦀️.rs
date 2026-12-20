@@ -36,6 +36,20 @@ pub fn paths(worktree: &Path) -> Paths {
     Paths { root: worktree.to_owned(), lock: directory.join("daemon.lock"), steal: directory.join("daemon.lock.steal"), health: directory.join("health.json"), cursor: directory.join("cursor.json"), converge: directory.join("converge.json"), beat: directory.join("boot").join("beat.json"), directory }
 }
 
+
+/// 🔌️ Reads the closed machine-local sync switch; only a missing file enables synchronization without a valid switch.
+pub fn sync_enabled(worktree: &Path) -> bool {
+    static VALIDATOR: std::sync::LazyLock<OwnedJsonSchemaValidator> = std::sync::LazyLock::new(|| {
+        let schema: Value = serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("replica schema");
+        let root = json!({"$ref": "#/definitions/SyncSwitch", "definitions": schema["definitions"]});
+        OwnedJsonSchemaValidator::compile(&root.to_string()).expect("sync switch schema")
+    });
+    match fs::read_to_string(paths(worktree).directory.join("sync.json")) {
+        Ok(text) => VALIDATOR.validate_json(&text).is_ok() && serde_json::from_str::<Value>(&text).ok().is_some_and(|value| value["enabled"] == true),
+        Err(error) => error.kind() == io::ErrorKind::NotFound,
+    }
+}
+
 /// ⏱️ Wall clock in epoch milliseconds.
 pub fn wall_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) }
 

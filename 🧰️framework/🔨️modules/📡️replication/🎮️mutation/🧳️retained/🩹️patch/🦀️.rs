@@ -2,6 +2,8 @@
 use super::super::ApplyCapability;
 #[path="🚚️apply/🦀️.rs"] mod apply;
 pub use apply::RetainedRowPatchApply;
+#[path="🪆️nest/🦀️.rs"] mod nest;
+pub use nest::{NoNest,RetainedNestScan,RetainedPatchNest};
 use semio_framework_value::{RetainedAllocationEffect,RetirementDemand,ValueError,retained_clone::{RetainedCloneRef,RetainedCloneGrant,RetainedCloneProgress}};
 
 /// 🧭️ Authored fields copy the immutable event; inverse fields copy the corresponding original row.
@@ -11,6 +13,7 @@ pub enum RetainedPatchSource{Authored,Inverse}
 /// 🧬️ Each sparse patch declares its original inverse fields and validated owned field exchange.
 pub trait RetainedRowPatch<R>:Default+RetainedPatchEmpty+semio_framework_value::retirement::RetireOwned+Send+'static{
  type Fields:RetainedRowPatchFields<R,Self>;
+ type Nest:RetainedPatchNest<R,Self>;
  const FIELD_COUNT:usize;
  fn exchange_demand(&self,index:usize)->Result<RetirementDemand,ValueError>;
  fn exchange_field(&mut self,row:&mut R,index:usize,capability:ApplyCapability,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>;
@@ -54,8 +57,23 @@ pub trait RetainedRowPatchFields<R,P:RetainedRowPatch<R>>:Send+'static{
 #[macro_export]
 macro_rules! retained_row_patch{
  ($vis:vis $owner:ident for $patch:ty => $row:ty {$($field:ident:$field_ty:ty),+$(,)?})=>{
+  $crate::retained_row_patch!(@impl $vis $owner for $patch => $row {$($field:$field_ty),+} [$crate::retained::patch::NoNest] []);
+ };
+ ($vis:vis $owner:ident for $patch:ty => $row:ty {$($field:ident:$field_ty:ty),+$(,)?} nested{$nested:ident:$delta:ty=>$inner:ty,$store:ty$(,)?})=>{
+  $crate::retained_row_patch!(@impl $vis $owner for $patch => $row {$($field:$field_ty),+} [$crate::retained::list_editor::ListNest<$row,$patch,$owner::Nested>] [
+   pub struct Nested;
+   impl $crate::retained::list_editor::RetainedNestedList<$row,$patch> for Nested{
+    type Row=$inner;type Store=$store;type Delta=$delta;
+    fn delta(patch:&$patch)->Option<&Self::Delta>{patch.$nested.as_ref()}
+    fn rows(row:&$row)->&Self::Store{&row.$nested}
+    fn rows_mut(row:&mut $row)->&mut Self::Store{&mut row.$nested}
+   }
+  ]);
+ };
+ (@impl $vis:vis $owner:ident for $patch:ty => $row:ty {$($field:ident:$field_ty:ty),+} [$nest:ty] [$($extra:tt)*])=>{
   $vis mod $owner{
    use super::*;
+   $($extra)*
    use $crate::retained::{RetainedFieldPreparation,retained_mutation_demand_fits};
     use $crate::retained::patch::{RetainedRowPatch,RetainedRowPatchFields,RetainedPatchSource,RetainedPatchEmpty};
    use $crate::value::{RetainedAllocationEffect,RetirementDemand,RetirementPollExit,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneRef,RetainedCloneBinding,RetainedCloneClose,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
@@ -63,11 +81,11 @@ macro_rules! retained_row_patch{
    /// 🧳️ Original sparse inverse fields and source aliases remain typed until complete settlement.
    pub struct Fields{
     $($field:Option<Box<RetainedFieldPreparation<$field_ty>>>,)+
-    source:RetainedPatchSource,result:std::mem::ManuallyDrop<Option<$patch>>,retirement:RetainedCloneClose,flight:$crate::retained::Flight,phase:usize,payload:Option<RetainedCloneBinding>,row:Option<RetainedCloneBinding>,closing:bool,
+    patch_source:RetainedPatchSource,result:std::mem::ManuallyDrop<Option<$patch>>,retirement:RetainedCloneClose,flight:$crate::retained::Flight,phase:usize,payload:Option<RetainedCloneBinding>,row:Option<RetainedCloneBinding>,closing:bool,
    }
    impl RetainedRowPatchFields<$row,$patch> for Fields{
     fn new_work_demand()->Result<u64,ValueError>{<$patch as RetainedPatchEmpty>::empty_patch_work_demand().checked_add(<$patch as RetainedRowPatch<$row>>::FIELD_COUNT as u64+1).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"sparse owner birth work overflow"))}
-    fn new(source:RetainedPatchSource)->(Self,u64){let(result,work)=<$patch as RetainedPatchEmpty>::empty_patch();(Self{source,$($field:None,)+result:std::mem::ManuallyDrop::new(Some(result)),retirement:Default::default(),flight:Default::default(),phase:0,payload:None,row:None,closing:false},work+<$patch as RetainedRowPatch<$row>>::FIELD_COUNT as u64+1)}
+    fn new(source:RetainedPatchSource)->(Self,u64){let(result,work)=<$patch as RetainedPatchEmpty>::empty_patch();(Self{patch_source:source,$($field:None,)+result:std::mem::ManuallyDrop::new(Some(result)),retirement:Default::default(),flight:Default::default(),phase:0,payload:None,row:None,closing:false},work+<$patch as RetainedRowPatch<$row>>::FIELD_COUNT as u64+1)}
     fn demand(&self,patch:RetainedCloneRef<'_,$patch>,row:RetainedCloneRef<'_,$row>,body:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{
      if self.closing{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"sparse inverse already closing"));}
      if maximum_work_units==0{return Ok(Default::default())}
@@ -78,7 +96,7 @@ macro_rules! retained_row_patch{
       if patch.get().$field.is_none(){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<usize>(),depth:1,..Default::default()});}
       let Some(field)=self.$field.as_ref()else{return Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<RetainedFieldPreparation<$field_ty>>()+2*std::mem::size_of::<Option<Box<RetainedFieldPreparation<$field_ty>>>>(),capacity_bytes:std::mem::size_of::<RetainedFieldPreparation<$field_ty>>(),depth:1,..Default::default()});};
       if field.value().is_some(){let mut demand=field.exchange_demand()?;demand.copy_bytes=demand.copy_bytes.checked_add(std::mem::size_of::<Option<$field_ty>>()).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"sparse inverse header extent overflow"))?;return Ok(demand);}
-       let source=if self.source==RetainedPatchSource::Authored{patch.project(index,|patch|patch.$field.as_ref().expect("authored schema field"))}else{row.project(index,|row|&row.$field)};return field.demand(source,body,maximum_work_units);
+       let source=if self.patch_source==RetainedPatchSource::Authored{patch.project(index,|patch|patch.$field.as_ref().expect("authored schema field"))}else{row.project(index,|row|&row.$field)};return field.demand(source,body,maximum_work_units);
      }index+=1;)+
      let _=index;Ok(RetirementDemand{copy_bytes:std::mem::size_of::<$patch>()*2,depth:1,..Default::default()})
     }
@@ -87,7 +105,7 @@ macro_rules! retained_row_patch{
      if maximum_work_units==0{return Ok(0)}
      let binding_work=if self.payload.is_none(){Some(patch.binding_work_demand(&self.payload)?)}else if self.row.is_none(){Some(row.binding_work_demand(&self.row)?)}else{None};
      if let Some(work)=binding_work{return Ok(if work<=maximum_work_units{work}else{0})}
-     let mut index=0;$(if self.phase==index{if patch.get().$field.is_none(){return Ok(1)}let Some(field)=self.$field.as_ref()else{let work=u64::try_from(std::mem::size_of::<RetainedFieldPreparation<$field_ty>>()).map_err(|_|ValueError::invariant("sparse field birth work overflow"))?.checked_add(RetainedFieldPreparation::<$field_ty>::embedded_birth_work()?).and_then(|n|n.checked_add(1)).ok_or_else(||ValueError::invariant("sparse field birth work overflow"))?;return Ok(if work<=maximum_work_units{work}else{0})};if field.value().is_some(){return Ok(1)}let source=if self.source==RetainedPatchSource::Authored{patch.project(index,|patch|patch.$field.as_ref().expect("authored schema field"))}else{row.project(index,|row|&row.$field)};return field.advance_work_demand(source,body,maximum_work_units)}index+=1;)+let _=index;Ok(1)
+     let mut index=0;$(if self.phase==index{if patch.get().$field.is_none(){return Ok(1)}let Some(field)=self.$field.as_ref()else{let work=u64::try_from(std::mem::size_of::<RetainedFieldPreparation<$field_ty>>()).map_err(|_|ValueError::invariant("sparse field birth work overflow"))?.checked_add(RetainedFieldPreparation::<$field_ty>::embedded_birth_work()?).and_then(|n|n.checked_add(1)).ok_or_else(||ValueError::invariant("sparse field birth work overflow"))?;return Ok(if work<=maximum_work_units{work}else{0})};if field.value().is_some(){return Ok(1)}let source=if self.patch_source==RetainedPatchSource::Authored{patch.project(index,|patch|patch.$field.as_ref().expect("authored schema field"))}else{row.project(index,|row|&row.$field)};return field.advance_work_demand(source,body,maximum_work_units)}index+=1;)+let _=index;Ok(1)
     }
     fn advance_reply<'r>(&mut self,patch:RetainedCloneRef<'_,$patch>,row:RetainedCloneRef<'_,$row>,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:$crate::retained::Reply<'r>,recover:bool)->Result<$crate::retained::Done<'r>,ValueError>{let grant=effect.grant();let base=effect.performed_work();let mut work:u128=0;let result:Result<RetainedCloneStep,RetirementPollExit>=(||{
      let demand=if recover{
@@ -116,7 +134,7 @@ macro_rules! retained_row_patch{
        let Some(value)=value else{return Ok(RetainedCloneStep::Progress(progress))};self.result.as_mut().expect("untransferred sparse inverse").$field=Some(value);
        progress.copied_bytes+=std::mem::size_of::<Option<$field_ty>>();self.phase+=1;return Ok(RetainedCloneStep::Progress(progress));
       }
-       let source=if self.source==RetainedPatchSource::Authored{patch.project(index,|patch|patch.$field.as_ref().expect("authored schema field"))}else{row.project(index,|row|&row.$field)};let step=$crate::retained_routed!(self.flight,effect,recover,(index as u8)+1,body,maximum_work_units,None,work,|r| field.advance_into(source,body,maximum_work_units,&mut effect.nested(grant),r),field.recover_advance_into(source,body,maximum_work_units,&mut effect.nested(grant),r))?;return Ok(RetainedCloneStep::Progress(step.progress()));
+       let source=if self.patch_source==RetainedPatchSource::Authored{patch.project(index,|patch|patch.$field.as_ref().expect("authored schema field"))}else{row.project(index,|row|&row.$field)};let step=$crate::retained_routed!(self.flight,effect,recover,(index as u8)+1,body,maximum_work_units,None,work,|r| field.advance_into(source,body,maximum_work_units,&mut effect.nested(grant),r),field.recover_advance_into(source,body,maximum_work_units,&mut effect.nested(grant),r))?;return Ok(RetainedCloneStep::Progress(step.progress()));
      }index+=1;)+
      let _=index;work+=1;Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
      })();$crate::retained::conclude(effect,base,result,work,|step|step.progress(),reply)
@@ -178,6 +196,7 @@ macro_rules! retained_row_patch{
   }
   impl $crate::retained::patch::RetainedRowPatch<$row> for $patch{
    type Fields=$owner::Fields;
+   type Nest=$nest;
    const FIELD_COUNT:usize=[$(stringify!($field)),+].len();
    fn exchange_demand(&self,index:usize)->Result<$crate::value::RetirementDemand,$crate::value::ValueError>{
     let mut field_index=0;

@@ -16,18 +16,20 @@ export type WorkerStatusPortsV1 = Readonly<{
   home: string;
   directory: string;
   run: (command: string, args: readonly string[], environment?: Readonly<Record<string, string>>) => Readonly<{status: number; stdout: string; stderr: string}>;
-  identity: () => Promise<WorkerStatusIdentityV1 | undefined>;
+  identity: (signal?: AbortSignal) => Promise<WorkerStatusIdentityV1 | undefined>;
   probe?: () => Promise<string>;
   drain: () => Promise<boolean>;
   sign?: (bundle: string) => Promise<Readonly<{state: string; reason?: string}>>;
-  sleep: (milliseconds: number) => Promise<void>;
+  sleep: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
 }>;
 
 /** 🪪️ The identity the running service reports (`🧬️service.json#/$defs/identity`). */
 export type WorkerStatusIdentityV1 = Readonly<{pid: number; startedAtMs: number; implementation: string; client: Readonly<{state: string; pid: number | null; restarts: number}>; draining: boolean}>;
 
+export type WorkerStatusInstallReadinessV1 = "wait" | "defer";
+
 /** 🧾️ The result of one lifecycle command: what happened, the label, the job state, the running identity and the bilingual notice. */
-export type WorkerStatusResultV1 = Readonly<{action: "installed" | "unchanged" | "started" | "running" | "drained" | "stopped" | "rolled-back" | "restored" | "refused" | "failed"; label: string; loaded: boolean; jobPid: number | null; identity: WorkerStatusIdentityV1 | null; client: string | null; previous: boolean; notice: Readonly<{en: string; de: string}>}>;
+export type WorkerStatusResultV1 = Readonly<{action: "installed" | "unchanged" | "pending" | "started" | "running" | "drained" | "stopped" | "rolled-back" | "restored" | "refused" | "failed"; label: string; loaded: boolean; jobPid: number | null; identity: WorkerStatusIdentityV1 | null; client: string | null; previous: boolean; notice: Readonly<{en: string; de: string}>}>;
 
 const LABEL = workerStatusServiceV1.macos;
 const xml = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -62,24 +64,27 @@ const digestOf = (app: string): string | undefined => {try {return readFileSync(
 const executableOf = (app: string): string => join(app, "Contents", "MacOS", EXECUTABLE);
 
 /** 🔨️ Compiles the menu bar client into `build/<digest>/SemioWorkerStatus.app` (AppKit only, signed with the stable identity of the machine through the `sign` port, ad hoc without it) unless that build exists, and proves it with the shared fixture `🧪️status.json`; returns the bundle or the reason it failed. */
-export async function buildWorkerStatusClientV1(ports: WorkerStatusPortsV1, language: "en" | "de"): Promise<Readonly<{app: string; digest: string} | {error: string}>> {
+export async function buildWorkerStatusClientV1(ports: WorkerStatusPortsV1, language: "en" | "de", signal?: AbortSignal): Promise<Readonly<{app: string; digest: string} | {error: string}>> {
+  signal?.throwIfAborted();
   const digest = workerStatusClientDigestV1(), folder = join(paths(ports).build, digest), app = join(folder, APP);
   if (digestOf(app) !== digest) {
     const staging = join(folder, `staging-${process.pid}`), bundle = join(staging, APP);
     rmSync(staging, {recursive: true, force: true});
-    mkdirSync(join(bundle, "Contents", "MacOS"), {recursive: true});
-    mkdirSync(join(bundle, "Contents", "Resources"), {recursive: true});
-    writeFileSync(join(bundle, "Contents", "Info.plist"), infoPlist());
-    const compiled = ports.run("xcrun", ["swiftc", "-swift-version", "5", "-O", "-o", executableOf(bundle), ...sources(), "-framework", "AppKit"]);
-    if (compiled.status !== 0) {rmSync(staging, {recursive: true, force: true}); return {error: `swiftc ${compiled.status}: ${compiled.stderr.trim().slice(0, 400)}`};}
-    writeFileSync(join(bundle, "Contents", "Resources", "digest"), `${digest}\n`);
-    const stable = ports.sign === undefined ? undefined : await ports.sign(bundle);
-    if (stable?.state === "failed") {rmSync(staging, {recursive: true, force: true}); return {error: `signing: ${stable.reason ?? "refused"}`};}
-    const signed = stable === undefined || stable.state === "unsupported" ? ports.run("codesign", ["--force", "--sign", "-", bundle]) : {status: 0, stdout: "", stderr: ""};
-    if (signed.status !== 0) {rmSync(staging, {recursive: true, force: true}); return {error: `codesign ${signed.status}: ${signed.stderr.trim().slice(0, 400)}`};}
-    rmSync(app, {recursive: true, force: true});
-    renameSync(bundle, app);
-    rmSync(staging, {recursive: true, force: true});
+    try {
+      mkdirSync(join(bundle, "Contents", "MacOS"), {recursive: true});
+      mkdirSync(join(bundle, "Contents", "Resources"), {recursive: true});
+      writeFileSync(join(bundle, "Contents", "Info.plist"), infoPlist());
+      const compiled = ports.run("xcrun", ["swiftc", "-swift-version", "5", "-O", "-o", executableOf(bundle), ...sources(), "-framework", "AppKit"]);
+      if (compiled.status !== 0) return {error: `swiftc ${compiled.status}: ${compiled.stderr.trim().slice(0, 400)}`};
+      writeFileSync(join(bundle, "Contents", "Resources", "digest"), `${digest}\n`);
+      const stable = ports.sign === undefined ? undefined : await ports.sign(bundle);
+      signal?.throwIfAborted();
+      if (stable?.state === "failed") return {error: `signing: ${stable.reason ?? "refused"}`};
+      const signed = stable === undefined || stable.state === "unsupported" ? ports.run("codesign", ["--force", "--sign", "-", bundle]) : {status: 0, stdout: "", stderr: ""};
+      if (signed.status !== 0) return {error: `codesign ${signed.status}: ${signed.stderr.trim().slice(0, 400)}`};
+      rmSync(app, {recursive: true, force: true});
+      renameSync(bundle, app);
+    } finally {rmSync(staging, {recursive: true, force: true});}
   }
   const proof = ports.run(executableOf(app), ["--self-test", join(here, "..", "🧪️status.json")], {SEMIO_LANGUAGE: language});
   return proof.status === 0 ? {app, digest} : {error: `self-test ${proof.status}: ${proof.stderr.trim().slice(0, 400)}`};
@@ -126,16 +131,24 @@ export async function workerStatusTroubleV1(ports: WorkerStatusPortsV1, launch: 
   return [launch, job, probed === "" ? "" : `socket ${probed}`, lines.length === 0 ? "agent log: nothing written since the start" : `agent log: ${lines.join(" | ")}`].filter(part => part !== "").join("; ");
 }
 
-const boot = async (ports: WorkerStatusPortsV1): Promise<Readonly<{identity: WorkerStatusIdentityV1 | undefined; trouble: string}>> => {
+const boot = async (ports: WorkerStatusPortsV1, signal?: AbortSignal): Promise<Readonly<{identity: WorkerStatusIdentityV1 | undefined; trouble: string}>> => {
   const domain = `gui/${ports.uid}`, logFrom = logSize(ports);
   const booted = await bootWorkerStatusV1(ports, () => {
     const trouble: string[] = [], failed = (command: string, out: Readonly<{status: number; stderr: string}>) => {if (out.status !== 0) trouble.push(`launchctl ${command} ${out.status}: ${out.stderr.trim().slice(0, 200)}`);};
     if (!loadedPid(ports).loaded) failed("bootstrap", ports.run("launchctl", ["bootstrap", domain, paths(ports).target]));
     failed("kickstart", ports.run("launchctl", ["kickstart", `${domain}/${LABEL}`]));
     return trouble.join("; ");
-  });
+  }, {signal});
   return booted.identity === undefined ? {identity: undefined, trouble: await workerStatusTroubleV1(ports, booted.trouble, logFrom)} : booted;
 };
+
+const requestLoad = (ports: WorkerStatusPortsV1): string | undefined => {
+  if (loadedPid(ports).loaded) return undefined;
+  const outcome = ports.run("launchctl", ["bootstrap", `gui/${ports.uid}`, paths(ports).target]);
+  return outcome.status === 0 ? undefined : `launchctl bootstrap ${outcome.status}: ${outcome.stderr.trim().slice(0, 200)}`;
+};
+
+const pendingLoad = (ports: WorkerStatusPortsV1) => result(ports, "pending", undefined, notice("The service start was accepted and readiness is pending", "Der Dienststart wurde angenommen, die Betriebsbereitschaft steht noch aus"));
 
 const silent = (trouble: string): Readonly<{en: string; de: string}> => notice(`the new service did not answer: ${trouble}`, `der neue Dienst antwortete nicht: ${trouble}`);
 
@@ -168,33 +181,64 @@ const place = (ports: WorkerStatusPortsV1, app: string, plist: string): void => 
   renameSync(`${at.target}.next`, at.target);
 };
 
-/** 📥️ Installs or refreshes the service of this account: builds and proves the client, keeps the installed client and agent as `previous/`, drains the running instance, swaps both in, boots the agent and waits until a freshly started service answers (`🧬️service.json#/$defs/lifecycle`); a silent service is started again with a doubling backoff (`bootWorkerStatusV1`) and the launchctl trouble goes into the notice; when it stays silent, the previous pair is put back and started (`restored`), and without one the agent stays loaded for launchd and the next attempt (`failed`). An unchanged pair whose service answers is left alone. */
-export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de"): Promise<WorkerStatusResultV1> {
-  const built = await buildWorkerStatusClientV1(ports, language);
-  if ("error" in built) return result(ports, "failed", await ports.identity(), notice(`The menu bar client could not be built: ${built.error}`, `Der Menüleisten-Client konnte nicht gebaut werden: ${built.error}`));
+const stageWorkerStatus = async (ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de", signal?: AbortSignal) => {
+  const built = await buildWorkerStatusClientV1(ports, language, signal);
+  signal?.throwIfAborted();
+  if ("error" in built) return {failure: notice(`The menu bar client could not be built: ${built.error}`, `Der Menüleisten-Client konnte nicht gebaut werden: ${built.error}`)};
   const chosen = pickWorkerStatusProgramV1(ports.run, workerStatusProgramsV1(ports.home));
-  if ("error" in chosen) return result(ports, "failed", await ports.identity(), notice(`No repo program can run the service, the running one is left alone: ${chosen.error}`, `Kein repo-Programm kann den Dienst ausführen, der laufende bleibt unberührt: ${chosen.error}`));
-  const plist = withWorkerStatusProgramV1(rendered, chosen.program);
-  const at = paths(ports), current = (() => {try {return readFileSync(at.target, "utf8");} catch {return undefined;}})(), running = await ports.identity();
-  if (current === plist && digestOf(at.installed) === built.digest && running !== undefined && running.implementation === workerStatusImplementationV1() && !running.draining) return result(ports, "unchanged", running, notice("The worker status service is current and running", "Der Worker-Status-Dienst ist aktuell und läuft"));
+  if ("error" in chosen) return {failure: notice(`No repo program can run the service, the running one is left alone: ${chosen.error}`, `Kein repo-Programm kann den Dienst ausführen, der laufende bleibt unberührt: ${chosen.error}`)};
+  return {built, plist: withWorkerStatusProgramV1(rendered, chosen.program)};
+};
+
+/** 📥️ Installs or refreshes the service of this account: builds and proves the client, keeps the installed client and agent as `previous/`, drains the running instance, swaps both in, boots the agent and waits until a freshly started service answers (`🧬️service.json#/$defs/lifecycle`); a silent service is started again with a doubling backoff (`bootWorkerStatusV1`) and the launchctl trouble goes into the notice; when it stays silent, the previous pair is put back and started (`restored`), and without one the agent stays loaded for launchd and the next attempt (`failed`). An unchanged pair whose service answers is left alone. */
+export async function installWorkerStatusV1(ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de", signal?: AbortSignal, readiness: WorkerStatusInstallReadinessV1 = "wait"): Promise<WorkerStatusResultV1> {
+  const staged = await stageWorkerStatus(ports, rendered, language, signal);
+  signal?.throwIfAborted();
+  if (staged.failure !== undefined) return result(ports, "failed", await ports.identity(signal), staged.failure);
+  const {built, plist} = staged;
+  const at = paths(ports), current = (() => {try {return readFileSync(at.target, "utf8");} catch {return undefined;}})(), running = await ports.identity(signal);
+  signal?.throwIfAborted();
+  const sameInstallation = current === plist && digestOf(at.installed) === built.digest;
+  if (sameInstallation && running !== undefined && running.implementation === workerStatusImplementationV1() && !running.draining) return result(ports, "unchanged", running, notice("The worker status service is current and running", "Der Worker-Status-Dienst ist aktuell und läuft"));
+  if (readiness === "defer" && sameInstallation && (running === undefined || running.implementation === workerStatusImplementationV1())) {
+    const refused = requestLoad(ports);
+    return refused === undefined ? pendingLoad(ports) : result(ports, "failed", undefined, silent(refused));
+  }
   rmSync(at.previous, {recursive: true, force: true});
   mkdirSync(at.previous, {recursive: true});
   if (existsSync(at.installed)) ports.run("ditto", [at.installed, join(at.previous, APP)]);
   if (current !== undefined) writeFileSync(join(at.previous, "agent.plist"), current);
   await bootout(ports);
+  if (readiness === "defer" && loadedPid(ports).loaded) return result(ports, "failed", undefined, notice("The previous service is still loaded", "Der vorherige Dienst ist noch geladen"));
   place(ports, built.app, plist);
-  const {identity, trouble} = await boot(ports);
+  if (readiness === "defer") {
+    const refused = requestLoad(ports);
+    if (refused === undefined) return pendingLoad(ports);
+    const reason = silent(refused);
+    return restore(ports, reason.en, reason.de, signal, readiness);
+  }
+  const {identity, trouble} = await boot(ports, signal);
+  signal?.throwIfAborted();
   if (identity !== undefined) return result(ports, "installed", identity, notice(`The worker status service runs as pid ${identity.pid} with client ${built.digest}`, `Der Worker-Status-Dienst läuft als PID ${identity.pid} mit Client ${built.digest}`));
   const reason = silent(trouble);
-  return restore(ports, reason.en, reason.de);
+  return restore(ports, reason.en, reason.de, signal);
 }
 
-async function restore(ports: WorkerStatusPortsV1, en: string, de: string): Promise<WorkerStatusResultV1> {
+async function restore(ports: WorkerStatusPortsV1, en: string, de: string, signal?: AbortSignal, readiness: WorkerStatusInstallReadinessV1 = "wait"): Promise<WorkerStatusResultV1> {
   const at = paths(ports), app = join(at.previous, APP), agent = join(at.previous, "agent.plist");
+  if (readiness === "defer") {
+    if (!existsSync(agent) || loadedPid(ports).loaded) return result(ports, "failed", undefined, notice(en, de));
+    place(ports, existsSync(app) ? app : at.installed, readFileSync(agent, "utf8"));
+    const refused = requestLoad(ports);
+    return refused === undefined
+      ? result(ports, "restored", undefined, notice(`${en}. The previous start was requested`, `${de}. Der vorherige Start wurde angefordert`))
+      : result(ports, "failed", undefined, notice(`${en}. The previous start was refused: ${refused}`, `${de}. Der vorherige Start wurde abgelehnt: ${refused}`));
+  }
   if (!existsSync(agent)) return result(ports, "failed", await ports.identity(), notice(`The worker status service failed (${en}); there was no previous one, so its agent stays loaded and the next attempt starts it again`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); es gab keinen vorherigen, daher bleibt sein Agent geladen und der nächste Versuch startet ihn erneut`));
   await bootout(ports);
   place(ports, existsSync(app) ? app : at.installed, readFileSync(agent, "utf8"));
-  const {identity, trouble} = await boot(ports);
+  const {identity, trouble} = await boot(ports, signal);
+  signal?.throwIfAborted();
   return result(ports, "restored", identity, identity === undefined
     ? notice(`The worker status service failed (${en}); the previous one was put back but does not answer either: ${trouble}`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); der vorherige wurde wiederhergestellt, antwortet aber ebenfalls nicht: ${trouble}`)
     : notice(`The worker status service failed (${en}); the previous one was put back and runs as pid ${identity.pid}`, `Der Worker-Status-Dienst ist fehlgeschlagen (${de}); der vorherige wurde wiederhergestellt und läuft als PID ${identity.pid}`));

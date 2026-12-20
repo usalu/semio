@@ -100,64 +100,121 @@ fn the_tick_payload_schema_leaf_is_normative_json_schema() {
 }
 
 #[test]
-fn stepping_publishes_a_partial_payload_then_a_richer_one() {
+fn every_visible_solver_unit_reaches_the_bitmap_preview_in_order() {
+    use semio_s_plugin_wfc_engine::{ids::PatternId, job::{SearchPulse, WfcJob}};
+
     let snapshot = stripes();
+    let width = snapshot.output.width;
+    let height = snapshot.output.height;
+    let cells = width as usize * height as usize;
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(0), snapshot.seed);
     let (operation_id, generation) = (operation.operation, operation.generation);
+    let parts = crate::inferences::compile_bitmap_collapse(&snapshot).expect("reference solver input");
+    let mut reference = WfcJob::new(
+        semio_framework_job::Operation::new(operation_id, semio_framework_job::RevisionId(0), generation, snapshot.seed),
+        parts.model, parts.topology, snapshot.solver.job_config(), None, parts.fixed,
+    );
+    let mut expected = Vec::new();
+    let mut visible = Vec::new();
+    let mut trace = Vec::new();
+    for _ in 0..500_000 {
+        let pulse = reference.advance_one();
+        assert!(!matches!(pulse, SearchPulse::Unsatisfiable));
+        let done = matches!(pulse, SearchPulse::Solved);
+        reference.drain_visible(&mut visible);
+        if done || !visible.is_empty() {
+            trace.extend(visible.drain(..).map(|event| BitmapFillTraceEvent {
+                index: event.node,
+                color: parts.decoder.anchor_tile(PatternId(event.pattern)).get(),
+                discarded: event.discarded,
+            }));
+            let indices = reference.domain_masks().iter().take(cells).map(|domain| {
+                domain.first_set().filter(|_| domain.count_ones() == 1)
+                    .map(|pattern| parts.decoder.anchor_tile(pattern).get() as u8)
+            }).collect::<Vec<_>>();
+            expected.push((done, indices, trace.clone()));
+        }
+        if done { break; }
+    }
+    assert!(expected.last().is_some_and(|(done, indices, _)| *done && indices.iter().all(Option::is_some)), "reference reached a complete solution");
+    assert!(expected.iter().any(|(done, indices, _)| !done && indices.iter().any(Option::is_some) && indices.iter().any(Option::is_none)), "reference reached an intermediate assignment");
+    assert!(expected.len() > 2, "reference contains multiple nonterminal publications");
+
     let mut job = BitmapFillRunJob::new(identity(), ToolRunJobPort::default(), snapshot, operation);
     let mut driver = TestJobDriver::new(operation_id, generation);
-    let mut payloads = Vec::new();
+    let mut expected = expected.into_iter().enumerate();
+    let mut completed = false;
     for _ in 0..500_000 {
-        let outcome = drive_once(&mut job, &mut driver, 1);
-        let terminal = matches!(outcome, Stepped::Complete | Stepped::Cancelled | Stepped::Fault);
-        if let Some(payload) = tick_payload(outcome) {
-            payloads.push(payload);
-        }
-        if terminal {
-            break;
+        match drive_once(&mut job, &mut driver, 1) {
+            Stepped::Tick(bytes) => {
+                let (index, (done, indices, trace)) = expected.next().expect("unexpected extra bitmap publication");
+                let payload = tick_payload(Stepped::Tick(bytes)).expect("decodable bitmap publication");
+                assert_eq!((payload.width, payload.height, payload.done, payload.contradiction), (width, height, done, false), "publication {index}");
+                let (pixels, mask) = payload.render_indices();
+                let actual = pixels.into_iter().zip(mask).map(|(pixel, decided)| decided.then_some(pixel)).collect::<Vec<_>>();
+                assert_eq!(actual, indices, "preview assignment at publication {index}");
+                assert_eq!(payload.trace, trace, "visible solver events at publication {index}");
+            }
+            Stepped::Yield => {}
+            Stepped::Complete => {
+                completed = true;
+                break;
+            }
+            outcome => panic!("unexpected bitmap test outcome: {outcome:?}"),
         }
     }
     driver.close(&mut job);
-    let finished = payloads.iter().rev().find(|payload| payload.done).expect("a finished payload");
-    let finished_count = finished.decided_count();
-    assert!(finished_count > 1, "fixture must have room to collapse");
-    let partial_index = payloads.iter().position(|payload| !payload.done && payload.decided_count() > 0 && payload.decided_count() < finished_count).expect("partial");
-    let later = payloads[partial_index + 1..].iter().any(|payload| payload.decided_count() > payloads[partial_index].decided_count());
-    assert!(later || finished_count > payloads[partial_index].decided_count());
+    assert!(completed, "editor reached completion");
+    assert!(expected.next().is_none(), "bitmap dropped a visible solver publication");
 }
 
 #[test]
 fn the_final_payload_matches_solve_with_job() {
-    let snapshot = stripes();
-    let oracle = crate::inferences::solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("oracle");
-    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(0), snapshot.seed);
-    let (operation_id, generation) = (operation.operation, operation.generation);
-    let mut job = BitmapFillRunJob::new(identity(), ToolRunJobPort::default(), snapshot, operation);
-    let mut driver = TestJobDriver::new(operation_id, generation);
-    let mut finished = None;
-    for _ in 0..500_000 {
-        let outcome = drive_once(&mut job, &mut driver, 8);
-        let terminal = matches!(outcome, Stepped::Complete | Stepped::Cancelled | Stepped::Fault);
-        if let Some(payload) = tick_payload(outcome) {
-            if payload.done {
-                finished = Some(payload);
+    for (name, snapshot) in [
+        ("stripes", stripes()),
+        ("rooms-16", crate::examples::rooms_16::snapshot()),
+        ("flowers-24", crate::examples::flowers_24::snapshot()),
+    ] {
+        let oracle = crate::inferences::solve_with_clock(&snapshot, semio_framework_job::logical_now_us)
+            .unwrap_or_else(|error| panic!("{name}: native inference failed: {error}"));
+        let width = snapshot.output.width;
+        let height = snapshot.output.height;
+        let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(0), snapshot.seed);
+        let mut driver = TestJobDriver::new(operation.operation, operation.generation);
+        let mut job = BitmapFillRunJob::new(identity(), ToolRunJobPort::default(), snapshot, operation);
+        let mut finished = None;
+        let mut completed = false;
+        for _ in 0..500_000 {
+            match drive_once(&mut job, &mut driver, semio_framework_job::INTERACTIVE_LANE_FUEL) {
+                Stepped::Tick(bytes) => {
+                    let payload = tick_payload(Stepped::Tick(bytes)).expect("decodable bitmap preview");
+                    if payload.done {
+                        assert!(finished.replace(payload).is_none(), "{name}: repeated terminal preview");
+                    }
+                }
+                Stepped::Complete => {
+                    completed = true;
+                    break;
+                }
+                Stepped::Yield => {}
+                outcome => panic!("{name}: unexpected fill outcome {outcome:?}"),
             }
         }
-        if terminal {
-            break;
+        let source = &job.committed_solve().expect("committed source").source_revision;
+        assert_eq!(source, &crate::standards::v1::subsets::any::io::text::snapshot::encode_base64(&identity().base_revision), "{name}");
+        driver.close(&mut job);
+
+        assert!(completed, "{name}: editor must complete");
+        let finished = finished.unwrap_or_else(|| panic!("{name}: missing terminal preview"));
+        assert_eq!((finished.width, finished.height, finished.contradiction), (width, height, oracle.contradiction), "{name}");
+        if oracle.contradiction {
+            assert!(finished.pixels.is_empty() || finished.decided_count() == 0, "{name}");
+        } else {
+            assert_eq!(finished.decided_count(), oracle.pixels.len(), "{name}");
+            assert_eq!(decode_base64(&finished.pixels).expect("bitmap palette indices"), oracle.pixels, "{name}");
         }
+        assert_eq!(finished.to_set_solve().contradiction, oracle.contradiction, "{name}");
     }
-    assert_eq!(job.committed_solve().expect("committed source").source_revision, crate::standards::v1::subsets::any::io::text::snapshot::encode_base64(&identity().base_revision));
-    driver.close(&mut job);
-    let finished = finished.expect("finished");
-    assert_eq!(finished.contradiction, oracle.contradiction);
-    if oracle.contradiction {
-        assert!(finished.pixels.is_empty() || finished.decided_count() == 0);
-    } else {
-        assert_eq!(crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(&finished.pixels).unwrap(), oracle.pixels);
-    }
-    let solve = finished.to_set_solve();
-    assert_eq!(solve.contradiction, oracle.contradiction);
 }
 
 #[test]
@@ -273,4 +330,37 @@ fn rooms_16_paints_several_new_cells_in_one_host_step() {
     }
     driver.close(&mut job);
     assert!(best_delta > 1, "one host step on rooms-16 must paint more than one new cell, best {best_delta}");
+}
+
+#[test]
+fn one_semantic_step_publishes_one_visible_turn() {
+    let law: serde_json::Value = serde_json::from_str(semio_s_plugin_wfc_engine_oracle::step_context::SEMANTIC_STEP_VECTOR).unwrap();
+    let snapshot = stripes();
+    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(1), snapshot.seed);
+    let (operation_id, generation) = (operation.operation, operation.generation);
+    let mut job = BitmapFillRunJob::new(identity(), ToolRunJobPort::default(), snapshot, operation);
+    let mut driver = TestJobDriver::new(operation_id, generation);
+    for _ in 0..500_000 {
+        let bytes = driver.step_for_semantic(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL, law["start"].as_u64().unwrap(), |outcome| match outcome {
+            Some(semio_framework_job::JobOutcomeBorrow::PreviewReady { payload, .. }) => Some((0..payload.page_count()).flat_map(|index| payload.page(index).unwrap().to_vec()).collect::<Vec<_>>()),
+            Some(semio_framework_job::JobOutcomeBorrow::Complete { .. } | semio_framework_job::JobOutcomeBorrow::Fault { .. } | semio_framework_job::JobOutcomeBorrow::Cancelled { .. }) => panic!("run ended before a visible semantic step"),
+            _ => None,
+        });
+        if let Some(bytes) = bytes {
+            let tick = ToolRunTick::decode(&bytes).unwrap();
+            let progress = tick.progress.expect("each preview has progress");
+            if progress.completed > law["start"].as_u64().unwrap() {
+                assert_eq!(progress.completed, law["expected"].as_u64().unwrap());
+                assert_eq!(progress.total, None);
+                let decided = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["decidedCounter"].as_u64().unwrap()).expect("decided counter").value;
+                let total = progress.counters.iter().find(|counter| u64::from(counter.counter) == law["totalCounter"].as_u64().unwrap()).expect("total counter").value;
+                assert!(total > 1 && decided <= total, "the resolved projection must remain bounded");
+                assert!(tick.payload.is_some(), "visible work must carry a preview");
+                driver.close(&mut job);
+                return;
+            }
+        }
+    }
+    driver.close(&mut job);
+    panic!("semantic step never published visible work");
 }

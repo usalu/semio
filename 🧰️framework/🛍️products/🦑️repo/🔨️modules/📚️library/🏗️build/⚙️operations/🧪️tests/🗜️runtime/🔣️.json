@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "cut-differs-from-live",
+      "authored": " { \"version\": 1, \"operations\": [\"cut\"] } ",
+      "live": "{\"version\":1,\"operations\":[\"live\"]}",
+      "expected": "{\"version\":1,\"operations\":[\"cut\"]}\n"
+    },
+    {
+      "id": "nested-source",
+      "authored": "{ \"operations\": [{ \"name\": \"first\", \"enabled\": true }] }",
+      "live": "{\"operations\":[]}",
+      "expected": "{\"operations\":[{\"name\":\"first\",\"enabled\":true}]}\n"
+    }
+  ]
+}

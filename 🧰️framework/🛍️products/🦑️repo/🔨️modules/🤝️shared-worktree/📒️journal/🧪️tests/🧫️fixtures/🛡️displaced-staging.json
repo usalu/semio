@@ -1,0 +1,14 @@
+{
+  "files": [
+    "a-1-1-0123456789abcdef-displaced",
+    "b-2-2-0123456789abcdef.displaced",
+    "ordinary-stage",
+    ".nfs00ff"
+  ],
+  "kept": [
+    ".nfs00ff",
+    "a-1-1-0123456789abcdef-displaced",
+    "b-2-2-0123456789abcdef.displaced"
+  ],
+  "removed": 1
+}

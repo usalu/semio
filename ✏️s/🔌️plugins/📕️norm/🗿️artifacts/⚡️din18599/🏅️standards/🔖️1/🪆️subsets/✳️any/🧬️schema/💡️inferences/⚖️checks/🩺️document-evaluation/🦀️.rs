@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "💨️wind-check/🦀️.rs"]
+mod wind_check;
+use wind_check::check_wind_production;
+
 #[path = "📏️geometry-and-climate-checks/🦀️.rs"]
 mod geometry_and_climate_checks;
 use geometry_and_climate_checks::{check_heated_volume, check_climate_table, check_net_floor_area, check_element_zone_linkage};
@@ -22,6 +26,20 @@ use automation_and_energy_checks::{check_automation, check_primary_energy, check
 
 fn missing_transparent_area_basis(doc: &Din18599Snapshot) -> bool {
     doc.elements.iter().any(|e| e.kind.transmits_solar_radiation() && e.area_m2 > 0.0 && e.verified_transparent_area_ratio().is_none())
+}
+
+/// ⚡️ Reports documented annual cogeneration without adding it to the building balance.
+fn check_cogeneration(doc: &Din18599Snapshot, report: &mut CheckReport, annex: AnnexChoice) {
+    let Some(e) = &doc.renewables.heat_led_cogeneration else { return };
+    let check = CheckResult::assess("din18599.9.cogeneration.annual", "DIN V 18599-9:2018-09", ClauseId::new("DIN V 18599-9:2018-09", "9", "annual plant balance"), SubjectRef::new("", "renewables.heatLedCogeneration", copy("Cogeneration evidence", "KWK-Nachweis")), copy("Annual cogeneration", "Jährliche Kraft-Wärme-Kopplung")).annex(annex);
+    let check = match documented_annual_cogeneration(e) {
+        Some(v) => check.status(CheckStatus::Info).explanation(copy(
+            &format!("Cogeneration heat {:.2} kWh; peak heat {:.2} kWh; electricity {:.2} kWh; cogeneration fuel {:.2} kWh; peak fuel {:.2} kWh. Source: {}. These results are not added to building totals.", v.cogeneration_heat_kwh, v.peak_heat_kwh, v.net_electricity_kwh, v.cogeneration_fuel_kwh, v.peak_fuel_kwh, e.reference),
+            &format!("KWK-Wärme {:.2} kWh; Spitzenlastwärme {:.2} kWh; Strom {:.2} kWh; KWK-Brennstoff {:.2} kWh; Spitzenlastbrennstoff {:.2} kWh. Quelle: {}. Diese Ergebnisse werden nicht zur Gebäudebilanz addiert.", v.cogeneration_heat_kwh, v.peak_heat_kwh, v.net_electricity_kwh, v.cogeneration_fuel_kwh, v.peak_fuel_kwh, e.reference),
+        )),
+        None => check.status(CheckStatus::UnverifiedBasis).explanation(copy("Document valid heat-led operation, annual heat, efficiencies and a source.", "Wärmegeführten Betrieb, Jahreswärme, gültige Nutzungsgrade und einen Nachweis erfassen.")),
+    };
+    report.push(check.build());
 }
 
 /// 🌉️ Discloses the selected 2018 correction and the basis used by the balance.
@@ -226,6 +244,8 @@ pub fn evaluate_scoped(doc: &Din18599Snapshot, scope: Scope<'_>) -> CheckReport 
     }
     if scope.part("energy") {
         check_photovoltaic_yield(doc, &mut report, annex);
+        check_wind_production(doc, &mut report, annex);
+        check_cogeneration(doc, &mut report, annex);
         check_automation(doc, &mut report, annex);
         check_primary_energy(doc, &mut report, annex, &derived);
         check_tabular_method(doc, &mut report, annex);

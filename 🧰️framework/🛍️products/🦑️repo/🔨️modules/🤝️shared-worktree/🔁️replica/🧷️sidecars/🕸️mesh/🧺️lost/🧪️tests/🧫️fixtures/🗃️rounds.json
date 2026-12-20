@@ -1,0 +1,1126 @@
+{
+ "description": "EN: Language-agnostic vectors of the `lost` gate verb (rounds the replica set aside under .cache/f/lost): listing with paging and a lower time bound, reading by round name, the protection of the path, and the verdict of the emergency cleanup on rounds that are published or not. The rounds are built by the tests (times set with utimes, links where `kind` says so), the expected answers are written by hand and replayed by the Python oracle with `os`, `hashlib` and `re` only. DE: Sprachunabhängige Vektoren des Tor-Verbs `lost`: Auflisten mit Seiten und unterer Zeitgrenze, Lesen nach Rundenname, Schutz des Pfads und das Urteil der Notfall-Rückgewinnung über veröffentlichte und unveröffentlichte Runden.",
+ "policy": {
+  "directory": ".cache/f/lost",
+  "maximumReadPaths": 3,
+  "maximumReadFileBytes": 8,
+  "maximumReadTotalBytes": 12,
+  "rounds": {
+   "folderPattern": "^[0-9]{13}-[0-9a-f]{12}$",
+   "defaultPage": 3,
+   "maximumPage": 4,
+   "maximumManifestBytes": 300
+  },
+  "layout": {
+   "manifestName": ".lost.json",
+   "origin": "mesh-gate"
+  }
+ },
+ "rounds": [
+  {
+   "name": "1700000100000-000000000001",
+   "kind": "valid",
+   "file": "a.txt",
+   "content": "alpha",
+   "path": "src/a.txt",
+   "origin": "g1-m01",
+   "hlc": "1700000100000-000000-g1-m01",
+   "written": 1700000500000,
+   "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+   "bytes": 5
+  },
+  {
+   "name": "1700000200000-000000000002",
+   "kind": "valid",
+   "file": "b.txt",
+   "content": "beta",
+   "path": "docs/deep/b.txt",
+   "origin": "mesh-gate",
+   "hlc": "1700000200000-sweep",
+   "written": 1700000400000,
+   "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753",
+   "bytes": 4
+  },
+  {
+   "name": "1700000300000-000000000003",
+   "kind": "valid",
+   "file": "c.txt",
+   "content": "gamma",
+   "path": "c.txt",
+   "origin": "g1-m01",
+   "hlc": "1700000300000-000000-g1-m01",
+   "written": 1700000300000,
+   "sha256": "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67",
+   "bytes": 5
+  },
+  {
+   "name": "1700000400000-000000000004",
+   "kind": "no-manifest",
+   "file": "f4.txt",
+   "content": "delta",
+   "path": "src/f4.txt",
+   "origin": "g1-m01",
+   "hlc": "1700000400000-000000-g1-m01",
+   "written": 1700000200000,
+   "sha256": "4f4a9410ffcdf895c4adb880659e9b5c0dd1f23a30790684340b3eaacb045398",
+   "bytes": 5
+  },
+  {
+   "name": "1700000500000-000000000005",
+   "kind": "bad-json",
+   "file": "f5.txt",
+   "content": "eps",
+   "path": "src/f5.txt",
+   "origin": "g1-m01",
+   "hlc": "1700000500000-000000-g1-m01",
+   "written": 1700000100000,
+   "sha256": "c769ea32e57f7d992dcae0cf676669bdf253e3ef985c83bf6ca0ab38f2497cdd",
+   "bytes": 3
+  },
+  {
+   "name": "1700000600000-000000000006",
+   "kind": "name-traversal",
+   "file": "f6.txt",
+   "content": "zeta",
+   "path": "src/f6.txt",
+   "origin": "g1-m01",
+   "hlc": "1700000600000-000000-g1-m01",
+   "written": 1700000600000,
+   "sha256": "5cc10d9143b2cff082cf5fb373073b13d02d12c9a4d24a97d822d701404fb421",
+   "bytes": 4
+  },
+  {
+   "name": "1700000700000-000000000007",
+   "kind": "link-file",
+   "file": "f7.txt",
+   "content": "eta",
+   "path": "src/f7.txt",
+   "origin": "g1-m01",
+   "hlc": "1700000700000-000000-g1-m01",
+   "written": 1700000700000,
+   "sha256": "6397a1438f96981870ce46cd37da25e40f24a8e3dedf8a8e1b0c0f92d4836afd",
+   "bytes": 3
+  },
+  {
+   "name": "1700000800000-000000000008",
+   "kind": "link-folder",
+   "file": "f8.txt",
+   "content": "theta",
+   "path": "src/f8.txt",
+   "origin": "g1-m01",
+   "hlc": "1700000800000-000000-g1-m01",
+   "written": 1700000800000,
+   "sha256": "973e223542ffe23e2d24b97d1a473552e3c80fa47f5f46783cb6cb77f195216e",
+   "bytes": 5
+  },
+  {
+   "name": "1700000900000-000000000009",
+   "kind": "valid",
+   "file": "big.bin",
+   "content": "0123456789abcdefghij",
+   "path": "big.bin",
+   "origin": "g1-m01",
+   "hlc": "1700000900000-000000-g1-m01",
+   "written": 1700000900000,
+   "sha256": "6bc14bdc4517a7a682c6910de2e2946eb8e1ecd04090728fef6d092a7ceb62c5",
+   "bytes": 20
+  }
+ ],
+ "foreign": [
+  "notes.txt",
+  "abc",
+  "1700000000000-ZZZ",
+  "1700000000000-0000000000AB"
+ ],
+ "list": [
+  {
+   "id": "default-page",
+   "request": {},
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-000000000001",
+      "eventMs": 1700000100000,
+      "writtenMs": 1700000500000,
+      "path": "src/a.txt",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "a.txt",
+      "bytes": 5,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+     },
+     {
+      "round": "1700000200000-000000000002",
+      "eventMs": 1700000200000,
+      "writtenMs": 1700000400000,
+      "path": "docs/deep/b.txt",
+      "reason": "sweep",
+      "origin": "mesh-gate",
+      "name": "b.txt",
+      "bytes": 4,
+      "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753"
+     },
+     {
+      "round": "1700000300000-000000000003",
+      "eventMs": 1700000300000,
+      "writtenMs": 1700000300000,
+      "path": "c.txt",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "c.txt",
+      "bytes": 5,
+      "sha256": "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67"
+     }
+    ],
+    "next": "1700000300000-000000000003"
+   }
+  },
+  {
+   "id": "after-cursor",
+   "request": {
+    "after": "1700000300000-000000000003",
+    "limit": 2
+   },
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000400000-000000000004",
+      "eventMs": 1700000400000,
+      "writtenMs": 1700000200000,
+      "error": "manifest-missing"
+     },
+     {
+      "round": "1700000500000-000000000005",
+      "eventMs": 1700000500000,
+      "writtenMs": 1700000100000,
+      "error": "manifest-invalid"
+     }
+    ],
+    "next": "1700000500000-000000000005"
+   }
+  },
+  {
+   "id": "last-page",
+   "request": {
+    "after": "1700000700000-000000000007",
+    "limit": 4
+   },
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000800000-000000000008",
+      "eventMs": 1700000800000,
+      "writtenMs": null,
+      "error": "not-directory"
+     },
+     {
+      "round": "1700000900000-000000000009",
+      "eventMs": 1700000900000,
+      "writtenMs": 1700000900000,
+      "path": "big.bin",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "big.bin",
+      "bytes": 20,
+      "sha256": "6bc14bdc4517a7a682c6910de2e2946eb8e1ecd04090728fef6d092a7ceb62c5"
+     }
+    ],
+    "next": null
+   }
+  },
+  {
+   "id": "limit-capped-by-maximum",
+   "request": {
+    "limit": 100
+   },
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-000000000001",
+      "eventMs": 1700000100000,
+      "writtenMs": 1700000500000,
+      "path": "src/a.txt",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "a.txt",
+      "bytes": 5,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+     },
+     {
+      "round": "1700000200000-000000000002",
+      "eventMs": 1700000200000,
+      "writtenMs": 1700000400000,
+      "path": "docs/deep/b.txt",
+      "reason": "sweep",
+      "origin": "mesh-gate",
+      "name": "b.txt",
+      "bytes": 4,
+      "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753"
+     },
+     {
+      "round": "1700000300000-000000000003",
+      "eventMs": 1700000300000,
+      "writtenMs": 1700000300000,
+      "path": "c.txt",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "c.txt",
+      "bytes": 5,
+      "sha256": "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67"
+     },
+     {
+      "round": "1700000400000-000000000004",
+      "eventMs": 1700000400000,
+      "writtenMs": 1700000200000,
+      "error": "manifest-missing"
+     }
+    ],
+    "next": "1700000400000-000000000004"
+   }
+  },
+  {
+   "id": "since-lower-bound",
+   "request": {
+    "sinceMs": 1700000500000,
+    "limit": 4
+   },
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-000000000001",
+      "eventMs": 1700000100000,
+      "writtenMs": 1700000500000,
+      "path": "src/a.txt",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "a.txt",
+      "bytes": 5,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+     },
+     {
+      "round": "1700000600000-000000000006",
+      "eventMs": 1700000600000,
+      "writtenMs": 1700000600000,
+      "error": "manifest-invalid"
+     },
+     {
+      "round": "1700000700000-000000000007",
+      "eventMs": 1700000700000,
+      "writtenMs": 1700000700000,
+      "error": "not-file",
+      "path": "src/f7.txt"
+     },
+     {
+      "round": "1700000800000-000000000008",
+      "eventMs": 1700000800000,
+      "writtenMs": null,
+      "error": "not-directory"
+     }
+    ],
+    "next": "1700000800000-000000000008"
+   }
+  },
+  {
+   "id": "since-then-cursor",
+   "request": {
+    "sinceMs": 1700000500000,
+    "limit": 4,
+    "after": "1700000800000-000000000008"
+   },
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000900000-000000000009",
+      "eventMs": 1700000900000,
+      "writtenMs": 1700000900000,
+      "path": "big.bin",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "big.bin",
+      "bytes": 20,
+      "sha256": "6bc14bdc4517a7a682c6910de2e2946eb8e1ecd04090728fef6d092a7ceb62c5"
+     }
+    ],
+    "next": null
+   }
+  },
+  {
+   "id": "since-after-all",
+   "request": {
+    "sinceMs": 1700001000000
+   },
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000800000-000000000008",
+      "eventMs": 1700000800000,
+      "writtenMs": null,
+      "error": "not-directory"
+     }
+    ],
+    "next": null
+   }
+  },
+  {
+   "id": "after-everything",
+   "request": {
+    "after": "9999999999999-ffffffffffff"
+   },
+   "expected": {
+    "rows": [],
+    "next": null
+   }
+  },
+  {
+   "id": "bad-limit-is-default",
+   "request": {
+    "limit": 0
+   },
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-000000000001",
+      "eventMs": 1700000100000,
+      "writtenMs": 1700000500000,
+      "path": "src/a.txt",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "a.txt",
+      "bytes": 5,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+     },
+     {
+      "round": "1700000200000-000000000002",
+      "eventMs": 1700000200000,
+      "writtenMs": 1700000400000,
+      "path": "docs/deep/b.txt",
+      "reason": "sweep",
+      "origin": "mesh-gate",
+      "name": "b.txt",
+      "bytes": 4,
+      "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753"
+     },
+     {
+      "round": "1700000300000-000000000003",
+      "eventMs": 1700000300000,
+      "writtenMs": 1700000300000,
+      "path": "c.txt",
+      "reason": "set-aside",
+      "origin": "g1-m01",
+      "name": "c.txt",
+      "bytes": 5,
+      "sha256": "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67"
+     }
+    ],
+    "next": "1700000300000-000000000003"
+   }
+  }
+ ],
+ "read": [
+  {
+   "id": "two-rounds",
+   "rounds": [
+    "1700000100000-000000000001",
+    "1700000200000-000000000002"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-000000000001",
+      "path": "src/a.txt",
+      "name": "a.txt",
+      "bytes": 5,
+      "mtimeMs": 1700000500000,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "verified": true,
+      "base64": "YWxwaGE="
+     },
+     {
+      "round": "1700000200000-000000000002",
+      "path": "docs/deep/b.txt",
+      "name": "b.txt",
+      "bytes": 4,
+      "mtimeMs": 1700000400000,
+      "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753",
+      "verified": true,
+      "base64": "YmV0YQ=="
+     }
+    ],
+    "rest": [],
+    "bytes": 9
+   }
+  },
+  {
+   "id": "total-bound",
+   "rounds": [
+    "1700000100000-000000000001",
+    "1700000200000-000000000002",
+    "1700000300000-000000000003"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-000000000001",
+      "path": "src/a.txt",
+      "name": "a.txt",
+      "bytes": 5,
+      "mtimeMs": 1700000500000,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "verified": true,
+      "base64": "YWxwaGE="
+     },
+     {
+      "round": "1700000200000-000000000002",
+      "path": "docs/deep/b.txt",
+      "name": "b.txt",
+      "bytes": 4,
+      "mtimeMs": 1700000400000,
+      "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753",
+      "verified": true,
+      "base64": "YmV0YQ=="
+     }
+    ],
+    "rest": [
+     "1700000300000-000000000003"
+    ],
+    "bytes": 9
+   }
+  },
+  {
+   "id": "path-count-bound",
+   "rounds": [
+    "1700000100000-000000000001",
+    "1700000200000-000000000002",
+    "1700000400000-000000000004",
+    "1700000500000-000000000005"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-000000000001",
+      "path": "src/a.txt",
+      "name": "a.txt",
+      "bytes": 5,
+      "mtimeMs": 1700000500000,
+      "sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "verified": true,
+      "base64": "YWxwaGE="
+     },
+     {
+      "round": "1700000200000-000000000002",
+      "path": "docs/deep/b.txt",
+      "name": "b.txt",
+      "bytes": 4,
+      "mtimeMs": 1700000400000,
+      "sha256": "f44e64e75f3948e9f73f8dfa94721c4ce8cbb4f265c4790c702b2d41cfbf2753",
+      "verified": true,
+      "base64": "YmV0YQ=="
+     },
+     {
+      "round": "1700000400000-000000000004",
+      "error": "manifest-missing"
+     }
+    ],
+    "rest": [
+     "1700000500000-000000000005"
+    ],
+    "bytes": 9
+   }
+  },
+  {
+   "id": "file-too-large",
+   "rounds": [
+    "1700000900000-000000000009"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000900000-000000000009",
+      "error": "too-large"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "kept-file-is-a-link",
+   "rounds": [
+    "1700000700000-000000000007"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000700000-000000000007",
+      "error": "not-file"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "manifest-names-a-path",
+   "rounds": [
+    "1700000600000-000000000006"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000600000-000000000006",
+      "error": "manifest-invalid"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "round-is-a-link",
+   "rounds": [
+    "1700000800000-000000000008"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000800000-000000000008",
+      "error": "not-directory"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "bad-json-manifest",
+   "rounds": [
+    "1700000500000-000000000005"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000500000-000000000005",
+      "error": "manifest-invalid"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "names-are-not-paths-1",
+   "rounds": [
+    "..",
+    "../x",
+    "a/b"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "..",
+      "error": "name"
+     },
+     {
+      "round": "../x",
+      "error": "name"
+     },
+     {
+      "round": "a/b",
+      "error": "name"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "names-are-not-paths-2",
+   "rounds": [
+    "1700000100000-000000000001/..",
+    "/etc/passwd",
+    "1700000100000-000000000001\\x"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-000000000001/..",
+      "error": "name"
+     },
+     {
+      "round": "/etc/passwd",
+      "error": "name"
+     },
+     {
+      "round": "1700000100000-000000000001\\x",
+      "error": "name"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "names-are-not-paths-3",
+   "rounds": [
+    "1700000100000-00000000000A",
+    "",
+    ".lost.json"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000100000-00000000000A",
+      "error": "name"
+     },
+     {
+      "round": "",
+      "error": "name"
+     },
+     {
+      "round": ".lost.json",
+      "error": "name"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  },
+  {
+   "id": "unknown-round",
+   "rounds": [
+    "1700000000000-ffffffffffff"
+   ],
+   "expected": {
+    "rows": [
+     {
+      "round": "1700000000000-ffffffffffff",
+      "error": "not-directory"
+     }
+    ],
+    "rest": [],
+    "bytes": 0
+   }
+  }
+ ],
+ "protectedSetups": [
+  {
+   "id": "cache-link",
+   "setup": "cache-link",
+   "expectList": "link",
+   "expectRead": "link"
+  },
+  {
+   "id": "lost-link",
+   "setup": "lost-link",
+   "expectList": "link",
+   "expectRead": "link"
+  },
+  {
+   "id": "no-lost-directory",
+   "setup": "none",
+   "expectList": "missing",
+   "expectRead": "missing"
+  },
+  {
+   "id": "lost-is-a-file",
+   "setup": "lost-file",
+   "expectList": "not-directory",
+   "expectRead": "not-directory"
+  }
+ ],
+ "closedVerbs": {
+  "gate": [
+   {
+    "command": "lost",
+    "ok": true,
+    "verb": "lost",
+    "args": []
+   },
+   {
+    "command": "lost x",
+    "ok": false,
+    "reason": "argument-invalid"
+   }
+  ]
+ },
+ "cleanup": {
+  "nowMs": 1700100000000,
+  "limitMs": 172800000,
+  "rounds": [
+   {
+    "name": "1699000000000-0000000000a1",
+    "kind": "valid",
+    "file": "x.dat",
+    "content": "blob-only-content",
+    "path": "w/1699000000000-0000000000a1.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "blob",
+    "sha256": "c6943d1308647a2010063bf624348057ddf60620b5797a4c5b6ae16121af04ee",
+    "bytes": 17
+   },
+   {
+    "name": "1699000000000-0000000000a2",
+    "kind": "valid",
+    "file": "x.dat",
+    "content": "journal-content",
+    "path": "w/1699000000000-0000000000a2.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "journal",
+    "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
+    "bytes": 15
+   },
+   {
+    "name": "1699000000000-0000000000a3",
+    "kind": "valid",
+    "file": "x.dat",
+    "content": "never-published",
+    "path": "w/1699000000000-0000000000a3.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "none",
+    "sha256": "f80983633e1dfc13f13c6e7a1c7912c98112ca0855a71d46e3208871c9e12b1e",
+    "bytes": 15
+   },
+   {
+    "name": "1699000000000-0000000000a4",
+    "kind": "valid",
+    "file": "x.dat",
+    "content": "young-content",
+    "path": "w/1699000000000-0000000000a4.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1700096400000,
+    "where": "journal",
+    "sha256": "47c7d21067afddd6db379144da4165e3245903f97de49110a6ab7c5e87463cd3",
+    "bytes": 13
+   },
+   {
+    "name": "1699000000000-0000000000a5",
+    "kind": "link",
+    "file": "x.dat",
+    "content": "text-of-a-link",
+    "path": "w/1699000000000-0000000000a5.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "journal",
+    "sha256": "",
+    "bytes": 0
+   },
+   {
+    "name": "1699000000000-0000000000a6",
+    "kind": "valid",
+    "file": "x.dat",
+    "content": "size-mismatch",
+    "path": "w/1699000000000-0000000000a6.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "journal",
+    "sha256": "48bb5e4eab7156e9da2d70a178da8bd1959f151b5558f5c4e10ce495241d5a03",
+    "bytes": 99
+   },
+   {
+    "name": "1699000000000-0000000000a7",
+    "kind": "no-manifest",
+    "file": "x.dat",
+    "content": "no-manifest",
+    "path": "w/1699000000000-0000000000a7.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "none",
+    "sha256": "baec4b29b83ac60648779193d691bbf6ed4cdc4473587de1c66c4929bd5d2044",
+    "bytes": 11
+   },
+   {
+    "name": "1699000000000-0000000000a8",
+    "kind": "valid",
+    "file": "x.dat",
+    "content": "journal-content",
+    "path": "w/1699000000000-0000000000a8.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "journal",
+    "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
+    "bytes": 15
+   },
+   {
+    "name": "1699000000000-0000000000a9",
+    "kind": "valid",
+    "file": "x.dat",
+    "content": "base-only-content",
+    "path": "w/1699000000000-0000000000a9.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "base",
+    "sha256": "e2e6d84d0ecfc91be18bd4897d1b2538daf25740eb1d39d23972bf3270d29893",
+    "bytes": 17
+   },
+   {
+    "name": "1699000000000-0000000000aa",
+    "kind": "valid",
+    "file": "x.dat",
+    "content": "blob-and-journal-content",
+    "path": "w/1699000000000-0000000000aa.dat",
+    "origin": "g1-m06",
+    "hlc": "1699000000000-000000-g1-m06",
+    "written": 1699840800000,
+    "where": "both",
+    "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42",
+    "bytes": 24
+   }
+  ],
+  "store": {
+   "origin": "g1-m01",
+   "blobs": [
+    "c6943d1308647a2010063bf624348057ddf60620b5797a4c5b6ae16121af04ee",
+    "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42"
+   ],
+   "events": [
+    {
+     "operation": "put",
+     "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "base": null
+    },
+    {
+     "operation": "delete",
+     "base": "33c453e5ec9ed386afa1b41486fa2b1f767155655b2b0355c4f0f01786ee282f"
+    },
+    {
+     "operation": "put",
+     "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
+     "base": null
+    },
+    {
+     "operation": "put",
+     "sha256": "47c7d21067afddd6db379144da4165e3245903f97de49110a6ab7c5e87463cd3",
+     "base": null
+    },
+    {
+     "operation": "put",
+     "sha256": "48bb5e4eab7156e9da2d70a178da8bd1959f151b5558f5c4e10ce495241d5a03",
+     "base": null
+    },
+    {
+     "operation": "put",
+     "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
+     "base": null
+    },
+    {
+     "operation": "put",
+     "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "base": "e2e6d84d0ecfc91be18bd4897d1b2538daf25740eb1d39d23972bf3270d29893"
+    },
+    {
+     "operation": "put",
+     "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42",
+     "base": null
+    }
+   ]
+  },
+  "verdicts": [
+   {
+    "id": "published-and-old",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699840800000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "published",
+    "expect": "take"
+   },
+   {
+    "id": "unpublished-and-old",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699840800000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "unpublished",
+    "expect": "unpublished"
+   },
+   {
+    "id": "published-and-young",
+    "nowMs": 1700100000000,
+    "writtenMs": 1700096400000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "published",
+    "expect": "young"
+   },
+   {
+    "id": "unpublished-and-young",
+    "nowMs": 1700100000000,
+    "writtenMs": 1700096400000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "unpublished",
+    "expect": "young"
+   },
+   {
+    "id": "store-unreachable",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699840800000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "store-unreadable",
+    "expect": "store-unreadable"
+   },
+   {
+    "id": "check-ran-out-of-time",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699840800000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "timed-out",
+    "expect": "scan-timed-out"
+   },
+   {
+    "id": "exactly-at-the-limit",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699927200000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "published",
+    "expect": "take"
+   },
+   {
+    "id": "one-millisecond-short",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699927200001,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "published",
+    "expect": "young"
+   },
+   {
+    "id": "blob-present-no-journal-event",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699840800000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "unpublished",
+    "expect": "unpublished"
+   },
+   {
+    "id": "no-manifest",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699840800000,
+    "limitMs": 172800000,
+    "whole": false,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "published",
+    "expect": "no-manifest"
+   },
+   {
+    "id": "empty-digest",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699840800000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "published",
+    "expect": "unproven"
+   },
+   {
+    "id": "size-differs",
+    "nowMs": 1700100000000,
+    "writtenMs": 1699840800000,
+    "limitMs": 172800000,
+    "whole": true,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 5,
+    "proof": "published",
+    "expect": "unproven"
+   },
+   {
+    "id": "young-beats-everything",
+    "nowMs": 1700100000000,
+    "writtenMs": 1700100000000,
+    "limitMs": 172800000,
+    "whole": false,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 4,
+    "fileBytes": 4,
+    "proof": "published",
+    "expect": "young"
+   }
+  ],
+  "scenarios": {
+   "ok": {
+    "1699000000000-0000000000a1": "unpublished",
+    "1699000000000-0000000000a2": "take",
+    "1699000000000-0000000000a3": "unpublished",
+    "1699000000000-0000000000a4": "young",
+    "1699000000000-0000000000a5": "unproven",
+    "1699000000000-0000000000a6": "unproven",
+    "1699000000000-0000000000a7": "no-manifest",
+    "1699000000000-0000000000a8": "take",
+    "1699000000000-0000000000a9": "unpublished",
+    "1699000000000-0000000000aa": "take"
+   },
+   "unreachable": {
+    "1699000000000-0000000000a1": "store-unreadable",
+    "1699000000000-0000000000a2": "store-unreadable",
+    "1699000000000-0000000000a3": "store-unreadable",
+    "1699000000000-0000000000a4": "young",
+    "1699000000000-0000000000a5": "unproven",
+    "1699000000000-0000000000a6": "unproven",
+    "1699000000000-0000000000a7": "no-manifest",
+    "1699000000000-0000000000a8": "store-unreadable",
+    "1699000000000-0000000000a9": "store-unreadable",
+    "1699000000000-0000000000aa": "store-unreadable"
+   },
+   "timeout": {
+    "1699000000000-0000000000a1": "scan-timed-out",
+    "1699000000000-0000000000a2": "scan-timed-out",
+    "1699000000000-0000000000a3": "scan-timed-out",
+    "1699000000000-0000000000a4": "young",
+    "1699000000000-0000000000a5": "unproven",
+    "1699000000000-0000000000a6": "unproven",
+    "1699000000000-0000000000a7": "no-manifest",
+    "1699000000000-0000000000a8": "scan-timed-out",
+    "1699000000000-0000000000a9": "scan-timed-out",
+    "1699000000000-0000000000aa": "scan-timed-out"
+   }
+  }
+ }
+}

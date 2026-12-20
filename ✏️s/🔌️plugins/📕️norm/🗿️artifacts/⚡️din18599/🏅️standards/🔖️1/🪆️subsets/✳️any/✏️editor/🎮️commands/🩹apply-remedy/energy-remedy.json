@@ -1,0 +1,27 @@
+[
+  {
+    "path": "dhw.storageLossKwhA",
+    "si": 9000000,
+    "native": 2.5
+  },
+  {
+    "path": "dhw.distributionLossKwhA",
+    "si": 9000000,
+    "native": 2.5
+  },
+  {
+    "path": "dhw.specificDemandKwhPersonA",
+    "si": 1,
+    "native": 8.766
+  },
+  {
+    "path": "dhw.storageLossKwhA",
+    "si": 0,
+    "native": 0
+  },
+  {
+    "path": "dhw.specificDemandKwhPersonA",
+    "si": 0,
+    "native": 0
+  }
+]

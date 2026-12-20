@@ -1,6 +1,9 @@
 //! 🔒️ Owns the public lease status query and requests admission from the machine capacity reader.
 
-use crate::repo_cli::{lease_status, owned_child, session_store, version};
+use semio_framework_agent_sessions as session_store;
+use semio_framework_repo_cli_launcher_context as version;
+use semio_framework_process_lease_status as lease_status;
+use semio_framework_repo_tool_process as owned_child;
 use serde_json::Value;
 use std::io::{self,Write};
 use std::path::{Component,Path,PathBuf};
@@ -60,7 +63,7 @@ fn authority(root:&Path)->Option<()>{
 }
 
 fn capacity(root:&Path,language:&str)->Result<Value,i32>{
-    if let Some(snapshot)=crate::repo_cli::capacity_observation::admission(root,language)?{return Ok(snapshot);}
+    if let Some(snapshot)=semio_framework_repo_capacity_command::admission(root,language)?{return Ok(snapshot);}
     let mode=lease_status::text(&WORKER["admissionEnvironment"]);
     let mut command=Command::new(std::env::current_exe().map_err(|_|1)?);
     command.arg("--repo").arg(root).args(["leases","status","--json"]).current_dir(root)

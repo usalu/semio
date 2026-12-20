@@ -5,7 +5,7 @@ import {declareBuildTestEnvelopeV1,withBuildTestInvocationV1} from "../../../../
 import {createIssuedResourceControlV1} from "../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import {readCargoCompilationGraphV1} from "../../../🕸️units/🟦️.ts";
 import {admitCargoSourceBoundariesV1} from "../../../📥️source/🎟️admission/🟦️.ts";
-import {captureCargoArtifactPlanFactsV1,cargoArtifactPlanIdentityV1} from "../../🟦️.ts";
+import {captureCargoArtifactPlanFactsV1,cargoArtifactAuthoredPlanV1,cargoArtifactPlanIdentityV1} from "../../🟦️.ts";
 import vectors from "../../../🕸️units/🧪️tests/🧫️fixtures/🔣️.json";
 
 declareBuildTestEnvelopeV1({owner:"test:cargo-artifact-plan-control",maximumElapsedMilliseconds:30000,capabilities:{artifacts:true}});
@@ -32,4 +32,18 @@ test("controlled fact streaming preserves actual additional cancellation reason"
  await admitCargoSourceBoundariesV1(graph,"/repo",{version:1,maxSourceBytes:4096,maxSourceFiles:8,maxActiveLines:100},active,{async cfg(){return [];},async read(){return new TextEncoder().encode("pub fn value() {}");},async recheck(){}});
  const cancel=new AbortController(),reason=Error("owned-plan-cancel"),control=createIssuedResourceControlV1(original,"test:plan-cancel",10000,cancel.signal),recipe={version:1 as const,cwd:"/repo",manifest:"/repo/Cargo.toml",command:"cargo",args:["build"],buildDirectory:"/repo/target",compilerIdentity:"cargo fixture",toolchainIdentity:"rustc fixture",inputs:[],environment:[]};
  queueMicrotask(()=>cancel.abort(reason));await expect(captureCargoArtifactPlanFactsV1(graph,recipe,"prototype","linux",control,1048576)).rejects.toBe(reason);
+}));
+
+test("the authored plan report counts deferred inputs per compiler unit",async()=>withBuildTestInvocationV1(async original=>{
+ const cancel=new AbortController(),control=createIssuedResourceControlV1(original,"test:authored-plan-report",10000,cancel.signal);
+ const limits={version:1 as const,maxSourceBytes:4096,maxSourceFiles:8,maxActiveLines:100},authored={files:1,bytes:19,lines:1};
+ const deferred=new Map([
+  ["lib-a",{files:new Map([["out/generated.rs",true],["out/data.json",false]]),limits,authored}],
+  ["lib-b",{files:new Map([["out/generated.rs",true]]),limits,authored}],
+ ]);
+ const planIdentity="a".repeat(64);
+ expect(cargoArtifactAuthoredPlanV1(planIdentity,4,deferred,control)).toEqual({planIdentity,selectedUnits:4,generated:{units:2,rustSources:2,dataFiles:1}});
+ expect(cargoArtifactAuthoredPlanV1(planIdentity,4,new Map(),control).generated).toEqual({units:0,rustSources:0,dataFiles:0});
+ const reason=Error("authored plan cancelled");cancel.abort(reason);
+ expect(()=>cargoArtifactAuthoredPlanV1(planIdentity,4,new Map(),control)).toThrow(reason);
 }));

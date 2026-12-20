@@ -1,0 +1,9 @@
+[
+  {"case":"original committed child","operation":"read","owner":true,"request":true,"enrollment":true,"body":true,"used":false,"retired":false,"closed":false,"allowed":true},
+  {"case":"foreign body cannot read allocation","operation":"read","owner":true,"request":true,"enrollment":true,"body":false,"used":false,"retired":false,"closed":false,"allowed":false},
+  {"case":"equal foreign request is not the original","operation":"read","owner":true,"request":false,"enrollment":true,"body":true,"used":false,"retired":false,"closed":false,"allowed":false},
+  {"case":"journal retired before physical custody closes","operation":"finish","owner":true,"request":true,"enrollment":true,"body":true,"used":true,"retired":true,"closed":false,"allowed":false},
+  {"case":"same child writer closes after retirement","operation":"finish","owner":true,"request":true,"enrollment":true,"body":true,"used":true,"retired":true,"closed":true,"allowed":true},
+  {"case":"closed foreign enrollment cannot finish","operation":"finish","owner":true,"request":true,"enrollment":false,"body":true,"used":true,"retired":true,"closed":true,"allowed":false},
+  {"case":"an invented owner cannot finish","operation":"finish","owner":false,"request":true,"enrollment":true,"body":true,"used":true,"retired":true,"closed":true,"allowed":false}
+]

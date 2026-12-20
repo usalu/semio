@@ -471,12 +471,12 @@ pub async fn host_turn(app: &mut Puzzle3dApp, maximum_items: usize, settled: &mu
         matches!(receipt, artifact_app_laws::TypedOperationFixtureOwnershipReceipt::Retirement { operation, .. } if raw.tools.tool_operations.get(operation.0).is_none())
     }).count();
     artifact_app_laws::fixture_renew_turn(cx, artifact_app_laws::OriginalFixtureCaller::turn_fuel(), caller_grant).expect("restore the fixture caller grant after publication");
-    while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(raw, instance_id, policy.preparation).expect("take one typed operation result page") {
+    while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(raw, instance_id, policy.preparation, cx).expect("take one typed operation result page") {
         assert_ne!(page.lane, semio_plugin::app::TypedOperationResultLane::Fault, "retained operation faulted: {}", String::from_utf8_lossy(page.bytes()));
         if page.lane == semio_plugin::app::TypedOperationResultLane::Download {
             settled.downloads.push(Puzzle3dDownload::from_page(page.token.operation, page.bytes()));
         }
-        let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+        let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close, cx).expect("close original page");
         assert!(raw.acknowledge_typed_operation_result(token).expect("acknowledge one presented result page"), "the app's own presented result page must accept its exact token");
     }
     settled.effects.extend(app.take_typed_operation_effect());

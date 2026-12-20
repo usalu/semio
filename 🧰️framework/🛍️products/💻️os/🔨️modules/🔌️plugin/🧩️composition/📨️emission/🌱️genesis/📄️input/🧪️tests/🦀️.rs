@@ -1,4 +1,4 @@
-use crate::private_child_input::{PrivateChildGenesisInput, PrivateChildInputPages};
+use crate::private_child_input::{DocumentGenesisSprInput, PrivateChildGenesisInput, PrivateChildInputPages};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneStep};
 
 #[semio_framework_async_macros::async_test]
@@ -23,6 +23,25 @@ async fn child_emission_private_genesis_writer_streams_canonical_pages_and_retai
         for _ in 0..100000{let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.advance(source,grant).unwrap());assert!(step.progress().fits(grant));assert_eq!(heap.released_bytes,0);assert_eq!(heap.requested_bytes,step.progress().retained_capacity_bytes);if matches!(step,RetainedCloneStep::Complete(_)){ready=true;break;}}
         assert!(ready);let mut pages=cursor.take_ready().unwrap();let mut joined=Vec::new();for index in 0..pages.page_count(){joined.extend_from_slice(pages.admitted_page(index).unwrap().as_slice());}assert_eq!(joined,canonical);let(decoded,_)=semio_os_kernel::os_store::serialization::decode_document_pack_bytes(&joined).await.unwrap();assert_eq!(decoded,pack);assert_eq!(pack.as_ptr(),pointer);
         while pages.close_take_page().is_some(){}let backing=pages.allocation_byte_demand();let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(pages));assert_eq!(heap.released_bytes,backing);cursor.begin_close();while !cursor.terminal_is_empty(){let demand=cursor.next_close_byte_demand();cursor.close_granted(RetainedCloneGrant{maximum_release_bytes:demand,..grant}).unwrap();}
+        let paged=semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(&pack).unwrap();
+        let source=semio_os_kernel::MemberGenesisEnvelopeSource{schema:row["schema"].as_str().unwrap(),expected:&expected,owner:&owner,initial_pack:&paged};
+        let mut cursor=PrivateChildGenesisInput::default();let mut ready=false;
+        for _ in 0..100000{let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.advance(source,grant).unwrap());assert!(step.progress().fits(grant));assert_eq!(heap.requested_bytes,step.progress().retained_capacity_bytes);assert_eq!(heap.released_bytes,0);if matches!(step,RetainedCloneStep::Complete(_)){ready=true;break;}}
+        assert!(ready);let mut pages=cursor.take_ready().unwrap();let mut joined=Vec::new();for index in 0..pages.page_count(){joined.extend_from_slice(pages.admitted_page(index).unwrap().as_slice());}assert_eq!(joined,canonical);
+        while pages.close_take_page().is_some(){}drop(pages);cursor.begin_close();while !cursor.terminal_is_empty(){let demand=cursor.next_close_byte_demand();cursor.close_granted(RetainedCloneGrant{maximum_release_bytes:demand,..grant}).unwrap();}
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn document_genesis_spr_pages_match_the_canonical_optional_owner_history(){
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../🏪️store/🧩️composition/🚪️open/🌱️genesis/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let reference=|value:&serde_json::Value|semio_framework_artifact_reference::ArtifactRef{artifact_id:value["artifact_id"].as_str().unwrap().into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:value["dialect"]["artifact_kind"].as_str().unwrap().into(),standard:value["dialect"]["standard"].as_str().unwrap().into(),subset:value["dialect"]["subset"].as_str().unwrap().into()}};
+    let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:64,maximum_capacity_bytes:262144,maximum_release_bytes:262144,maximum_depth:64};
+    for row in fixture["cases"].as_array().unwrap(){let expected=reference(&row["expected"]);let owner=semio_os_kernel::OwnerRef{parent:reference(&row["owner"]["parent"]),slot:row["owner"]["slot"].as_str().unwrap().into(),child_id:row["owner"]["child_id"].as_str().unwrap().into()};let schema=row["schema"].as_str().unwrap();
+        for owner in [None,Some(&owner)]{let source=store::DocumentGenesisSprSource{schema,expected:&expected,owner};let bare=semio_os_kernel::os_store::text_format::empty_document_spr(&expected.artifact_id,schema).await;let canonical=semio_os_kernel::os_store::text_format::stamp_document_spr_identity(&bare,&expected.artifact_id,schema,&expected.dialect,owner).await.unwrap();let mut cursor=DocumentGenesisSprInput::default();
+            for at in 0..100000{let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.advance(source,grant).unwrap());assert_eq!(heap.requested_bytes,step.progress().retained_capacity_bytes);assert!(step.progress().fits(grant));if matches!(step,RetainedCloneStep::Complete(_)){break;}assert!(at<99999);}
+            let mut pages=cursor.take_ready().unwrap();let mut joined=Vec::new();for index in 0..pages.page_count(){joined.extend_from_slice(pages.admitted_page(index).unwrap().as_slice());}assert_eq!(joined,canonical);while pages.close_take_page().is_some(){}drop(pages);cursor.begin_close();while !cursor.terminal_is_empty(){let demand=cursor.next_close_byte_demand();cursor.close_granted(RetainedCloneGrant{maximum_release_bytes:demand,..grant}).unwrap();}
+        }
     }
 }
 

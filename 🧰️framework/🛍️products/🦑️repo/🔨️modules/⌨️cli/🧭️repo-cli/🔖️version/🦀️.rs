@@ -68,6 +68,40 @@ pub fn build_operation_index(argv: &[String]) -> Option<usize> {
     None
 }
 
+/// 🚫️ Refuses the former lease spelling before any native or script selection.
+pub fn legacy_cache_lease_v1(args: &[String]) -> bool {
+    let Some(mut at) = build_operation_index(args) else { return false; };
+    if args[at] == "build" { let Some(next) = build_operation_index(&args[at+1..]) else { return false; }; at += next+1; }
+    if args[at] != "cache" { return false; }
+    let tail = &args[at+1..];
+    build_operation_index(tail).is_some_and(|command| tail[command] == "gc" && tail[command+1..].iter().any(|word| word == "--lease" || word.starts_with("--lease=")))
+}
+
+/// 🧷️ The width of the global prefix option at the start of an argument list and whether it selects the repository.
+pub fn port_prefix_option<T: AsRef<std::ffi::OsStr>>(argv: &[T]) -> Option<(bool, usize)> {
+    let first = argv.first()?.as_ref().as_encoded_bytes();
+    match first {
+        b"--repo" | b"--language" if argv.len() >= 2 => Some((first == b"--repo", 2)),
+        value if value.starts_with(b"--repo=") => Some((true, 1)),
+        value if value.starts_with(b"--language=") => Some((false, 1)),
+        _ => None,
+    }
+}
+
+/// 🧾️ The command words after the global prefix options (`--repo`, `--language`), by the same grammar the parser uses.
+pub fn command_words(argv: &[String]) -> &[String] {
+    let mut prefix = 0;
+    while let Some((_, width)) = port_prefix_option(&argv[prefix..]) { prefix += width; }
+    &argv[prefix..]
+}
+
+/// 📍️ Locates the registered operation through the public build prefix.
+pub fn native_build_operation_index(argv: &[String]) -> Option<usize> {
+    let index = build_operation_index(argv)?;
+    if argv[index] == "build" { return Some(index + 1 + build_operation_index(&argv[index + 1..])?); }
+    Some(index)
+}
+
 /// 🗂️ The launcher registry document when its runtime is supported on this host.
 pub fn native_registry(root: &Path) -> Option<Value> {
     let registry = registry::load(&root.join(REGISTRY_PATH)).ok()?;

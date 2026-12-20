@@ -1,6 +1,6 @@
 //! 🏗️ Canonical mutation schemas compile into immutable native input JSON before any interactive source is created.
 pub use semio_framework_manifest_mutation_inputs::{InputSchemaError, InputSchemaErrorCode};
-use semio_framework_manifest_mutation_inputs::{mutation_input_defs, FRAMEWORK_INPUT_SCHEMA_DOCUMENTS};
+use semio_framework_manifest_mutation_inputs::{inputs_show_a_row, mutation_input_defs, FRAMEWORK_INPUT_SCHEMA_DOCUMENTS};
 use semio_framework_hash::Sha256;
 use semio_framework_value::{DslValue, ToValue};
 use std::collections::BTreeMap;
@@ -14,6 +14,7 @@ pub struct InputDefinitionCompilation {
     pub framework_document_sha256: Vec<[u8; 32]>,
     pub definitions_json: Result<String, InputSchemaError>,
     pub seed_definitions_json: Result<String, InputSchemaError>,
+    pub shows_inputs: bool,
 }
 fn malformed(detail: impl Into<String>) -> InputSchemaError { InputSchemaError { code: InputSchemaErrorCode::Malformed, pointer: String::new(), detail: detail.into() } }
 fn document(raw: &str) -> Result<(String, DslValue), InputSchemaError> {
@@ -26,7 +27,7 @@ fn framework_documents() -> Result<&'static BTreeMap<String, DslValue>, InputSch
     static DOCUMENTS: OnceLock<Result<BTreeMap<String, DslValue>, InputSchemaError>> = OnceLock::new();
     DOCUMENTS.get_or_init(|| FRAMEWORK_INPUT_SCHEMA_DOCUMENTS.iter().map(|raw| document(raw)).collect()).as_ref().map_err(Clone::clone)
 }
-fn declarations(schema: &str, documents: &[&str]) -> Result<(String, String), InputSchemaError> {
+fn declarations(schema: &str, documents: &[&str]) -> Result<(String, String, bool), InputSchemaError> {
     let mut catalog = BTreeMap::new();
     for raw in documents {
         let (id, value) = document(raw)?;
@@ -40,19 +41,20 @@ fn declarations(schema: &str, documents: &[&str]) -> Result<(String, String), In
     let inputs = mutation_input_defs(schema, &|id: &str| catalog.get(id).or_else(|| framework.get(id)).cloned())?;
     let seeds = semio_framework_manifest_arg_schema::action_arg_shape_seeds(&inputs);
     semio_framework_manifest_arg_schema::validate_action_arg_shape_seeds(&inputs, &seeds).map_err(malformed)?;
-    Ok((semio_framework_pack_json::to_json_string(&inputs.to_value()), semio_framework_pack_json::to_json_string(&seeds.to_value())))
+    Ok((semio_framework_pack_json::to_json_string(&inputs.to_value()), semio_framework_pack_json::to_json_string(&seeds.to_value()), inputs_show_a_row(&inputs)))
 }
 
 /// 🧬️ The build caller supplies the exact native payload schema and transitive document roster; runtime never calls this compiler.
 pub fn compile_input_definitions(schema: &str, documents: &[&str]) -> InputDefinitionCompilation {
     static FRAMEWORK_DIGESTS: OnceLock<Vec<[u8; 32]>> = OnceLock::new();
-    let (definitions_json, seed_definitions_json) = match declarations(schema, documents) { Ok((definitions, seeds)) => (Ok(definitions), Ok(seeds)), Err(error) => (Err(error.clone()), Err(error)) };
+    let (definitions_json, seed_definitions_json, shows_inputs) = match declarations(schema, documents) { Ok((definitions, seeds, shows)) => (Ok(definitions), Ok(seeds), shows), Err(error) => (Err(error.clone()), Err(error), true) };
     InputDefinitionCompilation {
         schema_sha256: Sha256::digest(schema.as_bytes()),
         document_sha256: documents.iter().map(|document| Sha256::digest(document.as_bytes())).collect(),
         framework_document_sha256: FRAMEWORK_DIGESTS.get_or_init(|| FRAMEWORK_INPUT_SCHEMA_DOCUMENTS.iter().map(|document| Sha256::digest(document.as_bytes())).collect()).clone(),
         definitions_json,
         seed_definitions_json,
+        shows_inputs,
     }
 }
 

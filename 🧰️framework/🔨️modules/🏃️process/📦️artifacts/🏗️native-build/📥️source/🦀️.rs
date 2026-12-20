@@ -1,4 +1,4 @@
-//! 📥️ Measures cfg-selected physical inputs without compiling the crate.
+//! 📥️ Measures cfg-selected authored inputs without compiling the crate. Compiler dep-info qualifies generated inputs separately.
 
 use super::rust_syntax::{generation,paths::relative_join as join,tokens as syntax};
 use std::{collections::{HashMap,HashSet},rc::Rc};
@@ -8,7 +8,7 @@ use syntax::{Kind,Token,string_value,token_pairs,tokens};
 mod cfg;
 
 #[derive(Clone,Copy)]
-enum Base { File, Manifest }
+enum Base { File, Manifest, Generated }
 
 fn directory(path:&str)->&str {path.rsplit_once('/').map_or(".",|(directory,_)|directory)}
 
@@ -19,7 +19,7 @@ fn path(base:&str,part:&str)->Option<String>{
 }
 
 struct Mount {path:String,base:String}
-struct Reference {path:String,base:Base,embedded:bool}
+struct Reference {path:String,manifest_relative:bool,embedded:bool}
 struct Selected {lines:usize,mounts:Vec<Mount>,references:Vec<Reference>}
 
 fn symbol(text:&str)->&str {text.strip_prefix("r#").unwrap_or(text)}
@@ -29,8 +29,13 @@ fn include_arg(tokens:&[Token<'_>],pairs:&[Option<usize>],from:usize,to:usize,de
     if from+1==to {return Some((Base::File,string_value(tokens.get(from)?)?));}
     let name=symbol(cfg::token(tokens,from));
     if cfg::token(tokens,from+1)!="!"||pairs.get(from+2).copied().flatten()?.checked_add(1)?!=to{return None;}
-    if name=="env"&&to==from+5&&string_value(&tokens[from+3]).as_deref()==Some("CARGO_MANIFEST_DIR"){
-        return Some((Base::Manifest,String::new()));
+    if name=="env"&&to==from+5{
+        let base=match string_value(&tokens[from+3]).as_deref(){
+            Some("CARGO_MANIFEST_DIR")=>Base::Manifest,
+            Some("OUT_DIR")=>Base::Generated,
+            _=>return None,
+        };
+        return Some((base,String::new()));
     }
     if name!="concat"{return None;}
     let parts=cfg::ranges(tokens,pairs,from+3,to-1);
@@ -40,15 +45,15 @@ fn include_arg(tokens:&[Token<'_>],pairs:&[Option<usize>],from:usize,to:usize,de
         let (part,path)=include_arg(tokens,pairs,start,end,depth+1)?;
         match part {
             Base::File=>{},
-            Base::Manifest if index==0=>base=part,
-            Base::Manifest=>return None,
+            _ if index==0=>base=part,
+            _=>return None,
         }
         result.push_str(&path);
     }
     Some((base,result))
 }
 
-fn references(source:&str,tokens:&[Token<'_>],pairs:&[Option<usize>],cancelled:&dyn Fn()->bool)->Option<Vec<Reference>>{
+fn references(source:&str,tokens:&[Token<'_>],pairs:&[Option<usize>],port:&Reader<'_>)->Option<Vec<Reference>>{
     if !source.contains("include"){return Some(Vec::new());}
     let generated=if source.contains("quote"){generation::inspect_rust_generated_token_outputs(source).ok()?}else{Vec::new()};
     let templates:Vec<_>=tokens.iter().enumerate().filter_map(|(at,token)|{
@@ -58,7 +63,7 @@ fn references(source:&str,tokens:&[Token<'_>],pairs:&[Option<usize>],cancelled:&
     }).collect();
     let mut result=Vec::new();
     for (at,value) in tokens.iter().enumerate(){
-        if at%1024==0&&cancelled(){return None;}
+        if at%1024==0&&(port.cancelled)(){return None;}
         let name=symbol(value.text);
         if !matches!(name,"include"|"include_str"|"include_bytes")||cfg::token(tokens,at+1)!="!"{continue;}
         if generated.iter().any(|output|output.start<=value.start&&value.end<=output.end){continue;}
@@ -69,9 +74,21 @@ fn references(source:&str,tokens:&[Token<'_>],pairs:&[Option<usize>],cancelled:&
             &&cfg::token(tokens,open+1)!="doc"){return None;}
         let close=pairs.get(at+2).copied().flatten()?;
         let (base,path)=include_arg(tokens,pairs,at+3,close-usize::from(cfg::token(tokens,close-1)==","),0)?;
-        let path=match base{Base::Manifest=>path.strip_prefix('/')?.to_owned(),Base::File=>path};
+        let manifest_relative=matches!(base,Base::Manifest);
+        let path=match base{
+            Base::File=>path,
+            Base::Manifest=>path.strip_prefix('/')?.to_owned(),
+            Base::Generated if port.defer_compiler_generated=>{
+                let relative=path.strip_prefix('/')?;
+                if relative.len()>255||!relative.split('/').all(|segment|{
+                    !matches!(segment,""|"."|"..")&&segment.bytes().all(|byte|byte.is_ascii_alphanumeric()||matches!(byte,b'.'|b'_'|b'-'))
+                }){return None;}
+                continue;
+            }
+            Base::Generated=>return None,
+        };
         if path.is_empty(){return None;}
-        result.push(Reference{path,base,embedded:name!="include"});
+        result.push(Reference{path,manifest_relative,embedded:name!="include"});
     }
     Some(result)
 }
@@ -125,6 +142,7 @@ pub(super) struct Reader<'a> {
     pub manifest:&'a str,
     pub maximum_files:usize,
     pub maximum_bytes:u64,
+    pub defer_compiler_generated:bool,
 }
 
 /// 📄️ One file of a closure: its active lines (0 for embedded data), its physical bytes and whether it is data reached by `include_str!`/`include_bytes!` rather than authored source.
@@ -161,13 +179,13 @@ impl Walk<'_,'_>{
             let tokens=tokens(&selected);let pairs=token_pairs(&tokens);
             if tokens.iter().zip(&pairs).any(|(token,pair)|matches!(token.text,"("|")"|"["|"]"|"{"|"}")&&pair.is_none()){return None;}
             let lines=if selected.trim().is_empty(){0}else{selected.bytes().filter(|&byte|byte==b'\n').count()+1};
-            Selected{lines,mounts:mounts(&tokens,&pairs,self.port.cancelled)?,references:references(&selected,&tokens,&pairs,self.port.cancelled)?}
+            Selected{lines,mounts:mounts(&tokens,&pairs,self.port.cancelled)?,references:references(&selected,&tokens,&pairs,self.port)?}
         };
         let size=bytes.len();
         drop(bytes);
         self.files.insert(file.clone(),Row{lines:selected.lines,bytes:size,embedded:false});
         for reference in selected.references{
-            let parent=match reference.base{Base::File=>directory(&file),Base::Manifest=>self.port.manifest};
+            let parent=if reference.manifest_relative{self.port.manifest}else{directory(&file)};
             let child=path(parent,&reference.path)?;
             let child_base=directory(&child).to_owned();
             self.visit(child,child_base,reference.embedded,depth+1)?;

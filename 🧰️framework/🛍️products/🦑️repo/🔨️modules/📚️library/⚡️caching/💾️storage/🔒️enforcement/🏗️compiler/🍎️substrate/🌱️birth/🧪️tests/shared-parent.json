@@ -1,0 +1,9 @@
+[
+ {"name":"mounted published committed exact healthy","mounted":true,"published":true,"committed":true,"geometry":true,"healthy":true,"recover":true},
+ {"name":"unmounted","mounted":false,"published":true,"committed":true,"geometry":true,"healthy":true,"recover":false},
+ {"name":"unpublished","mounted":true,"published":false,"committed":true,"geometry":true,"healthy":true,"recover":false},
+ {"name":"unfinished","mounted":true,"published":true,"committed":false,"geometry":true,"healthy":true,"recover":false},
+ {"name":"incompatible","mounted":true,"published":true,"committed":true,"geometry":false,"healthy":true,"recover":false},
+ {"name":"unhealthy","mounted":true,"published":true,"committed":true,"geometry":true,"healthy":false,"recover":false},
+ {"name":"health uncertain","mounted":true,"published":true,"committed":true,"geometry":true,"healthy":false,"recover":false}
+]

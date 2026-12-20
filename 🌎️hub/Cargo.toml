@@ -6,6 +6,7 @@ members = [
     "🏗️bootstrap/⚙️runtime/📦️packages/🦀️rust",
     "🏗️bootstrap/📒️ledgers/📦️packages/🦀️rust",
     "🏗️bootstrap/📨️document-routes/📦️packages/🦀️rust",
+    "🏗️bootstrap/🛠️admin/📦️packages/🦀️rust",
     "🏗️bootstrap/🛣️routes/📦️packages/🦀️rust",
     "🏗️bootstrap/🛰️session-routes/📦️packages/🦀️rust",
     "🏗️bootstrap/🧠️state/📦️packages/🦀️rust",
@@ -892,6 +893,7 @@ semio-hub-open-plan-laws = { path = "../🌎️hub/🧪️tests/🔬️bin-unit/
 semio-hub-boot-laws = { path = "../🌎️hub/🧪️tests/🔬️bin-unit/🚀️boot/🏛️laws/📦️packages/🦀️rust" }
 semio-hub-route-testkit = { path = "../🌎️hub/🧪️tests/🔬️bin-unit/🧰️testkit/📦️packages/🦀️rust" }
 semio-hub-routes = { path = "../🌎️hub/🏗️bootstrap/🛣️routes/📦️packages/🦀️rust" }
+semio-hub-admin-routes = { path = "../🌎️hub/🏗️bootstrap/🛠️admin/📦️packages/🦀️rust" }
 semio-hub-document-routes = { path = "../🌎️hub/🏗️bootstrap/📨️document-routes/📦️packages/🦀️rust" }
 semio-hub-session-routes = { path = "../🌎️hub/🏗️bootstrap/🛰️session-routes/📦️packages/🦀️rust" }
 semio-hub-state = { path = "../🌎️hub/🏗️bootstrap/🧠️state/📦️packages/🦀️rust" }

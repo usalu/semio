@@ -687,7 +687,7 @@ fn primitives_from_json(entry: &DslValue) -> Vec<CadPrimitiveSlot> {
 /// pane's only source of truth (design §20.15), so the bridge is lossless both ways.
 pub const CAD_OBJECT_PSET: &str = "cad";
 /// 🧱️ One ordered primitive slot is a native logical property set.
-pub(crate) const CAD_PRIMITIVE_PSET: &str = "cad.primitive";
+pub const CAD_PRIMITIVE_PSET: &str = "cad.primitive";
 
 /// 🏷️ The name properties a cad object's [`CAD_OBJECT_PSET`] carries: a typed name as `label` text, a generated name as its key and ordinals only.
 fn object_name_properties(name: &CadObjectName, properties: &mut Vec<semio_s_artifact_stdio_semio_model::schema::snapshot::Property>) {
@@ -767,6 +767,18 @@ pub fn semio_model_snapshot_from_objects(objects: &[CadObject]) -> SemioModelSna
     SemioModelSnapshot { schema: STDIO_SEMIOMODEL_DOCUMENT_SCHEMA.into(), spatial: Vec::new(), elements: objects.iter().map(model_element_from_cad_object).collect(), relations: Vec::new() }
 }
 
+/// 🏷️ Borrows the slot, primitive identity and kind from each complete authored primitive property set.
+pub fn authored_cad_primitive_slots(element: &SemioModelElement) -> impl Iterator<Item = (&str, &str, &str)> {
+    use semio_s_artifact_stdio_semio_model::schema::snapshot::PsetValue;
+    element.psets.iter().filter(|set| set.name == CAD_PRIMITIVE_PSET).filter_map(|set| {
+        let field = |key| set.properties.iter().find(|property| property.key == key).and_then(|property| match &property.value {
+            PsetValue::Text { value } => Some(value.as_str()),
+            _ => None,
+        });
+        Some((field("slot")?, field("primitiveId")?, field("kind")?))
+    })
+}
+
 /// 🌉️ READ direction: the inverse of `model_element_from_cad_object`. An element without the [`CAD_OBJECT_PSET`] (one
 /// an IFC import or another editor wrote) reads computed authoring state — its id's last segment as label, visible,
 /// unlocked, one solid slot per brep — never a fabricated echo. A placement a relative child leaf turned or scaled
@@ -807,10 +819,9 @@ pub fn cad_object_from_model_element(element: &SemioModelElement) -> CadObject {
     let t = &element.placement;
     let rotation = [t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w];
     let scale = [t.scale.x, t.scale.y, t.scale.z];
-    let mut primitives: Vec<CadPrimitiveSlot> = element.psets.iter().filter(|set| set.name == CAD_PRIMITIVE_PSET).filter_map(|set| {
-        let field = |key: &str| set.properties.iter().find(|property| property.key == key).and_then(|property| match &property.value { PsetValue::Text {value} => Some(value.clone()), _ => None });
-        Some(CadPrimitiveSlot { slot: field("slot")?, primitive_id: field("primitiveId")?, kind: field("kind")? })
-    }).collect();
+    let mut primitives: Vec<CadPrimitiveSlot> = authored_cad_primitive_slots(element)
+        .map(|(slot, primitive_id, kind)| CadPrimitiveSlot { slot: slot.into(), primitive_id: primitive_id.into(), kind: kind.into() })
+        .collect();
     if primitives.is_empty() { primitives = solid_handle.clone().map(|primitive_id| vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id, kind: "solid".into() }]).unwrap_or_default(); }
     CadObject {
         id: element.id.clone(),

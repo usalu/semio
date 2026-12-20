@@ -1,4 +1,4 @@
-import {closeSync,existsSync,fsyncSync,openSync,readFileSync,renameSync,truncateSync,writeFileSync} from "node:fs";
+import {closeSync,existsSync,fsyncSync,openSync,readFileSync,readlinkSync,renameSync,truncateSync,writeFileSync} from "node:fs";
 import {inspectWardenPauseV1,readWardenPauseV1,type WardenPauseInspectionV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🟦️.ts";
 import {hostWardenDirectoryV1,readHostWardenStateV1,wardenProcessStartV1,wardenProcessStoppedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,hostWardenSheddingV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -10,7 +10,7 @@ import {beginAdmissionWaitV1} from "../../../../../../../🔨️modules/🏃️p
 import buildPolicy from "../../🔣️policy.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {SchedulerLockHolderSilentV1,decideLockV1,joinLockQueueV1,leaveLockQueueV1,listLockQueueV1,lockLinesV1,lockQueuedPidsV1,lockSilenceMsV1,lockHolderProcessMatchesV1,ownCommandV1,ownTokenV1,planLockQueueV1,readLockHolderV1,removeLockHolderV1,writeLockHolderV1,type SchedulerLockWaitV1} from "../🚦️queue/🟦️.ts";
-import {applySchedulerEventV1,decideTickV1,emptySchedulerStateV1,schedulerLiveViewV1,schedulerSnapshotV1,type SchedulerEventV1,type SchedulerHostV1,type SchedulerPauseEvidenceV1,type SchedulerPolicyV1,type SchedulerSnapshotV1,type SchedulerStateV1,type SchedulerOwnerStateV1} from "../🟦️.ts";
+import {applySchedulerEventV1,decideTickV1,emptySchedulerStateV1,schedulerLiveViewV1,schedulerSnapshotV1,type SchedulerEventV1,type SchedulerHostV1,type SchedulerPauseEvidenceV1,type SchedulerPolicyV1,type SchedulerSnapshotV1,type SchedulerStateV1,type SchedulerOwnerStateV1,type SchedulerProcessV1} from "../🟦️.ts";
 import { refuseBuildV1, sayBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol=schema.definitions.StoreProtocol.const;
@@ -41,7 +41,7 @@ export function schedulerDirectoryV1(environment:Readonly<Record<string,string|u
  * @see ../../🌡️host-capacity/🟦️.ts */
 export function defaultSchedulerHostV1(sampleAvailableBytes:()=>number|undefined=hostAvailableBytesV1):SchedulerHostV1{
  const totalMegabytes=Math.floor(totalmem()/2**20),available=sampleAvailableBytes(),availableMegabytes=available===undefined?null:Math.floor(available/2**20);
- return{budgetMegabytes:Math.max(1,totalMegabytes-hostFloorMegabytesV1(readHostCapacityPolicyV1(buildPolicy.hostCapacity),{totalMegabytes})),availableMegabytes,loadPerCore:hostLoadPerCoreV1,pauseFor:wardenPauseFor,shedding:wardenShedding()};
+ return{budgetMegabytes:Math.max(1,totalMegabytes-hostFloorMegabytesV1(readHostCapacityPolicyV1(buildPolicy.hostCapacity),{totalMegabytes})),availableMegabytes,loadPerCore:hostLoadPerCoreV1,pauseFor:(subject,at)=>localSchedulerPidV1(subject)?wardenPauseFor(subject,at):undefined,shedding:wardenShedding()};
 }
 
 /** 📈️ The one-minute load of the host per core (the runnable jobs every core has to share), unknown where the system keeps no load average. */
@@ -68,14 +68,27 @@ export function hostAwakeSinceV1(file:string,wall:()=>number,sources:()=>readonl
  };
 }
 
+/** 🧭️ Reads the Linux PID namespace that gives a scheduler ticket's PID its meaning. */
+export function schedulerPidNamespaceV1():string|undefined{
+ if(process.platform!=="linux")return undefined;
+ try{return /^pid:\[([1-9][0-9]{0,19})\]$/u.exec(readlinkSync("/proc/self/ns/pid"))?.[1];}
+ catch{return undefined;}
+}
+
+function localSchedulerPidV1(owner:SchedulerProcessV1,namespace=schedulerPidNamespaceV1()):boolean{
+ return process.platform!=="linux"||namespace!==undefined&&owner.pidNamespace===namespace;
+}
+
 type Persisted={n:number;state:SchedulerStateV1};
 const pause=(milliseconds:number):Promise<void>=>new Promise(resolve=>setTimeout(resolve,milliseconds));
 
-/** 🫀️ The state of the owner of a scheduler ticket for the tick of the store in `directory`: gone when its pid has no process or the process at the pid has another start than the ticket recorded (a reused pid), queued while it waits in the lock line (it cannot heartbeat then), alive otherwise. The start of a pid is read at most once per `probeTtlMs` (a gone process is found by the cheap existence check on every call), and the resolver of a store lives as long as the store, so a heartbeat poll never spawns a process per ticket. */
-export function schedulerOwnerStateV1(directory:string,start:(pid:number)=>string=wardenProcessStartV1,at:()=>number=Date.now,probeTtlMs:number=protocol.probeTtlMs,stopped:(pid:number)=>boolean=wardenProcessStoppedV1):(process:Readonly<{pid:number;start?:string}>)=>SchedulerOwnerStateV1{
+/** 🫀️ The state of the owner of a scheduler ticket for the tick of the store in `directory`: gone when its pid has no process or the process at the pid has another start than the ticket recorded (a reused pid), unknown when Linux PID namespace custody cannot be verified, queued while it waits in the lock line (it cannot heartbeat then), alive otherwise. The start of a pid is read at most once per `probeTtlMs` (a gone process is found by the cheap existence check on every call), and the resolver of a store lives as long as the store, so a heartbeat poll never spawns a process per ticket. */
+export function schedulerOwnerStateV1(directory:string,start:(pid:number)=>string=wardenProcessStartV1,at:()=>number=Date.now,probeTtlMs:number=protocol.probeTtlMs,stopped:(pid:number)=>boolean=wardenProcessStoppedV1):(process:SchedulerProcessV1)=>SchedulerOwnerStateV1|undefined{
  const ownerStarts=new Map<number,{at:number;start:string}>(),ownerStops=new Map<number,{at:number;stopped:boolean}>();
+ const namespace=schedulerPidNamespaceV1();
  let queued:ReadonlySet<number>|undefined,queuedAt=-Infinity;
  return owner=>{
+  if(!localSchedulerPidV1(owner,namespace))return undefined;
   if(owner.pid!==process.pid){try{process.kill(owner.pid,0);}catch(error){if((error as NodeJS.ErrnoException).code==="ESRCH")return"gone";}}
   if(owner.start!==undefined&&owner.start!==""&&owner.pid!==process.pid){
    const now=at(),hit=ownerStarts.get(owner.pid),seen=hit!==undefined&&now-hit.at<probeTtlMs?hit.start:start(owner.pid);
@@ -166,11 +179,12 @@ export function createFileSchedulerStoreV1(directory:string,policy:SchedulerPoli
  const compact=(persisted:Persisted):void=>{const temporary=`${snapshotFile}.${process.pid}.tmp`;durableWrite(temporary,JSON.stringify(persisted),"w");renameSync(temporary,snapshotFile);durableWrite(logFile,"","w");};
  type Body<T>=(state:SchedulerStateV1,at:number)=>SchedulerTransactionV1<T>;
  const evaluate=<T>(state:SchedulerStateV1,at:number,budget:SchedulerHostV1,body:Body<T>)=>{
-  const written:SchedulerEventV1[]=[],evidence=new Map<number,SchedulerPauseEvidenceV1>(),lost:Array<{ticket:string;pid:number;evidence:SchedulerPauseEvidenceV1}>=[];
-    const inspect=ports.inspectPause??(ports.host===undefined?((subject:Readonly<{pid:number;start?:string}>,when:number)=>inspectWardenPauseV1(hostWardenDirectoryV1(),subject,Math.max(when,Date.now()),wardenProcessStartV1,wardenProcessStoppedV1,Date.now)):undefined);
-    const tickHost=inspect===undefined?budget:{...budget,pauseFor:(subject:Readonly<{pid:number;start?:string}>,when:number)=>{try{const result=inspect(subject,when);evidence.set(subject.pid,result.kind==="accepted"?"accepted":result.reason);return result.kind==="accepted"?result.pause:undefined;}catch{evidence.set(subject.pid,"unreadable");return undefined;}}};
+  const written:SchedulerEventV1[]=[],evidence=new Map<string,SchedulerPauseEvidenceV1>(),lost:Array<{ticket:string;pid:number;evidence:SchedulerPauseEvidenceV1}>=[];
+    const inspect=ports.inspectPause??(ports.host===undefined?((subject:SchedulerProcessV1,when:number)=>localSchedulerPidV1(subject)?inspectWardenPauseV1(hostWardenDirectoryV1(),subject,Math.max(when,Date.now()),wardenProcessStartV1,wardenProcessStoppedV1,Date.now):undefined):undefined);
+    const evidenceKey=(subject:SchedulerProcessV1):string=>JSON.stringify([subject.pidNamespace,subject.pid,subject.start]);
+    const tickHost=inspect===undefined?budget:{...budget,pauseFor:(subject:SchedulerProcessV1,when:number)=>{const key=evidenceKey(subject);try{const result=inspect(subject,when);if(result===undefined)return undefined;evidence.set(key,result.kind==="accepted"?"accepted":result.reason);return result.kind==="accepted"?result.pause:undefined;}catch{evidence.set(key,"unreadable");return undefined;}}};
     const record=(events:readonly SchedulerEventV1[]):void=>{for(const event of events){applySchedulerEventV1(policy,state,event);written.push(event);}};
-    const tick=()=>{const events=decideTickV1(policy,state,at,tickHost).map(event=>{if(event.type!=="lost")return event;const job=state.jobs[state.ticketJob[event.ticket]!],subject=job?.tickets[event.ticket]?.process,proof=subject?evidence.get(subject.pid)??"unavailable":"unavailable";if(subject)lost.push({ticket:event.ticket,pid:subject.pid,evidence:proof});return {...event,pauseEvidence:proof};});record(events);};
+    const tick=()=>{const events=decideTickV1(policy,state,at,tickHost).map(event=>{if(event.type!=="lost")return event;const job=state.jobs[state.ticketJob[event.ticket]!],subject=job?.tickets[event.ticket]?.process,proof=subject?evidence.get(evidenceKey(subject))??"unavailable":"unavailable";if(subject)lost.push({ticket:event.ticket,pid:subject.pid,evidence:proof});return {...event,pauseEvidence:proof};});record(events);};
     tick();
     const outcome=body(state,at);record(outcome.events);tick();
     return{outcome,written,lost};

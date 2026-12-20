@@ -13,7 +13,7 @@ pub mod notice;
 pub use notice::{Cadence,Capacity,Facts,Notice};
 
 use semio_framework_capacity_lanes as lanes;
-use semio_framework_capacity_ledger::{AdmissionReceipt, BorrowedAdmission, HolderSample, LedgerTransaction, Value};
+use semio_framework_capacity_ledger::{AdmissionReceipt, BorrowedAdmission, FootprintSample, HolderSample, LedgerTransaction, Value};
 use semio_framework_capacity_run_request::{self as request, Plan, Policy, Prepared, ReservationMode};
 use semio_framework_capacity_sampling::{self as sampling, Sample};
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
@@ -121,7 +121,7 @@ impl GatePolicy {
 pub fn observe_holder(pid: u64) -> Option<HolderSample> {
     let owner = semio_framework_process_identity::observe(pid)?;
     Some(HolderSample { pid:owner.pid, start_ms:owner.start_ms, boot_at_ms:owner.boot_at_ms,
-        now_ms:owner.now_ms, observed_megabytes:None })
+        now_ms:owner.now_ms, footprint:FootprintSample::Unmeasured })
 }
 
 /// 🧭️ An issued session contribution to queue fairness.
@@ -220,6 +220,13 @@ impl Grant {
             .replace("{floor}",&self.plan.floor_megabytes.to_string()).replace("{preferred}",&self.preferred_jobs.to_string())
             .replace("{wanted}",&self.wanted_megabytes.to_string()).replace("{spare}",&self.reserved_megabytes.to_string()).replace("{minimum}",&self.minimum_megabytes.to_string())
             .replace("{seconds}",&self.waited_seconds.to_string()).replace("{reason}",messages["reasons"][self.soft_reason].as_str().unwrap_or(self.soft_reason)))
+    }
+
+    /// 🧭️ Prepares a child from this verified live grant before its session is configured.
+    pub fn prepare_child(&self,command:&mut std::process::Command,policy:&semio_framework_capacity_ledger::MonitorPolicy,
+        observe:&(dyn Fn(u64)->Option<HolderSample>+Sync),stop:&(dyn Fn()->Option<semio_framework_capacity_ledger::Stop>+Sync),
+    )->Result<u64,semio_framework_capacity_ledger::ScopeError>{
+        self.receipt.prepare_child(&self.wire_plan,self.minimum,command,policy,observe,stop)
     }
 
     pub fn run_with_start(
@@ -367,8 +374,9 @@ impl<'a> Pending<'a> {
         let at = (ports.now)();
         if !self.fresh(host, at, policy) { return Ok(Err(Wait::FreshSample)); }
         let pressure = host["pressure"].as_str().unwrap_or("critical");
-        if policy::warden_holds(warden.as_ref(), self.minimum_memory, &self.prepared.request.operation, at, pressure)? { return Ok(Err(Wait::Warden)); }
-        let held_host = policy::with_warden_held(host, warden.as_ref(), at);
+        let warden_admission = policy::warden_admission(warden.as_ref(), self.minimum_memory, &self.prepared.request.operation, at, pressure)?;
+        if warden_admission.hold { return Ok(Err(Wait::Warden)); }
+        let held_host = warden_admission.project_host(host);
         let (jobs, memory, reason, admission) = match policy::pick(policy, self, &held_host, &roster, at, ports.cancelled)? {
             policy::Choice::Admit {jobs,memory,reason,admission} => { self.unreachable_since = None; (jobs,memory,reason,admission) }
             policy::Choice::Wait(reason) => { self.unreachable_since = None; return Ok(Err(reason)); }

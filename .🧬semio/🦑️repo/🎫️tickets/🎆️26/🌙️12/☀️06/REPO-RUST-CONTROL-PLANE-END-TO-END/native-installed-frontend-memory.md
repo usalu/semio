@@ -1,0 +1,9 @@
+# Installed Frontend Verification Memory
+
+The active post-install verifier previously loaded the entire frontend into a single buffer to hash it. The installed macOS frontend measured 78,232,416 bytes. The install path now reuses the established physical-file reader with a single buffer of at most 1 MiB. The reader validates the native header and checks file identity before and after the read. The installer’s own cancellation check reaches every chunk.
+
+The shared fixture includes an ELF-shaped initial generation and a candidate larger than one chunk. Python hashlib computed the expected digests independently. The Bun regression verifies the fixture hashes, exact generation binding, multiple cancellation checkpoints, cancellation propagation, and refusal after changing the executable. It failed before the change with zero cancellation checkpoints. All 11 installer tests passed after the change with 2,407 assertions. Scoped whitespace passed.
+
+A read-only smoke used the edited verifier against the active 78,232,416-byte macOS frontend and matched its receipt after 75 cancellable chunks. The active executable was built from an earlier source cut. The smoke did not run a new installation or sample resident memory. The original memory incident cannot be attributed to this buffer from the available evidence.
+
+Green generation recording separately reads the entire binary to find verbatim embedded contract texts. The release work should have the Rust executable expose its own embedded contract digests through its existing self-check, validate them against the exact release cut, and carry them in the signed release receipt. This lets publication verify the existing binary digest and contract binding without loading a second whole executable or repeatedly searching it for source text.

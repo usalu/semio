@@ -1,0 +1,9 @@
+{
+  "app": "s.procedural.generation2d@1/*#viewer",
+  "commands": [
+    "setContributions",
+    "flowEvalTick",
+    "flowEvalResolve"
+  ],
+  "tool": "previewEval"
+}

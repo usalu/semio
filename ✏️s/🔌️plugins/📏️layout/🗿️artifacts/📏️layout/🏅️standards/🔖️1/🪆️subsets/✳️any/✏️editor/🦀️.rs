@@ -127,7 +127,7 @@ use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::previe
 #[path = "📋️ui-values-and-context-menus/🦀️.rs"]
 mod ui_values_and_context_menus;
 pub use ui_values_and_context_menus::{ui_value_bool, ui_value_list, ui_value_number};
-use ui_values_and_context_menus::{layout_context_menu_items, layout_internal_action, layout_internal_command};
+use ui_values_and_context_menus::layout_context_menu_items;
 
 #[path = "🧵️retained-command-factories/🦀️.rs"]
 mod retained_command_factories;
@@ -149,12 +149,9 @@ use window_engagement_and_labels::layout_window_engagement;
 mod layout_play_app;
 pub use layout_play_app::LayoutPlayApp;
 
-#[path = "📋️clipboard/🦀️.rs"]
-mod clipboard;
+use semio_s_artifact_layout_layout_clipboard as clipboard;
 
-#[path = "🧱️create-layout-app/🦀️.rs"]
-mod layout_app_manifest;
-pub use layout_app_manifest::create_layout_app;
+pub use semio_s_artifact_layout_layout_editor_manifest::create_layout_app;
 
 #[path = "📤️export-tool-job/🦀️.rs"]
 mod export_tool_job;
@@ -271,7 +268,7 @@ pub use semio_s_artifact_layout_layout_engine::scene::text_fonts::text_font_asse
 //#region 🧪️UnitTests
 /// 🧪️ Shared test scaffolding for every taxonomy node's own `🧪️Tests` region — a component file must be
 /// able to drive the whole app without re-deriving the harness.
-#[cfg(any(test, feature = "testkit"))]
+#[cfg(all(feature = "testkit", not(test)))]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 pub mod unit_tests;
 //#endregion 🧪️UnitTests

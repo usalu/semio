@@ -26,5 +26,5 @@ test("held mapping is confined to the two lane keys",()=>{
  expect(source.match(/manifest:lanePath/g)?.length).toBe(2);
  expect(source).toContain("withCargoArtifactPlanV1(path,args");
  expect(source).toContain("snapshotOnlyLawV1(root,options)");
- expect(source).toContain("publishedCargoArtifactDirectoryV1(store.storage.backing.root,identityPath,policy.mode)");
+ expect(source).toContain("publishedCargoArtifactDirectoryV1(view.storage.backing.root,identityPath,policy.mode)");
 });

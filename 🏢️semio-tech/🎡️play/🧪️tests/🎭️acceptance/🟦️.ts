@@ -431,11 +431,11 @@ test.describe("semio-tech play", () => {
     expect(fallbackAssets, "assets answered by the SPA fallback").toEqual([]);
   });
 
-  for (const locale of ["en-US", "de-DE"]) test.describe(`flow ${locale}`, () => {
+  for (const [locale, labels] of Object.entries(flowWorkflow.locales)) test.describe(`flow ${locale}`, () => {
     test.use({ locale });
     test("commits and replays a connected graph edit", async ({ page }) => {
       test.setTimeout(TEST_TIMEOUT_MS);
-      const { variant, surface, slider, inspection, evaluation, wires, undo, redo } = flowWorkflow;
+      const { variant, surface, insertion, connection, slider, inspection, evaluation, wires, undo, redo } = flowWorkflow;
       const errors = collectErrors(page);
       const pane = playPanes().find(item => item.variant === variant)!;
       await page.goto(`./#${variant}`);
@@ -444,14 +444,76 @@ test.describe("semio-tech play", () => {
       const scope = page.locator(`[data-layered-pane="${variant}"]`);
       const graph = scope.locator(`[data-surface-id="${surface}"][data-host-snapshot-json]`);
       const thumb = graph.getByRole("slider", { name: slider.label, exact: true });
-      const snapshot = async () => JSON.parse((await graph.getAttribute("data-host-snapshot-json"))!);
-      const sliderValue = async () => (await snapshot()).widgets.find((widget: { id: string }) => widget.id === slider.id)?.value;
-      const evaluationStatus = async () => JSON.parse((await graph.getAttribute("data-status-json")) ?? "{}")[evaluation.id]?.status;
+      type GraphSnapshot = {
+        widgets: { id: string; kind: string; neuronKind?: string; value?: number }[];
+        synapses: typeof wires;
+      };
+      const snapshot = async () => JSON.parse((await graph.getAttribute("data-host-snapshot-json"))!) as GraphSnapshot;
+      const sliderValue = async () => (await snapshot()).widgets.find(widget => widget.id === slider.id)?.value;
+      const evaluationStatus = async (id = evaluation.id) => JSON.parse((await graph.getAttribute("data-status-json")) ?? "{}")[id]?.status;
       await expect(thumb).toHaveAttribute("aria-valuenow", String(slider.initial));
       expect(await sliderValue()).toBe(slider.initial);
       expect((await snapshot()).synapses).toMatchObject(wires);
       expect((await paintWitness(page, variant)).painted).toBe(true);
-      await expect.poll(evaluationStatus).toBe(evaluation.status);
+      await expect.poll(() => evaluationStatus()).toBe(evaluation.status);
+
+      const initial = await snapshot();
+      const initialIds = new Set(initial.widgets.map(widget => widget.id));
+      const canvas = graph.locator('[data-gesture-surface="flow"]');
+      await expect(canvas).toBeVisible();
+      const { width, height } = (await canvas.boundingBox())!;
+      await canvas.dblclick({ position: { x: width * insertion.xFraction, y: height * insertion.yFraction } });
+      const search = graph.getByRole("textbox");
+      await search.fill(insertion.operator);
+      await expect(graph.getByRole("option").getByText(insertion.operator, { exact: true })).toBeVisible();
+      await search.press("Enter");
+      const added = async () => (await snapshot()).widgets.filter(widget => !initialIds.has(widget.id));
+      await expect.poll(added).toMatchObject([{ kind: "neuron", neuronKind: insertion.operator }]);
+      await expect(search).toHaveCount(0);
+      const [{ id: addedId }] = await added();
+      const openConnection = graph.getByTestId("flow-connect-open");
+      const sourceNode = scope.getByTestId("flow-connect-source-node");
+      const sourcePort = scope.getByTestId("flow-connect-source-port");
+      const targetNode = scope.getByTestId("flow-connect-target-node");
+      const targetPort = scope.getByTestId("flow-connect-target-port");
+      const submit = scope.getByTestId("flow-connect-submit");
+      await expect(openConnection).toHaveAccessibleName(labels.connectPorts);
+      await openConnection.press("Enter");
+      await expect(sourceNode).toBeFocused();
+      await expect(sourceNode).toHaveAccessibleName(labels.sourceNode);
+      await expect(sourcePort).toHaveAccessibleName(labels.sourcePort);
+      await expect(targetNode).toHaveAccessibleName(labels.targetNode);
+      await expect(targetPort).toHaveAccessibleName(labels.targetPort);
+      await expect(submit).toHaveAccessibleName(labels.connect);
+      await expect(submit).toBeDisabled();
+      await sourceNode.press("Escape");
+      await expect(sourceNode).toBeHidden();
+      await expect(openConnection).toBeFocused();
+      expect((await snapshot()).synapses).toEqual(initial.synapses);
+
+      const newWires = async () => (await snapshot()).synapses.filter(wire => wire.to === addedId);
+      const expectedWires = connection.toPorts.map(toPort => ({ from: connection.from, fromPort: connection.fromPort, to: addedId, toPort }));
+      for (const [index, wire] of expectedWires.entries()) {
+        await openConnection.press("Enter");
+        await sourceNode.selectOption(wire.from);
+        await sourcePort.selectOption(wire.fromPort);
+        await targetNode.selectOption(wire.to);
+        await targetPort.selectOption(wire.toPort);
+        await submit.press("Enter");
+        await expect.poll(newWires).toEqual(expect.arrayContaining(expectedWires.slice(0, index + 1).map(item => expect.objectContaining(item))));
+      }
+      await expect.poll(() => evaluationStatus(addedId)).toBe(connection.status);
+      await graph.press(undo);
+      await expect.poll(newWires).toMatchObject([expectedWires[0]]);
+      await graph.press(redo);
+      await expect.poll(newWires).toEqual(expect.arrayContaining(expectedWires.map(wire => expect.objectContaining(wire))));
+      await graph.press(undo);
+      await expect.poll(newWires).toHaveLength(1);
+      await graph.press(undo);
+      await expect.poll(newWires).toHaveLength(0);
+      await graph.press(undo);
+      await expect.poll(async () => (await snapshot()).widgets).toEqual(initial.widgets);
+      expect((await snapshot()).synapses).toEqual(initial.synapses);
 
       const panel = scope.locator(`[data-slot="panel"][data-active-tab-id="${inspection.tab}"][data-panel-visible="true"]`);
       if (!(await panel.isVisible())) await scope.locator(`[id="${inspection.tab}"]`).click();
@@ -475,12 +537,13 @@ test.describe("semio-tech play", () => {
       await expect.poll(sliderValue).toBe(slider.initial);
       await graph.press(redo);
       await expect.poll(sliderValue).toBe(slider.edited);
-      await expect.poll(evaluationStatus).toBe(evaluation.status);
+      await expect.poll(() => evaluationStatus()).toBe(evaluation.status);
       expect((await snapshot()).synapses).toMatchObject(wires);
       expect(await readFrameworkFaults(page, variant)).toEqual([]);
       errors.stop();
       expect(errors.pageErrors).toEqual([]);
       expect(errors.consoleErrors).toEqual([]);
+      expect(errors.resourceErrors).toEqual([]);
       expect(errors.refusedInputs).toEqual([]);
     });
   });

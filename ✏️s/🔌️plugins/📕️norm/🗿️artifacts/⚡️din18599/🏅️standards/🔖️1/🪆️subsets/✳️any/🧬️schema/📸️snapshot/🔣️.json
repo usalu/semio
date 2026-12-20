@@ -216,6 +216,79 @@
             }
           ],
           "default": null
+        },
+        "heatLedCogeneration": {"oneOf":[{"type":"object","additionalProperties":false,"required":["heatLed","annualDeliveredHeatKwh","networkEfficiency","cogenerationHeatShare","electricityToHeatRatio","cogenerationTotalEfficiency","peakHeatEfficiency","reference"],"properties":{"heatLed":{"type":"boolean"},"annualDeliveredHeatKwh":{"type":"number"},"networkEfficiency":{"type":"number"},"cogenerationHeatShare":{"type":"number"},"electricityToHeatRatio":{"type":"number"},"cogenerationTotalEfficiency":{"type":"number"},"peakHeatEfficiency":{"type":"number"},"reference":{"type":"string"}}},{"type":"null"}],"default":null},
+        "windProduction": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "nearBuilding",
+                "hubHeightM",
+                "heightExponent",
+                "ratedPowerKw",
+                "windSpeedAt10mMps",
+                "windSource",
+                "powerSource",
+                "powerClasses"
+              ],
+              "properties": {
+                "nearBuilding": {
+                  "type": "boolean"
+                },
+                "hubHeightM": {
+                  "type": "number"
+                },
+                "heightExponent": {
+                  "type": "number"
+                },
+                "ratedPowerKw": {
+                  "type": "number"
+                },
+                "windSpeedAt10mMps": {
+                  "type": "array",
+                  "minItems": 12,
+                  "maxItems": 12,
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "windSource": {
+                  "type": "string"
+                },
+                "powerSource": {
+                  "type": "string"
+                },
+                "powerClasses": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "upperMps",
+                      "netPowerKw"
+                    ],
+                    "properties": {
+                      "upperMps": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "netPowerKw": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       }
     },
@@ -1064,10 +1137,91 @@
             "step": 5
           }
         },
+        "occupancyProfile": { "type": ["string", "null"], "enum": ["individualOffice2018", "groupOffice2018", "openPlanOffice2018", "meetingAndSeminar2018", "serviceCounterHall2018", "retail2018", "refrigeratedFoodRetail2018", "schoolClassroom2018", "lectureHallAuditorium2018", "patientBedroom2018", "hotelRoom2018", "canteen2018", "restaurant2018", "commercialKitchen2018", "kitchenSupport2018", "washrooms2018", "otherOccupiedRoom2018", "ancillaryRoom2018", "circulation2018", "storageTechnicalArchive2018", "dataCentre2018", "industrialHeavyWork2018", "industrialMediumWork2018", "industrialLightWork2018", "spectatorArea2018", "theatreFoyer2018", "theatreStage2018", "exhibitionAndCongress2018", "museumConservation2018", "libraryReading2018", "libraryOpenAccess2018", "libraryStorage2018", "sportsHall2018", "privateCarPark2018", "publicCarPark2018", "sauna2018", "fitness2018", "laboratory2018", "diagnosisTreatment2018", "specialistCare2018", "generalCareCirculation2018", "healthcarePractice2018", "logisticsHall2018", null], "default": null },
         "fanSchedule": {
           "oneOf": [
             {
               "$ref": "#/$defs/FanOperatingSchedule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "facadeDaylight": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "roomDepthM",
+                "roomWidthM",
+                "openingWidthM",
+                "lintelHeightM",
+                "workPlaneHeightM",
+                "allowExtendedDepth",
+                "reference"
+              ],
+              "properties": {
+                "roomDepthM": {
+                  "type": "number"
+                },
+                "roomWidthM": {
+                  "type": "number"
+                },
+                "openingWidthM": {
+                  "type": "number"
+                },
+                "lintelHeightM": {
+                  "type": "number"
+                },
+                "workPlaneHeightM": {
+                  "type": "number"
+                },
+                "allowExtendedDepth": {
+                  "type": "boolean"
+                },
+                "reference": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lightingRoomIndex": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "roomLengthM",
+                "roomWidthM",
+                "luminaireHeightM",
+                "workPlaneHeightM",
+                "reference"
+              ],
+              "properties": {
+                "roomLengthM": {
+                  "type": "number"
+                },
+                "roomWidthM": {
+                  "type": "number"
+                },
+                "luminaireHeightM": {
+                  "type": "number"
+                },
+                "workPlaneHeightM": {
+                  "type": "number"
+                },
+                "reference": {
+                  "type": "string"
+                }
+              }
             },
             {
               "type": "null"

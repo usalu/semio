@@ -3,7 +3,7 @@
 
 use crate::fsmonitor;
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs, io, path::{Path, PathBuf}, sync::LazyLock};
+use std::{collections::BTreeMap, fs, io, path::{Path, PathBuf}, process::Command, sync::LazyLock};
 
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).expect("daemons schema")["definitions"].clone());
 
@@ -144,6 +144,147 @@ pub fn retire_idle(maximum: u64, window_milliseconds: u64, ports: &dyn Ports, re
     pass.retired.sort_by_key(|row| row.pid);
     pass.kept.sort_by_key(|row| row.0);
     pass
+}
+
+/// 📐️ The declared reaping rule: the check interval, the settle window, the confirmation delay and the grace of a termination, all in milliseconds.
+pub fn reaping_milliseconds(key: &str) -> u64 { SCHEMA["Reaping"]["const"][key].as_u64().expect("daemons reaping") }
+
+/// 🏷️ Why a daemon is reaped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reap { Superseded, Orphan }
+
+impl Reap {
+    /// 🔤️ The schema name of the reason.
+    pub fn name(self) -> &'static str { match self { Self::Superseded => "superseded", Self::Orphan => "orphan" } }
+}
+
+/// 🏷️ Why a group of daemons of one repo is left alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Defer { Settling, Unverified, Single }
+
+impl Defer {
+    /// 🔤️ The schema name of the reason.
+    pub fn name(self) -> &'static str { match self { Self::Settling => "settling", Self::Unverified => "unverified", Self::Single => "single" } }
+}
+
+/// 🧹️ The judgement over one group: the daemon that stays, the daemons to reap with the reason and why the group is left alone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReapPlan { pub keep: Option<u64>, pub reap: Vec<(u64, Reap)>, pub defer: Option<Defer> }
+
+/// ⏱️ The age in milliseconds a `ps -o etime=` text states (`[[dd-]hh:]mm:ss`); `None` when the text is no reading.
+pub fn age(etime: &str) -> Option<u64> {
+    let text = etime.trim();
+    let (days, rest) = match text.split_once('-') { Some((days, rest)) if digits(days) => (days.parse::<u64>().ok()?, rest), Some(_) => return None, None => (0, text) };
+    let parts: Vec<&str> = rest.split(':').collect();
+    if !parts.iter().all(|part| digits(part)) { return None; }
+    let numbers: Vec<u64> = parts.iter().map(|part| part.parse().ok()).collect::<Option<_>>()?;
+    let (hours, minutes, seconds) = match numbers.as_slice() { [minutes, seconds] => (0, *minutes, *seconds), [hours, minutes, seconds] => (*hours, *minutes, *seconds), _ => return None };
+    Some(1000 * (seconds + 60 * minutes + 3600 * hours + 86400 * days))
+}
+
+/// 🧹️ Judges the daemons of one repo (`(pid, age in ms)` each, `None` when unreadable) with git's word whether a daemon runs: a group stays untouched while its newest daemon is younger than `settle_milliseconds` or an age is unreadable; when git says none runs every daemon is an orphan; otherwise the newest (the highest pid among equals) stays and every older one is superseded, and a single daemon stays.
+pub fn reap_plan(runs: Option<bool>, daemons: &[(u64, Option<u64>)], settle_milliseconds: u64) -> ReapPlan {
+    let idle = |defer| ReapPlan { keep: None, reap: Vec::new(), defer: Some(defer) };
+    if daemons.iter().any(|daemon| daemon.1.is_none()) { return idle(Defer::Unverified); }
+    let mut ordered: Vec<(u64, u64)> = daemons.iter().map(|daemon| (daemon.0, daemon.1.unwrap_or(0))).collect();
+    ordered.sort_by(|left, right| left.1.cmp(&right.1).then(right.0.cmp(&left.0)));
+    let Some(newest) = ordered.first().copied() else { return idle(Defer::Single) };
+    if newest.1 < settle_milliseconds { return idle(Defer::Settling); }
+    let mut by_pid: Vec<u64> = ordered.iter().map(|daemon| daemon.0).collect();
+    by_pid.sort_unstable();
+    if runs == Some(false) { return ReapPlan { keep: None, reap: by_pid.into_iter().map(|pid| (pid, Reap::Orphan)).collect(), defer: None }; }
+    if ordered.len() == 1 { return ReapPlan { keep: Some(newest.0), reap: Vec::new(), defer: Some(Defer::Single) }; }
+    ReapPlan { keep: Some(newest.0), reap: by_pid.into_iter().filter(|pid| *pid != newest.0).map(|pid| (pid, Reap::Superseded)).collect(), defer: None }
+}
+
+/// 🔌️ What the reaping needs of the machine: the daemons with their repo, git's word whether a daemon runs for a repo (`None` when git cannot say), the age of a process, its termination pinned by the age it was judged at, and an abortable sleep.
+pub trait ReapPorts {
+    /// 🧯️ The helper daemons with the repo each serves.
+    fn daemons(&self) -> Result<Vec<Daemon>, String>;
+    /// 👂️ Whether git says a daemon runs for the repo.
+    fn runs(&self, repo: &str) -> Option<bool>;
+    /// ⏱️ The age of a process in milliseconds, `None` when it is gone or unreadable.
+    fn age(&self, pid: u64) -> Option<u64>;
+    /// ✋️ Ends a process that still has at least `age_ms` (SIGTERM, then SIGKILL after `grace_milliseconds`); true when it is gone afterwards.
+    fn terminate(&self, pid: u64, age_ms: u64, grace_milliseconds: u64) -> bool;
+    /// 💤️ Sleeps `milliseconds`, returning early when `cancelled` says so.
+    fn sleep(&self, milliseconds: u64, cancelled: &dyn Fn() -> bool);
+}
+
+/// 📋️ What one reaping pass did: the daemons it ended with the reason, the ones that survived and the groups it left alone.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct ReapPass { pub reaped: Vec<(String, u64, Reap)>, pub failed: Vec<(String, u64)>, pub deferred: Vec<(String, Defer)> }
+
+/// 🧹️ Ends the daemons that do not serve and the ones git started twice for one repo (`reap_plan` per repo; a daemon whose repo is unknown is never touched); an orphan verdict is confirmed after `confirm_milliseconds` with fresh readings.
+pub fn reap(ports: &dyn ReapPorts, settle_milliseconds: u64, confirm_milliseconds: u64, grace_milliseconds: u64, cancelled: &dyn Fn() -> bool) -> ReapPass {
+    let mut pass = ReapPass::default();
+    let mut groups: BTreeMap<String, Vec<u64>> = BTreeMap::new();
+    for daemon in ports.daemons().unwrap_or_default() { if let Some(repo) = daemon.repo { groups.entry(repo).or_default().push(daemon.pid); } }
+    let read = |pids: &[u64], repo: &str| -> (Option<bool>, Vec<(u64, Option<u64>)>) { (ports.runs(repo), pids.iter().map(|pid| (*pid, ports.age(*pid))).collect()) };
+    for (repo, pids) in groups {
+        if cancelled() { return pass; }
+        let (mut runs, mut ages) = read(&pids, &repo);
+        let mut plan = reap_plan(runs, &ages, settle_milliseconds);
+        if plan.reap.iter().any(|(_, reason)| *reason == Reap::Orphan) {
+            ports.sleep(confirm_milliseconds, cancelled);
+            if cancelled() { return pass; }
+            (runs, ages) = read(&pids, &repo);
+            plan = reap_plan(runs, &ages, settle_milliseconds);
+        }
+        if let Some(defer) = plan.defer { pass.deferred.push((repo.clone(), defer)); }
+        for (pid, reason) in plan.reap {
+            if cancelled() { return pass; }
+            let Some(age_ms) = ages.iter().find(|row| row.0 == pid).and_then(|row| row.1) else { continue };
+            if ports.terminate(pid, age_ms, grace_milliseconds) { pass.reaped.push((repo.clone(), pid, reason)); } else { pass.failed.push((repo.clone(), pid)); }
+        }
+    }
+    pass.reaped.sort_by_key(|row| row.1);
+    pass.failed.sort_by_key(|row| row.1);
+    pass
+}
+
+/// 🖥️ The reaping ports of this machine (macOS and Linux; on Windows no age is readable and nothing is reaped): `ps` and `lsof` for the census (a socket named relative to its directory falls back to the first numbered directory the daemon holds, when it holds a `.git`), git's own `fsmonitor--daemon status`, `ps -o etime=` for the age and `kill` for the termination.
+pub struct SystemReapPorts;
+
+fn output(program: &str, arguments: &[&str]) -> Option<String> {
+    let done = Command::new(program).args(arguments).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output().ok()?;
+    done.status.success().then(|| String::from_utf8_lossy(&done.stdout).into_owned())
+}
+
+fn real(path: &str) -> String { fs::canonicalize(path).map_or_else(|_| path.to_owned(), |found| found.to_string_lossy().into_owned()) }
+
+impl ReapPorts for SystemReapPorts {
+    fn daemons(&self) -> Result<Vec<Daemon>, String> {
+        if cfg!(windows) { return Ok(Vec::new()); }
+        let listing = output("ps", &["-axo", "pid=,command="]).ok_or("ps failed")?;
+        Ok(fsmonitor::pids(&listing).into_iter().map(|pid| {
+            let id = pid.to_string();
+            let socket = output("lsof", &["-a", "-p", &id, "-U", "-Fn"]).and_then(|text| fsmonitor::worktree_of(&text)).map(|path| real(&path));
+            let repo = socket.or_else(|| output("lsof", &["-a", "-p", &id, "-Fftn"]).and_then(|text| fsmonitor::worktree_of_dirs(&text)).filter(|path| Path::new(path).join(".git").exists()).map(|path| real(&path)));
+            Daemon { pid, repo, bytes: None }
+        }).collect())
+    }
+    fn runs(&self, repo: &str) -> Option<bool> {
+        Command::new("git").args(["-C", repo, "fsmonitor--daemon", "status"]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().ok().map(|status| status.success())
+    }
+    fn age(&self, pid: u64) -> Option<u64> {
+        if cfg!(windows) { return None; }
+        output("ps", &["-o", "etime=", "-p", &pid.to_string()]).and_then(|text| age(&text))
+    }
+    fn terminate(&self, pid: u64, age_ms: u64, grace_milliseconds: u64) -> bool {
+        let Some(current) = self.age(pid) else { return true };
+        if current < age_ms { return false; }
+        let signal = |name: &str| Command::new("kill").args([name, &pid.to_string()]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok();
+        let gone = |until: u64| { let mut waited = 0; loop { if self.age(pid).is_none() { return true; } if waited >= until { return false; } std::thread::sleep(std::time::Duration::from_millis(100)); waited += 100; } };
+        if !signal("-TERM") { return self.age(pid).is_none(); }
+        if gone(grace_milliseconds) { return true; }
+        if !signal("-KILL") { return self.age(pid).is_none(); }
+        gone(2000)
+    }
+    fn sleep(&self, milliseconds: u64, cancelled: &dyn Fn() -> bool) {
+        let mut waited = 0;
+        while waited < milliseconds && !cancelled() { std::thread::sleep(std::time::Duration::from_millis(100.min(milliseconds - waited))); waited += 100; }
+    }
 }
 
 fn integer(value: &Value) -> Option<i64> { value.as_i64().or_else(|| value.as_f64().filter(|number| number.fract() == 0.0 && number.abs() < 9007199254740992.0).map(|number| number as i64)) }

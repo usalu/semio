@@ -1,6 +1,7 @@
 //! 🔺️ Original sealed diff application, keyed-row algebra and sparse schema authoring.
 use crate::{DslValue,ToValue,FromValue,ValueError,ValueRefusalKind};
 use std::collections::BTreeMap;
+
 /// 🚫️ Structured rejection of a diff that cannot be applied to its supplied base.
 /// The shape is protocol-owned and wire-safe: callers never need a technology crate's error type
 /// to preserve the stable machine code, human diagnostic, and outermost-first target address.
@@ -76,8 +77,29 @@ impl MutationApplyError {
     }
 }
 
+/// 👁️ Borrowed positional list edits for retained application.
+pub trait ListDeltaView {
+    type Row;
+    type Key;
+    type Patch;
+    fn removed_len(&self) -> usize;
+    fn removed_key(&self, index: usize) -> &Self::Key;
+    fn removed_index(&self, index: usize) -> usize;
+    fn inserted_len(&self) -> usize;
+    fn inserted_index(&self, index: usize) -> usize;
+    fn inserted_row(&self, index: usize) -> &Self::Row;
+    fn moved_len(&self) -> usize;
+    fn moved_key(&self, index: usize) -> &Self::Key;
+    fn moved_from(&self, index: usize) -> usize;
+    fn moved_to(&self, index: usize) -> usize;
+    fn modified_len(&self) -> usize;
+    fn modified_key(&self, index: usize) -> &Self::Key;
+    fn modified_patch(&self, index: usize) -> &Self::Patch;
+}
+
 /// 🛡️ Crate-owned result of applying a diff to a snapshot.
 pub type MutationApplyResult<P> = Result<P, MutationApplyError>;
+
 
 /// 🔑️ Proof that the caller is the central applier. The private field makes this module the only place that can construct it,
 /// and [`commit_retained_diff`] is the only function here that does.

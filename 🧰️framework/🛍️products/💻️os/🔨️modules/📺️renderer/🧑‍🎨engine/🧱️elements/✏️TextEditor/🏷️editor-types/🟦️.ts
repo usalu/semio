@@ -43,7 +43,7 @@ export type TextEditorExplicitDraftSettings = Readonly<{
 }>;
 
 export type TextEditorExplicitDraftPending = Readonly<{ token: object; value: string; changes: readonly DraftChangeV1[]; revision: string; outcome: InputOutcomeV1 | null; settled: boolean }>;
-export type TextEditorExplicitDraftState = Readonly<{ surfaceId: string; base: string; revision: string; draft: string; changes: readonly DraftChangeV1[]; dirty: boolean; conflicted: boolean; failed: boolean; diagnostic: InputDiagnosticV1 | null; pending: TextEditorExplicitDraftPending | null; operation: ActionOperationControlV1 | null; cancelling: boolean; cancellationAccepted: boolean }>;
+export type TextEditorExplicitDraftState = Readonly<{ surfaceId: string; publishesSplices: boolean; base: string; revision: string; draft: string; changes: readonly DraftChangeV1[]; dirty: boolean; conflicted: boolean; failed: boolean; diagnostic: InputDiagnosticV1 | null; pending: TextEditorExplicitDraftPending | null; operation: ActionOperationControlV1 | null; cancelling: boolean; cancellationAccepted: boolean }>;
 export type RetainedTextEditorDraftV1 = { readonly owner: LocalDocumentOwnerV1; readonly key: string; readonly bucket: RetainedTextEditorDraftBucketV1; state: TextEditorExplicitDraftState; attached: boolean; readonly listeners: Set<(state: TextEditorExplicitDraftState) => void> };
 export type RetainedTextEditorDraftBucketV1 = { readonly entries: Map<string, RetainedTextEditorDraftV1>; unsubscribe: () => void };
 export type WasmEditorSurfaceProps = {

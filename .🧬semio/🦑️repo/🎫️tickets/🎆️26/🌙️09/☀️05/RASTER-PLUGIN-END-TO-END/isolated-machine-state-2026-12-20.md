@@ -1,0 +1,7 @@
+# Isolated machine-state path check
+
+The 18:44 browser attempt declared the ticket generated `r` directory as `SEMIO_MACHINE_STATE_DIRECTORY`. Its path is 112 UTF-16 code units, within that variable’s 120-unit declaration limit. The current Darwin compiler parent uses separate short-root placement, so this variable alone does not isolate it: absent a short-base override, the parent remains under `~/.l/3f08/x/p` and the funded child is its hashed sibling. `SEMIO_LAND_CACHE` selects the short base as `<value>/o/<four-hex checkout hash>`; its function resolves any nonempty value and does not itself enforce absolute input or path length.
+
+The products partition is projected to `<state>/b/p/m`. A source-cut model is projected below `<products>/c/<64-hex digest>/browser/prototype/component-models/<24-hex key>/<24-hex generation>`. The ticket state path makes the source-cut root 185 UTF-16 units, exceeding its 176-unit guard, and the complete model generation path 270 units, exceeding its 224-unit guard. A state root no longer than 66 UTF-16 units is necessary for that exact model path, though other owners may impose tighter bounds.
+
+At 18:44 the attempt was queued for host memory: its 1792 MB request reported a 2133 MB shortfall after 66 seconds. No disk capacity outcome was observed. Read-only inspection runs `20261220T184515793Z-92207-4i8xbg`, `20261220T184521201Z-92427-o2krqk`, `20261220T184541975Z-93409-ivb0m3` (source path read before an unrelated wrong schema path), `20261220T184549400Z-93745-4sbgm0`, and `20261220T184604012Z-94429-8i1hx9`.

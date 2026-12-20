@@ -35,6 +35,8 @@ fn pack(error:PackRefusal)->ValueError{error.into_value_error()}
 const ACTION_WORK_CEILING:u64=64;
 fn funded(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
 impl RetainedRecordReceiving{
+ /// ⛽️ Maximum Work for one original Record receiving action.
+ pub const fn action_work_ceiling()->u64{ACTION_WORK_CEILING}
  /// 🎟️ A cold Body header moves original custody without copying its owned payload.
  pub fn birth_demand()->RetirementDemand{RetirementDemand{depth:1,..Default::default()}}
  /// 🪪️ Retains source identity and immutable authored metadata without creating owned copies.

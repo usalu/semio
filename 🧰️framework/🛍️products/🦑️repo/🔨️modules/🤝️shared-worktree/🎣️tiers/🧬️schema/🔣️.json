@@ -183,6 +183,13 @@
         "retirementWatch",
         "ringVerdicts",
         "scanOrders",
+        "blindPuts",
+        "keptClashes",
+        "replays",
+        "keptEdits",
+        "fileBeforeApplies",
+        "contentFirstSeen",
+        "publishBases",
         "staleWriters",
         "staleBases",
         "staleContents",
@@ -272,6 +279,48 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/RingCase"
+          }
+        },
+        "publishBases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PublishBaseCase"
+          }
+        },
+        "contentFirstSeen": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ContentFirstSeenCase"
+          }
+        },
+        "fileBeforeApplies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FileBeforeApplyCase"
+          }
+        },
+        "keptEdits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/KeptEditCase"
+          }
+        },
+        "replays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReplayCase"
+          }
+        },
+        "keptClashes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/KeptClashCase"
+          }
+        },
+        "blindPuts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BlindPutCase"
           }
         },
         "staleWriters": {
@@ -1608,11 +1657,74 @@
         }
       }
     },
+    "BlindPutPolicy": {
+      "description": "EN: when a publish round asks the journal about the puts it is about to write without a register row (`BlindPutCase`): always for content that other writers already published, and for any round with at least `journalLookupMinimum` such puts, which is the signature of a replica that lost its register or manifest and walks its whole tree. The lookup reads every retained segment of every origin once and then only what was appended since. The replay check of `ReplayCase` asks committed git history for at most `replayMaximumPaths` base-less puts per round within `replayTimeoutMilliseconds` (a round with more puts is a storm of a replica that lost its register and publishes as today; the journal lookup above catches those). DE: Wann eine Veröffentlichungsrunde das Journal zu den Puts fragt, die sie ohne Registerzeile schreiben will (`BlindPutCase`): immer bei Inhalt, den andere Schreiber schon veröffentlicht haben, und bei jeder Runde mit mindestens `journalLookupMinimum` solcher Puts, dem Merkmal einer Replik, die Register oder Manifest verloren hat und ihren ganzen Baum durchläuft. Die Abfrage liest einmal jedes behaltene Segment jedes Ursprungs und danach nur noch das Angehängte. Die Einspiel-Prüfung von `ReplayCase` fragt die festgeschriebene Git-Geschichte für höchstens `replayMaximumPaths` Puts ohne Basis je Runde innerhalb von `replayTimeoutMilliseconds` (eine Runde mit mehr Puts ist der Sturm einer Replik ohne Register und veröffentlicht wie bisher; die Journal-Abfrage oben fängt sie).",
+      "const": {
+        "journalLookupMinimum": 32,
+        "replayTimeoutMilliseconds": 10000,
+        "replayMaximumPaths": 64
+      }
+    },
     "StaleWriterPolicy": {
       "description": "EN: the stale-writer guard. A put whose base is a content its path held before (the ring) and not the head was written by a replica that never applied the head, whatever its own content is: new content on a superseded base is a lost update of the head, not an edit of it (replay `lanes` 2026-12-17: a worker ten hours behind put new content on the base the head had replaced, the older bytes became the head of the fleet and every release build failed). Only an edit written within `graceSeconds` after the head was published may still be concurrent (its writer cannot have seen the head), so a put on a superseded base is held, never applied, never published, only when the head is at least `graceSeconds` older than the put. The put is judged by its own hlc against the hlc of the head, so the publisher and every receiver reach the same verdict. DE: Die Sperre gegen veraltete Schreiber. Ein Put, dessen Basis ein früherer Inhalt seines Pfads (der Ring) und nicht der Stand ist, stammt von einer Replika, die den Stand nie angewendet hat, gleich welchen Inhalt er trägt: neuer Inhalt auf überholter Basis ist ein verlorenes Update des Stands, keine Änderung daran (Wiederholung `lanes` 2026-12-17: ein Worker, zehn Stunden im Rückstand, schrieb neuen Inhalt auf die Basis, die der Stand ersetzt hatte, die älteren Bytes wurden der Stand der Flotte und jeder Release-Build scheiterte). Nur eine Änderung, die innerhalb von `graceSeconds` nach der Veröffentlichung des Stands geschrieben wurde, kann noch nebenläufig sein (ihr Schreiber konnte den Stand nicht sehen); ein Put auf überholter Basis wird also nur gehalten, nie angewendet, nie veröffentlicht, wenn der Stand mindestens `graceSeconds` älter ist als der Put. Der Put wird mit seiner eigenen HLC gegen die HLC des Stands beurteilt, so kommen Veröffentlicher und jeder Empfänger zum selben Urteil.",
       "const": {
         "graceSeconds": 900
       }
+    },
+    "PublishBaseCase": {
+      "description": "EN: the verdict on one put by the base it is written on, against the head of its path at publish time (`publishBaseVerdictV1`): `head` the content of the live put head the replica folded (null without), `base` the content the replica last applied to disk at the path (null when it has none or only folded one), `sha256` the content of the put, `earlier` the contents the path held before its head, `headApplied` whether the register row of the replica holds the content of the head (applied, not only folded; a republish of the same content with a younger hlc does not unapply it), `fileBeforeHead` whether the file was last written before the head was published or before the register row of the head was written (a file older than the apply that is said to have written it), `merge` the outcome of the line merge of base, local and head (`clean`, `conflict`, `unavailable` when the base or head bytes are not at hand). old-file: the bytes are an earlier version of the path and either the head is not applied yet, the base is not the head or the file predates the head: the old file, not an edit, so nothing is published and the head is applied over it (the bytes stay under lost/); merge: the base is known and older than the head and the line merge is clean: the merge is written and published on the head as base; hold: the base is unknown or older than the head and the sides clash or cannot be merged: nothing is published, the bytes stay under lost/ as a recorded conflict and the head stays; publish: anything else (no head, the content of the head, an edit on the applied head, a deliberate revert on the applied head, a new path, a delete). DE: das Urteil über einen Put nach der Basis, auf der er geschrieben wurde, gegen den Stand seines Pfads zur Veröffentlichungszeit: old-file: die Bytes sind ein früherer Stand des Pfads und entweder ist der Stand noch nicht angewendet, die Basis ist nicht der Stand oder die Datei ist älter als der Stand: die alte Datei, keine Änderung, also wird nichts veröffentlicht und der Stand darüber angewendet (die Bytes bleiben unter lost/); merge: die Basis ist bekannt und älter als der Stand und der Zeilenabgleich ist sauber: der Abgleich wird geschrieben und auf dem Stand als Basis veröffentlicht; hold: die Basis ist unbekannt oder älter als der Stand und die Seiten widersprechen sich oder lassen sich nicht abgleichen: nichts wird veröffentlicht, die Bytes bleiben unter lost/ als erfasster Konflikt und der Stand bleibt; publish: alles andere (kein Stand, der Inhalt des Stands, eine Änderung auf dem angewendeten Stand, eine gewollte Rücknahme auf dem angewendeten Stand, ein neuer Pfad, eine Löschung).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "earlier", "fileBeforeHead", "head", "headApplied", "merge", "name", "sha256", "verdict"],
+      "properties": {"name": {"type": "string"}, "head": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "base": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "sha256": {"type": "string"}, "earlier": {"type": "array", "items": {"type": "string"}}, "headApplied": {"type": "boolean"}, "fileBeforeHead": {"type": "boolean"}, "merge": {"enum": ["clean", "conflict", "unavailable"]}, "verdict": {"enum": ["hold", "merge", "old-file", "publish"]}}
+    },
+    "ContentFirstSeenCase": {
+      "description": "EN: the moment a content began (`contentFirstSeenV1`) and what the stale-base rule makes of it (`staleBaseVerdictV1`): `journal` is every event of the path (a put with `sha256`, a delete with null), `sha256` the content the replica last applied (its base), `baseHlc` the hlc of its register row, `mtimeMs` the stamp of the local file. `start` is the hlc of the first put of exactly this content ever, also when other content or a delete came between its appearances (X, Y, X again), null when the journal never carried it: a republish of unchanged content gives the head a younger hlc but does not move this moment. `verdict` is `stale` when the file is older than that moment (the older of `start` and `baseHlc`) by more than the slack of the stale-base policy, else `publish`: new bytes on top of the applied content are an edit whatever the stamp of a republish says. DE: Der Zeitpunkt, an dem ein Inhalt begann (`contentFirstSeenV1`), und was die Regel der veralteten Basis daraus macht: `journal` ist jedes Ereignis des Pfads, `sha256` der zuletzt angewendete Inhalt (seine Basis), `baseHlc` die hlc seiner Registerzeile, `mtimeMs` der Stempel der lokalen Datei. `start` ist die hlc des ersten Puts genau dieses Inhalts überhaupt, auch wenn anderer Inhalt oder eine Löschung zwischen seinen Auftritten lag (X, Y, wieder X), null wenn das Journal ihn nie trug: eine Neuveröffentlichung unveränderten Inhalts gibt dem Stand eine jüngere hlc, verschiebt diesen Zeitpunkt aber nicht. `verdict` ist `stale`, wenn die Datei um mehr als die Toleranz der Richtlinie älter ist als dieser Zeitpunkt (der ältere von `start` und `baseHlc`), sonst `publish`: neue Bytes auf dem angewendeten Inhalt sind eine Änderung, was auch der Stempel einer Neuveröffentlichung sagt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseHlc", "journal", "mtimeMs", "name", "sha256", "start", "verdict"],
+      "properties": {"name": {"type": "string"}, "journal": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["hlc", "sha256"], "properties": {"hlc": {"type": "string"}, "sha256": {"anyOf": [{"type": "null"}, {"type": "string"}]}}}}, "sha256": {"type": "string"}, "baseHlc": {"type": "string"}, "mtimeMs": {"type": "integer"}, "start": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "verdict": {"enum": ["publish", "stale"]}}
+    },
+    "FileBeforeApplyCase": {
+      "description": "EN: whether a local file was last written before the head of its path was applied here (`fileBeforeApplyV1`), the evidence that separates the old file from a deliberate restore: `headOrigin` and `origin` the origins of the head and of this replica, `headMs` the hlc time of the head, `rowMtimeMs` the stamp the register row recorded when it applied or published the head (null without a verified row), `mtimeMs` the stamp of the file now. The file is older than the apply when its stamp is below the stamp of the register row (equal stamps, the racy window of a coarse clock, are not older), or when the head came from another origin and the file is older than that head (an apply writes after the head exists). The head of the own origin proves nothing by its hlc: the file was written before the publish that minted it, so a restore written right after an own publish is no old file. DE: Ob eine lokale Datei zuletzt geschrieben wurde, bevor der Stand ihres Pfads hier angewendet wurde: `headOrigin` und `origin` die Ursprünge des Stands und dieser Replik, `headMs` die hlc-Zeit des Stands, `rowMtimeMs` der Stempel, den die Registerzeile beim Anwenden oder Veröffentlichen des Stands festhielt (null ohne geprüfte Zeile), `mtimeMs` der heutige Stempel der Datei. Älter als das Anwenden ist die Datei, wenn ihr Stempel unter dem der Registerzeile liegt (gleiche Stempel, das Racy-Fenster einer groben Uhr, sind nicht älter) oder wenn der Stand von einem anderen Ursprung kam und die Datei älter als dieser Stand ist. Die hlc des eigenen Stands beweist nichts: die Datei wurde vor der Veröffentlichung geschrieben, die sie prägte, eine Wiederherstellung gleich nach einer eigenen Veröffentlichung ist keine alte Datei.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["headMs", "headOrigin", "mtimeMs", "name", "origin", "rowMtimeMs", "verdict"],
+      "properties": {"name": {"type": "string"}, "headOrigin": {"type": "string"}, "origin": {"type": "string"}, "headMs": {"type": "integer"}, "rowMtimeMs": {"anyOf": [{"type": "null"}, {"type": "integer"}]}, "mtimeMs": {"type": "integer"}, "verdict": {"type": "boolean"}}
+    },
+    "KeptEditCase": {
+      "description": "EN: the verdict on an untracked or kept local file of a path whose head this machine has not applied (`keptEditVerdictV1`): `headOrigin` and `origin` the origins of the head and of this replica, `headMs` the hlc time of the head, `firstSeenMs` the time its content first appeared for this path (the first put of that content ever, null without a journal), `mtimeMs` the stamp of the file, `sameContent` whether the file holds the content of the head. adopt: the file is the head, nothing is published; publish: the head is this machine's own, or the file was written at or after the moment the head's content began (a concurrent edit, a later save of the author); hold: the head is another origin's and the file is older than the moment its content began by more than the slack of the stale-base policy, whatever its age but only for a real stamp, at or above the floor of the stale-base policy (an older stamp is a synthetic time and no evidence: new content with such a stamp publishes, and content that the journal or committed history already knows is refused whatever its stamp, see `ReplayCase`): it is not an edit on that head, nothing is published, the bytes are copied to lost/ (verified) and only then replaced by the head, and a conflict naming the path, both versions and the copy is reported; a file that changed again before the replacement is not replaced but judged again; a later real save publishes normally. A republish of unchanged content does not make the head younger. DE: das Urteil über eine unverfolgte oder behaltene lokale Datei eines Pfads, dessen Stand diese Maschine nicht angewendet hat: adopt: die Datei ist der Stand, nichts wird veröffentlicht; publish: der Stand ist der eigene oder die Datei wurde zu oder nach dem Zeitpunkt geschrieben, an dem der Inhalt des Stands begann (eine nebenläufige Änderung, ein späteres Speichern des Autors); hold: der Stand stammt von einem anderen Ursprung und die Datei ist um mehr als die Toleranz der Richtlinie für veraltete Basen älter als der Beginn seines Inhalts, gleich wie alt, aber nur bei einem echten Stempel ab der Untergrenze der Richtlinie für veraltete Basen (ein älterer Stempel ist eine synthetische Zeit und kein Beleg: neuer Inhalt mit einem solchen Stempel wird veröffentlicht, und Inhalt, den das Journal oder die festgeschriebene Geschichte schon kennt, wird gleich welchen Stempels abgelehnt, siehe `ReplayCase`): sie ist keine Änderung auf diesem Stand, nichts wird veröffentlicht, die Bytes werden geprüft nach lost/ kopiert und erst danach durch den Stand ersetzt, und ein Konflikt mit Pfad, beiden Ständen und der Kopie wird gemeldet; eine Datei, die sich vor dem Ersetzen wieder änderte, wird nicht ersetzt, sondern neu beurteilt; ein späteres echtes Speichern veröffentlicht normal. Eine Neuveröffentlichung unveränderten Inhalts macht den Stand nicht jünger.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["headMs", "headOrigin", "mtimeMs", "name", "origin", "firstSeenMs", "sameContent", "verdict"],
+      "properties": {"name": {"type": "string"}, "headOrigin": {"type": "string"}, "origin": {"type": "string"}, "headMs": {"type": "integer"}, "firstSeenMs": {"anyOf": [{"type": "null"}, {"type": "integer"}]}, "mtimeMs": {"type": "integer"}, "sameContent": {"type": "boolean"}, "verdict": {"enum": ["adopt", "hold", "publish"]}}
+    },
+    "ReplayCase": {
+      "description": "EN: the verdict on a put without a base against the committed history of its path (`replayVerdictV1`): the put replays an old version when it has no base, a different head of another origin exists and committed history holds exactly its bytes (its git blob id is a version the path held in the commits of the checked-out line, the newest included: copying the last commit over uncommitted fleet work is a replay too). `base` the content the put was written on (null without), `head` what the replica knows of the head of the path: `foreign` (a put head of another origin with different content), `other` (no head, an own head, the same content, a delete: nothing to overwrite), `unreadable` (a head that is not known from the manifest and whose journal cannot be read), `git` what the committed history says: `known`, `unknown` (the history does not hold the bytes: new work, also staged or uncommitted work), `error` (git failed or ran out of time), `unchecked` (a round checks at most `replayMaximumPaths` puts within the shared time: this put is held for a later round and never published unchecked), `no-git` (no .git folder: the check cannot decide). replay: handled like a file saved before the head (copied to lost/, verified, replaced by the head, a conflict in EN and DE); retry: nothing is published and the check is repeated visibly (git error or timeout, an unreadable journal); publish: anything else, also a put on a base, also `no-git` and `unknown`. Blind spot: only the commits of the checked-out line count, bytes that exist only on another branch or were never committed are not recognised. DE: das Urteil über einen Put ohne Basis gegen die festgeschriebene Geschichte seines Pfads: der Put spielt einen alten Stand ein, wenn er keine Basis hat, ein abweichender Stand eines anderen Ursprungs existiert und die festgeschriebene Geschichte genau seine Bytes hält (sein Git-Blob-Id ist ein Stand, den der Pfad in den Commits der ausgecheckten Linie hielt, auch der neueste: den letzten Commit über unfestgeschriebene Arbeit des Netzes zu kopieren ist ebenfalls ein Einspielen). replay: wie eine vor dem Stand gespeicherte Datei behandelt (nach lost/ kopiert, geprüft, durch den Stand ersetzt, ein Konflikt in EN und DE); retry: nichts wird veröffentlicht und die Prüfung sichtbar wiederholt (Git-Fehler oder Zeitüberschreitung, ein nicht lesbares Journal); publish: alles andere, auch ein Put auf einer Basis, auch `no-git` und `unknown`. `unchecked`: eine Runde prüft höchstens `replayMaximumPaths` Puts innerhalb der gemeinsamen Zeit, dieser Put wird für eine spätere Runde zurückgehalten und nie ungeprüft veröffentlicht. Blinder Fleck: nur die Commits der ausgecheckten Linie zählen, Bytes, die nur auf einem anderen Zweig stehen oder nie festgeschrieben wurden, werden nicht erkannt.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "git", "head", "name", "verdict"],
+      "properties": {"name": {"type": "string"}, "base": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "head": {"enum": ["foreign", "other", "unreadable"]}, "git": {"enum": ["known", "unknown", "error", "unchecked", "no-git"]}, "verdict": {"enum": ["publish", "replay", "retry"]}}
+    },
+    "KeptClashPolicy": {
+      "description": "EN: the one row that decides the outcome of a clash between a kept local edit and a head of another origin (`keptClashVerdictV1`). `olderLocalEdit`: what happens to a local edit that is OLDER than the head when the lines clash or the bytes of the applied base are gone: `on-top` (the local edit is published on top of the head, the head is kept under lost/) or `head-stays` (the head stays, the local bytes are kept under lost/ and the head replaces the file). Decided: `head-stays`, last writer wins per path (README of the repo product, same-file races; README of the shared-worktree module, Lost edits are reported): \"older\" is judged by the moment the head's content first appeared for the path, not by the stamp of its newest put. A local edit newer than that moment always goes on top. In both cases a conflict in EN and DE is reported. DE: die eine Zeile, die den Ausgang eines Widerspruchs zwischen einer behaltenen lokalen Änderung und einem Stand eines anderen Ursprungs bestimmt. `olderLocalEdit`: was mit einer lokalen Änderung geschieht, die ÄLTER als der Stand ist, wenn die Zeilen sich widersprechen oder die Bytes der angewendeten Basis fehlen: `on-top` (die lokale Änderung wird auf dem Stand veröffentlicht, der Stand liegt unter lost/) oder `head-stays` (der Stand bleibt, die lokalen Bytes liegen unter lost/ und der Stand ersetzt die Datei). Entschieden: `head-stays`, der letzte Schreiber gewinnt je Pfad (README des Repo-Produkts, Rennen um dieselbe Datei; README des Moduls shared-worktree, Verlorene Änderungen werden gemeldet): \"älter\" bemisst sich nach dem Zeitpunkt, an dem der Inhalt des Stands für den Pfad zuerst erschien, nicht nach dem Stempel seines neuesten Puts. Eine lokale Änderung, die neuer als dieser Zeitpunkt ist, kommt immer obenauf. In beiden Fällen wird ein Konflikt in EN und DE gemeldet.",
+      "const": {
+        "olderLocalEdit": "head-stays"
+      }
+    },
+    "KeptClashCase": {
+      "description": "EN: the verdict on a kept local edit whose applied base is older than the head of another origin (`keptClashVerdictV1`): `merge` is the outcome of the line merge of base, local and head (`clean`, `conflict`, `unavailable` when the base or head bytes are not in the store: treated as a clash, visibly), `older` whether the local edit is older than the head, `olderPolicy` the `KeptClashPolicy`. merge: the merged text is written, published with the head as its base, the original bytes are kept under lost/; on-top: the local edit is published on top of the head and the head is kept under lost/; head-stays: the head stays, the local bytes are kept under lost/. Clashes always raise a conflict in EN and DE naming the path, both versions and where each copy is. DE: das Urteil über eine behaltene lokale Änderung, deren angewendete Basis älter als der Stand eines anderen Ursprungs ist.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["merge", "name", "older", "olderPolicy", "verdict"],
+      "properties": {"name": {"type": "string"}, "merge": {"enum": ["clean", "conflict", "unavailable"]}, "older": {"type": "boolean"}, "olderPolicy": {"enum": ["on-top", "head-stays"]}, "verdict": {"enum": ["head-stays", "merge", "on-top"]}}
+    },
+    "BlindPutCase": {
+      "description": "EN: the verdict on one put against the journal of its path (`blindPutVerdictV1`), whatever the local register and manifest hold: `journal` is every event any origin published for the path (a put with `sha256`, a delete with null; `executable` of a put when known), `sha256` the content of the put, `base` the content it was written on (null without), `executable` the mode bit it would publish (null when the machine keeps no mode). adopt: the newest event of the path is a put of exactly this content (and mode): the fleet head already is this, so nothing is published and the replica takes the head as its register row; stale: no base, the newest event is a put of other content and an older event of the path carried exactly these bytes (a replica that lost its register republishing leftovers over newer work), so nothing is published and the head stays; publish: anything else (a path without history, a newest delete, new content, a changed mode). DE: Das Urteil über einen Put gegen das Journal seines Pfads, gleich was Register und Manifest der Maschine halten: `journal` ist jedes Ereignis, das irgendein Ursprung für den Pfad veröffentlicht hat (Put mit `sha256`, Löschung mit null; `executable` eines Puts, wenn bekannt), `sha256` der Inhalt des Puts, `base` der Inhalt, auf dem er geschrieben wurde (null ohne), `executable` das Modusbit, das er veröffentlichen würde (null, wenn die Maschine keinen Modus führt). adopt: das neueste Ereignis des Pfads ist ein Put genau dieses Inhalts (und Modus): der Stand des Netzes ist schon dies, also wird nichts veröffentlicht und die Replik übernimmt den Stand als Registerzeile; stale: keine Basis, das neueste Ereignis ist ein Put anderen Inhalts und ein älteres Ereignis des Pfads trug genau diese Bytes (eine Replik ohne Register veröffentlicht Reste über neuere Arbeit), also wird nichts veröffentlicht und der Stand bleibt; publish: alles andere (ein Pfad ohne Geschichte, ein neuestes Löschen, neuer Inhalt, ein geänderter Modus).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "executable", "journal", "name", "sha256", "verdict"],
+      "properties": {"name": {"type": "string"}, "journal": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["hlc", "sha256"], "properties": {"hlc": {"type": "string"}, "sha256": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "executable": {"type": "boolean"}}}}, "sha256": {"type": "string"}, "base": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "executable": {"anyOf": [{"type": "null"}, {"type": "boolean"}]}, "verdict": {"enum": ["adopt", "publish", "stale"]}}
     },
     "StaleWriterCase": {
       "description": "EN: the verdict on one put by its writer's base (`staleWriterVerdictV1`): `ring` the replaced contents oldest first, `head` the content the replica holds, `sha256` the content of the put, `base` the content it was written on (null without), `headAgeSeconds` the hlc time of the put minus the hlc time of the head. hold: the base is an older content of the ring, differs from the head, the content differs from the head and the head is at least `graceSeconds` older than the put; apply: anything else (no base, the head as base, a base outside the ring, a concurrent edit within the grace, the content of the head). DE: Das Urteil über einen Put nach der Basis seines Schreibers: hold: die Basis ist ein älterer Inhalt des Rings, weicht vom Stand ab, der Inhalt weicht vom Stand ab und der Stand ist mindestens `graceSeconds` älter als der Put; apply: alles andere (keine Basis, der Stand als Basis, eine Basis außerhalb des Rings, eine nebenläufige Änderung innerhalb der Frist, der Inhalt des Stands).",

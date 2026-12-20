@@ -95,20 +95,58 @@ export function captureSchedulerReceiptV1(identity:string,manifest:string,execut
  }catch{return undefined;}
 }
 
+type SchedulerReceiptMissReasonV1="receipt-missing"|"receipt-unreadable"|"compiler-environment-identity"|"source-unreadable"|"source-location"|"source-identity"|"executable-stamp"|"executable-self-proof";
+type SchedulerReceiptCheckV1<T>=Readonly<{value:T;reason?:never}|{reason:SchedulerReceiptMissReasonV1;value?:never}>;
+
+export function schedulerReceiptMissLineV1(reason:SchedulerReceiptMissReasonV1):string{
+ const row={version:1,reason};
+ if(validateJsonSchemaSubset(schema.definitions.MissProgress,row,schema).length)throw Error("Closed scheduler receipt miss reason required");
+ return "[scheduler-receipt-miss] "+JSON.stringify(row);
+}
+
+function checkSchedulerReceiptV1(receipt:SchedulerReceiptV1,identity:string,manifest:string):SchedulerReceiptCheckV1<ReadonlyMap<string,string>>{
+ if(receipt.identity!==identity)return {reason:"compiler-environment-identity"};
+ let now:ReturnType<typeof inputRows>;
+ try{now=inputRows(manifest);}catch{return {reason:"source-unreadable"};}
+ if(now.length!==receipt.inputs.length)return {reason:"source-identity"};
+ for(const [index,row] of now.entries()){
+  const original=receipt.inputs[index]!;
+  if(row.path!==original.path)return {reason:"source-location"};
+  if(row.digest!==original.digest)return {reason:"source-identity"};
+ }
+ try{for(const row of receipt.executables){const actual=stamp(row.path);if(Number(actual.size)!==row.size||String(actual.ino)!==row.ino||String(actual.mtimeNs)!==row.mtimeNs)return {reason:"executable-stamp"};}}
+ catch{return {reason:"executable-stamp"};}
+ return {value:new Map(receipt.executables.map(row=>[row.name,row.path]))};
+}
+
 /** ✅️ Returns the recorded executables only while sources, compiler identity and every executable stamp are unchanged. */
 export function schedulerReceiptHoldsV1(receipt:SchedulerReceiptV1|undefined,identity:string,manifest:string):ReadonlyMap<string,string>|undefined{
- if(!receipt||receipt.identity!==identity)return undefined;
+ return receipt&&checkSchedulerReceiptV1(receipt,identity,manifest).value;
+}
+
+function readSchedulerReceiptCheckV1(path:string):SchedulerReceiptCheckV1<SchedulerReceiptV1>{
+ let bytes:Buffer;
+ try{bytes=readFileSync(path);}catch(error){return {reason:(error as NodeJS.ErrnoException)?.code==="ENOENT"?"receipt-missing":"receipt-unreadable"};}
+ if(bytes.byteLength>protocol.maximumReceiptBytes)return {reason:"receipt-unreadable"};
  try{
-  const now=inputRows(manifest);
-  if(now.length!==receipt.inputs.length||now.some((row,index)=>row.path!==receipt.inputs[index]!.path||row.digest!==receipt.inputs[index]!.digest))return undefined;
-  for(const row of receipt.executables){const actual=stamp(row.path);if(Number(actual.size)!==row.size||String(actual.ino)!==row.ino||String(actual.mtimeNs)!==row.mtimeNs)return undefined;}
-  return new Map(receipt.executables.map(row=>[row.name,row.path]));
- }catch{return undefined;}
+  const value=JSON.parse(bytes.toString("utf8"));
+  return validateJsonSchemaSubset(schema.definitions.Receipt,value,schema).length?{reason:"receipt-unreadable"}:{value:value as SchedulerReceiptV1};
+ }catch{return {reason:"receipt-unreadable"};}
 }
 
 /** 📖️ Reads and schema-admits the stored receipt text. */
-export function readSchedulerReceiptV1(path:string):SchedulerReceiptV1|undefined{
- try{const bytes=readFileSync(path);if(bytes.byteLength>protocol.maximumReceiptBytes)return undefined;const value=JSON.parse(bytes.toString("utf8"));return validateJsonSchemaSubset(schema.definitions.Receipt,value,schema).length?undefined:value as SchedulerReceiptV1;}catch{return undefined;}
+export function readSchedulerReceiptV1(path:string):SchedulerReceiptV1|undefined{return readSchedulerReceiptCheckV1(path).value;}
+
+/** 🔍️ Admits a receipt only when all recorded executables prove the current scheduler source. */
+export function inspectSchedulerReceiptExecutablesV1(path:string,identity:string,manifest:string,sourceDigest:()=>string):SchedulerReceiptCheckV1<ReadonlyMap<string,string>>{
+ const receipt=readSchedulerReceiptCheckV1(path);
+ if(receipt.value===undefined)return {reason:receipt.reason};
+ const checked=checkSchedulerReceiptV1(receipt.value,identity,manifest);
+ if(checked.value===undefined)return checked;
+ if(!checked.value.has("semio-build-scheduler"))return {reason:"executable-self-proof"};
+ let digest:string;
+ try{digest=sourceDigest();}catch{return {reason:"source-unreadable"};}
+ return [...checked.value.values()].every(path=>schedulerExecutableMatchesV1(path,digest))?checked:{reason:"executable-self-proof"};
 }
 
 /** 💾️ Publishes the receipt by atomic rename beside the executables. */
@@ -118,3 +156,4 @@ export function writeSchedulerReceiptV1(path:string,receipt:SchedulerReceiptV1):
 
 /** 📄️ The receipt file name inside the compiler target directory. */
 export function schedulerReceiptFileV1():string{return protocol.file;}
+

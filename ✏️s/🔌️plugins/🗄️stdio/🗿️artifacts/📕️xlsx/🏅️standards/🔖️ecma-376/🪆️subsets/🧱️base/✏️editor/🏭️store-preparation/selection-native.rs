@@ -30,7 +30,7 @@ impl NativeSelectionDrive{
  /// ⏳ Reports the actual native frame requiring continuation or settlement.
  pub fn pending(&self)->bool{self.frame.has_pending_recovery()}
  pub fn pending_demand(&self)->Option<RetirementDemand>{self.frame.pending_demand()}
- pub fn pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.frame.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Value)}
+ pub fn pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.frame.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::value)}
  /// ⏭ Drives or recovers the same original selection action and its native receipt.
  pub fn advance(&mut self,owner:&mut SharedCellSelection,snapshot:RetainedCloneRef<'_,XlsxSnapshot>,mutation:RetainedCloneRef<'_,XlsxMutation>,maximum:usize,control:&mut NativeDecodeControl<'_>)->Result<NativeReceivingEffectPoll<ValueError>,ValueError>{
   if self.authority.is_none()||!owner.matches_sources(snapshot,mutation){return Err(fault())}

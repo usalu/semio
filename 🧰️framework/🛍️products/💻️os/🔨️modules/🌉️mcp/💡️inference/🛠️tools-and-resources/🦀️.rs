@@ -55,6 +55,34 @@ fn inference_list_handler(workspace: Option<&Arc<HeadlessWorkspace>>, arguments:
     CallToolResult::ok(vec![ContentBlock::Text { text }], Some(structured))
 }
 
+fn request_cancel_token() -> (semio_framework_async::CancelToken, Option<semio_os_mcp_wire::notify::RequestCancellationWatch>) {
+    let cancel = semio_framework_async::CancelToken::root_now();
+    let mut watch = semio_os_mcp_wire::notify::active_request_cancellation_watch();
+    if semio_os_mcp_wire::notify::active_request_cancel_requested() { cancel.cancel_now(); }
+    if let Some(watch) = watch.as_mut() {
+        use std::future::Future;
+        struct CancelWake(semio_framework_async::CancelToken);
+        impl std::task::Wake for CancelWake {
+            fn wake(self: Arc<Self>) { self.0.cancel_now(); }
+            fn wake_by_ref(self: &Arc<Self>) { self.0.cancel_now(); }
+        }
+        let waker = std::task::Waker::from(Arc::new(CancelWake(cancel.clone())));
+        if std::pin::Pin::new(watch).poll(&mut std::task::Context::from_waker(&waker)).is_ready() { cancel.cancel_now(); }
+    }
+    (cancel, watch)
+}
+
+fn read_retained_guest_inference(workspace: &Arc<HeadlessWorkspace>, item: &DeclaredInference, artifact_id: &str) -> Result<Option<serde_json::Value>, GatewayError> {
+    if !workspace.retained_guest_inferences.has_candidate(artifact_id, &item.inference_schema, item.route_plugin_id()) {
+        return Ok(None);
+    }
+    let (cancel, _watch) = request_cancel_token();
+    let scope = ActivationScope::new(cancel.clone(), |_, _| {});
+    let Some((pack, spr)) = workspace.bind_artifact_document_cancellably(artifact_id, scope)? else { return Ok(None) };
+    let source = guest_inference_source(workspace, item, artifact_id, &pack, &spr, || cancel.is_cancelled_now() || semio_os_mcp_wire::notify::active_request_cancel_requested())?;
+    Ok(workspace.retained_guest_inferences.read(&source))
+}
+
 fn inference_get_handler(workspace: Option<&Arc<HeadlessWorkspace>>, arguments: serde_json::Value) -> CallToolResult {
     let Some(workspace) = workspace else {
         return CallToolResult::tool_error(&workspace_binding_required("inference_get"));
@@ -65,20 +93,22 @@ fn inference_get_handler(workspace: Option<&Arc<HeadlessWorkspace>>, arguments: 
     let Some(inference_schema) = arguments.get("inferenceSchema").and_then(serde_json::Value::as_str) else {
         return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::InputInvalid, "inferenceSchema is required"));
     };
-    if let Some(outcome) = hub_inference_read(workspace, artifact_id, inference_schema) {
-        return match outcome {
-            Ok(body) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("hub inference job for `{inference_schema}` on {artifact_id}") }], Some(body)),
-            Err(error) => CallToolResult::tool_error(&error),
-        };
-    }
-    if let Some(result) = retained_inference_result(artifact_id, inference_schema) {
-        return CallToolResult::ok(vec![ContentBlock::Text { text: format!("retained result of `{inference_schema}` on {artifact_id}") }], Some(result));
-    }
     match declared_inferences_for_artifact(workspace, artifact_id) {
         Err(error) => CallToolResult::tool_error(&error),
-        Ok((schema, declared)) => match lookup_inference(&declared, inference_schema) {
-            InferenceLookup::NoSuchService => CallToolResult::tool_error(&no_such_service_error(&schema, inference_schema)),
-            InferenceLookup::Execute(item) => CallToolResult::tool_error(&inference_not_run_error(&item, artifact_id)),
+        Ok((schema, declared)) => match select_inference_service(&declared, &[], &schema, Some(inference_schema), arguments.get("pluginId").and_then(serde_json::Value::as_str)) {
+            Err(error) => CallToolResult::tool_error(&error),
+            Ok(service) => { let item = service.declared;
+                if let Some(outcome) = hub_inference_read(workspace, artifact_id, inference_schema, Some(item.route_plugin_id())) {
+                    return match outcome {
+                        Ok(body) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("hub inference job for `{inference_schema}` on {artifact_id}") }], Some(body)),
+                        Err(error) => CallToolResult::tool_error(&error),
+                    };
+                }
+                match read_retained_guest_inference(workspace, &item, artifact_id) {
+                Ok(Some(result)) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("retained result of `{inference_schema}` on {artifact_id}") }], Some(result)),
+                Ok(None) => CallToolResult::tool_error(&inference_not_run_error(&item, artifact_id)),
+                Err(error) => CallToolResult::tool_error(&error),
+            } },
         },
     }
 }
@@ -123,9 +153,6 @@ pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspa
     let Some(workspace) = workspace else {
         return Some(Err(workspace_binding_required(uri)));
     };
-    if let Some(outcome) = field.and_then(|field| hub_inference_read(workspace, artifact_id, field)) {
-        return Some(outcome.map(|body| vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]));
-    }
     Some(match declared_inferences_for_artifact(workspace, artifact_id) {
         Err(error) => Err(error),
         Ok((schema, declared)) => match field {
@@ -133,9 +160,17 @@ pub fn read_inference_resource(uri: &str, workspace: Option<&Arc<HeadlessWorkspa
                 let body = serde_json::json!({ "artifactId": artifact_id, "artifactKind": schema, "declared": declared });
                 Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
             }
-            Some(field) => match lookup_inference(&declared, field) {
-                InferenceLookup::NoSuchService => Err(no_such_service_error(&schema, field)),
-                InferenceLookup::Execute(item) => Err(execution_not_wired_error(&item)),
+            Some(field) => match select_inference_service(&declared, &[], &schema, Some(field), None) {
+                Err(error) => Err(error),
+                Ok(service) => { let item = service.declared;
+                    if let Some(outcome) = hub_inference_read(workspace, artifact_id, field, Some(item.route_plugin_id())) {
+                        return Some(outcome.map(|body| vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]));
+                    }
+                    match read_retained_guest_inference(workspace, &item, artifact_id) {
+                    Ok(Some(body)) => Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }]),
+                    Ok(None) => Err(execution_not_wired_error(&item)),
+                    Err(error) => Err(error),
+                } },
             },
         },
     })
@@ -163,3 +198,29 @@ pub fn inference_resources(workspace: Option<&Arc<HeadlessWorkspace>>) -> Vec<Re
         .collect()
 }
 //#endregion 🔖️Resources
+
+#[cfg(test)]
+mod retained_reader_tests {
+    use super::*;
+    use semio_os_mcp_wire::notify::{enter_admitted_request_scope, RequestAdmissions};
+
+    #[test]
+    fn request_watch_cancels_only_its_live_token() {
+        let owner = RequestAdmissions::default();
+        let id = serde_json::json!("read");
+        let scope = enter_admitted_request_scope(owner.admit(&id).unwrap());
+        let (cancel, watch) = request_cancel_token();
+        assert!(!cancel.is_cancelled_now());
+        assert!(owner.cancel(&id));
+        assert!(cancel.is_cancelled_now());
+        drop(watch);
+        drop(scope);
+        let scope = enter_admitted_request_scope(owner.admit(&id).unwrap());
+        let (next, watch) = request_cancel_token();
+        assert!(!next.is_cancelled_now());
+        drop(watch);
+        assert!(owner.cancel(&id));
+        assert!(!next.is_cancelled_now());
+        drop(scope);
+    }
+}

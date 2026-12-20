@@ -284,7 +284,7 @@ function renderStagedArgValueControl(def: ResolvedActionArgDef, value: unknown, 
     case "stepper": {
       const facets = stagedNumberFacetsV1(def);
       const numeric = typeof value === "number" && Number.isFinite(value) ? value : undefined;
-      return <Stepper id={fieldId} aria-labelledby={labelledBy} aria-valuetext={numeric === undefined ? undefined : stagedNumberDisplayText(numeric, facets)} value={numeric} defaultValue={facets.min ?? 0} min={facets.min} max={facets.max} step={facets.step ?? 1} precision={facets.precision} snapValues={facets.snaps} displayFactor={facets.displayFactor ?? null} unit={facets.displayUnit ?? facets.unit ?? null} limits={facets.limits} disabled={disabled} onChange={(next) => onChange(next)} />;
+      return <Stepper id={fieldId} aria-labelledby={labelledBy} aria-valuetext={numeric === undefined ? undefined : stagedNumberDisplayText(numeric, facets)} value={numeric} empty={Boolean(field?.required && numeric === undefined)} required={field?.required} defaultValue={facets.min ?? 0} min={facets.min} max={facets.max} step={facets.step ?? 1} precision={facets.precision} snapValues={facets.snaps} displayFactor={facets.displayFactor ?? null} unit={facets.displayUnit ?? facets.unit ?? null} limits={facets.limits} disabled={disabled} onChange={(next) => onChange(next)} onClear={field?.required ? () => onChange(undefined) : undefined} />;
     }
     case "slider":
     case "dial": {

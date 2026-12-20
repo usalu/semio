@@ -26,6 +26,9 @@ pub struct Din18599ZonesPatch {
     pub label_de: Option<String>,
     pub usage_profile: Option<semio_s_artifact_norm_din18599_model::UsageProfile>,
     pub fan_schedule: Option<Din18599ZonesPatchFanScheduleValue>,
+    pub occupancy_profile: Option<Din18599ZonesPatchOccupancyProfileValue>,
+    pub facade_daylight: Option<Din18599ZonesPatchFacadeDaylightValue>,
+    pub lighting_room_index: Option<Din18599ZonesPatchLightingRoomIndexValue>,
     pub area_m2: Option<f64>,
     pub volume_m3: Option<f64>,
     pub theta_i_heat_c: Option<f64>,
@@ -48,9 +51,12 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
         if let Some(value) = &self.usage_profile {
             row.usage_profile = value.clone();
         }
+        if let Some(value) = &self.occupancy_profile { row.occupancy_profile = value.value; }
         if let Some(value) = &self.fan_schedule {
             row.fan_schedule = value.value.clone();
         }
+        if let Some(value) = &self.facade_daylight { row.facade_daylight = value.value.clone(); }
+        if let Some(value) = &self.lighting_room_index { row.lighting_room_index = value.value.clone(); }
         if let Some(value) = &self.area_m2 {
             row.area_m2 = value.clone();
         }
@@ -91,9 +97,12 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
         if later.usage_profile.is_some() {
             self.usage_profile = later.usage_profile;
         }
+        if later.occupancy_profile.is_some() { self.occupancy_profile = later.occupancy_profile; }
         if later.fan_schedule.is_some() {
             self.fan_schedule = later.fan_schedule;
         }
+        if later.facade_daylight.is_some() { self.facade_daylight = later.facade_daylight; }
+        if later.lighting_room_index.is_some() { self.lighting_room_index = later.lighting_room_index; }
         if later.area_m2.is_some() {
             self.area_m2 = later.area_m2;
         }
@@ -128,7 +137,10 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
             label_en: self.label_en.as_ref().map(|_| row.label_en.clone()),
             label_de: self.label_de.as_ref().map(|_| row.label_de.clone()),
             usage_profile: self.usage_profile.as_ref().map(|_| row.usage_profile.clone()),
+            occupancy_profile: self.occupancy_profile.as_ref().map(|_| Din18599ZonesPatchOccupancyProfileValue { value: row.occupancy_profile }),
             fan_schedule: self.fan_schedule.as_ref().map(|_| Din18599ZonesPatchFanScheduleValue { value: row.fan_schedule.clone() }),
+            facade_daylight: self.facade_daylight.as_ref().map(|_| Din18599ZonesPatchFacadeDaylightValue { value: row.facade_daylight.clone() }),
+            lighting_room_index: self.lighting_room_index.as_ref().map(|_| Din18599ZonesPatchLightingRoomIndexValue { value: row.lighting_room_index.clone() }),
             area_m2: self.area_m2.as_ref().map(|_| row.area_m2.clone()),
             volume_m3: self.volume_m3.as_ref().map(|_| row.volume_m3.clone()),
             theta_i_heat_c: self.theta_i_heat_c.as_ref().map(|_| row.theta_i_heat_c.clone()),
@@ -142,9 +154,23 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
     }
 
     fn is_empty(&self) -> bool {
-        self.label_en.is_none() && self.label_de.is_none() && self.usage_profile.is_none() && self.fan_schedule.is_none() && self.area_m2.is_none() && self.volume_m3.is_none() && self.theta_i_heat_c.is_none() && self.theta_i_cool_c.is_none() && self.occupants.is_none() && self.internal_gains_w_m2.is_none() && self.lighting_power_w_m2.is_none() && self.thermal_mass_class.is_none() && self.c_wirk_wh_m2k.is_none()
+        self.label_en.is_none() && self.label_de.is_none() && self.usage_profile.is_none() && self.fan_schedule.is_none() && self.occupancy_profile.is_none() && self.facade_daylight.is_none() && self.lighting_room_index.is_none() && self.area_m2.is_none() && self.volume_m3.is_none() && self.theta_i_heat_c.is_none() && self.theta_i_cool_c.is_none() && self.occupants.is_none() && self.internal_gains_w_m2.is_none() && self.lighting_power_w_m2.is_none() && self.thermal_mass_class.is_none() && self.c_wirk_wh_m2k.is_none()
     }
 }
+
+/// ☀️ Carries an explicitly set or cleared façade daylight record.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct Din18599ZonesPatchFacadeDaylightValue { pub value: Option<semio_s_artifact_norm_din18599_model::FacadeDaylightEvidence> }
+
+/// 💡️ Carries an explicitly set or cleared room-index record.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct Din18599ZonesPatchLightingRoomIndexValue { pub value: Option<semio_s_artifact_norm_din18599_model::LightingRoomIndexEvidence> }
 
 /// 🎁️ Carries an explicitly set or cleared fan schedule.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
@@ -153,6 +179,14 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_din18599_model::Therma
 #[value(rename_all = "camelCase", default)]
 pub struct Din18599ZonesPatchFanScheduleValue {
     pub value: Option<semio_s_artifact_norm_din18599_model::FanOperatingSchedule>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct Din18599ZonesPatchOccupancyProfileValue {
+    pub value: Option<semio_s_artifact_norm_din18599_model::OccupancyProfile>,
 }
 
 /// 🔑️ Key extractor of the foreign `ThermalZone` rows (`id`).
@@ -559,6 +593,8 @@ impl Din18599LightingPatch {
 #[value(rename_all = "camelCase", default)]
 pub struct Din18599RenewablesPatch {
     pub pv_monthly: Option<Din18599RenewablesPatchPvMonthlyValue>,
+    pub heat_led_cogeneration: Option<Din18599RenewablesPatchHeatLedCogenerationValue>,
+    pub wind_production: Option<Din18599RenewablesPatchWindProductionValue>,
     pub pv_area_m2: Option<f64>,
     pub pv_efficiency: Option<f64>,
     pub solar_thermal_kwh_a: Option<f64>,
@@ -568,6 +604,12 @@ impl Din18599RenewablesPatch {
     fn apply_to_row(&self, row: &mut semio_s_artifact_norm_din18599_model::Renewables) -> Result<(), protocol::MutationApplyError> {
         if let Some(value) = &self.pv_monthly {
             row.pv_monthly = value.value.clone();
+        }
+        if let Some(value) = &self.wind_production {
+            row.wind_production = value.value.clone();
+        }
+        if let Some(value) = &self.heat_led_cogeneration {
+            row.heat_led_cogeneration = value.value.clone();
         }
         if let Some(value) = &self.pv_area_m2 {
             row.pv_area_m2 = value.clone();
@@ -585,6 +627,12 @@ impl Din18599RenewablesPatch {
         if other.pv_monthly.is_some() {
             self.pv_monthly = other.pv_monthly;
         }
+        if other.wind_production.is_some() {
+            self.wind_production = other.wind_production;
+        }
+        if other.heat_led_cogeneration.is_some() {
+            self.heat_led_cogeneration = other.heat_led_cogeneration;
+        }
         if other.pv_area_m2.is_some() {
             self.pv_area_m2 = other.pv_area_m2;
         }
@@ -599,6 +647,8 @@ impl Din18599RenewablesPatch {
     fn inverse_from_row(&self, row: &semio_s_artifact_norm_din18599_model::Renewables) -> Self {
         Self {
             pv_monthly: self.pv_monthly.as_ref().map(|_| Din18599RenewablesPatchPvMonthlyValue { value: row.pv_monthly.clone() }),
+            wind_production: self.wind_production.as_ref().map(|_| Din18599RenewablesPatchWindProductionValue { value: row.wind_production.clone() }),
+            heat_led_cogeneration: self.heat_led_cogeneration.as_ref().map(|_| Din18599RenewablesPatchHeatLedCogenerationValue { value: row.heat_led_cogeneration.clone() }),
             pv_area_m2: self.pv_area_m2.as_ref().map(|_| row.pv_area_m2.clone()),
             pv_efficiency: self.pv_efficiency.as_ref().map(|_| row.pv_efficiency.clone()),
             solar_thermal_kwh_a: self.solar_thermal_kwh_a.as_ref().map(|_| row.solar_thermal_kwh_a.clone()),
@@ -613,6 +663,24 @@ impl Din18599RenewablesPatch {
 #[value(rename_all = "camelCase", default)]
 pub struct Din18599RenewablesPatchPvMonthlyValue {
     pub value: Option<semio_s_artifact_norm_din18599_model::PvMonthlyEvidence>,
+}
+
+/// 🌬️ Carries an explicitly set or cleared wind record.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct Din18599RenewablesPatchWindProductionValue {
+    pub value: Option<semio_s_artifact_norm_din18599_model::WindProductionEvidence>,
+}
+
+/// 🎁️ Carries explicitly set or cleared cogeneration evidence.
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
+#[value(rename_all = "camelCase", default)]
+pub struct Din18599RenewablesPatchHeatLedCogenerationValue {
+    pub value: Option<semio_s_artifact_norm_din18599_model::HeatLedCogenerationEvidence>,
 }
 
 /// 🩹️ Sparse per-field patch of the `climate` section.

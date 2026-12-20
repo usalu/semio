@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "now",
+    "cases"
+  ],
+  "properties": {
+    "now": {
+      "type": "integer"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sync",
+          "wall",
+          "manifest",
+          "until",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sync": {
+            "type": "boolean"
+          },
+          "wall": {
+            "type": "integer"
+          },
+          "manifest": {
+            "type": "boolean"
+          },
+          "until": {
+            "type": "boolean"
+          },
+          "expected": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          }
+        }
+      }
+    }
+  }
+}

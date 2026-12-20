@@ -192,7 +192,7 @@ pub fn derive_balance(doc: &Din18599Snapshot) -> BalanceDerived {
 }
 
 pub(super) fn energy(v: f64) -> Quantity {
-    Quantity::new(QuantityKind::Energy, v)
+    Quantity::energy_kwh(v)
 }
 pub(super) fn heat_transfer(v: f64) -> Quantity {
     Quantity::new(QuantityKind::HeatTransferCoefficient, v)
@@ -238,4 +238,18 @@ pub fn required_u_for_ht_prime(doc: &Din18599Snapshot, limit: f64) -> Option<(us
 
 pub(super) fn copy(en: &str, de: &str) -> LocalizedCopy {
     LocalizedCopy::new(en, de)
+}
+
+#[cfg(test)]
+mod energy_unit_tests {
+    use super::*;
+    #[test]
+    fn annual_kwh_is_reported_in_si_energy() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("energy-units.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let quantity = energy(row["kwh"].as_f64().unwrap());
+            assert_eq!(quantity.kind, QuantityKind::Energy);
+            assert_eq!(quantity.value, row["si"].as_f64().unwrap());
+        }
+    }
 }

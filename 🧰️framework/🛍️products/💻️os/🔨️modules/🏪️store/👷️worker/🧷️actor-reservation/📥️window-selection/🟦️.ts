@@ -12,7 +12,9 @@ const key=(page:Page)=>JSON.stringify([page.token.receiver,page.token.operation.
 /** 🪟️ Holds one verified child action until its own selection page and native ACK settle. */
 export class WorkerWindowSelectionReceiverV1 {
  private entry:Entry|null=null;
- constructor(private readonly lease:DocumentExecutionTargetLease,private readonly current:(child:DocumentBrowserActorChild)=>boolean){}
+ private readonly lease:DocumentExecutionTargetLease;
+ private readonly current:(child:DocumentBrowserActorChild)=>boolean;
+ constructor(lease:DocumentExecutionTargetLease,current:(child:DocumentBrowserActorChild)=>boolean){this.lease=lease;this.current=current;}
  issue(child:DocumentBrowserActorChild,raw:BrowserActorActionRequestV1,address:Address):boolean{
   const request=parseBrowserActorActionRequestV1(raw);
   if(this.entry||!request.windowSelectionReceipt||request.payload.kind!=="app-command"||!this.current(child)||!this.lease.browserActorWindowSelectionNegotiated(child,address.appId,address.windowKindId,address.actionId)||!address.windowId)return false;

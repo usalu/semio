@@ -228,6 +228,16 @@ impl PreviewEvalSessions<'_> {
     }
 }
 
+pub(crate) fn preview_cancellation_demand(sessions: &mut PreviewEvalSessions<'_>, copy: usize) -> Result<Option<semio_framework_value::RetirementDemand>, semio_framework_value::ValueError> {
+    for target in [PreviewEvalTarget::Document, PreviewEvalTarget::Generation] {
+        let session = sessions.get(target);
+        if !session.preview_cancellation_terminal_is_empty() {
+            return session.next_preview_cancellation_demands(copy).map(Some);
+        }
+    }
+    Ok(None)
+}
+
 /// 🦶️ What the run does next with the attached preview windows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreviewEvalHop {
@@ -259,6 +269,7 @@ pub(crate) struct EvaluatedTargets{document:Option<u64>,generation:Option<u64>}
 impl EvaluatedTargets{
  fn get(&self,target:&PreviewEvalTarget)->Option<&u64>{match target{PreviewEvalTarget::Document=>self.document.as_ref(),PreviewEvalTarget::Generation=>self.generation.as_ref()}}
  fn insert(&mut self,target:PreviewEvalTarget,digest:u64){match target{PreviewEvalTarget::Document=>self.document=Some(digest),PreviewEvalTarget::Generation=>self.generation=Some(digest)}}
+ fn remove(&mut self,target:PreviewEvalTarget){match target{PreviewEvalTarget::Document=>self.document=None,PreviewEvalTarget::Generation=>self.generation=None}}
 }
 
 /// 🔗 The surface-owned half of the run, held by the instance operation owner beside the sessions: the
@@ -318,6 +329,9 @@ impl PreviewEvalRunLink {
     pub fn note_evaluated(&mut self, target: PreviewEvalTarget, digest: u64) {
         self.evaluated.insert(target, digest);
     }
+
+    /// 🧹️ Makes one changed target owe a fresh evaluation on the next poll.
+    pub fn forget_evaluated(&mut self, target: PreviewEvalTarget) { self.evaluated.remove(target); self.wake(); }
 
     pub fn evaluated_digest(&self,target:PreviewEvalTarget)->Option<u64>{self.evaluated.get(&target).copied()}
 
@@ -459,6 +473,7 @@ pub struct PreviewEvalRunJob<O: PreviewEvalRunOwner> {
     phase: PreviewEvalRunPhase,
     closing: bool,
     released: bool,
+    cancellation_drained: bool,
     publication: semio_framework_job_publication::RetainedJobPublication,
     publishing: Option<semio_framework_job_publication::JobPublicationKind>,
     source: Vec<u8>,
@@ -495,6 +510,7 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
             phase: PreviewEvalRunPhase::Running,
             closing: false,
             released: false,
+            cancellation_drained: false,
             publication: semio_framework_job_publication::RetainedJobPublication::new(),
             publishing: None,
             source: Vec::new(),
@@ -563,7 +579,19 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
         }
     }
 
-    fn close_demands(&self, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+    fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.released && !self.cancellation_drained {
+            return match self.owner.with_mut::<O, _>(|held| {
+                let (mut sessions, _) = held.preview_eval_parts().ok_or_else(preview_eval_session_closing)?;
+                Ok(preview_cancellation_demand(&mut sessions, body))
+            }) {
+                Ok(Ok(Some(demand))) => Ok(demand),
+                Ok(Err(error)) => Err(error),
+                Ok(Ok(None)) => Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }),
+                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }),
+                Err(_) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled, "preview evaluation owner unavailable during close")),
+            };
+        }
         if !self.publication.terminal_is_empty() {
             return self.publication.retirement_demands();
         }
@@ -579,9 +607,9 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
 
 impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
     /// 🧹️ Advances each target's retained cancellation before a new hop can use its session.
-    fn drain_cancellation(&self, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    fn drain_cancellation(&self, cx: &mut StepContext<'_>) -> Result<Option<semio_framework_value::RetainedCloneProgress>, semio_framework_job::OriginalTurnFailure> {
         let drained = self.owner.with_mut::<O, _>(|held| {
-            let Some((mut sessions, link)) = held.preview_eval_parts() else { return Ok(Ok(false)) };
+            let (mut sessions, link) = held.preview_eval_parts().ok_or_else(preview_eval_session_closing)?;
             for target in [PreviewEvalTarget::Document, PreviewEvalTarget::Generation] {
                 let session = sessions.get_mut(target);
                 if session.preview_cancellation_terminal_is_empty() { continue; }
@@ -595,13 +623,14 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
                     }
                     link.wake();
                 }
-                return Ok(result.map(|_| true));
+                return Ok(result.map(|step| Some(step.progress())));
             }
-            Ok(Ok(false))
+            Ok(Ok(None))
         });
         match drained {
             Ok(step) => step,
-            Err(fault) => Ok(fault.code.0 == "interactive-job.instance-owner-busy"),
+            Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(Some(Default::default())),
+            Err(_) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled, "preview evaluation owner unavailable during cancellation").into()),
         }
     }
 }
@@ -609,7 +638,7 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
 impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
     /// 🪜️ The step body; its value refusals are lifted into the original failure at the trait boundary.
     fn step_value<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
-        if !self.closing && self.drain_cancellation(cx)? { return Ok(None); }
+        if !self.closing && self.drain_cancellation(cx)?.is_some() { return Ok(None); }
         if self.delivered {
             let demand = self.publication.retirement_demands()?;
             let publication = &mut self.publication;
@@ -782,7 +811,10 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
-        if self.released && self.drain_cancellation(cx)? { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); }
+        if self.released && !self.cancellation_drained {
+            if let Some(progress) = self.drain_cancellation(cx)? { return Ok(InteractiveJobCloseStep::Pending { progress }); }
+            self.cancellation_drained = true;
+        }
         if !self.publication.terminal_is_empty() {
             self.closing = true;
             let demand = self.publication.retirement_demands()?;
@@ -815,24 +847,24 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
             if !self.released {
                 let identity = self.identity;
                 let released = self.owner.with_mut::<O, _>(|held| {
-                    let Some((mut sessions, link)) = held.preview_eval_parts() else { return Ok(()) };
+                    let (mut sessions, link) = held.preview_eval_parts().ok_or_else(preview_eval_session_closing)?;
                     if !link.owned_by(identity) {
                         return Ok(());
+                    }
+                    if link.settled.is_none() {
+                        for (window_id, _, target) in &link.windows {
+                            sessions.get_mut(*target).cancel_preview_evaluation(window_id, grant).map_err(|error| Fault::from(error.to_string()))?;
+                        }
                     }
                     link.port = None;
                     link.job_run = None;
                     link.job_identity = None;
-                    if link.settled.is_some() {
-                        return Ok(());
-                    }
-                    for (window_id, _, target) in &link.windows {
-                        sessions.get_mut(*target).cancel_preview_evaluation(window_id, grant).map_err(|error| Fault::from(error.to_string()))?;
-                    }
                     Ok(())
                 });
                 return Ok(match released {
                     Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => InteractiveJobCloseStep::Pending { progress: Default::default() },
-                    _ => {
+                    Err(_) => return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled, "preview evaluation owner unavailable during release")),
+                    Ok(()) => {
                         self.released = true;
                         InteractiveJobCloseStep::Pending { progress: item }
                     }
@@ -846,6 +878,6 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.released && self.publication.terminal_is_empty() && !self.delivered && self.source.capacity() == 0
+        self.closing && self.released && self.cancellation_drained && self.publication.terminal_is_empty() && !self.delivered && self.source.capacity() == 0
     }
 }

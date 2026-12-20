@@ -1,0 +1,9 @@
+# Paged Pack Batching
+
+`OriginalSnapshotRecordReceiving` called the retained Pack parser's single-action `step` in phase 2. The paged archive parent constructs its offered grant from the receiver's exact copy/capacity/release/depth demand and selects work separately. Consequently, merely replacing `step` with `advance` would still normally issue only one byte of copy credit and 64 units of work.
+
+The receiver now quotes at most 4096 copy bytes from the supplied body, without reducing the next action's own demand or changing its capacity and release demands. It quotes at most 4096 work units from the caller's available work, retaining the existing 64-unit minimum. A turn with less than the parser's single-action ceiling returns no progress before opening the parser. The existing parser `advance` performs genuine funded actions, limits the batch to that work and copy grant, checks cancellation between actions and stops at an allocation marker. The returned receipt remains the actual accumulated progress and the original source and native-control identities are unchanged.
+
+The neutral Pack fixture now declares the bounded batching case. The new Rust law uses Serde to construct the independent expected record, supplies the same exact currencies selected by the paged parent, narrows the invocation to the issued grant and selected work, checks actual backing and reported work, tests denied copy and short-work turns for no progress, checks unbounded body/work hints remain bounded while capacity/release quotes remain the original action's, and requires materially fewer parser turns than one per byte. Existing prefix-cancellation and paid-retirement laws remain applicable. The large CAD folder fixture is owned separately.
+
+No native test or build was started because the active CAD lanes already reserve the available capacity. The added law and implementation are not yet compiled or executed.

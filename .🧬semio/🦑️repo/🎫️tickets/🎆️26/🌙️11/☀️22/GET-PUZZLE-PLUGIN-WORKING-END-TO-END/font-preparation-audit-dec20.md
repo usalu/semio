@@ -1,0 +1,9 @@
+# Font preparation and retained products
+
+The ordinary graph-free playground calls `ensureInfiniteFontPublicationV1` with its issued Original and mode. It first looks for both the managed mode-specific font marker and packed asset under `.cache/b/p/m/infinite/<mode>/fonts`. If absent, it looks for the marker of the published Cargo packer owned by the exact font manifest; absent that it invokes the owned packer build before the font producer. The producer pins the managed published executable, runs it under the issued control, validates the packed extents and stages its observed bytes under the managed product owner.
+
+Neither stable prototype nor release font publication exists at those locations. The font manifest's publication key `82eec4dfeeb0acd2e669` was absent from the checked local Rust backing roots. The prepared-cut font route requires a live issued cut and control and captures a packer built for that cut; no held Puzzle cut or exact verified font product was established in this audit. No arbitrary binary, old receipt or synthetic output was used.
+
+A capacity-admitted native test run `20261220T074811571Z-2-w524l5` found two stale tests: the preparation order source test expects a direct `ensureRendererEngines` call now routed through the stage dispatcher, and the reading suite imports removed `requireInfiniteFontPublishedV1`. Two other tests passed. These failures do not establish that the live preparation path is defective. A later focused prepared-font test request was cancelled while waiting for capacity before tests started, to avoid competing with the managed restore. No production files or caches were changed by this audit.
+
+A teammate independently found checksum-matched locked crate blobs in the configured group store and owns the managed registry restoration and subsequent genuine playground attempt. Those blobs do not by themselves constitute a published packer or font product.

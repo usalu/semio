@@ -1,0 +1,18 @@
+{
+  "accepted": {
+    "items": 2,
+    "bytes": 16
+  },
+  "rejected": {
+    "items": 1,
+    "bytes": 8
+  },
+  "valid": {
+    "items": 3,
+    "bytes": 40
+  },
+  "remaining": {
+    "items": 1,
+    "bytes": 24
+  }
+}

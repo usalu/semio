@@ -1,5 +1,5 @@
 import {realpathSync} from "node:fs";
-import {isAbsolute,resolve} from "node:path";
+import {isAbsolute,resolve,sep} from "node:path";
 import {isOwnedCommandFailureV1} from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/📪️outcome/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 import {readTestShardV1,testReportPathV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🚦️protocol/🟦️.ts";
@@ -42,11 +42,24 @@ export async function planNativeGoTestFilesV1(root:string,cwd:string,files:reado
  }catch(error){abort?.throwIfAborted();return undefined;}
 }
 
+type GoLaunchRouteV1=Pick<TestFileRouteV1,"file"|"mode"|"table"|"selection">;
+
+/** 🧭️ Declares only the named local Go selection while the test-file owner holds its own admission. */
+export function nativeGoTestFileLaunchV1(root:string,route:GoLaunchRouteV1,environment:NodeJS.ProcessEnv):readonly string[]|undefined{
+ const executable=environment[port.environment],selection=route.selection;
+ if(route.mode!=="go"||route.table!==null||!route.file.endsWith("_test.go")||selection?.program!=="go"||!executable||!isAbsolute(executable)
+  ||selection.arguments.length!==2||selection.arguments[0]!=="test"||!environment.SEMIO_HOST_CAPACITY_GRANT||environment.SEMIO_TOOL_GUARD==="off"||environment.SEMIO_SOURCE_SNAPSHOT_MODE!=="off"
+  ||["SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_USED","SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT","SEMIO_SOURCE_SNAPSHOT_FRESH","SEMIO_SNAPSHOT_TERMINAL_REQUEST"].some(name=>Boolean(environment[name]))
+  ||readTestShardV1(environment)||testReportPathV1(environment))return undefined;
+ const directory=resolve(root,selection.directory);
+ if(directory!==root&&!directory.startsWith(root+sep)||[root,directory].some(path=>path.length>256))return undefined;
+ return ["repo","tools","exec","--cwd",directory,"go","--",...selection.arguments];
+}
+
 /** 🐹️ Keeps the admitted Go runner under the original test process scope and output policy. */
 export async function runNativeGoTestFileV1(original:ScriptInvocation,root:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number):Promise<boolean>{
- const executable=environment[port.environment],selection=route.selection;
- if(!executable||!isAbsolute(executable)||selection?.program!=="go"||environment.SEMIO_TOOL_GUARD==="off")return false;
- if(readTestShardV1(environment)||testReportPathV1(environment))return false;
+ const executable=environment[port.environment],selection=route.selection,launch=nativeGoTestFileLaunchV1(root,route,environment);
+ if(!launch||!executable||selection?.program!=="go"||!original.capabilities.launches.some(owned=>owned.length===launch.length&&owned.every((word,index)=>word===launch[index])))return false;
  const file=resolve(root,route.file),manifest=resolve(root,selection.manifest);
  if(file.length>256||manifest.length>256||realpathSync(file)!==file||realpathSync(manifest)!==manifest)return false;
  try{if(registeredToolExecutableV1("repo",root)!==executable)return false;}
@@ -63,4 +76,14 @@ export async function runNativeGoTestFileV1(original:ScriptInvocation,root:strin
   if(isOwnedCommandFailureV1(error)&&error.outcome.status===port.unavailable&&error.outcome.signal===null){checkScriptInvocation(original);return false;}
   throw error;
  }
+}
+
+/** 🚪️ Hands an admitted Go file to its native child before the ordinary registered tool route. */
+export async function runGoTestFileV1(original:ScriptInvocation,root:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number):Promise<void>{
+ const selection=route.selection;
+ if(selection?.program!=="go")throw Error("Exact Go test selection required");
+ if(await runNativeGoTestFileV1(original,root,route,environment,budgetMs))return;
+ await runRepositoryCommand(original,"go",[...selection.arguments],resolve(root,selection.directory),"test-file-"+route.runner,
+  {version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},
+  {stdout:"stderr",env:environment});
 }

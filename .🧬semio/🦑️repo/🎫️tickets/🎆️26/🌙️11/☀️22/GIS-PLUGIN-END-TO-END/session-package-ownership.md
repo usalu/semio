@@ -1,0 +1,5 @@
+# Session package ownership
+
+The session Cargo package points directly to `🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🪪️session/🦀️.rs`, which previously imported dependencies from its containing CLI facade through `super`. That is invalid at crate root. The source now imports the existing declared run-record, agent-sessions, and launcher-context owners directly; these same direct dependencies are also present in the existing facade, so its path mount remains valid.
+
+Source SHA-256 before `550db59b7707ec45e4156ef4767ea591bb1f6401ccf402058e45aa58de66f8ce`; after `324ac49a2ce3061c041f7e8883ede03b1f3a0fcf29c1b5f4ea7733759fb33f02`. The ticket input `session-owner-law.py` checks the real manifest with Python `tomllib`, direct owner imports, and the absence of a crate-root parent import. It failed before the change (run `20261220T094448489Z-60303-gey0on`) and passed after (run `20261220T094456604Z-60942-snbiat`). This verifies topology, not Rust type-checking; the coordinator is rerunning the production manifest gate after separate owners resolve the other two reported packages. No Cargo build was started.

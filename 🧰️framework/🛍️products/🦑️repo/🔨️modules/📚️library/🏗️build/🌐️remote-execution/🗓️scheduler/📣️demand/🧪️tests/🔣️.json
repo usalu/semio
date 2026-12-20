@@ -1,0 +1,40 @@
+{
+ "version": 1,
+ "policyAdmission": [
+  {"id":"authored server","set":{},"accepted":true},
+  {"id":"minimum demand limits","set":{"demandWindowSeconds":1,"demandMaximumEntries":1},"accepted":true},
+  {"id":"maximum demand limits","set":{"demandWindowSeconds":86400,"demandMaximumEntries":65536},"accepted":true},
+  {"id":"missing demand window","unset":"demandWindowSeconds","accepted":false},
+  {"id":"missing demand ledger limit","unset":"demandMaximumEntries","accepted":false},
+  {"id":"zero demand window","set":{"demandWindowSeconds":0},"accepted":false},
+  {"id":"fractional demand window","set":{"demandWindowSeconds":1.5},"accepted":false},
+  {"id":"demand window over limit","set":{"demandWindowSeconds":86401},"accepted":false},
+  {"id":"demand ledger limit below one","set":{"demandMaximumEntries":0},"accepted":false},
+  {"id":"demand ledger limit over maximum","set":{"demandMaximumEntries":65537},"accepted":false},
+  {"id":"foreign demand property","set":{"demandWindowMilliseconds":300000},"accepted":false}
+ ],
+ "windowMilliseconds": 300000,
+ "nowMs": 1000000,
+ "cases": [
+  {"id": "nothing waits", "origin": "g1-m10", "declined": [], "queued": [], "counts": {"queued": 0, "pinned": 0, "declined": 0}},
+  {"id": "a queued operation without a pin that the worker may take", "origin": "g1-m10", "declined": [], "queued": [{"requester": "g1-server", "eligible": ["g1-m10", "g1-m11"]}], "counts": {"queued": 1, "pinned": 0, "declined": 0}},
+  {"id": "a queued operation the worker may not take", "origin": "g1-m10", "declined": [], "queued": [{"requester": "g1-server", "eligible": ["g1-m11"]}], "counts": {"queued": 0, "pinned": 0, "declined": 0}},
+  {"id": "a queued operation of the worker's own machine is never its demand", "origin": "g1-m10", "declined": [], "queued": [{"requester": "g1-m10", "eligible": ["g1-m10"]}], "counts": {"queued": 0, "pinned": 0, "declined": 0}},
+  {"id": "a queued operation pinned to the worker", "origin": "g1-m10", "declined": [], "queued": [{"requester": "g1-server", "pin": "g1-m10", "eligible": ["g1-m10"]}], "counts": {"queued": 0, "pinned": 1, "declined": 0}},
+  {"id": "a queued operation pinned to another worker", "origin": "g1-m10", "declined": [], "queued": [{"requester": "g1-server", "pin": "g1-m11", "eligible": ["g1-m10", "g1-m11"]}], "counts": {"queued": 0, "pinned": 0, "declined": 0}},
+  {"id": "a declined operation inside the window", "origin": "g1-m10", "declined": [{"key": "a", "requester": "g1-server", "atMs": 800000}], "queued": [], "counts": {"queued": 0, "pinned": 0, "declined": 1}},
+  {"id": "a declined operation on the edge of the window", "origin": "g1-m10", "declined": [{"key": "a", "requester": "g1-server", "atMs": 700000}], "queued": [], "counts": {"queued": 0, "pinned": 0, "declined": 1}},
+  {"id": "a declined operation older than the window", "origin": "g1-m10", "declined": [{"key": "a", "requester": "g1-server", "atMs": 699999}], "queued": [], "counts": {"queued": 0, "pinned": 0, "declined": 0}},
+  {"id": "a declined operation from the future is no evidence", "origin": "g1-m10", "declined": [{"key": "a", "requester": "g1-server", "atMs": 1000001}], "queued": [], "counts": {"queued": 0, "pinned": 0, "declined": 0}},
+  {"id": "a declined operation of the worker's own machine", "origin": "g1-m10", "declined": [{"key": "a", "requester": "g1-m10", "atMs": 900000}], "queued": [], "counts": {"queued": 0, "pinned": 0, "declined": 0}},
+  {"id": "a declined operation pinned to the worker", "origin": "g1-m10", "declined": [{"key": "a", "requester": "g1-server", "atMs": 900000, "pin": "g1-m10"}], "queued": [], "counts": {"queued": 0, "pinned": 1, "declined": 0}},
+  {"id": "a declined operation pinned to another worker", "origin": "g1-m10", "declined": [{"key": "a", "requester": "g1-server", "atMs": 900000, "pin": "g1-m17"}], "queued": [], "counts": {"queued": 0, "pinned": 0, "declined": 0}},
+  {"id": "all kinds at once", "origin": "g1-m10", "declined": [{"key": "a", "requester": "g1-server", "atMs": 900000}, {"key": "b", "requester": "g1-m02", "atMs": 950000}, {"key": "c", "requester": "g1-m02", "atMs": 950000, "pin": "g1-m10"}], "queued": [{"requester": "g1-m03", "eligible": ["g1-m10"]}, {"requester": "g1-m03", "pin": "g1-m10", "eligible": ["g1-m10"]}], "counts": {"queued": 1, "pinned": 2, "declined": 2}}
+ ],
+ "ledger": [
+  {"id": "a repeat of the same operation counts once and renews its time", "maximum": 4, "steps": [["record", "g1-server", "op-1", 100000], ["record", "g1-server", "op-1", 400000], ["live", 500000]], "live": [["g1-server|op-1", 400000]]},
+  {"id": "the window drops old entries", "maximum": 4, "steps": [["record", "g1-server", "op-1", 100000], ["record", "g1-server", "op-2", 350000], ["live", 500000]], "live": [["g1-server|op-2", 350000]]},
+  {"id": "settling a requester removes what it declined with the same pin", "maximum": 4, "steps": [["record", "g1-server", "op-1", 100000], ["record", "g1-server", "op-2", 100000, "g1-m10"], ["settle", "g1-server"], ["live", 150000]], "live": [["g1-server|op-2", 100000]]},
+  {"id": "the oldest go first when the maximum is reached", "maximum": 2, "steps": [["record", "a", "1", 100000], ["record", "b", "2", 110000], ["record", "c", "3", 120000], ["live", 130000]], "live": [["b|2", 110000], ["c|3", 120000]]}
+ ]
+}

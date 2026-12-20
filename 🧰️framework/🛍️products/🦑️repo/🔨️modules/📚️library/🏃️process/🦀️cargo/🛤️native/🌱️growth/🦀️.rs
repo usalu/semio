@@ -6,6 +6,8 @@
 
 #[path = "🛤️port/🦀️.rs"]
 pub mod native;
+#[path = "🔐️pending/🦀️.rs"]
+pub mod pending;
 
 pub use semio_framework_capacity_growth_client::{Ask, Refusal};
 

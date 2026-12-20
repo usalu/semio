@@ -13,6 +13,7 @@ pub enum ArtifactToolCompletionValue<A: ArtifactApp> {
     Download(Result<ArtifactDownloadOutput, ArtifactCompletionFault>, EphemeralEmit<A>),
     #[doc(hidden)]
     Genesis(Option<semio_os_kernel::os_vcs::io::binary::genesis::AdmittedArtifactGenesis<A::Snapshot>>, Option<(u64,u64)>),
+    ArchiveMedia(Option<(String, semio_framework::Media)>, Option<semio_os_kernel::DocumentArchivePack>, Option<u64>),
 }
 
 pub use semio_framework_actor::typed_operation_page::TypedOperationResultLane;

@@ -29,6 +29,11 @@
       "id": "drawing-view-canvas",
       "bodyKey": "drawing.view.canvas",
       "surfaceKind": "canvas-2d"
+    },
+    {
+      "id": "source",
+      "bodyKey": "s.stdio.window.snapshot-source",
+      "surfaceKind": "text-editor"
     }
   ],
   "cases": [
@@ -100,6 +105,17 @@
       ],
       "expected": [
         "drawing.view.canvas"
+      ]
+    },
+    {
+      "id": "source-draft",
+      "mounted": [
+        "table",
+        "source",
+        "source"
+      ],
+      "expected": [
+        "s.stdio.window.snapshot-source"
       ]
     }
   ]

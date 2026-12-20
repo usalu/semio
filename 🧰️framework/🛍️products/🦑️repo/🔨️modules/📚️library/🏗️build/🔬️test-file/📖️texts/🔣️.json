@@ -6,6 +6,22 @@
     "de"
   ],
   "messages": {
+    "subtree.usage": {
+      "en": "Expected one directory with repo test-file --subtree --dry-run. Use --json to emit exact file routes.",
+      "de": "Erwartet ein Verzeichnis mit repo test-file --subtree --dry-run. --json gibt die genauen Dateirouten aus."
+    },
+    "subtree.boundary": {
+      "en": "A physical directory below the checkout root is required: {directory}",
+      "de": "Ein physisches Verzeichnis unterhalb der Arbeitskopie ist erforderlich: {directory}"
+    },
+    "subtree.too-wide": {
+      "en": "Test subtree exceeds the planning limit: {directory}. Select a smaller directory.",
+      "de": "Der Test-Teilbaum überschreitet die Planungsgrenze: {directory}. Wähle ein kleineres Verzeichnis."
+    },
+    "subtree.unavailable": {
+      "en": "The native planner could not verify this test subtree. Use current Repo sources or list the exact test files.",
+      "de": "Der native Planer konnte diesen Test-Teilbaum nicht prüfen. Verwende aktuelle Repo-Quellen oder liste die genauen Testdateien auf."
+    },
     "usage": {
       "en": "Expected: repo test-file [--json] [--bail] [--dry-run] [--affected] [--] <path>... (one or more test files, with --affected the changed files)",
       "de": "Erwartet: repo test-file [--json] [--bail] [--dry-run] [--affected] [--] <Pfad>... (eine oder mehrere Testdateien, mit --affected die geänderten Dateien)"

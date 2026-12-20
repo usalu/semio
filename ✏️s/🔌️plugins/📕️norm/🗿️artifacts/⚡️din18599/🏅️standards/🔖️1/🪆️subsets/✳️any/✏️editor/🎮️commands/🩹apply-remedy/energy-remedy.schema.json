@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "path",
+      "si",
+      "native"
+    ],
+    "properties": {
+      "path": {
+        "enum": [
+          "dhw.storageLossKwhA",
+          "dhw.distributionLossKwhA",
+          "dhw.specificDemandKwhPersonA"
+        ]
+      },
+      "si": {
+        "type": "number"
+      },
+      "native": {
+        "type": "number"
+      }
+    }
+  }
+}

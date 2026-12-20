@@ -4,7 +4,7 @@
 import { terminateOwnedChildTree } from "@semio-tech/process/execution";
 import { createHash } from "node:crypto";
 import { closeSync, openSync, writeSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import { type FreshBuildControlV1 } from "@semio-tech/framework-plugin/describe/source-epoch";
@@ -14,7 +14,7 @@ import { trustedBootstrapPublicationRevision } from "../🔄️rotation-and-curr
 
 /** 🧬️ Resolves the sole scope-owned publication receipt contract for the production decoder. */
 function trustedCatalogPublicationReceiptContract(): (value: unknown) => boolean {
-  return hubSchemaExport(resolve(dirname(fileURLToPath(import.meta.url)), "../../../.."), "schema://hub.artifact-authority.trusted-catalog/TrustedCatalogPublicationReceiptV1");
+  return hubSchemaExport(fileURLToPath(new URL("../../../../../", import.meta.url)), "schema://hub.artifact-authority.trusted-catalog/TrustedCatalogPublicationReceiptV1");
 }
 
 /** 🧾️ Preserves both native outcomes while matching the exact request and next canonical revision. */
@@ -26,7 +26,8 @@ export function trustedBootstrapPublicationReceipt(bytes: Uint8Array, command: R
   if (["requestId", "profileId", "generationId", "bundleSha256"].some((key) => row[key] !== command[key]) || row.publicationRevision !== expectedRevision || text !== JSON.stringify(row) + "\n")
     throw new Error("trusted publication receipt is not exact; reconcile current");
   const publicationRevision = trustedBootstrapPublicationRevision(row.publicationRevision);
-  const pointer = { profileId: row.profileId, generationId: row.generationId, bundleSha256: row.bundleSha256, publicationRevision };
+  if (command.sourceCutDigest !== undefined && (typeof command.sourceCutDigest !== "string" || !/^[0-9a-f]{64}$/u.test(command.sourceCutDigest))) throw new Error("trusted publication source cut is invalid");
+  const pointer = { profileId: row.profileId, generationId: row.generationId, bundleSha256: row.bundleSha256, publicationRevision, ...(command.sourceCutDigest === undefined ? {} : { sourceCutDigest: command.sourceCutDigest }) };
   const currentSha256 = createHash("sha256").update(JSON.stringify(pointer) + "\n").digest("hex");
   if (row.currentSha256 !== currentSha256) throw new Error("trusted publication receipt token differs from its exact pointer; reconcile current");
   return Object.freeze({ currentSha256, publicationRevision, outcome: row.outcome });

@@ -710,11 +710,11 @@ test("a local run holds a capacity grant of its suite while its child runs, the 
 
 test("a cargo-routed file declares the nested repo cargo launch its original envelope must own, once, and no other route declares one",async()=>{
  const {testFileDeclareLaunchesV1}=await import("../🏃️run/🟦️.ts"),base={launches:[["repo","run","plain:cargo-test"]]},selection={crate:"c",kind:"test" as const,target:"t",manifest:"c/Cargo.toml",program:"repo" as const,arguments:["cargo","--store=shared","--configuration=prototype","--","test","-p","c","--test","t"]};
- const declared=await testFileDeclareLaunchesV1(base,{mode:"cargo",selection});
+ const declared=await testFileDeclareLaunchesV1(base,{file:"lib.rs",mode:"cargo",table:null,selection},"/fixture",{});
  expect(declared.launches).toHaveLength(2);
  expect(declared.launches[1]).toEqual(["repo",...selection.arguments,"--message-format=json-render-diagnostics"]);
- expect((await testFileDeclareLaunchesV1(declared,{mode:"cargo",selection})).launches).toHaveLength(2);
- expect((await testFileDeclareLaunchesV1(base,{mode:"plain",selection:undefined})).launches).toEqual(base.launches);
+ expect((await testFileDeclareLaunchesV1(declared,{file:"lib.rs",mode:"cargo",table:null,selection},"/fixture",{})).launches).toHaveLength(2);
+ expect((await testFileDeclareLaunchesV1(base,{file:"test.ts",mode:"plain",table:null,selection:undefined},"/fixture",{})).launches).toEqual(base.launches);
 });
 
 test("a cargo-routed test file books at least the orchestration its nested cargo reserves, grown by the unit count its class last planned",async()=>{

@@ -176,5 +176,23 @@
       "original": "scheduler-source",
       "afterAliasWrite": "scheduler-source"
     }
+  ],
+  "inspectionCases": [
+    {
+      "condition": "missing",
+      "reason": "receipt-unavailable"
+    },
+    {
+      "condition": "identity",
+      "reason": "receipt-unavailable"
+    },
+    {
+      "condition": "proof",
+      "reason": "source-proof-refused"
+    },
+    {
+      "condition": "digest-error",
+      "reason": "source-proof-refused"
+    }
   ]
 }

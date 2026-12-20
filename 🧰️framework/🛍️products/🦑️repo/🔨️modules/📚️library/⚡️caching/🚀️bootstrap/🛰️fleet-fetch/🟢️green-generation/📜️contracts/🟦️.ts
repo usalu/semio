@@ -51,13 +51,20 @@ export function greenContractDigestV1(kind:"facts"|"ledger"|"capacity-policy",te
  }catch{return undefined;}
 }
 
-/** 📖️ The contract digests of the checkout at `root` (one per declared file), or those a binary embeds: with `binary` every file must occur verbatim in the binary (the files are included by their text), so the digests of a build are the ones of the files it was compiled from and never of a tree that moved on since. `undefined` when a file is unreadable, of the wrong shape or (with `binary`) not embedded. */
-export function greenContractsV1(root:string,binary?:Uint8Array):Readonly<Record<string,string>>|undefined{
- const out:Record<string,string>={};
+/** 📑️ Reads each declared file and derives its semantic digest from the same bytes. */
+export function greenContractDocumentsV1(root:string):readonly Readonly<{path:string;bytes:Buffer;digest:string}>[]|undefined{
+ const out:{path:string;bytes:Buffer;digest:string}[]=[];
  for(const row of GREEN_CONTRACTS_V1)try{
   const bytes=readFileSync(join(root,...row.path.split("/"))),digest=greenContractDigestV1(row.kind,bytes.toString("utf8"));
-  if(digest===undefined||(binary!==undefined&&Buffer.from(binary.buffer,binary.byteOffset,binary.byteLength).indexOf(bytes)<0))return undefined;
-  out[row.path]=digest;
+  if(digest===undefined)return undefined;
+  out.push({path:row.path,bytes,digest});
  }catch{return undefined;}
  return out;
+}
+
+/** 📖️ The contract digests of the checkout at `root` (one per declared file), or those a binary embeds verbatim. */
+export function greenContractsV1(root:string,binary?:Uint8Array):Readonly<Record<string,string>>|undefined{
+ const documents=greenContractDocumentsV1(root),bytes=binary===undefined?undefined:Buffer.from(binary.buffer,binary.byteOffset,binary.byteLength);
+ if(documents===undefined||(bytes!==undefined&&documents.some(document=>bytes.indexOf(document.bytes)<0)))return undefined;
+ return Object.fromEntries(documents.map(document=>[document.path,document.digest]));
 }

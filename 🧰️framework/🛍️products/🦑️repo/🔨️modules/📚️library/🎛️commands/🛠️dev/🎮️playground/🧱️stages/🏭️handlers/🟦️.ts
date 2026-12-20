@@ -15,14 +15,21 @@ const requireInvocation = (invocation: ScriptInvocation | undefined, stage: stri
 /** 🏭️ Runs the body of one stage inside the child process that owns it. The bodies are the same functions the launch used to call in process; the playground module is loaded here, in the short-lived child, and never in the long-lived server.
  * @see ../🟦️.ts the client that spawns this child */
 export async function runPlaygroundStageV1(request: StageRequest, invocation?: ScriptInvocation): Promise<Record<string, unknown>> {
-  const {isAllGeneratedStageV1,allPlaygroundGeneratedArgumentsV1}=await import("../../../📡️scan-feed/🌐️all/🟦️.ts");
-  if(isAllGeneratedStageV1(request))return {generated:await allPlaygroundGeneratedArgumentsV1(request.workspace,invocation)};
+  const {playgroundGeneratedScanV1}=await import("../../../📡️scan-feed/🚪️route/🟦️.ts");
+  const scan=playgroundGeneratedScanV1(request);
+  if(scan==="all"){
+    const {allPlaygroundGeneratedArgumentsV1}=await import("../../../📡️scan-feed/🌐️all/🟦️.ts");
+    return {generated:await allPlaygroundGeneratedArgumentsV1(request.workspace,invocation)};
+  }
+  if(scan==="react"){
+    const {reactPlaygroundGeneratedStageV1}=await import("../../../📡️scan-feed/⚛️react/🟦️.ts");
+    return {generated:await reactPlaygroundGeneratedStageV1(request.workspace,request.variant as string,request.configured as string|undefined,invocation)};
+  }
   const playground = await import("../../🟦️.ts");
   const { workspace } = request, at = request as Record<string, any>;
   switch (request.stage) {
     case "catalog": return { root: await playground.ensurePlaygroundCatalogV1(workspace, requireInvocation(invocation, request.stage)) };
     case "session": return { refreshed: await playground.ensurePlaygroundSessionV1(workspace, requireInvocation(invocation, request.stage), at.variant, at.profile) };
-    case "generated": return { generated: await playground.playgroundGeneratedArgumentsV1(workspace, at.variant, at.scan, at.configured, invocation) };
     case "browser-support": await playground.ensureBrowserSupport(workspace, requireInvocation(invocation, request.stage), at.profile); return {};
     case "boot-components": {
       const { readDescriptorEmitterPinV1 } = await import("../../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts");

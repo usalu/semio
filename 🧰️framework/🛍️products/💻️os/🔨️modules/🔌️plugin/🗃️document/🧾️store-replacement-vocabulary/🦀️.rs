@@ -248,6 +248,7 @@ where
     pub committed: bool,
     pub committed_frontier: Option<(u64,[u8;32])>,
     pub mounted_genesis: Option<(semio_framework_job::OperationId,[u8;32])>,
+    pub mounted_archive: Option<(semio_framework_job::OperationId, u64, [u8; 32], semio_framework_job::OriginalSourceBinding, (u64, u64))>,
     pub refusal: Option<ArtifactStoreReplacementRefusal>,
     /// 🔎️ The gate that last left a replacement step without progress (`None` once a step progresses).
     pub wait_gate: Option<&'static str>,

@@ -4,4 +4,3 @@ export type { NativeDirectoryPlatformPortV1 } from "../../../../../../📦️art
 export { nativeDirectoryFoldRefusalV1, requireNativeDirectoryFoldFreeNamesV1, requireNativeDirectoryFoldFreeTreeV1, scanNativeDirectoryFoldCollisionsV1 } from "../../../../../../📦️artifacts/🏗️native-build/💾️storage/📁️directory/🪞️fold/🟦️.ts";
 export type { NativeDirectoryFoldCollisionV1 } from "../../../../../../📦️artifacts/🏗️native-build/💾️storage/📁️directory/🪞️fold/🟦️.ts";
 export { growNativeDirectoryV1 } from "../../../../../../📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/🟦️.ts";
-export type { NativeDirectoryGrowHooksV1 } from "../../../../../../📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/🟦️.ts";

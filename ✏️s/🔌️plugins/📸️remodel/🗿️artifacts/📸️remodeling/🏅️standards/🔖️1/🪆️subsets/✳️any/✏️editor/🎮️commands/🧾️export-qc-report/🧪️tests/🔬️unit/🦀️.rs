@@ -23,7 +23,7 @@ fn export_qc_report_matches_the_portable_download_contract() {
         let before = scene.clone();
         let history = HistoryView::empty();
         let doc = ArtifactView::new(&scene, &history);
-        let emit = export_qc_report::handle(&export_qc_report::ExportQcReport {}, &doc, &ConfigView { snapshot: &NoConfig, window: None }).expect("QC export succeeds, including absent reports");
+        let emit = export_qc_report::handle(&export_qc_report::ExportQcReport {}, &doc, &ConfigView { snapshot: &NoConfig {}, window: None }).expect("QC export succeeds, including absent reports");
         assert!(emit.artifact_mutations.is_empty());
         assert!(emit.config_mutations.is_empty());
         assert!(emit.window_config_mutations.is_empty());
@@ -34,7 +34,9 @@ fn export_qc_report_matches_the_portable_download_contract() {
             assert_eq!(filename, fixture["filename"].as_str().expect("filename"));
             assert_eq!(mime_type, fixture["mimeType"].as_str().expect("MIME"));
             assert!(encoding.is_none());
-            assert_eq!(serde_json::from_str::<serde_json::Value>(data).expect("downloaded JSON"), case["report"]);
+            let expected = serde_json::to_string(scene.results.qc.as_ref().expect("source report")).expect("encoded report");
+            let expected: serde_json::Value = serde_json::from_str(&expected).expect("serialized report JSON");
+            assert_eq!(serde_json::from_str::<serde_json::Value>(data).expect("downloaded JSON"), expected);
         } else {
             assert_eq!(case["effects"], 0);
         }

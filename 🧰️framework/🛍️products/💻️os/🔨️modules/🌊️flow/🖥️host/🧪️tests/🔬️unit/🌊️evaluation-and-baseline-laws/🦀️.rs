@@ -194,6 +194,25 @@ fn evaluate_step_budget_one_converges_over_multiple_calls() {
 
 #[test]
 #[cfg(not(target_arch = "wasm32"))]
+fn cold_tick_reports_only_actual_paint_changes() {
+    let (mut host, _) = host_with_two_node_chain();
+    let mut session = FlowEvalSession::new();
+    for value in [None, None, Some(12.0), Some(12.0)] {
+        if let Some(value) = value { host.set_slider_value("slider", value); }
+        loop {
+            let before = session.painted_eval_json().to_owned();
+            let (more, changed) = session.tick_cold_with_paint_change(&mut host, None, |_| {});
+            assert_eq!(changed, before != session.painted_eval_json());
+            if !more { break; }
+        }
+    }
+    session.retire_cold();
+    host.retire_cold();
+}
+
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
 fn flow_eval_session_sync_and_tick_state_machine() {
     let (mut host, _pass_id) = host_with_two_node_chain();
     let mut session = FlowEvalSession::new();

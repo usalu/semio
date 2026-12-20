@@ -1,0 +1,7 @@
+# Cache GC Tool Verification Audit
+
+Run 20261220T041110638Z-21824-0jip0u reclaimed space and exited 1 in post-collection readiness; setup reported all five selected Rust tools matched. No provisioning was performed by this audit.
+
+In cache-gc/⌨️command/🟦️.ts, verifyRegistry calls runToolsVerifyV1 with an empty selection and only bazel excluded, while repair selects rustup, rust, wasm-pack, wasm-bindgen and trunk. Therefore verification spans more registered tools than repair; the tectonic hook in the log demonstrates that broader check was reached, but its hidden report does not identify which tool failed. Output is suppressed by an empty write callback. The reason dash means repair raised no exception, not that verification provided a diagnostic.
+
+The other failure is an existsSync test for cargo/home/.semio-ready under the materialized Rust partition root. Cargo dependency readiness schema defines this as a per-resolution registry receipt namespace. Tool setup checks installed tools but is not shown to create a registry resolution receipt. An absent namespace can therefore be incorrectly treated as missing Cargo tool readiness on a valid fresh/plain or separately used Cargo home; this review does not establish a valid receipt elsewhere on this specific machine. Distinguish an optional unpopulated registry cache from missing required tool paths, check the selected tools using the same scope as repair, and retain actual failing tool names in the diagnostic.

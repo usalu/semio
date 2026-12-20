@@ -1,4 +1,9 @@
 //! 🛬️ Canonical retained native receiving and original-close protocol.
+#[cfg(test)]
+extern crate self as semio_framework_value_native_receiver_protocol;
+#[cfg(test)]
+#[path="../../../../🏭️construction/📦️effect/🧪️tests/retained-outcome.rs"]
+mod retained_outcome_tests;
 pub use semio_framework_value_control_contract::*;
 pub use semio_framework_value_native_decoding::native_decoding::{NativeDecodeControl,OriginalReceivingPrimary,NativeReceivingFailure,OriginalEffectReply,OriginalEffectReplyComplete};
 pub use semio_framework_value_retained_clone::retained_clone;
@@ -60,7 +65,7 @@ impl semio_framework_value_retirement::retirement::RetireOwned for NativeReceivi
 }
 /// 📬️ Resident receiving action and its complete original failure remain owned until funded settlement.
 pub struct NativeReceivingChild<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError=ValueError>{
- pub effect:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffect<E>,
+ effect:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffect<E>,
  pub demand:Option<RetirementDemand>,
  pub grant:Option<RetainedCloneGrant>,
  pub work:Option<u64>,
@@ -298,7 +303,38 @@ impl SharedFrame{
 impl std::ops::Deref for SharedFrame{type Target=NativeReceivingChild<OriginalReceivingPrimary>;fn deref(&self)->&Self::Target{unsafe{&*self.target()}}}
 impl std::ops::DerefMut for SharedFrame{fn deref_mut(&mut self)->&mut Self::Target{unsafe{&mut *self.target()}}}
 impl SlotFrame for SharedFrame{const BORROWED:bool=true;fn frame_pending(&self)->bool{self.anchored&&std::ops::Deref::deref(self).pending()}}
+impl NativeReceivingChild<ValueError>{
+ /// 📏️ Reads the frozen request of this child's pending recovery.
+ pub fn pending_recovery_demand(&self)->Option<RetirementDemand>{self.effect.pending_request().map(|(demand,_)|demand)}
+ /// 🛟️ Lends only the pending recovery capability without exposing the child frame.
+ pub fn pending_recovery(&mut self)->Option<semio_framework_value_native_decoding::native_decoding::construction::NativeRecoveryLoan<'_>>{self.effect.pending_recovery().map(semio_framework_value_native_decoding::native_decoding::construction::NativeRecoveryLoan::value)}
+ /// 🔎️ Reports retained recovery custody without lending the frame.
+ pub fn has_pending_recovery(&self)->bool{self.effect.has_pending_recovery()}
+ /// 🧾️ Settles only this child's existing recovery under its original Work and Source.
+ pub fn finish_recovery(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
+  if self.effect.original_action_identity().is_some()&&!control.same_receiving_work(&self.effect){return RetainedWorkOutcome{result:Err(ValueError::invariant("receiving recovery changed the original Work owner").into()),work:0}}
+  control.finish_recovery(semio_framework_value_native_decoding::native_decoding::construction::NativeRecoveryLoan::value(&mut self.effect))
+ }
+}
 impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> NativeReceivingChild<E>{
+ /// 🪹️ Reports whether the child has no retained effect custody.
+ pub fn has_no_retained_custody(&self)->bool{self.effect.has_no_retained_custody()}
+ /// 📬️ Reports whether the original result is ready for its paid transfer.
+ pub fn transfer_ready(&self)->bool{self.effect.transfer_ready()}
+ /// 📐️ Quotes the original result transfer.
+ pub fn transfer_demand(&self)->Result<RetirementDemand,ValueError>{self.effect.transfer_demand()}
+ /// ⛽️ Quotes the original result transfer Work.
+ pub fn transfer_work_demand(&self)->u64{self.effect.transfer_work_demand()}
+ /// 🪪️ Observes the child action under its original decoder and Work.
+ pub fn started_semantic_witness(&self,control:&mut NativeDecodeControl<'_>)->Result<Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingPendingWitness>,ValueError>{self.effect.started_semantic_witness(control)}
+ /// 📤️ Transfers the original result only under its funded matching effect.
+ /// 🧭️ Receives an unarmed original action while retaining its complete outcome.
+ pub fn receive_unarmed<'turn,'source,P>(&mut self,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,work:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,context:&mut P::Context<'turn,'source>)->Result<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState,ValueError> where P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>,'source:'turn{if self.fresh_binding.is_some()||self.fresh_post.is_some()||self.recovery.is_some()||self.request.is_some()||self.demand.is_some()||self.grant.is_some()||self.work.is_some()||self.ceiling.is_some()||self.tag!=0{return Err(ValueError::invariant("unarmed receiving requires an unarmed child"))}control.receive_original_effect_retained(demand,work,&mut self.effect,authority,context)}
+ /// 🪢️ Binds the empty effect of an armed request to its original Work.
+ pub fn bind_fresh_original(&mut self,control:&mut NativeDecodeControl<'_>)->Result<(),ValueError>{if !self.fresh_binding.is_some_and(|binding|control.original_work_borrow().binding_identity().is_ok_and(|current|current==binding))||!self.effect.has_no_retained_custody(){return Err(ValueError::invariant("fresh binding requires its original empty request"))}self.effect.bind_original(control)}
+ /// 🔎️ Observes whether the child effect has no residual binding.
+ pub fn effect_is_pristine(&self)->bool{self.effect.is_pristine()}
+ pub fn transfer_result<'reply,F:From<ValueError>>(&mut self,output:&mut Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,RetainedCloneStep,F>)->Result<OriginalEffectReplyComplete<'reply,RetainedCloneStep,F>,ValueError>{self.effect.transfer_into(output,effect,reply)}
  /// 🪪️ Reports a paid, issuer-bound fresh request.
  pub fn fresh_request_armed(&self)->bool{self.fresh_binding.is_some()}
  pub fn pending(&self)->bool{self.fresh_binding.is_some()||self.recovery.is_some()||self.request.is_some()||self.demand.is_some()||self.effect.phase()!=semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectPhase::Empty}

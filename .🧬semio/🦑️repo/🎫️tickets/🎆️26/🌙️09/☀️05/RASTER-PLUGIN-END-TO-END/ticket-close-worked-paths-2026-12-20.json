@@ -1,0 +1,4379 @@
+{
+  "version": 1,
+  "scope": "Dec 20 Raster work; historical writes, not current byte ownership",
+  "limitations": [
+    "candidate state comparison is not authorship",
+    "reports identify additional groups without exact enumerated paths",
+    "peer-only convergence and generated outputs excluded",
+    "refresh after active work"
+  ],
+  "paths": [
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/archive-abandon-source-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "archive-abandon-source-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/archive-cancellation-browser-preflight-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "archive-cancellation-browser-preflight-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/archive-media-descriptor-convergence-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "archive-media-descriptor-convergence-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/authored-plan-missing-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/authored-plan-read-link-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/authored-plan-restored-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/authorizer-directory-capture-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/browser-acceptance-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/build-recovery-authorship-inventory-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "build-recovery-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/codec-fix-authorship-inventory-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/codec-registry-recovery-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/compiler-alternate-capacity-review.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "compiler-alternate-capacity-review.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/compiler-release-target-retirement-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "compiler-release-target-retirement-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/compiler-space-2111-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "compiler-space-2111-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/compiler-space-custody-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "compiler-space-custody-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/compiler-storage-fallback-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "compiler-storage-fallback-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/dependency-heal-child-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/diagnostic-lock-edge.py",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/early-work-inventory-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "early-work-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/emitter-1846-reuse-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "emitter-1846-reuse-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/emitter-2201-reuse-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "emitter-2201-reuse-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/final-unit-wait-2308-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "final-unit-wait-2308-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/fleet-ready-stage-recovery-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/fleet-verification-route-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/graph-fixture-recovery-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "graph-fixture-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/graph-root-rebase-link-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "graph-root-rebase-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/host-capacity-ownership-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/hub-route-manifest-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "current task topic report"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/isolated-creator-claim-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "isolated-creator-claim-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/isolated-machine-state-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "isolated-machine-state-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/jco-2042-preflight-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "jco-2042-preflight-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/job-observed-schema-validator-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "job-observed-schema-validator-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/job-receiving-scope-restoration-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "job-receiving-scope-restoration-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/lease-linkage-1701-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "lease-linkage-1701-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/lease-timeout-link-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "lease-timeout-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/list-delta-repeated-duplicate-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "current task topic report"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/macos-image-growth-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        },
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "current task topic report"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/media-bridge-restoration-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "media-bridge-restoration-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/mounted-archive-wiring-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "mounted-archive-wiring-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/native-snapshot-test-route-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "native-snapshot-test-route-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/natural-publication-media-dependency-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "natural-publication-media-dependency-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/no-append-interface-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/paged-parent-native-outcome-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "paged-parent-native-outcome-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/picker-archive-authority-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "exact picker archive authority paths and owner chain"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/picker-archive-retained-failure-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "picker-archive-retained-failure-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/playground-birth-barrel-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/playground-link-preflight-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/png-constructor-refusal-diagnosis-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "PNG fixture and native test acceptance at 17:40"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/publication-loan-lock-edge.py",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-verification-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/react-1440-downstream-preflight-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/react-1449-retry-preflight-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "paged-parent-native-outcome-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/react-1703-workflow-preflight-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "read-only exact-cut acceptance preflight"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/react-1846-warm-restart-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "react-1846-warm-restart-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retained-build-space-2051-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retained-build-space-2051-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retained-framework-lock-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retained-framework-lock-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retained-pair-key-recovery-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retained-pair-key-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retire-obsolete-raster-emitter-lane-2116.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retire-obsolete-raster-emitter-lane-2116.ts"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retire-obsolete-raster-emitter-lane-2127.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retire-obsolete-raster-emitter-lane-2127.ts"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/scheduler-source-closure-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "current task topic report"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/sealed-capture-structure-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/shared-compiler-parent-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "shared-compiler-parent-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/shared-root-projection-restore-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "shared-root-projection-restore-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/short-base-cut-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "short-base-cut-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/signed-release-link-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "signed-release-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/snapshot-export-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "snapshot-export-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/storage-adjacent-test-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/storage-capacity-replay.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/store-text-loan-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/stranded-recovery-review.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/text-read-view-identity-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "current task topic report"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/ticket-close-worked-paths-2026-12-20.json",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "this consolidation"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/touched-path-inventory-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/touched-path-store-loan-comparison-2026-12-20.json",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/touched-path-sweeps-2026-12-20.json",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/typed-ops-scoped-check-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "typed-ops-scoped-check-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/wasi-1723-storage-retry-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "wasi-1723-storage-retry-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/wasm-retry-space-2241-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "wasm-retry-space-2241-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/wasm-stall-2036-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "wasm-stall-2036-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/windows-filetime-link-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "windows-filetime-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/writer-bridge-lock-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "writer-bridge-lock-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/xml-dependency-closure-evidence.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "xml-dependency-closure-evidence.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/🔬️raster-browser-workflow.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/🔬️retained-raster-descriptor.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": "Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T105835970Z-83364-issnvq"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T105835970Z-83364-issnvq"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "natural-publication-media-dependency-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        },
+        {
+          "category": "verified-edit",
+          "evidence": "20261220T190357509Z-44203-l770i1"
+        },
+        {
+          "category": "verified-edit",
+          "evidence": "20261220T191307252Z-70017-ki5xkt"
+        },
+        {
+          "category": "verified-edit",
+          "evidence": "20261220T193444960Z-23748-ezdwsp"
+        },
+        {
+          "category": "verified-edit",
+          "evidence": "20261220T194423132Z-64514-dbkwb2"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🀄️wfc/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌿️vcs/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🎪️demonstrator/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏗️fem/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏗️fem/⚙️engine/📍node/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🧱️material/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏗️fem/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏛️architect/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏭️production-envelope/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/💠️lowpoly/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📋️forms/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T105835970Z-83364-issnvq"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T105835970Z-83364-issnvq"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧳️retained/🪡️apply/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🏭️prepare/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T105835970Z-83364-issnvq"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🎮️control/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/📝️text/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/📣️effect/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T105835970Z-83364-issnvq"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧠️logic/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📸️remodel/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✨️derive/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏡️zone/🧳️retained/🧪️tests/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/🏷️rename/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/🔢️change-version/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/🧳️retained/🧪️tests/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-singletons/🔹️single/🧪️tests/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native/🏷️text/🧪️tests/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native/🔢️scalar/🧪️tests/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🧩️extensions/🌦️epw/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🪆️content/🧿️semio/📦️packages/🦀️rust/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖍️draw/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "natural-publication-media-dependency-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T105835970Z-83364-issnvq"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "natural-publication-media-dependency-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🧪️structured-wire/image-cases.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "PNG fixture and native test acceptance at 17:40"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🧪️structured-wire/structured-wire.test.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "PNG fixture and native test acceptance at 17:40"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "PNG fixture and native test acceptance at 17:40"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "media-bridge-restoration-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "media-bridge-restoration-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "media-bridge-restoration-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/☁️las/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/⚡️idf/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌦️epw/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎞️gif/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎥️mp4/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎵️mp3/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💬️bcf/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/💾️binary/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/🧬️schema/🔺️diff/🧳️retained/🪡️apply/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📚️idml/🧬️schema/🧬️mutations/🧳️retained/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095247059Z-99301-f0o7lx"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📝️md/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📼️avi/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📽️pptx/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔊️wav/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔤️txt/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🔺️stl/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗜️deflate/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧱️ply/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧩️puzzle/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧱️block/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪐️space/🫀️catalog-documents/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪵️sourcing/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🧑‍💻dev/🌊️flow/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🧑‍💻dev/💡️services/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🧑‍💻dev/📐️cad/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🧑‍💻dev/🔱️trinity/🪆️graph/📦️packages/🦀️rust/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🧑‍💻dev/🧩️composition/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T105835970Z-83364-issnvq"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "🌎️hub/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "natural-publication-media-dependency-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🌎️hub/🏗️bootstrap/🛣️routes/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "hub-route-manifest-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🌎️hub/🧩️compositions/🪵️sourcing/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "🎓️teaching/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "text-read-view-identity-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/🧪️tests/close-work.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "text-read-view-identity-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/🧪️tests/text-view-identity.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "text-read-view-identity-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🌱️value/📽️projection/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "shared-root-projection-restore-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.d.mts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/unmounted.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/unmounted.py",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/🧬️schema/🔣️.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "scheduler-source-closure-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🧪️tests/📥️persistent/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🧪️tests/witness.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🧪️tests/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🧬️schema/🔣️.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/topology.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/topology.py",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "build-recovery-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🔣️.json",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🧪️tests/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "build-recovery-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🔣️cases.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🔣️schema.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🟦️.test.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "build-recovery-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "xml-dependency-closure-evidence.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "build-recovery-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🧪️tests/continuation.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "xml-dependency-closure-evidence.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🧪️tests/continuation.schema.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "xml-dependency-closure-evidence.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🧪️tests/continuation.test.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "xml-dependency-closure-evidence.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📋️plan/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "early-work-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📣️diagnostics/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "early-work-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "verified live lease diagnostic importer 20261220T155913990Z-21289-owgo04"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "windows-filetime-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🧪️tests/filetime-milliseconds.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "windows-filetime-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🧪️tests/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "windows-filetime-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "retained-pair-key-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "retained-pair-key-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🧪️tests/pair-keys.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🔀️diff/🧪️tests/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "codec-fix-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪜️list-editor/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "retained-pair-key-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📥️owned/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🪞️transparent/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🌳️intrinsic/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🎁️wrapping/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📋️persistent/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📋️vector/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📦️storage/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🔄️mapping/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🧬️contract/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️observed/🧪️tests/fixtures.test.ts",
+      "evidence": [
+        {
+          "category": "verified-session-edit",
+          "evidence": "job-observed-schema-validator-2026-12-20.md and 20261220T204010050Z-54391-fazm3w"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🎟️state/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "job-receiving-scope-restoration-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/🛬️receiving/🎟️work/scoped.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "job-receiving-scope-restoration-2026-12-20.md and exact fixture hash run 20261220T150759079Z-24449-jhlhir"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🎚️config/🏭️bridge/Cargo.lock",
+      "evidence": [
+        {
+          "category": "confirmed-run-output",
+          "evidence": "20261220T095409001Z-2469-wfmr7t"
+        },
+        {
+          "category": "candidate-state-comparison",
+          "evidence": "touched-path-store-loan-comparison-2026-12-20.json; not attribution"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "retained-pair-key-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "snapshot-export-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "second exact checkpoint argument restoration 20261220T170203283Z-60513-y7oc36"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🧪️tests/🔣️checkpoint.json",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🧪️tests/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "codec-registry-recovery-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "boxed validation checkpoint test relocation and restoration 20261220T172430174Z-70567-6lkh7x"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "archive-abandon-source-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "archive-abandon-source-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "paged-parent-native-outcome-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "picker-archive-authority-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🎟️natural-publication/🎟️picker/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "picker-archive-retained-failure-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🦠️envelope-jobs/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "picker-archive-authority-2026-12-20.md"
+        },
+        {
+          "category": "verified-session-edit",
+          "evidence": "mounted-archive-wiring-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🦠️envelope-jobs/🧪️tests/mounted-archive-witness.json",
+      "evidence": [
+        {
+          "category": "verified-session-edit",
+          "evidence": "mounted-archive-wiring-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🦠️envelope-jobs/🧪️tests/picker-authority.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "picker archive authority neutral fixture 20261220T172639163Z-75488-30bls0"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "picker-archive-authority-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "picker-archive-authority-2026-12-20.md"
+        },
+        {
+          "category": "verified-session-edit",
+          "evidence": "mounted-archive-wiring-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🗃️document-load/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "picker-archive-authority-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🪡️list-delta/🦀️.rs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "list-delta-repeated-duplicate-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/fleet-reader.test.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🩻️image.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "shared-compiler-parent-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🏪️parent-selection.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "shared-compiler-parent-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🏪️parent.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "shared-compiler-parent-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/shared-parent.json",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "shared-compiler-parent-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/shared-parent.schema.json",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "shared-compiler-parent-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🧪️tests/shared-parent.test.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-write",
+          "evidence": "shared-compiler-parent-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/♻️recovery/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "early-work-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "sealed-capture-structure-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        },
+        {
+          "category": "report-explicit-write",
+          "evidence": "sealed-capture-structure-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🧊️memo/capture-structure.test.ts",
+      "evidence": [
+        {
+          "category": "report-explicit-write",
+          "evidence": "sealed-capture-structure-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📌️pins/🔒️lock/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "early-work-inventory-2026-12-20.md"
+        },
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "build-recovery-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/🔒️lock/lock.test.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "build-recovery-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.d.mts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "signed-release-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "signed-release-link-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/💾️storage/🧬️schema/🕸️graph-fixture.json",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "graph-fixture-recovery-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🔁️root-rebase/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "authenticated g1-m07 exclusive restoration 20261220T154736344Z-9267-w3uodo"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧾️json-reach/🟦️.ts",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "early-work-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts",
+      "evidence": [
+        {
+          "category": "report-corroborated-candidate",
+          "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs",
+      "evidence": [
+        {
+          "category": "confirmed-owner-write",
+          "evidence": "macos-image-growth-2026-12-20.md"
+        }
+      ]
+    }
+  ]
+}

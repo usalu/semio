@@ -1,0 +1,18 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-cli-mesh-ensure"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Ensures the account mesh sidecar is sealed and reachable before a gated native command runs."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-physical-lock = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

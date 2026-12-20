@@ -128,6 +128,9 @@
   "V-607",
   "V-608",
   "V-609",
+  "V-609a",
+  "V-609b",
+  "V-609c",
   "V-610",
   "V-611",
   "V-250",
@@ -2048,13 +2051,52 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "advanced calculation methods need a thermal and a mechanical finite element model; the spec itself marks them out of scope for closed forms",
-     "de": "weiterentwickelte Berechnungsverfahren brauchen ein thermisches und ein mechanisches Finite-Elemente-Modell; die Spezifikation selbst stellt sie außerhalb geschlossener Formeln"
+     "en": "The prescribed-flux thermal and restrained-bar cases cover limited conditions, including one transient coupled calculation. General fire exposure, coupled response for arbitrary members, nonlinear geometry, failure modes and validation of a member or structure remain open.",
+     "de": "Die Berechnungen mit vorgegebenen Wärmeströmen und mit Lagerfeder decken begrenzte Bedingungen ab, darunter eine instationäre gekoppelte Berechnung. Allgemeine Brandeinwirkung, gekoppelte Reaktion beliebiger Bauteile, geometrische Nichtlinearität, Versagensarten und Validierung des Bauteils oder Tragwerks bleiben offen."
     }
    },
    "description": {
-    "en": "advanced fire calculation methods are out of scope",
-    "de": "weiterentwickelte Berechnungsverfahren sind nicht Gegenstand"
+    "en": "advanced structural fire calculation remains incomplete",
+    "de": "erweiterte Tragwerksberechnung im Brandfall bleibt unvollständig"
+   }
+  },
+  {
+   "id": "V-609a",
+   "clause": "EN 1993-1-2:2005 + AC:2009 §4.3.2",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C93-34"
+   },
+   "description": {
+    "en": "Constant-property rectangular transient heat conduction with prescribed face fluxes; thermal calculation only, not a fire resistance assessment.",
+    "de": "Instationäre Wärmeleitung in einem homogenen Rechteck mit vorgegebenen Randwärmeströmen; nur thermische Berechnung, kein Feuerwiderstandsnachweis."
+   }
+  },
+  {
+   "id": "V-609b",
+   "clause": "EN 1993-1-2:2005 + AC:2009 §§3.2.1, 3.4.1.1, 4.3.3",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C93-35"
+   },
+   "description": {
+    "en": "Calculates axial compression and displacement of a uniformly heated carbon-steel bar with an axial spring using the temperature-dependent monotonic material curve.",
+    "de": "Berechnet Druckkraft und Verschiebung eines gleichmäßig erwärmten Stabs aus unlegiertem Stahl mit axialer Lagerfeder und temperaturabhängiger monotoner Werkstoffkurve."
+   }
+  },
+  {
+   "id": "V-609c",
+   "clause": "EN 1993-1-2:2005 + AC:2009 §§3.2.1, 3.4.1.1, 4.2.5.1, 4.3.3",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C93-36"
+   },
+   "description": {
+    "en": "Calculates transient uniform heating under a documented constant design net flux and the peak sampled restraint force of a fully exposed convex carbon-steel bar.",
+    "de": "Berechnet die instationäre gleichmäßige Erwärmung bei nachgewiesenem konstantem Netto-Wärmestrom und die größte berechnete Lagerkraft eines vollständig beflammten konvexen Stabs aus unlegiertem Stahl."
    }
   },
   {
@@ -3120,6 +3162,9 @@
     "V-607",
     "V-608",
     "V-609",
+    "V-609a",
+    "V-609b",
+    "V-609c",
     "V-610",
     "V-611",
     "V-304",

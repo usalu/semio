@@ -387,7 +387,11 @@ pub struct TrustedCatalogCurrentPointerV1 {
     pub generation_id: String,
     pub bundle_sha256: String,
     pub publication_revision: String,
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "optional_digest")]
+    pub source_cut_digest: Option<String>,
 }
+
+fn optional_digest<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> { String::deserialize(deserializer).map(Some) }
 
 impl TrustedCatalogCurrentPointerV1 {
     pub fn decode(bytes: &[u8]) -> Result<Self, AuthorityError> {
@@ -398,6 +402,7 @@ impl TrustedCatalogCurrentPointerV1 {
         decode_digest(&pointer.generation_id, "trusted generation id")?;
         decode_digest(&pointer.bundle_sha256, "trusted bundle sha256")?;
         publication_revision(&pointer.publication_revision)?;
+        if let Some(digest) = &pointer.source_cut_digest { decode_digest(digest, "source cut digest")?; }
         Ok(pointer)
     }
 
@@ -418,6 +423,8 @@ pub struct TrustedCatalogPublicationCommandV1 {
     pub generation_id: String,
     pub bundle_sha256: String,
     pub expected_current_sha256: Option<String>,
+    #[serde(default, deserialize_with = "optional_digest")]
+    pub source_cut_digest: Option<String>,
 }
 
 /// 🧾️ The closed receipt a publisher emits, binding the request to its exact resulting pointer.

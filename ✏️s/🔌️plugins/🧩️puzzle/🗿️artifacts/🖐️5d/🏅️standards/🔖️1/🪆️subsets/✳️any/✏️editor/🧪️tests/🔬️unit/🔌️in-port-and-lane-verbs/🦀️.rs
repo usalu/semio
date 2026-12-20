@@ -247,8 +247,8 @@ async fn finish_original_import(
         semio_plugin::with_authoring_identity!(|identity| ::semio_framework_async::poll::resolve_ready(
             app.0.advance_typed_operation_publication(&mut identity, app.1.cx())
         )).expect("advance the mounted producer");
-        if let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, action.instance_id, policy.preparation).expect("present the mounted import result") {
-            let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+        if let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, action.instance_id, policy.preparation, app.1.cx()).expect("present the mounted import result") {
+            let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close original page");
             let mounted = progress.operation.expect("mounted import");
             assert_eq!((token.receiver, token.operation), (action.instance_id, mounted.operation.0));
         }

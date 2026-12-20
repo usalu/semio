@@ -4,6 +4,8 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
+pub use semio_s_artifact_cad_cad_spatial_archive as spatial;
+
 //#region 🧩️Modules
 #[path = "."]
 pub mod import {

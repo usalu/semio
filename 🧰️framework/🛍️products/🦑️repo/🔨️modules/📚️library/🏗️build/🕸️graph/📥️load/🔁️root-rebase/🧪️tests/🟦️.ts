@@ -19,3 +19,10 @@ test("a seeded owner memo reads the rows of other snapshot lanes under the lane 
   expect(found["owner-a"]).toEqual([lane,lane+"/a.ts",lane+"/b.ts"]);
   expect(found["owner-b"]).toEqual([other,other+"/a.ts",lane+"/b.ts"]);
 });
+
+ test("memo seed restores the declared owner script in its selected lane",()=>{
+ const old="/u/s/repo",now="/u/s/repo-2",script=old+"/x/📜️script.ts",facts={project:{name:"owner",targets:{support:{options:{command:'repo "🏃️process/🧭️routing/📥️owner-command/📜️script.ts" owner-command --cwd "x" -- repo "'+script+'" support'}}}},files:[],dependencies:[]};
+ selectedAdmissionFactsV1.seed("scope-script","owner",facts,[],now,[old]);
+ const entry=selectedAdmissionFactsV1.entries("scope-script")[0]!;
+ expect(JSON.stringify(entry.facts)).toContain(now+"/x/📜️script.ts");
+ });

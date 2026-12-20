@@ -1,0 +1,16 @@
+{
+ "grouping": [
+  {"name":"same package dedupes and unions","parts":[["a","a",["first","first"]],["a","a",["first","second"]]],"groups":[["a"]]},
+  {"name":"identical filter sets can share Cargo","parts":[["a","a",["first","second"]],["b","b",["second","first"]]],"groups":[["a","b"]]},
+  {"name":"shared command would run an unsolicited test","parts":[["a","a",["first","second"]],["b","b",["first"]]],"groups":[["a"],["b"]]},
+  {"name":"same binary cannot attribute harness lines","parts":[["a","shared",["first"]],["b","shared",["first"]]],"groups":[["a"],["b"]]}
+ ],
+ "verdicts": [
+  {"status":0,"evidence":[true],"shared":false,"expected":"ok"},
+  {"status":101,"evidence":[true],"shared":false,"expected":"failed"},
+  {"status":101,"evidence":[true],"shared":true,"expected":"split"},
+  {"status":101,"evidence":[false,true],"shared":true,"expected":"failed"},
+  {"status":0,"evidence":[null],"shared":false,"expected":"failed"},
+  {"status":0,"evidence":[null,true],"shared":true,"expected":"split"}
+ ]
+}

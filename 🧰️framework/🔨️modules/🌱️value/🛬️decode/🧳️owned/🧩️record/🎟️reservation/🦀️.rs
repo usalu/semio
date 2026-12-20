@@ -84,7 +84,7 @@ work=turn.work;turn.result.map(RetainedCloneStep::Progress)
 impl NativeSequenceReservation for NativePagedReservation{
  fn capture_plan(&self)->Result<Option<semio_framework_value_native_decoding::native_decoding::construction::NativeEffectCapturePlan>,ValueError>{Ok(Some(self.effect.capture_plan()))}
  fn has_pending_recovery(&self)->bool{self.effect.has_pending_recovery()}
- fn pending_recovery(&mut self)->Option<NativeRecoveryLoan<'_>>{self.effect.pending_recovery().map(NativeRecoveryLoan::Value)}
+ fn pending_recovery(&mut self)->Option<NativeRecoveryLoan<'_>>{self.effect.pending_recovery().map(NativeRecoveryLoan::value)}
  fn resume_recovery(&mut self,control:&mut NativeDecodeControl<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{control.finish_receiving(&mut self.effect)}
  fn close_demand(&self)->Result<RetirementDemand,ValueError>{if self.effect.phase()!=NativeReceivingEffectPhase::Empty{return Err(ValueError::invariant("sequence reservation retains its original callbacks"))}Ok(if self.terminal_is_empty(){Default::default()}else{Self::close_metadata_demand()})}
  fn close_work_demand(&self)->Result<u64,ValueError>{self.close_demand()?;Ok(if self.terminal_is_empty(){0}else{5})}

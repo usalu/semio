@@ -9,7 +9,7 @@ import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {definitionClosureV1,runtimeSubsetTextV1} from "../../../../../🧬️schema/🗜️runtime-subset/🟦️.ts";
 
-export const CAPACITY_RUNTIME_ROOTS_V1=["Grant","GrantFormat","GrantProcessAttachment","Phase","Plan","Protocol","Waiter"] as const;
+export const CAPACITY_RUNTIME_ROOTS_V1=["Grant","GrantFormat","GrantProcessAttachment","Phase","Plan","Protocol","StatusReader","Waiter"] as const;
 const here=dirname(fileURLToPath(import.meta.url));
 export const CAPACITY_RUNTIME_SOURCE_V1=join(here,"..","🔣️.json");
 export const CAPACITY_RUNTIME_FILE_V1=join(here,"🔣️.json");

@@ -113,7 +113,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             ]).required()])
             .action_describe("addObject", LocalizedLabel::native("Adds a new geometric object to the CAD model.", "Fügt dem CAD-Modell ein neues geometrisches Objekt hinzu."))
             .action_use_when("addObject", vec!["add a box".into(), "create an object".into(), "place a solid in the model".into()])
-            .action_describe("patchObject", LocalizedLabel::native("Sets one named property of one CAD object — its name, material, dimensions or placement.", "Setzt eine benannte Eigenschaft eines CAD-Objekts — Name, Material, Abmessungen oder Platzierung."))
+            .action_describe("patchObject", LocalizedLabel::native("Sets one named property of one CAD object, such as its name, visibility, lock or placement.", "Setzt eine benannte Eigenschaft eines CAD-Objekts, etwa Name, Sichtbarkeit, Sperre oder Platzierung."))
             .action_describe("patchSelection", LocalizedLabel::native("Sets one named property on every currently selected CAD object.", "Setzt eine benannte Eigenschaft auf allen aktuell ausgewählten CAD-Objekten."))
             .action_describe("deleteObject", LocalizedLabel::native("Removes one object from the CAD model by id.", "Entfernt ein Objekt anhand seiner Id aus dem CAD-Modell."))
             .action_describe("duplicateObject", LocalizedLabel::native("Copies one CAD object and inserts the copy alongside the original.", "Kopiert ein CAD-Objekt und fügt die Kopie neben dem Original ein."))

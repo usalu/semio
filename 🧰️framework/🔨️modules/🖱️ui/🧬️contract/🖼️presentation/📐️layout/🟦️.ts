@@ -89,7 +89,8 @@ export function updateLayoutAt<T extends WindowLayoutNode>(layout: T, path: Wind
 export function mapLayoutStacks(layout: WindowLayoutNode, mapper: (stack: WindowLayoutStackNode, path: WindowLayoutPath) => WindowLayoutStackNode, path: WindowLayoutPath = []): WindowLayoutNode {
   if (layout.kind === "window") return layout;
   if (layout.kind === "stack") return mapper(layout, path);
-  return { ...layout, children: layout.children.map((child, index) => mapLayoutStacks(child, mapper, [...path, index]) as WindowLayoutPanel) };
+  const children = layout.children.map((child, index) => mapLayoutStacks(child, mapper, [...path, index]) as WindowLayoutPanel);
+  return children.some((child, index) => child !== layout.children[index]) ? { ...layout, children } : layout;
 }
 
 export function stackPathOf(layout: WindowLayoutNode, windowId: string): WindowLayoutPath | null {

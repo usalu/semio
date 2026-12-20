@@ -1,0 +1,37 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-cad-cad-spatial-archive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "CAD spatial modelspace intake and document archive composition"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-job-native-decode = { workspace = true }
+semio-framework-pack = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-pack-json-output-receiving = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-plugin-composition-emission = { workspace = true }
+semio-s-artifact-cad-cad-model = { workspace = true }
+semio-s-artifact-stdio-semio-brep = { workspace = true }
+semio-s-artifact-stdio-semio-model = { workspace = true }
+
+[dev-dependencies]
+semio-framework-job-testing-caller = { workspace = true }
+serde_json = { workspace = true }

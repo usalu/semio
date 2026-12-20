@@ -2,7 +2,7 @@
 //! @see ../../../../🚢️fleet-status/📥️readers/🌊️backlog/🦀️.rs
 
 use super::{Ctx, Input, Outcome};
-use crate::repo_cli::fleet::readers::{self, Base};
+use semio_framework_repo_fleet_status_readers::{self as readers, Base};
 use semio_framework_repo_doctor::{Json, Q, POLICY};
 use std::{collections::BTreeMap, path::Path, sync::{atomic::{AtomicBool, Ordering}, Arc}, time::Duration};
 

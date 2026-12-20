@@ -1,0 +1,24 @@
+{
+  "initial": {
+    "a": "room",
+    "b": "hall"
+  },
+  "delta": {
+    "a": "hall",
+    "c": "room"
+  },
+  "removed": [
+    "b"
+  ],
+  "expected": {
+    "a": "hall",
+    "c": "room"
+  },
+  "metadata": {
+    "delta": true,
+    "run": 42,
+    "revision": 9,
+    "base": 8,
+    "decided": 2
+  }
+}

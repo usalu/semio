@@ -20,7 +20,7 @@ test("the production assembly and the Python oracle give the block of every corp
  expect(run.status,run.stderr).toBe(0);
  const verdicts=JSON.parse(run.stdout) as Record<string,string>[];
  for(const[index,row]of corpus.cases.entries()){
-  const request=row.request as NativeChainRequestV1,wrapped=(wrapper:string)=>(input:any)=>{expect(input.features).toEqual({buildScripts:true,brokerReplay:true});return nativeSessionChainEnvironmentV1(wrapper,request,input.environment);};
+  const request=row.request as NativeChainRequestV1,wrapped=(wrapper:string)=>(input:any)=>{expect(input.features).toEqual({buildScripts:true,brokerReplay:"unsupported"});return nativeSessionChainEnvironmentV1(wrapper,request,input.environment);};
   const produced=nativeSessionChainV1(request,row.environment,wrapped(row.wrapper) as never);
   expect(produced,row.id+" production").toEqual(blockOfV1(row.expect));
   expect(verdicts[index],row.id+" oracle").toEqual(blockOfV1(row.expect));

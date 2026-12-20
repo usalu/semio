@@ -1,0 +1,7 @@
+# Channel Projection Source Boundary
+
+Native staging refused `semio-os-channel` at 4,019 active lines against its 4,000-line boundary. Its projection-wire source is an independent bounded request/reply contract with no production dependencies. It now has the genuine `semio-os-channel-projection` package, and the channel re-exports that package under the original `projection` name. The existing source and wire fixture were not moved or modified; the new package points directly to them, including the original unit tests and their `serde_json` dev dependency.
+
+The root workspace contains the new package once, and the nested framework workspace excludes it once, matching adjacent root-owned product packages. The existing Rust source selector reports 146 selected lines in the extracted source: against the observed 4,019-line pre-extraction channel and the one-line root declaration reduction, the estimated channel count is 3,872, subject to concurrent source changes and the actual managed admission. The focused Bun/SQLite regression first failed on the missing package, then passed one test and six assertions, including source identity and both workspace relationships.
+
+The root `Cargo.lock` now contains the new package and its channel dependency; this work did not edit the lock, and the specific owned run that reconciled it has not been identified. No Cargo compilation was launched by this work. The managed build remains the actual source-boundary and Rust integration verification.

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 256,
+  "maxItems": 256,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "confirmed",
+      "accepted",
+      "sameIssuer",
+      "pending",
+      "sameOrdinal",
+      "unrefused",
+      "grant",
+      "fits",
+      "accept"
+    ],
+    "properties": {
+      "confirmed": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "sameIssuer": {
+        "type": "boolean"
+      },
+      "pending": {
+        "type": "boolean"
+      },
+      "sameOrdinal": {
+        "type": "boolean"
+      },
+      "unrefused": {
+        "type": "boolean"
+      },
+      "grant": {
+        "type": "boolean"
+      },
+      "fits": {
+        "type": "boolean"
+      },
+      "accept": {
+        "type": "boolean"
+      }
+    }
+  }
+}

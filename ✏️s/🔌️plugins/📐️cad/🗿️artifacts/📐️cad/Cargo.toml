@@ -35,6 +35,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️geometry-import/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️geometry-import/🧾️play-model/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔁️transformation/📦️packages/🦀️rust",
@@ -215,6 +216,18 @@ package = "semio-framework"
 [workspace.dependencies.semio-framework-job]
 path = "../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-framework-job-native-decode]
+path = "../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-job-testing-caller]
+path = "../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-pack-json-output-receiving]
+path = "../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-plugin-composition-emission]
+path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📦️packages/🦀️rust"
+
 
 [workspace.dependencies.semio-framework-job-payload]
 path = "../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust"
@@ -268,6 +281,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔁️
 
 [workspace.dependencies.semio-s-artifact-cad-cad-io]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-cad-cad-spatial-archive]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-cad-cad-play]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️geometry-import/📦️packages/🦀️rust"

@@ -1,0 +1,3 @@
+# Owned Growth Source Audit
+
+The referenced `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🦀️.rs` is absent live and in HEAD. `🎟️admission/🦀️.rs` was modified at epoch 1797743495 and the new owned-growth tests/fixtures at 1797743516 (about 05:11 UTC), consistent with an incomplete concurrent change. The parent module requires `owned_growth::Capability` and `Client`. A tracked ticket search found no matching retained implementation; no general peer file reader was identified. Contact the change owner for exact source; do not invent a capability or stub custody semantics.

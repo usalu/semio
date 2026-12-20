@@ -1,5 +1,9 @@
 {
-  "note": "🎯️ Procedural owns this generation3d integration corpus. Dependency ordering and role projection remain shared OS contracts; these exact procedural dialect and plugin coordinates are domain integration inputs, not mandatory OS registry rows.",
+  "note": "🎯️ Procedural owns these renderer boot inputs for both generation surfaces.",
+  "publishedSurfaces": [
+    { "variant": "generation2d", "editor": "s.procedural.generation2d@1/*#editor", "viewer": "s.procedural.generation2d@1/*#viewer", "viewerPath": "/?plugin=generation2d&role=viewer" },
+    { "variant": "generation3d", "editor": "s.procedural.generation3d@1/*#editor", "viewer": "s.procedural.generation3d@1/*#viewer", "viewerPath": "/?plugin=generation3d&role=viewer" }
+  ],
   "cases": [
     {
       "id": "dependency-sorts-first",

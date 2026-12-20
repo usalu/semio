@@ -85,10 +85,11 @@ try{
   assert.ok(tools.tools.some(tool=>tool.name===name),name)
  const answer=await client.callTool({name:'context_resolve',arguments:{locale:'de'}})
  assert.ok(!answer.isError)
- const discovery=await client.callTool({name:'capabilities_search',arguments:{query:' ',limit:1}})
+ const discovery=await client.callTool({name:'capabilities_search',arguments:{query:'context.resolve',limit:1}})
  assert.ok(!discovery.isError)
  assert.equal(discovery.structuredContent.results.length,1)
  const id=discovery.structuredContent.results[0].capabilityId
+ assert.equal(id,'context.resolve')
  const definition=await client.callTool({name:'capabilities_describe',arguments:{capabilityId:id}})
  assert.ok(!definition.isError)
  assert.equal(definition.structuredContent.id,id)
@@ -96,7 +97,7 @@ try{
  if(bimCancellation)await cancelBimPrepare()
  else if(modelEnvironment){
   const artifactId='http-note'
-  const created=await client.callTool({name:'artifact_create',arguments:{artifactId,kind:'s.note.note'}})
+  const created=await client.callTool({name:'artifact_create',arguments:{artifactId,kind:'note.document'}})
   assert.ok(!created.isError,JSON.stringify(created))
   assert.equal(created.structuredContent.pluginId,'note')
   const snapshot=await client.callTool({name:'artifact_snapshot',arguments:{artifactId}})

@@ -3,6 +3,9 @@
   "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutations.json",
   "title": "Din16798Mutation",
   "oneOf": [
+    { "type": "object", "additionalProperties": false, "required": ["ChangeSiteWind"], "properties": { "ChangeSiteWind": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-site-wind/schema.json" } } },
+    { "type": "object", "additionalProperties": false, "required": ["ChangeSteadyPressure"], "properties": { "ChangeSteadyPressure": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-steady-pressure/schema.json" } } },
+    { "type": "object", "additionalProperties": false, "required": ["ChangeEnvelopePressureTest"], "properties": { "ChangeEnvelopePressureTest": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-envelope-pressure-test/schema.json" } } },
     {
       "type": "object",
       "additionalProperties": false,

@@ -11152,20 +11152,7 @@
     {
       "aggregateVariant": "ChangeZoneVentilationEffectiveness",
       "artifact": "🌬️din16798",
-      "edits": [
-        {
-          "rule": "set-field",
-          "path": "zones[].ventilationEffectiveness",
-          "selectors": [
-            {
-              "kind": "id",
-              "key": "zoneId"
-            }
-          ],
-          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
-          "value": "newVentilationEffectiveness"
-        }
-      ],
+      "edits": [],
       "entity": "zone-ventilation-effectiveness",
       "kind": "change-zone-ventilation-effectiveness",
       "module": "🌡️change-zone-ventilation-effectiveness",
@@ -11791,20 +11778,7 @@
     {
       "aggregateVariant": "ChangeZoneVentilationEffectivenessReference",
       "artifact": "🌬️din16798",
-      "edits": [
-        {
-          "rule": "set-field",
-          "path": "zones[].ventilationEffectivenessReference",
-          "selectors": [
-            {
-              "kind": "id",
-              "key": "zoneId"
-            }
-          ],
-          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
-          "value": "newVentilationEffectivenessReference"
-        }
-      ],
+      "edits": [],
       "entity": "zone-ventilation-effectiveness-reference",
       "kind": "change-zone-ventilation-effectiveness-reference",
       "module": "📎️change-zone-ventilation-effectiveness-reference",

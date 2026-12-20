@@ -1,0 +1,7 @@
+# Cargo Retry Output Memory
+
+The unit-cache retry runner previously copied every diagnostic and artifact-output line into a JavaScript array for each Cargo attempt. Only the presence of a temporary refusal and of a final failure affected its verdict. The caller now classifies output as it arrives and passes that decision to the retry policy. The classifier holds two booleans. It does not retain child-output strings, and the original error still propagates when the step ends.
+
+The neutral fixture covers a waiting unit, a real diagnostic on either side of the temporary refusal, a permanent parent-memory refusal, and failure without positive evidence. SQLite independently derives the verdict. The Bun regression exercised the production retry function with summarized output and then the owning wrapper with 2,000 additional progress lines per case. The old policy failed when handed summarized evidence. The two focused suites passed 28 tests with 167 assertions after the change. Live source and fixture whitespace checks passed.
+
+This removes output-sized retention in the unit-cache retry runner. The existing contained production runner already classifies its own results differently, and the authenticated waiter and booking transfer across Cargo attempts still need implementation. The active signed install was captured earlier. See [Growth cycle and owner audit](dec20-capacity-growth-cycle.md).

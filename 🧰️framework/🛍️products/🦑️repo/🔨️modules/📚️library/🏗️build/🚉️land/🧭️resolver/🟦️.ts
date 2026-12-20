@@ -5,10 +5,16 @@ import {resolveModuleV1} from "../../../../../../../🔨️modules/⚙️runtime
 /** 📄️ Source extensions considered by the landing resolver. */
 export const LAND_SCRIPT_EXTENSIONS_V1=[".ts",".tsx",".mts",".cts",".mjs",".cjs",".js"];
 
-/** 🧭️ The existing file a relative module specifier names from a directory (an extension swap `.js` to `.ts`, an added extension or an index file), `undefined` when none exists. */
-export function landResolveSpecifierV1(directory:string,specifier:string):string|undefined{
- const base=normalize(join(directory,specifier.split("?")[0]!.split("#")[0]!));
+/** 🧭️ The direct pathname of a literal relative specifier in the overlay. */
+export function landSpecifierPathV1(directory:string,specifier:string):string{
+ return normalize(join(directory,specifier.split("?")[0]!.split("#")[0]!));
+}
+
+/** 🧭️ The file a relative specifier names. Module mode also tries extension swaps, added extensions and index files. */
+export function landResolveSpecifierV1(directory:string,specifier:string,mode:"module"|"exact"="module"):string|undefined{
+ const base=landSpecifierPathV1(directory,specifier);
  if(existsSync(base)&&statSync(base).isFile())return base;
+ if(mode==="exact")return undefined;
  const extension=/\.[^./]+$/u.exec(base)?.[0]??"",stem=extension?base.slice(0,-extension.length):base,swaps:Record<string,readonly string[]>={".js":[".ts",".tsx",".mts"],".mjs":[".mts",".ts"],".cjs":[".cts"],".jsx":[".tsx"]};
  const swapped=(swaps[extension]??[]).map(swap=>stem+swap).find(existsSync);
  if(swapped!==undefined)return swapped;

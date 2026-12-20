@@ -248,9 +248,33 @@ impl ArtifactEditor for En1998PlayApp {
 }
 //#endregion ðï¸En1998PlayApp
 
+#[cfg(test)]
+mod case_meta_tests {
+    use super::*;
+    use semio_s_plugin_norm_app_surface::{FieldKind, UnitId};
+    #[test]
+    fn c98_33_catalogue_fields_have_typed_bilingual_editable_metadata() {
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🔬️unit/🔣️case-meta.json")).unwrap();
+        let number=&fixture["numeric"];let spec=en1998_properties_field_meta(number["path"].as_str().unwrap()).unwrap();
+        assert!(matches!(spec.kind,FieldKind::Quantity {stored:UnitId::Millimetre,..}));assert_eq!(spec.unit(),number["unit"].as_str());assert_eq!(spec.label.en,number["en"].as_str().unwrap());assert_eq!(spec.label.de,number["de"].as_str().unwrap());assert!(!spec.read_only);
+        let text=&fixture["text"];let spec=en1998_properties_field_meta(text["path"].as_str().unwrap()).unwrap();assert!(matches!(spec.kind,FieldKind::Text));assert_eq!(spec.label.en,text["en"].as_str().unwrap());assert_eq!(spec.label.de,text["de"].as_str().unwrap());assert!(!spec.read_only);
+    }
+}
+
 //#region 🪄️LiveRender
+/// 🏷️ Uses the catalogue's typed inputs for Properties and retains native admission.
+fn en1998_properties_field_meta(path: &str) -> Option<semio_s_plugin_norm_app_surface::FieldSpec> {
+    use semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases;
+    use semio_s_plugin_norm_compliance::design_case::CaseCatalogue as _;
+    use semio_s_plugin_norm_app_surface::{admit_field_meta, case_input_field_meta};
+    if let Some(spec) = case_input_field_meta(En1998Cases::vocabulary(), path) {
+        return admit_field_meta(Some(spec), semio_s_artifact_norm_en1998_mutations::EDIT_RULES.can_set_field(path));
+    }
+    crate::field_meta::en1998_field_meta(path)
+}
+
 fn render_body(body_key: &str, doc: &ArtifactView<'_, En1998Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let live = semio_s_plugin_norm_app_surface::LiveView::<En1998Family>::with_lanes(doc.snapshot.clone(), semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient, &semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref()));
+    let live = semio_s_plugin_norm_app_surface::LiveView::<En1998Family>::with_mounted_lanes(doc, view_state, semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient);
     let host = &live.host;
     let selection = &live.selection;
     let selected = live.inspected_check();
@@ -262,7 +286,7 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1998Snapshot>, cfg: &Con
     }
     match body_key {
         key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(field_meta::en1998_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1998Family, semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(host, selection, Some(field_meta::en1998_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1998Family, semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(host, selection, Some(en1998_properties_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
         key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
@@ -371,6 +395,8 @@ impl semio_s_plugin_norm_compliance::NormFamily for En1998Family {
     }
 }
 
+semio_s_plugin_norm_compliance::norm_evaluation_family!(En1998Family, semio_s_artifact_norm_en1998_inferences);
+
 pub type Host = NormHost<En1998Family>;
 //#endregion 🧩️ComplianceFamily
 
@@ -457,7 +483,7 @@ pub fn create_en1998_app() -> semio_plugin::AppDefinition {
             .command(
                 semio_plugin::CommandDefinition::new_catalog("evaluateUnits", LocalizedLabel::native("Evaluate Units", "Einheiten auswerten"), "document", semio_plugin::ActionKind::View)
                     .with_args(vec![
-                        semio_plugin::ActionArgDef::any("units", LocalizedLabel::native("Units", "Einheiten")),
+                        semio_plugin::ActionArgDef::text_list("units", LocalizedLabel::native("Units", "Einheiten")),
                         semio_plugin::ActionArgDef::text("reason", LocalizedLabel::native("Reason", "Anlass")),
                     ]),
             )

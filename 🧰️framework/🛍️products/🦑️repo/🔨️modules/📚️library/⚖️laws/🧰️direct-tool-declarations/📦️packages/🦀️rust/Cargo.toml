@@ -1,0 +1,17 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-cli-tool-declarations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The direct tool declarations law: command-position and path classification of the declared tool families over a checkout."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

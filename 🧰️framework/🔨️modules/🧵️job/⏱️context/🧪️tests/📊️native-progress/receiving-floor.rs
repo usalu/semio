@@ -20,6 +20,32 @@ fn typed_receiving_values_use_the_actual_original_scope_and_exact_quote(){
  close(caller,decoder);
 }
 
+#[test]
+fn scoped_typed_observation_reports_actual_receipt_and_retains_refusal(){
+ let law:Value=serde_json::from_str(include_str!("🧫️fixtures/typed-receiving.json")).unwrap();
+ let quote=(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:4},4096);
+ let mut caller=caller();let mut decoder=caller.admitted_decoder();
+ for case in law["cases"].as_array().unwrap(){let mut finished=false;let mut calls=0;let mut seen=None;let mut actual_work=None;
+  let call_fails=case["callFails"].as_bool().unwrap();let observer_fails=case["observerFails"].as_bool().unwrap();
+  let value=law["value"].as_u64().unwrap();let expected_calls=case["observations"].as_u64().unwrap();
+  for _ in 0..64{if finished{break}measured(&mut caller,&mut decoder,|cx|{
+   let mut out=None;
+   let opened=account(cx,|cx|cx.with_native_receiving_scoped_test(&mut out,quote,|native,_,_|{let before=native.actual_work();assert!(native.prepare_work(1)?);native.commit_work(1)?;actual_work=Some(u64::try_from(native.actual_work()-before).unwrap());if call_fails{Err(semio_framework_value::ValueError::invariant("decode refused"))}else{Ok(value)}},|value,progress,work|{calls+=1;seen=Some((*value,progress,work));if observer_fails{Err(semio_framework_value::ValueError::invariant("observation refused"))}else{Ok(())}}))?;
+   if opened{
+    let progress=cx.receiving_child_progress();let outcome=out.take().expect("retained Source outcome");
+    assert_eq!(seen,(expected_calls!=0).then(||(value,progress,actual_work.unwrap())));
+    assert_eq!(outcome.observation_refusal.is_some(),observer_fails&&expected_calls!=0);
+    assert_eq!(outcome.is_refused(),case["refused"].as_bool().unwrap());
+    assert_eq!(outcome.call.as_ref().ok().copied(),case["keepsValue"].as_bool().unwrap().then_some(value));
+    cx.consume_receiving_retained(cx.receiving_issued_grant().unwrap(),progress)?;account(cx,|_|drop(outcome));finished=true;
+   }
+   Ok(())
+  });}
+  assert!(finished,"scoped observation did not open");assert_eq!(calls,expected_calls);
+ }
+ close(caller,decoder);
+}
+
 /// 🔭️ Runs one funded turn under the floor and returns the grant the receiving body was offered, if the scope opened.
 fn offered(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,floor:RetirementDemand)->Option<RetainedCloneGrant>{
  let mut seen=None;

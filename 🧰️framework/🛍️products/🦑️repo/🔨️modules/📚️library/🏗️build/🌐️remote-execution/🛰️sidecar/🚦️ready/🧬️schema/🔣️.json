@@ -46,7 +46,7 @@
         "beatByState": {"running": 30000, "backoff": 30000, "waiting": 120000, "observing": 60000, "server": 120000, "ready": 120000},
         "heartbeatNames": ["pool.json", "attest.json", "head.json"],
         "leaseRenewMilliseconds": 10000,
-        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "standingRefreshMilliseconds": 3600000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "host-room", "source-transient", "source-in-flux", "promotion-deferred", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
+        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "standingRefreshMilliseconds": 3600000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard", "dependency-capacity"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "dependency-capacity", "host-room", "source-transient", "source-in-flux", "promotion-deferred", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
         "humanFreshMilliseconds": 90000,
         "humanMaximumMilliseconds": 7200000,
         "graceMilliseconds": 10000,
@@ -148,8 +148,9 @@
         "sourceTransientDebounceMilliseconds": 15000,
         "sourceTransientPollMilliseconds": 5000,
         "sourceChangeRetryFloorMilliseconds": 120000,
+        "stageChangeRetryFloorMilliseconds": 300000,
         "sourceChangeRetryCodes": ["stage-failed", "stale-launcher"],
-        "resourceBackoffCodes": ["memory-cancelled", "disk-guard", "image-full", "store-full", "host-room", "case-capability"],
+        "resourceBackoffCodes": ["memory-cancelled", "disk-guard", "image-full", "store-full", "dependency-capacity", "host-room", "case-capability"],
         "capabilityRetryMilliseconds": 1800000,
         "treeStampDirectory": "heads",
         "tailCharacters": 300,
@@ -330,7 +331,7 @@
       "const": {
         "en": {
           "ready": "Ready: every stage is current.",
-          "release-build-running": "A release build is running on this machine: the background refresh of stage {stage} waits until it ends.",
+          "release-build-running": "A release build or a remote operation runs on this machine or waits for it in the scheduler: the background refresh of stage {stage} waits until it ends.",
           "human-running": "A person is running the setup on this machine; this machine only observes.",
           "lease-held": "Another runner on this machine (process {holder}) holds the setup lease; this runner waits and observes.",
           "memory-low": "{reason} for stage {stage} ({available} MB available, {needed} MB floor); waiting.",
@@ -361,6 +362,7 @@
           "promotion-deferred": "Stage {stage} ended with exit 75 because its tooling promotion did not get its memory and was deferred ({ending}); this is no failed attempt: the worker keeps its newest green generation and the stage starts again {seconds} seconds later, in the next memory window of this machine; a deferral that lasts {minutes} minutes is reported once as a friction blocker.",
           "disk-warden-hard": "Stage {stage} is background work and the host volume {partition} is below its hard disk watermark ({free} MB free, {lookahead} MB needed ahead); the worker stays ready on its installed generation and starts the stage when the watermark clears, looking again every minute.",
           "store-full": "Stage {stage} cannot create files in {path}: the disk or the quota of the user is full ({errno}); free space there. Retrying with back-off.",
+          "dependency-capacity": "Dependencies is waiting for its storage manager to confirm that {path} fits its quota (last known: {used} MiB used, {cap} MiB limit).",
           "host-room": "Stage {stage} was refused a new APFS image: the host volume has {available} MB free, its floor is {floor} MB and running births hold {held} MB ({reason}). The worker collects every build-owned cache once and retries with back-off; no code is at fault, free space on the volume.",
           "disk-short": "Stage {stage} needs {needed} {unit} free in {path} but only {available} {unit} are free ({resource}); free at least {missing} {unit} more there; the stage does not start until space is free there, checking again every minute.",
           "disk-collecting": "Stage {stage} needs {needed} {unit} free in {path} but only {available} {unit} are free: freeing space by priority now (derivable caches first, the image slack last), progress is in the log; {missing} {unit} are still missing; the stage starts as soon as the need is free.",
@@ -380,7 +382,7 @@
         },
         "de": {
           "ready": "Bereit: jede Stufe ist aktuell.",
-          "release-build-running": "Auf dieser Maschine läuft ein Release-Build: die Hintergrund-Auffrischung der Stufe {stage} wartet, bis er endet.",
+          "release-build-running": "Auf dieser Maschine läuft ein Release-Build oder eine Remote-Operation, oder sie wartet im Scheduler auf diese Maschine: die Hintergrund-Auffrischung der Stufe {stage} wartet, bis sie endet.",
           "human-running": "Eine Person führt das Setup auf dieser Maschine aus; diese Maschine beobachtet nur.",
           "lease-held": "Ein anderer Läufer auf dieser Maschine (Prozess {holder}) hält die Setup-Sperre; dieser Läufer wartet und beobachtet.",
           "memory-low": "{reason}. Stufe {stage} wartet ({available} MB verfügbar, {needed} MB Untergrenze).",
@@ -411,6 +413,7 @@
           "promotion-deferred": "Stufe {stage} endete mit Exit 75, weil ihre Beförderung der Werkzeuge ihren Speicher nicht erhielt und zurückgestellt wurde ({ending}); das ist kein fehlgeschlagener Versuch: der Worker behält seine neueste grüne Generation und die Stufe startet {seconds} Sekunden später im nächsten Speicherfenster dieser Maschine neu; eine Zurückstellung, die {minutes} Minuten dauert, wird einmal als Blocker der Schwere friction gemeldet.",
           "disk-warden-hard": "Stufe {stage} ist Hintergrundarbeit und das Wirtsvolumen {partition} liegt unter seiner harten Plattenmarke ({free} MB frei, {lookahead} MB Vorlauf nötig); der Worker bleibt mit seiner installierten Generation bereit und startet die Stufe, sobald die Marke wieder frei ist, und schaut jede Minute neu nach.",
           "store-full": "Stufe {stage} kann in {path} keine Dateien anlegen: der Datenträger oder die Quote des Benutzers ist voll ({errno}); dort Platz freigeben. Neuer Versuch mit Wartezeit.",
+          "dependency-capacity": "Die Abhängigkeitsstufe wartet auf die Bestätigung der Speicherverwaltung, dass {path} wieder innerhalb der Quote liegt (zuletzt {used} MiB belegt, Grenze {cap} MiB).",
           "host-room": "Stufe {stage} bekam kein neues APFS-Image: die Wirtsplatte hat {available} MB frei, ihre Untergrenze liegt bei {floor} MB und laufende Geburten halten {held} MB ({reason}). Der Worker bereinigt einmal alle vom Build besessenen Caches und versucht es mit Wartezeit erneut; kein Code ist schuld, auf der Platte Platz schaffen.",
           "disk-short": "Stufe {stage} braucht {needed} {unit} frei in {path}, aber nur {available} {unit} sind frei ({resource}); gib dort mindestens {missing} {unit} mehr frei; die Stufe startet erst, wenn dort Platz frei ist, und prüft jede Minute neu.",
           "disk-collecting": "Stufe {stage} braucht {needed} {unit} frei in {path}, aber nur {available} {unit} sind frei: Platz wird jetzt nach Priorität freigegeben (zuerst ableitbare Caches, der Image-Überhang zuletzt), der Fortschritt steht im Protokoll; es fehlen noch {missing} {unit}; die Stufe startet, sobald der Bedarf frei ist.",
@@ -442,7 +445,7 @@
     },
     "Refusal": {
       "type": "object", "additionalProperties": false, "required": ["code", "en", "de"],
-      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "host-room", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
+      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "dependency-capacity", "host-room", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
     },
     "Timings": {
       "description": "Per-stage timings of one worker in the store under `v1/origins/<origin>/ready-timings.json`: newest last. A drained physical stage has no attempt count in this supervisor. A null digest means no verified launch digest was available. An observed end bounds the duration when the wrapper receipt is unavailable.",
@@ -479,7 +482,7 @@
         "version": 1,
         "attemptsBeforeDegraded": 3,
         "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "run"],
-        "codes": ["stage-failed", "source-transient", "stage-timeout", "stage-stall-exhausted", "spawn-failed", "case-capability"],
+        "codes": ["stage-failed", "source-transient", "stage-timeout", "stage-stall-exhausted", "spawn-failed", "case-capability", "dependency-capacity"],
         "immediateCodes": ["case-capability"],
         "stages": {
           "native": {"skips": ["repo-mcp", "tools", "workspace"], "withholds": ["cargo", "tools", "run"]},
@@ -534,20 +537,24 @@
         "startupMilliseconds": 30000,
         "probeMilliseconds": 30000,
         "probeTimeoutMilliseconds": 90000,
+        "snapshotCandidates": 3,
+        "refusedMilliseconds": 1800000,
         "maximumReasonCharacters": 300,
         "reasonPattern": "\\berror\\b|\\w+Error:|export named|cannot find|not found|unexpected",
         "excerptPattern": "^(?:\\d+\\s*\\||\\^+$)",
         "texts": {
           "en": {
-            "fallback": "The live code does not import ({reason}); the readiness role runs from the newest sealed code snapshot {digest} until the live tree imports cleanly again.",
-            "returned": "The live code imports cleanly again; the readiness role returns from the sealed code snapshot {digest} to the live tree.",
-            "none": "The live code does not import ({reason}) and no sealed code snapshot is intact; the readiness role keeps trying the live tree.",
+            "fallback": "The live code does not import ({reason}); the role {role} runs from the newest sealed code snapshot {digest} until the live tree imports cleanly again.",
+            "returned": "The live code imports cleanly again; the role {role} returns from the sealed code snapshot {digest} to the live tree.",
+            "none": "The live code does not import ({reason}) and no sealed code snapshot is intact; the role {role} keeps trying the live tree.",
+            "refused": "The live code does not import ({reason}) and the sealed code snapshot {digest} cannot run the role {role} because {file} is missing; the role keeps trying the live tree.",
             "unknown": "the process ended with status {exit} before it served"
           },
           "de": {
-            "fallback": "Der lebende Code lässt sich nicht importieren ({reason}); die Bereitschaftsrolle läuft aus dem neuesten versiegelten Code-Snapshot {digest}, bis der lebende Baum wieder sauber importiert.",
-            "returned": "Der lebende Code importiert wieder sauber; die Bereitschaftsrolle kehrt aus dem versiegelten Code-Snapshot {digest} in den lebenden Baum zurück.",
-            "none": "Der lebende Code lässt sich nicht importieren ({reason}) und kein versiegelter Code-Snapshot ist unversehrt; die Bereitschaftsrolle versucht weiter den lebenden Baum.",
+            "fallback": "Der lebende Code lässt sich nicht importieren ({reason}); die Rolle {role} läuft aus dem neuesten versiegelten Code-Snapshot {digest}, bis der lebende Baum wieder sauber importiert.",
+            "returned": "Der lebende Code importiert wieder sauber; die Rolle {role} kehrt aus dem versiegelten Code-Snapshot {digest} in den lebenden Baum zurück.",
+            "none": "Der lebende Code lässt sich nicht importieren ({reason}) und kein versiegelter Code-Snapshot ist unversehrt; die Rolle {role} versucht weiter den lebenden Baum.",
+            "refused": "Der lebende Code lässt sich nicht importieren ({reason}) und der versiegelte Code-Snapshot {digest} kann die Rolle {role} nicht ausführen, weil {file} fehlt; die Rolle versucht weiter den lebenden Baum.",
             "unknown": "der Prozess endete mit Status {exit}, bevor er bediente"
           }
         }

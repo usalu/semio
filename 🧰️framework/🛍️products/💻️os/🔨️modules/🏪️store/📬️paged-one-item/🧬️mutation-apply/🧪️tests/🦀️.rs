@@ -746,6 +746,29 @@ fn mutation_apply_recovers_original_plan_close_after_success() {
     assert_eq!(ORIGINAL_CLOSE_RECOVERS.get(), 1);
 }
 
+/// 🛟 Cancelling while an original semantic or inverse reply is pending drives that recovery before the owners close.
+#[test]
+fn mutation_apply_cancels_pending_original_semantic_replies_through_recovery() {
+    use retained_semantics::{RECOVERS, STALL, STALL_INVERSE};
+    let policy = fixture();
+    let base = plain_document_json(&policy["base"]);
+    let build = || (document_from_plain(base.clone()), DocumentMutation::SetText { index: 1, text: "changed".into() });
+    let factory = mutation_apply_preparation_factory::<Document, DocumentMutation>();
+    let mutation = DocumentMutation::SetText { index: 1, text: "changed".into() };
+    let begin = factory.begin_demand(&mutation, HistoryLane::Document).expect("begin demand");
+    let copy = factory.begin_copy_byte_demand(&mutation, HistoryLane::Document).expect("copy demand");
+    for (semantic, inverse) in [(true, false), (false, true)] {
+        RECOVERS.set(0);
+        STALL.set(semantic);
+        STALL_INVERSE.set(inverse);
+        let outcome = prepare_until(&factory, &build, grant(copy.max(1 << 16), begin.capacity_bytes.max(WIDE)), |_, owner| !(STALL.get() || STALL_INVERSE.get()) && owner.has_pending_receiving_recovery());
+        STALL.set(false);
+        STALL_INVERSE.set(false);
+        assert!(matches!(outcome, Outcome::Cancelled), "stall ({semantic},{inverse}) must cancel through recovery");
+        assert_eq!(RECOVERS.get(), 1);
+    }
+}
+
 /// 🛟 Recovers the interrupted preflight on its original Source before cancelling the edit.
 #[test]
 fn mutation_apply_cancels_pending_original_preflight() {

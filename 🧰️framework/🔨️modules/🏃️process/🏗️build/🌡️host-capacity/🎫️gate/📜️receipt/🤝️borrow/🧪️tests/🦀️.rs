@@ -33,3 +33,17 @@ fn refusals_name_their_cause() {
         assert!(error.to_string().contains(text),"{error}");
     }
 }
+
+#[test]
+fn compiler_book_requires_monotonic_funded_authority() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("compiler-book.json")).unwrap();
+    for row in rows {
+        let grant = if row["lent"] == true {
+            json!({"revision": row["revision"], "lentSinceMs": 1})
+        } else {
+            json!({"revision": row["revision"]})
+        };
+        let observed = checked_revision(&grant, row["floor"].as_u64().unwrap(), row["preempted"] == true, row["funded"] == true);
+        assert_eq!(observed.ok(), (row["accepted"] == true).then(|| row["revision"].as_u64().unwrap()), "{}", row["name"]);
+    }
+}

@@ -15,7 +15,7 @@ function crc32c(bytes: Uint8Array): number {
   for (const byte of bytes) { crc ^= byte; for (let bit = 0; bit < 8; bit++) crc = crc >>> 1 ^ (crc & 1 ? 0x82f63b78 : 0); }
   return (crc ^ 0xffffffff) >>> 0;
 }
-function genesisOracle(row: typeof fixture.cases[number]): Buffer {
+function genesisOracle(row: typeof fixture.cases[number], mode: "member" | "root" | "owned-root" = "member"): Buffer {
   const dictionary: string[] = [];
   let base = 0;
   const frames: Buffer[] = [];
@@ -43,7 +43,9 @@ function genesisOracle(row: typeof fixture.cases[number]): Buffer {
   flush(); frames.push(frame(1, true, doc));
   const parent = row.owner.parent;
   const uri = `${parent.artifact_id}!${parent.dialect.artifact_kind}@${parent.dialect.standard}/${parent.dialect.subset}`;
-  const composition = Buffer.concat([Buffer.from([1, 3]), ...[uri, row.owner.slot, row.owner.child_id, row.expected.dialect.artifact_kind, row.expected.dialect.standard, row.expected.dialect.subset].map(id)]);
+  const owner = mode === "root" ? [] : [uri, row.owner.slot, row.owner.child_id];
+  const dialect = row.expected.dialect;
+  const composition = Buffer.concat([Buffer.from([1, owner.length ? 3 : 2]), ...[...owner, dialect.artifact_kind, dialect.standard, dialect.subset].map(id)]);
   flush(); frames.push(frame(65, false, composition));
   const header = Buffer.alloc(32);
   Buffer.from([137, 83, 80, 82, 13, 10, 26, 10]).copy(header);
@@ -54,9 +56,11 @@ function genesisOracle(row: typeof fixture.cases[number]): Buffer {
   commit.writeBigUInt64LE(BigInt(frames.reduce((length, bytes) => length + bytes.length, 0)), 16);
   commit.writeUInt32LE(frames.length, 24);
   Buffer.from(blake3(Buffer.concat([Buffer.from(blake3(header)), ...frames.map(bytes => Buffer.from(blake3(bytes)))]))).copy(commit, 32);
+  const spr = Buffer.concat([header, ...frames, frame(12, true, commit)]);
+  if (mode !== "member") return spr;
   const segment = Buffer.from(row.initialPackHex, "hex");
   const original = Buffer.concat(Array.from({ length: row.packRepeats }, () => segment));
-  return Buffer.concat([leb(original.length), original, header, ...frames, frame(12, true, commit)]);
+  return Buffer.concat([leb(original.length), original, spr]);
 }
 
 test("retained genesis framing has an independent neutral byte and identity oracle", () => {
@@ -82,5 +86,13 @@ test("retained native genesis bytes match the independent complete SPR framing a
   for (const row of fixture.cases) {
     const bytes = genesisOracle(row);
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(row.expectedSha256);
+  }
+});
+
+test("standalone genesis history matches the independent optional-owner framing", () => {
+  for (const row of fixture.cases) {
+    for (const mode of ["root", "owned-root"] as const) {
+      expect(createHash("sha256").update(genesisOracle(row, mode)).digest("hex")).toBe(row.expectedSprSha256[mode]);
+    }
   }
 });

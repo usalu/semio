@@ -8,12 +8,17 @@ const MIB:u64=1024*1024;
 /// 🧮 Measures the union of owned process trees in MiB, counting a shared descendant once, within `deadline_milliseconds` (the `footprintDeadlineMilliseconds` of the capacity schema).
 pub fn trees(roots: &[u32], deadline_milliseconds: u64, cancelled: &dyn Fn() -> bool) -> Option<u64> {
     if roots.is_empty() || roots.contains(&0) || roots.len() > MAX_PROCESSES { return None; }
-    let deadline = Instant::now() + Duration::from_millis(deadline_milliseconds);
+    let deadline = Instant::now().checked_add(Duration::from_millis(deadline_milliseconds))?;
     let stopped = || cancelled() || Instant::now() >= deadline;
     if stopped() { return None; }
     #[cfg(windows)]
     let observation = platform::SnapshotMemory::begin();
-    #[cfg(not(windows))]
+    #[cfg(any(target_os="macos",target_os="linux"))]
+    let observation = unix_snapshot::Snapshot::new(
+        |pid| semio_framework_process_identity::observe_process_link(u64::from(pid)),
+        platform::footprint,
+    );
+    #[cfg(not(any(windows,target_os="macos",target_os="linux")))]
     let observation = platform::footprint;
     let children = platform::children(roots, &stopped)?;
     union_bytes(roots, &children, observation, &stopped).map(|bytes| bytes.div_ceil(MIB))
@@ -22,6 +27,7 @@ pub fn trees(roots: &[u32], deadline_milliseconds: u64, cancelled: &dyn Fn() -> 
 trait ProcessMemory {
     fn bytes(&mut self, pid: u32) -> Option<u64>;
     fn follows(&mut self, _parent: u32, _child: u32) -> Option<bool> { Some(true) }
+    fn stable(&self, _stopped: &dyn Fn() -> bool) -> bool { true }
 }
 
 impl<F: FnMut(u32) -> Option<u64>> ProcessMemory for F {
@@ -49,10 +55,14 @@ fn union_bytes(roots: &[u32], children: &Children, mut memory: impl ProcessMemor
             }
         }
     }
-    (seen.len() > 1 && !stopped()).then_some(total)
+    (seen.len() > 1 && memory.stable(stopped) && !stopped()).then_some(total)
 }
 
 type Children=BTreeMap<u32,Vec<u32>>;
+
+#[cfg(any(target_os="macos",target_os="linux"))]
+#[path = "🔖️footprint-birth/🦀️.rs"]
+mod unix_snapshot;
 
 #[cfg(target_os="macos")]
 mod platform {
@@ -241,6 +251,26 @@ mod tests {
                 sizes.get(&pid).copied().flatten()
             }, &|| case["cancelled"] == true);
             assert_eq!(total, case["expectedBytes"].as_u64(), "{}", case["id"]);
+        }
+    }
+
+    #[cfg(any(target_os="macos",target_os="linux"))]
+    #[test]
+    fn checks_births_and_parent_links_through_the_memory_sample() {
+        use std::cell::RefCell;
+        use semio_framework_process_identity::Birth;
+        let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/tree-link.json")).unwrap();
+        let children = BTreeMap::from([(10,vec![11]),(11,vec![12])]);
+        for case in cases.as_array().unwrap() {
+            let reads = RefCell::new(BTreeSet::new());
+            let observe = |pid| {
+                let key = if reads.borrow_mut().insert(pid) { "before" } else { "after" };
+                let record = case[key].as_array()?.iter().find(|row| row[0].as_u64() == Some(u64::from(pid)))?;
+                Some(Birth { parent: record[1].as_u64()?, start_ms: record[2].as_u64()? })
+            };
+            let bytes = |pid| case["bytes"][usize::try_from(pid - 10).ok()?].as_u64();
+            let measured = union_bytes(&[10], &children, unix_snapshot::Snapshot::new(observe, bytes), &|| false);
+            assert_eq!(measured, case["expected"].as_u64(), "{}", case["id"]);
         }
     }
 

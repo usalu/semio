@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { pathToFileURL } from "node:url";
+const root = process.cwd();
+const walker = await import(pathToFileURL(resolve(root, "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts")).href);
+const manifest = resolve(root, "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚖️change-tile-weight/📦️packages/🦀️rust/Cargo.toml");
+const cfg = ["target_arch=\"wasm32\"", "target_os=\"wasi\"", "target_env=\"p2\"", "target_family=\"wasm\"", "target_pointer_width=\"32\"", "target_endian=\"little\""];
+const inputs = await walker.readRustSourceClosureV1([resolve(dirname(manifest), "🦀️.rs")], root, cfg, async (path: string) => { try { return readFileSync(path); } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; } }, { manifestDirectory: dirname(manifest), generated: () => undefined });
+const counts = walker.rustSourceCountsV1(inputs);
+const connections = inputs.filter((item: {path:string,kind:string}) => item.kind === "source" && /change-tile-label|change-tile-media/.test(item.path));
+if (counts.files > 32 || connections.length) throw Error(JSON.stringify({counts, connections}));
+console.log(JSON.stringify({cfg, counts, connectionFiles: connections.length}));

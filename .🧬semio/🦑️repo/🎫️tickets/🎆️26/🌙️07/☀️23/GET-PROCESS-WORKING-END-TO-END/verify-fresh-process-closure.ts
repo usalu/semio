@@ -49,7 +49,9 @@ export async function readProcessClosure(): Promise<Deployment[]> {
 
 async function verifyPublication() {
   const base = new URL(process.env.PROCESS_URL ?? "http://127.0.0.1:6022/");
-  assert.equal(base.href, "http://127.0.0.1:6022/");
+  assert.ok(base.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(base.hostname)
+    && base.pathname === "/" && !base.username && !base.password && !base.search && !base.hash,
+    "Supply the local root origin reported by the owned Process3D playground");
   const owners = await readProcessClosure();
   const { ACTIVATION_RECEIPT_FILE, builtPluginModulesRootIn, developmentRuntimeRoot, parseActivationReceipt } = await load(activation + "/🟦️.ts");
   const { activationComponentDigestV1 } = await load(activation + "/🔖️identity/🟦️.ts");

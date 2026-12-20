@@ -1,0 +1,12 @@
+[
+  {"name":"pre-entry cancellation has no receipt","reservations":[{"id":1,"entered":false,"cancelled":true}],"receipts":[],"terminal":{"ordinal":0,"work":0},"expected":true},
+  {"name":"pre-entry cancellation cannot count work","reservations":[{"id":1,"entered":false,"cancelled":true}],"receipts":[{"reservation":1,"ordinal":1,"work":2}],"terminal":{"ordinal":1,"work":2},"expected":false},
+  {"name":"interrupted receipt is resumed once","reservations":[{"id":1,"entered":true,"cancelled":false}],"receipts":[{"reservation":1,"ordinal":1,"work":2}],"terminal":null,"expected":true},
+  {"name":"replayed receipt is not counted twice","reservations":[{"id":1,"entered":true,"cancelled":false}],"receipts":[{"reservation":1,"ordinal":1,"work":2},{"reservation":1,"ordinal":1,"work":2}],"terminal":{"ordinal":2,"work":4},"expected":false},
+  {"name":"two paid entries reconcile","reservations":[{"id":1,"entered":true,"cancelled":false},{"id":2,"entered":true,"cancelled":false}],"receipts":[{"reservation":1,"ordinal":1,"work":2},{"reservation":2,"ordinal":2,"work":3}],"terminal":{"ordinal":2,"work":5},"expected":true},
+  {"name":"reordered receipts are refused","reservations":[{"id":1,"entered":true,"cancelled":false},{"id":2,"entered":true,"cancelled":false}],"receipts":[{"reservation":2,"ordinal":2,"work":3},{"reservation":1,"ordinal":1,"work":2}],"terminal":{"ordinal":2,"work":5},"expected":false},
+  {"name":"missing first receipt is refused","reservations":[{"id":1,"entered":true,"cancelled":false},{"id":2,"entered":true,"cancelled":false}],"receipts":[{"reservation":2,"ordinal":2,"work":3}],"terminal":{"ordinal":2,"work":3},"expected":false},
+  {"name":"terminal cannot omit entered reservation","reservations":[{"id":1,"entered":true,"cancelled":false},{"id":2,"entered":true,"cancelled":false}],"receipts":[{"reservation":1,"ordinal":1,"work":2}],"terminal":{"ordinal":1,"work":2},"expected":false},
+  {"name":"terminal total must equal checked work","reservations":[{"id":1,"entered":true,"cancelled":false}],"receipts":[{"reservation":1,"ordinal":1,"work":2}],"terminal":{"ordinal":1,"work":3},"expected":false},
+  {"name":"checked work overflow refuses terminal","reservations":[{"id":1,"entered":true,"cancelled":false},{"id":2,"entered":true,"cancelled":false}],"receipts":[{"reservation":1,"ordinal":1,"work":7},{"reservation":2,"ordinal":2,"work":4}],"terminal":{"ordinal":2,"work":11},"expected":false}
+]

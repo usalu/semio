@@ -1,0 +1,7 @@
+# Picker Archive Retained Failure
+
+The native Raster ingress run bound to source snapshot `57e98ca10e90` compiled the previously failing runtime operations. It then reported six E0609 errors in the mounted picker publication handlers. They already paid for and retained typed archive producer failures, but the owning `PickerPublication` structure lacked the field. The canonical React cut `4f51cc3fb7922e3b1aa6ddf2a2fc5b3a265a2b6600ea287ad03fa7aa483fa607` held the same picker and archive code. Byte comparison receipt `20261220T172032916Z-59768-fbevxh`.
+
+The picker now initializes an empty `archive_failure` slot. On the normal failure path, the mounted publication can transfer the full original failure after closing its producer. On cancellation and other owner close paths, the existing paid retirement cursor drains any retained failure before the other inputs and refuses to release the carrier while archive owners or the cursor remain. This uses the same `RetireOwned` path that the Job failure tests exercise for nested causes. No new dependency is required.
+
+The same run also reported E0061 at mounted archive admission. The caller supplies its exact mounted operation, registry ID, canonical revision and original source binding. The envelope registry did not yet accept or retain that authority. The matching frozen browser run was retired after verifying the same incomplete contract. Interruption receipt `20261220T172050413Z-62113-wbwwjd`. The updated registry contract and compiled results are tracked in the Raster verification report.

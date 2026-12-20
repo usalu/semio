@@ -9,6 +9,7 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_artifact_norm_en1993_model::{BridgeFatigue, BucklingLength, BuiltUpMember, ColdFormedMember, CraneRunway, FastenedJoint, FatigueDetail, FatigueStress, FireExposure, FormingGain, FoundationBlock, FrameAction, FrameBar, FrameMemberBasis, FrameNode, HollowJoint, JointPlate, JointRow, LoadCase, MaterialDuctility, MemberAction, ParametricSection, Placement, PlatedPanel, Restraint, SiloShell, SteelJoint, SteelMaterial, SteelMember, SteelPile, SteelSection, Storey, TensionComponent, TowerLeg, WeldGroup};
+use semio_s_plugin_norm_compliance::design_case::CaseRow;
 use semio_s_plugin_norm_compliance::AnnexChoice;
 use framework_schema::ArtifactSchema;
 use semio_s_artifact_norm_en1993_model::En1993Snapshot;
@@ -106,7 +107,7 @@ pub struct En1993Artifact {
     pub fastened_joints: Vec<FastenedJoint>,
     #[dsl(table)]
     #[state(artifact)]
-    pub cases: Vec<semio_s_plugin_norm_compliance::design_case::CaseRow>,
+    pub cases: Vec<CaseRow>,
 }
 //#endregion 🔖️Artifact
 

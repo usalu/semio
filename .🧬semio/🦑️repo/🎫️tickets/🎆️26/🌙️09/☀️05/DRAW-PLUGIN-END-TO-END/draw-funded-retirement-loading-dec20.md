@@ -1,0 +1,11 @@
+# Funded Retirement Loading
+
+Actor generation encountered a static import of the absent native storage funded-retirement owner. Exact-path replica recovery found no candidates for the owner, its intent module, or its protocol schema. The storage and creator-claim owners also lack exports needed exclusively by funded retirement.
+
+The cleanup command refuses persistent opens and funded retirement operations before effects while those authorities are absent. An earlier lazy loader was removed because its computed code imports were not admissible to the sealed closure. The existing settlement check remains after storage guard acquisition, and ordinary cleanup exports remain static. The real owners are still required and no settlement authority is fabricated.
+
+The registered Bun import of the cleanup command passed. A direct completion call with absent authorities refused before inspecting its arguments. The existing extracted funded-retirement test ran five passing and four failing cases; the first failure is an absent `withNativeStorageMappingReadV1` fixture port. Full funded behavior and static type checking require the missing authoritative owners and remain unverified.
+
+An open-only settlement reconstruction is not supported by the available source evidence. The live caller refers to three absent schema constants for quarantine, record and pending suffixes, and to an absent intent owner; the actual suffixes, durable record grammar, and complete settlement/recovery rules are not specified by the local funded cleanup fixture. The exact owner path has no replica restore candidate, no held checkout contains it, and local Git history contains no occurrence of its settlement function. The standard open therefore remains fail-closed until an authoritative protocol and implementation arrive.
+
+When the genuine owner, intent, schema, storage and creator-claim exports are restored, wire them through literal imports captured by the sealed closure, replace the unconditional refusal, and verify both custody and settlement before enabling persistent opens. The production computed-entry authorizer accepted the current cleanup file, and a direct funded completion call refused with the expected unavailable-authority error. Full sealed closure promotion is a separate verification.

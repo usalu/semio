@@ -1,0 +1,18 @@
+import {mkdir,readFile,rename,writeFile} from "node:fs/promises";
+import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";
+import {join} from "node:path";
+const root=fileURLToPath(new URL("./🗑️generated/ready-publication-race/",import.meta.url));
+await mkdir(root,{recursive:true});
+const file=join(root,"ready.json"),old=join(root,"old.tmp"),next=join(root,"next.tmp");
+let holder="old";
+assert.equal(holder,"old");
+await writeFile(old,JSON.stringify({owner:"old",state:"waiting"}));
+holder="next";
+await writeFile(next,JSON.stringify({owner:"next",state:"running"}));
+await rename(next,file);
+await rename(old,file);
+const published=JSON.parse(await readFile(file,"utf8"));
+assert.equal(holder,"next");
+assert.equal(published.owner,"old");
+console.log("delayed publication after ownership change reproduced");

@@ -1,0 +1,5 @@
+[
+  { "capacity": 200, "bytes": 201, "writeFailure": false, "mutation": false },
+  { "capacity": 200, "bytes": 200, "writeFailure": false, "mutation": true },
+  { "capacity": 200, "bytes": 200, "writeFailure": true, "mutation": true }
+]

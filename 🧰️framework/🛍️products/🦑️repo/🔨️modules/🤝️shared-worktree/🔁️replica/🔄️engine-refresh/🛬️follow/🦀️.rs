@@ -18,6 +18,21 @@ use crate::proof::ProofSteps;
 use crate::publish::PublishSteps;
 use crate::rejudge::RejudgeSteps;
 
+/// 🧯️ Sets one failed step of a follow turn aside: the failure is noted as an open fault of the step (`step-failed`, the step named in its path) and the turn goes on, so one bad release row, one unreadable journal or one failing hand-over can never keep the queue from being applied; a kill and a cancellation still end the turn.
+fn aside<T>(replica: &mut Replica, step: &str, outcome: Result<T, Error>) -> Result<Option<T>, Error> {
+    match outcome {
+        Ok(value) => { replica.faults.resolve_path(&format!("turn:{step}")); Ok(Some(value)) }
+        Err(Error::Killed) => Err(Error::Killed),
+        Err(Error::Journal(semio_framework_replica_journal::Error::Cancelled)) => Err(Error::Journal(semio_framework_replica_journal::Error::Cancelled)),
+        Err(error) => {
+            let now = wall(&replica.settings);
+            let reason = match &error { Error::Journal(inner) => inner.message(semio_framework_replica_journal::Language::En), Error::Io(inner) => inner.to_string(), other => format!("{other:?}") };
+            replica.faults.note(semio_framework_replica_journal::faults::Fault { kind: "step-failed", origin: replica.settings.origin.clone(), path: Some(format!("turn:{step}")), segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+            Ok(None)
+        }
+    }
+}
+
 pub trait Follow {
     /// 🛬️ Reads the new journal events of the other origins and applies every path whose manifest entry differs from what this replica holds, the whole queue in one call; a path that is not shared or refused is dropped for that entry, a put whose blob is missing stays queued. Use `follow_within` where the thread must stay responsive.
     fn follow_once(&mut self) -> Result<Followed, Error>;
@@ -30,19 +45,19 @@ impl Follow for Replica {
     fn follow_within(&mut self, budget: &Budget<'_>) -> Result<Followed, Error> {
         let turn = std::time::Instant::now();
         let bounded = budget.paths != usize::MAX;
-        self.refresh_within(if bounded { budget.slice } else { None })?;
+        { let outcome = self.refresh_within(if bounded { budget.slice } else { None }); aside(self, "refresh", outcome)?; }
         self.jump_step();
         self.seed_step(budget.slice.map_or(std::time::Duration::MAX, |slice| slice / 4));
         self.proof_step(budget.slice.map_or(std::time::Duration::MAX, |slice| slice / 4));
         self.rejudge_step(budget.slice.map_or(std::time::Duration::MAX, |slice| slice / 4));
         self.refold_step();
-        tend_resolutions(self)?;
+        { let outcome = tend_resolutions(self); aside(self, "resolutions", outcome)?; }
         self.at("releases");
-        self.drain_releases()?;
+        { let outcome = self.drain_releases(); aside(self, "releases", outcome)?; }
         self.at("reassertions");
-        if !self.receive_only { self.publish_reasserted()?; }
+        if !self.receive_only { let outcome = self.publish_reasserted(); aside(self, "reassertions", outcome)?; }
         self.at("gate-settle");
-        while let Some((origin, events)) = self.gate.settle(&self.settings) { self.fold(&origin, events)?; }
+        while let Some((origin, events)) = self.gate.settle(&self.settings) { let outcome = self.fold(&origin, events); aside(self, "gate-settle", outcome)?; }
         self.at("repair-register");
         self.receive_only = self.own_retired() || self.rebaseline_active() || self.unsealed;
         if self.receive_only { self.reapply_kept_rows(4096); }
@@ -137,7 +152,7 @@ impl Follow for Replica {
         }
         for path in pinned.into_iter().rev() { queue.push_front(path); }
         release_stale(self, false);
-        self.tend_blobs()?;
+        { let outcome = self.tend_blobs(); aside(self, "blobs", outcome)?; }
         followed.more = bounded && (!queue.is_empty() || capped || handled == budget.paths || !self.pending.is_empty());
         if bounded { self.follow_plan = queue; }
         Ok(followed)

@@ -407,6 +407,60 @@
       "valid": false
     },
     {
+      "id": "capacity-summary",
+      "tool": "capacity_status",
+      "arguments": {"summary": true, "agent": "alpha"},
+      "valid": true,
+      "argv": ["capacity", "status", "--json", "--summary"],
+      "environment": {},
+      "agent": "alpha"
+    },
+    {
+      "id": "capacity-summary-disabled",
+      "tool": "capacity_status",
+      "arguments": {"summary": false},
+      "valid": true,
+      "argv": ["capacity", "status", "--json"]
+    },
+    {
+      "id": "capacity-summary-with-disabled-history",
+      "tool": "capacity_status",
+      "arguments": {"summary": true, "pressure_history": false},
+      "valid": true,
+      "argv": ["capacity", "status", "--json", "--summary"]
+    },
+    {
+      "id": "capacity-history-with-disabled-summary",
+      "tool": "capacity_status",
+      "arguments": {"summary": false, "pressure_history": true},
+      "valid": true,
+      "argv": ["capacity", "status", "--pressure-history"]
+    },
+    {
+      "id": "capacity-summary-and-history",
+      "tool": "capacity_status",
+      "arguments": {"summary": true, "pressure_history": true},
+      "valid": false,
+      "error": "pressure_history and summary cannot both be true"
+    },
+    {"id": "capacity-charges", "tool": "capacity_status", "arguments": {"charges": true}, "valid": true, "argv": ["capacity", "status", "--json", "--charges"]},
+    {"id": "capacity-charges-disabled", "tool": "capacity_status", "arguments": {"charges": false}, "valid": true, "argv": ["capacity", "status", "--json"]},
+    {"id": "capacity-charges-with-disabled-summary", "tool": "capacity_status", "arguments": {"charges": true, "summary": false}, "valid": true, "argv": ["capacity", "status", "--json", "--charges"]},
+    {"id": "capacity-summary-and-charges", "tool": "capacity_status", "arguments": {"summary": true, "charges": true}, "valid": false, "error": "summary and charges cannot both be true"},
+    {"id": "capacity-history-and-charges", "tool": "capacity_status", "arguments": {"pressure_history": true, "charges": true}, "valid": false, "error": "pressure_history and charges cannot both be true"},
+    {
+      "id": "capacity-summary-null",
+      "tool": "capacity_status",
+      "arguments": {"summary": null},
+      "valid": false
+    },
+    {
+      "id": "capacity-summary-string",
+      "tool": "capacity_status",
+      "arguments": {"summary": "true"},
+      "valid": false
+    },
+    {
       "id": "capacity",
       "tool": "capacity_status",
       "arguments": {},
@@ -509,9 +563,10 @@
         "call",
         "g1-m08",
         "resume",
+        "--json",
+        "--",
         "123",
-        "456",
-        "--json"
+        "456"
       ],
       "environment": {},
       "agent": ""
@@ -1520,7 +1575,7 @@
       "tool": "remote_cache_status",
       "arguments": {},
       "valid": true,
-      "argv": ["remote-cache", "status", "--json"],
+      "argv": ["remote-cache", "status"],
       "environment": {},
       "agent": ""
     },
@@ -1547,7 +1602,7 @@
       "tool": "remote_cache_status",
       "arguments": {"language": "de"},
       "valid": true,
-      "argv": ["remote-cache", "status", "--json"],
+      "argv": ["remote-cache", "status"],
       "environment": {"SEMIO_LANGUAGE": "de"},
       "agent": ""
     },

@@ -1,7 +1,11 @@
 {
-  "schemaBytes": 9505,
+  "schemaBytes": 12995,
   "tableWidths": {
     "din16798_document": 23,
+    "din16798_envelope_pressure_test": 14,
+    "din16798_site_wind": 18,
+    "din16798_steady_pressure": 22,
+    "din16798_steady_pressure_path": 18,
     "din16798_hourly_comfort": 10,
     "din16798_hourly_comfort_sample": 12,
     "din16798_local_thermal_comfort": 2,

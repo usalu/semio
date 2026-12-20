@@ -1,0 +1,24 @@
+{
+  "suite": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json",
+  "cases": [
+    {
+      "name": "Draw extension",
+      "changed": [
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs"
+      ],
+      "selected": [
+        "examples",
+        "export"
+      ]
+    },
+    {
+      "name": "Flow preview host",
+      "changed": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🌡️baseline-tick-sync-and-eval-json/🦀️.rs"
+      ],
+      "selected": [
+        "examples"
+      ]
+    }
+  ]
+}

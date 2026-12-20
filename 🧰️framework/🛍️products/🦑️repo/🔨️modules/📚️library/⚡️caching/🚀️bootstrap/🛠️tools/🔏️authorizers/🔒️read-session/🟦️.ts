@@ -9,12 +9,12 @@ export type NxAuthorizerListingV1=Readonly<{absent:true}>|Readonly<{absent?:fals
 /** 🔒️ What the first look at a path found: nothing there, a directory, a regular file or anything else. */
 export type NxAuthorizerKindV1="absent"|"directory"|"file"|"other";
 /** 🔒️ One generation of the tree a set of captures observes: the first read of a file (its bytes), the first listing of a directory and the first look at a path (is it there, and what is it) are kept, and every later capture inside the session gets those, so captures taken minutes apart derive from one tree however the live tree moves meanwhile. A capture outside a session reads the live tree as ever. */
-export interface NxAuthorizerReadSessionV1{readonly files:Map<string,Promise<Uint8Array>>;readonly listings:Map<string,NxAuthorizerListingV1>;readonly kinds:Map<string,NxAuthorizerKindV1>;readonly charge:(bytes:number)=>void;readonly exhausted:()=>boolean}
+export interface NxAuthorizerReadSessionV1{readonly files:Map<string,Promise<Uint8Array>>;readonly directories:Map<string,Promise<Readonly<{device:bigint;inode:bigint}>>>;readonly listings:Map<string,NxAuthorizerListingV1>;readonly kinds:Map<string,NxAuthorizerKindV1>;readonly charge:(bytes:number)=>void;readonly exhausted:()=>boolean}
 const sessions=new AsyncLocalStorage<NxAuthorizerReadSessionV1>();
 /** 🔒️ A new, empty generation. */
 export const createNxAuthorizerReadSessionV1=(maximumBytes:number=Number.MAX_SAFE_INTEGER):NxAuthorizerReadSessionV1=>{
  let used=0,failed=false;
- return {files:new Map(),listings:new Map(),kinds:new Map(),charge:bytes=>{if(failed||bytes>maximumBytes-used){failed=true;throw Error("Authorizer generation byte budget exhausted");}used+=bytes;},exhausted:()=>failed};
+ return {files:new Map(),directories:new Map(),listings:new Map(),kinds:new Map(),charge:bytes=>{if(failed||bytes>maximumBytes-used){failed=true;throw Error("Authorizer generation byte budget exhausted");}used+=bytes;},exhausted:()=>failed};
 };
 /** 🔒️ Runs `body` (and everything it awaits) inside the generation. */
 export const withNxAuthorizerReadSessionV1=<T>(session:NxAuthorizerReadSessionV1,body:()=>Promise<T>):Promise<T>=>sessions.run(session,body);

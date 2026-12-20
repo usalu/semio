@@ -1,0 +1,22 @@
+[
+  {"id":"qualified", "age":10, "lease":30000, "change":"none"},
+  {"id":"expired", "age":30000, "lease":30000, "change":"none"},
+  {"id":"future", "age":-1, "lease":30000, "change":"none"},
+  {"id":"unbounded", "age":10, "lease":300001, "change":"none"},
+  {"id":"clock during verification", "age":20, "lease":25, "change":"clock"},
+  {"id":"older canary", "age":10, "lease":30000, "change":"canary-time"},
+  {"id":"wrong issued cut", "age":10, "lease":30000, "change":"canary-source"},
+  {"id":"wrong installed release", "age":10, "lease":30000, "change":"generation"},
+  {"id":"wrong installation receipt", "age":10, "lease":30000, "change":"install"},
+  {"id":"wrong runtime", "age":10, "lease":30000, "change":"runtime"},
+  {"id":"wrong worker", "age":10, "lease":30000, "change":"worker"},
+  {"id":"wrong native triple", "age":10, "lease":30000, "change":"triple"},
+  {"id":"wrong compiler", "age":10, "lease":30000, "change":"compiler"},
+  {"id":"wrong linker", "age":10, "lease":30000, "change":"linker"},
+  {"id":"wrong allocation", "age":10, "lease":30000, "change":"allocation"},
+  {"id":"wrong store", "age":10, "lease":30000, "change":"backing"},
+  {"id":"unregistered qualification signer", "age":10, "lease":30000, "change":"signer"},
+  {"id":"unsigned original canary terminal", "age":10, "lease":30000, "change":"terminal-signature"},
+  {"id":"valid failing canary", "age":10, "lease":30000, "change":"failed"},
+  {"id":"unknown fields", "age":10, "lease":30000, "change":"shape"}
+]

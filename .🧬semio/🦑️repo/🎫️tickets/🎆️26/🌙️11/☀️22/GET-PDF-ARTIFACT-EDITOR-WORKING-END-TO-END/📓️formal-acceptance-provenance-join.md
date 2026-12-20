@@ -1,6 +1,6 @@
 # Formal Acceptance Provenance Join
 
-Start from the repository root while the official playground remains live. Use the actual observed paths and origin.
+Start from the repository root while the official playground remains live. Use the actual observed paths and origin. If the launcher selected a short source-cache parent with `SEMIO_LAND_CACHE`, use the same value for each command below. The proof and connected acceptance must open the physical cut in the source-cache parent that produced it.
 
 ```sh
 repo --tool=semio --language=en exec --projects=os-hub -- repo "$T/acceptance-official-smoke.ts" "$CUT_MODULE" "$SOURCE_ROOT"

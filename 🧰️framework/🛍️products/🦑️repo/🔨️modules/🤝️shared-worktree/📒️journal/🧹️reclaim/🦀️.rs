@@ -1,4 +1,4 @@
-//! 🧹️ Reclaims staging files that a crash left in `<store>/v1/tmp`, twin of `reclaimStagingV1`: with an origin its own leftovers go at once (names `<origin>-<pid>-<start>-<16 hex>` whose process is dead); with an age every file whose newest timestamp is older goes, `.nfs*` placeholders stay. A store without `tmp` yields nothing and is never created.
+//! 🧹️ Reclaims staging files that a crash left in `<store>/v1/tmp`, twin of `reclaimStagingV1`: with an origin its own leftovers go at once (names `<origin>-<pid>-<start>-<16 hex>` whose process is dead); with an age every file whose newest timestamp is older goes, `.nfs*` placeholders and displaced origin files stay. A store without `tmp` yields nothing and is never created.
 //! @see ../🟦️.ts
 
 use super::store::store_paths;
@@ -39,7 +39,7 @@ pub fn reclaim_staging(store: &Path, origin: Option<&str>, older_than_ms: Option
     let Ok(listing) = fs::read_dir(store_paths(store).tmp) else { return done; };
     for item in listing.filter_map(Result::ok) {
         let name = item.file_name().to_string_lossy().into_owned();
-        if name.starts_with(".nfs") { continue; }
+        if name.starts_with(".nfs") || name.ends_with("-displaced") || name.ends_with(".displaced") { continue; }
         let Ok(info) = fs::symlink_metadata(item.path()) else { continue; };
         if !info.is_file() { continue; }
         let dead = origin.and_then(|origin| owned_by(&name, origin)).is_some_and(|(pid, start)| !alive(pid, start));

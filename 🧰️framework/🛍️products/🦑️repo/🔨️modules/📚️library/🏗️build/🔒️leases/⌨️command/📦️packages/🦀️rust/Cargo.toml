@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cli-leases-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native leases command: the lease and capacity snapshot of the machine."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+semio-framework-process-lease-status = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-tool-process = { path = "../../../../../../⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust" }
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+semio-framework-repo-capacity-command = { path = "../../../../🌡️host-capacity/⌨️command/📦️packages/🦀️rust" }

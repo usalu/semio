@@ -26,3 +26,4 @@ semio-framework-replication-mutation = { path = "../../../../📦️packages/�
 semio-framework-replication-mutation-messages = { path = "../../../../📨️messages/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-paged-text = { path = "../../../../../../🌱️value/📝️text/📦️paged/📦️packages/🦀️rust" }

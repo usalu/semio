@@ -5,7 +5,7 @@
   ],
   "root": "gis",
   "emitterBeforeRenderer": ["verifyPreparedDescriptorEmitterV1", "buildPreparedDescriptorEmitterV1", "buildPreparedRendererEnginesV1"],
-  "preparedOrder": ["support", "boot", "renderer", "wgpu", "fonts", "activation"],
+  "declarationOrder": ["renderer", "wgpu", "support", "fonts", "activation", "boot"],
   "expected": [
     "gis",
     "stdio"

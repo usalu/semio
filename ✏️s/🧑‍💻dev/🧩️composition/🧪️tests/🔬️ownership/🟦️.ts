@@ -9,7 +9,7 @@ import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/m
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
-const fixture = JSON.parse(read("🧪️tests/🧫️fixtures/🔣️.json")) as { package: string; suites: { target: string; path: string; targetPath: string; previousPath: string; sha256: string; tree?: boolean; laws: string[] }[]; retainedArtifactUnits: RetainedArtifactUnit[] };
+const fixture = JSON.parse(read("🧪️tests/🧫️fixtures/🔣️.json")) as { package: string; suites: { target: string; path: string; targetPath: string; previousPath?: string; sha256: string; tree?: boolean; laws: string[] }[]; retainedArtifactUnits: RetainedArtifactUnit[] };
 /** 🧩️ One retained artifact test file: the family package and Cargo target that compile it and its exact laws. */
 type RetainedArtifactUnit = { path: string; package: string; target: { kind: "lib" | "test"; name: string }; sha256: string; laws: string[] };
 /** 🏷️ The selection that names every retained artifact unit group at once. */
@@ -43,8 +43,10 @@ export function testCompositionOwnership(target?: string): void {
   for (const suite of fixture.suites.filter(suite => inTargetFamily(suite.target, target))) {
     const source = suite.tree === true ? readModuleTreeSource(resolve(root, suite.path)) : read(suite.path);
     assert.equal(createHash("sha256").update(source).digest("hex"), suite.sha256, suite.target);
-    const previous = resolve(root, "../../..", suite.previousPath);
-    for (const law of suite.laws) if (existsSync(previous)) assert(!readFileSync(previous, "utf8").includes(`fn ${law.split("::").at(-1)}(`), law);
+    if (suite.previousPath !== undefined) {
+      const previous = resolve(root, "../../..", suite.previousPath);
+      for (const law of suite.laws) if (existsSync(previous)) assert(!readFileSync(previous, "utf8").includes(`fn ${law.split("::").at(-1)}(`), law);
+    }
     assert(targets.some(target=>target!==null&&typeof target==="object"&&!Array.isArray(target)&&Reflect.get(target,"name")===suite.target&&typeof Reflect.get(target,"path")==="string"&&resolve(root,"📦️packages/🦀️rust",String(Reflect.get(target,"path")))===resolve(root,suite.targetPath)), suite.target);
     for (const law of suite.laws) assert(source.includes(`fn ${law.split("::").at(-1)}(`), law);
   }

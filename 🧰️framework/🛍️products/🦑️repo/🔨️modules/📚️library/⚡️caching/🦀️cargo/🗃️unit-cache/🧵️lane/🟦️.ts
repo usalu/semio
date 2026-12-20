@@ -1,7 +1,8 @@
 import {createHash,randomBytes} from "node:crypto";
-import {closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeFileSync,writeSync} from "node:fs";
+import {closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync,utimesSync,writeFileSync,writeSync} from "node:fs";
 import {basename,join,relative,resolve,sep} from "node:path";
 import {processAliveV1,tryClaimV1} from "../🔒️lock/🟦️.ts";
+import {laneHeldByBuildV1,type LaneBusyPortsV1} from "./🛡️busy/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {activeDescendantsV1,readProcessTableSyncV1,type ProcessRowV1} from "../🧯️stall/🟦️.ts";
 import {ownProcessIdentityV1,parseProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -210,6 +211,22 @@ export function holdLaneV1(root:string,id:string,nowMs:number):boolean{
  }catch{return false;}
 }
 
+/** 🛡️ Extends only an exact unexpired idle lane and its original captured checkout. */
+export function extendGuardedLaneRestartHoldV1(root:string,id:string,expected:Readonly<{workspace:string;crateKey:string;origin:string;session:string;agent:string;snapshotRoot:string;holdUntilMs:number}>,nowMs:number):number|undefined{
+ try{
+  if(!Number.isSafeInteger(nowMs)||!Number.isSafeInteger(expected.holdUntilMs)||nowMs>=expected.holdUntilMs)return undefined;
+  const paths=lanePathsV1(root,id),claim=tryClaimV1(join(root,layout.locks),"lane-"+id);if(!claim)return undefined;
+  try{
+   const metadata=lstatSync(paths.metadata),markerPath=join(paths.build,"semio-snapshot-root.json"),markerInfo=lstatSync(markerPath);
+   if(!metadata.isFile()||metadata.isSymbolicLink()||metadata.nlink!==1||!markerInfo.isFile()||markerInfo.isSymbolicLink()||markerInfo.nlink!==1||markerInfo.size>4096)return undefined;
+   const before=readLaneV1(root,id);if(!before||before.id!==id||before.workspace!==expected.workspace||before.crateKey!==expected.crateKey||before.origin!==expected.origin||before.session!==expected.session||before.agent!==expected.agent||before.holdUntilMs!==expected.holdUntilMs||readdirSync(paths.live).length)return undefined;
+   const marker=JSON.parse(readFileSync(markerPath,"utf8")),source=realpathSync(expected.snapshotRoot),facts=lstatSync(expected.snapshotRoot);
+   if(marker.version!==1||marker.root!==expected.snapshotRoot||source!==expected.snapshotRoot||!facts.isDirectory()||facts.isSymbolicLink()||createHash("sha256").update(source).digest("hex")!==expected.origin)return undefined;
+   const holdUntilMs=Math.max(expected.holdUntilMs,nowMs+policy.pool.restartHoldMilliseconds);writeAtomicV1(paths.metadata,JSON.stringify({...before,holdUntilMs}));return holdUntilMs;
+  }finally{claim.release();}
+ }catch{return undefined;}
+}
+
 /** ⏳️ Holds the pooled lane whose build directory is `buildDirectory` under `cacheRoot` (see `holdLaneV1`); `false` for any other directory, such as the default lane's or a fresh generation's. */
 export function holdLaneOfBuildDirectoryV1(cacheRoot:string,buildDirectory:string,nowMs:number):boolean{
  const lanes=join(resolve(cacheRoot),layout.lanes),parts=relative(lanes,resolve(buildDirectory)).split(sep);
@@ -248,20 +265,23 @@ function removeLaneTreeV1(base:string):void{
 export function laneRestartHeldV1(root:string,id:string,nowMs:number):boolean{return (readLaneV1(root,id)?.holdUntilMs??0)>nowMs;}
 
 /** 🔏 Claims idle lane storage for collection and rechecks restart hold and liveness under the same claim as a lane acquirer. */
-export function claimLaneCollectionV1(root:string,id:string,nowMs:number):Readonly<{release():void}>|undefined{
+export function claimLaneCollectionV1(root:string,id:string,nowMs:number,ports?:LaneBusyPortsV1):Readonly<{release():void}>|undefined{
  const claim=tryClaimV1(join(root,layout.locks),"lane-"+id);
  if(!claim)return undefined;
- if(!laneLiveV1(lanePathsV1(root,id),nowMs)&&!laneRestartHeldV1(root,id,nowMs))return claim;
+ try{const paths=lanePathsV1(root,id);if(!laneLiveV1(paths,nowMs)&&!laneRestartHeldV1(root,id,nowMs)&&laneHeldByBuildV1(paths.base,ports)===undefined)return claim;}
+ catch(error){claim.release();throw error;}
  claim.release();
  return undefined;
 }
 
 /** 🗑️ Removes a whole lane or its incremental directories under its collection claim. */
-export function removeLaneV1(root:string,id:string,scope:"lane"|"incremental",nowMs:number,beforeRemoval?:(paths:ReturnType<typeof lanePathsV1>)=>boolean|void):boolean{
- const claim=claimLaneCollectionV1(root,id,nowMs);if(!claim)return false;
+export function removeLaneV1(root:string,id:string,scope:"lane"|"incremental",nowMs:number,beforeRemoval?:(paths:ReturnType<typeof lanePathsV1>)=>boolean|void,ports?:LaneBusyPortsV1):boolean{
+ const claim=claimLaneCollectionV1(root,id,nowMs,ports);if(!claim)return false;
  try{
   const paths=lanePathsV1(root,id);
-  if(scope==="lane"){if(beforeRemoval?.(paths)===false)return false;removeLaneTreeV1(paths.base);}else for(const directory of incrementalDirectoriesV1(paths.build))rmSync(directory,{recursive:true,force:true});
+  if(scope==="lane"&&beforeRemoval?.(paths)===false)return false;
+  if(laneLiveV1(paths,Date.now())||laneRestartHeldV1(root,id,Date.now())||laneHeldByBuildV1(paths.base,ports)!==undefined)return false;
+  if(scope==="lane")removeLaneTreeV1(paths.base);else for(const directory of incrementalDirectoriesV1(paths.build))rmSync(directory,{recursive:true,force:true});
   return true;
  }finally{claim.release();}
 }

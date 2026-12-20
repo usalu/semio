@@ -309,7 +309,7 @@ for(const row of fixture.ladder)test("refresh ladder corpus: "+row.name,async()=
  const seen:string[]=[],runs=new Map<string,number>(),failures=row.failures as Record<string,string>;let gone=false;
  const port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",quiescent:row.quiescent,latched:()=>row.latched,holders:async()=>(row as{holders?:number}).holders??0,run:async(program,args)=>{
   const key=args.join(" ");
-  if(program==="/sbin/mount")return gone?"":"/dev/disk7s1 on /m (apfs, local)\n";
+  if(program==="/sbin/mount")return gone?"":`${row.mountTableDevice??"/dev/disk7s1"} on /m (apfs, local)\n`;
   if(args[0]==="info")return ladderPlist(!gone);
   seen.push(key);const count=(runs.get(key)??0)+1;runs.set(key,count);
   const message=failures[key+"#"+count]??failures[key];

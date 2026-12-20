@@ -192,8 +192,8 @@
         },
         {
           "mutationId": "replace-machine-capabilities",
-          "sourceMutationDirectoryName": "🔁replace-machine",
-          "mutationDirectoryName": "🔁replace-machine",
+          "sourceMutationDirectoryName": "🔁replace-machine-capabilities",
+          "mutationDirectoryName": "🔁replace-machine-capabilities",
           "scenarios": [
             {
               "id": "trades-the-blade-cut-for-a-gated-pocket-cut",

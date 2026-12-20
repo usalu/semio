@@ -89,10 +89,10 @@ export const offloadStatusMillisecondsV1=(loadPerCore:number):number=>Math.min(O
 export const offloadActionSecondsV1=(types:readonly string[],target:string|undefined):number=>offloadPeakMegabytesV1(types,target)>0?OFFLOAD_POLICY_V1.wasm.actionSeconds:OFFLOAD_POLICY_V1.timeouts.actionSeconds;
 
 /** ⏰️ How long an offloaded action may execute on the fleet before the unit compiles here instead: `factor` times the unit's recorded local cost (`predictedMilliseconds`), at least the floor and at most the cap; a unit without a record takes the unknown value. A linked wasm unit and a command (`linked`) have their own unknown value and cap, a component final runs 10 to 31 minutes. */
-export function offloadDeadlineMillisecondsV1(predictedMilliseconds:number|undefined,linked:boolean):number{
+export function offloadDeadlineMillisecondsV1(predictedMilliseconds:number|undefined,linked:boolean,wasmLinked=false):number{
  const deadline=OFFLOAD_POLICY_V1.deadline,cap=linked?deadline.linkedCapMilliseconds:deadline.capMilliseconds,unknown=linked?deadline.linkedUnknownMilliseconds:deadline.unknownMilliseconds;
  if(predictedMilliseconds===undefined||!Number.isFinite(predictedMilliseconds)||predictedMilliseconds<0)return Math.min(cap,unknown);
- return Math.min(cap,Math.max(deadline.floorMilliseconds,Math.ceil(predictedMilliseconds*deadline.factor)));
+ return Math.min(cap,Math.max(wasmLinked?deadline.wasmLinkedFloorMilliseconds:deadline.floorMilliseconds,Math.ceil(predictedMilliseconds*deadline.factor)));
 }
 
 /** 🕰️ Bounds pre-execution work for an optional offer by the cost of compiling locally. */

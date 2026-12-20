@@ -1,0 +1,5 @@
+# Scheduler owned compiler delivery
+
+The live scheduler referenced `owned_growth::delivery` but the existing `🔌️delivery/🦀️.rs` was not declared by its owner module. The pinned Rust compiler reproduced E0433 in both production references and the new decoder test. The owner now declares that existing module; the bounded private-stdin decoder, PID binding, digest validation and refusal path are unchanged.
+
+The pinned standalone `rustc --test` build compiled after the fix. A new decoder regression passed for the exact capability and refused wrong PID, zero attempt, invalid digest, trailing input and oversized input. The related owned-growth group had five passes and one failure because this sandbox refused Unix socket binding with EPERM; the latter does not validate the socket path. A first compiler invocation lacked an explicit crate name and failed on the emoji filename; the managed Rust tool then waited on its 3584 MB reservation and was cancelled, so the pinned standalone compiler was used as authorized. No Cargo build, launcher installation or component publication was performed.

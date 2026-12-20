@@ -1,0 +1,17 @@
+# Snapshot Lane Integration
+
+The activation snapshot `7fa654d22dda` selected `/Users/ueli/.l/3f08/s/repo-2`, but a restored plugin support owner command selected its script from the older sibling lane `repo`. The latter contained the old receipt implementation, and support failed when it attempted to record live browser artifacts against the snapshot workspace.
+
+The owner admission memo rebased observed rows between sibling lanes while leaving project facts unchanged. The graph loader now localizes the outer script token of the two declared owner wrappers in restored facts and validated graph images. Other command tokens and unknown drivers stay unchanged; the native owner declaration follows its matching script token. The loader uses its existing snapshot lane root list.
+
+The focused root-rebase tests pass: 6 tests, 24 assertions, including POSIX and Windows JSON cases checked by Ajv, preservation of unrelated arguments, and actual admission memo seeding.
+
+The running activation also identified a canvas font artifact receipt failure for a managed short published path and two Cargo prerequisite failures from a missing native graph producer manifest. The activation has not completed; browser acceptance remains unverified.
+
+The subsequent `57308410a028` snapshot captured the refreshed Shooting lock and all earlier integration fixes, but its graph request exited 1 with host-capacity refusal. Its pinned retained list editor imported the absent `ListDeltaView`; the parent is restoring its canonical owner and macro before another capture.
+
+Kernel promotion also found the signed release owner missing two exports. The exact `verifyStableIdentityV1` implementation was recovered from a SHA-256 verified g1-m10 typed mesh read; `readMachineSigningFingerprintV1` and its descriptor checks came from a SHA-256 verified g1-m02 typed mesh read. Their declarations were restored. Signed release and shared-worktree daemon imports now pass; the focused signed-release suite passes 3 tests and 42 assertions with real signing filtered.
+
+Snapshot `d13d756a3705` reached the real Nx pipeline. The selected graph placed the Shooting activation, preparation and session catalog environment under its issued snapshot lane and declared the S catalog producer dependency. Browser support published canonical vendor shims and shard worker successfully; its owner command completed. Six tasks failed under two distinct pinned causes: duplicate root Cargo workspace member for the leases command, and an absent scheduler `🔌️delivery/🦀️.rs` source created after capture. The canvas native receipt branch was not reached. After the first Nx execution ended and its automatic retry began, the obsolete retry was cooperatively canceled; terminal exit 130. Browser activation and probes remain unverified.
+
+The next immutable snapshot can be checked with `pin-preflight.mjs <issued-lane-root>` via `repo tools exec --light bun --`. The script verifies its execution manifest against the two previously missing Cargo manifests, the Shooting lockfiles, all twelve scheduler inputs, graph lane rebasing, receipt chain, consent owners and fsmonitor owner; it also checks root Cargo member uniqueness, one delivery module, the list trait and single macro implementation, and imports the relevant pinned entrypoints. It reports source changes since capture separately. On the old d13d lane it correctly fails on the missing scheduler delivery input.

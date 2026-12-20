@@ -93,7 +93,7 @@ viewer = "wgpu-raster-viewer-smoke-2026-12-10.ts"
 viewer_exit = execute("bun", viewer, [url], RASTER_WGPU_VIEWER_EDITED="1", RASTER_WGPU_VIEWER_TRANSFER_TRACE="0", RASTER_WGPU_GUEST_RECEIVING_TRACE="0")
 if viewer_exit:
     execute("bun", viewer, [url], RASTER_WGPU_VIEWER_EDITED="1", RASTER_WGPU_VIEWER_TRANSFER_TRACE="1", RASTER_WGPU_GUEST_RECEIVING_TRACE="1")
-editor = execute("bun", "raster-wgpu-transfer-launch-2026-12-10.ts", [url])
+editor = execute("bun", "raster-wgpu-transfer-launch-2026-12-10.ts", [url, str(held / "🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json"), str(held / "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🎬️demo/🖼️semio-emblem.png")])
 close = execute("bun", "wgpu-close-transport-probe-2026-12-10.ts", [url], RASTER_WGPU_CLOSE_TIMEOUT_MS="90000", RASTER_WGPU_CLOSE_GATE_DIAGNOSTICS="1")
 print("Raster managed acceptance", json.dumps({"descriptor": roster, "viewer": viewer_exit, "editor": editor, "close": close}), flush=True)
 raise SystemExit(any([roster, viewer_exit, editor, close]))

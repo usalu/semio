@@ -14,12 +14,15 @@ def fleet_result(code, text):
     if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1 or not isinstance(data.get("workers"), list) or "error" in data:
         raise ValueError("Fleet report is not a versioned worker report")
     rows = data["workers"]
+    if not rows:
+        raise ValueError("Fleet report has no worker observations")
     if any(not isinstance(row, dict) or not isinstance(row.get("origin"), str) or not row["origin"] or not isinstance(row.get("kind"), str) or not row["kind"] for row in rows):
         raise ValueError("Fleet worker report is malformed")
     blocked = sum(row["kind"] != "ready" for row in rows)
     if code != (1 if blocked else 0):
         raise ValueError("Fleet exit disagrees with worker readiness")
-    return {"workers": len(rows), "blocked": blocked, "ready": blocked == 0}
+    ready = len(rows) - blocked
+    return {"workers": len(rows), "blocked": blocked, "readyWorkers": ready, "ready": ready > 0}
 
 def tool_result(code, text):
     if code != 0 or re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?\s*", text) is None:
@@ -28,14 +31,14 @@ def tool_result(code, text):
 
 def self_test():
     good = [
-        (0, {"version": 1, "workers": []}, (0, True)),
-        (0, {"version": 1, "workers": [{"origin": "a", "kind": "ready"}]}, (0, True)),
-        (1, {"version": 1, "workers": [{"origin": "a", "kind": "no-record"}]}, (1, False)),
+        (0, {"version": 1, "workers": [{"origin": "a", "kind": "ready"}]}, (0, 1, True)),
+        (1, {"version": 1, "workers": [{"origin": "a", "kind": "no-record"}]}, (1, 0, False)),
+        (1, {"version": 1, "workers": [{"origin": "a", "kind": "ready"}, {"origin": "b", "kind": "no-record"}]}, (1, 1, True)),
     ]
     for code, report, expected in good:
         value = fleet_result(code, json.dumps(report))
-        assert (value["blocked"], value["ready"]) == expected
-    for code, report in [(0, good[2][1]), (1, good[1][1]), (2, {"version": 1, "workers": [], "error": "no-store"}), (0, {"version": True, "workers": []}), (0, {"version": 1, "workers": [{}]})]:
+        assert (value["blocked"], value["readyWorkers"], value["ready"]) == expected
+    for code, report in [(0, good[1][1]), (1, good[0][1]), (0, {"version": 1, "workers": []}), (2, {"version": 1, "workers": [], "error": "no-workers"}), (2, {"version": 1, "workers": [], "error": "store-unavailable"}), (0, {"version": True, "workers": []}), (0, {"version": 1, "workers": [{}]})]:
         try:
             fleet_result(code, json.dumps(report))
         except ValueError:

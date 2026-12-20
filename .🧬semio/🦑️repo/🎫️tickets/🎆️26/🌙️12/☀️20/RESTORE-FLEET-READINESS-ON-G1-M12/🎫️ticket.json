@@ -1,0 +1,18 @@
+{
+  "title": "Restore Fleet Readiness on G1 M12",
+  "emoji": "🚢",
+  "status": "open",
+  "description": "Ensure g1-m12 joins safely, preserves local and remote work, and reaches fleet readiness; diagnose snapshot promotion contention.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 03:25:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Ensure g1-m12 joins safely, preserves local and remote work, and reaches fleet readiness; diagnose snapshot promotion contention."
+    }
+  ]
+}

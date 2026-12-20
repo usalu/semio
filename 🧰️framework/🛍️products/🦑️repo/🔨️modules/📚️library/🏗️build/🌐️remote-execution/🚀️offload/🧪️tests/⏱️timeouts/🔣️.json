@@ -43,6 +43,7 @@
  "policy": {
   "factor": 2,
   "floorMilliseconds": 30000,
+  "wasmLinkedFloorMilliseconds": 900000,
   "capMilliseconds": 900000,
   "unknownMilliseconds": 90000,
   "linkedCapMilliseconds": 1200000,

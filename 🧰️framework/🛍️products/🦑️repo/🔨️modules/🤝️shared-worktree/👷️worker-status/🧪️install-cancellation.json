@@ -1,0 +1,5 @@
+[
+  {"cancelAt":"during-sign","actions":["compile","sign"],"placed":false},
+  {"cancelAt":"during-silence","actions":["compile","sign","proof","place","bootstrap","kickstart","poll"],"placed":true},
+  {"cancelAt":"with-fresh-identity","actions":["compile","sign","proof","place","bootstrap","kickstart","answer"],"placed":true}
+]

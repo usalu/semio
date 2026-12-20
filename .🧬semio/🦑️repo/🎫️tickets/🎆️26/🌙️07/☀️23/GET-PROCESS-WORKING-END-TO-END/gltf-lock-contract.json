@@ -1,0 +1,48 @@
+{
+  "owner": "semio-s-artifact-stdio-gltf-inferences",
+  "wrapper": "semio-s-artifact-stdio-gltf-inferences-projection-tests",
+  "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/Cargo.toml",
+  "workspace": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf",
+  "locks": [
+    {
+      "root": "✏️s/🧑‍💻dev/🧩️composition",
+      "keepWrapper": false
+    },
+    {
+      "root": "✏️s/🧑‍💻dev/🧹️fixture-sweep",
+      "keepWrapper": false
+    },
+    {
+      "root": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d",
+      "keepWrapper": false
+    },
+    {
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio",
+      "keepWrapper": false
+    },
+    {
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf",
+      "keepWrapper": true
+    },
+    {
+      "root": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d",
+      "keepWrapper": false
+    },
+    {
+      "root": "✏️s/🔌️plugins/🌀️procedural/🏭️bridge",
+      "keepWrapper": false
+    },
+    {
+      "root": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain",
+      "keepWrapper": false
+    },
+    {
+      "root": "✏️s/🔌️plugins/🌍️gis/🏭️bridge",
+      "keepWrapper": false
+    },
+    {
+      "root": "🌎️hub",
+      "keepWrapper": false
+    }
+  ]
+}

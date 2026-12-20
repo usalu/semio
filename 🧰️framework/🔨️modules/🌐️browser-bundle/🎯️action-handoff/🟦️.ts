@@ -12,6 +12,7 @@ export const BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES = BROWSER_ACTOR_CLIPBO
 export const BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM = 4_096;
 export const BROWSER_ACTOR_ACTION_HOST_EFFECT_MAXIMUM = 1;
 export const BROWSER_ACTOR_ACTION_HISTORY_PATCH_MAXIMUM = 8;
+export const BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM = 4096;
 export const BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION = 25;
 
 export type BrowserActorActionScopeV1 = { readonly spaceId: string; readonly documentId: string };
@@ -48,10 +49,17 @@ export type BrowserActorActionRequestV1 = BrowserActorActionOwnerV1 & {
   readonly payload: BrowserActorActionPayloadV1;
   readonly commitWitness?: Readonly<{version:1}>;
   readonly windowSelectionReceipt?: Readonly<{version:1}>;
+  readonly operationCompletion?: true;
 };
 
 /** 🪪️ The original guest operation admitted for one authenticated action. */
 export type BrowserActorOperationStartV1 = Readonly<{ operationId: string; generation: string }>;
+
+export type BrowserActorOperationCompletionV1 = BrowserActorActionOwnerV1 & Readonly<{
+  kind: "browser-actor-operation-completion";
+  started: BrowserActorOperationStartV1;
+  fault?: string;
+}>;
 
 export type BrowserActorClaimedDownloadOfferV1 = BrowserActorActionOwnerV1 & Readonly<{
   kind: "browser-actor-claimed-download-offer";
@@ -262,15 +270,24 @@ export function parseBrowserActorClaimedDownloadOfferV1(value: unknown): Browser
   return { kind: row.kind, ...owner(row), started, filename, mimeType, maximumBytes: natural(row.maximumBytes, "browserActorClaimedDownloadOffer.maximumBytes", 1, 65536) };
 }
 
+/** 🏁️ Decodes the terminal observation for an authenticated action and operation. */
+export function parseBrowserActorOperationCompletionV1(value: unknown): BrowserActorOperationCompletionV1 {
+  const row = object(value, "browserActorOperationCompletion", ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "started"], ["fault"]);
+  if (row.kind !== "browser-actor-operation-completion") throw new Error("browserActorOperationCompletion.kind: invalid");
+  if (row.fault !== undefined && (typeof row.fault !== "string" || new TextEncoder().encode(row.fault).length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES)) throw new Error("browserActorOperationCompletion.fault: invalid");
+  return { kind: row.kind, ...owner(row), started: parseBrowserActorOperationStartV1(row.started), ...(row.fault === undefined ? {} : { fault: row.fault as string }) };
+}
+
 /** 📥️ Decodes one exact, bounded action request without accepting actor or document authority bytes. */
 export function parseBrowserActorActionRequestV1(value: unknown): BrowserActorActionRequestV1 {
-  const record = object(value, "browserActorAction", ["actionSequence", "activationGeneration", "appChannelVersion", "instanceId", "kind", "payload", "scope", "surfaceRevision", "verifiedSurfaceId"], ["commitWitness", "windowSelectionReceipt"]);
+  const record = object(value, "browserActorAction", ["actionSequence", "activationGeneration", "appChannelVersion", "instanceId", "kind", "payload", "scope", "surfaceRevision", "verifiedSurfaceId"], ["commitWitness", "windowSelectionReceipt", "operationCompletion"]);
   if (record.kind !== "browser-actor-action") throw new Error("browserActorAction.kind: invalid");
   const actionOwner=owner(record);
   const body=payload(record.payload,actionOwner.scope.documentId);
   if(record.commitWitness!==undefined){const witness=object(record.commitWitness,"browserActorAction.commitWitness",["version"]);if(witness.version!==1||body.kind!=="app-command")throw new Error("browserActorAction.commitWitness: invalid");}
   if(record.windowSelectionReceipt!==undefined){const receipt=object(record.windowSelectionReceipt,"browserActorAction.windowSelectionReceipt",["version"]);if(receipt.version!==1||(body.kind!=="ui-intent"&&body.kind!=="app-command"))throw new Error("browserActorAction.windowSelectionReceipt: invalid");}
-  return { kind: "browser-actor-action", ...actionOwner, payload: body, ...record.commitWitness===undefined?{}:{commitWitness:{version:1}}, ...record.windowSelectionReceipt===undefined?{}:{windowSelectionReceipt:{version:1}} };
+  if (record.operationCompletion !== undefined && record.operationCompletion !== true) throw new Error("browserActorAction.operationCompletion: invalid");
+  return { kind: "browser-actor-action", ...actionOwner, payload: body, ...record.commitWitness===undefined?{}:{commitWitness:{version:1}}, ...record.windowSelectionReceipt===undefined?{}:{windowSelectionReceipt:{version:1}}, ...(record.operationCompletion === true ? {operationCompletion:true} : {}) };
 
 }
 

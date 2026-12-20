@@ -129,6 +129,7 @@ impl ExportProducer{
     "pdf-write"=>{let progress=owners.pdf.as_mut().unwrap().advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.pdf.take().unwrap().into_retirement();owners.pdf_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
     "svg-write"=>{let progress=owners.svg.as_mut().unwrap().advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.svg.take().unwrap().into_retirement();owners.svg_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
     "raster" => {
+        let before = (cx.fuel_remaining(), cx.retained_progress());
         let progress = self.raster.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error| Fault::from(error.domain_message()))?;
         if progress.done {
             let (close, image) = self.raster.take().ok_or_else(held)?.into_retirement();

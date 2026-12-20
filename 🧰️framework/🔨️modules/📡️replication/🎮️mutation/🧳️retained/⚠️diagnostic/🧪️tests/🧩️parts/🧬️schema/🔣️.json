@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Original Diagnostic Message Parts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "cases",
+    "workBoundPerTurn",
+    "tooLong"
+  ],
+  "properties": {
+    "contract": {
+      "const": "semio.original-diagnostic-message-parts/v1"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "parts",
+          "ids",
+          "body"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parts": {
+            "type": "array",
+            "maxItems": 9,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "target"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "target": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "detail": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "list"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "list": {
+                      "enum": [
+                        "count",
+                        "total",
+                        "joined"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "pattern",
+                    "repeat"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "pattern": {
+                      "type": "string"
+                    },
+                    "repeat": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "body": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "workBoundPerTurn": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tooLong": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pattern",
+        "repeat"
+      ],
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "repeat": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

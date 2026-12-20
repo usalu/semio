@@ -19,3 +19,15 @@ test("the record of a crashed readiness role is renewed as backoff with the loop
   expect(await publishReadyCrashV1(file,{atMs:6000,code:1,count:4,seconds:300})).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+test("the crash record names the cause the child printed, so the refusal says why the readiness role ended and not only its status",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"ready-cause-")),file=join(directory,"ready.json");
+ try{
+  writeFileSync(file,JSON.stringify({version:1,origin:"g1-m13",state:"waiting",ready:false,stage:"repo-mcp",updatedMs:1,refusal:null}));
+  const cause="SyntaxError: Export named 'writeRemoteDemandV1' not found in module '/a/b.ts'.";
+  expect(await publishReadyCrashV1(file,{atMs:5000,code:1,count:92,seconds:15,cause})).toBe(true);
+  const record=JSON.parse(readFileSync(file,"utf8"));
+  expect(record.refusal.en).toContain(`ended with status 1: ${cause}`);expect(record.refusal.de).toContain(cause);
+  expect(record.refusal.en).toContain("try 92");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});

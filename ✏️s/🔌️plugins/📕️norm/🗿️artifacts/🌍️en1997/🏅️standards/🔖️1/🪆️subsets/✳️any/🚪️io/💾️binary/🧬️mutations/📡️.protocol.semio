@@ -422,5 +422,8 @@ field payload bytes
 record change-layer-cpt-nkt tag=207
 field payload bytes
 
+record change-load-case-precautions tag=208
+field payload bytes
+
 record change-footing-interface tag=209
 field payload bytes

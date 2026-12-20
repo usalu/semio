@@ -1,0 +1,5 @@
+# Graph Slice Memory Fallback
+
+No shipped per-request control was found that makes the queued selected graph loads start below their current 2,048 MB minimum while preserving the host floor. The slice pool computes booking and the minimum from its elasticity policy, learned scope and cut level. `SEMIO_GRAPH_MEMORY_MB` limits inference inside a worker after reservation (and requires at least 1,024 MB); `SEMIO_GRAPH_PLAN_CEILING_MB` is passed to the child by the pool. Neither was established as a per-request booking override.
+
+The pool's `smaller()` capacity wait has an expiry only when a measured peak or carried replacement exists. For an unmeasured initial load, this wait can remain pending and therefore cannot reach a post-start memory cut until the broker grants it; see `🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs` around lines 284–310. The prior 1,537 MB handoff does not establish that the current unmeasured request can safely begin at that size. The host floor should remain intact. No policy, source, process or build was changed.

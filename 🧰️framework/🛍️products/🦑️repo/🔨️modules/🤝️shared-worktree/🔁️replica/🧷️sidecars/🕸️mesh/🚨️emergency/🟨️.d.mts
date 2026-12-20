@@ -10,6 +10,7 @@ export interface EmergencyPortsV1 {
   fresh(): void;
   open(): readonly EmergencyOpenV1[] | null;
   mounts(): readonly Readonly<{ device: string; path: string }>[] | null;
+  attachments(): readonly string[] | null;
   self: readonly number[];
   table(): readonly Readonly<{ pid: number; parent: number; command: string }>[] | null;
   wait(ms: number): void;

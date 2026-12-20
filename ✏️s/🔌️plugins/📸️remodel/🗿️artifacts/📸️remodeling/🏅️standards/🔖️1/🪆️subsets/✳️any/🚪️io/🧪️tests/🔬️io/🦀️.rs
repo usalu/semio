@@ -6,11 +6,28 @@
 //! rows (`las` 0.11, `ply-rs`, `tobj`, `stl_io`) that belong in this subset's `🔮️oracles/🔣️.json`.
 
 use super::*;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, ByteBuffer, Float32Buffer, ImageAsset, MediaKind, MeshSource, RemodelingMesh, RemodelingSnapshot, SparseCloud};
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{image_asset_from_semio_image_snapshot, mesh_to_las_bytes, mesh_to_ply_bytes, remodeling_png_export, scene_from_semio_mesh, scene_mesh_data, scene_mesh_semio, seed_remodeling_mesh, semio_image_snapshot_from_image_asset};
+use semio_framework_artifact_reference::Dialect;
+use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
+use semio_plugin::MeshData;
 use semio_s_artifact_remodel_remodeling_write::standards::v1::subsets::any::io::export::serializers::artifacts as export;
 use semio_s_artifact_remodel_remodeling_read::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
 use semio_os_kernel::io::io_mechanism::{Deserializer, Serializer};
 use semio_framework::io_schema::IoPayload;
 use semio_plugin::mesh_from_kind;
+
+fn block_on_io<F: std::future::Future>(future: F) -> F::Output {
+    let mut future = std::pin::pin!(future);
+    let waker = std::task::Waker::noop();
+    let mut context = std::task::Context::from_waker(waker);
+    loop {
+        match future.as_mut().poll(&mut context) {
+            std::task::Poll::Ready(value) => return value,
+            std::task::Poll::Pending => std::thread::yield_now(),
+        }
+    }
+}
 
 const PLY_FIXTURE: &[u8] = include_bytes!("../🧫️fixtures/🧱️four-points.ply");
 const OBJ_FIXTURE: &str = include_str!("../🧫️fixtures/🗿️unit-cube.obj");
@@ -40,7 +57,7 @@ fn scene_with_a_sparse_cloud() -> RemodelingSnapshot {
 
 #[semio_framework_async_macros::async_test]
 async fn ply_fixture_seeds_four_sparse_points_with_colors() {
-    let outcome = import::ply::v1_0::any::PlyIntoRemodeling::deserialize(&IoPayload::Binary(PLY_FIXTURE.to_vec())).await.expect("ply fixture imports");
+    let outcome = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::ply::v1_0::any::PlyIntoRemodeling::deserialize(&IoPayload::Binary(PLY_FIXTURE.to_vec()), control))).expect("ply fixture imports");
     let sparse = outcome.value.results.sparse.expect("the fixture's points land in results.sparse");
     assert_eq!(sparse.points.to_f32_vec(), vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
     assert_eq!(sparse.colors.expect("the fixture carries red/green/blue").to_u8_vec(), vec![255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]);
@@ -50,20 +67,20 @@ async fn ply_fixture_seeds_four_sparse_points_with_colors() {
 #[semio_framework_async_macros::async_test]
 async fn ply_export_then_import_recovers_the_sparse_cloud() {
     let scene = scene_with_a_sparse_cloud();
-    let exported = export::ply::v1_0::any::RemodelingIntoPly::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("ply export");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::ply::v1_0::any::RemodelingIntoPly::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("ply export");
     let IoPayload::Binary(bytes) = exported.value else { panic!("ply is a binary payload") };
     assert!(bytes.starts_with(b"ply"), "the export must be a real ply file");
-    let back = import::ply::v1_0::any::PlyIntoRemodeling::deserialize(&IoPayload::Binary(bytes)).await.expect("ply re-import");
+    let back = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::ply::v1_0::any::PlyIntoRemodeling::deserialize(&IoPayload::Binary(bytes), control))).expect("ply re-import");
     assert_eq!(back.value.results.sparse.expect("sparse survives").points.to_f32_vec(), scene.results.sparse.expect("sparse").points.to_f32_vec());
 }
 
 #[semio_framework_async_macros::async_test]
 async fn las_export_then_import_recovers_the_sparse_positions() {
     let scene = scene_with_a_sparse_cloud();
-    let exported = export::las::v1_0::any::RemodelingIntoLas::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("las export");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::las::v1_0::any::RemodelingIntoLas::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("las export");
     let IoPayload::Binary(bytes) = exported.value else { panic!("las is a binary payload") };
     assert_eq!(&bytes[0..4], b"LASF");
-    let back = import::las::v1_0::any::LasIntoRemodeling::deserialize(&IoPayload::Binary(bytes)).await.expect("las re-import");
+    let back = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::las::v1_0::any::LasIntoRemodeling::deserialize(&IoPayload::Binary(bytes), control))).expect("las re-import");
     let recovered = back.value.results.sparse.expect("sparse survives").points.to_f32_vec();
     assert_eq!(recovered.len(), 12);
     for (left, right) in recovered.iter().zip(scene.results.sparse.expect("sparse").points.to_f32_vec()) {
@@ -73,13 +90,13 @@ async fn las_export_then_import_recovers_the_sparse_positions() {
 
 #[semio_framework_async_macros::async_test]
 async fn las_export_refuses_a_scene_with_no_cloud() {
-    let error = export::las::v1_0::any::RemodelingIntoLas::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect_err("a cloud-less scene has nothing to write as las");
-    assert!(error.cause.message.contains("results.sparse and results.dense are both absent or empty"), "{}", error.cause.message);
+    let error = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::las::v1_0::any::RemodelingIntoLas::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect_err("a cloud-less scene has nothing to write as las");
+    assert!(error.cause.message().contains("results.sparse and results.dense are both absent or empty"), "{}", error.cause.message());
 }
 
 #[semio_framework_async_macros::async_test]
 async fn obj_fixture_seeds_a_durable_mesh_that_replays() {
-    let outcome = import::obj::v3_0::any::ObjIntoRemodeling::deserialize(&IoPayload::Text(OBJ_FIXTURE.to_string())).await.expect("obj fixture imports");
+    let outcome = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::obj::v3_0::any::ObjIntoRemodeling::deserialize(&IoPayload::Text(OBJ_FIXTURE.to_string()), control))).expect("obj fixture imports");
     let scene = outcome.value;
     assert_eq!(scene.results.mesh.source, MeshSource::Imported);
     let mesh = scene_mesh_data(&scene).expect("the seeded durable mesh replays");
@@ -89,7 +106,7 @@ async fn obj_fixture_seeds_a_durable_mesh_that_replays() {
 #[semio_framework_async_macros::async_test]
 async fn obj_export_writes_the_scene_mesh_as_real_obj_text() {
     let scene = default_remodeling_scene();
-    let exported = export::obj::v3_0::any::RemodelingIntoObj::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("obj export of the placeholder box");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::obj::v3_0::any::RemodelingIntoObj::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("obj export of the placeholder box");
     let IoPayload::Text(text) = exported.value else { panic!("obj is a text payload") };
     assert_eq!(text.lines().filter(|line| line.starts_with("v ")).count(), mesh_from_kind("box").vertex_count());
     assert!(text.lines().any(|line| line.starts_with("f ")), "{text}");
@@ -97,14 +114,14 @@ async fn obj_export_writes_the_scene_mesh_as_real_obj_text() {
 
 #[semio_framework_async_macros::async_test]
 async fn stl_fixture_seeds_a_four_facet_triangle_soup() {
-    let outcome = import::stl::v_ascii::any::StlIntoRemodeling::deserialize(&IoPayload::Text(STL_FIXTURE.to_string())).await.expect("stl fixture imports");
+    let outcome = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::stl::v_ascii::any::StlIntoRemodeling::deserialize(&IoPayload::Text(STL_FIXTURE.to_string()), control))).expect("stl fixture imports");
     let mesh = scene_mesh_data(&outcome.value).expect("the seeded durable mesh replays");
     assert_eq!(triangle_count(&mesh), 4, "the fixture's 4 facets survive");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn stl_export_writes_an_ascii_solid() {
-    let exported = export::stl::v_ascii::any::RemodelingIntoStl::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("stl export");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::stl::v_ascii::any::RemodelingIntoStl::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("stl export");
     let IoPayload::Text(text) = exported.value else { panic!("ascii stl is a text payload") };
     assert!(text.trim_start().starts_with("solid"), "{text}");
     assert_eq!(text.matches("facet normal").count(), mesh_from_kind("box").triangle_count());
@@ -112,48 +129,48 @@ async fn stl_export_writes_an_ascii_solid() {
 
 #[semio_framework_async_macros::async_test]
 async fn gltf_export_then_import_recovers_the_mesh() {
-    let exported = export::gltf::v2_0::any::RemodelingIntoGltf::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("gltf export");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::gltf::v2_0::any::RemodelingIntoGltf::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("gltf export");
     let IoPayload::Binary(bytes) = exported.value else { panic!("glb is a binary payload") };
     assert!(bytes.starts_with(b"glTF"), "the export must be a real glb container");
-    let back = import::gltf::v2_0::any::GltfIntoRemodeling::deserialize(&IoPayload::Binary(bytes)).await.expect("glb re-import");
+    let back = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::gltf::v2_0::any::GltfIntoRemodeling::deserialize(&IoPayload::Binary(bytes), control))).expect("glb re-import");
     let mesh = scene_mesh_data(&back.value).expect("the seeded durable mesh replays");
     assert_eq!(triangle_count(&mesh), mesh_from_kind("box").triangle_count());
 }
 
 #[semio_framework_async_macros::async_test]
 async fn png_fixture_becomes_a_single_frame_image_sequence() {
-    let outcome = import::png::v1_2::any::PngIntoRemodeling::deserialize(&IoPayload::Binary(PNG_FIXTURE.to_vec())).await.expect("png fixture imports");
+    let outcome = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::png::v1_2::any::PngIntoRemodeling::deserialize(&IoPayload::Binary(PNG_FIXTURE.to_vec()), control))).expect("png fixture imports");
     let scene = outcome.value;
     assert_eq!(scene.streams.len(), 1);
     assert_eq!(scene.streams[0].kind, MediaKind::ImageSequence);
     assert_eq!(scene.streams[0].frames.len(), 1);
     let asset_id = scene.streams[0].frames[0].asset_id.clone();
     assert!(scene.assets.contains_key(&asset_id), "the frame points at a real registered asset handle");
-    let decoded = semio_image_from_png_bytes(PNG_FIXTURE).expect("the python-authored fixture is a real png");
+    let decoded = semio_image_snapshot_from_image_asset(&ImageAsset { mime: "image/png".into(), data: base64_codec::base64_standard_encode(PNG_FIXTURE), width: 2, height: 2 }).expect("the python-authored fixture is a real png");
     assert_eq!((decoded.width, decoded.height), (2, 2));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn png_export_refuses_a_scene_with_no_raster_or_texture() {
-    let error = export::png::v1_2::any::RemodelingIntoPng::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect_err("a raster-less scene has nothing to write as png");
-    assert!(error.cause.message.contains("no raster or texture asset is available"), "{}", error.cause.message);
+    let error = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::png::v1_2::any::RemodelingIntoPng::serialize(&default_remodeling_scene(), &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect_err("a raster-less scene has nothing to write as png");
+    assert!(error.cause.message().contains("no raster or texture asset is available"), "{}", error.cause.message());
 }
 
 #[semio_framework_async_macros::async_test]
 async fn json_round_trips_the_scene_exactly() {
     let scene = scene_with_a_sparse_cloud();
-    let exported = export::json::v_rfc8259::any::RemodelingIntoJson::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("json export");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::json::v_rfc8259::any::RemodelingIntoJson::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("json export");
     let IoPayload::Text(text) = exported.value else { panic!("json is a text payload") };
-    let back = import::json::v_rfc8259::any::JsonIntoRemodeling::deserialize(&IoPayload::Text(text)).await.expect("json import");
+    let back = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::json::v_rfc8259::any::JsonIntoRemodeling::deserialize(&IoPayload::Text(text), control))).expect("json import");
     assert_eq!(back.value, scene);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn txt_round_trips_the_scene_exactly_through_this_subsets_own_dsl() {
     let scene = scene_with_a_sparse_cloud();
-    let exported = export::txt::v_utf_8::any::RemodelingIntoTxt::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty()).await.expect("dsl export");
+    let exported = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(export::txt::v_utf_8::any::RemodelingIntoTxt::serialize(&scene, &semio_os_kernel::io::io_mechanism::ArchiveChildren::empty(), control))).expect("dsl export");
     let IoPayload::Text(text) = exported.value else { panic!("txt is a text payload") };
-    let back = import::txt::v_utf_8::any::TxtIntoRemodeling::deserialize(&IoPayload::Text(text)).await.expect("dsl import");
+    let back = semio_framework_test_original_snapshot_owners::with_original_native(|control| block_on_io(import::txt::v_utf_8::any::TxtIntoRemodeling::deserialize(&IoPayload::Text(text), control))).expect("dsl import");
     assert_eq!(back.value, scene);
 }
 
@@ -193,14 +210,16 @@ async fn mesh_to_las_bytes_writes_a_227_byte_header_plus_20_bytes_per_point_via_
 #[semio_framework_async_macros::async_test]
 async fn semio_mesh_to_mesh_data_recovers_the_representable_buffers() {
     let mesh = mesh_from_kind("box");
-    let semio = mesh_data_to_semio_mesh(&mesh);
-    let recovered = semio_mesh_to_mesh_data(&semio);
+    let mut scene = default_remodeling_scene();
+    seed_remodeling_mesh(&mut scene, &mesh).expect("seed mesh");
+    let semio = scene_mesh_semio(&scene).expect("export mesh");
+    let recovered = scene_mesh_data(&scene_from_semio_mesh(&semio).expect("import mesh")).expect("replay mesh");
     assert_eq!(recovered.positions, mesh.positions);
     assert_eq!(recovered.normals, mesh.normals);
     assert_eq!(recovered.uvs, mesh.uvs);
     assert_eq!(recovered.indices, mesh.indices);
     assert!(recovered.face_ids.is_empty(), "face_ids has no SemioMeshSnapshot slot, honestly absent");
-    assert!(semio_mesh_to_mesh_data(&SemioMeshSnapshot::default()).positions.is_empty(), "no primitive at all yields a default MeshData, not a panic");
+    assert!(scene_from_semio_mesh(&Default::default()).is_err(), "no primitive is rejected");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -210,7 +229,7 @@ async fn png_export_round_trips_a_stored_texture_asset() {
     let pixels: Vec<u8> = (0..4 * 4 * 4).map(|i| (i % 256) as u8).collect();
     let image = SemioImageSnapshot { width: 4, height: 4, colorspace: SemioColorspace::Rgba, bit_depth: 8, frames: vec![SemioImageFrame { delay_ms: 0, rgba8: pixels.clone() }], ..SemioImageSnapshot::default() };
     let asset = image_asset_from_semio_image_snapshot(&image).expect("real png bridge encode");
-    let create = semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_asset("tex-1".into(), asset);
+    let create = semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation::CreateAsset(semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_asset::CreateAsset { key: "tex-1".into(), asset });
     let outcome = <semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation as protocol::ColdMutation<RemodelingSnapshot>>::diff(&create, &scene);
     assert!(!outcome.messages().iter().any(|message| matches!(message.level, semio_framework_diagnostic::Severity::Error | semio_framework_diagnostic::Severity::Fatal)), "create-asset tex-1 rejected: {:?}", outcome.messages());
     let mut scene = protocol::apply_diff_cold(outcome.diff(), &scene).expect("create-asset tex-1 applies");
@@ -218,7 +237,7 @@ async fn png_export_round_trips_a_stored_texture_asset() {
     let result = remodeling_png_export(&scene).expect("png export");
     assert_eq!(result.mime_type, "image/png");
     assert_eq!(result.encoding.as_deref(), Some("base64"));
-    let redecoded = semio_image_from_png_bytes(&base64_codec::base64_standard_decode(result.data.as_bytes()).expect("valid base64")).expect("exported bytes are real PNG");
+    let redecoded = semio_image_snapshot_from_image_asset(&ImageAsset { mime: "image/png".into(), data: result.data.clone(), width: 4, height: 4 }).expect("exported bytes are real PNG");
     assert_eq!((redecoded.width, redecoded.height), (4, 4));
     assert_eq!(redecoded.frames.first().map(|frame| frame.rgba8.clone()), Some(pixels));
 }

@@ -25,7 +25,7 @@ const SHEET: &str = "sheet:";
 const RAW_BYTES: usize = 4096;
 
 pub fn definition(mut grid: WindowKindDefinition) -> WindowKindDefinition {
-    let mut action = ActionDefinition::bounded_catalog(ACTION, LocalizedLabel::native("Displayed Worksheet", "Angezeigtes Arbeitsblatt"), ActionKind::Mutation)
+    let mut action = ActionDefinition::bounded_catalog(ACTION, LocalizedLabel::native("Displayed Worksheet", "Angezeigtes Arbeitsblatt"), ActionKind::View)
         .with_args([ActionArgDef::text("value", LocalizedLabel::native("Worksheet", "Arbeitsblatt")).required()])
         .in_palette(false);
     action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;

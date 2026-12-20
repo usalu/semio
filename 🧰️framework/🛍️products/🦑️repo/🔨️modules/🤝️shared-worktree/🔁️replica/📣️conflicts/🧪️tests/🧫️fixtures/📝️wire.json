@@ -1,0 +1,92 @@
+{
+ "cases": [
+  {
+   "name": "one plain record",
+   "originId": "b",
+   "records": [
+    {
+     "path": "a/b.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": true,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000001-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "atMs": 10,
+     "kept": "/tmp/lost/x.txt"
+    }
+   ]
+  },
+  {
+   "name": "base, null winner, reason and an acknowledgement",
+   "originId": "b",
+   "ackedMs": 15,
+   "records": [
+    {
+     "path": "a/b.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": true,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000001-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "atMs": 10,
+     "baseSha256": "cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+     "reason": "clash",
+     "kept": null
+    },
+    {
+     "path": "d.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": false,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000001-000000-a",
+     "winnerOperation": "delete",
+     "winnerSha256": null,
+     "atMs": 20,
+     "baseSha256": null,
+     "reason": "stale-file",
+     "kept": null
+    }
+   ]
+  },
+  {
+   "name": "unicode, quotes and control characters in the path, pressure",
+   "originId": "b",
+   "ackedMs": 0,
+   "pressure": {
+    "unacknowledged": 1001,
+    "soft": 1000,
+    "hard": 5000,
+    "full": false
+   },
+   "records": [
+    {
+     "path": "dir/\"q\"\\é 🧬   \u0001.txt",
+     "loserOrigin": "b",
+     "loserSha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+     "loserBytes": 1,
+     "retrievable": true,
+     "winnerOrigin": "a",
+     "winnerHlc": "0000000000001-000000-a",
+     "winnerOperation": "put",
+     "winnerSha256": "50e721e49c013f00c62cf59f2163542a9d8df02464efeb615d31051b0fddc326",
+     "atMs": 10,
+     "reason": "replayed-history",
+     "kept": null
+    }
+   ]
+  },
+  {
+   "name": "an empty ledger",
+   "originId": "b",
+   "records": []
+  }
+ ]
+}

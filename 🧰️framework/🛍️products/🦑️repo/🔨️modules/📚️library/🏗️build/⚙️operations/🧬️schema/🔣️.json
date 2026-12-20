@@ -29,8 +29,8 @@
         "mode": { "enum": ["allowed"] },
         "execution": { "enum": ["command"] },
         "capability": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
-        "memoryMegabytes": { "type": "integer", "minimum": 1, "description": "The memory budget of the operation; with `measuredBy` it is only the default for what has no measurement." },
-        "measuredBy": { "enum": ["paths"], "description": "The budget follows the measured peak of each path argument (the peaks the checkout tests record, margin and bounds of the checkout test policy `measured`); a path without a measurement is budgeted with `memoryMegabytes`." },
+        "memoryMegabytes": { "type": "integer", "minimum": 1 },
+        "measuredBy": { "const": "paths" },
         "seconds": { "type": "integer", "minimum": 1 },
         "adopts": { "enum": ["graph-generation"] },
         "arguments": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/RemoteArgument" } }

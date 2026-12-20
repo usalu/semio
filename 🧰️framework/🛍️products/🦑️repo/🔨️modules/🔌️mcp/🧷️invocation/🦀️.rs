@@ -73,6 +73,10 @@ impl BuildTool {
         if let Some((name,_))=arguments.iter().find(|(_,value)|value.is_null()) {
             return Err(format!("{name} must not be null"));
         }
+        if let Some(conflict) = schema.not.as_ref().and_then(|excluded|
+            excluded.any_of.iter().find(|pair|pair.required.iter().all(|name|arguments.get(name).and_then(Value::as_bool)==Some(true)))) {
+            return Err(format!("{} cannot both be true", conflict.required.join(" and ")));
+        }
         if self.remote.is_some() && arguments.contains_key("headroom_megabytes") && arguments.get("worker").and_then(Value::as_str) != Some("any") {
             return Err("headroom_megabytes requires worker any".into());
         }
@@ -81,6 +85,9 @@ impl BuildTool {
             if let Some(history)=arguments.get("pressure_history"){
                 invocation.pressure_history=history.as_bool().ok_or("pressure_history must be true or false")?;
                 if invocation.pressure_history&&!self.native{return Err("native Warden pressure history is unavailable".into());}
+            }
+            if arguments.get("charges").and_then(Value::as_bool)==Some(true)&&!self.native{
+                return Err("native capacity charges are unavailable".into());
             }
         }
         invocation.argv.push(self.operation.clone());
@@ -194,6 +201,9 @@ mod tests {
             let tool = surface.tools.iter().find(|t| t.schema.name == case["tool"].as_str().unwrap()).unwrap();
             let result = tool.plan(&case["arguments"], &surface.policy);
             assert_eq!(result.is_ok(), case["valid"], "{}: {result:?}", case["id"]);
+            if let Some(expected) = case["error"].as_str() {
+                assert_eq!(result.as_ref().unwrap_err(), expected, "{}", case["id"]);
+            }
             if let Ok(result) = result {
                 assert_eq!(serde_json::json!(result.argv), case["argv"], "{}", case["id"]);
                 if let Some(expected) = case.get("environment") { assert_eq!(serde_json::json!(result.environment), *expected, "{}", case["id"]); }

@@ -1,6 +1,21 @@
-//! 🧱️ Create layout app: the manifest stitch that builds the layout app definition from the per node definitions. See [`super`].
+//! 🧱️ Create layout app: the manifest stitch that builds the layout app definition from the per node definitions..
 
-use super::*;
+use semio_framework::InteractiveJobClassification;
+use semio_plugin::{ActionArgDef,ActionArgOption,ActionDefinition,ActionKind,ArtifactKindSpec,Editor,GranularityDefinition,HierarchyProvider,HoverSpec,InteractionDefinition,InteractionRef,MediaClass,MediaForm,MediaType,MergeMode,OsMediaCapability,SelectionMethod,SelectionMode,SelectionSpec};
+use semio_ui_locale::LocalizedLabel;
+use semio_s_artifact_layout_layout_editor_commands::{LAYOUT_GRANULARITY_ELEMENT,LAYOUT_INTERACTION_ELEMENTS};
+use semio_s_artifact_layout_layout_editor_commands::modes::edit;
+use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint,preview};
+use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT;
+use semio_s_artifact_layout_layout_editor_panels::{catalogue as catalogue_panel,document as document_panel,inspection as inspection_panel,preflight as preflight_panel};
+
+fn layout_internal_action(id:&str,label:impl Into<LocalizedLabel>,kind:ActionKind)->ActionDefinition {
+    ActionDefinition { in_palette:false, ..ActionDefinition::bounded_catalog(id,label,kind) }
+}
+
+fn layout_internal_command(id:&str,label:impl Into<LocalizedLabel>,category:&str,kind:ActionKind)->semio_plugin::CommandDefinition {
+    semio_plugin::CommandDefinition { in_palette:false, ..semio_plugin::CommandDefinition::bounded_catalog(id,label,category,kind) }
+}
 
 //#region 🔖️Manifest
 /// 🧲️ Blueprint gesture actions update one window. Transform commands commit geometry to the shared document.

@@ -1,0 +1,163 @@
+[
+ {
+  "name": "outcomes are classified by exit and cache",
+  "output": "diagnostics",
+  "turns": [
+   {
+    "at": 0,
+    "units": [
+     [
+      0,
+      "local"
+     ],
+     [
+      0,
+      null
+     ],
+     [
+      1,
+      null
+     ]
+    ],
+    "settled": false
+   }
+  ],
+  "expected": [
+   "1:1:1"
+  ]
+ },
+ {
+  "name": "changes inside the publication interval wait for the next turn",
+  "output": "diagnostics",
+  "turns": [
+   {
+    "at": 0,
+    "units": [
+     [
+      0,
+      null
+     ]
+    ],
+    "settled": false
+   },
+   {
+    "at": 100,
+    "units": [
+     [
+      0,
+      null
+     ],
+     [
+      0,
+      null
+     ]
+    ],
+    "settled": false
+   },
+   {
+    "at": 250,
+    "units": [
+     [
+      0,
+      null
+     ],
+     [
+      0,
+      null
+     ]
+    ],
+    "settled": false
+   }
+  ],
+  "expected": [
+   "0:1:0",
+   "0:2:0"
+  ]
+ },
+ {
+  "name": "the settled turn reports unpublished changes once",
+  "output": "diagnostics",
+  "turns": [
+   {
+    "at": 0,
+    "units": [
+     [
+      0,
+      null
+     ]
+    ],
+    "settled": false
+   },
+   {
+    "at": 10,
+    "units": [
+     [
+      0,
+      null
+     ],
+     [
+      2,
+      null
+     ]
+    ],
+    "settled": true
+   },
+   {
+    "at": 900,
+    "units": [
+     [
+      0,
+      null
+     ],
+     [
+      2,
+      null
+     ],
+     [
+      0,
+      null
+     ]
+    ],
+    "settled": true
+   }
+  ],
+  "expected": [
+   "0:1:0",
+   "0:1:1"
+  ]
+ },
+ {
+  "name": "nothing completed publishes nothing",
+  "output": "diagnostics",
+  "turns": [
+   {
+    "at": 0,
+    "units": [],
+    "settled": false
+   },
+   {
+    "at": 500,
+    "units": [],
+    "settled": true
+   }
+  ],
+  "expected": []
+ },
+ {
+  "name": "machine output is untouched",
+  "output": "compiler-records",
+  "turns": [
+   {
+    "at": 0,
+    "units": [
+     [
+      0,
+      null
+     ]
+    ],
+    "settled": true
+   }
+  ],
+  "expected": []
+ }
+]

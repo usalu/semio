@@ -25,6 +25,7 @@ pub(super) fn compile(payload: &Path, documents: &[String], contract: &syn::Path
     };
     let definitions = output(compiled.definitions_json)?;
     let seeds = output(compiled.seed_definitions_json)?;
+    let shows_inputs = compiled.shows_inputs;
     Ok(quote!(::core::option::Option::Some(#contract::CompiledMutationInputDefinitions {
         provenance: <Self as #contract::MutationLeaf>::PROVENANCE,
         semantic_kind: <Self as #contract::MutationLeaf>::DESCRIPTOR.semantic_kind,
@@ -33,5 +34,6 @@ pub(super) fn compile(payload: &Path, documents: &[String], contract: &syn::Path
         framework_document_sha256: &[#(#framework),*],
         definitions_json: #definitions,
         seed_definitions_json: #seeds,
+        shows_inputs: #shows_inputs,
     })))
 }

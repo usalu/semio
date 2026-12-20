@@ -32,8 +32,11 @@
         "timeDigits": 15,
         "sourceHeal": "heal",
         "contractsDirectory": "green-contracts",
+        "witnessDirectory": "witness",
+        "maximumWitnessBytes": 1048576,
         "signatureRole": "cache-write",
-        "signatureLabel": "green-receipt"
+        "signatureLabel": "green-receipt",
+        "maximumExclusionLines": 12
       }
     },
     "Sha256": {
@@ -246,7 +249,29 @@
         "heal": {
           "en": "[green] the installed generation is stale for this checkout; looking for a newer compatible green generation",
           "de": "[green] die installierte Generation ist für diesen Checkout veraltet; suche eine neuere kompatible grüne Generation"
+        },
+        "excluded": {
+          "en": "[green] candidate {generation} of {publisher} excluded by predicate {predicate} ({paths} contract file(s) differ): {reason}",
+          "de": "[green] Kandidat {generation} von {publisher} durch Prädikat {predicate} ausgeschlossen ({paths} Vertragsdatei(en) weichen ab): {reason}"
+        },
+        "fallback": {
+          "en": "[green] the live tree could not be promoted; falling back to the newest green generation of {triple} although its contract files differ from the checkout (predicate incompatible waived)",
+          "de": "[green] der Live-Baum ließ sich nicht befördern; weiche auf die neueste grüne Generation von {triple} aus, obwohl ihre Vertragsdateien vom Checkout abweichen (Prädikat incompatible aufgehoben)"
         }
+      }
+    },
+    "PredicateOrder": {
+      "const": ["none", "notGreen", "badSignature", "tooOld", "notAfter", "incompatible", "noNewer"]
+    },
+    "Predicates": {
+      "const": {
+        "none": {"en": "the receipt belongs to another host class", "de": "die Quittung gehört zu einer anderen Rechnerklasse"},
+        "notGreen": {"en": "the receipt lacks a passed smoke", "de": "der Quittung fehlt ein bestandener Rauchtest"},
+        "badSignature": {"en": "the receipt carries no valid signature of a registered fleet origin", "de": "die Quittung trägt keine gültige Signatur eines registrierten Flottenursprungs"},
+        "tooOld": {"en": "the receipt is older than the maximum age", "de": "die Quittung ist älter als das Höchstalter"},
+        "notAfter": {"en": "the receipt is older than the required floor", "de": "die Quittung ist älter als die geforderte Untergrenze"},
+        "incompatible": {"en": "the receipt was built against other contract files than the checkout holds", "de": "die Quittung wurde gegen andere Vertragsdateien gebaut als der Checkout enthält"},
+        "noNewer": {"en": "the receipt is not newer than the stale installed generation", "de": "die Quittung ist nicht neuer als die veraltete installierte Generation"}
       }
     },
     "Reasons": {

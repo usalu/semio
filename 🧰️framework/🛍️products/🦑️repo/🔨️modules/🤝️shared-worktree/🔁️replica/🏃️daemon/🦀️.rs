@@ -71,9 +71,7 @@ pub fn read_machine(worktree: &Path) -> Result<Option<Machine>, String> {
     Ok(Some(Machine { origin: field("originId")?, group: field("groupId")?, store: PathBuf::from(field("storeRoot")?), key: value["key"].as_str().map(str::to_owned) }))
 }
 
-fn sync_on(worktree: &Path) -> bool {
-    fs::read_to_string(worktree.join(".cache").join("f").join("sync.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["enabled"].as_bool()).unwrap_or(true)
-}
+fn sync_on(worktree: &Path) -> bool { semio_framework_replica_lock::sync_enabled(worktree) }
 
 /// 🔁️ Whether a daemon that restarts for new code publishes the paths it still holds first: only while the store is reachable, sync is on and the origin is not retired; a retired origin's tree is a stale copy whose files differ from the register, so its restart flush (touched plus recent files) republished old contents over newer edits (2026-12-11 19:09, g1-m05 restart loop, 36 puts every 2 minutes after its retirement). Twin of `flushBeforeRestart` in `../🟦️.ts`.
 fn flushes_on_restart(store_ok: bool, synced: bool, retired: Option<bool>) -> bool { store_ok && synced && retired == Some(false) }
@@ -232,8 +230,7 @@ pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut
         let minimum = pace("healthMilliseconds") / 3;
         std::thread::sleep(Duration::from_millis(minimum.max(1000)));
         if finished.load(Ordering::Relaxed) { break; }
-        let Some(last) = semio_framework_replica_lock::health::read(&local).filter(|record| record["pid"] == std::process::id()) else { continue };
-        if let Some(next) = semio_framework_replica_lock::health::pulse(&last, wall_ms(), phase.label(), minimum.max(1000)) { let _ = semio_framework_replica_lock::health::write(&local, &next); }
+        let _ = semio_framework_replica_lock::health::renew(&local, u64::from(std::process::id()), wall_ms(), phase.label(), minimum.max(1000));
     }); }
     let code = fleet.code();
     let mut supervision = supervise::Supervision::open(config, &worktree, &store, &machine.origin, &machine.group, &code, std::sync::Arc::new(report::code_digest), wall_ms());
@@ -280,14 +277,14 @@ pub(crate) fn duty_due(draining: bool, now: u64, last: u64) -> bool { !draining 
 /// 🛬️ The slice of one follow turn: `followSliceMilliseconds`, `catchUpFollowSliceMilliseconds` once at least `catchUpQueue` paths wait and `drainFollowSliceMilliseconds` while the replica drains, so a replica far behind the fleet or receive-only spends most of its turn applying (the other duties keep their own duty bounds).
 pub(crate) fn follow_slice_milliseconds(queued: usize, draining: bool) -> u64 { if draining { pace("drainFollowSliceMilliseconds") } else if queued as u64 >= pace("catchUpQueue") { pace("catchUpFollowSliceMilliseconds") } else { pace("followSliceMilliseconds") } }
 
-/// 🦘️ The jump of the native replica over a journal it lags far behind (the Rust twin of `jumpIfFar`, the rule and its vectors live in `semio-framework-compaction`): when the newest snapshot of the store saves the replica at least `replica.compaction.catchUpEvents` events, the next `jump_step` seeds the manifest and the cursors from it and the replica reads the tail only; the look at the snapshot is made at most every `jumpRetryMilliseconds`.
+/// 🦘️ The jump of the native replica over a journal it lags far behind (the Rust twin of `jumpIfFar`, the rule and its vectors live in `semio-framework-compaction`): when the newest snapshot of the store saves the replica at least `replica.compaction.catchUpEvents` events, the next `jump_step` seeds the manifest and the cursors from it and the replica reads the tail only; each store probe is followed by a `jumpRetryMilliseconds` cooldown.
 /// @see ../../🗜️compaction/🧲️lag-snapshot/🧬️schema/🔣️.json
 fn far_jump(replica: &mut Replica, now: u64, emit: &mut dyn FnMut(Value)) {
     static TOPOLOGY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🗺️topology/🔣️.json")).expect("fleet topology"));
     if replica.jump_wanted || replica.seed.is_some() { return; }
     let Some(settings) = semio_framework_compaction::Settings::from_value(&TOPOLOGY["replica"]["compaction"]) else { return };
-    let (looked, jump) = semio_framework_compaction::joiner_jump_of(&replica.settings.store, &replica.settings.origin, &replica.cursors, replica.jump_tried_ms, now, &settings);
-    if looked { replica.jump_tried_ms = Some(now); }
+    let (probed, jump) = semio_framework_compaction::joiner_jump_of(&replica.settings.store, &replica.settings.origin, &replica.cursors, replica.jump_tried_ms, now, &settings);
+    if probed { replica.jump_tried_ms = Some(now.max(wall_ms())); }
     if jump { replica.jump_wanted = true; emit(notice("jump", "daemon.jump", &[])); }
 }
 

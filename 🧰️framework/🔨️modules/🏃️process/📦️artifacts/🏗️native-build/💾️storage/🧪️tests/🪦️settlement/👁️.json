@@ -1,0 +1,37 @@
+[
+  {
+    "recorded": "committed",
+    "requested": "committed",
+    "hasControl": true,
+    "hasRequest": true,
+    "accepted": true
+  },
+  {
+    "recorded": "retiring",
+    "requested": "retiring",
+    "hasControl": true,
+    "hasRequest": true,
+    "accepted": true
+  },
+  {
+    "recorded": "committed",
+    "requested": "retiring",
+    "hasControl": true,
+    "hasRequest": true,
+    "accepted": false
+  },
+  {
+    "recorded": "retiring",
+    "requested": "retiring",
+    "hasControl": false,
+    "hasRequest": true,
+    "accepted": false
+  },
+  {
+    "recorded": "committed",
+    "requested": "committed",
+    "hasControl": true,
+    "hasRequest": false,
+    "accepted": false
+  }
+]

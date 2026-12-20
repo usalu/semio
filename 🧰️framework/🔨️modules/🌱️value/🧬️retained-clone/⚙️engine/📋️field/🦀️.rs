@@ -15,6 +15,9 @@ pub struct RetainedFieldCursor<T: RetainedClone> {
 
 impl<T:RetainedClone> RetainedFieldCursor<T>{
 
+ /// 🌱️ Reports an untouched cursor with no original custody.
+ pub fn is_pristine(&self)->bool{!self.closing&&!self.child_closing&&self.child.is_none()&&!self.backing.is_reserved()&&self.native.as_ref().is_none_or(NativeProjectionBacking::terminal_is_empty)&&self.source.terminal_is_empty()&&self.release_reply.is_none()}
+
  fn native_frontier(&self,closing:bool)->Result<Option<RetainedCloneSelection>,ValueError>{
   let Some(native)=self.native.as_ref()else{return Ok(None)};
   if self.child.is_some(){return if native.terminal_is_empty(){Ok(None)}else{Ok(Some(RetainedCloneSelection::new(native.release_demand(None)?,native.release_work_demand())))}}
@@ -161,6 +164,6 @@ impl<T:RetainedClone> RetainedFieldCursor<T>{
 
 }
 
-impl<T:RetainedClone> Drop for RetainedFieldCursor<T>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(empty||std::thread::panicking(),"typed field cursor requires paid original closure");if empty{unsafe{ManuallyDrop::drop(&mut self.child);ManuallyDrop::drop(&mut self.native);ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.release_reply)}}}}
+impl<T:RetainedClone> Drop for RetainedFieldCursor<T>{fn drop(&mut self){let empty=self.terminal_is_empty()||self.is_pristine();assert!(empty||std::thread::panicking(),"typed field cursor requires paid original closure");if empty{unsafe{ManuallyDrop::drop(&mut self.child);ManuallyDrop::drop(&mut self.native);ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.release_reply)}}}}
 
 };}

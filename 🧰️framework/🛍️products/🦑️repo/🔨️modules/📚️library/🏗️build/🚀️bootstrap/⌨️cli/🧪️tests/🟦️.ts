@@ -57,10 +57,31 @@ test("native recovery prebirth closes only the authored build child and retains 
  }}finally{db.close();}
 },30000);
 
+test("artifact-only native installation retains the release Original and never needs a build port",async()=>{
+ const root=process.cwd(),{createBuildBootstrapCapabilitiesV1}=await import("../../../📥️caller/📤️child/🟦️.ts");
+ for(const flag of ["--exclude-dependencies","--exclude-dependencies=true"]){
+  const args=["run","repo-mcp:install",flag],capabilities=await createBuildBootstrapCapabilitiesV1(root,["repo",...args],{SEMIO_BUILD_TOOL:"nx"});
+  expect(capabilities.buildMode).toBe("release");
+  expect(capabilities.launches).toEqual([["repo",...args]]);
+  await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:artifact-only-native-install",maximumElapsedMilliseconds:30000},capabilities,Date.now()),async original=>{
+   const phase=routing.createIssuedResourceControlV1(original,"artifact-only-install",5000);
+   let installed=false;
+   const ports={install:async(context:any)=>{expect(context.invocation).toBe(original);expect(context.control).toBe(phase);expect(context.repoRoot).toBe(root);expect(context.root).toBe(join(root,protocol.owner));installed=true;}};
+   await expect(runNativeRepoRecoveryV1(root,args,original,phase,{})).rejects.toThrow();
+   await expect(runNativeRepoRecoveryV1(root,["run","repo-mcp:install",flag==="--exclude-dependencies"?"--exclude-dependencies=true":"--exclude-dependencies"],original,phase,ports)).rejects.toThrow();
+   expect(installed).toBe(false);
+   expect(await runNativeRepoRecoveryV1(root,args,original,phase,ports)).toBe(true);
+   expect(installed).toBe(true);
+  });
+ }
+},30000);
+
 test("actual Root entry dispatches native recovery before generic image admission",async()=>{
  const source=readFileSync(new URL("../../../⌨️command/⚙️runtime/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("build.ts",source,ts.ScriptTarget.Latest,true),fn=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="runAdmittedBuildInvocationV1");if(!fn)throw Error("Actual Root build dispatch required");
  const code=ts.transpileModule(fn.getText(tree).replace(/^export /u,"").replace(/(await |=>\s*)import\(([^)]+)\)/gu,"$1load($2)").replace(/import\.meta\.url/gu,JSON.stringify(new URL("../../../⌨️command/⚙️runtime/🟦️.ts",import.meta.url).href)),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,{createBuildBootstrapCapabilitiesV1}=await import("../../../📥️caller/📤️child/🟦️.ts"),caller=await import("../../../📥️caller/🟦️.ts"),invocation=await import("../../../🧭️invocation/🟦️.ts"),recovery=await import("../🟦️.ts");
- for(const request of ["repo-mcp:build","repo-mcp:install","repo-cache-retirement:cache-retire-inactive-preview","repo-cache-retirement:cache-retire-inactive","repo-cache-reset:cache-reset-nx","repo-cache-reset:cache-reset-graph","repo-cache-reset:cache-reset-rust","repo-cache-reset:cache-reset-products"]){const args=["run",request],capabilities=await createBuildBootstrapCapabilitiesV1(process.cwd(),["repo",...args],{SEMIO_BUILD_TOOL:"nx"});await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:native-recovery-dispatch",maximumElapsedMilliseconds:30000},capabilities,Date.now()),async original=>{const phase=routing.createIssuedResourceControlV1(original,"native-recovery-dispatch",5000);let bodies=0,stores=0;const bindings={profilePhaseV1:(_phase:string,body:()=>unknown)=>body(),profileMarkV1:()=>{},process,console,checkResourceLeaseControl,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,runOwnedBuildInLeasesV1:async(root:string,actualArgs:string[],actualOriginal:any,actualPhase:any)=>{expect(root).toBe(process.cwd());expect(actualArgs).toEqual(args);expect(actualOriginal).toBe(original);expect(actualPhase).toBe(phase);bodies++;await Promise.resolve();},load:async(path:string)=>{if(path==="../../📥️caller/🟦️.ts")return caller;if(path==="../../🧭️invocation/🟦️.ts")return invocation;if(path==="../../🚀️bootstrap/⌨️cli/🟦️.ts")return recovery;stores++;throw Error("Generic image or graph import reached during native recovery: "+path);}};const run=new Function(...Object.keys(bindings),code+";return runAdmittedBuildInvocationV1")(...Object.values(bindings));await run(process.cwd(),args,original,phase);expect(bodies).toBe(1);expect(stores).toBe(0);});}
+ const requests=["repo-mcp:build","repo-mcp:install","repo-cache-retirement:cache-retire-inactive-preview","repo-cache-retirement:cache-retire-inactive","repo-cache-reset:cache-reset-nx","repo-cache-reset:cache-reset-graph","repo-cache-reset:cache-reset-rust","repo-cache-reset:cache-reset-products"].map(target=>["run",target]);
+ requests.push(["run","repo-mcp:install","--exclude-dependencies"]);
+ for(const args of requests){const capabilities=await createBuildBootstrapCapabilitiesV1(process.cwd(),["repo",...args],{SEMIO_BUILD_TOOL:"nx"});await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:native-recovery-dispatch",maximumElapsedMilliseconds:30000},capabilities,Date.now()),async original=>{const phase=routing.createIssuedResourceControlV1(original,"native-recovery-dispatch",5000);let bodies=0,stores=0;const bindings={profilePhaseV1:(_phase:string,body:()=>unknown)=>body(),profileMarkV1:()=>{},process,console,checkResourceLeaseControl,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,runOwnedBuildInLeasesV1:async(root:string,actualArgs:string[],actualOriginal:any,actualPhase:any)=>{expect(root).toBe(process.cwd());expect(actualArgs).toEqual(args);expect(actualOriginal).toBe(original);expect(actualPhase).toBe(phase);bodies++;await Promise.resolve();},load:async(path:string)=>{if(path==="../../📥️caller/🟦️.ts")return caller;if(path==="../../🧭️invocation/🟦️.ts")return invocation;if(path==="../../🚀️bootstrap/⌨️cli/🟦️.ts")return recovery;stores++;throw Error("Generic image or graph import reached during native recovery: "+path);}};const run=new Function(...Object.keys(bindings),code+";return runAdmittedBuildInvocationV1")(...Object.values(bindings));await run(process.cwd(),args,original,phase);expect(bodies).toBe(1);expect(stores).toBe(0);});}
 },30000);
 
 

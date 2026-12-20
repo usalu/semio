@@ -1,0 +1,5 @@
+# Native Shot Route Review
+
+Bounded static review covered the Add Shot handler, shot camera patches, native export command and request builder, shot unit tests and neutral field-values fixture, and native validation history. Add Shot emits the saved camera, linked shot, active selection and config selection; export resolves the saved camera and constructs the request for either format. The existing native inspector regression compares camera and drawing request values against its JSON fixture, and native history records the persisted-camera regression and pending infrastructure-blocked validation.
+
+No new source defect was demonstrated in this pass. One contract discrepancy deserves product review: the export manifest describes output as named after the shot, while the implementation uses the shot id as the filename. The existing native test explicitly expects the id, and label sanitization and collision policy are unspecified, so replacing it without a defined contract would not be a safe deterministic fix. No code or fixture changed; no build or Cargo command was started. Runtime rendering and actual file output remain unverified by this static pass.

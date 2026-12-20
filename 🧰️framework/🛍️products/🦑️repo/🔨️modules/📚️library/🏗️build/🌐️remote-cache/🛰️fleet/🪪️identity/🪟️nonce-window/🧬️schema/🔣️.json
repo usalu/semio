@@ -7,7 +7,7 @@
     "Policy": {
       "const": {
         "bucketMilliseconds": 1000,
-        "maximumNonces": 600000
+        "maximumNonces": 1200000
       }
     }
   }

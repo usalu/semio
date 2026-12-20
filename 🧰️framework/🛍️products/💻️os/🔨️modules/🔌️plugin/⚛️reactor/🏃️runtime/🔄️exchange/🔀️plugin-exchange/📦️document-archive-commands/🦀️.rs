@@ -8,6 +8,7 @@ pub(super) async fn arm_load_document_archive<PA: PluginApp>(
     instance_id: u32,
     frames: &mut Vec<protocol::AppFrame>,
     command: &mut protocol::AppCommand,
+    parent: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>,
     admission:&mut semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission,
     cx:&mut semio_framework_job::StepContext<'_>,
 ) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
@@ -15,7 +16,10 @@ pub(super) async fn arm_load_document_archive<PA: PluginApp>(
     let seq=*seq;
     let admitted = with_instances_original_mut(runtime, |list| {
         let mut instance = find_instance(list, instance_id)?;
-        let admitted = instance.app.begin_document_archive_load(seq, archive, admission, cx)?;
+        let admitted = match parent {
+            Some(pages) => instance.app.begin_command_document_archive_load(seq, archive, pages, admission, cx)?,
+            None => instance.app.begin_document_archive_load(seq, archive, admission, cx)?,
+        };
         if admitted { instance.cell.pending_effects.retain(); }
         Ok(admitted)
     }).await?;

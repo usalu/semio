@@ -28,8 +28,11 @@
           "internalGainsWM2": null,
           "lightingPowerWM2": 7.5,
           "thermalMassClass": "Medium",
-          "cWirkWhM2k": 90.0,
-          "fanSchedule": null
+          "cWirkWhM2k": 90,
+          "fanSchedule": null,
+          "facadeDaylight": null,
+          "lightingRoomIndex": null,
+          "occupancyProfile": null
         }
       }
     ]
@@ -41,5 +44,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

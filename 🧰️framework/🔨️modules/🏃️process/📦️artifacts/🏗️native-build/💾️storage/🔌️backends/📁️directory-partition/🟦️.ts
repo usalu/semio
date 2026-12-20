@@ -33,7 +33,7 @@ function withDirectoryPartitionStorageV1<T>(options:NativeFixedPlatformOptionsV1
 }
 
 /** 📁️ Routes the storage operations to the portable directory partition that runs unprivileged on every desktop host. */
-export const directoryPartitionStorageOperationsV1:NativeStorageOperationsV1=Object.freeze({
+export const directoryPartitionStorageOperationsV1=Object.freeze<NativeStorageOperationsV1>({
  publication:directoryPartitionPublicationOperationsV1,
  open:openDirectoryPartitionStorageV1,
  openExisting:(options,mode)=>{if(mode!=="mounted"&&mode!=="maintenance"&&mode!=="remounting")throw Error("Declared existing directory scope required");if(!directoryPartitionHostV1())throw Error("Directory partition backend unavailable on this platform");return openExistingNativeFixedPlatformV1(options);},

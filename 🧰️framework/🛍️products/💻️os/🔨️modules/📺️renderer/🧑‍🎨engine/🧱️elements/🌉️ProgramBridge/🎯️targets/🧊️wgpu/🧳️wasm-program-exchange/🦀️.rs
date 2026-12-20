@@ -412,17 +412,43 @@ use semio_framework_value::ToValue;
         drive_observed_archive(client, instance_id, host, &|| false, &mut |_: &protocol::DocumentArchiveLoadStatus| {}).await.map(|_| ())
     }
 
+    /// 🔎️ Distinguishes an admitted archive operation from the guest's exact unknown-operation refusal.
+    pub async fn archive_operation_present(client: &KernelClient, instance_id: u32, operation: u64) -> Result<bool, ProgramFault> {
+        let seq = next_seq();
+        let outcome = exchange(client, instance_id, vec![AppCommand::PollDocumentArchiveLoad { seq, operation }]).await?;
+        for frame in &outcome.frames {
+            match frame {
+                AppFrame::DocumentArchiveLoad { in_reply_to, status } if *in_reply_to == seq && status.operation == operation => return Ok(true),
+                AppFrame::Error { in_reply_to: Some(reply), fault, report } if *reply == seq => {
+                    let decoded = decode_wire::<semio_framework::Fault>(fault).map_err(ProgramFault::from)?;
+                    if decoded.code.0 == semio_plugin::plugin_app_close_prelude::semio_plugin_decl_app::DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE { return Ok(false); }
+                    return Err(app_frame_error_message(fault, report).into());
+                }
+                _ => {}
+            }
+        }
+        Err("document archive custody query received no exact answer".to_string().into())
+    }
+
     /// 🔭️ The same admit, poll, cancel and acknowledge drive with the caller's cancellation read before every step and every polled status handed to `progress`; answers the events the program holds that the archive lacks (`0` for a load).
-    pub async fn drive_observed_archive(client: &KernelClient, instance_id: u32, mut host: protocol::DocumentArchiveLoadHost, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<u64, ProgramFault> {
+    pub async fn drive_observed_archive(client: &KernelClient, instance_id: u32, host: protocol::DocumentArchiveLoadHost, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<u64, ProgramFault> {
+        let (outcome, ahead) = drive_archive_outcome(client, instance_id, host, cancelled, progress).await?;
+        match outcome {
+            protocol::DocumentArchiveLoadOutcome::Ready => Ok(ahead),
+            protocol::DocumentArchiveLoadOutcome::Cancelled => Err(DOCUMENT_LOAD_CANCELLED.to_string().into()),
+            protocol::DocumentArchiveLoadOutcome::Fault(fault) => Err(app_frame_error_message(&fault, &[]).into()),
+        }
+    }
+
+    /// 🧾 Drives the same exact host to an acknowledged typed terminal outcome.
+    pub async fn drive_archive_outcome(client: &KernelClient, instance_id: u32, mut host: protocol::DocumentArchiveLoadHost, cancelled: &impl Fn() -> bool, progress: &mut impl FnMut(&protocol::DocumentArchiveLoadStatus)) -> Result<(protocol::DocumentArchiveLoadOutcome, u64), ProgramFault> {
         loop {
             if cancelled() {
                 host.request_cancel();
             }
             let (seq, command) = match host.step(next_seq) {
                 protocol::DocumentArchiveLoadStep::Send { seq, command } => (seq, command),
-                protocol::DocumentArchiveLoadStep::Finished(protocol::DocumentArchiveLoadOutcome::Ready) => return Ok(host.ahead()),
-                protocol::DocumentArchiveLoadStep::Finished(protocol::DocumentArchiveLoadOutcome::Cancelled) => return Err((DOCUMENT_LOAD_CANCELLED.to_string()).into()),
-                protocol::DocumentArchiveLoadStep::Finished(protocol::DocumentArchiveLoadOutcome::Fault(fault)) => return Err((app_frame_error_message(&fault, &[])).into()),
+                protocol::DocumentArchiveLoadStep::Finished(outcome) => return Ok((outcome, host.ahead())),
             };
             let outcome = exchange(client, instance_id, vec![command]).await?;
             let answer = outcome.frames.iter().find(|frame| match frame {

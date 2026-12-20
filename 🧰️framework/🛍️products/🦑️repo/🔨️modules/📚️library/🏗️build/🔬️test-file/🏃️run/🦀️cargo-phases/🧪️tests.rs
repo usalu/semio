@@ -37,7 +37,10 @@ fn cargo_worker_only_accepts_a_closed_admitted_test() {
     let root = std::env::current_dir().unwrap().canonicalize().unwrap();
     let arguments = ["cargo", "--store=shared", "--configuration=prototype", "--", "test",
         "-p", "semio-sample", "--lib", "--message-format=json-render-diagnostics"];
-    let wire = json!({"version":1,"arguments":arguments,"preparationMs":100,"executionMs":50});
+    let wire = json!({"version":1,"arguments":arguments,"preparationMs":100,"executionMs":50,"verdict":"counts.json"});
+    let mut unowned = wire.clone();
+    unowned.as_object_mut().unwrap().remove("verdict");
+    assert!(Request::open(&unowned.to_string()).is_none());
     let input = |wire: &Value| Request::open(&wire.to_string());
     let request = input(&wire).unwrap();
     let mut launch = vec!["repo"];
@@ -63,7 +66,7 @@ fn cargo_selections_match_the_language_neutral_contract() {
     for row in vectors["selections"].as_array().unwrap() {
         let mut arguments = crate::direct_test_file::cargo_test_ingress_arguments().map(str::to_owned).collect::<Vec<_>>();
         arguments.extend(row["arguments"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()));
-        let wire = json!({"version":1,"arguments":arguments,"preparationMs":100,"executionMs":50});
+        let wire = json!({"version":1,"arguments":arguments,"preparationMs":100,"executionMs":50,"verdict":"counts.json"});
         let request = Request::open(&wire.to_string());
         assert_eq!(request.is_some(), row["accepted"].as_bool().unwrap(), "{}", row["name"]);
         if let Some(request) = request {

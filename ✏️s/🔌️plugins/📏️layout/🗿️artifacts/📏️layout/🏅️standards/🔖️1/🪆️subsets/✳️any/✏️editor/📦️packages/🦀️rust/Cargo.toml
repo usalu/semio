@@ -51,6 +51,7 @@ semio-s-artifact-layout-layout-export-sources = { path = "../../📤️export-to
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-framework-value-dictionary = { workspace = true }
+semio-s-artifact-layout-layout-editor-manifest = { path = "../../🧱️create-layout-app/📦️packages/🦀️rust" }
 semio-s-artifact-layout-layout-editor-commands = { workspace = true }
 semio-s-artifact-layout-layout-editor-panels = { workspace = true }
 semio-s-artifact-layout-layout-engine = { workspace = true }
@@ -59,6 +60,7 @@ semio-s-artifact-layout-layout-engine-json = { workspace = true }
 semio-s-artifact-layout-layout-examples = { workspace = true }
 semio-s-artifact-layout-layout-host = { workspace = true }
 semio-s-artifact-layout-layout-model = { workspace = true }
+semio-s-artifact-layout-layout-clipboard = { path = "../../📋️clipboard/🏭️producer/📦️packages/🦀️rust" }
 semio-s-artifact-layout-layout-clipboard-core = { path = "../../📋️clipboard/🧠️core/📦️packages/🦀️rust" }
 semio-s-artifact-layout-layout-mutations = { workspace = true }
 semio-s-artifact-layout-layout-mutations-content = { workspace = true }

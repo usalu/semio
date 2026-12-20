@@ -1,0 +1,5 @@
+# Landing JSON Contract
+
+The landing gate imports two distinct checks. `landMissingJsonFilesV1` reports exact literal JSON file references, rejects targets outside the overlay or through symlinks, preserves source order, and ignores computed imports and method calls. `landJsonReachV1` follows literal dotted reads of default-imported JSON and reports the first absent key or an unparsable document. It stops at arrays and primitives and does not infer unknown, computed or optional identifiers. The gate retains both checks.
+
+The authoritative reach fixture initially failed at module load because the file-check export was absent. The earlier JSON-file tests now call the file-check owner; they retain their SQLite oracle. The combined suite passed 10 tests and 19 assertions, including the authored independent Python walk, actual readiness/reset source scans, missing-file cases and a red-to-green linked-directory escape regression. A real missing `elastic` field found during the first scan was repaired independently by the cache owner before the final pass. No landing or promotion was launched by this work.

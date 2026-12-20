@@ -1272,6 +1272,162 @@
       ],
       "installed": "1111111111111111111111111111111111111111111111111111111111111111",
       "installedStale": true
+    },
+    {
+      "name": "a receipt whose differing contract the binary still reads counts",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "1111111111111111111111111111111111111111111111111111111111111111",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "b",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "2222222222222222222222222222222222222222222222222222222222222222",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799982000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "z",
+            "policy": "a"
+          }
+        }
+      ],
+      "need": {
+        "contracts": {
+          "cargo": "a",
+          "policy": "a"
+        },
+        "accepts": {
+          "cargo": [
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "an accepted digest of another path never counts",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "1111111111111111111111111111111111111111111111111111111111111111",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "b",
+            "policy": "a"
+          }
+        }
+      ],
+      "need": {
+        "contracts": {
+          "cargo": "a",
+          "policy": "a"
+        },
+        "accepts": {
+          "policy": [
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "every path needs an equal or accepted digest",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "1111111111111111111111111111111111111111111111111111111111111111",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "b",
+            "policy": "c"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "2222222222222222222222222222222222222222222222222222222222222222",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799982000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        }
+      ],
+      "need": {
+        "contracts": {
+          "cargo": "a",
+          "policy": "a"
+        },
+        "accepts": {
+          "cargo": [
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "name": "an accepted older receipt loses against an exact newer one",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "1111111111111111111111111111111111111111111111111111111111111111",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "2222222222222222222222222222222222222222222222222222222222222222",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799999000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "b",
+            "policy": "a"
+          }
+        }
+      ],
+      "need": {
+        "contracts": {
+          "cargo": "a",
+          "policy": "a"
+        },
+        "accepts": {
+          "cargo": [
+            "b"
+          ]
+        }
+      }
     }
   ]
 }

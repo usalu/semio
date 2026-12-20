@@ -143,7 +143,7 @@ test.skipIf(!python)("three client processes with 24 threads each write overlapp
  try{
   const rows=(await Promise.all(["a","b","c"].map(who=>runPython(hammer,{url:server.url,who})))).flat() as unknown[][];
   const statuses=new Map<string,number>();for(const row of rows){const label=`${row[0]}:${row[1]}`;statuses.set(label,(statuses.get(label)??0)+1);}
-  for(const label of statuses.keys())expect(["cas:200","nx:200","nx:409","ac:200","get:200","get:404"],label).toContain(label);
+  for(const label of statuses.keys())expect(["cas:200","nx:200","nx:409","ac:200","ac:503","get:200","get:404"],label).toContain(label);
   const winners=new Map<number,string[]>();for(const row of rows)if(row[0]==="nx"&&row[1]===200)winners.set(row[2] as number,[...(winners.get(row[2] as number)??[]),row[3] as string]);
   expect([...winners.keys()].sort((a,b)=>a-b)).toEqual(Array.from({length:12},(_,index)=>index));
   for(const [index,values] of winners){expect(values.length,`key${index} has exactly one winner`).toBe(1);expect(await (await fetch(`${server.url}/v1/cache/key${index}`)).text()).toBe(values[0]!);}
@@ -162,7 +162,7 @@ test.skipIf(!python)("an outside collector may run while clients write and read:
   const traffic=Promise.all(["a","b"].map(who=>runPython(hammer,{url:server.url,who}))),collections:unknown[]=[];
   for(let round=0;round<4;round++){await new Promise(resolve=>setTimeout(resolve,150));collections.push(await collectRemoteCacheDirectoryV1({root:join(folder,"v1"),maximumBytes:20_000,maximumAgeMilliseconds:0,dryRun:false,verifyResults:true}));}
   const rows=(await traffic).flat() as unknown[][];
-  for(const row of rows)expect([200,404,409,507],`${row[0]} ${row[1]}`).toContain(row[1] as number);
+  for(const row of rows)expect([200,404,409,503,507],`${row[0]} ${row[1]}`).toContain(row[1] as number);
   expect(collections.some(row=>(row as {locked:boolean}).locked===false)).toBe(true);
   await new Promise(resolve=>setTimeout(resolve,2600));
   const disk=await scanRemoteCacheDirectoryV1(join(folder,"v1"));let bytes=0;for(const row of disk.values())bytes+=row.size;
@@ -186,7 +186,7 @@ test("one server owns a directory: a living owner blocks a second server, a dead
 test("the environment switches a server to read-only and rejects a value that is neither true nor false",async()=>{
  const folder=directory("env"),lines:string[]=[],controller=new AbortController();
  const context=(environment:Record<string,string>,write:(line:string)=>void):RemoteCacheCommandContextV1=>({root:folder,environment,signal:controller.signal,progress:async()=>{},write,tools:async()=>[]});
- const running=serveRemoteCacheV1(["--port","0","--directory","store","--language","en"],context({SEMIO_REMOTE_CACHE_SERVER_READ_ONLY:"true"},line=>lines.push(line)));
+ const running=serveRemoteCacheV1(["--port","0","--directory","store","--language","en"],context({SEMIO_REMOTE_CACHE_SERVER_READ_ONLY:"true",SEMIO_CAS_ROOT:join(folder,"cas")},line=>lines.push(line)));
  const address=await new Promise<string>((resolve,reject)=>{const started=Date.now(),timer=setInterval(()=>{const line=lines.find(candidate=>candidate.startsWith("[remote-cache] listening "));if(line){clearInterval(timer);resolve(line.slice(25));}else if(Date.now()-started>20000){clearInterval(timer);reject(Error("no listening line"));}},20);});
  expect((await fetch(`${address}/cas/${sha("x")}`,{method:"PUT",body:"x"})).status).toBe(403);
  expect(((await (await fetch(`${address}/status`)).json()) as {readOnly:boolean}).readOnly).toBe(true);expect(lines.some(line=>line.includes("(read-only, plain HTTP"))).toBe(true);

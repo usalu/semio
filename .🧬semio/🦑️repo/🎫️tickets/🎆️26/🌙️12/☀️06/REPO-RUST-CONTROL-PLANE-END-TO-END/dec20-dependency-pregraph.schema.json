@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dependency Capacity Pre-graph Fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "maximumMeasurementAgeMilliseconds",
+    "cases"
+  ],
+  "properties": {
+    "maximumMeasurementAgeMilliseconds": {
+      "const": 10000
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "args",
+          "handoff",
+          "source",
+          "age",
+          "bytes",
+          "cap",
+          "result",
+          "reads",
+          "reclaim"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handoff": {
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "owned",
+              "absent",
+              "busy",
+              "changed",
+              "cancel-before",
+              "cancel-in-read"
+            ]
+          },
+          "age": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "cap": {
+            "type": "integer"
+          },
+          "result": {
+            "enum": [
+              "skip",
+              "continue",
+              "advisory-over",
+              "unknown",
+              "cancel",
+              "invalid"
+            ]
+          },
+          "reads": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "reclaim": {
+            "enum": [
+              "unknown",
+              "before",
+              "after"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

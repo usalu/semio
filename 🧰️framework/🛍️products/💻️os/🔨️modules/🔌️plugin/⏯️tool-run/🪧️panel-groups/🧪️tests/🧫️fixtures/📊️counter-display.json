@@ -1,0 +1,87 @@
+{
+  "rows": [
+    {
+      "definitions": [
+        {
+          "id": "observations",
+          "en": "Observations",
+          "de": "Beobachtungen"
+        },
+        {
+          "id": "decided",
+          "en": "Decided",
+          "de": "Entschieden"
+        },
+        {
+          "id": "backtracks",
+          "en": "Backtracks",
+          "de": "Rückschritte"
+        },
+        {
+          "id": "total",
+          "en": "Total",
+          "de": "Gesamt"
+        }
+      ],
+      "values": [
+        {
+          "counter": 3,
+          "value": 35
+        },
+        {
+          "counter": 1,
+          "value": 8
+        },
+        {
+          "counter": 0,
+          "value": 11
+        },
+        {
+          "counter": 2,
+          "value": 2
+        }
+      ],
+      "expectedEn": [
+        "Observations: 11",
+        "Decided: 8",
+        "Backtracks: 2",
+        "Total: 35"
+      ],
+      "expectedDe": [
+        "Beobachtungen: 11",
+        "Entschieden: 8",
+        "Rückschritte: 2",
+        "Gesamt: 35"
+      ],
+      "resolvedEn": "Decided: 8/35",
+      "resolvedDe": "Entschieden: 8/35"
+    },
+    {
+      "definitions": [
+        {
+          "id": "decided",
+          "en": "Decided",
+          "de": "Entschieden"
+        }
+      ],
+      "values": [
+        {
+          "counter": 0,
+          "value": 0
+        },
+        {
+          "counter": 9,
+          "value": 7
+        }
+      ],
+      "expectedEn": [
+        "Decided: 0"
+      ],
+      "expectedDe": [
+        "Entschieden: 0"
+      ],
+      "resolvedEn": null,
+      "resolvedDe": null
+    }
+  ]
+}

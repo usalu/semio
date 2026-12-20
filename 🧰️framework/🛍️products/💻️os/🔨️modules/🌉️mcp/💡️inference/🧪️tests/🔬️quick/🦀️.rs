@@ -463,9 +463,9 @@ async fn inference_run_is_scope_gated() {
     assert!(channel.frame_log().is_empty());
 }
 
-/// 📖️ `inference_get` answers the result `inference_run` retained, in the run's own output shape, and names the missing run before any run happened.
+/// 📖️ A caller-specific body stays in its job response and is not published as a document-only result.
 #[tokio::test]
-async fn inference_get_reads_the_retained_run_result() {
+async fn inference_get_does_not_reuse_a_caller_specific_result() {
     let (mut registry, _channel, workspace) = inference_run_harness(neutral_only_catalog());
     workspace.bind_declared_artifact_kind("probe-retained", "neutral", "neutral.editor", "test.neutral.wfc3d");
     register_inference_tools(&mut registry, Some(workspace));
@@ -473,11 +473,10 @@ async fn inference_get_reads_the_retained_run_result() {
     assert_eq!(read().structured_content.expect("structured error payload")["code"], "NOT_FOUND");
     let run = call_inference_run(&registry, serde_json::json!({ "documentGeneration":0,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"retained wfc cancellation","payload": { "seed": 7 } }));
     assert!(!run.is_error, "{run:?}");
+    assert_eq!(run.structured_content.expect("run result")["payload"], serde_json::json!({ "seed": 7 }));
     let read = read();
-    assert!(!read.is_error, "{read:?}");
-    let structured = read.structured_content.expect("structured result");
-    assert_eq!(structured, run.structured_content.expect("run result"));
-    assert_eq!(structured["payload"], serde_json::json!({ "seed": 7 }));
+    assert!(read.is_error, "{read:?}");
+    assert_eq!(read.structured_content.expect("structured error payload")["code"], "NOT_FOUND");
 }
 
 //#endregion 🧪️Execution

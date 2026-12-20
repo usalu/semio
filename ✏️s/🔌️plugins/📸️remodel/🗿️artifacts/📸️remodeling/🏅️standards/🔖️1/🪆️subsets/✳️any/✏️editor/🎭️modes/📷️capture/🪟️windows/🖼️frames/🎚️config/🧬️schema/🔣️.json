@@ -4,20 +4,58 @@
   "title": "RemodelingFramesWindowConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["frameCursor"],
+  "required": [
+    "frameCursor"
+  ],
   "properties": {
-    "frameCursor": { "$ref": "#/$defs/RemodelingFrameCursor", "x-semio-state": "config" }
+    "frameCursor": {
+      "$ref": "#/$defs/RemodelingFrameCursor",
+      "x-semio-state": "config"
+    }
   },
   "$defs": {
     "RemodelingFrameCursor": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["frameIndex"],
+      "required": [
+        "frameIndex"
+      ],
       "properties": {
-        "streamId": { "type": ["string", "null"], "x-semio-state": "config" },
-        "frameIndex": { "type": "integer", "minimum": 0, "maximum": 4294967295, "x-semio-state": "config" }
+        "streamId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-semio-state": "config"
+        },
+        "frameIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-state": "config"
+        }
       },
       "x-semio-state": "config"
+    },
+    "Mutation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "frame_cursor"
+          ],
+          "properties": {
+            "kind": {
+              "const": "set-frame-cursor"
+            },
+            "frame_cursor": {
+              "$ref": "#/$defs/RemodelingFrameCursor"
+            }
+          }
+        }
+      ]
     }
   }
 }

@@ -11,14 +11,14 @@ import {READINESS_POLICY_V1} from "../🚦️readiness/🟦️.ts";
  * @see ../🟦️.ts `ATTEST_NEIGHBOUR_POLICY_V1`
  * @see ../🚦️readiness/🟦️.ts `READINESS_POLICY_V1` */
 test("the neighbour policy bound into the attestation equals the schemas of the apply stall, the storagekit probe and the git stage observation",()=>{
- expect(ATTEST_NEIGHBOUR_POLICY_V1.applyStallFailureKind).toBe(applyStallSchema.definitions.Policy.const.failureKind);
- expect(ATTEST_NEIGHBOUR_POLICY_V1.applyStallReportMilliseconds).toBe(applyStallSchema.definitions.Policy.const.reportMs);
- expect(ATTEST_NEIGHBOUR_POLICY_V1.storageKitFailureKind).toBe(storageKitSchema.definitions.Protocol.const.failureKind);
- expect(ATTEST_NEIGHBOUR_POLICY_V1.storageKitWarnMilliseconds).toBe(storageKitSchema.definitions.Protocol.const.warnMilliseconds);
- expect([...ATTEST_NEIGHBOUR_POLICY_V1.stageObservationKinds]).toEqual(gitSchema.definitions.StageObservation.enum);
+ expect<unknown>(ATTEST_NEIGHBOUR_POLICY_V1.applyStallFailureKind).toBe(applyStallSchema.definitions.Policy.const.failureKind);
+ expect<unknown>(ATTEST_NEIGHBOUR_POLICY_V1.applyStallReportMilliseconds).toBe(applyStallSchema.definitions.Policy.const.reportMs);
+ expect<unknown>(ATTEST_NEIGHBOUR_POLICY_V1.storageKitFailureKind).toBe(storageKitSchema.definitions.Protocol.const.failureKind);
+ expect<unknown>(ATTEST_NEIGHBOUR_POLICY_V1.storageKitWarnMilliseconds).toBe(storageKitSchema.definitions.Protocol.const.warnMilliseconds);
+ expect<unknown>([...ATTEST_NEIGHBOUR_POLICY_V1.stageObservationKinds]).toEqual(gitSchema.definitions.StageObservation.enum);
 });
 
 test("the readiness policy bound into the code equals the ready schemas",()=>{
- expect(READINESS_POLICY_V1.statusName).toBe(readySchema.definitions.Policy.const.statusName);
- expect(READINESS_POLICY_V1.foregroundFreshMilliseconds).toBe(treeSchema.definitions.Policy.const.foregroundFreshMilliseconds);
+ expect<unknown>(READINESS_POLICY_V1.statusName).toBe(readySchema.definitions.Policy.const.statusName);
+ expect<unknown>(READINESS_POLICY_V1.foregroundFreshMilliseconds).toBe(treeSchema.definitions.Policy.const.foregroundFreshMilliseconds);
 });

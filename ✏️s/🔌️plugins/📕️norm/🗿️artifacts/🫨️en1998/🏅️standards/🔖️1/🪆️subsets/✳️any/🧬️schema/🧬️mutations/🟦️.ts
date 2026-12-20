@@ -364,7 +364,13 @@ import { type ChangeCaseText, parseChangeCaseText } from "./🔤️change-case-t
 import { type InsertAssessment, parseInsertAssessment } from "./🔧insert-assessment/🧬️schema/🟦️.ts";
 import { type InsertTower, parseInsertTower } from "./🗼insert-tower/🧬️schema/🟦️.ts";
 import { type ChangeBridgeVRdN, parseChangeBridgeVRdN } from "./🛑️change-bridge-v-rd-n/🧬️schema/🟦️.ts";
+import { type DocumentTankShellSection, parseDocumentTankShellSection } from "./🛢️document-tank-shell-section/🧬️schema/🟦️.ts";
 import { type InsertTank, parseInsertTank } from "./🛢️insert-tank/🧬️schema/🟦️.ts";
+import { type OpenTankShellAssessment, parseOpenTankShellAssessment } from "./🛢️open-tank-shell-assessment/🧬️schema/🟦️.ts";
+import { type RecordTankShellBasis, parseRecordTankShellBasis } from "./🛢️record-tank-shell-basis/🧬️schema/🟦️.ts";
+import { type RecordTankShellRosterEvidence, parseRecordTankShellRosterEvidence } from "./🛢️record-tank-shell-roster-evidence/🧬️schema/🟦️.ts";
+import { type WithdrawTankShellAssessment, parseWithdrawTankShellAssessment } from "./🛢️withdraw-tank-shell-assessment/🧬️schema/🟦️.ts";
+import { type WithdrawTankShellSection, parseWithdrawTankShellSection } from "./🛢️withdraw-tank-shell-section/🧬️schema/🟦️.ts";
 import { type ChangeBuildingPlanRegular, parseChangeBuildingPlanRegular } from "./🧭️change-building-plan-regular/🧬️schema/🟦️.ts";
 import { type ChangeMasonryWallRatio, parseChangeMasonryWallRatio } from "./🧱️change-masonry-wall-ratio/🧬️schema/🟦️.ts";
 import { type InsertRetainingWall, parseInsertRetainingWall } from "./🧱️insert-retaining-wall/🧬️schema/🟦️.ts";
@@ -372,6 +378,12 @@ import { type InsertFoundation, parseInsertFoundation } from "./🪨insert-found
 import { type InsertSilo, parseInsertSilo } from "./🫙insert-silo/🧬️schema/🟦️.ts";
 
 export type En1998Mutation =
+  | OpenTankShellAssessment
+  | WithdrawTankShellAssessment
+  | DocumentTankShellSection
+  | WithdrawTankShellSection
+  | RecordTankShellBasis
+  | RecordTankShellRosterEvidence
   | ChangeAnnex
   | InsertBuilding
   | RemoveBuilding
@@ -742,6 +754,12 @@ export type En1998Mutation =
   | ChangeCaseEntryId;
 
 export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagged<En1998Mutation, "mutation">("mutation", {
+  openTankShellAssessment: parseOpenTankShellAssessment,
+  withdrawTankShellAssessment: parseWithdrawTankShellAssessment,
+  documentTankShellSection: parseDocumentTankShellSection,
+  withdrawTankShellSection: parseWithdrawTankShellSection,
+  recordTankShellBasis: parseRecordTankShellBasis,
+  recordTankShellRosterEvidence: parseRecordTankShellRosterEvidence,
   changeAnnex: parseChangeAnnex,
   insertBuilding: parseInsertBuilding,
   removeBuilding: parseRemoveBuilding,

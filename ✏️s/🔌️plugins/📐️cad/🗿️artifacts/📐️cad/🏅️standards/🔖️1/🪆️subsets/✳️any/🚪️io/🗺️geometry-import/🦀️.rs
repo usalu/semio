@@ -319,6 +319,31 @@ pub struct CadComposedPane {
     pub(crate) owned_geometry: Option<semio_s_artifact_cad_cad_model::geometry::CadGeometry>,
     pub genesis: Option<std::sync::Arc<CadWorkingScene>>,
 }
+fn pane_geometry(original: Option<&semio_s_artifact_cad_cad_model::geometry::CadGeometry>, topology: Option<&semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>) -> semio_s_artifact_cad_cad_model::geometry::CadGeometry {
+    match (original, topology) {
+        (Some(original), Some(content)) => { let mut geometry = original.clone(); semio_s_artifact_cad_cad_transformation::brep_bridge::overlay_brep_on_geometry(&mut geometry, content); geometry },
+        (Some(original), None) => original.clone(),
+        (None, Some(content)) => semio_s_artifact_cad_cad_transformation::brep_bridge::cad_geometry_of_brep(content),
+        (None, None) => Default::default(),
+    }
+}
+#[cfg(test)]
+mod spatial_topology_tests {
+    use super::*;
+    use semio_framework_value::FromValue;
+
+    #[test]
+    fn nonbundled_topology_builds_geometry_and_bundled_topology_keeps_anchors() {
+        let value = semio_framework_pack_json::from_json_str(include_str!("../🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let snapshot = value.get("breps").unwrap().as_array().unwrap()[0].get("snapshot").unwrap().clone();
+        let topology = semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot::from_value(snapshot).unwrap();
+        let geometry = pane_geometry(None, Some(&topology));
+        assert_eq!(geometry.vertices[0].id, "vertex-a");
+        assert_eq!(geometry.vertices[0].position, [1.0, 2.0, 3.0]);
+        let mut bundled = geometry.clone(); bundled.anchors.push(semio_framework_value::DslValue::String("keep".into()));
+        assert_eq!(pane_geometry(Some(&bundled), Some(&topology)).anchors, bundled.anchors);
+    }
+}
 impl CadComposedPane {
     /// 🧲️ Composes one pane from its live child, falling back to its bundled genesis.
     pub fn compose(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId) -> Self {
@@ -335,10 +360,8 @@ impl CadComposedPane {
         let topology_id = semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&handle.child_id);
         let edited_topology = snapshot.breps.iter().find(|child| child.child_id == topology_id).and_then(|child| children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &child.child_id).ok()).filter(|content| cad_bundled_pane_topology(&topology_id).map_or(true, |born| *born != **content));
         let owned_geometry = (!bound.is_empty() || edited_topology.is_some()).then(|| {
-            let mut geometry = genesis.as_deref().and_then(|scene| cad_scene_pane_geometry(scene, pane)).cloned().unwrap_or_default();
-            if let Some(content) = &edited_topology {
-                semio_s_artifact_cad_cad_transformation::brep_bridge::overlay_brep_on_geometry(&mut geometry, content);
-            }
+            let original = genesis.as_deref().and_then(|scene| cad_scene_pane_geometry(scene, pane));
+            let mut geometry = pane_geometry(original, edited_topology.as_deref());
             for child in bound {
                 geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
                 if let Ok(content) = children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &child.child_id) {

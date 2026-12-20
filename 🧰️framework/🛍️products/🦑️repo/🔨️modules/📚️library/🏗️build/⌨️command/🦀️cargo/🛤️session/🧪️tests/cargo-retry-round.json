@@ -1,0 +1,8 @@
+[
+  {"name":"completed child","code":0,"tempfail":false,"cancelled":false,"status":0},
+  {"name":"completed before cancellation handling","code":0,"tempfail":false,"cancelled":true,"status":0},
+  {"name":"ordinary compiler failure","code":101,"tempfail":false,"cancelled":false,"status":101},
+  {"name":"retryable refusal","code":101,"tempfail":true,"cancelled":false,"status":null},
+  {"name":"cancelled at retry boundary","code":101,"tempfail":true,"cancelled":true,"status":130},
+  {"name":"cancelled as child exits","code":1,"tempfail":false,"cancelled":true,"status":130}
+]

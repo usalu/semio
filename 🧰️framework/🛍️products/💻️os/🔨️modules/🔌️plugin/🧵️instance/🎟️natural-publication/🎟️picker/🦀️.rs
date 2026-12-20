@@ -29,6 +29,9 @@ pub struct PickerPublication {
     pub mount_id: Option<OperationId>,
     pub committed: Option<Commit>,
     pub receipt: Option<FormatReceipt>,
+    pub archive_admission: semio_plugin_document_media::OriginalDocumentArchiveAdmission,
+    pub archive_producer: Option<Box<dyn semio_plugin_decl_app::OriginalMediaArchiveProducer>>,
+    pub archive_failure: Option<OriginalTurnFailure>,
     input_donated: bool,
     input_close: RetainedCloneClose,
 }
@@ -67,6 +70,8 @@ impl PickerPublication {
             source: OriginalSourceBinding::borrow(cx),
             meta: Some(ActionMeta { actor: attached_actor, instance_id: loan.instance_id, expected_document_revision: Some(*loan.base_revision), view_state: None }),
             input: None, operation: None, mount_id: None, committed: None, receipt: Some(receipt),
+            archive_admission: semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty(),
+            archive_producer: None, archive_failure: None,
             input_donated: false, input_close: RetainedCloneClose::default(),
         })))
     }
@@ -84,9 +89,13 @@ impl PickerPublication {
         Ok(self.input_donated)
     }
 
-    /// 📏 Quotes the original input, metadata, or now-empty carrier's next release.
+    /// 📏 Quotes the next release for the archive producer, failure, original input, metadata, or empty carrier.
     pub fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
-        if self.input.is_some() {
+        if let Some(producer) = self.archive_producer.as_ref() {
+            Ok(producer.release_demand())
+        } else if self.archive_failure.is_some() {
+            self.input_close.next_owner_demands::<OriginalTurnFailure>(true, &None, body)
+        } else if self.input.is_some() {
             self.input_close.next_owner_demands::<Box<RawMediaInput>>(true, &None, body)
         } else if self.meta.is_some() || !self.input_close.is_empty() {
             self.input_close.next_owner_demands::<ActionMeta>(self.meta.is_some(), &None, body)
@@ -95,14 +104,25 @@ impl PickerPublication {
         }
     }
 
-    /// ♻️ Returns pixels that were donated to this carrier but did not enter the reserved worker.
+    /// ♻️ Settles the producer and failure before returning original input and metadata.
     pub fn close_input(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-        if self.input.is_none() && self.meta.is_none() && self.input_close.is_empty() { return Ok(true); }
+        if let Some(producer) = self.archive_producer.as_mut() {
+            if !producer.close_step(cx)? { return Ok(false); }
+            let demand = producer.release_demand();
+            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(false); }
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..Default::default() })?;
+            cx.consume_fuel(1);
+            self.archive_producer.take();
+            return Ok(false);
+        }
+        if self.archive_failure.is_none() && self.input.is_none() && self.meta.is_none() && self.input_close.is_empty() { return Ok(true); }
         let body = cx.retained_grant().maximum_copy_bytes;
         let demand = self.close_demand(body)?;
         cx.with_original_retirement(|cx| close_original_effect_step(cx, demand, |effect| {
             if self.input_close.is_empty() {
-                let turn = if self.input.is_some() {
+                let turn = if self.archive_failure.is_some() {
+                    self.input_close.begin_granted(&mut self.archive_failure, effect)
+                } else if self.input.is_some() {
                     self.input_close.begin_granted(&mut self.input, effect)
                 } else {
                     self.input_close.begin_granted(&mut self.meta, effect)
@@ -116,7 +136,7 @@ impl PickerPublication {
                 self.input_close.step_granted(body, effect)
             }
         }))?;
-        Ok(self.input.is_none() && self.meta.is_none() && self.input_close.is_empty())
+        Ok(self.archive_failure.is_none() && self.input.is_none() && self.meta.is_none() && self.input_close.is_empty())
     }
 
     /// 🧹 Returns the input and releases the slot on the original receiving source.
@@ -143,6 +163,9 @@ impl PickerPublication {
     /// 🧾 Releases this carrier only after its separately paid input and mounted job have closed.
     pub fn retire(slot: &mut Option<Box<Self>>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if slot.is_none() { return Ok(true); }
+        if slot.as_ref().is_some_and(|owner| owner.archive_producer.is_some() || owner.archive_failure.is_some() || !owner.input_close.is_empty()) {
+            return Err(ValueError::invariant("picker archive work must settle before its carrier").into());
+        }
         let progress = RetainedCloneProgress {
             copied_items: 1, copied_bytes: size_of::<Option<Box<Self>>>(),
             released_bytes: size_of::<Self>(), ..Default::default()

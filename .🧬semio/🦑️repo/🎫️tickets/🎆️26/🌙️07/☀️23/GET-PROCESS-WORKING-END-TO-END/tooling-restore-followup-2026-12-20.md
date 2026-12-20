@@ -1,0 +1,7 @@
+# Tooling Restore Import Follow-up
+
+The exact previously reported `⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️restore/🟦️.ts` remains absent in the live tree. The earlier [investigation](tooling-restore-import-2026-12-20.md) found no authoritative source or replacement for its two recovery operations.
+
+A fresh read-only scan of live TypeScript and MJS files, excluding hidden directories and `node_modules`, found no repository source import containing `♻️restore`; the only two matches across the broader tree refer to unrelated Energy and SVG fixtures. In particular there are no such references in the repository library, including tests. The three currently retained cuts `e30105e5f36f`, `e670e795f8f5`, and `ff21c78ae566` also contain no such references in the repository library. This supports that the old literal caller was removed or changed in those trees; it does not identify a replacement or prove that remote `g1-m13-540` has converged.
+
+The exact missing source was not found at its original path in the currently available local retained cuts, promotion lanes, or top-level replica-lost recovery directories. The current live tooling bootstrap still contains independent headroom recovery owners, but no evidence establishes that they implement the absent operations. No source was reconstructed and no typecheck or build was started. Ownership or active repair on another machine was not independently established.

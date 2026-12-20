@@ -1,0 +1,33 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "window",
+      "units",
+      "selected"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "window": {
+        "type": "boolean"
+      },
+      "units": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "selected": {
+        "type": "boolean"
+      }
+    }
+  }
+}

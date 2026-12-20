@@ -6,7 +6,7 @@ use semio_ui_locale::LocalizedLabel;
 use std::sync::LazyLock;
 
 /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 17] = [
+pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 19] = [
     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
     ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, OBJ-, STL-, GLB-, DWG- oder räumliche JSON-Szenendatei."),
     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),
@@ -24,6 +24,8 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 17] = [
     ("cad.link.models-unlinked", "This edit in \"{origin}\" cannot be carried into \"{model}\": the models are no longer linked.", "Diese Änderung in \"{origin}\" kann nicht in \"{model}\" übernommen werden: Die Modelle sind nicht mehr verknüpft."),
     ("cad.link.edit-refused", "This edit cannot be carried out: it names a primitive or a model that the model space does not hold.", "Diese Änderung kann nicht ausgeführt werden: Sie nennt ein Primitiv oder ein Modell, das der Modellraum nicht enthält."),
     ("cad.export.empty-pane", "The current pane has no solid to export.", "Der aktuelle Bereich enthält keinen Volumenkörper zum Exportieren."),
+    ("cad.export.invalid-mode", "This CAD export mode is unavailable.", "Dieser CAD-Exportmodus ist nicht verfügbar."),
+    ("cad.export.spatial-unsupported", "The CAD selection contains geometry that this file cannot represent.", "Die CAD-Auswahl enthält Geometrie, die dieses Dateiformat nicht darstellen kann."),
 ];
 
 static NOTICES: LazyLock<Vec<(&'static str, LocalizedLabel)>> = LazyLock::new(|| CAD_IMPORT_NOTICE_TEXTS.iter().map(|(code, en, de)| (*code, LocalizedLabel::native(*en, *de))).collect());

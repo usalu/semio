@@ -1,0 +1,14 @@
+# Recent Publication Trace
+
+Traced 8 recent screening cases through 176 retained live-read journal segments. Errors: 0. A later event or a matching historical digest is evidence of recorded history, not proof of causal inclusion or current global winner. Segments may have been compacted or changed during the scan. No files or notices were restored.
+
+| Path | Local digest | Earlier remote same digest | Latest retained event | Live digest |
+| --- | --- | --- | --- | --- |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs` | `0357c762290e62c3fad722544a0c594df561470d78c9f5cc9c80c33aa5d0ab26` | `none retained` | `1797798431303-000000-g1-m18` (put) | `0357c762290e62c3fad722544a0c594df561470d78c9f5cc9c80c33aa5d0ab26` |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🦠️envelope-jobs/🦀️.rs` | `9255f25c7b111e69b8558f70e30c5a721156e98bc6fa9b3ffa157bea9797779e` | `none retained` | `1797800936530-000000-g1-m18` (put) | `72f2528163051d6c93c9f2ac6d76a54ad044d8868c8acdb9fa8ce499fb6dca42` |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs` | `5f7d12c77ebc9c5da034ed4f56628038ee4724617b99fce28f64d5d6ff2e6f23` | `none retained` | `1797798429091-000000-g1-m18` (put) | `5f7d12c77ebc9c5da034ed4f56628038ee4724617b99fce28f64d5d6ff2e6f23` |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs` | `0c482c8740dcdea3399547c17c0e3fa6f2c21827032e606a2b2e2a76805ec953` | `none retained` | `1797802805461-000000-g1-m14` (put) | `cb18b3a22db460a1b08f1e006f1bd4fc3ca6ab61a75b9e2d501e45683842cba7` |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs` | `28f1c4e99dafcbb6579e8812e147348f11b3ca8ed213f45319de41d69985071d` | `none retained` | `1797798430071-000000-g1-m18` (put) | `28f1c4e99dafcbb6579e8812e147348f11b3ca8ed213f45319de41d69985071d` |
+| `🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts` | `1fca271b744b96d8697522fc2652cf17c28378f3023a06a76e61892453aa36be` | `none retained` | `1797798423773-000000-g1-m18` (put) | `1fca271b744b96d8697522fc2652cf17c28378f3023a06a76e61892453aa36be` |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🎟️natural-publication/🎟️picker/🦀️.rs` | `37fd43d66aafa467a3fe34b3c09b5c073023755cf14162251ff838bbc8b788a0` | `none retained` | `1797798430589-000000-g1-m18` (put) | `37fd43d66aafa467a3fe34b3c09b5c073023755cf14162251ff838bbc8b788a0` |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs` | `abedbce663ceaffb112ae8180b7b438887664cb536b1c83fa19540ca36da36ce` | `none retained` | `1797798428787-000000-g1-m18` (put) | `abedbce663ceaffb112ae8180b7b438887664cb536b1c83fa19540ca36da36ce` |

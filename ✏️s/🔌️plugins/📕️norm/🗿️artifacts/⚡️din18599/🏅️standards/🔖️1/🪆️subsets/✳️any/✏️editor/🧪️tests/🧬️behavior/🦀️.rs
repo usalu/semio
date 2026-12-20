@@ -80,6 +80,39 @@ async fn fan_schedule_choice_updates_and_clears_the_zone_balance() {
     context::close(&mut app);
 }
 
+#[semio_framework_async_macros::async_test]
+async fn cogeneration_draft_saves_and_clears_the_evidence() {
+    let mut app = context::app_with_registry().await;
+    let initial = app.snapshot().expect("projection");
+    let command = |draft: &str| Din18599Command::SetField(set_field::SetField {
+        path: "renewables.heatLedCogenerationDraft".into(), value_json: draft.into(),
+    });
+    context::dispatch(&mut app, command("Heat-led motor operation = yes\nAnnual delivered heat (kWh) = 12000\nNetwork efficiency = 0.9\nCogeneration heat share = 0.6\nElectricity-to-heat ratio = 0.45\nCogeneration total efficiency = 0.85\nPeak heat efficiency = 0.9\nDesign reference = Project CHP evidence A-1")).await;
+    let selected = app.snapshot().expect("selected evidence");
+    assert_eq!(selected.renewables.heat_led_cogeneration.as_ref().unwrap().reference, "Project CHP evidence A-1");
+    context::dispatch(&mut app, command("remove")).await;
+    assert_eq!(app.snapshot().expect("cleared evidence"), initial);
+    context::close(&mut app);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn occupancy_profile_choice_updates_and_clears_the_zone() {
+    use semio_s_artifact_norm_din18599_model::OccupancyProfile;
+    let mut app = context::app_with_registry().await;
+    let initial = app.snapshot().expect("projection");
+    let path = format!("zones[id={}].occupancyProfile", initial.zones[0].id);
+    context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField {
+        path: path.clone(), value_json: "\"lectureHallAuditorium2018\"".into(),
+    })).await;
+    let selected = app.snapshot().expect("selected profile");
+    assert_eq!(selected.zones[0].occupancy_profile, Some(OccupancyProfile::LectureHallAuditorium2018));
+    context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField {
+        path, value_json: "\"none\"".into(),
+    })).await;
+    assert_eq!(app.snapshot().expect("cleared profile"), initial);
+    context::close(&mut app);
+}
+
 //#endregion 🧬️Behavior
 
 #[semio_framework_async_macros::async_test]

@@ -1,5 +1,5 @@
 //! 🧪️ A present source-cut claim must be a string, never null.
-use super::TrustedCatalogPublicationCommandV1;
+use semio_hub_trusted_catalog_contract::schema::TrustedCatalogPublicationCommandV1;
 
 #[test]
 fn source_cut_command_distinguishes_absence_and_null() {

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "rendered release",
+    "flags": [
+      "--profile",
+      "release"
+    ],
+    "accepted": true
+  },
+  {
+    "id": "inline release",
+    "flags": [
+      "--profile=release"
+    ],
+    "accepted": true
+  },
+  {
+    "id": "release alias",
+    "flags": [
+      "--release"
+    ],
+    "accepted": true
+  },
+  {
+    "id": "wrong profile",
+    "flags": [
+      "--profile",
+      "dev"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "conflicting profiles",
+    "flags": [
+      "--release",
+      "--profile",
+      "release"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "no release",
+    "flags": [],
+    "accepted": false
+  }
+]

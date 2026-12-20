@@ -233,6 +233,10 @@
         "broker": {
           "environment": "SEMIO_BUILD_BROKER",
           "pass": "SEMIO_BUILD_PASS",
+          "replay": {
+            "environment": "SEMIO_UNIT_CACHE_BROKER_REPLAY",
+            "modes": {"on": "on", "unsupported": "unsupported"}
+          },
           "recallAttempts": 20,
           "recallPauseMilliseconds": 50,
           "timeoutMilliseconds": 5000,
@@ -1132,6 +1136,7 @@
             "script-bypass",
             "broker-replay",
             "broker-unreachable",
+            "broker-replay-refused",
             "remote-hit",
             "remote-miss",
             "remote-claim",
@@ -1175,6 +1180,18 @@
           "type": "integer",
           "minimum": 1
         }
+      }
+    },
+    "SlotTimeoutEvidence": {
+      "description": "Bounded JSON appended to a slot-wait event reason after the slot-eligibility marker. Counts come from the terminating eligibility scan. The broker preview is a prior observation, not a capacity grant.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requested", "priorPrefix", "unavailable", "brokerPreview"],
+      "properties": {
+        "requested": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "priorPrefix": {"type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991, "description": "Slot prefix reserved by earlier eligible tickets, capped to the requested range. It is null when the ticket view cannot establish eligibility."},
+        "unavailable": {"type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "Eligible slots this scan could not keep. It is zero when no slot could be tried."},
+        "brokerPreview": {"enum": ["not-queried", "admit", "none"], "description": "The existing broker preview before slot wait, or not-queried for a path that did not request one."}
       }
     },
     "EntryMissReason": {

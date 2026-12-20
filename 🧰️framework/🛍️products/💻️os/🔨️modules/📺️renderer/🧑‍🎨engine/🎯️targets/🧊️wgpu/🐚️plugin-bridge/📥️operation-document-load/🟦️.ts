@@ -72,7 +72,7 @@ export class WgpuOperationDocumentLoads {
   }
 
   #capacity<T>(work: () => T): T {
-    try { return work(); } catch (error) { throw error instanceof Error && error.message === "host-effect-ledger.capacity" ? new Error("wgpu-document-load.capacity") : error; }
+    try { return work(); } catch (error) { throw error instanceof Error && error.message === "host-effect.capacity" ? new Error("wgpu-document-load.capacity") : error; }
   }
 
   async start(instance: number, operation: string, generation: string, load: (signal: AbortSignal) => Promise<void>, sequence: number, attempt: number): Promise<void> {

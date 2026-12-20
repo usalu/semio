@@ -1,0 +1,9 @@
+# Dependency growth recovery 2026-12-20
+
+Restored `concurrentGrowthV1` from the existing growth fixture, independent Python oracle and recorded December 16 contract. It validates whole byte inputs and uses exact integer arithmetic for step rounding, maximum and host-floor checks. Restored the declared 4 GiB step, 48 GiB ceiling and 1 MiB alignment, growth event fields and bilingual messages. The managed Bun growth test passed 4/4 with 50 assertions, including schema-validated events and overflow boundaries; the budget integration test passed 2/2 with 15 assertions.
+
+The native directory growth implementation already existed. Restored its missing public package export and `Growth.refusals.foreign` bilingual schema entry. The package import passed, reconciliation passed 1/1 with 49 assertions against Python, and the actual growth suite passed 8/8 with 1,060 assertions, covering real filesystem operations, interruption, cancellation and foreign identities.
+
+Restored the public capacity-refusal export and the typed, bilingual meter overflow fields documented by the growth consumer. Existing plain refusal behavior and quota marks remain. The image-growth meter suite passed 3/3 with 50 assertions, and the native meter suite passed 8/8 with 57 assertions.
+
+The removal-only test currently fails two expectations: its zero-request overflow expects exactly the measured deficit, whereas the current finder adds a growth step; and it expects an older removal-only store reservation, whereas current code opens the image exclusively without a reservation. These conflicting semantics were not changed. The initially attempted `repo test-file` was interrupted after prolonged snapshot cloning; the results above are direct current-source managed Bun runs. Temporary test wrappers were removed.

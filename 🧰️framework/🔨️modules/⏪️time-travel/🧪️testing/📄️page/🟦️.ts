@@ -1,7 +1,7 @@
 /** 📃️ The browser pages of a run: evaluation, polling, screenshots, devices and fresh peers. */
 import { join } from "node:path";
 import { writeFileSync } from "node:fs";
-import { page, invalidatedBy, OUT, base, currentLocale, currentStep, scenario, setContext, browser, setPage, context, renderer, wgpuSeedTerminology, setNavigations, navigations, probeReloadAt, setInvalidatedBy } from "../🧠️state/🟦️.ts";
+import { page, invalidatedBy, OUT, base, currentLocale, currentStep, scenario, setContext, browser, setPage, context, renderer, wgpuSeedTerminology, setNavigations, navigations, consumeProbeReloadForPageV1, setInvalidatedBy } from "../🧠️state/🟦️.ts";
 import type { Device, Peer } from "../🧠️state/🟦️.ts";
 import { log } from "../🧾️report/🟦️.ts";
 import { band, bandTrace, pageNotices, installBandTrace, installNoticeTrace, harvestNotices } from "../🎗️band/🟦️.ts";
@@ -82,7 +82,7 @@ export const onFreshPages = async (body: (open: (device: Device, label: string) 
       fresh.on("framenavigated", (frame) => {
         if (frame !== fresh.mainFrame()) return;
         setNavigations(navigations + 1);
-        const cause = Date.now() - probeReloadAt < 8000 ? "expected (the probe reloaded it)" : navigationCause();
+        const cause = consumeProbeReloadForPageV1(fresh) ? "expected (the probe reloaded it)" : navigationCause();
         if (!cause.startsWith("expected")) setInvalidatedBy(invalidatedBy ?? cause);
         log(`${label} main frame navigated (#${navigations}) → ${frame.url().slice(0, 120)} — ${cause}`);
       });

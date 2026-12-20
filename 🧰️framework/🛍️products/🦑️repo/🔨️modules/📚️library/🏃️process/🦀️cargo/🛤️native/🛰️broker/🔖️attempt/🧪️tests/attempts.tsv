@@ -1,0 +1,12 @@
+scenario	active	lineage	change	request	eof	accepted
+exact	yes	inside	none	same	no	yes
+not yet spawned	no	inside	none	same	no	no
+not descendant	yes	disjoint	none	same	no	no
+closed connection	yes	inside	none	same	yes	no
+changed unit	yes	inside	none	other	no	no
+lost authority	yes	inside	gone	same	no	no
+changed grant	yes	inside	grant	same	no	no
+changed scope	yes	inside	scope	same	no	no
+changed holder birth	yes	inside	holder	same	no	no
+rollback	yes	inside	rollback	same	no	no
+legitimate advance	yes	inside	advance	same	no	yes

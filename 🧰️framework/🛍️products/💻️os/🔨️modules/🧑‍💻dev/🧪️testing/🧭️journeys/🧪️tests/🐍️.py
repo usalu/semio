@@ -20,8 +20,11 @@ def triggers(journey):
 
 inside = lambda path, prefix: path == prefix or path.startswith(prefix.rstrip("/") + "/")
 failures = []
-for case in vectors["cases"]:
-    selected = [journey["id"] for journey in suite["journeys"] if any(inside(path, prefix) for path in case["changed"] for prefix in triggers(journey))]
-    if selected != case["selected"]: failures.append([case["name"], selected])
+for vectors in (vectors, json.loads((pathlib.Path(__file__).parent / "🧫️fixtures" / "generation2d.json").read_text())):
+    suite = json.loads((root / vectors["suite"]).read_text())
+    matrix = json.loads((root / suite["matrix"]).read_text())
+    for case in vectors["cases"]:
+        selected = [journey["id"] for journey in suite["journeys"] if any(inside(path, prefix) for path in case["changed"] for prefix in triggers(journey))]
+        if selected != case["selected"]: failures.append([case["name"], selected])
 print(json.dumps({"failures": failures}, ensure_ascii=False))
 sys.exit(1 if failures else 0)

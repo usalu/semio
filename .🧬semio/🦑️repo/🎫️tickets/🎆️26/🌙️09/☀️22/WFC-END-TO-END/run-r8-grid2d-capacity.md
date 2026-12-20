@@ -1,0 +1,7 @@
+# Grid2D Configured Stage Capacity
+
+Read-only MCP capacity and scheduler snapshots at approximately 05:23 UTC show the active configured Grid2D generated stage as child PID 4550, request `bQMO-Ps0msWiYS0sBlXmlg`, interactive priority, 1,792 MiB fixed, parent PID 91326. It is waiting for queue order behind the older Cargo request PID 47105 (5,136 MiB), the Grid2D native proof PID 51425 (3,584 MiB), and PID 25116 (3,584 MiB). The graph plan is already running with a 5,276 MiB reservation and was reported by the coordinator to be advancing. Three offload unit-growth requests of 715–738 MiB also wait behind the same older requests.
+
+The observed host sample had 3,442 MiB available against a 3,276 MiB floor, with negative calculated headroom after reservations and compression. The capacity evaluation gave every waiting request a wait verdict. Giving a smaller request priority would not create the memory needed for the 1,792 MiB stage and could interfere with the advancing graph or existing jobs; no safe normal scheduling action that respects those constraints was identified. The separate warden sample was calmer, but it does not override the capacity gate’s current admission decision. No priority, process, grant or policy was changed.
+
+The existing Grid2D native proof process was polled through its owning handle: it remains in capacity wait behind the older Cargo request, with no new compiler diagnostic or test verdict. The MCP graph and Grid2D watchdog were preserved.

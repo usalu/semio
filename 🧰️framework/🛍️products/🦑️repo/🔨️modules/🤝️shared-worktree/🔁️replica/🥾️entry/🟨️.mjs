@@ -506,7 +506,7 @@ export function dryImportV1(file,{timeoutMs=30_000,runtime=process.execPath}={})
  * @see ../../🛡️resilience/🧱️attestation-support/🟦️.ts `importClosureV1` */
 export function relativeImportsV1(text){
  const rows=[];
- for(const match of text.matchAll(/^[ \t]*(?:import|export)\s+(?!type\b)[^"';]*?\bfrom\s*["'](\.{1,2}\/[^"']+)["']|^[ \t]*import\s*["'](\.{1,2}\/[^"']+)["']/gmu))rows.push({path:match[1]??match[2],static:true});
+ for(const match of text.matchAll(/^[ \t]*(?:import|export)(?:\s+(?!type\b)|\s*(?=[{*]))[^"';]*?\bfrom\s*["'](\.{1,2}\/[^"']+)["']|^[ \t]*import\s*["'](\.{1,2}\/[^"']+)["']/gmu))rows.push({path:match[1]??match[2],static:true});
  for(const match of text.matchAll(/\bimport\s*\(\s*["'](\.{1,2}\/[^"']+)["']/gu))rows.push({path:match[1],static:false});
  return rows;
 }

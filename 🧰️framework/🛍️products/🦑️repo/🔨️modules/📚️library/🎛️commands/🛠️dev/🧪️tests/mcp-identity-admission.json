@@ -1,5 +1,6 @@
 [
- {"name":"wait exceeds budget","wait":80,"budget":20,"compute":0,"cancel":false,"result":"identity","starts":1},
- {"name":"compute exceeds budget","wait":0,"budget":20,"compute":80,"cancel":false,"result":"timeout","starts":1},
- {"name":"cancel before admission","wait":80,"budget":20,"compute":0,"cancel":true,"result":"cancelled","starts":0}
+ {"name":"admission exceeds budget","wait":80,"admission":20,"budget":20,"compute":0,"cancel":false,"result":"timeout","starts":0},
+ {"name":"compute exceeds budget","wait":0,"admission":100,"budget":20,"compute":80,"cancel":false,"result":"timeout","starts":1},
+ {"name":"separate admission and compute budgets","wait":30,"admission":80,"budget":50,"compute":30,"cancel":false,"result":"identity","starts":1},
+ {"name":"cancel before admission","wait":80,"admission":100,"budget":20,"compute":0,"cancel":true,"result":"cancelled","starts":0}
 ]

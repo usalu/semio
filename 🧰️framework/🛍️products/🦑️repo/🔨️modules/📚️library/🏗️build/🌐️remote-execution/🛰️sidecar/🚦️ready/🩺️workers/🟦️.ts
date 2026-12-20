@@ -1,4 +1,5 @@
 import {lstatSync,readFileSync,readdirSync,statSync} from "node:fs";
+import {opendir} from "node:fs/promises";
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -51,9 +52,44 @@ export function hasStoredWorkersV1(store:string):boolean{
  try{return storedWorkerNames(join(store,"v1","origins")).length>0;}catch{return false;}
 }
 
+/** 📂️ Checks worker directories without blocking the caller while the store is read. */
+export async function hasStoredWorkersAsyncV1(store:string,signal:AbortSignal):Promise<boolean>{
+ signal.throwIfAborted();if(!storeGateV1.open(store))return false;
+ try{
+  const directory=await opendir(join(store,"v1","origins"));
+  for await(const row of directory){signal.throwIfAborted();if(row.isDirectory()&&isWorkerOrigin(row.name))return true;}
+  signal.throwIfAborted();return false;
+ }catch{signal.throwIfAborted();return false;}
+}
+
+/** 📂️ Checks worker presence through one bounded, cancellable observation of the admitted store. */
+export async function hasStoredWorkersAsyncV1(store:string,signal:AbortSignal):Promise<boolean>{
+ signal.throwIfAborted();
+ if(!storeGateV1.open(store))return false;
+ try{
+  const directory=await opendir(join(store,"v1","origins"));
+  try{
+   for(let remaining=schema.definitions.WorkerReadPolicy.const.maximumEntries;remaining>0;remaining--){
+    signal.throwIfAborted();
+    const entry=await directory.read();
+    signal.throwIfAborted();
+    if(entry===null)return false;
+    if(entry.isDirectory()&&isWorkerOrigin(entry.name))return true;
+   }
+   return false;
+  }finally{
+   await directory.close().catch(()=>undefined);
+   signal.throwIfAborted();
+  }
+ }catch{
+  signal.throwIfAborted();
+  return false;
+ }
+}
+
 /** 🩺️ Reads every worker origin of the fleet store (`<store>/v1/origins/<origin>`; the group server never runs a readiness loop and is no worker, so it has no row): its `ready.json` and the newest modification time of the heartbeat files its replica writes every few seconds, and judges each with {@link readyWorkerLivenessV1}, so a machine that went away is `offline` however `running` its last record says it was. An unreadable store gives no rows; an origin without a record is `absent`.
  * @see ./🧪️tests/🟦️.ts */
-export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;policy?:typeof P;origin?:string;onlyOrigin?:string}>):readonly ReadyWorkerRowV1[]{
+export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;policy?:typeof P;origin?:string;onlyOrigin?:string;requireSidecarBeat?:true}>):readonly ReadyWorkerRowV1[]{
  const policy=input.policy??P,base=join(input.store,"v1","origins");
  if(!storeGateV1.open(input.store))return[];
  let names:string[];
@@ -72,7 +108,7 @@ export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;pol
   let status:unknown=null,heartbeat:number|null=null;
   try{const file=join(directory,policy.statusName);if(statSync(file).size<=statusBytesV1)status=JSON.parse(readFileSync(file,"utf8"));}catch{}
   for(const name of policy.heartbeatNames)try{heartbeat=Math.max(heartbeat??0,Math.floor(statSync(join(directory,name)).mtimeMs));}catch{}
-  const verdict=readyWorkerLivenessV1({status,heartbeatMs:heartbeat,nowMs:input.nowMs,policy}),row=(status!==null&&typeof status==="object"?status:{}) as Record<string,unknown>;
+  const verdict=readyWorkerLivenessV1({status,heartbeatMs:heartbeat,nowMs:input.nowMs,policy,...input.requireSidecarBeat===true?{requireSidecarBeat:true}: {}}),row=(status!==null&&typeof status==="object"?status:{}) as Record<string,unknown>;
   const recordUpdatedMs=row.version===1&&row.origin===origin&&typeof row.updatedMs==="number"&&Number.isSafeInteger(row.updatedMs)&&row.updatedMs>0?row.updatedMs:undefined;
   const degradedOf=(value:Record<string,unknown>)=>{const withheld=readyWithheldOfV1(value),stage=(value.degraded as {stage?:unknown}|null|undefined)?.stage;return typeof stage==="string"?{degraded:{stage,capabilitiesWithheld:withheld}}:{};};
  const lastFault=(value:unknown):string|null=>{const fault=value!==null&&typeof value==="object"?(value as {fault?:unknown}).fault:null;return typeof fault==="string"&&fault!==""?fault:null;};
@@ -117,7 +153,7 @@ export async function readNamedReadyWorkerV1(input:Readonly<{store:string;nowMs:
 }
 
 /** 🧰️ Runs the repository-owned filesystem reader and publishes each completed worker before enrichment. */
-export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:number;executable?:string;origin?:string;onlyOrigin?:string;signal?:AbortSignal;ready?:(rows:readonly ReadyWorkerRowV1[],complete:boolean)=>void;enrich?:(origin:string,details:WorkerEnrichmentV1)=>void;publishedHeads?:Readonly<{request:AsyncIterable<Uint8Array>;receive:(frame:FleetHeadReadingV1)=>void}>;publish:(rows:readonly ReadyWorkerRowV1[])=>void}>):Promise<readonly ReadyWorkerRowV1[]|undefined>{
+export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:number;executable?:string;origin?:string;onlyOrigin?:string;signal?:AbortSignal;requireSidecarBeat?:true;ready?:(rows:readonly ReadyWorkerRowV1[],complete:boolean)=>void;enrich?:(origin:string,details:WorkerEnrichmentV1)=>void;publishedHeads?:Readonly<{request:AsyncIterable<Uint8Array>;receive:(frame:FleetHeadReadingV1)=>void}>;publish:(rows:readonly ReadyWorkerRowV1[])=>void}>):Promise<readonly ReadyWorkerRowV1[]|undefined>{
  if(input.signal?.aborted)return [];
  if(input.executable===undefined){
   const rows=readReadyWorkersV1(input);

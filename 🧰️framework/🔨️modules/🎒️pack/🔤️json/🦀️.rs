@@ -2,6 +2,10 @@
 
 pub use semio_framework_pack_json_core::*;
 
+#[path = "🎛️controlled-and-borrowed-bridge/🫗️sink/📦paged/🦀️.rs"]
+mod borrowed_paged_output;
+pub use borrowed_paged_output::JsonBorrowedPagedOutput;
+
 #[path="📥️decode/🧳️receiving/🦀️.rs"]
 pub mod original_receiving;
 pub use original_receiving::{OriginalJsonReceiving,JsonInputPolicy,close_native_receiver};
@@ -87,4 +91,3 @@ mod native_borrow;
 pub use native_borrow::{JsonBorrowProjection,JsonBorrowKey,JsonBorrowContext,JsonBorrowNode,JsonNativeBorrow,JsonBorrowNoContext,JsonNativeSource,json_borrow_absent,json_borrow_native};
 
 pub use semio_framework_value::ValueError as JsonBorrowError;
-

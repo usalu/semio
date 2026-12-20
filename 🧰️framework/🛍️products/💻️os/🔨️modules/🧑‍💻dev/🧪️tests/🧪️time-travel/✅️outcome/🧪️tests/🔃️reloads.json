@@ -1,0 +1,20 @@
+[
+  {
+    "name": "an explicit reload permits one navigation on its page",
+    "events": [
+      { "page": "author", "at": 10020, "expected": true },
+      { "page": "author", "at": 10040, "expected": false }
+    ]
+  },
+  {
+    "name": "an author reload does not permit navigation on the reader page",
+    "events": [
+      { "page": "reader", "at": 10010, "expected": false },
+      { "page": "author", "at": 10020, "expected": true }
+    ]
+  },
+  {
+    "name": "a navigation after the reload window is unexpected",
+    "events": [{ "page": "author", "at": 18000, "expected": false }]
+  }
+]

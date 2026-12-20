@@ -1,0 +1,11 @@
+# Native Serve Ingress
+
+The native serve handler now locates its own verb through the same build-operation index as the public dispatcher. It claims the authored lifecycle requests and emits localized usage or workspace refusals at the native entry. The common CLI help route still handles help flags before the child argument separator. In a serve start command, arguments after that separator are forwarded in order.
+
+The serve schema now declares each query's operands and options along with the positive numeric bound shared by Rust and TypeScript. Start and query use the same Rust option parser. Unsupported options, missing operands and invalid numeric values are checked before reading service state. A stop request with unproven native custody returns the unproven result from the Rust handler.
+
+The neutral fixture includes public build prefixes, help delegation, forwarded arguments, JSON mode and bilingual refusals. The new differential test initially reproduced an option-ordering gap in TypeScript logs. It returned an unknown service for a negative tail. Both implementations now validate the tail before reading the service. The combined serve suite passed 39 tests and 527 assertions. The five Rust sources passed parser and whitespace checks. The native mounted ingress test and signed executable replay remain pending.
+
+The active install builds from an earlier retained source cut and was still emitting new Cargo artifact records. The exact CLI Cargo tests remained in the host memory queue. A standalone Rust ingress harness was withheld when the effective headroom check fell below its threshold. [Install state](dec20-install-terminal.md)
+
+The final native ingress and its test module type-checked against the retained build's actual dependency metadata. The standalone executable link could not reuse the release archives with the system Apple linker because their nightly LLVM bitcode is newer than its reader. The managed final link has yet to be observed. The active cut declares ThinLTO for native release, and a previous retained release recorded that flag on its final compiler invocation. The active final invocation remains unobserved. This standalone result does not establish a managed linker failure. The last focused Bun rerun passed the route refusals and bilingual catalog checks.

@@ -23,5 +23,8 @@ export function withScenePagingV1<T extends PagingView>(view: T, bodies: readonl
 /** 🎯️ The action view advertises supported scene kinds belonging to its actual window instances. */
 export function withMountedScenePagingV1<T extends PagingView>(view: T, kinds: readonly WindowKind[]): T {
   const mounted = new Set((view.windowInstances ?? []).map(window => window.windowKindId));
-  return withScenePagingV1(view, kinds.filter(kind => mounted.has(kind.id) && (kind.surfaceKind === "world-3d" || kind.surfaceKind === "canvas-2d")).map(kind => kind.bodyKey));
+  const bodies = kinds
+    .filter(kind => mounted.has(kind.id) && ["world-3d", "canvas-2d", "text-editor"].includes(kind.surfaceKind))
+    .map(kind => kind.bodyKey);
+  return withScenePagingV1(view, bodies);
 }

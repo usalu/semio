@@ -24,6 +24,8 @@ def cause(lines):
     if index is None:
         return next((row for row in rows if not match(POLICY["noisePatterns"],row)),None) or (rows[0] if rows else "")
     found=rows[index]
+    if match(POLICY["umbrellaPatterns"],found):
+        return next((row for row in rows[index+1:] if match(POLICY["causePatterns"],row) and not match(POLICY["umbrellaPatterns"],row) and not match(POLICY["opaquePatterns"],row)),found)
     if not match(POLICY["opaquePatterns"],found):
         return found
     return next((row for row in rows[index+1:] if not match(POLICY["noisePatterns"],row) and not match(POLICY["opaquePatterns"],row)),found)

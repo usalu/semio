@@ -20,8 +20,8 @@ export function actionResultOfV1(blobs:readonly Uint8Array[]):Uint8Array<ArrayBu
 }
 
 /** 📤️ Puts `count` distinct blobs and the action result naming them to the store (namespace `main`), and answers the key of the entry and the digests of its blobs. */
-export async function publishEntryV1(store:RemoteCacheStoreV1,name:string,count:number=1):Promise<Readonly<{key:string;hashes:readonly string[]}>>{
- const blobs=Array.from({length:count},(_,index)=>new TextEncoder().encode(`${name}-${index}-`.repeat(30))),result=actionResultOfV1(blobs),key=sha256V1(new TextEncoder().encode("ac-"+name)),hashes=blobs.map(sha256V1);
+export async function publishEntryV1(store:RemoteCacheStoreV1,name:string,count:number=1,repeat:number=30):Promise<Readonly<{key:string;hashes:readonly string[]}>>{
+ const blobs=Array.from({length:count},(_,index)=>new TextEncoder().encode(`${name}-${index}-`.repeat(repeat))),result=actionResultOfV1(blobs),key=sha256V1(new TextEncoder().encode("ac-"+name)),hashes=blobs.map(sha256V1);
  for(const [index,blob] of blobs.entries())await store.put("main","cas",hashes[index]!,bodyV1(blob),{mode:"content",verify:true,declaredLength:blob.length});
  await store.put("main","ac",key,bodyV1(result),{mode:"replace",declaredLength:result.length});
  return {key,hashes};

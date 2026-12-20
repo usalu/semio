@@ -417,6 +417,17 @@ fn the_chooser_offers_exactly_the_extensions_admission_reads() {
 }
 
 #[test]
+fn spatial_import_refuses_before_replacing_document_without_child_archive() {
+    let snapshot = forest_play_scene();
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&snapshot, &history);
+    let payload = semio_framework_value::DslValue::String(include_str!("../../../🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json").into());
+    let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc).err().expect("the child-bearing document needs an archive carrier");
+    assert_eq!(fault.code.0, "cad.import.unreadable");
+    assert!(fault.message.contains("archive-capable"));
+}
+
+#[test]
 fn dwg_import_is_typed_for_unreadable_drawings_and_reads_a_real_exported_drawing() {
     use semio_s_artifact_cad_cad_io::import_admission::decode_cad_import_dwg;
     use semio_s_artifact_cad_cad_io::{export_solids_as, CAD_SOLID_EXPORT_DIALECT_DWG};

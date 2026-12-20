@@ -1,0 +1,150 @@
+{
+  "artifacts": [
+    {
+      "id": "exact candidate",
+      "package": "owner",
+      "source": "held",
+      "path": "target",
+      "count": 1,
+      "completion": "success",
+      "accept": true
+    },
+    {
+      "id": "same name from another package",
+      "package": "other",
+      "source": "held",
+      "path": "target",
+      "count": 1,
+      "completion": "success",
+      "accept": false
+    },
+    {
+      "id": "other source",
+      "package": "owner",
+      "source": "live",
+      "path": "target",
+      "count": 1,
+      "completion": "success",
+      "accept": false
+    },
+    {
+      "id": "duplicate executable",
+      "package": "owner",
+      "source": "held",
+      "path": "target",
+      "count": 2,
+      "completion": "success",
+      "accept": false
+    },
+    {
+      "id": "output outside lane",
+      "package": "owner",
+      "source": "held",
+      "path": "outside",
+      "count": 1,
+      "completion": "success",
+      "accept": false
+    },
+    {
+      "id": "no terminal build success",
+      "package": "owner",
+      "source": "held",
+      "path": "target",
+      "count": 1,
+      "completion": "missing",
+      "accept": false
+    },
+    {
+      "id": "artifact after Cargo terminal",
+      "package": "owner",
+      "source": "held",
+      "path": "target",
+      "count": 1,
+      "completion": "early",
+      "accept": false
+    }
+  ],
+  "harness": [
+    {
+      "id": "single passed test",
+      "status": 0,
+      "case": "chosen",
+      "verdict": "ok",
+      "count": 1,
+      "summary": "exact",
+      "accept": true
+    },
+    {
+      "id": "single failed test",
+      "status": 101,
+      "case": "chosen",
+      "verdict": "FAILED",
+      "count": 1,
+      "summary": "exact",
+      "accept": true
+    },
+    {
+      "id": "ignored test",
+      "status": 0,
+      "case": "chosen",
+      "verdict": "ignored",
+      "count": 1,
+      "summary": "exact",
+      "accept": false
+    },
+    {
+      "id": "other case",
+      "status": 0,
+      "case": "other",
+      "verdict": "ok",
+      "count": 1,
+      "summary": "exact",
+      "accept": false
+    },
+    {
+      "id": "zero cases",
+      "status": 0,
+      "case": "chosen",
+      "verdict": "ok",
+      "count": 0,
+      "summary": "exact",
+      "accept": false
+    },
+    {
+      "id": "duplicate output",
+      "status": 0,
+      "case": "chosen",
+      "verdict": "ok",
+      "count": 1,
+      "summary": "double",
+      "accept": false
+    },
+    {
+      "id": "incomplete child terminal",
+      "status": 0,
+      "case": "chosen",
+      "verdict": "ok",
+      "count": 1,
+      "summary": "missing",
+      "accept": false
+    },
+    {
+      "id": "failed process success claim",
+      "status": 101,
+      "case": "chosen",
+      "verdict": "ok",
+      "count": 1,
+      "summary": "exact",
+      "accept": false
+    },
+    {
+      "id": "signal child exit",
+      "status": null,
+      "case": "chosen",
+      "verdict": "ok",
+      "count": 1,
+      "summary": "exact",
+      "accept": false
+    }
+  ]
+}

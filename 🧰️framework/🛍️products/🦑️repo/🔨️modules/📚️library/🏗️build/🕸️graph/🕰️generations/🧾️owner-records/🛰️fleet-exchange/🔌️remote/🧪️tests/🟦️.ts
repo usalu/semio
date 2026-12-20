@@ -1,4 +1,5 @@
 import {expect,test} from "bun:test";
+import selection from "./🔣️.json" with {type:"json"};
 import {createHash} from "node:crypto";
 import {join} from "node:path";
 import {brotliCompressSync,brotliDecompressSync} from "node:zlib";
@@ -53,6 +54,9 @@ test("owner records planned under one checkout root are fetched under another th
  expect(await generationDocumentsV1({root:"/a/g",workspace:a.root,fs:a.gen.fs}).neutral({directory:P.ownerDirectory,extension:P.ownerExtension,name})).toBeUndefined();
 });
 
-test("without a remote cache endpoint there is no exchange",()=>{
- expect(remoteOwnerExchangeV1({environment:{},workspace:"/w",root:"/w/g",fs:generation().fs})).toBeUndefined();
-});
+for(const row of selection){
+ test(`owner exchange selection: ${row.name}`,()=>{
+  const exchange=remoteOwnerExchangeV1({environment:row.environment,workspace:"/w",root:"/w/g",fs:generation().fs});
+  expect(exchange!==undefined).toBe(row.exchange);
+ });
+}

@@ -94,7 +94,7 @@ export async function placeSetupRootV1(from:string,to:string):Promise<void>{
 /** 📋️ What one output is: the task, its real inputs, its kind and where its roots live. */
 export type SetupOutputV1=Readonly<{task:string;inputs:Readonly<Record<string,string>>;kind:SetupKindV1;base:string;roots:readonly string[]}>;
 /** 🎛️ How a record is run: where it talks, how it is checked and what it says. */
-export type SetupOptionsV1=Readonly<{say?:(line:string)=>void;check?:()=>void;ready?:()=>Promise<boolean>;verify?:()=>Promise<boolean>;host?:SetupHostV1;environment?:Readonly<Record<string,string|undefined>>;owner?:string}>;
+export type SetupOptionsV1=Readonly<{say?:(line:string)=>void;check?:()=>void;ready?:()=>Promise<boolean>;verify?:()=>Promise<boolean>;host?:SetupHostV1;environment?:Readonly<Record<string,string|undefined>>;owner?:string;publishOnly?:boolean}>;
 /** 🏁️ What happened: `present` (nothing to do), `restored` (taken from the fleet, verified), `built` (built here; `published` says whether the fleet got it) or `local` (built here and not shareable, with the reason). */
 export type SetupOutcomeV1=Readonly<{source:"present"|"restored"|"built"|"local";key?:string;class?:string;published:boolean;reason?:string;files:number;bytes:number}>;
 
@@ -103,7 +103,7 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
  const environment=options.environment??process.env,say=options.say??((line:string)=>{try{process.stderr.write(line+"\n");}catch{}}),check=options.check??(()=>{});
  context=await fleetFetchSettleV1(options.say===undefined?context:{...context,say});
  const nothing={files:0,bytes:0};
- if(options.ready!==undefined&&await options.ready()){say(setupTextV1("present",{task:spec.task},environment));return {source:"present",published:false,...nothing};}
+ if(!options.publishOnly&&options.ready!==undefined&&await options.ready()){say(setupTextV1("present",{task:spec.task},environment));return {source:"present",published:false,...nothing};}
  const local=async(reason:string):Promise<SetupOutcomeV1>=>{await build();say(setupTextV1("local",{task:spec.task,reason},environment));return {source:"local",published:false,reason,...nothing};};
  const klass=setupClassV1(spec.kind,options.host);
  if(klass===undefined)return local(reasons["no-class"]!);
@@ -125,6 +125,7 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
  await mkdir(staging,{recursive:true});
  let acquisition:Awaited<ReturnType<typeof fleetInstallAcquireV1>>|undefined;
  try{
+  if(options.publishOnly){await build();return await finish(false);}
   acquisition=await fleetInstallAcquireV1(request);
   if(acquisition.restored){
    const shape=await shapeOf(staging,out);let placed=false,reason=reasons["check-failed"]!;
@@ -143,7 +144,7 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
    await acquisition.release();acquisition=undefined;
    await rm(join(staging,out),{recursive:true,force:true});
    await build();
-   return finish(true);
+   return await finish(true);
   }
   await build();
   return await finish(false);
@@ -158,7 +159,7 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
    await stage(spec.base,join(staging,out));
    shape=await shapeOf(staging,out);
    const skip=()=>events.filter(event=>event.stage==="skip").at(-1)?.detail;
-   published=replace?await fleetInstallPublishV1(request,true):await acquisition!.publish();
+   published=replace||acquisition===undefined?await fleetInstallPublishV1(request,replace):await acquisition.publish();
    if(!published)reason=skip()??reasons["no-identity"]!;
   }catch(error){
    check();reason=isRepoErrorV1(error)&&error.key==="caching.bootstrap.missing"?`${reasons["no-output"]}: ${error.message}`:`${reasons["not-relocatable"]}: ${error instanceof Error?error.message:String(error)}`;

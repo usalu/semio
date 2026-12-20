@@ -87,11 +87,19 @@
       "replacement": ""
      },
      {
+      "pattern": "\\s+at\\s+(?=:)",
+      "replacement": ""
+     },
+     {
       "pattern": "\\s\\((?:the later|die spätere) [^)]*\\)\\.?$",
       "replacement": ""
      },
      {
       "pattern": " [/|] .*$",
+      "replacement": ""
+     },
+     {
+      "pattern": "(?:[A-Za-z]:)?(?:[\\\\/][^\\s\\\\/()'\"`]+)*[\\\\/]\\.l[\\\\/][0-9a-f]+[\\\\/]c[\\\\/][0-9a-f]+[\\\\/]",
       "replacement": ""
      },
      {
@@ -119,7 +127,7 @@
       "replacement": ""
      },
      {
-      "pattern": "^\\s*First failure(?: \\([^)]*\\))?: ",
+      "pattern": "^\\s*First failure(?: \\([^)]*\\))?(?: in \\S+)?: ",
       "replacement": ""
      },
      {
@@ -164,7 +172,7 @@
     },
     "causePatterns": [
      "^\\s*(?:Cause|Ursache): ",
-     "^\\s*First failure(?: \\([^)]*\\))?: ",
+     "^\\s*First failure(?: \\([^)]*\\))?(?: in \\S+)?: ",
      "^\\s*(?:Internal error|Interner Fehler): ",
      "^\\s*This process \\(.*\\) made no progress",
      "^\\s*The stage wrapper received no signal",
@@ -175,11 +183,18 @@
      "^\\s*The partition \\S+ is not attached",
      "^\\s*The tool \\S+ was not set up",
      "^\\s*Import refused: ",
+     "^\\s*wrapper crashed: \\S",
+     "^\\s*\\[semio\\] The \\S+ pin .* differs from \\S",
+     "^\\s*\\[implementation\\] .*(?:cannot be promoted|cannot run)",
      "^\\s*Repository runtime registry handoff refused",
      "^\\s*Das Build-Werkzeug des Arbeitsbaums lädt nicht",
      "^\\s*Exact qualified dependency graph status required",
      "^\\s*error(?:\\[\\w+\\])?: \\S",
      "^\\s*(?:[A-Z]\\w*)?(?:Error|Failure): \\S"
+    ],
+    "umbrellaPatterns": [
+     "^\\s*error: could not compile ",
+     "^\\s*error: aborting due to "
     ],
     "opaquePatterns": [
      "^\\s*(?:Internal error|Interner Fehler): (?:/|[A-Za-z]:\\\\)[^\\n]* failed \\(\\d+\\)(?: \\(reference [0-9a-f]+\\))?\\s*$"

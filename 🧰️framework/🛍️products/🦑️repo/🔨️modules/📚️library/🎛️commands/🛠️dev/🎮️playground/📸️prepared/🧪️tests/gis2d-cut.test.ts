@@ -43,7 +43,7 @@ test("the held descriptor emitter is verified or built before renderer work",()=
  const db=new Database(":memory:");try{const ordered=db.query<{name:string},[string]>("select json_extract(value,'$.name') name from json_each(?) order by json_extract(value,'$.at')").all(JSON.stringify([verify,build,renderer])).map(row=>row.name);expect(ordered).toEqual(fixture.emitterBeforeRenderer);}finally{db.close();}
  const stages=[{name:"support",call:calls.find(row=>row.name.endsWith(".runWithPreparedComponentCutV1"))},{name:"boot",call:calls.find(row=>row.name==="buildComponentClosureV1")},{name:"renderer",call:renderer},{name:"wgpu",call:calls.find(row=>row.name==="wgpu.ensurePreparedWgpuRendererV1")},{name:"fonts",call:calls.find(row=>row.name==="publishPreparedFontArtifactV1")},{name:"activation",call:calls.find(row=>row.name==="publishPreparedPlaygroundActivationV1")}];
  expect(stages.every(stage=>stage.call?.awaited)).toBe(true);
- const order=new Database(":memory:");try{const actual=order.query<{name:string},[string]>("select json_extract(value,'$.name') name from json_each(?) order by json_extract(value,'$.call.at')").all(JSON.stringify(stages)).map(row=>row.name);expect(actual).toEqual(fixture.preparedOrder);}finally{order.close();}
+ const order=new Database(":memory:");try{const actual=order.query<{name:string},[string]>("select json_extract(value,'$.name') name from json_each(?) order by json_extract(value,'$.call.at')").all(JSON.stringify(stages)).map(row=>row.name);expect(actual).toEqual(fixture.declarationOrder);}finally{order.close();}
 });
 
 test("renderer tools are synchronized before any prepared cut or Cargo hold",()=>{

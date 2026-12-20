@@ -4,6 +4,7 @@
   "$defs": {
     "Protocol": {
       "const": {
+        "automaticRustReclaim": ["run", "repo-cache-reset:cache-reclaim-rust"],
         "project": "repo-mcp",
         "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp",
         "targets": [
@@ -34,6 +35,10 @@
           "repo-mcp:build"
         ],
         "buildOnlyOptions": [
+          "--exclude-dependencies",
+          "--exclude-dependencies=true"
+        ],
+        "installOnlyOptions": [
           "--exclude-dependencies",
           "--exclude-dependencies=true"
         ],

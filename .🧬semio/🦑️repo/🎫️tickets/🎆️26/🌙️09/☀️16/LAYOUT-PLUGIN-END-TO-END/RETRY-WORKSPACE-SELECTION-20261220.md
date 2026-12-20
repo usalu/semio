@@ -1,0 +1,5 @@
+# Retry Workspace Selection
+
+The first run and its retry both emitted the same whole-workspace root-package diagnostic (lines 238 and 5077 of `layout-dec20-root-rebase-retry.log`). The initial 1281-crate closed workspace is specifically the later `prototype-00` component compile (line 2647). It is not the only Cargo input: component driver `requests(control)` appends `nativeBuildSchedulerInputRequestV1` to its component pass requests, and the scheduler selection can use the repository root workspace.
+
+The retained cut `25d89eee9f22` root lock pins `cfg-if` 1.0.5 while its Hub lock pins 1.0.4. The retry's offline request for 1.0.5 is consistent with the separate root-workspace scheduler or preparation capture, not proof that the Hub component pass was replaced by the root graph. The error log does not identify that capture's manifest, so its exact producer remains unproven. Restoring the exact verified required archive enables the admitted offline capture without changing source-cut selection. No source was changed.

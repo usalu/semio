@@ -209,6 +209,12 @@
       "description": { "en": "Treat the paths as changed files and run the test files they affect: tests that import them within a few steps, the declared test beside them, and for a widely imported module the declared suites that own it; never the whole workspace (more than 64 tests are refused).", "de": "Behandelt die Pfade als geänderte Dateien und führt die Testdateien aus, die sie betreffen: Tests, die sie in wenigen Schritten importieren, den deklarierten Test daneben und für ein weit verbreitetes Modul die deklarierten Suiten, die es besitzen; nie den ganzen Arbeitsbereich (mehr als 64 Tests werden abgelehnt)." }
     },
     {
+      "name": "--subtree",
+      "value": "none",
+      "operations": ["test-file"],
+      "description": { "en": "With --dry-run, plan the registered tests in one bounded checkout directory. Pass the resulting paths to test-file to run them.", "de": "Plant mit --dry-run die registrierten Tests in einem begrenzten Verzeichnis der Arbeitskopie. Übergib die ermittelten Pfade an test-file, um sie auszuführen." }
+    },
+    {
       "name": "--no-merge",
       "value": "none",
       "operations": ["test-rust"],
@@ -397,6 +403,12 @@
       "value": "none",
       "operations": ["capacity"],
       "description": { "en": "With capacity status --json, print a compact current host, admission and warden report.", "de": "Gibt mit capacity status --json einen kompakten Bericht zum aktuellen Rechner-, Zulassungs- und Wächterzustand aus." }
+    },
+    {
+      "name": "--charges",
+      "value": "none",
+      "operations": ["capacity"],
+      "description": {"en": "With capacity status --json, show bounded grant charges from the selected admission evaluation.", "de": "Zeigt mit capacity status --json die begrenzte Abrechnung der Zusagen aus der gewählten Zulassungsberechnung."}
     },
     {
       "name": "--tasks",
@@ -750,7 +762,7 @@
       "description": { "en": "remote-execution workers: platform properties the worker offers in addition to OSFamily and Arch.", "de": "remote-execution workers: Plattform-Eigenschaften, die der Worker zusätzlich zu OSFamily und Arch anbietet." }
     },
     {"name":"--on","value":"required","valueName":"worker|any","operations":["fleet"],"description":{"en":"Fleet operation worker: an origin id such as g1-m03 chooses exactly that worker, any lets the fleet choose an eligible one. Only repo fleet run takes it (repo fleet run --on g1-m03 test-file <path>, before or after the operation); the local repo test-file has no --on, use --remote-only there for any eligible worker.","de":"Worker der Flottenoperation: eine Origin-Id wie g1-m03 wählt genau diesen Worker, any lässt die Flotte einen passenden wählen. Nur repo fleet run nimmt es (repo fleet run --on g1-m03 test-file <Pfad>, vor oder nach der Operation); das lokale repo test-file hat kein --on, dort wählt --remote-only einen beliebigen passenden Worker."}},
-    {"name":"--input","value":"required","valueName":"json","operations":["fleet"],"description":{"en":"fleet mesh call: the request object of the verbs listing, read and sweep-lost as one JSON object, for example --input={\"dirs\":[\"\"]} or --input={\"paths\":[\"Cargo.toml\"]}; - reads it from the standard input of this command.","de":"fleet mesh call: das Anfrageobjekt der Verben listing, read und sweep-lost als ein JSON-Objekt, zum Beispiel --input={\"dirs\":[\"\"]} oder --input={\"paths\":[\"Cargo.toml\"]}; - liest es von der Standardeingabe dieses Befehls."}},
+    {"name":"--input","value":"required","valueName":"json","operations":["fleet"],"description":{"en":"fleet mesh call: the request object of the verbs listing, read, lost and sweep-lost as one JSON object, for example --input={\"dirs\":[\"\"]} or --input={\"paths\":[\"Cargo.toml\"]}; - reads it from the standard input of this command.","de":"fleet mesh call: das Anfrageobjekt der Verben listing, read, lost und sweep-lost als ein JSON-Objekt, zum Beispiel --input={\"dirs\":[\"\"]} oder --input={\"paths\":[\"Cargo.toml\"]}; - liest es von der Standardeingabe dieses Befehls."}},
     {"name":"--platform","value":"required","valueName":"os-arch","operations":["fleet"],"description":{"en":"Require an operating system and architecture for a fleet operation, for example win32-x64.","de":"Verlangt ein Betriebssystem und eine Architektur für eine Flottenoperation, zum Beispiel win32-x64."}},
     {"name":"--capability","value":"required","valueName":"name","operations":["fleet"],"description":{"en":"Filter eligible workers by capability.","de":"Filtert passende Worker nach Fähigkeit."}},
     {"name":"--headroom","value":"required","valueName":"megabytes","operations":["fleet"],"description":{"en":"Minimum available memory of an eligible worker.","de":"Verfügbarer Mindestspeicher eines passenden Workers."}},
@@ -833,7 +845,7 @@
     {
       "name": "--what",
       "value": "required",
-      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|worktree-cache|cache-images|build-outputs|implementation|implementation-refresh|stale-daemon|repository-partitions|content-store-unreferenced",
+      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|worktree-cache|cache-images|build-outputs|implementation|implementation-refresh|stale-daemon|fsmonitor-daemons|repository-partitions|content-store-unreferenced",
       "operations": ["fleet"],
       "description": {
         "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h. Leaked processes are trees of repository work (the processes the memory warden manages, never a foreign process) whose owner is gone (reparented to init or a reaper), that no live capacity grant covers and that are at least 15 min old and 64 MB big; they get SIGTERM, then SIGKILL after 5 s. The worktree cache (routine, only while the free space is below the reclaim trigger of the disk policy) is the cache root of the checkout, swept without repo cache gc: a runaway file of a declared cache area is emptied by its apparent size, and every folder that no ledger area declares goes once it is idle, held by no process and no mount point, the biggest first below the hard disk floor and the oldest first above it. Repository partitions (explicit, only while the free space is below the hard disk floor) are the rebuildable cache partitions (products, nx, diagnostics) and the unit cache that no live process holds and no live lease covers; each is set aside under its retained sibling name and removed, and a volume that is still mounted stays set aside until the next restart.",
@@ -1320,12 +1332,12 @@
       "nativeHandlers": ["test_file_plan::try_run"],
       "remote": {"mode": "allowed", "execution": "command", "capability": "test", "memoryMegabytes": 3072, "measuredBy": "paths", "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "bail", "kind": "flag", "flag": "--bail"}, {"name": "level", "kind": "choice", "flag": "--level", "values": ["quick", "long"]}, {"name": "paths", "kind": "paths", "min": 1, "max": 64}]},
       "requires": "none",
-      "synopsis": "test-file [--json] [--bail] [--dry-run] [--affected] [--level=quick|long] [--remote-only] [--] <path>...",
+      "synopsis": "test-file [--json] [--bail] [--dry-run] [--affected|--subtree] [--level=quick|long] [--remote-only] [--] <path>...",
       "summary": { "en": "Run one or more test files exactly as their suite runner would, without reading the project graph.", "de": "Führt eine oder mehrere Testdateien genau so aus, wie ihr Suite-Runner es täte, ohne den Projektgraphen zu lesen." },
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--json", "--bail", "--dry-run", "--affected", "--level", "--remote-only"],
+      "flags": ["--json", "--bail", "--dry-run", "--affected", "--subtree", "--level", "--remote-only"],
       "examples": [
         {
           "command": "repo test-file --affected path/to/changed-file.ts",
@@ -1346,6 +1358,10 @@
         {
           "command": "repo test-file --dry-run --json path/to/test-file.ts",
           "description": { "en": "Show which suite owns each file and how it would run, and run nothing.", "de": "Zeigt, welche Suite jede Datei besitzt und wie sie liefe, und führt nichts aus." }
+        },
+        {
+          "command": "repo test-file --dry-run --json --subtree path/to/tests",
+          "description": { "en": "List the exact file routes within one directory for a separate test-file run.", "de": "Listet die genauen Dateirouten in einem Verzeichnis für einen separaten test-file-Lauf." }
         }
       ],
       "notes": [
@@ -2248,7 +2264,7 @@
         {
           "name": "status",
           "effect": "query",
-          "synopsis": "capacity status [--json [--summary] | --pressure-history]", "flags": ["--json", "--pressure-history", "--summary"],
+          "synopsis": "capacity status [--json [--summary | --charges] | --pressure-history]", "flags": ["--json", "--pressure-history", "--summary", "--charges"],
           "summary": {
             "en": "Print the host sample, the free-memory floor, every running grant with what it reserved and what it holds, and every waiting request.",
             "de": "Gibt die Messung des Rechners, die Untergrenze des freien Speichers, jede laufende Zusage mit Reservierung und Verbrauch und jede wartende Anfrage aus."
@@ -2267,6 +2283,7 @@
         "--json",
         "--pressure-history",
         "--summary",
+        "--charges",
         "--operation",
         "--memory",
         "--cpu",
@@ -2418,8 +2435,8 @@
           "flags": ["--json", "--input"],
           "synopsis": "fleet mesh reach [--json] | fleet mesh call <origin> <verb> [args...] [--input=<json>|--input=-] [--json] | fleet mesh probe [--json]",
           "summary": {
-            "en": "Reach, ask and probe the machines of the fleet over the fleet SSH mesh with the mesh installed for this account, without knowing where it lives: reach prints the reach matrix of this machine (one row per origin with its cause and fix); call runs one verb of the closed gate verb set (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <cancel-word>, sync-on, sync-off, adopt <digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) on one peer, prints its answer and exits with its status (listing, read and sweep-lost take their request object with --input=<json>, or --input=- from standard input, for example --input={\"paths\":[\"Cargo.toml\"]}; a verb outside that set, a wrong argument or a shell is refused before anything starts); probe calls ping (else status) on every roster peer at once with progress and prints one verdict per peer. A machine without a provisioned mesh refuses in English and German (exit 2).",
-            "de": "Erreicht, befragt und prüft die Maschinen der Flotte über das SSH-Netz der Flotte mit dem für dieses Konto installierten Netz, ohne dessen Ort zu kennen: reach gibt die Erreichbarkeitsmatrix dieser Maschine aus (eine Zeile je Origin mit Ursache und Abhilfe); call führt ein Verb der geschlossenen Gate-Verbmenge (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <Abbruchwort>, sync-on, sync-off, adopt <Digest>, collect, reap, end-orphans, log, listing, sweep-lost, read) auf einem Peer aus, gibt dessen Antwort aus und endet mit dessen Status (listing, read und sweep-lost nehmen ihr Anfrageobjekt mit --input=<json> oder --input=- von der Standardeingabe, zum Beispiel --input={\"paths\":[\"Cargo.toml\"]}; ein Verb außerhalb der Menge, ein falsches Argument oder eine Shell wird abgelehnt, bevor etwas startet); probe ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig mit Fortschritt auf und gibt ein Urteil je Peer aus. Eine Maschine ohne eingerichtetes Netz lehnt auf Englisch und Deutsch ab (Exit 2)."
+            "en": "Reach, ask and probe the machines of the fleet over the fleet SSH mesh with the mesh installed for this account, without knowing where it lives: reach prints the reach matrix of this machine (one row per origin with its cause and fix); call runs one verb of the closed gate verb set (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <cancel-word>, sync-on, sync-off, adopt <digest>, collect, reap, end-orphans, log, listing, sweep-lost, read, lost) on one peer, prints its answer and exits with its status (listing, read, lost and sweep-lost take their request object with --input=<json>, or --input=- from standard input, for example --input={\"paths\":[\"Cargo.toml\"]}; a verb outside that set, a wrong argument or a shell is refused before anything starts); probe calls ping (else status) on every roster peer at once with progress and prints one verdict per peer. A machine without a provisioned mesh refuses in English and German (exit 2).",
+            "de": "Erreicht, befragt und prüft die Maschinen der Flotte über das SSH-Netz der Flotte mit dem für dieses Konto installierten Netz, ohne dessen Ort zu kennen: reach gibt die Erreichbarkeitsmatrix dieser Maschine aus (eine Zeile je Origin mit Ursache und Abhilfe); call führt ein Verb der geschlossenen Gate-Verbmenge (ping, status, stopped, resume <pids>, restart-replica, restart-ready, rebaseline <Abbruchwort>, sync-on, sync-off, adopt <Digest>, collect, reap, end-orphans, log, listing, sweep-lost, read, lost) auf einem Peer aus, gibt dessen Antwort aus und endet mit dessen Status (listing, read, lost und sweep-lost nehmen ihr Anfrageobjekt mit --input=<json> oder --input=- von der Standardeingabe, zum Beispiel --input={\"paths\":[\"Cargo.toml\"]}; ein Verb außerhalb der Menge, ein falsches Argument oder eine Shell wird abgelehnt, bevor etwas startet); probe ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig mit Fortschritt auf und gibt ein Urteil je Peer aus. Eine Maschine ohne eingerichtetes Netz lehnt auf Englisch und Deutsch ab (Exit 2)."
           }
         },
         {

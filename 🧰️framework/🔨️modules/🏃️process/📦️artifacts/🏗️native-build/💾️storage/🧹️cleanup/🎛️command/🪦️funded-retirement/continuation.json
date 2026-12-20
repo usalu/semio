@@ -1,0 +1,74 @@
+[
+  {
+    "name": "unauthenticated",
+    "facts": {
+      "phase": "prepared",
+      "original": true,
+      "quarantine": false,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": false
+    },
+    "expected": "refuse"
+  },
+  {
+    "name": "ambiguous paths",
+    "facts": {
+      "phase": "prepared",
+      "original": true,
+      "quarantine": true,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "expected": "refuse"
+  },
+  {
+    "name": "changed claim",
+    "facts": {
+      "phase": "prepared",
+      "original": true,
+      "quarantine": false,
+      "claim": "changed",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "expected": "refuse"
+  },
+  {
+    "name": "original authenticated",
+    "facts": {
+      "phase": "prepared",
+      "original": true,
+      "quarantine": false,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "expected": "quarantine"
+  },
+  {
+    "name": "quarantine authenticated",
+    "facts": {
+      "phase": "prepared",
+      "original": false,
+      "quarantine": true,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "expected": "continue"
+  },
+  {
+    "name": "terminal absent",
+    "facts": {
+      "phase": "absent",
+      "original": false,
+      "quarantine": false,
+      "claim": "absent",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "expected": "settle"
+  }
+]

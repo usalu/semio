@@ -1,0 +1,7 @@
+# MCP Workspace Duplicate Declarations
+
+The actual scoped host build `20261220T200831800Z-3825-hwymoi` reached native compilation after graph publication, then failed in `semio-os-mcp-workspace` with E0428 and two E0252 errors: the `retained_guest_results` module and its two public exports occurred twice in `🏠️workspace/💡️inference-facade/🦀️.rs`. A fourth error E0062 came from duplicate `retained_guest_inferences` field initialization in `🏠️workspace/🛂️gateway-backend/🏗️open-and-discovery/🦀️.rs`. Those were all compiler error diagnostics in that run. No host binary or build receipt was published. Subsequent graph connection in the output was post-failure build reporting, not a second compilation.
+
+Removed only the duplicate module/export block and the redundant fully-qualified Default initializer, leaving the same public names and the first default initializer. Read-only fleet peers differed: g1-m04 still had the duplicate declarations, while g1-m11 had exactly one module/export and initializer. No peer file was substituted.
+
+The retained neutral fixture `mcp-workspace-unique.json` and `mcp-workspace-unique.py` independently count exact declarations using Python and SQLite. Registered light run `20261220T213449054Z-43716-xjnzjb` failed all three checks before the edit; `20261220T213459703Z-44236-u4r2xc` passed all three afterward. This is structural evidence, not a native compilation verdict. No new build was started by this repair.

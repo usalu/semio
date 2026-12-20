@@ -670,9 +670,9 @@ fn pump_until(app: &mut Puzzle2dApp, what: &str, done: impl Fn(&Puzzle2dApp) -> 
         let receiving = app.tool_runs.entries.iter().any(|entry| entry.native.has_pending_tick());
         ::semio_framework_async::poll::resolve_ready(app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).unwrap_or_else(|fault| panic!("{what} at {current:?}, release bytes by maintenance, publication and pending tick {release_by_lane:?}: driver turn faulted: {fault:?}"));
         release_by_lane[1 + usize::from(receiving)] += app.1.cx().retained_progress().released_bytes.saturating_sub(after_maintenance);
-        if let Some(mut page) = take_fixture_result_turn(&mut app.0, 1, policy.maintenance).expect("take typed operation result page").0 {
+        if let Some(mut page) = take_fixture_result_turn(&mut app.0, 1, policy.maintenance, app.1.cx()).expect("take typed operation result page").0 {
             assert_ne!(page.lane, semio_plugin::app::TypedOperationResultLane::Fault, "{what}: typed operation faulted: {}", String::from_utf8_lossy(page.bytes()));
-            let token = close_fixture_result_page(&mut page, policy.close);
+            let token = close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close original page");
             app.acknowledge_typed_operation_result(token).expect("acknowledge result page");
         }
         let _ = app.take_typed_operation_effect();

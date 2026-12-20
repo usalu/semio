@@ -53,6 +53,10 @@ test("worker liveness: a record is never trusted alone, the heartbeats of the ma
  expect(live({ready:true,state:"ready",updatedMs:now-24*3_600_000},2_000).liveness).toBe("ready");
  expect(live({ready:true,state:"ready",updatedMs:now-24*3_600_000},null).liveness).toBe("offline");
  expect(live({ready:false,state:"observing",updatedMs:now-5_000},500).liveness).toBe("idle");
+ const refreshing=(age:number)=>({ready:true,state:"ready",refreshing:true,updatedMs:now-age});
+ expect(live(refreshing(beat*P.silentBeatsMaximum),5_000).liveness,"a refreshing ready worker whose machine lives stays ready").toBe("ready");
+ expect(live(refreshing(beat*P.silentBeatsMaximum),beat*P.silentBeatsMaximum).liveness,"without a live machine it is silent").toBe("silent");
+ expect(live(refreshing(beat*P.silentBeatsMaximum),null).liveness).toBe("silent");
  expect(live(null,500)).toEqual({liveness:"absent",ageMs:null,heartbeatAgeMs:500,missedBeats:0});
  expect(live(undefined,null).liveness).toBe("absent");
 });
@@ -61,8 +65,8 @@ test("worker liveness equals the independent Python oracle on seeded cases",()=>
  let seed=20261122;const next=():number=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;},pick=<T>(rows:readonly T[]):T=>rows[Math.floor(next()*rows.length)]!;
  const ages=[0,1,29_999,30_000,89_999,90_000,90_001,599_999,600_000,600_001,3_600_000,86_400_000,null],now=1_800_000_000_000,cases=[] as {status:unknown;heartbeatMs:number|null;nowMs:number}[];
  for(let index=0;index<400;index++){
-  const age=pick(ages),beatAge=pick(ages),kind=pick(["work","ready","observing","server","none","broken"]);
-  const status=kind==="none"||age===null?null:kind==="broken"?{updatedMs:"x"}:{ready:kind==="ready",state:kind==="work"?pick(["running","waiting","backoff"]):kind,updatedMs:now-age,...next()<0.4?{beatMilliseconds:pick([1,30_000,45_000,120_000,10_000_000,-1,0])}:{}};
+  const age=pick(ages),beatAge=pick(ages),kind=pick(["work","ready","observing","server","none","broken"]),refreshing=kind==="ready"&&next()<0.5;
+  const status=kind==="none"||age===null?null:kind==="broken"?{updatedMs:"x"}:{ready:kind==="ready",state:kind==="work"?pick(["running","waiting","backoff"]):kind,updatedMs:now-age,...refreshing?{refreshing:true}:{},...next()<0.4?{beatMilliseconds:pick([1,30_000,45_000,120_000,10_000_000,-1,0])}:{}};
   cases.push({status,heartbeatMs:beatAge===null?null:now-beatAge,nowMs:now});
  }
  const run=spawnSync(requireTestToolV1("python"),[join(import.meta.dir,"🐍️.py")],{input:cases.map(row=>JSON.stringify(row)).join("\n"),encoding:"utf8"});

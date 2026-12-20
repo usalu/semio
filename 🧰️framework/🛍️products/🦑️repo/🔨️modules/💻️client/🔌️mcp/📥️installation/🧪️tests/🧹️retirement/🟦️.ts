@@ -41,3 +41,17 @@ test("SQLite replays every neutral retirement case with the same removals and re
     database.close();
   }
 });
+
+test("SQLite resolves the shared generation marker across successive process exits", () => {
+  const database = new Database(":memory:");
+  try {
+    expect(rules.holdFile).toBe(fixture.sharedHold.marker);
+    const observe = database.query<{verdict:string;markers:number}, [string,string]>(`
+      with held as (select value as holder, ?2 as marker from json_each(?1))
+      select case when count(holder) > 0 then 'in-use' else 'removed' end as verdict,
+             count(distinct marker) as markers from held`);
+    for (const {holders, verdict, markers} of fixture.sharedHold.checkpoints) {
+      expect(observe.get(JSON.stringify(holders), rules.holdFile)).toEqual({verdict, markers});
+    }
+  } finally { database.close(); }
+});

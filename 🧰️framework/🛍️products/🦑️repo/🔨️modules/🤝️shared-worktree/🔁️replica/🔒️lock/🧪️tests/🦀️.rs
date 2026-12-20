@@ -150,3 +150,73 @@ fn a_handover_asks_the_live_holder_once_waits_for_it_and_never_runs_two_daemons(
     guard.release();
     assert!(!local.lock.exists());
 }
+
+#[test]
+fn sync_switch_cases_follow_the_closed_fixture() {
+    let cases: Value = serde_json::from_str(include_str!("🔌️sync.json")).unwrap();
+    for (index, case) in cases.as_array().unwrap().iter().enumerate() {
+        let root = scratch(&format!("sync-{index}"));
+        let directory = paths(&root).directory;
+        fs::create_dir_all(&directory).unwrap();
+        let file = directory.join("sync.json");
+        match case["kind"].as_str().unwrap() {
+            "file" => fs::write(&file, case["text"].as_str().unwrap()).unwrap(),
+            "directory" => fs::create_dir(&file).unwrap(),
+            "missing" => {},
+            other => panic!("unknown switch fixture kind {other}"),
+        }
+        assert_eq!(sync_enabled(&root), case["expected"].as_bool().unwrap(), "{}", case["name"]);
+        fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
+fn heartbeat_uses_the_latest_health_record_after_a_main_update() {
+    let case: Value = serde_json::from_str(include_str!("💓️health-order.json")).unwrap();
+    let local = paths(&scratch("health-order"));
+    let pid = case["pid"].as_u64().unwrap();
+    let mut health = json!({"version": 1, "wallMs": case["initialWallMs"], "pid": pid, "code": "a".repeat(64), "store": "ok", "storeSinceMs": 0, "pending": null, "failures": [], "trust": {"scope": "shared-source", "verifiedMs": null, "lostMs": null, "lostKind": null}});
+    health::write(&local, &health).unwrap();
+    let stale = health::read(&local).unwrap();
+    health["wallMs"] = case["changedWallMs"].clone();
+    health["trust"]["verifiedMs"] = case["verifiedMs"].clone();
+    health::write(&local, &health).unwrap();
+    assert_ne!(stale["trust"], health["trust"]);
+    assert!(health::renew(&local, pid, case["heartbeatWallMs"].as_u64().unwrap(), case["phase"].as_str().unwrap(), case["minimumMs"].as_u64().unwrap()).unwrap());
+    let latest = health::read(&local).unwrap();
+    assert_eq!(latest["trust"]["verifiedMs"], case["verifiedMs"]);
+    assert_eq!(latest["sweep"]["state"], case["expectedSweep"]);
+}
+
+#[test]
+fn concurrent_health_publications_do_not_collide_or_leave_invalid_json() {
+    let local = paths(&scratch("health-concurrent"));
+    let barrier = std::sync::Arc::new(std::sync::Barrier::new(8));
+    let jobs: Vec<_> = (0..8).map(|index| {
+        let local = local.clone();
+        let barrier = barrier.clone();
+        std::thread::spawn(move || {
+            let health = json!({"version": 1, "wallMs": index, "pid": 2, "code": "a".repeat(64), "store": "ok", "storeSinceMs": 0, "pending": null, "failures": [], "trust": {"scope": "shared-source", "verifiedMs": null, "lostMs": null, "lostKind": null}});
+            barrier.wait();
+            for _ in 0..32 { health::write(&local, &health).unwrap(); }
+        })
+    }).collect();
+    for job in jobs { job.join().unwrap(); }
+    assert!(health::read(&local).is_some());
+}
+
+#[test]
+fn a_main_update_after_a_heartbeat_keeps_its_state_without_reversing_time() {
+    let case: Value = serde_json::from_str(include_str!("💓️health-order.json")).unwrap();
+    let local = paths(&scratch("health-main-after-pulse"));
+    let pid = case["pid"].as_u64().unwrap();
+    let mut health = json!({"version": 1, "wallMs": case["initialWallMs"], "pid": pid, "code": "a".repeat(64), "store": "ok", "storeSinceMs": 0, "pending": null, "failures": [], "trust": {"scope": "shared-source", "verifiedMs": null, "lostMs": null, "lostKind": null}});
+    health::write(&local, &health).unwrap();
+    assert!(health::renew(&local, pid, case["heartbeatWallMs"].as_u64().unwrap(), case["phase"].as_str().unwrap(), case["minimumMs"].as_u64().unwrap()).unwrap());
+    health["wallMs"] = case["changedWallMs"].clone();
+    health["trust"]["verifiedMs"] = case["verifiedMs"].clone();
+    health::write(&local, &health).unwrap();
+    let latest = health::read(&local).unwrap();
+    assert_eq!(latest["trust"]["verifiedMs"], case["verifiedMs"]);
+    assert_eq!(latest["wallMs"], case["heartbeatWallMs"]);
+}

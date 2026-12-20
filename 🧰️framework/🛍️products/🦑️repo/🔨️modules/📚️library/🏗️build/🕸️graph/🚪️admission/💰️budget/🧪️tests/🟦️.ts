@@ -146,3 +146,13 @@ test("the hub dev target has a bounded allowance above its observed refusal, oth
  expect(budgets[0]!.limit).toBe(row.owners);expect(budgets[1]!.limit).toBe(schema.defaultOwners);
  expect((row as any).observedAtRefusal).toBeGreaterThan(schema.defaultOwners);expect((row as any).observedAtRefusal).toBeLessThan(row.owners!);
 });
+
+test("the shooting activation target has a bounded allowance above its observed refusal, other targets keep the default",()=>{
+ const row=schema.budgets.find(item=>item.project==="@semio-tech/framework-os-dev"&&item.target==="activate-shooting-react-prototype")!,selections=[{kind:"tasks" as const,tasks:[{project:"@semio-tech/framework-os-dev",target:"activate-shooting-react-prototype"}]},{kind:"tasks" as const,tasks:[{project:"@semio-tech/framework-os-dev",target:"build"}]}];
+ const result=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️limits.py",import.meta.url))],{input:JSON.stringify({rows:schema.budgets,fallback:schema.defaultOwners,selections}),encoding:"utf8"});
+ expect(result.status,result.stderr).toBe(0);
+ const budgets=selections.map(selection=>budgetOfSelectionV1(selection));
+ expect(budgets).toEqual(JSON.parse(result.stdout));
+ expect(budgets[0]!.limit).toBe(row.owners);expect(budgets[1]!.limit).toBe(schema.defaultOwners);
+ expect((row as any).observedAtRefusal).toBeGreaterThan(schema.defaultOwners);expect((row as any).observedAtRefusal).toBeLessThan(row.owners!);
+});

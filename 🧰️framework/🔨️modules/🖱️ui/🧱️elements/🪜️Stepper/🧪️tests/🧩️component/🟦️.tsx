@@ -3,11 +3,34 @@ import * as React from "react";
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import numberControlsFixture from "@semio-tech/ui-contract/testing/fixtures/number-controls.json";
+import empty from "./empty.json";
 import { Stepper } from "../../🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region 🪜️StepperMatrix
 describe("Stepper", () => {
+  it("reports an explicit clear only when requested", () => {
+    const clear = vi.fn(), change = vi.fn();
+    const { getByRole } = render(<Stepper aria-label="Position" value={1} onChange={change} onClear={clear} />);
+    fireEvent.change(getByRole("spinbutton"), { target: { value: "" } });
+    expect(clear).toHaveBeenCalledOnce(); expect(change).not.toHaveBeenCalled();
+  });
+  it("keeps an unstaged required value empty until input or a key stages it", () => {
+    const change = vi.fn();
+    const { getByRole, rerender, container } = render(<Stepper aria-label="Position" empty required min={empty.minimum} defaultValue={empty.minimum} onChange={change} />);
+    const field = getByRole("spinbutton") as HTMLInputElement;
+    expect([field.value, field.placeholder, field.required]).toEqual([empty.initial, empty.placeholder, true]);
+    fireEvent.focus(field); fireEvent.blur(field);
+    expect(field.value).toBe(empty.initial); expect(change).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: "Home" }); expect(change).toHaveBeenLastCalledWith(empty.staged); change.mockClear();
+    const plus = container.querySelector('[data-slot="stepper-plus"]')!;
+    fireEvent.mouseDown(plus); fireEvent.mouseUp(plus); expect(change).toHaveBeenLastCalledWith(empty.minimum + 1); change.mockClear();
+    fireEvent.focus(field); fireEvent.change(field, { target: { value: empty.typed } });
+    expect(change).toHaveBeenLastCalledWith(empty.staged);
+    fireEvent.blur(field);
+    rerender(<Stepper aria-label="Position" value={empty.existing} min={empty.minimum} onChange={change} />);
+    expect(field.value).toBe(String(empty.existing));
+  });
   it("answers every shared keyboard-law row of an unbounded or bounded field through the arrow, page, Home and End keys", () => {
     const physical = { increment: "ArrowUp", decrement: "ArrowDown", pageUp: "PageUp", pageDown: "PageDown", home: "Home", end: "End" } as const;
     expect(new Set(numberControlsFixture.keys.map((row) => row.key))).toEqual(new Set(Object.keys(physical)));

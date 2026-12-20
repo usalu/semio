@@ -85,6 +85,7 @@ export function testFileArgumentsV1(args:readonly string[],rules:TestFilePolicyV
   if(tail||!argument.startsWith("-")||argument==="-"){files.push(argument);continue;}
   if(argument==="--"){tail=true;continue;}
   const cut=argument.indexOf("="),name=cut<0?argument:argument.slice(0,cut);
+  if(cut<0&&name===schema.definitions.Subtree.const.option)throw refuseTestFileV1("usage","subtree.unavailable");
   if(!(valuedOptions as readonly string[]).includes(name)&&!(plainOptions as readonly string[]).includes(name))throw refuseTestFileV1("usage","option.unknown",{option:argument});
   if(seen.has(name))throw refuseTestFileV1("usage","option.repeated",{option:name});
   seen.add(name);

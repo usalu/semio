@@ -165,6 +165,39 @@
           "type": "boolean"
         }
       }
+    },
+    "RecoveredWitness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "request",
+        "sidecarSha256",
+        "parent",
+        "directory",
+        "root"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "request": {
+          "$ref": "#/definitions/Request"
+        },
+        "sidecarSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "parent": {
+          "$ref": "#/definitions/Identity"
+        },
+        "directory": {
+          "$ref": "#/definitions/Identity"
+        },
+        "root": {
+          "$ref": "#/definitions/Identity"
+        }
+      }
     }
   },
   "$ref": "#/definitions/Record"

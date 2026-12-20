@@ -3,7 +3,7 @@ import type { BrowserActorUiPatchOfferV1, BrowserActorUiPatchResultV1 } from "@s
 import type { ResolvedPluginViewState } from "@semio-tech/framework-manifest";
 import type { ActorDocumentBindingV1 } from "@semio-tech/framework/backbone/binding";
 import type { BrowserActorEphemeralSnapshotV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
-import type { BrowserActorActionResultV1, BrowserActorClaimedDownloadOfferV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import type { BrowserActorActionResultV1, BrowserActorClaimedDownloadOfferV1, BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { BROWSER_ACTOR_VISIBLE_SURFACES_V1 } from "../../🪟️visible-surfaces/🟦️.ts";
 import type {BrowserActorWindowRosterV1} from "../../🪟️visible-surfaces/🪪️roster/🟦️.ts";
 import type { DocumentBrowserActorChild, DocumentBrowserActorGrant } from "../../🧩️actor-wire-helpers/🟦️.ts";
@@ -14,7 +14,11 @@ import { WorkerWitnessReceiversV1, WorkerWitnessEscrowV1 } from "../📥️commi
 import { WorkerWitnessControlV1 } from "../📥️commit-witness/🛑️control/🟦️.ts";
 import { WorkerWitnessExchangeV1 } from "../📥️commit-witness/🔀️exchange/🟦️.ts";
 import { WorkerWindowSelectionReceiverV1 } from "../📥️window-selection/🟦️.ts";
+import { SignedOriginalMediaOwner } from "../📥️original-media/🟦️.ts";
+import { PickerActionRegistry } from "../📥️original-media/action-owner.ts";
+import { SignedOriginalMediaTransfer } from "../📥️original-media/crossing.ts";
 import { ClaimedDownloadRegistry } from "../📤️turn-effects/download-claims.ts";
+import { OperationCompletionRegistry } from "../📤️turn-effects/operation-completions.ts";
 import { post } from "../../🧾️document-state/🟦️.ts";
 
 /** 🗃️ The single private session object of one {@link DocumentBrowserActorReservation}: the artifact state, the lease and grant it answers to and every mutable lane, ledger and flag of the child; the facade and its collaborators share it instead of holding many private fields. */
@@ -28,6 +32,10 @@ export class ReservationSession {
   readonly surfaceKeys: ReadonlySet<string>;
   readonly abort = new AbortController();
   readonly claimedDownloads = new ClaimedDownloadRegistry();
+  readonly operationCompletions = new OperationCompletionRegistry();
+  readonly pickerActions: PickerActionRegistry;
+  readonly originalMedia: SignedOriginalMediaOwner;
+  readonly originalMediaTransfer: SignedOriginalMediaTransfer;
   child: DocumentBrowserActorChild | null = null;
   activation: Promise<void> | null = null;
   lifetime: ActorInstanceLifetime | null = null;
@@ -86,6 +94,15 @@ export class ReservationSession {
     this.windowKeys = new Set(lease.renderSurfaces().windows.map(({ key }) => key));
     this.surfaceKeys = new Set([...this.windowKeys, ...lease.renderSurfaces().panels.map(({ key }) => key), ...BROWSER_ACTOR_VISIBLE_SURFACES_V1.sections.map(({ bodyKey }) => bodyKey)]);
     this.generation = nextGeneration();
+    this.pickerActions = new PickerActionRegistry(
+      () => ({ child: this.child, activationGeneration: this.generation, closed: this.closed || this.abort.signal.aborted }),
+      (child, action) => this.child === child && this.lease.browserActorPickerCustodyNegotiated(this.child, action.appId, action.windowKindId, action.actionId),
+    );
+    this.originalMedia = new SignedOriginalMediaOwner(this.scope.documentId, () => {
+      const child = this.child;
+      return { child, bindingGeneration: this.documentBindingGeneration, closed: child === null || !this.ownsCurrentChild(child) };
+    });
+    this.originalMediaTransfer = new SignedOriginalMediaTransfer(this.originalMedia);
     this.observeHostWindowRoster();
     this.abort.signal.addEventListener("abort", () => {
       this.control?.close();
@@ -93,6 +110,9 @@ export class ReservationSession {
       this.receivers?.close();
       this.selectionReceiver?.close();
       this.claimedDownloads.close();
+      this.operationCompletions.close();
+      this.pickerActions.retire();
+      this.originalMediaTransfer.retire();
     }, { once: true });
   }
 
@@ -105,6 +125,10 @@ export class ReservationSession {
     return this.selectionReceiver ??= new WorkerWindowSelectionReceiverV1(this.lease, child => this.ownsCurrentChild(child));
   }
 
+  closeWindowSelection(): void {
+    this.selectionReceiver?.close();
+  }
+
   postClaimedDownloadOffer(child: DocumentBrowserActorChild, offer: BrowserActorClaimedDownloadOfferV1 | undefined): void {
     if (offer !== undefined && this.ownsCurrentChild(child)) post({ ...offer, clientInstanceId: this.artifact.openClientInstanceId });
   }
@@ -112,6 +136,15 @@ export class ReservationSession {
   markClaimedDownloadReplyPosted(result: BrowserActorActionResultV1): void {
     const child = this.child;
     if (child !== null && this.ownsCurrentChild(child)) this.postClaimedDownloadOffer(child, this.claimedDownloads.markPosted(child, result));
+  }
+
+  postOperationCompletion(child: DocumentBrowserActorChild, completion: BrowserActorOperationCompletionV1 | undefined): void {
+    if (completion !== undefined && this.ownsCurrentChild(child)) post({ ...completion, clientInstanceId: this.artifact.openClientInstanceId });
+  }
+
+  markOperationReplyPosted(result: BrowserActorActionResultV1): void {
+    const child = this.child;
+    if (child !== null && this.ownsCurrentChild(child)) this.postOperationCompletion(child, this.operationCompletions.markPosted(child, result));
   }
 
   witnessReceivers(): WorkerWitnessReceiversV1 {

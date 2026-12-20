@@ -51,8 +51,22 @@ impl<'ctx> ActionsCtx<'ctx> {
             PersistenceBinding::Folder { path } => Some(path.display().to_string()),
             PersistenceBinding::Hub { .. } => None,
         });
+        #[cfg(not(target_arch = "wasm32"))]
+        if folder.is_some() && self.opening.document_opening.as_ref().is_some_and(|opening| opening.running()) { return Err("document.open-busy".into()); }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(path) = folder.as_ref() {
+            let prepared = self.prepare_document_open(document_id.clone(), session.app.io.artifact_schema.clone(), bindings, surface, Some(uri), None).await?;
+            if prepared.seed.is_some() { return Err("a folder restore cannot also require a hub seed".into()); }
+            self.sync.install_document_seed(&prepared, None)?;
+            self.as_window_actions().restore_folder_archive(path, &document_id).await?;
+            self.opening.document_opening.as_mut().expect("started folder restore").prepared = Some(prepared);
+            return Ok(());
+        }
         self.open_document(document_id.clone(), session.app.io.artifact_schema.clone(), bindings, surface, Some(uri)).await?;
+        #[cfg(target_arch = "wasm32")]
         let Some(path) = folder else { return Ok(()) };
+        #[cfg(target_arch = "wasm32")]
+        {
         self.history.ensure_local_folder_bindings();
         self.history.remember_local_folder(semio_os_config::opening_config::mutations::LocalFolderBinding {
             document_id: document_id.clone(),
@@ -60,8 +74,9 @@ impl<'ctx> ActionsCtx<'ctx> {
             app_id: session.app.id.clone(),
             folder: semio_os_config::opening_config::mutations::LocalFolderRef::Path { path: path.clone() },
         });
+        Ok(())
+        }
         #[cfg(not(target_arch = "wasm32"))]
-        self.as_window_actions().restore_folder_archive(&path, &document_id).await?;
         Ok(())
     }
 

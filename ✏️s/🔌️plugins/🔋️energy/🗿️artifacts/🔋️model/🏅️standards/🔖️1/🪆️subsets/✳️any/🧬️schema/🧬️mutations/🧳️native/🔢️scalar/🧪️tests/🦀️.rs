@@ -79,10 +79,10 @@ fn nested_schedule_row_adopts_only_original_output_branch_and_pays_every_cancell
 struct ScheduleOperation{id:u32,value:crate::schedule::ScheduleId}
 impl protocol::Mutation<EnergyModelSnapshot> for ScheduleOperation{type Diff=EnergyModelDiff;const DESCRIPTORS:&'static[protocol::MutationLeafDescriptor]=&[];fn descriptor(&self)->&'static protocol::MutationLeafDescriptor{panic!("fixture exercises original native leaf")}}
 impl ScalarLeafSpec<ScheduleOperation,ScheduleOperation> for PeopleSchedule{
- const INVALID:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Fatal,code:"mutation.invariant",message:"Invalid schedule reference."};
- const INVALID_REFERENCE:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Error,code:"mutation.target-missing",message:"The referenced schedule does not exist."};
+ const INVALID:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Fatal, "mutation.invariant", "Invalid schedule reference.");
+ const INVALID_REFERENCE:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Error, "mutation.target-missing", "The referenced schedule does not exist.");
  const MISSING:protocol::RetainedDiagnosticSpec=Self::INVALID_REFERENCE;
- const UNCHANGED:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec{level:store::__diagnostic::Severity::Warning,code:"mutation.no-op",message:"The schedule reference is unchanged."};
+ const UNCHANGED:protocol::RetainedDiagnosticSpec=protocol::RetainedDiagnosticSpec::fixed(store::__diagnostic::Severity::Warning, "mutation.no-op", "The schedule reference is unchanged.");
  fn input(p:RetainedCloneRef<'_,ScheduleOperation>)->RetainedCloneRef<'_,Self::Scalar>{p.project(0,|p|&p.value)}
  fn key(p:RetainedCloneRef<'_,ScheduleOperation>)->RetainedCloneRef<'_,u32>{p.project(1,|p|&p.id)}
  fn reference_target(p:RetainedCloneRef<'_,ScheduleOperation>)->RetainedCloneRef<'_,u32>{p.project(2,|p|&p.value.0)}

@@ -252,3 +252,26 @@ fn retained_intrinsic_limits_keep_every_backing_releasable_under_the_grant_that_
  assert!(stalled,"the unnarrowed default depth must quote a release the grant cannot fund");
  let covering=RetainedCloneGrant{maximum_release_bytes:1<<30,..grant};for _ in 0..100000{if open.terminal_is_empty(){break}invoked(covering,|effect|open.close_original_step(effect)).result.unwrap();}assert!(open.terminal_is_empty());
 }
+
+#[test]
+fn mounted_source_string_cannot_outgrow_its_original_release_share(){
+ let law:Value=serde_json::from_str(include_str!("source-boundary.json")).unwrap();let share=law["releaseShare"].as_u64().unwrap() as usize;
+ for (index,size) in law["inputSizes"].as_array().unwrap().iter().enumerate(){
+  let value=DslValue::from(&serde_json::json!({"address":{"actionId":"replaceSnapshotSource"},"arguments":{"value":"x".repeat(size.as_u64().unwrap() as usize)}}));
+  let mut callback=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(1<<26,&mut callback);let bytes=semio_framework_pack_record::intrinsic::encode_body(&value,&Default::default(),&mut control).unwrap();
+  let limits=limits_releasable_within(PackLimits::default(),share).unwrap();assert_eq!(limits.max_segment_len,share as u64);
+  let mut cursor=turn(stock(),|effect|RetainedIntrinsicBody::new(RetainedIntrinsicInput::Borrowed(&bytes),limits,1<<24,effect)).0.unwrap();let mut result=None;
+  for _ in 0..100000{let call=turn(stock(),|effect|cursor.advance_original_step(effect,false)).0;match call.result{Ok(step)if step.complete=>{result=Some(Ok(()));break},Ok(_)=>{},Err(error)=>{result=Some(Err(error));break}}}
+  match law["expected"][index].as_str().unwrap(){"accepted"=>{assert!(result.unwrap().is_ok());assert_eq!(cursor.take_output().unwrap(),value)},"workLimit"=>{let error=result.unwrap().unwrap_err();assert_eq!(error.kind(),semio_framework_value::ValueRefusalKind::WorkLimit)},_=>panic!("unexpected fixture verdict")}
+  close(&mut cursor);
+ }
+}
+
+#[test]
+fn chunked_source_fields_do_not_split_the_original_command_backing(){
+ let law:Value=serde_json::from_str(include_str!("source-boundary.json")).unwrap();let share=law["releaseShare"].as_u64().unwrap() as usize;
+ let value=DslValue::from(&serde_json::json!({"arguments":{"chunks":["x".repeat(share/2+1),"y".repeat(share/2+1)]}}));
+ let mut callback=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(1<<26,&mut callback);let bytes=semio_framework_pack_record::intrinsic::encode_body(&value,&Default::default(),&mut control).unwrap();let backing=bytes.capacity();assert!(backing>share);
+ let limits=limits_releasable_within(PackLimits::default(),share).unwrap();let mut cursor=turn(stock(),|effect|RetainedIntrinsicBody::new(RetainedIntrinsicInput::OwnedBytes(bytes),limits,1<<24,effect)).0.unwrap();
+ let mut quoted=false;for _ in 0..10000{let demand=cursor.original_close_demands(4096).unwrap();if demand.release_bytes>share{assert_eq!(demand.release_bytes,backing);quoted=true;break}let call=invoked(stock(),|effect|cursor.close_original_step(effect));call.result.unwrap();}assert!(quoted,"the original command allocation must remain a single release");close(&mut cursor);
+}

@@ -17,7 +17,10 @@ import{nativeImageBackingAllocatedBytesV1}from"../../../🪶️extent/🟦️.ts
 import catalog from"../../../../../../📖️texts/🔣️.json"with{type:"json"};
 import{refuseProcessV1}from"../../../../../../📖️texts/🟦️.ts";
 const initialLimit=134217728;
-import{nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1,nativeImageSparseGrowArgumentsV1,nativeImageSparseInitialBytesV1}from"../🟦️.ts";
+import{nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1,nativeImageSparseGrowArgumentsV1,nativeImageSparseGrowHostShortV1,nativeImageSparseInitialBytesV1}from"../🟦️.ts";
+import hostShort from"./host-short.json"with{type:"json"};
+test("only a host-short grow refusal is translated",()=>{for(const row of hostShort)expect(nativeImageSparseGrowHostShortV1(new Error(row.error),row.free,row.image)).toBe(row.short);});
+test("SQLite independently agrees with the host-short corpus",()=>{const result=spawnSync("repo",["tools","exec","--light","python","--","-I",join(import.meta.dir,"host-short-oracle.py")],{encoding:"utf8"});expect(result.status).toBe(0);expect(result.stdout).toContain("seven cases passed");});
 const protocol=schema.definitions.Protocol.const,unit=imageSchema.definitions.ImageProtocol.const.unitBytes,MiB=1048576,GiB=1073741824;
 const env={PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"};
 const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr);return row.stdout;};

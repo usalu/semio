@@ -14,34 +14,67 @@ export function processStepTransitionV1(stage: Stage, before: readonly Step[], a
  return stage==="after-b-redo" ? a.length===1 && before.length===0 : stage==="reload" && equal(a,before);
 }
 
-const windowSelector = '[data-tree-window-key="process3d-play-document.steps"]';
-const kindText = { en: /\bKind:\s*(Cut|Drill|Attach)\b(?!\s*\()/u, de: /\bArt:\s*(Schnitt|Bohrung|Anbau)\b(?!\s*\()/u };
-const kinds = new Map([["Cut", "Cut"], ["Drill", "Drill"], ["Attach", "Attach"], ["Schnitt", "Cut"], ["Bohrung", "Drill"], ["Anbau", "Attach"]]);
+const artifactPanel = '[id="framework.panel.artifact"]';
+const documentTree = '[data-ui-node-key="process3d-play-document"]';
+const treeWindow = '[data-tree-window-key="process3d-play-document.tree"]';
+const inspectorRow = '[data-tree-window-key="process3d-play-inspector.step"] [role="treeitem"]';
+const windowBounds = ["data-tree-window-total", "data-tree-window-offset", "data-tree-window-length"] as const;
+const kinds = {
+  en: new Map([["Kind: Cut", "Cut"], ["Kind: Drill", "Drill"], ["Kind: Attach", "Attach"]]),
+  de: new Map([["Art: Schnitt", "Cut"], ["Art: Bohrung", "Drill"], ["Art: Anbau", "Attach"]]),
+};
 
-/** 🔎️ Reads each selected step's typed identity from the localized inspection panel. */
+/** 🪪️ Resolves an authored tree row key from either a leaf or a scoped branch DOM id. */
+export function processTreeRowKeyV1(domId: string): string {
+  return domId.split(/[/␟]/u).at(-1) ?? "";
+}
+
+/** 🎯️ Addresses an authored row key in the mounted Process derivation tree. */
+export function processTreeRowSelectorV1(id: string): string {
+  return `${documentTree} [role="treeitem"]:is([id$=${JSON.stringify(`/${id}`)}], [id$=${JSON.stringify(`␟${id}`)}])`;
+}
+
+/** 🔎️ Reads the selected steps in derivation-tree order and confirms each identity and localized kind in Inspection. */
 export async function readProcessSteps(ui: Ui, signal: AbortSignal, locale: Context["locale"]): Promise<Step[]> {
- signal.throwIfAborted();
- await ui.click('[id="framework.panel.artifact"]');
- const windows=await ui.observe(windowSelector,["data-tree-window-total","data-tree-window-offset","data-tree-window-length"],false);
- if(windows.length!==1||!windows[0]!.visible)throw Error("Process timeline is not visible");
- const raw=["data-tree-window-total","data-tree-window-offset","data-tree-window-length"].map(key=>windows[0]!.attributes[key]);
- if(raw.some(value=>value===null||value===undefined||!/^\d+$/u.test(value)))throw Error("Process timeline has no valid window bounds");
- const [total,offset,length]=raw.map(Number) as [number,number,number];
- if(!Number.isSafeInteger(total)||total<0||total>3||offset!==0||length!==total)throw Error("Process timeline is not completely materialized");
- const steps:Step[]=[];
- for(let index=0;index<total;index++){
   signal.throwIfAborted();
-  await ui.click(`${windowSelector} [data-tree-window-row="${index}"]`);
-  await ui.click('[id="framework.panel.inspection"]');
-  const inspector=await ui.observe('[data-tree-window-key="process3d-play-inspector.step"]',[],true);
-  const text=inspector.filter(row=>row.visible).map(row=>row.text).join(" ").replace(/\s+/gu," ");
-  const id=/\bID:\s*(step-[a-z0-9-]+)(?=\s|$)/u.exec(text)?.[1];
-  const kind=kinds.get(kindText[locale].exec(text)?.[1]??"");
-  if(!id||!kind)throw Error("Process inspector did not expose a typed step id and kind");
-  steps.push({index,id,kind});
-  if(index+1<total)await ui.click('[id="framework.panel.artifact"]');
- }
- return steps;
+  await ui.click(artifactPanel);
+  const roots = await ui.observe(treeWindow, [], false);
+  if (roots.filter(row => row.visible).length !== 1) throw Error("Process derivation tree is not visible");
+
+  const windows = await ui.observe(`${documentTree} [data-tree-window-key]`, windowBounds, false);
+  const rows = await ui.observe(`${documentTree} [role="treeitem"][id]`, ["id", "aria-expanded"], false);
+  if (windows.length === 0 || windows.some(({ attributes, visible }) => {
+    if (!visible) return false;
+    const [total, offset, length] = windowBounds.map(key => attributes[key]);
+    return !total || !/^\d+$/u.test(total) || offset !== "0" || length !== total;
+  }) || rows.some(row => row.visible && row.attributes["aria-expanded"] === "false")) {
+    throw Error("Process derivation tree is not completely materialized");
+  }
+
+  const targets = rows.flatMap(row => {
+    const domId = row.attributes.id;
+    const id = processTreeRowKeyV1(domId ?? "");
+    return row.visible && domId && /^step-[a-z0-9-]+$/u.test(id) ? [{ domId, id }] : [];
+  });
+  if (targets.length > 3 || new Set(targets.map(target => target.id)).size !== targets.length) {
+    throw Error("Process derivation tree has invalid step identities");
+  }
+
+  const steps: Step[] = [];
+  for (const [index, { domId, id }] of targets.entries()) {
+    signal.throwIfAborted();
+    if (index > 0) await ui.click(artifactPanel);
+    await ui.click(`[role="treeitem"][id=${JSON.stringify(domId)}]`);
+    await ui.click('[id="framework.panel.inspection"]');
+    const fields = await ui.observe(`${inspectorRow}:is([id$="/process3d-play-inspector.step.id"], [id$="/process3d-play-inspector.step.kind"])`, ["id"], true);
+    const texts = fields.filter(row => row.visible).map(row => row.text.replace(/\s+/gu, " ").trim());
+    const kind = texts.map(text => kinds[locale].get(text)).find(value => value !== undefined);
+    if (texts.length !== 2 || !texts.includes(`ID: ${id}`) || !kind) {
+      throw Error("Process inspector did not expose the selected step identity and kind");
+    }
+    steps.push({ index, id, kind });
+  }
+  return steps;
 }
 
 /** 🔬️ Produces one scoped, ordered Process witness for every edit checkpoint. */

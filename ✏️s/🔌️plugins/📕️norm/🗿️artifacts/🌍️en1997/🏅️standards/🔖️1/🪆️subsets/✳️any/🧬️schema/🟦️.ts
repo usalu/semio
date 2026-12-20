@@ -1,7 +1,7 @@
 /** 🧬️ `En1997Artifact` wire twin: the artifact document across its state lanes, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireArray, normWireInteger, normWireLiteral, normWireNumber, normWireNullable, normWireOptional, normWireObject, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+import { normWireArray, normWireInteger, normWireLiteral, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
 
 export interface En1997Artifact {
   /** @state artifact */
@@ -300,6 +300,9 @@ export interface FoundationLoadCase {
   horizontalVariable: number;
   momentPermanent: number;
   momentVariable: number;
+  precautionReference?: string | null;
+  precautionAssessment?: string | null;
+  precautionConclusion?: string | null;
 }
 
 export type InvestigationKind = "borehole" | "cpt" | "spt";
@@ -361,7 +364,7 @@ export const parseLabPoint: NormWireReader<LabPoint> = normWireObject<LabPoint>(
 export const parseAnchorTest: NormWireReader<AnchorTest> = normWireObject<AnchorTest>({ id: normWireRequired(normWireString), pullOutResistance: normWireRequired(normWireNumber) });
 export const parsePileTestProfile: NormWireReader<PileTestProfile> = normWireObject<PileTestProfile>({ id: normWireRequired(normWireString), shaftResistance: normWireRequired(normWireNumber), baseResistance: normWireRequired(normWireNumber) });
 export const parseSituationChoice: NormWireReader<SituationChoice> = normWireLiteral("persistent", "transient", "accidental");
-export const parseFoundationLoadCase: NormWireReader<FoundationLoadCase> = normWireObject<FoundationLoadCase>({ id: normWireRequired(normWireString), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), verticalPermanent: normWireRequired(normWireNumber), verticalVariable: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), horizontalVariable: normWireRequired(normWireNumber), momentPermanent: normWireRequired(normWireNumber), momentVariable: normWireRequired(normWireNumber) });
+export const parseFoundationLoadCase: NormWireReader<FoundationLoadCase> = normWireObject<FoundationLoadCase>({ id: normWireRequired(normWireString), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), verticalPermanent: normWireRequired(normWireNumber), verticalVariable: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), horizontalVariable: normWireRequired(normWireNumber), momentPermanent: normWireRequired(normWireNumber), momentVariable: normWireRequired(normWireNumber), precautionReference: normWireOptional(normWireNullable(normWireString)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), precautionConclusion: normWireOptional(normWireNullable(normWireString)) });
 export const parseInvestigationKind: NormWireReader<InvestigationKind> = normWireLiteral("borehole", "cpt", "spt");
 export const parseInvestigationReading: NormWireReader<InvestigationReading> = normWireObject<InvestigationReading>({ id: normWireRequired(normWireString), depth: normWireRequired(normWireNumber), measurement: normWireRequired(normWireNumber) });
 export const parseInvestigation: NormWireReader<Investigation> = normWireObject<Investigation>({ id: normWireRequired(normWireString), positionX: normWireRequired(normWireNumber), positionY: normWireRequired(normWireNumber), groundLevel: normWireRequired(normWireNumber), depth: normWireRequired(normWireNumber), kind: normWireRequired(normWireRef(() => parseInvestigationKind)), readings: normWireRequired(normWireArray(normWireRef(() => parseInvestigationReading))) });

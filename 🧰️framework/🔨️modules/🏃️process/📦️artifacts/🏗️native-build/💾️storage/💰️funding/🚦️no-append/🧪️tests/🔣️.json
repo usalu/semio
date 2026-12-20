@@ -1,0 +1,65 @@
+[
+  {
+    "joined": true,
+    "failed": true,
+    "entered": false,
+    "append": false,
+    "closed": true,
+    "known": true,
+    "expected": true
+  },
+  {
+    "joined": false,
+    "failed": true,
+    "entered": false,
+    "append": false,
+    "closed": true,
+    "known": true,
+    "expected": false
+  },
+  {
+    "joined": true,
+    "failed": true,
+    "entered": false,
+    "append": true,
+    "closed": true,
+    "known": true,
+    "expected": false
+  },
+  {
+    "joined": true,
+    "failed": true,
+    "entered": true,
+    "append": false,
+    "closed": true,
+    "known": true,
+    "expected": false
+  },
+  {
+    "joined": true,
+    "failed": true,
+    "entered": false,
+    "append": false,
+    "closed": false,
+    "known": true,
+    "expected": false
+  },
+  {
+    "joined": true,
+    "failed": false,
+    "entered": false,
+    "append": false,
+    "closed": true,
+    "known": true,
+    "expected": false
+  },
+  {
+    "joined": true,
+    "failed": true,
+    "entered": false,
+    "append": false,
+    "closed": true,
+    "known": false,
+    "expected": false
+  }
+]

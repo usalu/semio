@@ -1,12 +1,11 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
 import {createReadStream,createWriteStream,readdirSync,type BigIntStats} from "node:fs";
-import {lstat,mkdir,readdir,readFile,readlink,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
+import {lstat,mkdir,open,readdir,readFile,readlink,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
 import {hostname} from "node:os";
 import {dirname,join,posix} from "node:path";
 import {spawn} from "node:child_process";
-import {createGunzip,createGzip,gunzipSync,gzipSync} from "node:zlib";
-import {Writable} from "node:stream";
+import {createGzip,gunzipSync,gzipSync} from "node:zlib";
 import {pipeline} from "node:stream/promises";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -103,7 +102,7 @@ export async function fleetInstallManifestV1(context:FleetFetchContextV1,key:str
  }catch{return undefined;}
 }
 
-const runTar=(argv:readonly string[],cwd:string,check:()=>void,stdio:["pipe"|"ignore","pipe"|"ignore","pipe"]):ReturnType<typeof spawn>=>{
+const runTar=(argv:readonly string[],cwd:string,check:()=>void,stdio:["pipe"|"ignore"|number,"pipe"|"ignore","pipe"]):ReturnType<typeof spawn>=>{
  const child=spawn("tar",argv as string[],{cwd,stdio,env:{...process.env,COPYFILE_DISABLE:"1"},windowsHide:true}),poll=setInterval(()=>{try{check();}catch{child.kill();}},250);
  child.once("close",()=>clearInterval(poll));child.once("error",()=>clearInterval(poll));
  return child;
@@ -409,24 +408,37 @@ async function announce(context:FleetFetchContextV1,key:string,manifest:FleetIns
  try{const response=await context.fetch(`${remote.endpoint}/${remote.instance}/v1/cache/${key}`,{method:"PUT",headers:{...authorised(context,false),"content-length":String(Buffer.byteLength(body))},body,signal:AbortSignal.timeout(policy.httpTimeoutMilliseconds)});await response.body?.cancel().catch(()=>{});}catch{}
 }
 
-/** 📤️ Extracts unit blobs of a pack into `target`: each blob is size-checked, hashed while it streams into `tar`, and refused when its SHA-256 differs from the one the index names. */
+/** 📤️ Verifies each compressed archive using bounded reads, then passes the same open file to tar. */
 export async function extractFleetPackUnitsV1(directory:string,units:readonly Readonly<{path:string;sha256:string;bytes:number}>[],target:string,check:()=>void):Promise<void>{
  await poolV1(units,policy.installPackConcurrency,async unit=>{
   check();
-  const file=blobPathOf(directory,unit.sha256),facts=await stat(file);
-  if(!facts.isFile()||facts.size!==unit.bytes)throw refuseCachingV1("failed","bootstrap.a-pack-blob-is-missing-or-has");
-  const child=runTar(["-xf","-","--no-same-owner","-C",target],target,check,["pipe","ignore","pipe"]),hash=createHash("sha256");
-  let said="";child.stderr?.on("data",chunk=>{said=(said+chunk).slice(-300);});
-  const exit=closed(child);
-  const source=createReadStream(file,{highWaterMark:1<<20});source.on("data",chunk=>{hash.update(chunk as Buffer);});
-  child.stdin!.on("error",()=>{});
-  const sink=new Writable({write(chunk,_,done){if(child.stdin!.destroyed||child.stdin!.writableEnded){done();return;}child.stdin!.write(chunk,()=>{done();});},final(done){if(child.stdin!.destroyed){done();return;}child.stdin!.end(()=>{done();});}});
-  if(await settleFleetTarFlowV1(pipeline(source,createGunzip(),sink),exit)!==0)throw refuseCachingV1("failed","fleet-fetch.tar-refused-a-pack-blob",{said:said.trim()});
-  if(hash.digest("hex")!==unit.sha256)throw refuseCachingV1("invalid","bootstrap.a-pack-blob-does-not-match-its");
+  const file=await open(blobPathOf(directory,unit.sha256),"r");
+  try{
+   const facts=await file.stat({bigint:true});
+   if(!facts.isFile()||facts.size!==BigInt(unit.bytes))throw refuseCachingV1("failed","bootstrap.a-pack-blob-is-missing-or-has");
+   const sameArchive=async()=>{
+    const current=await file.stat({bigint:true});
+    return current.size===facts.size&&current.mtimeNs===facts.mtimeNs&&current.ctimeNs===facts.ctimeNs;
+   };
+   const hash=createHash("sha256"),buffer=Buffer.allocUnsafe(Math.min(1<<20,unit.bytes));
+   let read=0;
+   while(read<unit.bytes){
+    check();
+    const {bytesRead}=await file.read(buffer,0,Math.min(buffer.length,unit.bytes-read),read);
+    if(bytesRead===0)break;
+    hash.update(buffer.subarray(0,bytesRead));read+=bytesRead;
+   }
+   if(read!==unit.bytes||hash.digest("hex")!==unit.sha256||!await sameArchive())throw refuseCachingV1("invalid","bootstrap.a-pack-blob-does-not-match-its");
+   check();
+   const child=runTar(["-xzf","-","--no-same-owner","-C",target],target,check,[file.fd,"ignore","pipe"]);
+   let said="";child.stderr?.on("data",chunk=>{said=(said+chunk).slice(-300);});
+   if(await closed(child)!==0)throw refuseCachingV1("failed","fleet-fetch.tar-refused-a-pack-blob",{said:said.trim()});
+   if(!await sameArchive())throw refuseCachingV1("invalid","bootstrap.a-pack-blob-does-not-match-its");
+  }finally{await file.close();}
  });
 }
 
-/** 📥️ Restores the roots of an install state from the group store: verifies the manifest's signature, lockfile binding and index, extracts every unit blob (its SHA-256 is checked while it streams into `tar`, so a corrupt blob is never trusted), recreates links and empty directories, then proves the tree equals the publisher's per-file fingerprint and the installer's own shape. Any disagreement removes what was placed and answers `false`, which costs one real installation and never a wrong tree. */
+/** 📥️ Restores the roots of an install state from the group store: verifies the manifest's signature, lockfile binding and index, verifies and extracts each archive, recreates links and empty directories, then proves the tree equals the publisher's per-file fingerprint and the installer's own shape. Any disagreement removes what was placed and answers `false`, which costs one real installation and never a wrong tree. */
 export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manifest?:FleetInstallManifestV1):Promise<boolean>{
  request={...request,context:await fleetFetchSettleV1(request.context)};
  const {context}=request,directory=directoryOf(context,request.space),key=fleetInstallKeyV1(request.projectionSha256,request.runtime),found=manifest??await fleetInstallManifestV1(context,key,request.space);

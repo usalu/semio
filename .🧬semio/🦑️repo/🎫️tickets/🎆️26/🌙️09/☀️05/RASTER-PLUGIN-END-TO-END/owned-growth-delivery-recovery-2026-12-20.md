@@ -1,0 +1,5 @@
+# Owned Growth Delivery Recovery
+
+The scheduler entry referenced a missing `owned_growth::delivery` module. Peer g1-m12 held a byte-identical scheduler owner and an owned-growth parent differing only by the delivery mount; its exact 1546-byte source was recovered and verified against SHA-256 `3c4e01136ac0aa2c07e1129b0610ceeeadb12c0c05d9c1c2749c3fc75e2242f9`. The restored decoder requires the private marker, exact current PID, canonical positive attempt, two lowercase 64-hex digests, bounded input and a finite read deadline. Refusals remain closed.
+
+The same path stripped the private argument from its local argv but then re-read the unstripped process environment, which would select the marker as rustc. The scheduler now consumes the normalized argument vector. Added a neutral seven-case TSV fixture and Rust decoder test; a separate Python regex oracle passed all seven (run `20261220T094127491Z-78014-bimrri`). No Rust compile or native process integration test was run; the coordinated build must validate those.

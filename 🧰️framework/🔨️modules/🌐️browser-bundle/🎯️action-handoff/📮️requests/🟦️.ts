@@ -1,6 +1,6 @@
 /** 📮️ Bounded, in-order action replies owned by one displayed browser-actor lifetime. */
 import type { ActionInvocation, CommandInvocation, UiIntent, PluginViewState } from "@semio-tech/framework";
-import { browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput } from "../🟦️.ts";
+import { BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM, browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1, type BrowserActorOperationCompletionV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput } from "../🟦️.ts";
 import { createBrowserActorAppCommandRequestV1 } from "../🎛️command/🟦️.ts";
 import { createBrowserActorUiIntentRequestV1 } from "../🧭️intent/🟦️.ts";
 import { CommitWitnessReceiversV1 } from "../🧾️commit-witness/📥️receiver/🟦️.ts";
@@ -11,7 +11,10 @@ type QueuedActionV1 = {
   readonly resolve: (result: BrowserActorActionResultV1) => void;
   readonly reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout> | null;
+  completions?: BrowserActorOperationCompletionV1[];
 };
+
+type CompletionSlot = { reply: BrowserActorActionResultV1; completion?: BrowserActorOperationCompletionV1; receive?: (completion: BrowserActorOperationCompletionV1) => void };
 
 type DownloadOfferReceiver = (offer: BrowserActorClaimedDownloadOfferV1) => void;
 type DownloadOfferSlot = {
@@ -56,6 +59,7 @@ export class BrowserActorActionMailboxV1 {
   private witnessSent = new Set<number>();
   private readonly witnesses: CommitWitnessReceiversV1;
   private readonly downloads = new Map<number, DownloadOfferSlot>();
+  private readonly completions = new Map<number, CompletionSlot>();
 
   /** 🧮️ `capacity` bounds the requests WAITING behind the in-flight one; `timeoutMs` bounds each request from its send, not its issue. */
   private readonly send: (request: BrowserActorActionRequestV1) => void;private readonly timeoutMs: number;private readonly capacity: number;
@@ -77,8 +81,11 @@ export class BrowserActorActionMailboxV1 {
   }
 
   /** 🎛️ Captures a complete catalog invocation and view state on the same in-order owner. */
-  async dispatchCommand(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, invocation: ActionInvocation | CommandInvocation, viewState: PluginViewState): Promise<BrowserActorActionResultV1> {
-    return await this.dispatchRequest(actionSequence => createBrowserActorAppCommandRequestV1({ ...owner, actionSequence }, invocation, viewState));
+  async dispatchCommand(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, invocation: ActionInvocation | CommandInvocation, viewState: PluginViewState, operationCompletion = false): Promise<BrowserActorActionResultV1> {
+    return await this.dispatchRequest(actionSequence => {
+      const request = createBrowserActorAppCommandRequestV1({ ...owner, actionSequence }, invocation, viewState);
+      return operationCompletion ? parseBrowserActorActionRequestV1({ ...request, operationCompletion: true }) : request;
+    });
   }
 
   /** 💾️ Takes the next page from one export lease on the same in-order actor. */
@@ -216,6 +223,11 @@ export class BrowserActorActionMailboxV1 {
     }
     this.retire(current);
     this.witnesses.started(result);
+    if (current.request.operationCompletion && result.reason === undefined && result.started !== undefined && result.started.operationId !== "0") {
+      if (this.completions.size >= BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM) this.completions.delete(this.completions.keys().next().value!);
+      const completion = current.completions?.find(value => value.started.operationId === result.started!.operationId && value.started.generation === result.started!.generation);
+      this.completions.set(result.actionSequence, { reply: result, completion });
+    }
     if (result.started !== undefined && result.started.operationId !== "0") {
       if (this.downloads.size >= 64) this.downloads.delete(this.downloads.keys().next().value!);
       this.downloads.set(result.actionSequence, { reply: result });
@@ -253,11 +265,44 @@ export class BrowserActorActionMailboxV1 {
     receive(offer);
   }
 
+  /** 🏁️ Watches the operation acknowledged by this exact reply until delivery or cancellation. */
+  watchOperationCompletion(result: BrowserActorActionResultV1, receive: (completion: BrowserActorOperationCompletionV1) => void): () => void {
+    const slot = this.completions.get(result.actionSequence);
+    if (slot?.reply !== result || slot.receive !== undefined) return () => {};
+    if (slot.completion !== undefined) {
+      this.completions.delete(result.actionSequence);
+      receive(slot.completion);
+    } else slot.receive = receive;
+    return () => { if (this.completions.get(result.actionSequence) === slot) this.completions.delete(result.actionSequence); };
+  }
+
+  /** 📩️ Accepts only an observed owner's matching terminal, including one arriving before its acknowledgement. */
+  acceptOperationCompletion(value: unknown): boolean {
+    if (this.closed) return false;
+    let completion: BrowserActorOperationCompletionV1;
+    try { completion = parseBrowserActorOperationCompletionV1(value); } catch { return false; }
+    const slot = this.completions.get(completion.actionSequence);
+    if (slot !== undefined) {
+      const started = slot.reply.started;
+      if (started === undefined || slot.completion !== undefined || !browserActorActionOwnerMatchesV1(slot.reply, completion) || started.operationId !== completion.started.operationId || started.generation !== completion.started.generation) return false;
+      if (slot.receive === undefined) slot.completion = completion;
+      else { this.completions.delete(completion.actionSequence); slot.receive(completion); }
+      return true;
+    }
+    const current = this.inFlight;
+    if (current === null || !current.request.operationCompletion || !browserActorActionOwnerMatchesV1(current.request, completion)) return false;
+    const early = current.completions ??= [];
+    if (early.length >= BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM || early.some(item => item.started.operationId === completion.started.operationId && item.started.generation === completion.started.generation)) return false;
+    early.push(completion);
+    return true;
+  }
+
   /** 🛑️ Refuses new work immediately and rejects the in-flight waiter and every queued one, once, without claiming guest completion. */
   close(reason: string): void {
     if (this.closed) return;
     this.closed = true;
     this.downloads.clear();
+    this.completions.clear();
     this.witnesses.close();
     const waiters = this.inFlight === null ? this.queue.splice(0) : [this.inFlight, ...this.queue.splice(0)];
     this.inFlight = null;

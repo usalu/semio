@@ -36,10 +36,24 @@ test("a cancelled startup keeps its reheated grant until its claimed child settl
   serveWarmMcpGateway: async (launch: Parameters<typeof serveWarmMcpGateway>[0]) => {
    const stage = new AbortController();
    await launch.stage(() => {}, stage.signal, () => {});
+   await turn();
+   const preparedWithoutClient = [...events];
    const current = new AbortController();
    const currentClaim = launch.onChildBegin!(await launch.command(current.signal), current.signal);
+   const startingNative = [...events];
    launch.onChildProtocolReady!(currentClaim);
    await turn();
+   expect(preparedWithoutClient).toEqual(startup.preparedWithoutClient);
+   expect(startingNative).toEqual(startup.startingNative);
+   expect(events).toEqual(startup.admittedNative);
+   using sql = new Database(":memory:");
+   const count = (entries: readonly string[]) => sql.query(
+    "SELECT COUNT(*) AS served FROM json_each(?1) WHERE value = 'serve'"
+   ).get(JSON.stringify(entries));
+   expect([preparedWithoutClient, startingNative, events].map(count)).toEqual(
+    sql.query("SELECT sum(1 - active) OVER (ORDER BY phase) AS served FROM (SELECT 0 AS phase, 0 AS active UNION ALL SELECT 1, 1 UNION ALL SELECT 2, 0)").all()
+   );
+   events.splice(0, 2);
    const queued = new AbortController();
    await launch.command(queued.signal);
    queued.abort();
@@ -55,8 +69,7 @@ test("a cancelled startup keeps its reheated grant until its claimed child settl
    await launch.onChildSettled!(claim);
    await turn();
    expect(events).toEqual(startup.settleSpawned);
-   using sql = new Database(":memory:");
-   expect(sql.query("SELECT COUNT(*) AS served FROM json_each(?1) WHERE value = 'serve'").get(JSON.stringify(events))).toEqual({served:2});
+   expect(count(events)).toEqual({served:2});
    launch.onStop!();
    await launch.onChildSettled!(currentClaim);
    return 0;

@@ -1,0 +1,27 @@
+[
+  {
+    "name": "same held lock",
+    "heldLock": "same",
+    "ready": true
+  },
+  {
+    "name": "changed held lock",
+    "heldLock": "different",
+    "ready": false
+  },
+  {
+    "name": "missing held lock",
+    "heldLock": "missing",
+    "ready": false
+  },
+  {
+    "name": "different non-key lock content",
+    "heldLock": "different-other",
+    "ready": false
+  },
+  {
+    "name": "different invalid UTF-8 bytes",
+    "heldLock": "different-bytes",
+    "ready": false
+  }
+]

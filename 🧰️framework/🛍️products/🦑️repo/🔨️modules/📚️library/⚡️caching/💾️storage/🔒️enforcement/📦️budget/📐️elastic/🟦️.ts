@@ -3,6 +3,7 @@ import {basename,dirname,join} from "node:path";
 import {nativeImageReclaimDueV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
 import {NATIVE_IMAGE_SHARD_V1,nativeImageShardCapBytesV1,nativeImageVolumeBytesV1,nativeImageVolumeScaledBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {nativeStorageMountedAtV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
 import {nativeImageSparseAdmissionBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts";
 import {repositoryHostFloorBytesV1} from "../🛡️floor/🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
@@ -173,7 +174,7 @@ export function effectiveCapacityV1(directory:string,minimumBytes:number,rule:El
 export function pinnedCapacityV1(directory:string,declaredBytes:number,hostSharePercent?:number,needBytes:number=0,minimum?:ReturnType<typeof partitionMinimumV1>):number{
  const receipt=readImageReceiptBytesV1(directory);
  if(typeof receipt==="number")return receipt;
- const born=receipt==="missing"?Math.floor(Math.min(declaredBytes,imageCapBytesV1(process.platform,volumeForSizingV1(directory)))/1048576)*1048576:declaredBytes;
+ const born=receipt==="missing"?Math.floor(Math.min(declaredBytes,nativeStorageMountedAtV1(directory)?imageCapBytesV1(process.platform,volumeForSizingV1(directory)):Infinity)/1048576)*1048576:declaredBytes;
  if(receipt!=="missing")return born;
  const host=hostFreeForSizingV1(directory);
  if(!host)return born;

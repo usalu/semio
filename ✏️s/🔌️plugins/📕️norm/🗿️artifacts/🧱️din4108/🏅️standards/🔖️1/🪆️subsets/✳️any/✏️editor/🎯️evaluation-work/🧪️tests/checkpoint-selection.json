@@ -1,0 +1,36 @@
+[
+  {
+    "window": true,
+    "units": [
+      "part:zones-none"
+    ],
+    "selected": true
+  },
+  {
+    "window": false,
+    "units": [
+      "part:zones-none"
+    ],
+    "selected": false
+  },
+  {
+    "window": true,
+    "units": [
+      "fixture:unsupported"
+    ],
+    "selected": false
+  },
+  {
+    "window": true,
+    "units": null,
+    "selected": false
+  },
+  {
+    "window": true,
+    "units": [
+      "part:zones-none",
+      "fixture:unsupported"
+    ],
+    "selected": false
+  }
+]

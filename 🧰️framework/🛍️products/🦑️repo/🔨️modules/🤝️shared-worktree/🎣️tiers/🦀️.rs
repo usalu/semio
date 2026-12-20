@@ -325,6 +325,43 @@ pub fn stale_base_floor_milliseconds() -> u64 { serde_json::from_str::<Value>(in
 /// 🧓 The verdict on one local write on top of a base (schema `StaleBaseCase`): stale when the file was last written more than `slack_seconds` before the event that created the base content, however long ago, unless the stamp lies before `floor_ms` (synthetic).
 pub fn stale_base_is_stale(base_hlc_ms: Option<u64>, mtime_ms: u64, slack_seconds: u64, floor_ms: u64) -> bool { base_hlc_ms.is_some_and(|base| mtime_ms + slack_seconds * 1000 < base && mtime_ms >= floor_ms) }
 
+/// 🕳️ One figure of the `BlindPutPolicy` definition of the schema (when a publish round asks the journal and committed history about base-less puts).
+pub fn blind_put_policy(key: &str) -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["BlindPutPolicy"]["const"][key].as_u64().expect("blind put policy key") }
+
+/// 🧱️ The policy row of a clash between a kept local edit that is older than the head and that head (schema `KeptClashPolicy`): `on-top` or `head-stays`.
+pub fn kept_clash_older_policy() -> String { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["KeptClashPolicy"]["const"]["olderLocalEdit"].as_str().expect("kept clash policy").to_owned() }
+
+/// 🧱️ The verdict on a kept local edit whose applied base is older than the head of another origin (schema `KeptClashCase`, twin of `keptClashVerdictV1`): `merge`, `on-top` or `head-stays`.
+pub fn kept_clash_verdict(merge: &str, older: bool, older_policy: &str) -> &'static str {
+    if merge == "clean" { "merge" } else if older && older_policy == "head-stays" { "head-stays" } else { "on-top" }
+}
+
+/// 🧱️ The verdict on a put without a base against the committed history of its path (schema `ReplayCase`, twin of `replayVerdictV1`): `replay`, `retry` or `publish`; `head` is `foreign`, `other` or `unreadable`, `git` is `known`, `unknown`, `error` or `no-git`.
+pub fn replay_verdict(base: Option<&str>, head: &str, git: &str) -> &'static str {
+    if base.is_some() { return "publish"; }
+    if git == "unchecked" { return "retry"; }
+    if head == "other" { return "publish"; }
+    if head == "unreadable" { return if git == "unknown" || git == "no-git" { "publish" } else { "retry" }; }
+    match git { "known" => "replay", "error" => "retry", _ => "publish" }
+}
+
+/// 🧱️ The verdict on an untracked or kept local file of a path whose head this machine has not applied (schema `KeptEditCase`, twin of `keptEditVerdictV1`): `adopt` when the file is the head, `publish` when the head is the own one or the file was written at or after the moment the head's content began, `hold` otherwise.
+pub fn kept_edit_verdict(head_origin: &str, origin: &str, head_ms: u64, run_start_ms: Option<u64>, mtime_ms: u64, same_content: bool, slack_seconds: u64, floor_ms: u64) -> &'static str {
+    if same_content { return "adopt"; }
+    if head_origin == origin { return "publish"; }
+    if mtime_ms >= floor_ms && mtime_ms + slack_seconds * 1000 < head_ms.min(run_start_ms.unwrap_or(u64::MAX)) { "hold" } else { "publish" }
+}
+
+/// 🧱️ Whether a local file was last written before the head of its path was applied here (schema `FileBeforeApplyCase`, twin of `fileBeforeApplyV1`): its stamp is below the stamp the register row recorded for the head, or the head came from another origin and the file is older than that head. The hlc of an own head proves nothing.
+pub fn file_before_apply(head_origin: &str, origin: &str, head_ms: u64, row_mtime_ms: Option<u64>, mtime_ms: u64) -> bool {
+    row_mtime_ms.is_some_and(|row| row > 0 && mtime_ms < row) || (head_origin != origin && mtime_ms < head_ms)
+}
+
+/// 🧓 The hlc of the first put of exactly `sha256` in the journal of a path, ever (twin of `contentFirstSeenV1`, schema `ContentFirstSeenCase`): the moment the content first appeared in the fleet for this path, which republishes of the same content, also after other content in between, do not move.
+pub fn content_first_seen(journal: &[(String, Option<String>)], sha256: &str) -> Option<String> {
+    journal.iter().filter(|event| event.1.as_deref() == Some(sha256)).map(|event| event.0.clone()).min()
+}
+
 /// 🧳️ The change set policy (schema `SetPolicy`, twin of `SET_POLICY_V1`).
 pub const SET_WAIT_SECONDS: u64 = 60;
 pub const SET_ABANDON_SECONDS: u64 = 300;
@@ -475,6 +512,27 @@ pub fn stale_writer_holds(ring: &[String], head: &str, sha256: &str, base: Optio
     let limit = ring.iter().position(|item| item == head).unwrap_or(ring.len());
     let older = |content: &str| ring.iter().position(|item| item == content).is_some_and(|at| at < limit);
     sha256 != head && base.is_some_and(|base| base != head && older(base)) && head_age_seconds >= grace_seconds as i64
+}
+
+/// 🧱️ The verdict on one put by the base it is written on, against the head of its path at publish time (schema `PublishBaseCase`, twin of `publishBaseVerdictV1`): `old-file` when the bytes are an earlier version of the path and the head is not applied yet, the base is not the head or the file predates the head; `publish` for a path without a live head, the content of the head, and an edit or a deliberate revert on the applied head; otherwise the base is unknown or older than the head: `merge` when the line merge is clean, else `hold`.
+///
+/// See `🧬️schema/🔣️.json` `PublishBaseCase`.
+pub fn publish_base_verdict(head: Option<&str>, base: Option<&str>, sha256: &str, earlier: &[String], head_applied: bool, file_before_head: bool, merge: &str) -> &'static str {
+    let Some(head) = head else { return "publish" };
+    if sha256 == head { return "publish"; }
+    if earlier.iter().any(|item| item == sha256) && (base != Some(head) || !head_applied || file_before_head) { return "old-file"; }
+    if base == Some(head) && head_applied { return "publish"; }
+    if base.is_some() && merge == "clean" { "merge" } else { "hold" }
+}
+
+/// 🕳️ The verdict on one put against the journal of its path, whatever the register and manifest of the machine hold (schema `BlindPutCase`, twin of `blindPutVerdictV1`): `journal` holds `(hlc, content of a put or None for a delete, mode of a put when known)` per event of any origin. `adopt` when the newest event is a put of exactly this content and mode (the fleet head already is this, nothing is published), `stale` when there is no base, the newest event is a put of other content and an older event carried exactly these bytes, else `publish`.
+///
+/// See `🧬️schema/🔣️.json` `BlindPutCase`.
+pub fn blind_put_verdict(journal: &[(String, Option<String>, Option<bool>)], sha256: &str, base: Option<&str>, executable: Option<bool>) -> &'static str {
+    let Some(newest) = journal.iter().max_by(|left, right| left.0.cmp(&right.0)) else { return "publish" };
+    let Some(head) = newest.1.as_deref() else { return "publish" };
+    if head == sha256 { return if executable.is_none() || newest.2.is_none() || newest.2 == executable { "adopt" } else { "publish" }; }
+    if base.is_none() && journal.iter().any(|event| event.0 < newest.0 && event.1.as_deref() == Some(sha256)) { "stale" } else { "publish" }
 }
 
 /// 🧬️ The committed-ancestry guard of a replica (schema `AncestryPolicy`, twin of `ANCESTRY_POLICY_V1`).

@@ -1,0 +1,7 @@
+# Prepared BIM Retry
+
+The failed sealed cut lacked `semio-framework-value-native-decoding-loan` in the tool-run operations manifest. Live manifest now includes the correct existing package; the root and hub lockfiles both contain the edge and package. Its library exports `NativeRetirementDecodeControl`. This is a structural check, not a successful compilation; no source was changed here.
+
+A fresh capture is requested by `repo dev playground bim react prototype --source-cut`, which runs generated prerequisites, captures during Cargo preparation and normally continues to build. No capture-only command was established. To select a retained cut and request reuse, use `repo dev playground bim react prototype --published-emitter <binary-sha256>:<receipt-sha256>:<index-sha256> --source-cut=<64-hex-digest>`; the source-cut flag is last. BIM does not admit a published emitter on a fresh undigested cut.
+
+The prepared parent checks the pinned emitter against the held cut, requiring the exact held compiler origin, matching pin, non-stale source and Cargo inputs, and rechecks. It issues the exact stripped child itself; invoking that child directly bypasses the intended parent verification. Renderer engines are prepared under the same cut proof. For a retained BIM cut with verified emitter, the driver attempts reusable browser completion and falls back to a normal component build if the completion does not qualify. Reuse across changed source cuts is therefore conditional on these checks and must not be assumed.

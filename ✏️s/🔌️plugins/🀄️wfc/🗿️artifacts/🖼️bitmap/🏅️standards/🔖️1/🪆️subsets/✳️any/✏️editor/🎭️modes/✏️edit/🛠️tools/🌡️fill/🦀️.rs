@@ -248,10 +248,11 @@ enum FillCounter {
     Observations,
     Decided,
     Backtracks,
+    Total,
 }
 
 impl FillCounter {
-    const ALL: [Self; 3] = [Self::Observations, Self::Decided, Self::Backtracks];
+    const ALL: [Self; 4] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total];
 
     fn index(self) -> u16 {
         self as u16
@@ -262,6 +263,7 @@ impl FillCounter {
             Self::Observations => "observations",
             Self::Decided => "decided",
             Self::Backtracks => "backtracks",
+            Self::Total => "total",
         }
     }
 
@@ -270,6 +272,7 @@ impl FillCounter {
             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
             Self::Decided => LocalizedLabel::native("Decided cells", "Festgelegte Zellen"),
             Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
+            Self::Total => LocalizedLabel::native("Total", "Gesamt"),
         }
     }
 }
@@ -399,6 +402,7 @@ pub struct BitmapFillRunJob {
     publication: Option<Box<engine::job::Publication>>,
     closing: bool,
     trace: Vec<BitmapFillTraceEvent>,
+    visible_turns: u64,
 }
 
 impl BitmapFillRunJob {
@@ -425,6 +429,7 @@ impl BitmapFillRunJob {
             publication: None,
             closing: false,
             trace: Vec::new(),
+            visible_turns: 0,
         }
     }
 
@@ -455,14 +460,15 @@ impl BitmapFillRunJob {
             ToolRunCounter { counter: FillCounter::Observations.index(), value: observations },
             ToolRunCounter { counter: FillCounter::Decided.index(), value: decided },
             ToolRunCounter { counter: FillCounter::Backtracks.index(), value: backtracks },
+            ToolRunCounter { counter: FillCounter::Total.index(), value: total },
         ];
         let progress = ToolRunProgress {
             identity: self.identity,
             sequence: 0,
             state,
             stage: stage.index(),
-            completed: decided,
-            total: Some(total),
+            completed: self.visible_turns,
+            total: None,
             counters,
             units_per_second: 0.0,
             conflicts: 0,
@@ -575,6 +581,7 @@ impl BitmapFillRunJob {
             if context.fuel_exhausted() || context.deadline_exceeded() {
                 break;
             }
+            let previous_visible = trace;
             let pulse = self.child.as_mut().expect("child").advance_one();
             context.consume_fuel(1);
             self.child.as_mut().expect("child").drain_visible(&mut flips);
@@ -589,6 +596,9 @@ impl BitmapFillRunJob {
                     trace += 1;
                 }
             }
+            if trace > previous_visible {
+                self.visible_turns = self.visible_turns.saturating_add(1);
+            }
             match pulse {
                 engine::job::SearchPulse::Solved => {
                     solved = true;
@@ -600,7 +610,7 @@ impl BitmapFillRunJob {
                 }
                 engine::job::SearchPulse::Collapsed { .. } | engine::job::SearchPulse::Discarded { .. } | engine::job::SearchPulse::Worked => {}
             }
-            if trace >= FILL_VISIBLE_BURST {
+            if trace >= FILL_VISIBLE_BURST || (trace > 0 && context.semantic_step_limit().is_some_and(|limit| self.visible_turns >= limit)) {
                 break;
             }
         }

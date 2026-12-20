@@ -1,0 +1,298 @@
+[
+  {
+    "name": "complete-empty",
+    "changes": [],
+    "build": true,
+    "capture": true
+  },
+  {
+    "name": "complete-generated",
+    "changes": [
+      "generated"
+    ],
+    "build": true,
+    "capture": true
+  },
+  {
+    "name": "different-cut",
+    "changes": [
+      "binding.source"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "replaced-configuration",
+    "changes": [
+      "binding.configuration"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "changed-lock",
+    "changes": [
+      "binding.lock"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "different-toolchain",
+    "changes": [
+      "binding.toolchain"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "different-manifest",
+    "changes": [
+      "binding.manifest"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "different-profile",
+    "changes": [
+      "binding.profileSelection"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "changed-compiler-env",
+    "changes": [
+      "binding.compilerEnvironment"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "changed-graph",
+    "changes": [
+      "binding.graph"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "changed-source-policy",
+    "changes": [
+      "binding.sourcePolicy"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "changed-store",
+    "changes": [
+      "binding.store"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "same-size-different-booking",
+    "changes": [
+      "binding.booking"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "different-scratch",
+    "changes": [
+      "binding.scratch"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "replayed-other-transaction",
+    "changes": [
+      "binding.transaction"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "revoked-booking",
+    "changes": [
+      "revoked"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "wrong-child-attempt",
+    "changes": [
+      "stale"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "already-consumed",
+    "changes": [
+      "consumed"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "failed-check",
+    "changes": [
+      "exit"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "false-cargo-terminal",
+    "changes": [
+      "terminal"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "unsettled-streams",
+    "changes": [
+      "openStreams"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "cancel-before-build",
+    "changes": [
+      "stopped"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "incomplete-check-coverage",
+    "changes": [
+      "newBuildUnit"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "ambiguous-unit-proof",
+    "changes": [
+      "duplicateUnit"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "missing-generated-proof",
+    "changes": [
+      "generated",
+      "missingRead"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "foreign-generated-producer",
+    "changes": [
+      "generated",
+      "foreignProducer"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "generated-digest-drift",
+    "changes": [
+      "generated",
+      "changedRead"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "generated-blake3-drift",
+    "changes": [
+      "generated",
+      "changedBlake3"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "duplicate-read-key-with-alternate-receipt",
+    "changes": [
+      "generated",
+      "duplicateRead"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "wrong-generated-path-role",
+    "changes": [
+      "generated",
+      "wrongPath"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "unreadable-generated-input",
+    "changes": [
+      "generated",
+      "unreadable"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "owner-refuses-unbounded-stream",
+    "changes": [
+      "generated",
+      "overBudget"
+    ],
+    "build": false,
+    "capture": false
+  },
+  {
+    "name": "cancel-during-build",
+    "changes": [
+      "generated",
+      "afterStopped"
+    ],
+    "build": true,
+    "capture": false
+  },
+  {
+    "name": "failed-build",
+    "changes": [
+      "buildFailed"
+    ],
+    "build": true,
+    "capture": false
+  },
+  {
+    "name": "generated-file-changed-during-build",
+    "changes": [
+      "generated",
+      "postBuildDrift"
+    ],
+    "build": true,
+    "capture": false
+  },
+  {
+    "name": "invalid-build-artifacts",
+    "changes": [
+      "badArtifacts"
+    ],
+    "build": true,
+    "capture": false
+  }
+]

@@ -23,6 +23,12 @@ export function healStorePathsV1(storeRoot: string): Readonly<{ root: string; le
 /** 🎫️ Takes the lease of a peer for an action. */
 export function healAcquireLeaseV1(storeRoot: string, peer: string, self: string, action: string, nowMs?: number, policy?: HealRowV1, settleMs?: number): Promise<HealRowV1 & { readonly ok: boolean; readonly holder?: string }>;
 /** 🎫️ Releases the lease of a peer when the token is the holder's. */
+/** 📒️ Appends one audit row to the audit file of the named healer in the store; a failing write is ignored. */
+export function healAuditFileV1(storeRoot: string, name: string, row: HealRowV1): void;
+/** 🔄️ The receive-only rebaseline of the origins that keep re-asserting older content: the audited rows of the round. */
+export function healRebaselineOffendersV1(input: HealRowV1): Promise<readonly HealRowV1[]>;
+/** 🩹️ One manual round of the held release, the restore and the rebaseline of the offenders; resolves to the exit code. */
+export function healHeldReleaseOnceV1(dryRun?: boolean, environment?: Readonly<Record<string, string | undefined>>): Promise<number>;
 export function healReleaseLeaseV1(storeRoot: string, peer: string, token: string): void;
 /** 📒️ Appends one audit row locally and to the healer's own audit file in the store. */
 export function healAuditV1(storeRoot: string, directory: string, row: HealRowV1): void;
@@ -37,7 +43,7 @@ export function healAdoptVerdictV1(target: HealRowV1, pinned: string | null, pin
 /** 📣️ Sends wake-on-LAN magic packets; resolves to whether each was sent. */
 export function healWakeV1(macs: readonly string[]): Promise<boolean[]>;
 /** 🧾️ The origins the fleet enrolled, with the ages of their attestation and hybrid clock (`null` without one). */
-export function healEnrolledV1(storeRoot: string, nowMs?: number, mesh?: HealRowV1): Readonly<{ originId: string; attestAgeMs: number | null; clockAgeMs: number | null; activity: Readonly<{ ageMs: number; stalledMs: number }> | null }>[];
+export function healEnrolledV1(storeRoot: string, nowMs?: number, mesh?: HealRowV1): Readonly<{ originId: string; shapeRefused: boolean; digest: string | null; attestAgeMs: number | null; clockAgeMs: number | null; activity: Readonly<{ ageMs: number; stalledMs: number }> | null }>[];
 export function healActivityV1(activity: unknown, origin: string, nowMs: number): Readonly<{ ageMs: number; stalledMs: number }> | null;
 export function healProgressingV1(activity: Readonly<{ ageMs: number; stalledMs: number }> | null | undefined, limitMs: number): boolean;
 /** 🕳️ The enrolled origins the mesh cannot reach, with the reason. */
@@ -45,8 +51,8 @@ export function healUnmeshedV1(enrolled: readonly HealRowV1[], roster: readonly 
 /** 🩺️ The restarts through the store for the unmeshed origins assigned to `self`. */
 export function healDirectPlanV1(input: HealRowV1, policy?: HealRowV1): HealRowV1[];
 /** 📜️ Writes the directed restart order of the boot stage; resolves to the sequence. */
-export function healDirectModeV1(ageMs: number | null, policy?: HealRowV1): "restart" | "rebaseline";
-export function healDirectV1(storeRoot: string, peer: string, by: string, nowMs: number, reason: string, policy?: HealRowV1, mode?: "restart" | "rebaseline"): number;
+export function healDirectModeV1(ageMs: number | null, policy?: HealRowV1, behind?: boolean): "restart" | "rebaseline" | "adopt-store";
+export function healDirectV1(storeRoot: string, peer: string, by: string, nowMs: number, reason: string, policy?: HealRowV1, mode?: "restart" | "rebaseline" | "adopt-store"): number;
 /** 🔁️ One healer round of this machine: the audited rows, the probed targets and the unmeshed origins. */
 export function healRoundV1(input: HealRowV1): Promise<Readonly<{ rows: readonly HealRowV1[]; targets: readonly HealRowV1[]; unmeshed: readonly HealRowV1[] }>>;
 /** 🚑️ The sidecar entry: runs the healer loop until it is stopped; resolves to its exit code. */

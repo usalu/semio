@@ -1,6 +1,7 @@
 //! 🏷️ Ids, window layout and labels of the norm app surface. See [`super`].
 
 use semio_plugin::WindowLayoutNode;
+use semio_s_plugin_norm_compliance::UnitId;
 use super::*;
 
 //#region 🔖️Ids
@@ -114,6 +115,7 @@ pub fn status_label(status: CheckStatus, locale: Locale) -> String {
 
 /// 📐️ Formats a SI [`Quantity`] with a natural display unit for the kind.
 pub fn format_quantity(quantity: &Quantity) -> String {
+    let registered = |unit: UnitId| format!("{:.3} {}", unit.from_si(quantity.value), unit.symbol());
     match quantity.kind {
         QuantityKind::Force => format!("{:.3} kN", quantity.value / 1_000.0),
         QuantityKind::Stress | QuantityKind::Pressure => format!("{:.3} MPa", quantity.value / 1_000_000.0),
@@ -129,10 +131,14 @@ pub fn format_quantity(quantity: &Quantity) -> String {
         QuantityKind::HeatTransferCoefficient => format!("{:.3} W/(m²K)", quantity.value),
         QuantityKind::ThermalResistance => format!("{:.3} m²K/W", quantity.value),
         QuantityKind::ThermalConductivity => format!("{:.3} W/(m·K)", quantity.value),
-        QuantityKind::Energy => format!("{:.3} kWh/(m²a)", quantity.value / 3_600_000.0),
+        QuantityKind::Energy => registered(UnitId::KilowattHour),
+        QuantityKind::EnergyPerArea => registered(UnitId::KilowattHourPerSquareMetre),
+        QuantityKind::PowerPerPerson => registered(UnitId::KilowattHourPerPersonYear),
         QuantityKind::Power => format!("{:.3} W", quantity.value),
+        QuantityKind::FanPower => registered(UnitId::WattPerCubicMetrePerSecond),
         QuantityKind::Moment => format!("{:.3} kN·m", quantity.value / 1_000.0),
         QuantityKind::Mass => format!("{:.3} kg", quantity.value),
+        QuantityKind::MassPerArea => registered(UnitId::KilogramPerSquareMetre),
         QuantityKind::Time => format!("{:.3} s", quantity.value),
         QuantityKind::Temperature => format!("{:.2} K", quantity.value),
         QuantityKind::Acceleration => format!("{:.3} m/s²", quantity.value),

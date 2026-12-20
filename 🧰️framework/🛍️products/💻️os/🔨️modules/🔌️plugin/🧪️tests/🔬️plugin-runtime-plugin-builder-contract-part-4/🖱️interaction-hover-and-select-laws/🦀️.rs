@@ -52,7 +52,14 @@
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
 
         let mut app = interaction_app_under_test(mounted_policy, &mut identity).await;
+        let foreign_slot = app.tools.typed_operation_reservations.len() - 1;
+        let foreign_id = (foreign_slot + app.tools.typed_operation_reservations.len()) as u64;
+        assert!(app.tools.typed_operation_reservations[foreign_slot].is_none());
+        app.tools.typed_operation_reservations[foreign_slot] = Some(foreign_id);
+        let reservations = app.tools.typed_operation_reservations;
         let settled = reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "item-1")), &mut identity, cx).await;
+        assert_eq!(app.tools.typed_operation_reservations, reservations, "inline selection releases only its own reservation");
+        app.tools.typed_operation_reservations[foreign_slot] = None;
         let view = settled.output.get("interactionView").expect("leftover InteractionView");
         let ids = view.get("selectedIds").and_then(semio_framework_value::DslValue::as_array).expect("selectedIds");
         assert!(ids.iter().any(|id| id.as_str() == Some("item-1")), "leftover selected ids {ids:?}");

@@ -1,4 +1,5 @@
-import {cargoProfileConfigurationV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🎟️admission/🟦️.ts";
+import {cargoProfileOwnerV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🎟️admission/🟦️.ts";
+import {planCargoProfilePolicyV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import {offloadDeclaredThreadsV1,readFamilyPeakV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
 import {offloadUnitPeakMegabytesV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
 import {unitHistoryProfileV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
@@ -13,9 +14,11 @@ type PassV1=Readonly<{manifest:string;target:string;packages:readonly Readonly<{
 export function componentPeakProfilesV1(repoRoot:string,mode:"prototype"|"release",passes:readonly PassV1[]):ComponentPeakProfilesV1{
  const keys=new Map<string,string>(),history=new Map<string,string>(),profiles=new Set<string>();
  for(const pass of passes){
-  const rendered=cargoProfileConfigurationV1(repoRoot,pass.manifest,{version:1,mode,target:pass.target,producer:"artifact",operation:"build",compositions:pass.packages.map(row=>row.name)}),profile=unitProfileKeyV1(unitProfileArgumentsV1({...rendered.plan.target,target:pass.target}));
+  const owner=cargoProfileOwnerV1(repoRoot,pass.manifest);
+  const plan=planCargoProfilePolicyV1({version:1,mode,target:pass.target,producer:"artifact",operation:"build",compositions:pass.packages.map(row=>row.name)},owner);
+  const profile=unitProfileKeyV1(unitProfileArgumentsV1({...plan.target,target:pass.target}));
   profiles.add(profile);
-  for(const row of pass.packages){const crate=row.name.replaceAll("-","_");keys.set(crate,unitPeakKeyV1(crate,profile));history.set(crate,unitHistoryProfileV1(mode,rendered.plan.target.lto));}
+  for(const row of pass.packages){const crate=row.name.replaceAll("-","_");keys.set(crate,unitPeakKeyV1(crate,profile));history.set(crate,unitHistoryProfileV1(mode,plan.target.lto));}
  }
  return Object.freeze({keyOf:crate=>keys.get(crate)??unitPeakKeyV1(crate,"unresolved"),historyProfileOf:crate=>history.get(crate),family:profiles.size===1?[...profiles][0]:undefined});
 }

@@ -1,4 +1,13 @@
 //! 🔖 Samples process creation time and machine boot time from local operating system counters.
+#[cfg(any(test, target_os = "macos"))]
+#[path = "🌲️owned-descendants/🦀️.rs"]
+mod tree_peak;
+#[cfg(target_os = "macos")]
+pub use tree_peak::OwnedChildTree;
+
+#[path = "🔗️peer/🦀️.rs"]
+pub mod socket_peer;
+
 use std::sync::OnceLock;
 use std::time::{SystemTime,UNIX_EPOCH};
 #[cfg(target_os="linux")]
@@ -68,8 +77,14 @@ pub struct AncestorObservation {
     pub direct: bool,
 }
 
+/// 🔗 A live process's kernel-observed parent and birth in epoch milliseconds.
 #[derive(Clone, Copy, Eq, PartialEq)]
-struct Birth { parent: u64, start_ms: u64 }
+pub struct Birth { pub parent: u64, pub start_ms: u64 }
+
+/// 🪢 Reads a positive process birth and its current parent in one observation.
+pub fn observe_process_link(pid: u64) -> Option<Birth> {
+    process_birth(pid, true).filter(|link| link.start_ms > 0)
+}
 
 /// 🧬 Positively observes a current strict ancestor, rechecking every parent edge and birth.
 pub fn observe_ancestor(pid: u64) -> Option<AncestorObservation> {
@@ -163,18 +178,32 @@ fn process_birth(pid:u64,_ancestry:bool)->Option<Birth>{
 }
 
 #[cfg(windows)]
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct FileTime { low: u32, high: u32 }
+
+#[cfg(windows)]
+impl FileTime {
+    fn ticks(self) -> u64 { u64::from(self.high) << 32 | u64::from(self.low) }
+}
+
+#[cfg(windows)]
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetCurrentProcess() -> *mut std::ffi::c_void;
+    fn GetProcessTimes(process: *mut std::ffi::c_void, creation: *mut FileTime, exit: *mut FileTime,
+        kernel: *mut FileTime, user: *mut FileTime) -> i32;
+}
+
+#[cfg(windows)]
 fn process_birth(pid: u64, ancestry: bool) -> Option<Birth> {
     if pid==0 { return None; }
     use std::ffi::c_void;
-    #[repr(C)]
-    struct FileTime { low: u32, high: u32 }
     #[repr(C)]
     struct BasicProcessInfo { status:i32, peb:*mut c_void, affinity:usize, base_priority:i32, id:usize, parent:usize }
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn OpenProcess(access: u32, inherit: i32, id: u32) -> *mut c_void;
-        fn GetProcessTimes(process: *mut c_void, creation: *mut FileTime, exit: *mut FileTime,
-            kernel: *mut FileTime, user: *mut FileTime) -> i32;
         fn CloseHandle(handle: *mut c_void) -> i32;
     }
     type Query=unsafe extern "system" fn(*mut c_void,u32,*mut c_void,u32,*mut u32)->i32;
@@ -195,7 +224,7 @@ fn process_birth(pid: u64, ancestry: bool) -> Option<Birth> {
     } else { None };
     let handle = unsafe { OpenProcess(0x1000, 0, u32::try_from(pid).ok()?) };
     if handle.is_null() { return None; }
-    let mut times: [FileTime; 4] = unsafe { std::mem::zeroed() };
+    let mut times = [FileTime::default(); 4];
     let [creation, exit, kernel, user] = &mut times;
     let status = unsafe { GetProcessTimes(handle, creation, exit, kernel, user) };
     let mut info: BasicProcessInfo = unsafe { std::mem::zeroed() };
@@ -205,8 +234,8 @@ fn process_birth(pid: u64, ancestry: bool) -> Option<Birth> {
         query(handle,0,(&mut info as *mut BasicProcessInfo).cast(),length,&mut written)
     }>=0 && written==length && info.id as u64==pid);
     unsafe { CloseHandle(handle); }
-    if status == 0 || exit.low != 0 || exit.high != 0 || !queried { return None; }
-    let start_ms=((u64::from(creation.high) << 32 | u64::from(creation.low)) / 10_000).checked_sub(11_644_473_600_000)?;
+    if status == 0 || exit.ticks() != 0 || !queried { return None; }
+    let start_ms=(creation.ticks() / 10_000).checked_sub(11_644_473_600_000)?;
     Some(Birth { parent:info.parent as u64,start_ms })
 }
 
@@ -244,15 +273,9 @@ pub fn cpu_microseconds()->Option<u64>{
 /// ⚙️ The user and system CPU time this process has used so far, in microseconds, from the operating system's own accounting.
 #[cfg(windows)]
 pub fn cpu_microseconds()->Option<u64>{
-    #[repr(C)]
-    #[derive(Default)]
-    struct Time{low:u32,high:u32}
-    #[link(name="kernel32")]
-    unsafe extern "system"{fn GetCurrentProcess()->isize;fn GetProcessTimes(process:isize,creation:*mut Time,exit:*mut Time,kernel:*mut Time,user:*mut Time)->i32;}
-    let (mut creation,mut exit,mut kernel,mut user)=(Time::default(),Time::default(),Time::default(),Time::default());
-    if unsafe{GetProcessTimes(GetCurrentProcess(),&mut creation,&mut exit,&mut kernel,&mut user)}==0{return None;}
-    let ticks=|time:&Time|u64::from(time.high)<<32|u64::from(time.low);
-    Some((ticks(&kernel)+ticks(&user))/10)
+    let [mut creation, mut exit, mut kernel, mut user] = [FileTime::default(); 4];
+    if unsafe { GetProcessTimes(GetCurrentProcess(), &mut creation, &mut exit, &mut kernel, &mut user) } == 0 { return None; }
+    Some(kernel.ticks().checked_add(user.ticks())? / 10)
 }
 
 #[path = "🌿️lineage/🦀️.rs"]

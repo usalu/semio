@@ -41,7 +41,7 @@ test("original cyclic rows use real localized fault owners and the independent g
  expect([...affected].sort()).toEqual(cycle.faultRows.map(row=>row.id).sort());
  for(const row of cycle.faultRows){expect(row.en).toBe(`Widget “${row.id}” is part of a wiring cycle or depends on one.`);expect(row.de).toBe(`Widget “${row.id}” ist Teil eines Verbindungszyklus oder hängt von einem ab.`);expect(new TextEncoder().encode(row.de).length).toBeGreaterThan(row.de.length);}
  const field=await Bun.file(new URL("../../🦀️.rs",import.meta.url)).text();const producer=await Bun.file(new URL("../../💎️value/⚠️fault/🦀️.rs",import.meta.url)).text();
- expect(field).toContain("original_field::compute_cyclic_step(snapshot,key,pending,cx)");expect(producer).toContain("target.try_reserve_exact(demand.capacity_bytes)");expect(producer).toContain("target.push(character)");expect(producer).not.toContain("format!");expect(producer).not.toContain("WidgetFault::new");
+ expect(field).toContain("original_field::compute_cyclic_step(snapshot,key,pending,cx)");expect(producer).toContain("target.try_reserve_exact(demand.capacity_bytes)");expect(producer).toContain("self.target(phase-4).push(character)");expect(producer).not.toContain("format!");expect(producer).not.toContain("WidgetFault::new");
 });
 
 test("original analytic BRep graph creation and reads agree with independent Three circles and ellipses",()=>{

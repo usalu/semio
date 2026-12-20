@@ -1,0 +1,42 @@
+[
+  {
+    "name": "actual live custody",
+    "failure": "none",
+    "expected": "ran"
+  },
+  {
+    "name": "foreign parent",
+    "failure": "parent",
+    "expected": "refused"
+  },
+  {
+    "name": "allocation changed",
+    "failure": "allocation",
+    "expected": "refused"
+  },
+  {
+    "name": "writer proof lost",
+    "failure": "writer",
+    "expected": "refused"
+  },
+  {
+    "name": "mapping changed",
+    "failure": "mapping",
+    "expected": "refused"
+  },
+  {
+    "name": "cancelled body",
+    "failure": "body",
+    "expected": "refused"
+  },
+  {
+    "name": "writer capture fails",
+    "failure": "capture",
+    "expected": "refused"
+  },
+  {
+    "name": "wrong child geometry",
+    "failure": "geometry",
+    "expected": "refused"
+  }
+]

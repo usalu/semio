@@ -110,35 +110,44 @@ impl Evidence {
         if scope.packages.is_empty() { return None; }
         let mut candidates: Vec<_> = anchors.iter().map(|(manifest, _)| manifest.as_str()).collect();
         let anchored = candidates.iter().copied().collect::<HashSet<_>>();
+        let mut fallback = Vec::new();
+        let allow_fallback = package.get("package").get("workspace").text().is_some() && scope.root != "." && contains(&scope.root, file);
         for candidate in scope.packages.keys() {
-            if domains.iter().take(2).any(|domain| contains(domain, candidate)) && scope.admits(candidate)? && !anchored.contains(candidate.as_str()) {
-                candidates.push(candidate);
+            if anchored.contains(candidate.as_str()) { continue; }
+            if domains.iter().take(2).any(|domain| contains(domain, candidate)) {
+                if scope.admits(candidate)? { candidates.push(candidate); }
+            } else if allow_fallback {
+                fallback.push(candidate.as_str());
             }
         }
         let mut selected = Vec::new();
         let mut uncertain = Vec::new();
-        for candidate in candidates {
-            let member = scope.packages.get(candidate);
-            let (package, workspace) = if let Some(package) = member {
-                (package, scope.document.clone())
-            } else {
-                let (_, package) = anchors.iter().find(|(path, _)| path == candidate)?;
-                let authority = manifest::workspace_of(candidate, package, self, read, cancelled)?;
-                (package, self.manifest(&authority, read, cancelled)??)
-            };
-            let name = package.get("package").get("name").text()?;
-            for target in self.targets(candidate, &workspace, package, read, list, cancelled)?.iter() {
-                let mut trace = Trace { evidence: self, read, requested: file, cancelled, seen: HashSet::new(), certain: false, uncertain: false };
-                let condition = if target.required_features { Condition::Unknown } else { Condition::Always };
-                if target.path == file {
-                    trace.mark(condition);
+        for phase in 0..2 {
+            if phase == 1 && (!selected.is_empty() || !uncertain.is_empty()) { break; }
+            for &candidate in if phase == 0 { &candidates } else { &fallback } {
+                if phase == 1 && !scope.admits(candidate)? { continue; }
+                let member = scope.packages.get(candidate);
+                let (package, workspace) = if let Some(package) = member {
+                    (package, scope.document.clone())
                 } else {
-                    trace.file(&target.path, directory(&target.path), target.name.is_some(), condition, 0)?;
-                }
-                if trace.uncertain || trace.certain {
-                    if member.is_none() { return None; }
-                    let row = (candidate, name, target.name.clone());
-                    if trace.uncertain { uncertain.push(row); } else { selected.push(row); }
+                    let (_, package) = anchors.iter().find(|(path, _)| path == candidate)?;
+                    let authority = manifest::workspace_of(candidate, package, self, read, cancelled)?;
+                    (package, self.manifest(&authority, read, cancelled)??)
+                };
+                let name = package.get("package").get("name").text()?;
+                for target in self.targets(candidate, &workspace, package, read, list, cancelled)?.iter() {
+                    let mut trace = Trace { evidence: self, read, requested: file, cancelled, seen: HashSet::new(), certain: false, uncertain: false };
+                    let condition = if target.required_features { Condition::Unknown } else { Condition::Always };
+                    if target.path == file {
+                        trace.mark(condition);
+                    } else {
+                        trace.file(&target.path, directory(&target.path), target.name.is_some(), condition, 0)?;
+                    }
+                    if trace.uncertain || trace.certain {
+                        if member.is_none() { return None; }
+                        let row = (candidate, name, target.name.clone());
+                        if trace.uncertain { uncertain.push(row); } else { selected.push(row); }
+                    }
                 }
             }
         }

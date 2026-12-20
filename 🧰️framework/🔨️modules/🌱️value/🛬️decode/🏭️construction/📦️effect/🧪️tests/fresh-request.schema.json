@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["unarmedAccepted","unarmedCalls","siblingBound","siblingCancelled","emptyAfterCancel"],"properties":{"unarmedAccepted":{"type":"boolean"},"unarmedCalls":{"type":"integer","minimum":0},"siblingBound":{"type":"boolean"},"siblingCancelled":{"type":"boolean"},"emptyAfterCancel":{"type":"boolean"}}}

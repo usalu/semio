@@ -8,6 +8,7 @@
         "growVerb": "resize",
         "growSizeFlag": "-size",
         "growUnit": "m",
+        "growHostShortExitStatus": 22,
         "trailerBytes": 40960,
         "asif": {
           "program": "/usr/sbin/diskutil",

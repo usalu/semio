@@ -1,0 +1,6 @@
+[
+  {"action":"complete","status":0,"events":["started","settled"]},
+  {"action":"configure-error","status":null,"events":[]},
+  {"action":"custody-lost","status":null,"events":[]},
+  {"action":"cancelled","status":130,"events":[]}
+]

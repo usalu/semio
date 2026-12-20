@@ -87,7 +87,7 @@ fn a_partial_fill_preview_differs_from_empty_and_finished() {
         }
         assignments.insert(slot_id.clone(), Some(tile_id.clone()));
     }
-    let partial = Wfc2dFillTickPayload { source_revision: Vec::new(), assignments, contradiction: false, done: false , trace: Vec::new() };
+    let partial = Wfc2dFillTickPayload { source_revision: Vec::new(), assignments, ..Default::default() };
     assert!(partial.decided_count() > 0 && partial.decided_count() < oracle.assignments.len());
     let mid = preview_layers_json(&document, &Wfc2dTransient::default(), Some(&partial));
     assert_ne!(mid, empty, "a partial board must not look empty");
@@ -119,4 +119,32 @@ fn live_partial_replaces_retained_assignments_until_the_run_ends() {
         }).collect();
         assert_eq!(&names, fixture[expected].as_array().unwrap());
     }
+}
+
+#[test]
+fn preview_decodes_delta_metadata_without_losing_it() {
+    use crate::editor::wfc2d::modes::edit::windows::preview::decode_original_fill;
+    let input = br#"{"sourceRevision":[],"assignments":{"slot":"tile"},"contradiction":false,"done":false,"trace":[],"delta":true,"run":7,"revision":3,"base":2,"removed":["other"],"decided":1}"#;
+    let tick = decode_original_fill(&input[..]).expect("valid delta");
+    assert!(tick.delta);
+    assert_eq!((tick.run, tick.revision, tick.base, tick.decided), (7, 3, 2, 1));
+    assert_eq!(tick.removed, vec!["other"]);
+    assert_eq!(tick.assignments.get("slot").and_then(Option::as_deref), Some("tile"));
+}
+
+#[test]
+fn preview_resolves_the_published_delta_fold() {
+    use crate::editor::wfc2d::modes::edit::windows::preview::decode_original_fill;
+    use crate::editor::wfc2d::modes::edit::tools::fill::Wfc2dFillFolds;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("📋️delta.json")).unwrap();
+    let decode = |key: &str| decode_original_fill(serde_json::to_vec(&fixture[key]).unwrap().as_slice()).unwrap();
+    let id = semio_framework_tool_run::ToolRunId { app_instance_id: 90_097, run: 7 };
+    let delta = decode("delta");
+    assert!(Wfc2dFillFolds::resolve(id, delta.clone()).is_none());
+    Wfc2dFillFolds::publish(id, &decode("key"));
+    Wfc2dFillFolds::publish(id, &delta);
+    let resolved = Wfc2dFillFolds::resolve(id, delta).unwrap();
+    assert!(!resolved.delta);
+    assert_eq!(serde_json::to_value(resolved.assignments).unwrap(), fixture["expected"]);
+    Wfc2dFillFolds::retire(id);
 }

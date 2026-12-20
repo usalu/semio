@@ -1,0 +1,3 @@
+# WASI Admission Observation
+
+At 09:14:26 fleet status reported the playground and matrix running, two capacity waiters, 11,442 MB admitted and 8,552 MB measured across eight runs. Host memory was 3,466 MB free with 796 MB swap and warning pressure. Host storage had 24.9 GiB free against a 22.8 GiB floor. The Warden observed active Cargo and rustc processes and a running repo-mcp build, without evidence establishing that the installer or health processes were orphaned. The Rust cache status queried from checkout placement returned unknown partition usage, so it cannot establish compiler image headroom. The current component retry is already active. No safe additional intervention was established from these observations.

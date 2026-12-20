@@ -210,7 +210,12 @@ export function tryAcquireSlotV1(root:string,count:number):ClaimV1|undefined{
 
 /** 🎰️ Host-wide compile slots. Waiters take a numbered ticket and each slot goes to its oldest eligible live waiter; tickets and slots of dead processes are reaped. */
 /** ⌛️ The compile slot was not free within its deadline: a live holder whose compile makes no progress (its compiler waits for an admission verdict that never comes) must not stall every other unit of the host; the caller compiles without the slot and the memory broker still admits it. */
-export class SlotWaitTimeoutV1 extends Error{readonly waitedMs:number;constructor(waitedMs:number){super("compile slot not free after "+String(waitedMs)+" ms");this.waitedMs=waitedMs;this.name="SlotWaitTimeoutV1";}}
+export class SlotWaitTimeoutV1 extends Error{
+ constructor(readonly waitedMs:number,readonly eligibility?:Readonly<{requested:number;priorPrefix:number|null;unavailable:number}>){
+  super("compile slot not free after "+String(waitedMs)+" ms");
+  this.name="SlotWaitTimeoutV1";
+ }
+}
 
 export async function acquireSlotV1(root:string,count:number,options:Readonly<{signal?:AbortSignal;onWait?:(waitedMs:number)=>void;since?:number;maximumWaitMilliseconds?:number}>={}):Promise<ClaimV1>{
  if(!Number.isSafeInteger(count)||count<1)throw refuseCachingV1("invalid","cargo.positive-compile-slot-count-required");
@@ -223,6 +228,7 @@ export async function acquireSlotV1(root:string,count:number,options:Readonly<{s
  try{
   for(;;){
    const now=Date.now(),blocked=blockedTicketPrefixV1(tickets,now,name);
+   let unavailable=0;
    for(let index=blocked;index<count;index++){
      const path=join(slots,String(index)+".lock");
      if(stale(path,policy.slot.staleMilliseconds,now))removeStale(path,policy.slot.staleMilliseconds);
@@ -232,9 +238,13 @@ export async function acquireSlotV1(root:string,count:number,options:Readonly<{s
       if(eligible){clearInterval(beat);removeClaimFileV1(ticket);return Object.freeze({...claim,waitedMs:Date.now()-started});}
       claim.release();
      }
+     unavailable++;
    }
    if(!reported&&Date.now()-started>200){reported=true;options.onWait?.(Date.now()-started);}
-   if(options.maximumWaitMilliseconds!==undefined&&Date.now()-started>=options.maximumWaitMilliseconds)throw new SlotWaitTimeoutV1(Date.now()-started);
+   const waitedMs=Date.now()-started;
+   if(options.maximumWaitMilliseconds!==undefined&&waitedMs>=options.maximumWaitMilliseconds){
+    throw new SlotWaitTimeoutV1(waitedMs,Object.freeze({requested:count,priorPrefix:Number.isFinite(blocked)?Math.min(blocked,count):null,unavailable}));
+   }
    await listener.wait(options.maximumWaitMilliseconds===undefined?policy.slot.fallbackMilliseconds:Math.max(1,Math.min(policy.slot.fallbackMilliseconds,options.maximumWaitMilliseconds-(Date.now()-started))),options.signal);
   }
  }catch(error){clearInterval(beat);removeClaimFileV1(ticket);throw error;}finally{listener.close();}

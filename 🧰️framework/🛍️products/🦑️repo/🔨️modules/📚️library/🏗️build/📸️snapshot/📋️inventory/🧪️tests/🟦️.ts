@@ -57,6 +57,8 @@ test("native source inventory preserves exact closure and raw bigint lstat ident
  const native=await snapshotNativeFingerprintsV1(request,undefined,undefined,worker);
  const javascript=new Map(Array.from(snapshotEnumerateV1(root,fixture.heavyMembers,limits),([path,stat])=>[path,snapshotFingerprintV1(stat)]));
  expect(native).toEqual(javascript);
+ expect(await snapshotNativeFingerprintsV1(request,undefined,undefined,join(root,"missing-worker"))).toBeUndefined();
+ await expect(snapshotNativeFingerprintsV1(request,AbortSignal.abort(Error("cancel before birth")),undefined,worker)).rejects.toThrow("cancel before birth");
  expect([...native!.keys()].sort()).toEqual(expected.map((row:string[])=>row[0]).sort());
  if(process.platform!=="win32")expect(new Map(rows.map(row=>[row[0],row]))).toEqual(new Map(expected.map((row:string[])=>[row[0],row])));
  const escape=Bun.spawnSync([worker!,protocol.argument],{stdin:Buffer.from(JSON.stringify({version,...request,roots:["../"]}))});

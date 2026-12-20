@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 7,
+  "maxItems": 7,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "field",
+      "vacant"
+    ],
+    "properties": {
+      "field": {
+        "enum": [
+          "none",
+          "demand",
+          "grant",
+          "work",
+          "ceiling",
+          "request",
+          "tag"
+        ]
+      },
+      "vacant": {
+        "type": "boolean"
+      }
+    }
+  }
+}

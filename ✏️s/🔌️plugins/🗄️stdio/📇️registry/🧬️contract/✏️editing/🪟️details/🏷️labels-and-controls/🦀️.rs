@@ -307,8 +307,12 @@ pub(super) fn text_draft(id: &str, value: String, path: Option<&str>, labels: La
 }
 
 pub(super) fn action_text_draft(id: &str, value: String, language: Option<String>, action_id: &str, arguments: Option<UiValue>, labels: Labels, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
+    action_text_draft_with_resources(id, value, language, action_id, arguments, labels, publication_revision, None)
+}
+
+pub(super) fn action_text_draft_with_resources(id: &str, value: String, language: Option<String>, action_id: &str, arguments: Option<UiValue>, labels: Labels, publication_revision: Option<ui_contract::UiPublicationRevision>, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
     let publication_revision = publication_revision.ok_or_else(|| error("ui.text-draft.publication-revision"))?;
-    let surface = TextWindowKit::render_draft(&TextDraftView {
+    let view = TextDraftView {
         surface_id: id.into(),
         text: value,
         language,
@@ -327,7 +331,8 @@ pub(super) fn action_text_draft(id: &str, value: String, language: Option<String
         path_label: labels.path.into(),
         line_label: labels.line.into(),
         column_label: labels.column.into(),
-    }, labels.locale)?;
+    };
+    let surface = match requests { Some(requests) => TextWindowKit::render_draft_with_resources(&view, labels.locale, requests)?, None => TextWindowKit::render_draft(&view, labels.locale)? };
     ui::column().grow(true).try_id(id).map_err(|_| error("ui.snapshot-details.draft-id"))?.try_child(surface).map_err(|_| error("ui.snapshot-details.draft"))?.try_build().map_err(|_| error("ui.snapshot-details.draft"))
 }
 

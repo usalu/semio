@@ -69,6 +69,56 @@ fn issue(root: &Path, waiter: &[u8], grant: &[u8]) -> AdmissionReceipt {
     tx.admit_held(waiter, grant, None).unwrap()
 }
 
+
+#[test]
+fn prepares_only_the_current_receipts_exact_child_environment() {
+    let fixture: Value = serde_json::from_str(include_str!("prepare-child.json")).unwrap();
+    let scratch = Scratch::new("prepared");
+    let paid = fixture["paid"].as_u64().unwrap();
+    let at = wall().unwrap();
+    let owner = HolderSample { pid: u64::from(std::process::id()), start_ms: at - 1000, boot_at_ms: at - 2000, now_ms: at, footprint: FootprintSample::Unmeasured };
+    let observe = |pid| (pid == owner.pid).then_some(owner);
+    for (index, row) in fixture["cases"].as_array().unwrap().iter().enumerate() {
+        let root = scratch.0.join(index.to_string());
+        LedgerTransaction::initialize(&root).unwrap();
+        let (waiter, wire) = wires(owner.pid, owner.start_ms, owner.boot_at_ms, owner.now_ms);
+        let receipt = issue(&root, &waiter, &wire);
+        match row["row"].as_str().unwrap() {
+            "preempted" => assert!(acquire(&root).mark_preempted(&wire, "waiter-1234", at).unwrap()),
+            "missing" => assert!(acquire(&root).retire(&wire).unwrap()),
+            _ => {}
+        }
+        let minimum = Minimum { memory: row["minimum"].as_u64().unwrap(), cpu: 1 };
+        let plan = json!({"version":1,"id":"held-1234","jobs":1,"cpu":1,"fixedMegabytes":0,
+            "memoryMegabytes":row["offered"],"floorMegabytes":2048}).to_string();
+        let mut command = Command::new("not-started");
+        command.env("SEMIO_HOST_CAPACITY_HANDOVER", "ambient-unissued-token");
+        let prepared = receipt.prepare_child(&plan, minimum, &mut command, &timing(), &observe,
+            &|| (row["cancelled"] == true).then_some(Stop::Interrupt));
+        let result = match prepared {
+            Ok(jobs) => {
+                assert_eq!(jobs, 1);
+                let env = |name| command.get_envs().find(|(key, _)| *key == std::ffi::OsStr::new(name))
+                    .map(|(_, value)| value.map(|value| value.to_str().unwrap()));
+                assert_eq!(env("SEMIO_HOST_CAPACITY_GRANT"), Some(Some("held-1234")));
+                assert_eq!(env("SEMIO_HOST_CAPACITY_PLAN"), Some(Some(plan.as_str())));
+                assert_eq!(env("SEMIO_HOST_CAPACITY_HANDOVER"), Some(None));
+                assert_eq!(env("SEMIO_BUILD_PARALLEL"), Some(Some("1")));
+                assert_eq!(acquire(&root).read_grant("held-1234").unwrap().unwrap()["reservedMegabytes"], paid);
+                "prepared"
+            }
+            Err(ScopeError::Child(child::Error::Reservation {..})) => "refused",
+            Err(ScopeError::Stopped(_)) => "stopped",
+            Err(error) => panic!("{}: {error:?}", row["name"]),
+        };
+        assert_eq!(result, row["result"].as_str().unwrap(), "{}", row["name"]);
+        if result != "prepared" {
+            assert!(command.get_envs().all(|(key, _)| key != "SEMIO_HOST_CAPACITY_GRANT"));
+        }
+        assert_eq!(receipt.retire(&timing()).unwrap(), row["row"] != "missing");
+    }
+}
+
 #[test]
 fn only_fully_booked_native_rebuild_scopes_are_recognized() {
     let corpus: Value = serde_json::from_str(include_str!("scoped-parent.json")).unwrap();
@@ -184,7 +234,7 @@ fn physical_sample(pid: u64) -> Option<HolderSample> {
     let uptime = u128::from(unsafe { mach_continuous_time() }) * u128::from(base.numerator) / u128::from(base.denominator) / 1_000_000;
     let now = u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()?;
     Some(HolderSample { pid, start_ms: process.secs * 1000 + process.micros / 1000,
-        boot_at_ms: now.checked_sub(uptime.try_into().ok()?)?, now_ms: now, observed_megabytes: None })
+        boot_at_ms: now.checked_sub(uptime.try_into().ok()?)?, now_ms: now, footprint: FootprintSample::Unmeasured })
 }
 
 #[cfg(target_os="macos")]
@@ -328,7 +378,7 @@ fn refused_readiness_prevents_owned_spawn_and_retires_its_reservation() {
     let root=scratch.0.join("gate");
     LedgerTransaction::initialize(&root).unwrap();
     let pid=u64::from(std::process::id());
-    let sample=|_| Some(HolderSample { pid,start_ms:140000,boot_at_ms:90000,now_ms:150000,observed_megabytes:None });
+    let sample=|_| Some(HolderSample { pid,start_ms:140000,boot_at_ms:90000,now_ms:150000,footprint: FootprintSample::Unmeasured });
     let (waiter,grant)=wires(pid,140000,90000,150000);
     let admitted=issue(&root,&waiter,&grant);
     let command=Command::new(root.join("never-executes"));
@@ -367,7 +417,7 @@ fn attachment_heartbeat_commits_only_the_measured_roster() {
     let root = scratch.0.join("ledger");
     LedgerTransaction::initialize(&root).unwrap();
     let at = wall().unwrap();
-    let sample = HolderSample { pid: u64::from(std::process::id()), start_ms: 2, boot_at_ms: 1, now_ms: at, observed_megabytes: Some(999) };
+    let sample = HolderSample { pid: u64::from(std::process::id()), start_ms: 2, boot_at_ms: 1, now_ms: at, footprint: FootprintSample::Measured(999) };
     let (waiter, grant) = wires(sample.pid, sample.start_ms, sample.boot_at_ms, at);
     let mut request: Value = serde_json::from_slice(&waiter).unwrap();
     let mut row: Value = serde_json::from_slice(&grant).unwrap();
@@ -412,7 +462,7 @@ fn nested_holders_share_one_physical_credit_until_its_owner_retires() {
     LedgerTransaction::initialize(&root).unwrap();
     let at = wall().unwrap();
     let sample = HolderSample {pid:owners[0].pid, start_ms:owners[0].start_ms, boot_at_ms:owners[0].boot_at_ms,
-        now_ms:at, observed_megabytes:fixture["outerMiB"].as_u64()};
+        now_ms:at, footprint: FootprintSample::Measured(fixture["outerMiB"].as_u64().unwrap())};
     let (waiter, grant) = wires(sample.pid,sample.start_ms,sample.boot_at_ms,at);
     let parent = issue(&root,&waiter,&grant);
     let (_, inner) = wires(owners[1].pid,owners[1].start_ms,owners[1].boot_at_ms,at);
@@ -437,7 +487,7 @@ fn nested_holders_share_one_physical_credit_until_its_owner_retires() {
     };
     assert!(parent.check(&timing(), &|_|Some(sample),true,1,&during).unwrap().is_none());
     assert!(retired.get());
-    assert_eq!(beat(),[sample.observed_megabytes,None]);
+    assert_eq!(beat(),[fixture["outerMiB"].as_u64(),None]);
     assert!(parent.retire(&timing()).unwrap());
     drop(child.stdin.take());
     assert!(child.wait().unwrap().success());
@@ -493,7 +543,7 @@ fn holder_lends_while_its_whole_tree_waits_and_resumes_when_a_process_runs_again
 
 fn owned_sample(pid: u64) -> Option<HolderSample> {
     let owner = semio_framework_process_identity::observe(pid)?;
-    Some(HolderSample { pid: owner.pid, start_ms: owner.start_ms, boot_at_ms: owner.boot_at_ms, now_ms: owner.now_ms, observed_megabytes: None })
+    Some(HolderSample { pid: owner.pid, start_ms: owner.start_ms, boot_at_ms: owner.boot_at_ms, now_ms: owner.now_ms, footprint: FootprintSample::Unmeasured })
 }
 
 static CPU_USED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -541,7 +591,7 @@ fn the_holder_releases_an_orphaned_empty_grant_at_its_heartbeat_exactly_when_the
             }
             let released = std::sync::Arc::new(Mutex::new(Vec::new()));
             let policy = timing().with_process_table(table).with_idle_release(idle_release(cpu, &released));
-            let sample = move |pid: u64| owned_sample(pid).map(|sample| HolderSample { observed_megabytes: Some(held), ..sample });
+            let sample = move |pid: u64| owned_sample(pid).map(|sample| HolderSample { footprint: FootprintSample::Measured(held), ..sample });
             let stop = || None::<Stop>;
             let runtime = receipt.runtime("plan", &policy, &sample, &stop, false);
             let mut pulse = runtime.pulse.lock().unwrap();
@@ -590,3 +640,69 @@ fn lost_custody_names_the_grant_and_its_holder() {
     let text = ExecuteError::Custody(error).to_string();
     assert!(text.contains(receipt.id()) && text.contains(&owner.pid.to_string()), "{text}");
 }
+
+#[test]
+fn custody_diagnostics_distinguish_missing_sample_and_revision_without_changing_retry() {
+    let scratch = Scratch::new("custody-stage");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let owner = physical_sample(u64::from(std::process::id())).unwrap();
+    let (waiter, grant) = wires(owner.pid, owner.start_ms, owner.boot_at_ms, owner.now_ms);
+    let receipt = issue(&root, &waiter, &grant);
+    let sample_error = match receipt.check(&timing(), &|_| None, false, 1, &|| false) { Err(error) => error, _ => panic!("missing sample must fail") };
+    assert_eq!(sample_error.kind(), io::ErrorKind::InvalidData);
+    assert!(sample_error.to_string().contains("holder sample"));
+    assert!(!custody_retries(Some(&sample_error), Duration::ZERO, Duration::from_secs(1)));
+    let error = custody_stage("grant read", io::ErrorKind::WouldBlock.into());
+    assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
+    assert!(custody_retries(Some(&error), Duration::ZERO, Duration::from_secs(1)));
+    let revision_error = match receipt.check(&timing(), &physical_sample, false, 2, &|| false) { Err(error) => error, _ => panic!("revision rollback must fail") };
+    assert_eq!(revision_error.kind(), io::ErrorKind::InvalidData);
+    assert!(revision_error.to_string().contains("grant revision"));
+}
+
+#[test]
+fn holder_footprint_records_unknown_and_withholds_overlapping_observations() {
+    let cases: Value = serde_json::from_str(include_str!("memory-observation.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let footprint = match row["kind"].as_str().unwrap() {
+            "unmeasured" => FootprintSample::Unmeasured,
+            "unknown" => FootprintSample::Unknown,
+            "measured" => FootprintSample::Measured(row["megabytes"].as_u64().unwrap()),
+            _ => panic!("invalid test case"),
+        };
+        let observed = footprint.attributable(row["overlap"].as_bool().unwrap());
+        let next = if footprint == FootprintSample::Unmeasured { row["previous"].clone() } else { json!(observed) };
+        assert_eq!(next, row["expected"]);
+        assert_eq!(json!(observed), row["learned"]);
+    }
+}
+
+#[test]
+fn an_unknown_footprint_invalidates_old_credit_in_the_live_grant() {
+    let scratch = Scratch::new("footprint-credit");
+    let root = scratch.0.join("ledger");
+    LedgerTransaction::initialize(&root).unwrap();
+    let at = wall().unwrap();
+    let mut sample = HolderSample { pid:u64::from(std::process::id()), start_ms:2, boot_at_ms:1, now_ms:at, footprint:FootprintSample::Measured(45) };
+    let (waiter, grant) = wires(sample.pid, sample.start_ms, sample.boot_at_ms, at);
+    let receipt = issue(&root, &waiter, &grant);
+    let beat = |sample| receipt.check(&timing(), &|_| Some(sample), true, 1, &|| false).unwrap().unwrap().reading;
+    let read = || acquire(&root).read_grant(receipt.id()).unwrap().unwrap();
+    assert_eq!(beat(sample), Some((at,45)));
+    assert_eq!(read()["observedMegabytes"], 45);
+    sample.footprint = FootprintSample::Unmeasured;
+    assert_eq!(beat(sample), None);
+    assert_eq!(read()["observedMegabytes"], 45);
+    sample.footprint = FootprintSample::Unknown;
+    assert_eq!(beat(sample), None);
+    assert!(read()["observedMegabytes"].is_null());
+    assert_eq!(read()["footprintUnknown"], true);
+    assert!(beat(HolderSample { footprint: FootprintSample::Unmeasured, ..sample }).is_none());
+    assert_eq!(read()["footprintUnknown"], true);
+    assert_eq!(beat(HolderSample { footprint: FootprintSample::Measured(70), ..sample }), Some((at,70)));
+    assert_eq!(read()["observedMegabytes"], 70);
+    assert!(read().get("footprintUnknown").is_none());
+    assert!(receipt.retire(&timing()).unwrap());
+}
+

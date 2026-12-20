@@ -8,9 +8,7 @@ import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️mo
 import type { ResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { requireOwnedPlaygroundSourceCutControlV1, requireReceivedPlaygroundCutControlV1, requireReceivedPlaygroundExecutionRootV1, type PlaygroundSourceCutV1 } from "../📸️cut/🟦️.ts";
 import { readOwnedBuildInvocationV1 } from "../../../🏗️build/📥️caller/🟦️.ts";
-import { readBuildOwnerRegistryV1 } from "../../../🏗️build/🕸️graph/🚪️admission/🟦️.ts";
 import { issueRepositoryScriptProvidersV1 } from "../../../🏃️process/🔌️providers/🟦️.ts";
-import { loadCatalogBuildProvidersV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts";
 import { DESCRIPTOR_EMITTER_MANIFEST_V1, descriptorEmitterBinaryNameV1, descriptorEmitterPinArgumentsV1, descriptorEmitterRequestV1, type DescriptorEmitterPinV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import { GENERATED_PLAYGROUNDS_PROJECTION, GENERATED_PLUGINS_PROJECTION, runtimeCatalogBuildInventoryV1, readGeneratedCatalogProjection, runtimeCatalogProjectionRootV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionsRootV1, preparedComponentVerdict, readActivationReceipt, type PreparedComponentFacts } from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
@@ -27,6 +25,7 @@ import { FONT_ASSET } from "../../../../../../../🔨️modules/🖼️canvas/�
 import { fontAssetPublicationRootV1 } from "../../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/📦️publication/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import { nativePlaygroundRunArgumentsV1, rootDevPlaygroundRequestV1, type PlaygroundServeRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
+import { playgroundPhysicalKindV1, selectPlaygroundCatalogProviderV1 } from "./🗂️catalog/🏭️provider/🟦️.ts";
 import { runPlaygroundStageV1 } from "./🧱️stages/🟦️.ts";
 import { playgroundActivationRequiredV1, playgroundComponentPassesV1, runPlaygroundComponentPassesV1 } from "./🧮️passes/🟦️.ts";
 import { nativeHostFilesystemViewV1, nativeHostTaskV1, playgroundNativeHostArtifactV1 } from "../../../🎮️playground/🖥️native-host/🟦️.ts";
@@ -38,88 +37,10 @@ import { nativeCallerPhaseV1, readNativeCallerAuthorityV1 } from "../../../⚡�
 import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import { runSourceEnvironmentV1, type RunSourceV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
 
-function physicalKind(path: string): "directory" | "file" | "other" | null {
-  try {
-    const stat = lstatSync(path);
-    return stat.isFile() ? "file" : stat.isDirectory() ? "directory" : "other";
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
-}
-
 function publicationMissing(root: string, files: readonly string[]): boolean {
-  const kinds = files.map(file => physicalKind(join(root, file)));
+  const kinds = files.map(file => playgroundPhysicalKindV1(join(root, file)));
   if (kinds.some(kind => kind !== null && kind !== "file")) throw refuseDevV1("invalid","playground.expected-a-physical-playground-publication-file");
   return kinds.includes(null);
-}
-
-/** 🎯️ The indexes of the candidate roots a selected root names; every index when nothing is selected. */
-export function matchingCatalogRootIndexesV1(candidates: readonly string[], selected: string | undefined): readonly number[] {
-  return candidates.flatMap((root, index) => selected === undefined || root === selected ? [index] : []);
-}
-
-async function selectPlaygroundCatalogProviderV1(workspace: string, configured: string | undefined) {
-  if (configured !== undefined && (!configured || configured.includes("\0"))) throw refuseDevV1("invalid","playground.explicit-catalog-root-required");
-  const selected = configured === undefined ? undefined : resolve(configured);
-  const readText = (path: string) => readFileSync(join(workspace, path), "utf8");
-  const owners = readBuildOwnerRegistryV1(JSON.parse(readText("📋️build-owners.json")));
-  const providers = await loadCatalogBuildProvidersV1(owners.catalogProviders.map(({ ownerRoot, sourcePath }) => ({ ownerRoot, sourcePath })), {
-    readText,
-    kind: path => physicalKind(join(workspace, path)),
-    load: path => import(pathToFileURL(join(workspace, path)).href),
-  });
-  const roots = providers.map(owner => join(workspace, owner.publication.outputRoot)), matches = matchingCatalogRootIndexesV1(roots, selected).map(index => providers[index]!);
-  if (matches.length !== 1) throw refuseDevV1("failed","playground.select-one-declared-playground-catalog-publication-throu", { selected: selected ?? "", candidates: roots.join(", "), count: String(providers.length), workspace });
-  return matches[0]!;
-}
-
-const PLAYGROUND_FONT_TOOL_V1 = "🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust";
-const PLAYGROUND_NATIVE_TRANSPILE_V1 = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile";
-
-/** 🏭️ Resolves missing generator requests within the React boot producers before or after catalog publication. */
-export async function reactPlaygroundGeneratedArgumentsV1(
-  workspace: string,
-  variant: string,
-  configured: string | undefined,
-  control: import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts").GeneratedScanControlV1,
-): Promise<readonly (readonly string[])[]> {
-  const { publication } = await selectPlaygroundCatalogProviderV1(workspace, configured);
-  const { publicationIncludesPackageV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🟦️.ts");
-  const { TAXONOMY, generatePluginRegistryReport } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts");
-  const { projectPlaygroundRegistryV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🔎️discovery/🟦️.ts");
-  const { discoverCatalogPackages, registryCatalogInputView } = await import("../../../📦️packages/🟦️typescript/📇️inventory/🟦️.ts");
-  const { runtimeComponentClosure } = await import("../../../🕸️dependencies/🧩️runtime/🟨️.mjs");
-  const { manifestClosureV1 } = await import("../../../⚡️caching/🦀️cargo/🧮️manifest-closure/🟦️.ts");
-  const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
-  control.signal?.throwIfAborted();
-  const view = registryCatalogInputView(workspace, TAXONOMY);
-  const packages = discoverCatalogPackages(workspace, TAXONOMY, view).filter(pkg => publicationIncludesPackageV1(publication, pkg.manifestPath));
-  const options = { packages, view, staleChannel: "exclude" as const };
-  const { entries } = generatePluginRegistryReport(workspace, options);
-  const rows = projectPlaygroundRegistryV1(workspace, entries, view).filter(row => row.variant === variant);
-  if (rows.length > 1) throw refuseDevV1("invalid","playground.duplicate-declared-react-playground-variant",{variant:String(variant)});
-  const row = rows[0];
-  if (row === undefined) return [];
-  const selected = new Set(runtimeComponentClosure(entries, [{ id: row.pluginId, appScoped: true }]));
-  const contribution = loadDevContribution(workspace, row);
-  const facet = frameworkOsEngineFacetV1(contribution?.browserSessionFactories ?? []);
-  const roots = [
-    ...entries.filter(entry => selected.has(entry.pluginId)).map(entry => entry.cratePath),
-    ...frameworkOsEngineSourceOwnersV1(facet),
-    ...row.engines.flatMap(engine => {
-      const owner = frameworkOsEngineBindingsV1(relative(workspace, resolve(workspace, engine)))?.sourceOwner;
-      return owner === undefined ? [] : [owner];
-    }),
-    PLAYGROUND_FONT_TOOL_V1, PLAYGROUND_NATIVE_TRANSPILE_V1, dirname(DESCRIPTOR_EMITTER_MANIFEST_V1),
-  ].map(root => root.split(sep).join("/"));
-  const closure = manifestClosureV1(workspace, roots, { scope: "package", tests: false });
-  if (closure.unsupported.length > 0) throw refuseDevV1("invalid","playground.unsupported-react-playground-cargo-inputs",{unsupported:closure.unsupported.join(", ")});
-  const crates = new Set(closure.crates.map(crate => crate.directory));
-  const targets = new Set(Object.values(TAXONOMY.generatorContracts).flatMap(contract =>
-    contract.ownership === "owned" && contract.target && contract.nativeConsumers?.some(consumer => crates.has(consumer)) ? [contract.target] : [],
-  ));
-  return generatedPrerequisiteArgumentsV1(workspace, control, targets);
 }
 
 /** 🗂️ Locates the declared publication in an already retained playground source. */
@@ -160,21 +81,6 @@ export async function ensurePlaygroundSessionV1(workspace: string, invocation: S
   });
 }
 
-/** 🏭️ Scans the declared generated inputs of the mounted Rust modules that are missing: the closure of the React playground (`react`) or every generated owner (`all`). Reports through the launch when there is one. */
-export async function playgroundGeneratedArgumentsV1(workspace: string, variant: string, scan: "react" | "all", configured: string | undefined, invocation?: ScriptInvocation): Promise<readonly (readonly string[])[]> {
-  const { generatedScanPortsV1 } = await import("../📡️scan-feed/🟦️.ts");
-  const ports = {
-    ...generatedScanPortsV1(workspace),
-    ...invocation === undefined ? {} : {
-      signal: invocation.control.signal,
-      report: (stage: import("../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts").ScriptProgress["stage"]) => advanceScriptInvocation(invocation, "playground:generated-inputs", stage),
-    },
-  };
-  if (scan === "react") return reactPlaygroundGeneratedArgumentsV1(workspace, variant, configured, ports);
-  const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
-  return generatedPrerequisiteArgumentsV1(workspace, ports);
-}
-
 /** 🌐️ Publishes the browser support files (preview2 vendor, shard worker, infinite fonts) when missing. */
 export async function ensureBrowserSupport(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release"): Promise<void> {
   const moduleRoot = builtPluginModulesRootIn(workspace, mode);
@@ -213,7 +119,7 @@ export async function ensurePlaygroundEngines(workspace: string, invocation: Scr
     const bindings = frameworkOsEngineBindingsV1(relative(workspace, resolve(workspace, engine)));
     if (bindings === undefined) continue;
     const root = bindings.sourceOwner;
-    const absent = () => missingFilesV1(join(workspace, bindings.directory), bindings.files, path => physicalKind(path) === "file");
+    const absent = () => missingFilesV1(join(workspace, bindings.directory), bindings.files, path => playgroundPhysicalKindV1(path) === "file");
     if (absent().length === 0) continue;
     const project = JSON.parse(readFileSync(join(workspace, root, "📋️project.json"), "utf8")) as { name: string };
     const script = engineWasmProducerScriptV1(project, root);
@@ -372,7 +278,7 @@ export async function ensureWgpuBrowserInputsV1(workspace: string, invocation: S
     { render: () => renderFrameWorker(nodeOwner), generate: () => generateFrameWorker(nodeOwner) },
     { render: () => renderBrowserBoot(rustOwner, workspace, "renderer-boot"), generate: () => new GenerateRendererBootScript(rustOwner, workspace, invocation).run([]) },
   ], path => {
-    const kind = physicalKind(path);
+    const kind = playgroundPhysicalKindV1(path);
     if (kind === null) return undefined;
     if (kind !== "file") throw refuseDevV1("invalid","playground.expected-a-physical-playground-publication-file");
     return readFileSync(path, "utf8");
@@ -710,7 +616,7 @@ async function serveExistingNativePlaygroundV1(workspace: string, invocation: Sc
 async function nativeRendererContractIdentityV1(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", host: unknown): Promise<Readonly<{ digest: string | null }> | undefined> {
   const recorded = async (binary: string) => Object.freeze({ digest: (await readHostGuestContractIdentityV1(dirname(binary)))?.digest ?? null });
   if (host !== undefined) {
-    try { const binary = playgroundNativeHostArtifactV1(workspace, host, mode); return binary !== undefined && physicalKind(binary) === "file" ? await recorded(binary) : undefined; } catch { return undefined; }
+    try { const binary = playgroundNativeHostArtifactV1(workspace, host, mode); return binary !== undefined && playgroundPhysicalKindV1(binary) === "file" ? await recorded(binary) : undefined; } catch { return undefined; }
   }
   const [{ withNativeRendererBinaryV1 }, { createIssuedResourceControlV1, PublishedArtifactAbsentV1 }] = await Promise.all([
     import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🦀️native/📜️script.ts"),

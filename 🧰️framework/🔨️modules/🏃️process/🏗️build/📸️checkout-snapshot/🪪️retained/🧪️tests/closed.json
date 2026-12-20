@@ -1,0 +1,9 @@
+[
+  {"case":"closed file","entries":{"src/lib.rs":"body"},"rows":["src/lib.rs"],"accepted":true},
+  {"case":"extra file","entries":{"src/lib.rs":"body","src/untracked.rs":"extra"},"rows":["src/lib.rs"],"accepted":false},
+  {"case":"missing file","entries":{},"rows":["src/lib.rs"],"accepted":false},
+  {"case":"changed content","entries":{"src/lib.rs":"flip"},"rows":["src/lib.rs"],"accepted":false},
+  {"case":"duplicate coordinate","entries":{"src/lib.rs":"body"},"rows":["src/lib.rs","src/lib.rs"],"accepted":false},
+  {"case":"shadowed directory","entries":{"src/lib.rs":"body"},"rows":["src","src/lib.rs"],"accepted":false},
+  {"case":"link row","entries":{"src/lib.rs":"body"},"rows":["src/lib.rs"],"link":true,"accepted":false}
+]

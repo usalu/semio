@@ -1,0 +1,9 @@
+# Fleet Cargo Artifact Restoration
+
+The live catalogue still declared Cargo build output, the client still stripped requester-only output arguments and fetched artifact digests, and production checkout-test worker construction still supplied a content-store port. The remote operation policy and worker had lost the corresponding output argument handling, result schema, artifact limits, typed fault and worker publication. The command also parsed `--output` without forwarding it to the requester's fetch operation.
+
+Restored the schema's bounded artifact record (64 files, 1 GiB aggregate), result field and bilingual fault; typed policy and requester-only output validation; worker refusal of shipped output and content-store publication of the named Cargo Wasm files; and command forwarding of the local output path. The current native-source evidence and scheduler paths were preserved. The worker refuses a successful build without artifacts or a store. The existing helper verifies sizes, digests and paths on transfer.
+
+Validation via `repo tools exec --light bun -- test`: build 6 passed, artifact 4 passed (including independent Python oracle), no-cut 2 passed and lock 3 passed. The new build integration law executes the CLI with a fake fleet, verifies that the output path reaches requester fetch and never enters the shipped request.
+
+The broader remote-operation suite returned 37 passed, 2 skipped, 3 failed: the live catalogue lacks `dev process-matrix` expected by the fixture; the existing policy value lacks `fallback.variable` required by its schema; and the authenticated reservation fixture expected carried/reused true but observed false. The separate command suite returned 4 passed, 3 failed: two missing Process catalogue cases and the local fallback case. The fallback omission was present before these edits. These separate concurrent live drifts were not changed.

@@ -1,0 +1,45 @@
+[
+  {
+    "name": "an older response stays hidden while the latest request is pending",
+    "clicks": [
+      { "x": 150, "id": "first-node", "label": "First node action" },
+      { "x": 350, "id": "second-node", "label": "Second node action" }
+    ],
+    "replies": [
+      { "afterClick": 350, "x": 150, "dismiss": null, "visible": [] },
+      { "afterClick": 350, "x": 350, "dismiss": null, "visible": ["Second node action"] }
+    ]
+  },
+  {
+    "name": "an older response cannot replace the menu from the latest request",
+    "clicks": [
+      { "x": 150, "id": "first-node", "label": "First node action" },
+      { "x": 350, "id": "second-node", "label": "Second node action" }
+    ],
+    "replies": [
+      { "afterClick": 350, "x": 350, "dismiss": null, "visible": ["Second node action"] },
+      { "afterClick": 350, "x": 150, "dismiss": null, "visible": ["Second node action"] }
+    ]
+  },
+  {
+    "name": "a new click hides the previous menu as the selection changes",
+    "clicks": [
+      { "x": 150, "id": "first-node", "label": "First node action" },
+      { "x": 350, "id": "second-node", "label": "Second node action" }
+    ],
+    "replies": [
+      { "afterClick": 150, "x": 150, "dismiss": null, "visible": ["First node action"] },
+      { "afterClick": 350, "x": 350, "dismiss": null, "visible": ["Second node action"] }
+    ]
+  },
+  {
+    "name": "Escape dismisses the pending menu",
+    "clicks": [{ "x": 150, "id": "first-node", "label": "First node action" }],
+    "replies": [{ "afterClick": 150, "x": 150, "dismiss": "Escape", "visible": [] }]
+  },
+  {
+    "name": "a pointer press dismisses the pending menu",
+    "clicks": [{ "x": 150, "id": "first-node", "label": "First node action" }],
+    "replies": [{ "afterClick": 150, "x": 150, "dismiss": "pointerdown", "visible": [] }]
+  }
+]

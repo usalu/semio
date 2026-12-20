@@ -176,6 +176,19 @@ test("recording merges published content by path and a task without a receipt re
  await expect(recordStoreContentV1({environment:{[policy.environment]:file},workspaceRoot:root,paths:[join(root,"store/site")]})).rejects.toThrow();
 });
 
+test("a mixed receipt refuses unsupported native Rust locators without changing its workspace receipt",async()=>{
+ const root=workspace(),file=join(root,"proj",receiptName("build")),environment={[policy.environment]:file,SEMIO_TASK_PROJECT:"fixture/project",SEMIO_TASK_TARGET:"build"};
+ await recordStoreContentV1({environment,workspaceRoot:root,paths:[join(root,"store/site")]});
+ const before=readFileSync(file,"utf8");let visited=0;
+ const rustReader=async()=>{visited++;};
+ await expect(recordStoreContentV1({environment,workspaceRoot:root,paths:[join(root,"store/bin/proctor")],rustPaths:["published/owned/prototype"],rustReader})).rejects.toThrow("Native Rust store receipt locators are not supported");
+ expect(readFileSync(file,"utf8")).toBe(before);expect(visited).toBe(0);
+ await recordStoreContentV1({environment:{},workspaceRoot:root,paths:[join(root,"missing")],rustPaths:["published/owned/prototype"],rustReader});
+ expect(visited).toBe(0);expect(readFileSync(file,"utf8")).toBe(before);
+ await recordStoreContentV1({environment,workspaceRoot:root,paths:[join(root,"store/bin/proctor")],rustPaths:[]});
+ expect(parseStoreReceiptV1(readFileSync(file,"utf8")).entries.map(row=>row.path)).toEqual(["store/bin/proctor","store/site"]);
+});
+
 test("the repair launch is exactly one task run uncached without its dependencies",()=>{
  for(const row of fixture.repairSelections)expect(isStoreRepairSelectionV1(row.selection),row.selection.join(" ")).toBe(row.expected);
  expect(isStoreRepairSelectionV1(storeRepairNxArgumentsV1("@teaching/proctor:build"))).toBe(true);
@@ -218,7 +231,7 @@ test("without a declared receipt the selected run is the whole story",async()=>{
 });
 
 test("every declared receipt output belongs to its own target and to a handler that publishes through a recording publisher",()=>{
- const publishers=/runArtifactRustPackageMain|runArtifactTypeScriptPackageMain|buildAdmittedWasmWebV1|buildRepositoryWasmWebV1|buildAdmittedCargoArtifactsV1|buildRepositoryCargoArtifacts|buildViteArtifact|runViteBuild|withRepositoryArtifactDestinationV1|stageRepositoryArtifacts|publishPlayPageCohortV1|buildReleasePipelineV1|stageAdmittedArtifactTreesV1/u,listed=spawnSync("git",["ls-files","-z","--","*📋️project.json"],{cwd:workspaceRoot,encoding:"utf8",maxBuffer:1<<28});
+ const publishers=/runArtifactRustPackageMain|runArtifactTypeScriptPackageMain|buildAdmittedWasmWebV1|buildRepositoryWasmWebV1|buildAdmittedCargoArtifactsV1|buildRepositoryCargoArtifacts|buildViteArtifact|runViteBuild|withRepositoryArtifactDestinationV1|stageRepositoryArtifacts|publishPlayPageCohortV1|buildReleasePipelineV1|stageAdmittedArtifactTreesV1|\brecordStoreContentV1\s*\(/u,listed=spawnSync("git",["ls-files","-z","--","*📋️project.json"],{cwd:workspaceRoot,encoding:"utf8",maxBuffer:1<<28});
  expect(listed.status).toBe(0);
  let declared=0;
  for(const file of listed.stdout.split("\0").filter(name=>name&&!name.startsWith(".🧬semio/"))){
@@ -239,4 +252,13 @@ test("every declared receipt output belongs to its own target and to a handler t
   }
  }
  expect(declared).toBeGreaterThan(0);
+});
+
+/** 🦀️ Scoped Rust entries round-trip through the issued reader and fail closed. */
+test("relocated Rust receipt entries use only the scoped reader",async()=>{
+ const law=await Bun.file(new URL("./🧫️fixtures/rust.json",import.meta.url)).json(),root=workspace(),physical=await import("node:fs/promises").then(fs=>fs.realpath(root)),artifact=join(physical,...law.locator.split("/"));mkdirSync(artifact,{recursive:true});writeFileSync(join(artifact,"artifact"),law.contents);const file=join(root,"rust.receipt.json"),env={SEMIO_TASK_RECEIPT:file,SEMIO_TASK_PROJECT:"fixture/project",SEMIO_TASK_TARGET:"build"};let visits=0;
+ const reader=async<T>(locator:string,visit:(path:string)=>Promise<T>)=>{expect(locator).toBe(law.locator);visits++;return visit(artifact);};
+ await recordStoreContentV1({workspaceRoot:root,environment:env,rustPaths:[law.locator],rustReader:reader});const receipt=parseStoreReceiptV1(readFileSync(file,"utf8"));expect(validate(receipt)).toBe(true);expect(receipt.entries[0]!.store).toBe("rust");expect(receipt.entries[0]!.path).toBe(law.locator);expect(receipt.entries[0]!.sha256).toBe(law.directorySha256);expect((await checkStoreReceiptFileV1(root,file,"digest",reader)).state).toBe("valid");expect((await checkStoreReceiptFileV1(root,file)).state).toBe("invalid");
+ for(const path of law.invalid){expect(()=>requireStoreReceiptV1({...receipt,entries:[{...receipt.entries[0],path}]})).toThrow();}expect(()=>requireStoreReceiptV1({...receipt,entries:[{...receipt.entries[0],store:"foreign"}]})).toThrow();
+ writeFileSync(join(artifact,"artifact"),law.tampered);expect((await verifyStoreReceiptV1(root,receipt,"digest",reader)).state).toBe("invalid");expect(visits).toBe(3);
 });

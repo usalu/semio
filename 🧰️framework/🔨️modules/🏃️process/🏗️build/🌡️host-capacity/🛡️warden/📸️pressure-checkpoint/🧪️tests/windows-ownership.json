@@ -1,0 +1,26 @@
+{
+  "atMs": 1655526411000,
+  "rows": [
+    {"pid": 10, "parent": 0, "birthEpochMs": 1655526400000},
+    {"pid": 11, "parent": 10, "birthEpochMs": 1655526400001},
+    {"pid": 12, "parent": 10, "birthEpochMs": 1655526400000},
+    {"pid": 21, "parent": 10, "birthEpochMs": 1655526399999},
+    {"pid": 22, "parent": 0},
+    {"pid": 23, "parent": 0, "birthEpochMs": 1655526411001}
+  ],
+  "grants": [
+    {"pid": 10, "id": "same-parent", "startMs": 1655526400000},
+    {"pid": 11, "id": "same-child", "startMs": 1655526400001},
+    {"pid": 11, "id": "stale-child", "startMs": 1655526400000},
+    {"pid": 22, "id": "unknown", "startMs": 1655526400000},
+    {"pid": 23, "id": "future", "startMs": 1655526411001}
+  ],
+  "subjects": [
+    {"pid": 10, "grants": ["same-parent"], "unverified": false},
+    {"pid": 11, "grants": ["same-child","same-parent"], "unverified": true},
+    {"pid": 12, "grants": [], "unverified": true},
+    {"pid": 21, "grants": [], "unverified": true},
+    {"pid": 22, "grants": [], "unverified": true},
+    {"pid": 23, "grants": [], "unverified": true}
+  ]
+}

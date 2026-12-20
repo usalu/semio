@@ -90,6 +90,7 @@ export class DocumentBrowserActorReservation {
   }
 
   markClaimedDownloadReplyPosted(result: BrowserActorActionResultV1): void { this.hub.session.markClaimedDownloadReplyPosted(result); }
+  markOperationReplyPosted(result: BrowserActorActionResultV1): void { this.hub.session.markOperationReplyPosted(result); }
 
   get retirementOutcome(): Promise<"retired" | "unconfirmed"> | null {
     return this.hub.session.retirement;

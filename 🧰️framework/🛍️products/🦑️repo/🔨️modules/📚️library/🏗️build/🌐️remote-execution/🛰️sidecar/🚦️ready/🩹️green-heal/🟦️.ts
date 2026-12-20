@@ -48,6 +48,12 @@ export function greenHealSettleV1(input:Readonly<{changedMs:number|null;nowMs:nu
  return Math.max(1,Math.min(policy.settleMilliseconds-quiet,policy.settleMaximumMilliseconds-held,policy.settlePollMilliseconds));
 }
 
+/** 🕰️ When the need of the current contract set began: the newest edit of its files (never in the future), so a restart of the role does not restart the settle bound; `null` when no edit time is known.
+ * @see ./🐍️.py */
+export function greenHealNeedSinceV1(input:Readonly<{modifiedMs:readonly number[];nowMs:number}>):number|null{
+ return input.modifiedMs.length===0?null:Math.min(input.nowMs,Math.max(...input.modifiedMs));
+}
+
 /** 🔭️ The view of the records at `nowMs` (the set is incompatible, so a published outcome that left it so counts as a failure like a failed one; a cancelled claim costs nothing). */
 export function greenHealViewV1(records:GreenHealRecordsV1):GreenHealViewV1{
  const newest=records.claims.reduce<GreenHealClaimV1|null>((best,claim)=>best===null||claim.number>best.number?claim:best,null);
@@ -129,7 +135,7 @@ export type GreenHealObservationV1=Readonly<{fleet:boolean;compatible:boolean;tr
 export type GreenHealBuildV1=Readonly<{code:number|null;lines:readonly string[];timedOut:boolean;spawnFailed?:boolean}>;
 /** 🧩️ Everything the watcher needs from its environment; a test replaces any of it. */
 export type GreenHealPortsV1=Readonly<{
- origin:string;signal:AbortSignal;now():number;store():string|undefined;tree():string|null;
+ origin:string;signal:AbortSignal;now():number;store():string|undefined;tree():string|null|Promise<string|null>;needSince?(contracts:Readonly<Record<string,string>>):number|null;
  observe():Promise<GreenHealObservationV1>;
  eligible():Readonly<{ok:boolean;reason?:string}>;
  build(request:Readonly<{set:string;signal:AbortSignal;timeoutMilliseconds:number;onLine(line:string):void}>):Promise<GreenHealBuildV1>;
@@ -272,8 +278,8 @@ export function createGreenHealV1(ports:GreenHealPortsV1):Readonly<{tick(force?:
  const look=async():Promise<GreenHealDecisionV1|undefined>=>{
   const now=ports.now(),observation=await ports.observe(),store=ports.store();
   if(!observation.fleet||observation.compatible||observation.contracts===undefined||observation.triple===undefined||store===undefined){reset();return{action:"none",waitMs:0};}
-  const set=greenHealSetV1(observation.contracts),key=`${set}|${ports.tree()??""}`;
-  waitingSince??=now;
+  const set=greenHealSetV1(observation.contracts),key=`${set}|${await ports.tree()??""}`;
+  waitingSince=ports.needSince?.(observation.contracts)??waitingSince??now;
   if(key!==seenKey){seenKey=key;changedMs=now;}
   const settleWaitMs=greenHealSettleV1({changedMs,nowMs:now,waitingSinceMs:waitingSince},policy),eligible=ports.eligible();
   if(!eligible.ok||settleWaitMs>0)readySince=null;else readySince??=now;

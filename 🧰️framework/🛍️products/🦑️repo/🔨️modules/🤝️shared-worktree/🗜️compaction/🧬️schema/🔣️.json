@@ -3,6 +3,26 @@
   "$id": "https://semio.tech/framework/repo/shared-worktree/compaction/v1",
   "title": "Shared worktree compaction: the settings, the record of the last run and the size report of the store",
   "definitions": {
+    "ConflictReclaimLedger": {
+      "description": "EN: Fields reclaim must read before removing a blob. DE: Felder, die die Bereinigung vor dem Löschen eines Blobs lesen muss.",
+      "type": "object",
+      "required": ["version", "originId", "conflicts"],
+      "properties": {
+        "version": {"const": 1},
+        "originId": {"$ref": "#/definitions/OriginId"},
+        "conflicts": {"type": "array", "items": {"type": "object", "required": ["retrievable", "loserSha256"], "properties": {"retrievable": {"type": "boolean"}, "loserSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}}
+      }
+    },
+    "ConflictLedgerReclaimCase": {
+      "description": "EN: A damaged or foreign conflict ledger must stop blob reclaim before any candidate is deleted. DE: Ein beschädigtes oder fremdes Konfliktregister muss die Blob-Bereinigung vor jeder Löschung stoppen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "ledger"],
+      "properties": {
+        "name": {"type": "string"},
+        "ledger": {"type": "string"}
+      }
+    },
     "Count": {
       "type": "integer",
       "minimum": 0,

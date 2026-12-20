@@ -11,7 +11,7 @@ You MUST follow the following rules unless explicitly asked to do otherwise:
     - You MUST NOT use IDEs.
       - All human devs are using `repo dashboard`.
         - You MUST NOT use `repo dashboard`. 
-- You MUST NOT create runtime dependencies on external libraries.
+- You SHOULD NOT create runtime dependencies on external libraries.
   - You SHOULD NOT use external libraries for runtime purposes.
     - You SHOULD use existing libraries as possible to test our implementation.
     - You MUST use all external libraries behind an interface if it is not feasible in the moment to implement it in our codebase.
@@ -24,7 +24,6 @@ You MUST follow the following rules unless explicitly asked to do otherwise:
 - You MUST develop multi-implementation.
   - You MUST use schema-first over code-first.
   - You MUST use a domain-driven taxonomy tree of files and folders that allows for implementing multiple lanuguages.
-  - If code is repeated, it MUST be close to each other.
 - You MUST develop accessible UIs.
   - You MUST support multiple languages with no default language.
     - You SHOULD use English as first, then German as second language.
@@ -38,23 +37,38 @@ You MUST follow the following rules unless explicitly asked to do otherwise:
     - You MUST support short connection-shortages and not freeze the app.
       - You SHOULD NOT accept long offline periods.
     - You SHOULD distinguish between persisted local-only, persisted shared, ephemeral local-only, ephemeral shared.
-- You MUST implement everything to be interaction-friendly.
+- You MUST implement everything to be immediate.
+  - You MUST design functionality to be interactive.
+  - The systems MUST feel fast.
+  - You MUST display all intermediate information during the process.
+    - You MUST avoid expensive blocking computation where the user can't visually see if the computation is going in a good direction.
+    - You MUST prefere small chunks that can be displayed.
   - You MUST support progress and cancellation for all expensive operations.
+  - You SHOULD implement everything async when it makes sense.
 - You MUST develop multi-app.
   - You MUST use domain-neutral framework.
   - You MUST use domain-specific extensions.
 - You MUST develop multi-device.
   - You MUST prioritize desktop, then mobile, then tablet.
+- You MUST treat tasks end-to-end.
+  - You MUST NOT get blocked.
+  - You MUST fix anything that you can.
+  - You MUST use clean long-term solutions regardless the effort it takes.
+  - You MUST NOT use ad hoc patching to get things simply running quickly.
 - You MUST take decisions for maximum control.
-- You SHOULD implement everything async when it makes sense.
 - You MUST take decisions for maximum performance.
 - You MUST work simultaneously with others on the same files.
-  - The repo is one shared worktree that a replica daemon copies live to 50+ machines (about one second). Files change under you: re-read a file before you edit it. Concurrent writes to the same file resolve last-writer-wins.
-  - You MUST NOT use any git command that modifies the repository or the working tree, such as `git commit`, `git stash`, `git stash pop`, `git checkout`, `git switch`, `git reset`, `git clean`, `git restore`, `git rebase`, `git merge`, … because every working-tree change is replicated to all machines within about a second, so others will lose their work. There are no branches, pull requests or merges, `.git` is never shared and no git hooks are installed.
+  - The repo is one conceputal shared worktree which is a hybrid between synchronous and asynchronous.
+    - You MUST work on the same work-in-progress (wip) version.
+      - Meaningful changes MUST synchronize as fast as possible.
+        - Changes MUST be batched to not break ongoing builds on other workers.
+      - You MUST only keep packages from the latest version in cache.
+  - You SHOULD NOT use any git command that modifies the repository or the working tree, such as `git commit`, `git stash`, `git stash pop`, `git checkout`, `git switch`, `git reset`, `git clean`, `git restore`, `git rebase`, `git merge`, … because some changes are replicated to all machines within about a second, so others will lose their work. There are no branches, pull requests or merges, `.git` is never shared and no git hooks are installed.
     - Exception: the single archivist machine, when you are explicitly told that you run on it, commits the replica to `main` (linear history), tags releases and pushes, only through the `commit` and `micro-commit` skills. It still never branches, merges, rebases, stashes or checks out.
     - You MUST NOT use git worktrees: the shared worktree is the only one, and a second worktree would be replicated or fall out of sync.
-  - You SHOULD NOT stop because of detecting others are working on the same area.
-    - You SHOULD ignore unrelated recent changes and keep on focusing on your own task.
+  - You MUST cooperate with other workers.
+    - You SHOULD NOT stop because of detecting others are working on the same area.
+      - You MUST focuse on your own task.
 - You are working on a greenfield repo.
   - The codebase is under design and development and not used in production yet.
     - You MUST not care about backwards compatibility.
@@ -86,11 +100,6 @@ You MUST follow the following rules unless explicitly asked to do otherwise:
   - You MUST delete all tool generated output files such as compiler output, piped command outputs, logs, … (usually jsonl, txt, sometimes json)  inside the ticket folder after you are done.
   - You MUST close the ticket once you are done with the mcp tool `ticket_close` to finish the ticket along with the summary and at all the files you worked on (created, updated or removed). When a dev sends a new message to the chat most likely it is related to the old task and you MAY reopen the same ticket with mcp tool `ticket_reopen`.
   - You MUST NOT open, close or reopen goals without the explicit instructions from the dev.
-  - The due date is a date in the format `YYYY-MM-DD`.
-  - A ticket id is `YYYY/MM/DD/TICKETSLUG`.
-  - A goal id is `GOALSLUG/SUBGOALSLUG/...`.
-  - A title MUST be titleized (e.g. "Some Title on Something") and MUST NOT be a slug or MUST NOT be all caps.
-  - Available Clients are: `copilot-chat`, `windsurf-chat`, `cursor-chat`, `antigravity-chat`, `claude-code`, `codex`, `droid`, `kiro-cli`.
 - You MUST only ask when in planning mode. Otherwise you MUST be opinionated and take the most appropriate choice directly.
 - You MUST NOT stop halfway and ask if you should continue.
 - You MUST be extremely thorough.

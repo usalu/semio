@@ -184,10 +184,12 @@ export function findLeaseCycleV1(nodes:readonly LeaseNodeV1[],from:string):Lease
 }
 
 const fill=(template:string,values:Readonly<Record<string,string|number>>):string=>template.replace(/\{([A-Za-z]+)\}/gu,(match,key:string)=>key in values?String(values[key]):match);
-const blockerText=(language:"en"|"de",row:Pick<LeaseViolationV1,"blockerPid"|"blockerCommand"|"blockerHeldSeconds"|"blockerSelf"|"boundMilliseconds">):string=>{
+const blockerText=(language:"en"|"de",row:Pick<LeaseViolationV1,"blockerPid"|"blockerCommand"|"blockerHeldSeconds"|"blockerSelf"|"boundMilliseconds">&Readonly<{blockerVia?:"queue"|"open-file"}>):string=>{
  const catalogue=schema.definitions.Messages.const;
  if(row.blockerPid===undefined)return row.boundMilliseconds===undefined?"":catalogue.blockerUnknown[language];
  const age=row.blockerHeldSeconds??0;
+ if(row.blockerVia==="queue")return fill(row.blockerCommand?catalogue.blockerQueuedCommand[language]:catalogue.blockerQueued[language],{pid:row.blockerPid,command:row.blockerCommand??"",heldSeconds:age});
+ if(row.blockerVia==="open-file")return fill(row.blockerCommand?catalogue.blockerOpenFileCommand[language]:catalogue.blockerOpenFile[language],{pid:row.blockerPid,command:row.blockerCommand??""});
  return row.blockerSelf===true?fill(catalogue.blockerSelf[language],{heldSeconds:age}):row.blockerCommand?fill(catalogue.blockerCommand[language],{pid:row.blockerPid,command:row.blockerCommand,heldSeconds:age}):fill(catalogue.blocker[language],{pid:row.blockerPid,heldSeconds:age});
 };
 /** ✂️ Shortens a long resource name from the left so a diagnostic stays readable. */
@@ -199,7 +201,7 @@ export function formatLeaseViolationV1(language:"en"|"de",row:LeaseViolationV1):
 }
 
 /** 🧾️ The facts of a lease wait that ran out: the resource, the mode asked for, the seconds waited and the holder the lease registry names (pid, command, age, or another task of this process). */
-export type LeaseTimeoutRowV1=Readonly<{resource:string;mode:string;seconds:number;blockerPid?:number;blockerCommand?:string;blockerHeldSeconds?:number;blockerSelf?:true;blockerProgress?:LeaseBlockerProgressV1}>;
+export type LeaseTimeoutRowV1=Readonly<{resource:string;mode:string;seconds:number;blockerPid?:number;blockerCommand?:string;blockerHeldSeconds?:number;blockerSelf?:true;blockerVia?:"queue"|"open-file";blockerProgress?:LeaseBlockerProgressV1}>;
 /** 🗣️ What the holder is working on, told after the holder line: its phase, the steps counted of their total where known and how long ago it last advanced; nothing for a holder that published no phase. */
 export function blockerProgressTextV1(language:"en"|"de",progress?:LeaseBlockerProgressV1):string{
  if(progress===undefined)return "";
@@ -211,13 +213,13 @@ export function leaseHolderOfV1(directory:string,resource:string,mode:LeaseModeV
 /** ⌛️ Renders a lease wait that ran out as a diagnostic in the chosen language: what was waited for, in which mode, for how long and who held it. */
 export function formatLeaseTimeoutV1(language:"en"|"de",row:LeaseTimeoutRowV1):string{
  const catalogue=schema.definitions.Messages.const,mode=row.mode==="shared"?catalogue.modeShared[language]:row.mode==="exclusive"?catalogue.modeExclusive[language]:row.mode;
- return fill(catalogue.timeout[language],{resource:shortLeaseResourceV1(row.resource),mode,seconds:row.seconds,blocker:blockerText(language,{...row.blockerPid===undefined?{}:{blockerPid:row.blockerPid},...row.blockerCommand===undefined?{}:{blockerCommand:row.blockerCommand},...row.blockerHeldSeconds===undefined?{}:{blockerHeldSeconds:row.blockerHeldSeconds},...row.blockerSelf===true?{blockerSelf:true as const}:{},boundMilliseconds:0})+blockerProgressTextV1(language,row.blockerProgress)});
+ return fill(catalogue.timeout[language],{resource:shortLeaseResourceV1(row.resource),mode,seconds:row.seconds,blocker:blockerText(language,{...row.blockerPid===undefined?{}:{blockerPid:row.blockerPid},...row.blockerCommand===undefined?{}:{blockerCommand:row.blockerCommand},...row.blockerHeldSeconds===undefined?{}:{blockerHeldSeconds:row.blockerHeldSeconds},...row.blockerSelf===true?{blockerSelf:true as const}:{},...row.blockerVia===undefined?{}:{blockerVia:row.blockerVia},boundMilliseconds:0})+blockerProgressTextV1(language,row.blockerProgress)});
 }
 
 /** 📣️ Renders the periodic notice of a lease wait in progress: what is waited for, how long and who holds it. */
 export function formatLeaseWaitNoticeV1(language:"en"|"de",row:LeaseTimeoutRowV1):string{
  const catalogue=schema.definitions.Messages.const,mode=row.mode==="shared"?catalogue.modeShared[language]:row.mode==="exclusive"?catalogue.modeExclusive[language]:row.mode;
- return fill(catalogue.waiting[language],{resource:shortLeaseResourceV1(row.resource),mode,seconds:row.seconds,blocker:blockerText(language,{...row.blockerPid===undefined?{}:{blockerPid:row.blockerPid},...row.blockerCommand===undefined?{}:{blockerCommand:row.blockerCommand},...row.blockerHeldSeconds===undefined?{}:{blockerHeldSeconds:row.blockerHeldSeconds},...row.blockerSelf===true?{blockerSelf:true as const}:{},boundMilliseconds:0})+blockerProgressTextV1(language,row.blockerProgress)});
+ return fill(catalogue.waiting[language],{resource:shortLeaseResourceV1(row.resource),mode,seconds:row.seconds,blocker:blockerText(language,{...row.blockerPid===undefined?{}:{blockerPid:row.blockerPid},...row.blockerCommand===undefined?{}:{blockerCommand:row.blockerCommand},...row.blockerHeldSeconds===undefined?{}:{blockerHeldSeconds:row.blockerHeldSeconds},...row.blockerSelf===true?{blockerSelf:true as const}:{},...row.blockerVia===undefined?{}:{blockerVia:row.blockerVia},boundMilliseconds:0})+blockerProgressTextV1(language,row.blockerProgress)});
 }
 
 const taskIds=new WeakMap<object,number>();

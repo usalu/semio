@@ -176,6 +176,14 @@
           "en": "The process that started this one ({owner}) is gone: the running work is cancelled and its leases are released so that nothing keeps running without an owner.",
           "de": "Der Prozess, der diesen gestartet hat ({owner}), existiert nicht mehr: die laufende Arbeit wird abgebrochen und ihre Leases werden freigegeben, damit nichts ohne Besitzer weiterläuft."
         },
+        "sentBy": {
+          "en": "{signal} was sent to this process (pid {pid}) by {sender}.",
+          "de": "{signal} wurde diesem Prozess (pid {pid}) von {sender} gesendet."
+        },
+        "sentOutside": {
+          "en": "{signal} was sent to this process (pid {pid}, parent {ppid} {parent}) by no repo tool: no kill record and no warden cancel names it, and the install lease, the heal watcher, the watchdog and the memory warden record every signal before they send it. The sender is outside the repo tooling (a shell kill, a task runner or terminal that was stopped or closed, an agent harness that stopped its background task, a person).",
+          "de": "{signal} wurde diesem Prozess (pid {pid}, Elternprozess {ppid} {parent}) von keinem repo-Werkzeug gesendet: weder ein Kill-Eintrag noch ein Warden-Abbruch nennt es, und die Install-Lease, der Heal-Watcher, der Watchdog und der Speicher-Warden halten jedes Signal fest, bevor sie es senden. Der Absender liegt außerhalb der repo-Werkzeuge (ein Shell-Kill, ein beendeter oder geschlossener Task-Runner oder Terminal, ein Agenten-Harness, der seine Hintergrundaufgabe gestoppt hat, eine Person)."
+        },
         "cancelled": {
           "en": "Cancelled ({signal}); leases released.",
           "de": "Abgebrochen ({signal}); Leases freigegeben."

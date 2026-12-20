@@ -296,5 +296,9 @@
       ],
       "templates": {}
     }
-  ]
+  ],
+  "activationAfterReseed": {
+    "focused": "source",
+    "seeded": "details"
+  }
 }

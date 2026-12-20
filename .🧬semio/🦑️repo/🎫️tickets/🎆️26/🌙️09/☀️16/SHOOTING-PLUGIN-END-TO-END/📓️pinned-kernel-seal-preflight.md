@@ -1,0 +1,5 @@
+# Pinned kernel seal preflight
+
+The prior activation snapshot 57308410a028 was captured, but its run log at `.cache/f/runs/20261220T130425315Z-31801-58p87j/output.log` reports failed kernel promotions. The only complete missing-export message identifies `fsmonitorWorktreeFromDirsV1`, now restored from peer g1-m10 and covered by the existing fsmonitor fixture and Python oracle. Runtime and task promotion lines separately identify the signing identity module but truncate the missing symbol; the current signed release import lists `STABLE_IDENTITY_POLICY_V1`, `requirementV1`, `signStableIdentityV1`, and `verifyStableIdentityV1`, and the current identity module exports all four. That is a source comparison, not proof of a successful sealed promotion.
+
+The new activation run `20261220T132202523Z-51582-b6a31q` has not yet reached snapshot capture or promotion in its current output: it is waiting for its 2304 MB admitted capacity behind existing work. No additional missing declaration is demonstrated by the inspected logs. A future seal may reveal another issue after admission; no activation, build, or source changes were made during this audit.

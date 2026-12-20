@@ -1,0 +1,14 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { requirementV1, verifyExpressionV1, verifyStableIdentityV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🟨️.mjs";
+import { readMachineIdentityV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🗝️machine/🟨️.mjs";
+const identity = readMachineIdentityV1();
+if (!identity) throw new Error("Recorded machine signing identity is required");
+const front = process.argv[2];
+if (!front) throw new Error("Pass the verified installed frontend path");
+const dispatch = join(front, "..", "repo-dispatch");
+const entry = join(homedir(), ".local", "bin", "repo");
+const verify = (path: string) => verifyStableIdentityV1(path, identity.sha1);
+const result = { frontend: verify(front), dispatcher: verify(dispatch), previousEntry: verify(entry) };
+if (!result.frontend || !result.dispatcher) throw new Error("The new release pair must satisfy the recorded machine signing requirement");
+console.log(JSON.stringify({ ...result, requirement: verifyExpressionV1(requirementV1("repo", identity.sha1)) }));

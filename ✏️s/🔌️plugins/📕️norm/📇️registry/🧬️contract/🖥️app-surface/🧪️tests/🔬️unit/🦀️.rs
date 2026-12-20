@@ -266,6 +266,12 @@ fn format_quantity_uses_natural_units() {
     assert!(format_quantity(&semio_s_plugin_norm_compliance::Quantity::stress_mpa(30.0)).contains("MPa"));
     assert!(format_quantity(&semio_s_plugin_norm_compliance::Quantity::length_m(0.08)).contains("mm"));
     assert!(format_quantity(&semio_s_plugin_norm_compliance::Quantity::u_value_w_m2k(0.24)).contains("W/(m²K)"));
+    for row in serde_json::from_str::<Vec<serde_json::Value>>(include_str!("quantity-display.json")).unwrap() {
+        let symbol = row["unit"].as_str().unwrap();
+        let unit = semio_s_plugin_norm_compliance::UnitId::ALL.iter().copied().find(|unit| unit.symbol() == symbol).unwrap();
+        let quantity = semio_s_plugin_norm_compliance::Quantity::new(unit.quantity_kind().unwrap(), row["si"].as_f64().unwrap());
+        assert_eq!(format_quantity(&quantity), row["display"].as_str().unwrap());
+    }
 }
 
 #[semio_framework_async_macros::async_test]

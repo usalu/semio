@@ -197,17 +197,17 @@ fn diagnostic_list_turns_do_not_depend_on_the_row_count_beyond_the_one_contiguou
  }
 }
 
-/// 🗑️ An object that never took anything on drops without any close turn, any started one is not droppable until closed, and closing a fresh one ends in a few turns.
+/// 🗑️ Embedded fields retain their original cursor custody until funded closure, including before a list is started.
 #[test]
-fn fresh_diagnostic_objects_drop_without_closing_and_started_ones_do_not(){
- drop(RetainedDiagnosticPreparation::<0>::default());drop(RetainedDiagnosticPreparation::<1>::default());drop(RetainedDiagnosticPreparation::<2>::default());
+fn fresh_diagnostic_fields_require_funded_closure(){
+ drop(RetainedDiagnosticPreparation::<0>::default());let mut h=Harness::new();let mut one=RetainedDiagnosticPreparation::<1>::default();let mut two=RetainedDiagnosticPreparation::<2>::default();assert!(!one.is_unstarted()&&!two.is_unstarted());close_diag(&mut h,&mut one);close_diag(&mut h,&mut two);
  drop(RetainedDiagnosticList::new(0));drop(RetainedDiagnosticList::new(5));
- assert!(RetainedDiagnosticList::new(5).terminal_is_empty());assert!(RetainedDiagnosticPreparation::<2>::default().is_unstarted()&&!RetainedDiagnosticPreparation::<2>::default().terminal_is_empty());
+ assert!(RetainedDiagnosticList::new(5).terminal_is_empty());
  let spec=list_spec();let all:Vec<String>=(0..40).map(|_|"xy".to_string()).chain(std::iter::once("d".to_string())).collect();let views:Vec<TextReadView<'_>>=all.iter().map(|id|TextReadView::from_str(id)).collect();
  for cut in [0usize,1,2,3,5,8,13,40,41,42,43,44]{
   let mut h=Harness::new();let mut pipe=ListPipe::new(&views[..40],views[40],40,4096);let mut done=false;
   for _ in 0..cut{let quote=pipe.quote();let(turn,finished)=pipe.turn(&mut h,spec,grant(quote));settled(&turn,quote,"cut");if finished{done=true;break}}
-  assert_eq!(pipe.list.terminal_is_empty(),cut==0||pipe.started,"list at cut {cut}");assert_eq!(pipe.diag.is_unstarted(),!pipe.started,"diagnostic at cut {cut}");assert!(done||cut==0||!pipe.diag.terminal_is_empty()||!pipe.started);
+  assert_eq!(pipe.list.terminal_is_empty(),cut==0||pipe.started,"list at cut {cut}");assert!(!pipe.diag.is_unstarted(),"diagnostic field custody at cut {cut}");assert!(done||cut==0||!pipe.diag.terminal_is_empty()||!pipe.started);
   if pipe.started{assert!(!pipe.diag.terminal_is_empty()&&!pipe.diag.is_unstarted(),"started diagnostic is droppable at cut {cut}")}
   let mut most=Largest::default();pipe.close_all(&mut h,&mut most,usize::MAX);assert!(pipe.list.terminal_is_empty()&&pipe.diag.terminal_is_empty());drop(pipe);
  }

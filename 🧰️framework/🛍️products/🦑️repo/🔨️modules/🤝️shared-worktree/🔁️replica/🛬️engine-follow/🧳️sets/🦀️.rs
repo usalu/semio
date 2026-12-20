@@ -5,7 +5,7 @@ use super::{Known, absolute, holds, learn, note_echo, wall, fault, holds_publish
 use semio_framework_replica_boundary::hash::hash_file;
 use semio_framework_replica_engine_sets::{commit_set, gate_record, Condition, File, Member, State};
 use semio_framework_replica_journal::blob::blob_path;
-use semio_framework_replica_tiers::{base_guard_verdict, BaseGuard, Relation, SetVerdict};
+use semio_framework_replica_tiers::{base_guard_verdict, BaseGuard, Relation, SetVerdict, SET_HORIZON_SECONDS};
 use std::{collections::{BTreeSet, HashSet}, fs};
 
 /// 🧳️ What the gate decided for one turn: the members it committed (path, hlc, sha256) and the paths that must wait out of the ordinary apply.
@@ -40,22 +40,37 @@ fn state_of(replica: &mut impl Follower, member: &Member, left: &HashSet<String>
     }
 }
 
-/// 🚦️ Gates the queued paths of one follow turn (a bounded turn, the Rust form of a pending publish hold, commits one set at most, and none when its slice is spent): a set whose members are all ready is committed with one atomic swap, a set that waits, is vetoed or fails to commit keeps its members out of the ordinary apply, a conflicting member leaves the set (a `conflict-detected` event of reason `set`) and is applied like any other path.
+/// 🚦️ Gates the queued paths of one follow turn: a set whose members are all ready is committed with one atomic swap, a set that waits, is vetoed or fails to commit keeps its members out of the ordinary apply, a conflicting member leaves the set (a `conflict-detected` event of reason `set`) and is applied like any other path. A set whose first event is older than the horizon is released without a look at the disk (its verdict never depends on the members). A bounded turn spends at most half of its slice on the gate and commits as many sets as fit into it (a set is judged with a disk hash per member, so judging them all each turn and committing one made the cost of a backlog of sets quadratic: 430 open sets kept the workers 100 to 450 seconds in one turn); the sets not reached keep their members out of the ordinary apply for this turn without touching the disk, and the next turn continues behind the last judged set (`Sets::cursor`), so no set starves behind a waiting one.
+/// 🛟️ The first ready set of a turn always lands, whatever the slice and the latency of the store are (the half slice only limits how many further sets are judged): a judgement that is thrown away because the slice ran out would repeat every turn until the horizon released the set (g1-server set 1797784891757, 38 members, 2026-12-20: m11, m12 and m16 applied nothing for 15 minutes); a stop request still ends the judgement between two members, and blobs are read once and verified in memory.
+/// @see ../../⚙️engine/🧪️tests/🧫️fixtures/⏱️set-stall.json
+/// @see ../../⚙️engine/🧪️tests/🧫️fixtures/⏱️set-backlog.json
 pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque<String>, budget: &Budget) -> SetTurn {
     let mut turn = SetTurn::default();
     let bounded = budget.paths != usize::MAX;
     let spare = budget.slice.is_none_or(|slice| !slice.is_zero());
+    let (started, share) = (std::time::Instant::now(), budget.slice.map(|slice| slice / 2));
+    let spent = || bounded && (share.is_some_and(|share| started.elapsed() >= share) || (budget.stop)());
     let now = wall(replica.settings());
     let mut ids: BTreeSet<String> = BTreeSet::new();
     for path in queue {
         let Some(entry) = replica.manifest().get(path) else { continue };
         if let Some(id) = replica.sets().set_of(&entry.hlc) { ids.insert(id.to_owned()); }
     }
-    for id in ids {
+    let after = replica.sets().cursor().map(str::to_owned);
+    let (behind, rest): (Vec<String>, Vec<String>) = ids.into_iter().partition(|id| after.as_deref().is_some_and(|cursor| id.as_str() > cursor));
+    let order: Vec<String> = behind.into_iter().chain(rest).collect();
+    let mut reached = order.len();
+    for (index, id) in order.iter().enumerate() {
+        if index > 0 && spent() { reached = index; break; }
+        let id = id.clone();
+        let hlc_ms = semio_framework_replica_journal::hlc::parse_hlc(&id).map_or(0, |at| at.ms);
+        if now.saturating_sub(hlc_ms) / 1000 > SET_HORIZON_SECONDS { replica.sets_mut().drop_set(&id); continue; }
         let Some((_, members)) = replica.sets().find(&id) else { continue };
         let mut left: HashSet<String> = HashSet::new();
         let mut states: Vec<(Member, State)> = Vec::new();
+        let mut aborted = false;
         for member in &members {
+            if bounded && (budget.stop)() { aborted = true; break; }
             let state = state_of(replica, member, &left);
             if state == State::Conflict {
                 let worktree = replica.settings().worktree.clone();
@@ -66,15 +81,15 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
                 states.push((member.clone(), State::Foreign));
             } else { states.push((member.clone(), state)); }
         }
+        if aborted { replica.sets_mut().mark(&id, Some(Condition::Held)); for member in &members { turn.held.insert(member.path.clone()); } continue; }
         let record = gate_record(&replica.settings().worktree, &id, false);
         let lookup = |wanted: &Member| states.iter().find(|(member, _)| member.hlc == wanted.hlc).map_or(State::Missing, |(_, state)| *state);
-        let hlc_ms = semio_framework_replica_journal::hlc::parse_hlc(&id).map_or(0, |at| at.ms);
         let verdict = replica.sets().verdict(&id, lookup, record == "veto", now, hlc_ms);
         let Some(verdict) = verdict else { continue };
         match verdict {
             SetVerdict::Release | SetVerdict::Abandon => { replica.sets_mut().drop_set(&id); continue; }
             SetVerdict::Wait | SetVerdict::Escalate => { replica.sets_mut().mark(&id, Some(Condition::Waiting)); for (member, state) in &states { if *state != State::Foreign { turn.held.insert(member.path.clone()); } } continue; }
-            SetVerdict::Apply if !(budget.stop)() && spare && !(bounded && !turn.committed.is_empty()) => {}
+            SetVerdict::Apply if !(budget.stop)() && spare && (turn.committed.is_empty() || !spent()) => {}
             _ => { replica.sets_mut().mark(&id, Some(Condition::Held)); for (member, state) in &states { if *state != State::Foreign { turn.held.insert(member.path.clone()); } } continue; }
         }
         replica.sets_mut().mark(&id, Some(Condition::Staging));
@@ -84,8 +99,7 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
         for member in &ready {
             let Some(sha) = member.sha256.as_deref() else { files.push(File { path: member.path.clone(), bytes: None, executable: false }); continue };
             let Ok(blob) = blob_path(&replica.settings().store, sha) else { broken = true; break };
-            let intact = hash_file(&blob).is_ok_and(|hashed| hashed.sha256 == sha);
-            let bytes = if intact { fs::read(&blob).ok() } else { None };
+            let bytes = fs::read(&blob).ok().filter(|bytes| semio_framework_hash::sha256_hex(bytes) == sha);
             let Some(bytes) = bytes else { fault(replica, "blob-corrupt", &member.path, &member.hlc, sha); replica.want_blob(&member.path, sha); broken = true; break };
             let executable = matches!(replica.manifest().get(&member.path), Some(Entry { operation: Operation::Put { executable: true, .. }, .. }));
             files.push(File { path: member.path.clone(), bytes: Some(bytes), executable: executable && !replica.settings().modeless });
@@ -113,5 +127,11 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
         }
         replica.sets_mut().drop_set(&id);
     }
+    for id in &order[reached..] {
+        let Some((_, members)) = replica.sets().find(id) else { continue };
+        for member in members { turn.held.insert(member.path); }
+    }
+    let judged = if reached < order.len() { Some(order[reached - 1].clone()) } else { None };
+    replica.sets_mut().set_cursor(judged);
     turn
 }

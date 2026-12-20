@@ -48,6 +48,16 @@ fn empty_result() -> RemodelingMesh {
 pub struct ClearResult {}
 
 /// 🧹️ Resets all seven `ReconstructionResults` fields in one undoable step.
-pub fn handle(_payload: &ClearResult, _doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
-    Ok(Emit::mutations(vec![replace_mesh_result(Box::new(empty_result())), replace_sparse(None), replace_dense(None), replace_trajectory(None), replace_tracks(Vec::new()), replace_geo_products(None), replace_qc(None)]))
+pub fn handle(_payload: &ClearResult, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+    let results = &doc.snapshot.results;
+    let mut mutations = Vec::new();
+    let empty = empty_result();
+    if results.mesh != empty { mutations.push(replace_mesh_result(Box::new(empty))); }
+    if results.sparse.is_some() { mutations.push(replace_sparse(None)); }
+    if results.dense.is_some() { mutations.push(replace_dense(None)); }
+    if results.trajectory.is_some() { mutations.push(replace_trajectory(None)); }
+    if !results.tracks.is_empty() { mutations.push(replace_tracks(Vec::new())); }
+    if results.geo.is_some() { mutations.push(replace_geo_products(None)); }
+    if results.qc.is_some() { mutations.push(replace_qc(None)); }
+    Ok(Emit::mutations(mutations))
 }

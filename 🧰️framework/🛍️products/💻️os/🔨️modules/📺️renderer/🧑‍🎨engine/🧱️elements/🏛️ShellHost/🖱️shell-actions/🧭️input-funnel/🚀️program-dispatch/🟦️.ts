@@ -2,7 +2,8 @@
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
 import { subscribeWorkspaceClipboardWrites } from "../../../../🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts";
-import { isTypedOperationFault } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
+import { COMMAND_INGRESS_CAPACITY_FAULT } from "../../../../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
+import { isTypedOperationFault, typedOperationFaultError } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
 import { type ShellDialogOriginV1 } from "../../../🗨️dialog-origin/🟦️.ts";
 import { type ActionDispatchLifecycleV1, SemioFaultError, SURFACE_FAULT_CODES, resolveUiDirtyScope, hostArmedViewContext } from "@semio-tech/framework";
 import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../../🪟️spawned-program/🟦️.ts";
@@ -12,8 +13,10 @@ import { historyRefreshNeededV1 } from "../../../../🛠️ShellHelpers/🔩️p
 import { dispatchFaultNoticeV1, guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1, historyFaultNoticeV1, historyInputDraftDispositionV1, historyOutputNoticeV1, historySilentRefusalOfFaultV1, historySilentRefusalOfOutputV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { browserActorActionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
-import { startedTypedOperationV1, typedOperationCancellationActionV1 } from "../../../🏁️operation-settle/🟦️.ts";
+import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
+import { startedTypedOperationV1, typedOperationCancellationActionV1, OPERATION_SETTLE_WATCHDOG_MS, type StartedTypedOperationV1 } from "../../../🏁️operation-settle/🟦️.ts";
+import { beginDispatchedOperationTaskV1 } from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { documentLoadRefusalDetailV1 } from "../../../⏳️document-load-gate/🟦️.ts";
 import { encodeWindowActionInvocation, windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
 import { invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } from "../../../📨️program-invocation/🟦️.ts";
@@ -37,7 +40,7 @@ function holdSourceRevision(core: ShellCoreAfterShellUriAndDocuments, session: A
 }
 
 /** 📮️ Runs an action through the hub-mounted browser actor and maps a rejection to a typed refusal. */
-export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputSeq, inputOrigin, applied, refusalReasonForError, core, refuse, propagateFailure }: Pick<ShellCoreAfterShellUriAndDocuments, "dispatchDirectBrowserActorCommand" | "uiTerminologyRef"> & {
+export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputSeq, inputOrigin, applied, refusalReasonForError, core, refuse, propagateFailure, operationLifecycle }: Pick<ShellCoreAfterShellUriAndDocuments, "dispatchDirectBrowserActorCommand" | "uiTerminologyRef"> & {
   readonly directBrowserActor: ReturnType<ShellCoreAfterShellUriAndDocuments["directBrowserActorForSession"]>;
   readonly targetSession: ActiveSession;
   readonly dispatchViewState: NonNullable<ReturnType<typeof hostArmedViewContext>>;
@@ -52,6 +55,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
   readonly core: ShellCoreAfterShellUriAndDocuments;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1) => InputOutcomeV1;
   readonly propagateFailure: boolean;
+  readonly operationLifecycle?: { readonly lifecycle: ActionDispatchLifecycleV1 | undefined; readonly current: () => boolean; readonly cancel: (operation: StartedTypedOperationV1) => Promise<InputOutcomeV1> };
 }) {
   const undeclared = undeclaredInteractionFaultV1(targetSession.app, action.action, action.args);
   if (undeclared !== null) {
@@ -68,6 +72,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
           : windowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision),
         dispatchViewState,
         inputSeq,
+        operationLifecycle?.lifecycle?.taskTitle !== undefined,
       );
       const guestRefusal = result.outcome === "rejected" ? guestRefusalFaultV1(result.reason) : null;
       if (guestRefusal !== null) {
@@ -75,9 +80,55 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
         if (inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
         return refuse("dispatch-failed", faultRefusalDetailV1(notice.code, guestRefusal.message), true);
       }
+      const parsedStart = startedTypedOperationV1(result.started);
+      const started = parsedStart?.operation === 0n ? undefined : parsedStart;
+      if (started !== undefined && operationLifecycle !== undefined && !operationLifecycle.current()) return refuse("owner-mismatch", "typed operation owner is no longer current");
+      if (started !== undefined && operationLifecycle?.current()) {
+        const cancel = () => operationLifecycle.cancel(started);
+        const title = operationLifecycle.lifecycle?.taskTitle;
+        let terminal: Promise<BrowserActorOperationCompletionV1> | undefined;
+        if (title !== undefined) {
+          let resolveTerminal!: (completion: BrowserActorOperationCompletionV1) => void;
+          terminal = new Promise(resolve => { resolveTerminal = resolve; });
+          const task = beginDispatchedOperationTaskV1({
+            title, actionId: action.commandAddress?.commandId ?? action.action, owner: targetSession.pluginId, instanceId: targetSession.instanceId,
+            current: operationLifecycle.current,
+            subscribe: listener => directBrowserActor.retained.actions.watchOperationCompletion(result, completion => {
+              listener({ instanceId: targetSession.instanceId, operation: started.operation });
+              resolveTerminal(completion);
+            }),
+          });
+          task.admit(started.operation, cancel, started.generationValue);
+        }
+        operationLifecycle.lifecycle?.started({ operationId: started.operationId, generation: started.generation, cancel });
+        if (terminal !== undefined) {
+          const completion = await new Promise<BrowserActorOperationCompletionV1 | null>(resolve => {
+            let done = false;
+            const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; clearTimeout(watchdog); clearInterval(ownerCheck); resolve(value); };
+            const watchdog = setTimeout(() => finish(null), OPERATION_SETTLE_WATCHDOG_MS);
+            const ownerCheck = setInterval(() => { if (!operationLifecycle.current()) finish(null); }, 1000);
+            void terminal!.then(finish);
+          });
+          if (!operationLifecycle.current()) return refuse("owner-mismatch", "typed operation owner is no longer current");
+          if (completion === null) return refuse("completion-unconfirmed");
+          if (completion.fault !== undefined) {
+            const fault = typedOperationFaultError(completion.fault);
+            const notice = settledFaultNoticeV1(fault.fault, targetSession.app, uiTerminologyRef.current);
+            if (inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
+            return refuse("dispatch-failed", fault.fault.code, true, inputDiagnosticV1(fault.fault));
+          }
+        }
+      }
       return applied(result.commit ?? undefined);
     } catch (actionError) {
       if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
+      const authenticated = browserActorAuthenticatedRejectionV1(actionError);
+      const guestRefusal = authenticated === undefined ? null : guestRefusalFaultV1(authenticated);
+      if (guestRefusal !== null) {
+        const notice = settledFaultNoticeV1(guestRefusal, targetSession.app, uiTerminologyRef.current);
+        if (inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
+        return refuse("dispatch-failed", faultRefusalDetailV1(notice.code, guestRefusal.message), true);
+      }
       const mailboxReason = browserActorActionRefusalReasonV1(actionError);
       const mapped = refusalReasonForError(actionError);
       const { reason, detail, diagnostic, draftDisposition } = mailboxReason === null ? mapped : { ...mapped, reason: mailboxReason, detail: String(actionError instanceof Error ? actionError.message : actionError) };
@@ -141,7 +192,14 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
   try {
     for (let attempt = 0; ; attempt += 1) {
       const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
+      let task: ReturnType<typeof beginDispatchedOperationTaskV1> | undefined;
+      let taskAdmitted = false;
       try {
+      task = lifecycle?.taskTitle === undefined ? undefined : beginDispatchedOperationTaskV1({
+        title: lifecycle.taskTitle, actionId: action.commandAddress?.commandId ?? action.action, owner: targetSession.pluginId, instanceId: targetSession.instanceId,
+        current: () => isCurrentEffectOwner(actionOwner),
+        subscribe: listener => plugin.subscribeOperationCompletions(targetSession.instanceId, listener),
+      });
       let response: Awaited<ReturnType<typeof plugin.handleAction>>;
       try {
         response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
@@ -151,11 +209,12 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       }
       const startedOperation = startedTypedOperationV1(response.output);
       releaseSourceWork?.admit(startedOperation?.operation);
-      if (startedOperation !== undefined && isCurrentEffectOwner(actionOwner)) lifecycle?.started({
-        operationId: startedOperation.operationId,
-        generation: startedOperation.generation,
-        cancel: () => onAction(typedOperationCancellationActionV1(action, startedOperation), actionOrigin!, false, undefined, actionOwner),
-      });
+      if (startedOperation !== undefined && isCurrentEffectOwner(actionOwner)) {
+        const cancel = () => onAction(typedOperationCancellationActionV1(action, startedOperation), actionOrigin!, false, undefined, actionOwner);
+        task?.admit(startedOperation.operation, cancel, startedOperation.generationValue);
+        taskAdmitted = task !== undefined;
+        lifecycle?.started({ operationId: startedOperation.operationId, generation: startedOperation.generation, cancel });
+      }
       applyHistoryPatch(response.historyPatch, false, { pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
       applyLeftoverInteractionView(response.output, hostWindowId);
       const rejectedNotice = historyOutputNoticeV1(response.output, programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount);
@@ -168,6 +227,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         await applyHostEffects(response.requestedEffects ?? [], { ...targetSession, viewState: dispatchViewState }, resolveUiDirtyScope(response.uiScope), actionOwner);
       }
       const completion = await awaitOperationSettle(plugin, targetSession.instanceId, startedOperation?.operation);
+      task?.settle(completion);
       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
       if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
         releaseSourceWork?.finish();
@@ -182,12 +242,17 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       return programInputResultV1(applied(completion === null ? undefined : inputCommitReceiptV1(completion.operation, completion.revision)), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
     
       } finally {
+        if (!taskAdmitted) task?.end();
         lane?.();
       }
     }
   } catch (actionError) {
     let outcome: InputOutcomeV1;
     const diagnostic = actionError instanceof SemioFaultError ? inputDiagnosticV1(actionError.fault) : undefined;
+    if (diagnostic?.code === COMMAND_INGRESS_CAPACITY_FAULT) {
+      if (propagateFailure) throw actionError;
+      return refuse("mutation-rejected", diagnostic.code, true, diagnostic, "retain", "debug");
+    }
     const historyNotice = actionError instanceof SemioFaultError ? historyFaultNoticeV1(actionError.fault, programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount) : null;
     const silentRefusal = actionError instanceof SemioFaultError ? historySilentRefusalOfFaultV1(actionError.fault) : null;
     const draftDisposition = actionError instanceof SemioFaultError ? historyInputDraftDispositionV1(actionError.fault) : undefined;

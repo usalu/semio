@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "phase": {
+      "enum": [
+        "staged",
+        "pending",
+        "ready"
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "accepted",
+        "verifiedGrantGeneration",
+        "verifiedServiceGeneration"
+      ],
+      "properties": {
+        "generation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accepted": {
+          "type": "boolean",
+          "description": "The supervisor accepted the start for this generation."
+        },
+        "verifiedGrantGeneration": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Generation whose live native owner grant has been verified for the expected service instance."
+        },
+        "verifiedServiceGeneration": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Generation whose live admitted service, current non-draining identity and initial client state have been verified against that owner."
+        }
+      }
+    }
+  }
+}

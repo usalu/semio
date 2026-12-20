@@ -3239,6 +3239,7 @@ dependencies = [
  "semio-framework-dsl-record-ownership",
  "semio-framework-io-control",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-original",
  "semio-framework-value-native-storage",
@@ -6001,6 +6002,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
+ "semio-os-channel-projection",
  "serde",
  "serde_json",
 ]
@@ -6027,6 +6029,10 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
 ]
+
+[[package]]
+name = "semio-os-channel-projection"
+version = "0.1.0"
 
 [[package]]
 name = "semio-os-command"
@@ -8811,6 +8817,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-persistent",
  "semio-os-pack",
  "semio-os-semio",
@@ -9230,7 +9237,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
  "semio-os-kernel",
  "semio-plugin-child",
  "semio-plugin-composition-emission",
@@ -10295,6 +10302,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-document-media",
  "semio-plugin-ownership",
 ]
 
@@ -15369,6 +15377,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-gltf-formats",
  "semio-s-artifact-stdio-gltf-inferences",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-gltf-mutations",
@@ -15396,6 +15405,14 @@ name = "semio-s-artifact-stdio-gltf-exports-typescript"
 version = "0.1.0"
 
 [[package]]
+name = "semio-s-artifact-stdio-gltf-formats"
+version = "0.1.0"
+dependencies = [
+ "semio-plugin",
+ "semio-s-artifact-stdio-contract",
+]
+
+[[package]]
 name = "semio-s-artifact-stdio-gltf-inferences"
 version = "0.1.0"
 dependencies = [
@@ -15421,7 +15438,6 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-inferences-geometry-core",
  "semio-s-artifact-stdio-gltf-inferences-inferences",
  "semio-s-artifact-stdio-gltf-inferences-modules",
- "semio-s-artifact-stdio-gltf-inferences-projection-tests",
  "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
  "semio-s-artifact-stdio-gltf-inferences-roughness",
  "semio-s-artifact-stdio-gltf-inferences-symmetry",
@@ -15716,22 +15732,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-model",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-gltf-inferences-projection-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-s-artifact-stdio-gltf-inferences-inferences",
  "semio-s-artifact-stdio-gltf-model",
  "serde_json",
 ]

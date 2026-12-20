@@ -1,0 +1,9 @@
+# Shared Root Projection Duplicate Recovery
+
+The stock native Cargo build reported E0428 because `shared_typed_root_projection` was exported from both the projection root and the shared-root adapter. The current projection root owns the macro, retaining `SharedRootCursor` for `RetainedClone` and `OwnedFieldProjection` for `SnapshotProjection`. Removed only the duplicate macro from the adapter; its `SharedRootProjection` implementation remains available.
+
+The focused Bun regression inspects both source owners, uses SQLite to count the macro definitions independently, and checks the retained projection types and adapter. It passed: 1 test, 4 assertions. The existing Rust shared-root conformance laws were not rerun here because the stock native build owns compiler capacity; those laws remain necessary to validate the current macro's full runtime semantics.
+
+A later live edit removed the remaining root definition, and the next stock build reported E0432. The focused count first failed with zero definitions. The exact newer macro from held source cut `f76fc2b08eeb` was restored in the dedicated shared-root owner, where `#[macro_export]` continues to provide the crate-root name used by the facade. The regression now checks this owner and passed again (one test, four assertions). No Cargo build was launched; the real stock compile and existing Rust conformance laws remain the semantic check.
+
+A subsequent replica edit restored the equivalent definition in the projection root, producing E0428 again. The two bodies were identical. The shared-root duplicate was removed and the projection root's exact `f76fc2b08eeb` definition retained, leaving the adapter intact. The persistent SQLite guard first observed two definitions and then passed one test and five assertions across both files, including the complete macro body. No Cargo compilation was launched in this repair.

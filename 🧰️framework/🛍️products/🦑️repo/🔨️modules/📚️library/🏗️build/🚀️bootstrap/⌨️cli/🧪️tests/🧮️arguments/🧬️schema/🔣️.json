@@ -46,6 +46,7 @@
               null
             ]
           },
+          "skipBuild": { "const": true },
           "target": {
             "enum": [
               "build",

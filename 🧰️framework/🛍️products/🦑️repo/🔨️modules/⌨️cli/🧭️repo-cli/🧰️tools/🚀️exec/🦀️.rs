@@ -52,7 +52,7 @@ fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::E
         ExecutionObservation::Trusted(registry) => registry,
         ExecutionObservation::Changed => {
             let _: Option<()> = capacity_observation::deny_stale_binary_contract("registryChanged", root.join(REGISTRY_PATH), parsed.tool);
-            if let Some(code) = crate::repo_cli::build_request::reinstall::heal(args) { *completed = Some(code); }
+            if let Some(code) = semio_framework_repo_cli_build_request::reinstall::heal(args) { *completed = Some(code); }
             return None;
         }
         ExecutionObservation::Unavailable => return deny("toolRegistry", root.join(REGISTRY_PATH), parsed.tool),

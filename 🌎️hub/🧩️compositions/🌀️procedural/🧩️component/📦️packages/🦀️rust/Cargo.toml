@@ -26,6 +26,7 @@ compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦�
 app = "s.procedural.generation2d@1/*#editor"
 aliases = ["procedural 2d"]
 ports = { react = 6021, wgpu = 6121 }
+viewer_path = "/?plugin=generation2d&role=viewer"
 
 [[package.metadata.semio.playground]]
 variant = "generation3d"

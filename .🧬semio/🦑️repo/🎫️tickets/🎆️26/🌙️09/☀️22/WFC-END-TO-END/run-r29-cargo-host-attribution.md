@@ -1,0 +1,7 @@
+# Cargo Collector Host Attribution
+
+The two-area Cargo dry-run planned both 3.2 GiB idle lanes. The lane collector itself stops once its need is met, but its caller calculated host relief from the mounted compiler image free bytes and image total whenever no host callback was provided. The normal owner provided no callback. At the observed image facts (12.35 GB total, 1.72 GB free), this incorrectly produced a 15.45 GB host need. The actual checkout backing volume at the same time had 37.09 GB free of 245.1 GB and no host-relief need under the current policy.
+
+The collector now accepts a paired free/total host observation and treats unknown host facts as unknown instead of guessing from the image. The normal owner supplies the backing workspace volume facts; its existing image lease, claim, compiler guards, quota and image-pressure floors remain intact. No actual collection was run.
+
+A focused temporary-lane dry-run regressed red before the fix (two lanes instead of one; 20261220T205422489Z-47038-23hgyp), and passed after it (20261220T205513520Z-48877-efeqml); the same test confirms genuine low host space still plans both. Full host-relief suite had six passing tests and one unrelated existing fixture-policy mismatch: the 500 GiB / 30 GiB vector expects 20 GiB need while current host floor implementation returns 2 GiB (20261220T205451848Z-48037-tgg4ym). A fresh promoted real dry-run is still required to establish the selected lane plan.

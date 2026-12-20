@@ -1,0 +1,5 @@
+# Linux Worker Partition Audit
+
+The reported native-stage capacity refusal does not establish host disk exhaustion or identify the metered directory or its owner. Source tests distinguish the typed directory-partition capacity error from a generic error of the same text and describe automatic in-place retirement and retry for a full lease store. That behavior cannot be attributed to this incident without the underlying typed error and partition telemetry. The retained-partition collector explicitly protects live partitions and collects only reserved stranded names once quiet; no verified scoped operator recovery for this worker was established. Do not manually delete a partition based on this evidence. Persistent retries warrant tracing the originating typed error and worker partition occupancy before deciding whether a code fix is needed.
+
+Sources: `🧰️framework/🔨️modules/🏃️process/🔒️leases/🧪️tests/🚨️partition-full/🟦️.ts` and `🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🗑️retained.test.ts`.

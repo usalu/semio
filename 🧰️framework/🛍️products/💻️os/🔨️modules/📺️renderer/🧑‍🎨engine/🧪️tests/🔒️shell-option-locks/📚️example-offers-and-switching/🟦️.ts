@@ -10,6 +10,9 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
+import { renderHook } from "@testing-library/react";
+import { useCommandState } from "../../../🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx";
+import type { ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 
 /** 🔀 Registers the example offer, neutral ownership vector, switch admission and remembered example tests. */
 export function registerExampleOffersAndSwitchingTests(): void {
@@ -17,6 +20,34 @@ export function registerExampleOffersAndSwitchingTests(): void {
     for (const row of commandRoutingFixture) expect(commandRoutesThroughInputFunnelV1(row.command, row.kind)).toBe(row.funnel);
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx"), "utf8");
     expect(source).toMatch(/commandRoutesThroughInputFunnelV1\(commandId,.*\).*\)\s*\{\s*void onActionStable\(/);
+  });
+  it("requests exact completion for the palette example switch in its active language", () => {
+    const address = { owner: { app: { pluginId: "puzzle", appId: "editor" } }, commandId: SET_ACTIVE_EXAMPLE_ACTION_ID } as const;
+    const label = { en: "Set Active Example", de: "Aktives Beispiel festlegen" };
+    const session = { pluginId: "puzzle", instanceId: 7, app: { controllerId: "puzzle", role: "editor" } };
+    const dispatched: { action: unknown; title: string | undefined }[] = [];
+    const inputs = {
+      resolvedCommands: [{ address, definition: { id: address.commandId, kind: "mutation", label: { native: label, reuse: label } } }],
+      expandedCommandIdRef: { current: null }, commandStagedArgsByCommandIdRef: { current: {} },
+      scope: { rootRef: { current: null } }, session, resolveSyncTargetSession: () => session,
+      loadedPlugins: [{ handle: { pluginId: "puzzle" } }], commandCategoryList: [],
+      documentTransferRef: { current: {} }, replayShellOwnedCommandRef: { current: null },
+      tutorialRecordingRef: { current: false }, uiTerminology: "native",
+      onActionStable: (action: unknown, lifecycle: ActionDispatchLifecycleV1 | undefined) => dispatched.push({ action, title: lifecycle?.taskTitle }),
+    };
+    const hook = renderHook(({ uiLocale }) => useCommandState({ ...inputs, uiLocale } as unknown as Parameters<typeof useCommandState>[0]), {
+      initialProps: { uiLocale: "en" },
+    });
+    try {
+      for (const uiLocale of ["en", "de"] as const) {
+        hook.rerender({ uiLocale });
+        hook.result.current.onCommand(address, { exampleId: EMPTY_EXAMPLE_ID });
+        expect(dispatched.at(-1)).toEqual({
+          action: { controllerId: "puzzle", action: SET_ACTIVE_EXAMPLE_ACTION_ID, commandAddress: address, args: { exampleId: EMPTY_EXAMPLE_ID } },
+          title: label[uiLocale],
+        });
+      }
+    } finally { hook.unmount(); }
   });
   it("shows an example loaded through any route as the picker value only when the picker offers it, else as no example", () => {
     const offered = [{ id: "demo" }, { id: "concrete-forest" }];

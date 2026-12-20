@@ -172,11 +172,19 @@ export const setExpectedReloads = (value: typeof expectedReloads): void => {
   expectedReloads = value;
 };
 
-export let probeReloadAt = 0;
+let probeReload: { page: Page; at: number } | null = null;
 
-/** 🔬️ Replaces `probeReloadAt`; the state module is the only place the binding is assigned. */
-export const setProbeReloadAt = (value: typeof probeReloadAt): void => {
-  probeReloadAt = value;
+/** 🔬️ Arms the current page for one probe-owned reload, or clears the expectation with zero. */
+export const setProbeReloadAt = (value: number): void => {
+  probeReload = value > 0 ? { page, at: value } : null;
+};
+
+/** 🔃️ Checks whether a main-frame navigation belongs to the reload initiated by the probe. */
+export const consumeProbeReloadForPageV1 = (target: Page, at: number = Date.now()): boolean => {
+  if (probeReload === null || probeReload.page !== target) return false;
+  const elapsed = at - probeReload.at;
+  probeReload = null;
+  return elapsed >= 0 && elapsed < 8000;
 };
 
 export let invalidatedBy: string | null = null;

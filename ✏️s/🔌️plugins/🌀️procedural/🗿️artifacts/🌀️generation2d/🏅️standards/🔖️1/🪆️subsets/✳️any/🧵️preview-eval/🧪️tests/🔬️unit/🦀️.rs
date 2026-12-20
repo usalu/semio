@@ -491,3 +491,20 @@ fn evaluated_target_slots_match_the_neutral_last_write_law(){
   for(target,key)in [(PreviewEvalTarget::Document,"document"),(PreviewEvalTarget::Generation,"generation")]{assert_eq!(link.evaluated_digest(target),row["expected"].get(key).and_then(serde_json::Value::as_u64));}
  }
 }
+
+#[test]
+fn forgetting_one_evaluated_target_preserves_the_other() {
+    let mut link = PreviewEvalRunLink::default();
+    link.note_evaluated(PreviewEvalTarget::Document, 41);
+    link.note_evaluated(PreviewEvalTarget::Generation, 42);
+    link.forget_evaluated(PreviewEvalTarget::Document);
+    assert_eq!(link.evaluated_digest(PreviewEvalTarget::Document), None);
+    assert_eq!(link.evaluated_digest(PreviewEvalTarget::Generation), Some(42));
+    let mut sessions = Sessions::new();
+    let windows = [("document", "preview", PreviewEvalTarget::Document), ("generation", "preview", PreviewEvalTarget::Generation)];
+    let current = [(PreviewEvalTarget::Document, 41), (PreviewEvalTarget::Generation, 42)].into_iter().collect();
+    owe_moved_targets(&mut sessions.parts(), &link, &windows, &current, tick_grant()).expect("forgotten target is owed");
+    assert!(sessions.document.window_tick_owed("document"));
+    assert!(!sessions.generation.window_tick_owed("generation"));
+    sessions.retire();
+}

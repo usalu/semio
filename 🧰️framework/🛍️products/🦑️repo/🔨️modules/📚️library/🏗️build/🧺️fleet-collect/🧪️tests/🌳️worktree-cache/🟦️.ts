@@ -62,3 +62,15 @@ test("the signal ends the class before anything is taken",async()=>{
  await expect(collectWorktreeCacheV1(w.root,{free:()=>1,emergency:w.reach as never},{dryRun:false,signal:controller.signal,nowMs:w.now,directory:w.directory,policy})).rejects.toThrow();
  expect(existsSync(join(w.root,".cache","old"))).toBe(true);
 });
+
+
+test("the worktree sweep preserves both declared graph serving generations",async()=>{
+ const w=world([{name:"old",bytes:5000,idleMinutes:60_000}]);
+ const ledger=join(w.root,...meshPolicyV1.disk.cacheLedger);
+ writeFileSync(ledger,JSON.stringify({roots:{native:{directory:".cache",undeclaredUnusedAgeMs:fixture.ledger.unusedAgeMs,undeclaredQuietMs:fixture.ledger.quietMs,ignored:fixture.ledger.ignored}},areas:[{id:"graph",root:"native",kind:"partition",directory:"b/g",partition:"graph",managed:{owner:"image"}}]}));
+ const serving=join(w.root,".cache","b","g","serving");mkdirSync(serving,{recursive:true});
+ for(const name of ["current","previous"])writeFileSync(join(serving,name),name);
+ const outcome=await run(w,1,false);
+ expect(outcome.items!.some(item=>item.path.includes("old"))).toBe(true);
+ for(const name of ["current","previous"])expect(existsSync(join(serving,name))).toBe(true);
+});

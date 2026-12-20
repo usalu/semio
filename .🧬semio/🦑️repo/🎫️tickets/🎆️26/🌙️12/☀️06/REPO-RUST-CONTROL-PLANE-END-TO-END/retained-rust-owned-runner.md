@@ -1,0 +1,13 @@
+# Owned Retained Rust Test and Receipt Issuer
+
+The retained Rust worker source now issues a compile-only executable plan tied to the exact active checkout holder and originating workspace. The plan carries the Cargo workspace member ID, exact target, canonical target source, selected test and fixed arguments. Copied, expired and wrong-workspace plans fail the original-source check.
+
+The off-route runner requires a matching worker identity, issued native caller, offline registry authority and real local host grant. It opens the verified checkout and existing compiler store and lane, obtains metadata under the retained configuration, and runs the fixed Cargo test build under the original registry, CPU, configuration and source owners. The retained build shares the existing Cargo relay and immutable lock planning. Bounded Cargo output must name one success-completed artifact matching the selected package ID, target, target source and local target directory. The remote unit cache is disabled for this operation.
+
+The worker pins the actual artifact under the local compiler lane. The publication owner holds its shared lease and rechecks the physical executable and content digest around the consumer. The owned harness runs one exact filter. A portable normal exit must agree with the exact libtest case, its count and summary. The worker binds the observed executable and terminal digests to the exact invocation and still-live compiler authority with the existing worker-role document signer. Source, artifact, host and compiler continuations must finish before the receipt reaches the caller.
+
+The runner has no generic fleet registration. Live Cargo, native compilation, worker signing and fleet dispatch were not exercised in this slice. Acceptance still needs the worker's authenticated Original invocation handoff and a live, admitted validation of Cargo metadata, the issued compiler configuration and the installed Rust harness together.
+
+## Verification
+
+The five focused tests passed 270 assertions. The Process capacity fixture passed separately with 15 assertions because the Process test receiver settles each declared process birth. The 16 neutral Cargo and libtest cases agreed with SQLite on exact artifacts, build completion, process exit, ignored cases, ambiguity and terminal shape. A tiny owned Node fixture exercised completed capture under the real publication reader, including owner mismatch and post-callback byte changes. The worker integration fixture verified that unregistered callers are refused before admission. Existing retained source, selector and receipt tests passed, including wrong-workspace and expired executable plans. The scoped whitespace check passed.

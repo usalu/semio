@@ -27,17 +27,22 @@ export async function withFundedDarwinCompilerChildSetupV1<T>(input:ChildSetupV1
  const maximumPhysicalBytes=filesystemBytes+protocol.allocationUnitBytes;
  requireDarwinHostCommitmentV1(commitment,directory,maximumPhysicalBytes,control);
  const leaseDirectory=repositoryLeaseDirectoryV1(workspace),resource=protocol.resourcePrefix+repositoryPartitionBaseDirectoryV1(workspace,protocol.partition);
+ const started=performance.now(),progress=(stage:string)=>control.publish({resource:"compiler-child:"+stage,mode:"exclusive",elapsedMs:performance.now()-started});
+ await progress("writer-wait");
  const lease=await acquireQueuedResourceLease({directory:leaseDirectory,resource,mode:"exclusive",owner:randomBytes(16).toString("hex"),control,signal:control.signal});
  try{
+  await progress("funding");
   const rustWriter=captureResourceLeaseWriterProofV1(lease,leaseDirectory,resource,control);
   const policy=readNativeStorageReservationPolicyV1(parent.storage,parent.control);
   let staged:Awaited<ReturnType<typeof stageFundedDarwinRustCompilerSubstrateBirthV1>>|undefined;
   const opening={directory,leaseDirectory,filesystemBytes,maximumPhysicalBytes,control};
   return await withRepositoryCacheStoreFundedChildStorageV1(parent,opening,{owner:receipt.owner,metadataBytes:receipt.metadataBytes,policySha256:receipt.policySha256,policy,invocation},async (mounted,reservation,actual)=>{
+   await progress("binding");
    await bindDarwinHostCommitmentV1(commitment,mounted,{...opening,control:actual});
    return body(mounted,reservation,actual);
   },{
    stage:async authority=>{
+    await progress("staging");
     requireDarwinHostCommitmentV1(commitment,directory,maximumPhysicalBytes,authority.control);
     authority.check();
     staged=await stageFundedDarwinRustCompilerSubstrateBirthV1(invocation,authority.control,rustWriter,authority.reservation,authority.issuance,authority.writer,createFundedDarwinCompilerBirthPortV1(commitment,authority.check));
@@ -45,6 +50,7 @@ export async function withFundedDarwinCompilerChildSetupV1<T>(input:ChildSetupV1
     return {receiptSha256:staged.observation.receiptSha256};
    },
    verifyMounted:async authority=>{
+    await progress("verifying");
     requireDarwinHostCommitmentV1(commitment,directory,maximumPhysicalBytes,authority.control);
     if(!staged||authority.observation.receiptSha256!==staged.observation.receiptSha256||authority.observation.backingIdentity!==staged.observation.backingIdentity)throw Error("Original staged Darwin compiler backing required");
     authority.check();

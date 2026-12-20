@@ -1,0 +1,50 @@
+{
+  "minimumPublicationMilliseconds": 10000,
+  "command": "repo",
+  "records": [
+    {"reason":"compiler-artifact","fresh":false,"package_id":"registry+index#serde@1.0.0","target":{"name":"serde"},"filenames":["/owned/serde.rlib"]},
+    {"reason":"compiler-artifact","fresh":true,"package_id":"registry+index#serde@1.0.0","target":{"name":"serde"},"filenames":["/owned/serde.rlib"]},
+    {"reason":"build-script-executed","fresh":false,"package_id":"registry+index#serde@1.0.0"},
+    {"reason":"compiler-message","message":{"rendered":"error[E0000]: sample error"}},
+    {"reason":"compiler-artifact","fresh":false,"package_id":"registry+index#serde@1.0.0","target":{"name":"serde"},"filenames":[]},
+    {"reason":"capacity-wait","elapsedMs":50000}
+  ],
+  "cases": [
+    {
+      "name":"New artifacts advance the release attempt while fresh outputs and growth waits do not",
+      "output":"diagnostics",
+      "start":500,
+      "records":[[1000,1],[1200,0],[1500,2],[2000,0],[8000,3],[9000,4],[10000,5],[11200,0],[11300,0]],
+      "success":true,
+      "expected":[[1,700],[3,10700],[4,10800]]
+    },
+    {
+      "name":"Capacity-wait notices never publish completed artifacts",
+      "output":"diagnostics",
+      "start":0,
+      "records":[[1200,0],[5000,0],[25000,5],[50000,5]],
+      "success":false,
+      "expected":[[1,1200]]
+    },
+    {
+      "name":"Machine consumers receive their existing feed",
+      "output":"compiler-records",
+      "start":0,
+      "records":[[1200,0],[12000,0]],
+      "success":true,
+      "expected":[]
+    },
+    {
+      "name":"An entirely fresh release has no newly built artifact to report",
+      "output":"diagnostics",
+      "start":0,
+      "records":[[1200,1],[12000,2],[50000,5]],
+      "success":true,
+      "expected":[]
+    }
+  ],
+  "render": {
+    "en":"repo · Release Cargo reported 3 newly built artifacts by 10 s in this attempt",
+    "de":"repo · Release-Cargo meldete bis Sekunde 10 dieses Versuchs 3 neu gebaute Artefakte"
+  }
+}

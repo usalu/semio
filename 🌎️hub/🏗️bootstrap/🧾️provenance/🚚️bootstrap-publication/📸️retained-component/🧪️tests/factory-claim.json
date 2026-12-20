@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact",
+      "accepted": true
+    },
+    {
+      "name": "host",
+      "accepted": false
+    },
+    {
+      "name": "mode",
+      "accepted": false
+    },
+    {
+      "name": "empty",
+      "accepted": false
+    },
+    {
+      "name": "issuer",
+      "accepted": false
+    },
+    {
+      "name": "consumer",
+      "accepted": false
+    }
+  ]
+}

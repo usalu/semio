@@ -4,6 +4,8 @@ import "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/
 
 // 🧬️ Din18599Snapshot schema — every field with its state class.
 
+message FacadeDaylightEvidence { double room_depth_m = 1; double room_width_m = 2; double opening_width_m = 3; double lintel_height_m = 4; double work_plane_height_m = 5; bool allow_extended_depth = 6; string reference = 7; }
+message LightingRoomIndexEvidence { double room_length_m = 1; double room_width_m = 2; double luminaire_height_m = 3; double work_plane_height_m = 4; string reference = 5; }
 message ThermalZone {
   // @state artifact
   string id = 1;
@@ -29,6 +31,9 @@ message ThermalZone {
   double lighting_power_wm2 = 11;
   // @state artifact
   optional string fan_schedule = 14;
+  optional string occupancy_profile = 15;
+  FacadeDaylightEvidence facade_daylight = 16;
+  LightingRoomIndexEvidence lighting_room_index = 17;
 }
 
 message EnvelopeElement {
@@ -115,6 +120,23 @@ message PvMonthlyEvidence {
   repeated double plane_irradiation_kwh_m2 = 3;
 }
 
+message HeatLedCogenerationEvidence { bool heat_led = 1; double annual_delivered_heat_kwh = 2; double network_efficiency = 3; double cogeneration_heat_share = 4; double electricity_to_heat_ratio = 5; double cogeneration_total_efficiency = 6; double peak_heat_efficiency = 7; string reference = 8; }
+message WindPowerClass {
+  optional double upper_mps = 1;
+  double net_power_kw = 2;
+}
+
+message WindProductionEvidence {
+  bool near_building = 1;
+  double hub_height_m = 2;
+  double height_exponent = 3;
+  double rated_power_kw = 4;
+  repeated double wind_speed_at_10m_mps = 5;
+  string wind_source = 6;
+  string power_source = 7;
+  repeated WindPowerClass power_classes = 8;
+}
+
 message Renewables {
   // @state artifact
   double pv_area_m2 = 1;
@@ -124,6 +146,8 @@ message Renewables {
   double solar_thermal_kwh_a = 3;
   // @state artifact
   PvMonthlyEvidence pv_monthly = 4;
+  WindProductionEvidence wind_production = 5;
+  HeatLedCogenerationEvidence heat_led_cogeneration = 6;
 }
 
 message MonthlyClimate {

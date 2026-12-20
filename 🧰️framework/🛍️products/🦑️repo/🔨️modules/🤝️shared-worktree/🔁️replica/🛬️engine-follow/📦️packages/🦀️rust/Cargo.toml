@@ -23,6 +23,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-replica-conflicts = { path = "../../../📣️conflicts/📦️packages/🦀️rust" }
 semio-framework-replica-engine-sets = { path = "../../../🧳️engine-sets/📦️packages/🦀️rust" }
 semio-framework-replica-engine-base = { path = "../../../🧱️engine-base/📦️packages/🦀️rust" }
 semio-framework-replica-apply = { path = "../../../🛬️materialise/📦️packages/🦀️rust" }

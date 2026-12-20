@@ -1,0 +1,5 @@
+# Native Admission Wait
+
+In run `w0Ln6L5`, the mutations unit's gross allowance grew from 2048 to 2747 MiB. The broker's usable budget is the lesser of the physical share and gross parent allowance, less observed non-compiler memory; running units also consume that budget. A different unit remained running at the recorded 36, 66 and 96 second waits. The target did not start in that attempt, while the subsequent log reports other units continuing from 1029 to 1069 compiled.
+
+The authored schema specifies a 120-second compiler wrapper temporary failure to release Cargo unit locks, followed by typed retry with bounded backoff and no retry limit. This differs from the 45-minute broker queue bound. The existing typed tempfail suite passed 11 tests and 37 assertions, including component-pass retry, cancellation, and genuine compiler failures. The observed queue does not establish a grant accounting bug; no admission source was changed. Verify the actual same-cut retry and retained growth separately before diagnosing further.

@@ -1,3 +1,4 @@
+import ingress from "../../../../../🔌️plugin/🏇️mounted-owner/🧬️schema/command-ingress.json";
 import { TYPED_OPERATION_DIAGNOSTIC } from "../📬️typed-result/🟦️.ts";
 import type { Diagnostic as OwnedOperationDiagnostic } from "@semio-tech/framework/diagnostic/controlled";
 /** 📥️ Invocation reassembly: command inspection, `performInvocation`, `invocationFromFrames`, context-menu calls and the guest-ingress generation counter.
@@ -130,6 +131,9 @@ export function pasteArgumentsWithIntegerCarriers(args: Readonly<Record<string, 
   return { ...args, fragment: { ...fragment, packBytes: bytes.map(byte => packUInt(BigInt(byte))) } };
 }
 
+export const COMMAND_INGRESS_CAPACITY_FAULT = "renderer.invocation.command-too-large";
+
+/** 🎛️ Refuses a command backing before the mounted actor takes ownership. */
 export async function performInvocation(client: AppChannelClient, instanceId: number, invocation: unknown, invocationKind: "action" | "command", viewState: unknown, dispatch?: PluginDispatchHintV1): Promise<InvocationResponse> {
   assertAddressedInvocation(invocation, invocationKind, instanceId);
   const invocationRecord = invocation as { readonly address?: { readonly actionId?: unknown; readonly commandId?: unknown }; readonly arguments?: Record<string, unknown> } | null;
@@ -139,7 +143,6 @@ export async function performInvocation(client: AppChannelClient, instanceId: nu
     const args = invocationRecord?.arguments;
     const payload = args?.payload;
   }
-  noteGuestIngressV1(instanceId);
   const hopDetail = { instanceId, actionId: String(actionId), invocationKind };
   const closeInvoke = hopTrace.open("invoke", hopDetail);
   let response: InvocationResponse;
@@ -150,7 +153,14 @@ export async function performInvocation(client: AppChannelClient, instanceId: nu
     const appPaste = invocationKind === "command" && actionId === "paste" && typeof owner?.pluginId === "string" && typeof owner.appId === "string";
     const carried = args && (appPaste ? pasteArgumentsWithIntegerCarriers(args) : importChunkWithIntegerCarriers(args, packUInt));
     const command = carried === args ? invocation : { ...invocationRecord, arguments: carried };
-    const wire = hopTrace.time("encode", hopDetail, () => ({ command: encodePackValue(command), view: admitCrossingViewContext(`${invocationKind} ${String(actionId)}`, viewState) }));
+    const wire = hopTrace.time("encode", hopDetail, () => {
+      const capacityFault = () => new SemioFaultError({ origin: "renderer", code: COMMAND_INGRESS_CAPACITY_FAULT, severity: "error", message: "The command backing exceeds the mounted ingress capacity", retryable: false });
+      if (carried && Object.values(carried).some(value => typeof value === "string" && value.length > ingress.maximum)) throw capacityFault();
+      const packed = encodePackValue(command);
+      if (packed.byteLength > ingress.maximum) throw capacityFault();
+      return { command: packed, view: admitCrossingViewContext(`${invocationKind} ${String(actionId)}`, viewState) };
+    });
+    noteGuestIngressV1(instanceId);
     frames = await hopTrace.timeAsync("channel", hopDetail, () => client.command(wire.command, wire.view, dispatch));
     const leftover = pendingTurnEffects.get(instanceId) ?? [];
     pendingTurnEffects.delete(instanceId);

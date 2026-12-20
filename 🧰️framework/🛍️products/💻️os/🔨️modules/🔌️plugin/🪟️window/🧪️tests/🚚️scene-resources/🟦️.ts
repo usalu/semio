@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
+import { Database } from "bun:sqlite";
 import { sort } from "d3-array";
 import fixture from "./🔣️.json" with { type: "json" };
 import budget from "../../../../../../../🔨️modules/🖱️ui/🧬️contract/📏️budget/🧬️schema/🔣️.json" with { type: "json" };
@@ -16,4 +17,31 @@ test("independent medium-lane budget oracle", () => {
   const choose = (credit: number) => sort(costs).filter(cost => { if (cost > credit) return false; credit -= cost; return true; });
   expect(choose(allTreeCredit)).toEqual(costs);
   expect(choose(pageNodes * fixture.mediumLanes.maximumInlinePageCredits)).toEqual([]);
+});
+
+test("large text draft keeps the full UTF-8 data across resource pages", () => {
+  const shape = {
+    type: "object",
+    required: ["unit", "repeat", "suffix"],
+    additionalProperties: false,
+    properties: {
+      unit: { const: "x" },
+      repeat: { type: "integer", minimum: 1 },
+      suffix: { type: "string", minLength: 1 },
+    },
+  };
+  const draft = fixture.textDraft;
+  expect(new Ajv().validate(shape, draft)).toBe(true);
+  const buffer = draft.unit.repeat(draft.repeat) + draft.suffix;
+  const bytes = new TextEncoder().encode(buffer);
+  const database = new Database(":memory:");
+  try {
+    const row = database.query("SELECT length(CAST(? AS BLOB)) AS bytes, substr(?, ? + 1) AS suffix")
+      .get(buffer, buffer, draft.repeat);
+    expect(row).toEqual({ bytes: bytes.length, suffix: draft.suffix });
+    expect(bytes.length).toBeGreaterThan(resource.const.pageBytes);
+    expect(bytes.length).toBeLessThan(resource.const.maximumBytes);
+  } finally {
+    database.close();
+  }
 });

@@ -31,6 +31,25 @@ row_patch! { ItemPatch of Item { set { value: i64 } nest { parts: PartDelta } se
 list_delta! { ItemDelta { removal: ItemRemoval, insertion: ItemInsertion, relocation: ItemRelocation, modification: ItemModification, row: Item, patch: ItemPatch, key: id } }
 
 #[test]
+fn typed_list_delta_view_borrows_ordered_edit_sections() {
+    use semio_framework_mutation_diff::ListDeltaView;
+    let delta = PartDelta {
+        removed: vec![PartRemoval { id: "p2".into(), index: 1 }],
+        inserted: vec![PartInsertion { index: 2, row: Part { id: "p9".into(), weight: 9 } }],
+        moved: vec![PartRelocation { id: "p4".into(), from: 3, to: 0 }],
+        modified: vec![PartModification { id: "p3".into(), patch: PartPatch { weight: Some(30) } }],
+    };
+    let view: &dyn ListDeltaView<Row = Part, Key = String, Patch = PartPatch> = &delta;
+    assert_eq!((view.removed_len(), view.inserted_len(), view.moved_len(), view.modified_len()), (1, 1, 1, 1));
+    assert_eq!((view.removed_index(0), view.inserted_index(0), view.moved_from(0), view.moved_to(0)), (1, 2, 3, 0));
+    assert!(std::ptr::eq(view.removed_key(0), &delta.removed[0].id));
+    assert!(std::ptr::eq(view.inserted_row(0), &delta.inserted[0].row));
+    assert!(std::ptr::eq(view.moved_key(0), &delta.moved[0].id));
+    assert!(std::ptr::eq(view.modified_key(0), &delta.modified[0].id));
+    assert!(std::ptr::eq(view.modified_patch(0), &delta.modified[0].patch));
+}
+
+#[test]
 fn row_patch_keeps_nested_fields_between_scalar_blocks() {
     let json = semio_framework_pack_json::to_json_string(&ItemPatch::default());
     assert_eq!(json, r#"{"value":null,"parts":{"removed":[],"inserted":[],"moved":[],"modified":[]},"label":null}"#);
@@ -477,4 +496,21 @@ fn fail_closed_rows_are_retired_never_bare_dropped() {
     }
     assert!(RETIRED.with(|cell| cell.get()) > 0, "the cold-disposal hook ran");
     assert_eq!(BARE_DROPS.with(|cell| cell.get()), 0);
+}
+
+#[test]
+fn borrowed_delta_view_matches_neutral_rows() {
+    use semio_framework_mutation_diff::ListDeltaView;
+    let delta = ItemDelta {
+        removed: vec![ItemRemoval { id: "old".into(), index: 3 }],
+        inserted: vec![ItemInsertion { index: 1, row: item("new", 7) }],
+        moved: vec![ItemRelocation { id: "move".into(), from: 2, to: 0 }],
+        modified: vec![ItemModification { id: "edit".into(), patch: ItemPatch { value: Some(9), ..ItemPatch::default() } }],
+    };
+    let actual = format!("{}:{}:{}|{}:{}:{}|{}:{}:{}:{}|{}:{}:{}\n",
+        delta.removed_len(), delta.removed_key(0), delta.removed_index(0),
+        delta.inserted_len(), delta.inserted_index(0), delta.inserted_row(0).id,
+        delta.moved_len(), delta.moved_key(0), delta.moved_from(0), delta.moved_to(0),
+        delta.modified_len(), delta.modified_key(0), delta.modified_patch(0).value.unwrap());
+    assert_eq!(actual, include_str!("delta-view.txt"));
 }

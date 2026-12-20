@@ -47,7 +47,7 @@ export interface SealedPointerV1{readonly version:1;readonly entry:string;readon
 /** 🧮️ What a promotion changed against the snapshot it replaced: the cause of a new implementation digest (a rebuild of the graph must trace back to an edited input or to such a change). */
 export interface SealedChangesV1{readonly previous:string|null;readonly added:number;readonly removed:number;readonly changed:number;readonly paths:readonly string[]}
 /** 🧾️ What a promotion proved about one snapshot. */
-export interface SealedReceiptV1{readonly version:2;readonly entry:string;readonly digest:string;readonly loader:string;readonly createdAtMs:number;readonly capturedAtMs?:number;readonly changes:SealedChangesV1;readonly validation:Readonly<{syntaxFiles:number;syntaxMilliseconds:number;loadMilliseconds:number|null}>;readonly tree:SealedTreeV1|null}
+export interface SealedReceiptV1{readonly version:2;readonly entry:string;readonly digest:string;readonly loader:string;readonly createdAtMs:number;readonly capturedAtMs?:number;readonly exactSource?:true;readonly changes:SealedChangesV1;readonly validation:Readonly<{syntaxFiles:number;syntaxMilliseconds:number;loadMilliseconds:number|null}>;readonly tree:SealedTreeV1|null}
 /** 🚧️ One place that blocks a promotion. */
 /** 🧾️ One place a candidate is refused: `message` is the compact summary (one line, at most 300 characters); `detail` is the whole reason in every language when the summary had to be cut. */
 export interface SealedRowV1{readonly path:string;readonly line:number;readonly column:number;readonly message:string;readonly detail?:string}
@@ -75,7 +75,10 @@ export function sealedPointerOfV1(value:unknown):SealedPointerV1|undefined{
 }
 /** 🪪️ Admits a receipt record. */
 export function sealedReceiptOfV1(value:unknown):SealedReceiptV1|undefined{
- if(!closed(value,["version","entry","digest","loader","createdAtMs","changes","validation","tree",...value!==null&&typeof value==="object"&&"capturedAtMs" in value?["capturedAtMs"]:[]])||value.version!==2||!(value.capturedAtMs===undefined||count(value.capturedAtMs))||!text(value.entry)||!hex.test(String(value.digest))||!hex.test(String(value.loader))||!count(value.createdAtMs)||!closed(value.changes,["previous","added","removed","changed","paths"])||!(value.changes.previous===null||hex.test(String(value.changes.previous)))||!count(value.changes.added)||!count(value.changes.removed)||!count(value.changes.changed)||!rows(value.changes.paths,(row):row is string=>text(row))||value.changes.paths.length>200||!closed(value.validation,["syntaxFiles","syntaxMilliseconds","loadMilliseconds"])||!count(value.validation.syntaxFiles)||!count(value.validation.syntaxMilliseconds)||!(value.validation.loadMilliseconds===null||count(value.validation.loadMilliseconds)))return undefined;
+ if(value===null||typeof value!=="object")return undefined;
+ const optional=["capturedAtMs","exactSource"].filter(key=>Object.hasOwn(value,key));
+ if(!closed(value,["version","entry","digest","loader","createdAtMs","changes","validation","tree",...optional])||value.version!==2||!(value.capturedAtMs===undefined||count(value.capturedAtMs))||!text(value.entry)||!hex.test(String(value.digest))||!hex.test(String(value.loader))||!count(value.createdAtMs)||!closed(value.changes,["previous","added","removed","changed","paths"])||!(value.changes.previous===null||hex.test(String(value.changes.previous)))||!count(value.changes.added)||!count(value.changes.removed)||!count(value.changes.changed)||!rows(value.changes.paths,(row):row is string=>text(row))||value.changes.paths.length>200||!closed(value.validation,["syntaxFiles","syntaxMilliseconds","loadMilliseconds"])||!count(value.validation.syntaxFiles)||!count(value.validation.syntaxMilliseconds)||!(value.validation.loadMilliseconds===null||count(value.validation.loadMilliseconds)))return undefined;
+ if(optional.includes("exactSource")&&(value.exactSource!==true||!count(value.capturedAtMs)||value.tree===null))return undefined;
  return value.tree===null||sealedTreeOfV1(value.tree)?value as unknown as SealedReceiptV1:undefined;
 }
 const rowOf=(row:unknown):row is SealedRowV1=>row!==null&&typeof row==="object"&&closed(row,"detail"in row?["path","line","column","message","detail"]:["path","line","column","message"])&&text(row.path,1024)&&count(row.line)&&count(row.column)&&text(row.message,300)&&(row.detail===undefined||text(row.detail,sealedPolicyV1.maximumBlockedDetailCharacters));
@@ -324,6 +327,12 @@ export function sealedTreeDriftV1(workspace:string,tree:SealedTreeV1,policy:Seal
 export interface SealedDriftSessionV1{readonly stats:Map<string,ReturnType<typeof facts>>;readonly hashes:Map<string,readonly[string,string]>;readonly listings:Map<string,string|undefined>}
 /** 🧠️ Opens an empty drift session. */
 export const sealedDriftSessionV1=():SealedDriftSessionV1=>({stats:new Map(),hashes:new Map(),listings:new Map()});
+/** 🔏️ Reuses only a witnessed exact capture whose original tree still matches the live source. */
+export function sealedExactSourceV1(workspace:string,receipt:SealedReceiptV1|undefined,policy:SealedPolicyV1,environment:Readonly<Record<string,string|undefined>>,startedAtMs?:number,session?:SealedDriftSessionV1):boolean{
+ return receipt?.exactSource===true&&receipt.tree!==null&&receipt.capturedAtMs!==undefined
+  &&(startedAtMs===undefined||receipt.capturedAtMs>=startedAtMs)
+  &&sealedTreeDriftV1(workspace,receipt.tree,policy,environment,session).fresh;
+}
 /** 📸️ What a capture remembers beyond the bytes of its files: the directories it passed, the listings it read, the absences it found and the packages it found unresolved. */
 export interface SealedStructureV1{readonly directories:readonly Readonly<{path:string;dev:string;ino:string}>[];readonly observations:readonly(Readonly<{kind:"absent";path:string}>|Readonly<{kind:"directory";path:string;entries:readonly(readonly[string,"d"|"f"])[]}>|Readonly<{kind:"package";specifier?:string;from?:string;candidate?:string|null}>)[]}
 /** 🕳️ Every path an installation would create to provide a package a capture found unresolved: its `node_modules` directory beside the importer and in each ancestor directory up to the workspace root (nearest first), so the capture's tree drifts, and the snapshot is taken again, the moment the package is installed.

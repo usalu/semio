@@ -140,6 +140,12 @@ impl<I:SourceOwner,T:SourceReceived<I>,O:NativeSourceOrigin<I>>OwnedFieldReceivi
   if self.closing||self.failed||self.phase!=8{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})}
   let poll=match self.receiver.get_mut(){Some(receiver)if !receiver.output_ready()=>physical(receiver.advance(native,witness,body,maximum_work_units,child_grant(g)).map_err(primary)),_=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})};self.advanced(poll)
  }
+ fn recovery_pending(&self)->bool{self.receiver.get().is_some_and(|receiver|receiver.pending_recovery_required())}
+ fn recover_pending(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->OwnedPoll{
+  let Some(receiver)=self.receiver.get_mut()else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})};
+  let poll=if receiver.pending_own_action(){receiver.recover_pending_own(control)}else if receiver.pending_nested_action(){receiver.recover_pending_nested(control)}else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})};
+  self.advanced(physical(poll.map_err(primary)))
+ }
  fn advance_local(&mut self,input:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll{let poll=self.selected(input,body,effect);self.advanced(poll)}
  fn is_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==13&&self.output.value.is_some()}
  fn take_into(&mut self,output:&mut Option<T>,effect:&mut RetainedAllocationEffect<'_>)->OwnedTake{if !self.is_ready(){return done(effect,Err(invariant()))}move_into(&mut self.output.value,output,effect)}

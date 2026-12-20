@@ -395,14 +395,14 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                 app_maintenance_turn(&mut app,cx).map_err(|error| format!("maintenance: {error:?}"))?;
                 artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).map_err(|error| format!("renew {turns}: {error:?}"))?;semio_framework_job::testkit::renew_payload_page_grant(cx);cx.with_retained_loan(mounted_policy.preparation, |same| semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), same)).map_err(semio_framework_job::OriginalTurnFailure::from)).map_err(|error| format!("turn {turns}: {error:?}"))?;artifact_app_laws::retain_original_ownership_receipts(&mut app, mounted_policy, &mut ownership_receipts).map_err(|error| format!("receipts {turns}: {error:?}"))?;
                 turns += 1;
-                while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(&mut app,id,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation).expect("original fixture page presentation") {
+                while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(&mut app,id,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation,cx).expect("original fixture page presentation") {
                     if page.lane == TypedOperationResultLane::Fault {
                         let text = String::from_utf8_lossy(page.bytes()).into_owned();
-                        semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close);
+                        semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close,cx).expect("original page closes");
                         return Err(format!("turn {turns}: fault page {text}"));
                     }
                     lanes.push(page.lane);
-                    if !app.acknowledge_typed_operation_result(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close)).map_err(|error| format!("ack: {error:?}"))? {
+                    if !app.acknowledge_typed_operation_result(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close,cx).expect("original page closes")).map_err(|error| format!("ack: {error:?}"))? {
                         return Err(format!("turn {turns}: exact result ACK rejected"));
                     }
                 }

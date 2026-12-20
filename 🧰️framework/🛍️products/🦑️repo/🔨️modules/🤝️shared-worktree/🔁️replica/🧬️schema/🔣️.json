@@ -145,7 +145,8 @@
       "required": ["version", "enabled"],
       "properties": {
         "version": { "const": 1 },
-        "enabled": { "type": "boolean" }
+        "enabled": { "type": "boolean" },
+        "intent": { "enum": ["deliberate", "temporary"], "description": "EN: Why synchronization is off. `deliberate`: the machine stays off on purpose (the fleet healer never switches it on again). `temporary`: a pause that may end, which the healer switches on after the bound. No `intent` is an unmarked pause and counts like `deliberate` for the healer. DE: Warum die Synchronisation aus ist; `deliberate` bleibt absichtlich aus (der Heiler schaltet sie nie wieder ein), `temporary` darf der Heiler nach der Frist einschalten; ohne `intent` gilt die Pause als unmarkiert und wird wie `deliberate` behandelt." }
       }
     },
     "Home": {

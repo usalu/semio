@@ -2,10 +2,10 @@
 
 use semio_s_plugin_norm_compliance::spec_trace::{Realisation, SpecText, SpecTrace, SpecTraceSection, SpecTraceTable};
 
-/// 🧭️ Traceability of the DIN EN 16798 target spec: 27 ids, each with its clause, entity and realisation.
+/// 🧭️ Traceability of the DIN EN 16798 target spec: 30 ids, each with its clause, entity and realisation.
 pub const TABLE: SpecTraceTable = SpecTraceTable { code: "din16798", standard: "DIN EN 16798", spec: ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️26/NORM-ARTIFACTS-FEATURE-COMPLETE-COMPLIANCE-ASSESSMENTS/din16798-normative-scope-2026-11-21.md", spec_ids: SPEC_IDS, items: ITEMS };
 
-const SPEC_IDS: &[&str] = &["VE-01", "VE-02", "VE-03", "VE-04", "VE-05", "VE-06", "VE-07", "VE-08", "VE-09", "VE-10", "VE-11", "VE-12", "VE-13", "VE-14", "VE-15", "VE-16", "VE-17", "VE-18", "VE-19", "VE-20", "VE-21", "VE-22", "VE-23", "VE-24", "VE-25", "VE-26", "VE-27"];
+const SPEC_IDS: &[&str] = &["VE-01", "VE-02", "VE-03", "VE-04", "VE-05", "VE-06", "VE-07", "VE-08", "VE-09", "VE-10", "VE-11", "VE-12", "VE-13", "VE-14", "VE-15", "VE-16", "VE-17", "VE-18", "VE-19", "VE-20", "VE-21", "VE-22", "VE-23", "VE-24", "VE-25", "VE-26", "VE-27", "VE-31-ENVELOPE-PRESSURE", "VE-32-SITE-WIND", "VE-33-STEADY-PRESSURE"];
 
 const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("VE-01", "DIN EN 16798-1:2022-03", "Zone", Realisation::Check(&["din16798-1.top.summer.", "din16798-1.top.winter.", "din16798-1.adaptive.", "din16798-1.pmv.summer.", "din16798-1.ppd.summer."]), SpecText::new("The checks cover the implemented seasonal, adaptive and PMV/PPD models.", "Die Prüfungen erfassen die implementierten saisonalen, adaptiven sowie PMV-/PPD-Modelle.")),
@@ -35,6 +35,9 @@ const ITEMS: &[SpecTrace] = &[
     SpecTrace::new("VE-25", "DIN EN 16798-17 §§3.2, 5.3.1, 6.4.2", "Inspection", Realisation::Check(&["din16798-17.pre-inspection-documents.", "din16798-17.inspection-evidence.", "din16798-17.filter-findings."]), SpecText::new("Records the review of original and alteration documents, minimum inspection evidence and separately cited air-filter findings. Filter performance and the complete inspection remain unverified.", "Erfasst die Prüfung der Ursprungs- und Änderungsunterlagen, die Mindestnachweise der Inspektion und separat belegte Luftfilterfeststellungen. Filterleistung und vollständige Inspektion bleiben ungeprüft.")),
     SpecTrace::new("VE-26", "EN 16798-17:2017 §§6.2, 6.4.2.3 · report evidence", "Inspection", Realisation::Check(&["din16798-17.recorded-airflow.", "din16798-17.recorded-fan-power."]), SpecText::new("Records supply and extract airflow and mechanical-system fan electrical power with references. Documented values are information; missing fan-power or incomplete airflow evidence is unverified, with no efficiency threshold assumed.", "Erfasst Zu- und Abluftvolumenstrom sowie die elektrische Ventilatorleistung mechanischer Anlagen mit Nachweisen. Dokumentierte Werte sind Informationen; fehlender Leistungsnachweis oder unvollständiger Volumenstromnachweis bleiben ungeprüft, ein Effizienzgrenzwert wird nicht angenommen.")),
     SpecTrace::new("VE-27", "EN 16798-17:2017 §6.4.2.8 · report evidence", "Inspection", Realisation::Check(&["din16798-17.operating-period-comparison."]), SpecText::new("For mechanical ventilation, records the inspector’s comparison of building-use periods and operating control settings with their sources. Missing evidence is unverified; a recorded difference is information, not a compliance verdict.", "Erfasst für mechanische Lüftung den Vergleich der Gebäudenutzungszeiten mit den Betriebszeiten der Regelung durch die Inspektion samt Quellen. Fehlende Nachweise bleiben ungeprüft; eine erfasste Abweichung ist eine Information und kein Konformitätsurteil.")),
+    SpecTrace::new("VE-31-ENVELOPE-PRESSURE", "EN 16798-7:2017 Annex B B.3.3.15", "Building", Realisation::Check(&["din16798-7.envelope-pressure-leakage"]), SpecText::new("Reports the envelope leakage coefficient from a documented pressure test.", "Erfasst den Leckagekoeffizienten der Gebäudehülle aus einer dokumentierten Druckprüfung.")),
+    SpecTrace::new("VE-32-SITE-WIND", "EN 16798-7:2017 6.4.2.2", "Building", Realisation::Check(&["din16798-7.site-wind"]), SpecText::new("Reports site wind speed corrected with documented exposure factors.", "Erfasst die mit dokumentierten Expositionsfaktoren korrigierte Standortwindgeschwindigkeit.")),
+    SpecTrace::new("VE-33-STEADY-PRESSURE", "EN 16798-7:2017 6.4.2", "Zone", Realisation::Check(&["din16798-7.steady-pressure."]), SpecText::new("Reports a documented single-zone steady airflow and pressure balance.", "Erfasst eine dokumentierte stationäre Luftstrom- und Druckbilanz für eine Zone.")),
 ];
 
 /// 📑️ Ordered overview sections and their associated trace rows.
@@ -42,7 +45,7 @@ pub const SECTIONS: &[SpecTraceSection] = &[
     SpecTraceSection { id: "spec-trace-thermal-comfort", designation: None, title: SpecText::new("Thermal comfort", "Thermischer Komfort"), rows: &[0, 15, 16, 19, 22, 23] },
     SpecTraceSection { id: "spec-trace-indoor-air", designation: None, title: SpecText::new("Indoor air and ventilation design", "Raumluft und Lüftungsauslegung"), rows: &[1, 3, 12, 13, 14, 17, 18, 21] },
     SpecTraceSection { id: "spec-trace-lighting-noise", designation: None, title: SpecText::new("Lighting and acoustics", "Beleuchtung und Akustik"), rows: &[2, 20] },
-    SpecTraceSection { id: "spec-trace-ventilation-systems", designation: None, title: SpecText::new("Ventilation systems and energy", "Lüftungsanlagen und Energie"), rows: &[4, 5, 6, 7, 8] },
+    SpecTraceSection { id: "spec-trace-ventilation-systems", designation: None, title: SpecText::new("Ventilation systems and energy", "Lüftungsanlagen und Energie"), rows: &[4, 5, 6, 7, 8, 27, 28, 29] },
     SpecTraceSection { id: "spec-trace-cooling", designation: None, title: SpecText::new("Cooling systems", "Kühlanlagen"), rows: &[9] },
     SpecTraceSection { id: "spec-trace-inspection", designation: None, title: SpecText::new("Inspection and leakage", "Inspektion und Leckage"), rows: &[10, 11, 24, 25, 26] },
 ];

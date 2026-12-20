@@ -280,6 +280,6 @@ export const backend:BuildBackendV1=Object.freeze({
   const request=selection??await choose();
   if(command==="affected"&&!request.tasks.length){console.log("[semio] no affected tasks");return;}
   const {storeReceiptTasksV1,withStoreReceiptsV1}=await import("../../../🧾️store-receipt/🟦️.ts");
-  await withStoreReceiptsV1({root,tasks:(await storeReceiptTasksV1(root,graph,args,invocation,readBuildMode(process.env.SEMIO_BUILD_MODE),request)).map(task=>({...task,receipt:callerSourcePathV1(invocation.capabilities,task.receipt)})),run:()=>run(context,request,context.watch,prepared?.plan),repair:task=>run(context,{...request,tasks:[task.id],args:request.tasks.includes(task.id)?request.args:[],skipCache:true,excludeDependencies:true})});
+  await withStoreReceiptsV1({root,native:{invocation,control:context.phase},tasks:(await storeReceiptTasksV1(root,graph,args,invocation,readBuildMode(process.env.SEMIO_BUILD_MODE),request)).map(task=>({...task,receipt:callerSourcePathV1(invocation.capabilities,task.receipt)})),run:()=>run(context,request,context.watch,prepared?.plan),repair:task=>run(context,{...request,tasks:[task.id],args:request.tasks.includes(task.id)?request.args:[],skipCache:true,excludeDependencies:true})});
  }
 });

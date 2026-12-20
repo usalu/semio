@@ -11,6 +11,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[dsl(keyword = "clear-dense")]
 pub struct ClearDense {}
 
-pub fn handle(_payload: &ClearDense, _doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+pub fn handle(_payload: &ClearDense, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+    if doc.snapshot.results.dense.is_none() { return Ok(Emit::default()); }
     Ok(Emit::mutations(vec![replace_dense(None)]))
 }

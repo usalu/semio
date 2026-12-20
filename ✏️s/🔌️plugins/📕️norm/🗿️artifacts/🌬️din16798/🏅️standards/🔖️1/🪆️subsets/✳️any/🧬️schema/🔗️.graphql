@@ -1,3 +1,10 @@
+enum SteadyPressurePathKind { envelopeLeakage vent window }
+type SteadyPressurePath {id:String! kind:SteadyPressurePathKind! heightM:Float! windPressureCoefficient:Float! flowCoefficientM3HPaN:Float! pressureExponent:Float! reference:String!}
+type SteadyPressureEvidence {zoneId:String! referenceTemperatureK:Float! referenceDensityKgM3:Float! outsideTemperatureK:Float! insideTemperatureK:Float! supplyKgH:Float! extractKgH:Float! paths:[SteadyPressurePath!]! conditionReference:String! siteWindWeatherReference:String!}
+
+type EnvelopePressureTestEvidence { permeabilityM3HM2: Float! referenceAreaM2: Float! referencePressurePa: Float! pressureExponent: Float! testReference: String! }
+type SiteWindEvidence { referenceWindSpeedMps: Float! siteRoughnessFactor: Float! siteTopographyFactor: Float! meteorologicalRoughnessFactor: Float! meteorologicalTopographyFactor: Float! weatherReference: String! exposureReference: String! }
+
 type Din16798Snapshot {
   annex: String!
   thetaRmC: Float!
@@ -9,4 +16,7 @@ type Din16798Snapshot {
   cellarAreaM2: Float!
   cellarVentilationM3H: Float!
   nightSetbackK: Float!
+  envelopePressureTest: EnvelopePressureTestEvidence
+  steadyPressure: SteadyPressureEvidence
+  siteWind: SiteWindEvidence
 }

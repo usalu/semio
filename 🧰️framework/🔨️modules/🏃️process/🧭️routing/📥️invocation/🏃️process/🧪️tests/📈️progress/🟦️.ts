@@ -9,6 +9,7 @@ import{withFixtureRootEnvelopeV1}from"../🌱️fixture-root/🟦️.ts";
 import {readFileSync} from "node:fs";
 import contract from "../../🧬️schema/📈️progress.json";
 import fixture from "../🧫️fixtures/📈️progress/🔣️.json";
+import sourceCadence from "./source-cadence.json";
 import{defineTestAdapter}from"@semio-tech/framework/test/adapter";
 
 const languageVariables = [LANGUAGE_PROTOCOL_V1.explicitVariable,LANGUAGE_PROTOCOL_V1.preferenceListVariable,...LANGUAGE_PROTOCOL_V1.environmentOrder];
@@ -356,12 +357,35 @@ async function scenario25(){
  }
 }
 
+async function sourceAdmissionCadence(){
+ const ts=await import("typescript"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("process.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find((item):item is import("typescript").FunctionDeclaration=>ts.isFunctionDeclaration(item)&&item.name?.text==="createScriptProcessProgressWriterV1");
+ expect(node).toBeDefined();
+ const script=ts.transpileModule(node!.getText(tree)+";return createScriptProcessProgressWriterV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const make=new Function("progressSchema","formatScriptProcessActivityV1","selectionStageSlotV1","dependencyWorkActivityV1","sourceProviderCounterV1","cacheScanActivityV1","toolingActivityV1",script)(contract,()=>"source",()=>null,()=>null,()=>null,()=>false,()=>null);
+ const {const:_policy,...schema}=contract,validate=new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/SourceCadenceFixture"});
+ expect(validate(sourceCadence)).toBe(true);
+ const db=new Database(":memory:"),due=db.query("select case when ?1=1 or ?2=1 or ?3 is null or ?4-?3>=?5 then 1 else 0 end as emit"),oracle:number[]=[],writes:string[]=[];
+ let now=0,last:number|null=null;
+ try{
+  const writer=make((line:string)=>writes.push(line),{LANG:"en"},()=>now);
+  for(const step of sourceCadence.steps){
+   now=step.at;const end=step.phase==="complete",start=step.phase==="cfg"&&step.unit===1;
+   if((due.get(Number(start),Number(end),last,now,contract.const.sourceAdmission.minimumPublicationMilliseconds) as {emit:number}).emit){oracle.push(step.unit);last=now;}
+   writer.publish({owner:"fixture",command:"compiler",stage:"running",activity:{resource:contract.const.sourceAdmission.resourcePrefix+JSON.stringify({version:1,phase:step.phase,unit:step.unit,units:4,packageName:"pkg",readOperations:0,files:0,bytes:0}),mode:"shared",elapsedMs:now}});
+  }
+  writer.flush();
+  const actual=writes.filter(line=>line.startsWith("[script] {")).map(line=>JSON.parse(JSON.parse(line.slice(9)).activity.resource.slice(contract.const.sourceAdmission.resourcePrefix.length)).unit);
+  expect(oracle).toEqual(sourceCadence.expected);expect(actual).toEqual(oracle);
+ }finally{db.close();}
+}
+
 const scenarios=[
  ["process-progress-uses-neutral-long-activity-words-and-preserves",scenario0],
  ["provider-presentation-follows-neutral-monotonic-clock-rows-and-independent",scenario1],
  ["provider-actual-original-publisher-preserves-every-checkpoint-and-flushes",scenario2],
  ["provider-counters-use-bounded-localized-actual-writer-messages",scenario3],
  ["source-admission-work-has-localized-bounded-counters-and-keeps",scenario4],
+ ["source-admission-cadence-preserves-checkpoints",sourceAdmissionCadence],
  ["parser-source-work-has-localized-bounded-operation-counters-at",scenario5],
  ["queue-wait-names-the-holder-s-state-phase-counters",scenario6],
  ["queue-wait-names-the-head-request-and-position-in",scenario7],

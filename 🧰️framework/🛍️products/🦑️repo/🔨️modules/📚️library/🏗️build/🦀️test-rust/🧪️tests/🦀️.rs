@@ -223,3 +223,41 @@ fn retained_rust_selection_matches_the_shared_oracle_vectors() {
         assert_eq!(answer, row["expected"], "{}", row["id"]);
     }
 }
+
+#[test]
+fn retained_rust_receipt_signature_inputs_match_the_shared_vectors() {
+    fn extend(base: &mut Value, fields: &Value) {
+        if let Some(fields) = fields.as_object() {
+            base.as_object_mut().unwrap().extend(fields.clone());
+        }
+    }
+
+    let fixture: Value = serde_json::from_str(include_str!("retained-receipt.json")).unwrap();
+    let expected = serde_json::to_vec(&fixture["invocation"]).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut invocation = fixture["invocation"].clone();
+        for key in ["invocation", "selector", "authority"] {
+            match key {
+                "invocation" => extend(&mut invocation, &row[key]),
+                key => extend(&mut invocation[key], &row[key]),
+            }
+        }
+        for key in ["compiler", "store", "capacity"] {
+            extend(&mut invocation["authority"][key], &row[key]);
+        }
+        let mut harness = fixture["evidence"].clone();
+        extend(&mut harness, &row["harness"]);
+        extend(&mut harness, &row["tamper"]);
+        let receipt = json!({
+            "version":1,"invocation":invocation,"harness":harness,"signature":"A".repeat(86)
+        });
+        let result = retained::receipt::signature_input(&serde_json::to_vec(&receipt).unwrap(), &expected);
+        if row["accepted"] == true {
+            assert_eq!(json!(result.unwrap().text), row["nativeText"], "{}", row["id"]);
+        } else if row.get("tamper").is_some() || row.get("signing").is_some() {
+            assert!(result.is_ok(), "{}", row["id"]);
+        } else {
+            assert!(result.is_err(), "{}", row["id"]);
+        }
+    }
+}

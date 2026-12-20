@@ -113,6 +113,60 @@ fn sliced_clock() -> Option<u64> {
 }
 
 #[test]
+fn owned_output_close_recovers_every_selected_clock_cut() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🔣️.json")).unwrap();
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️owned-clock-cuts.json")).unwrap();
+    let row = corpus["cases"].as_array().unwrap().iter().find(|row| row["name"] == law["case"]).unwrap();
+    let wire = row["wire"].as_str().unwrap().as_bytes();
+    let expected: Projection = serde_json::from_slice(wire).unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 1_000_000, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 64 };
+    let limits = JsonReadLimits { maximum_bytes: 2048, maximum_allocation_bytes: grant.maximum_capacity_bytes, maximum_depth: 16, maximum_items: 10_000 };
+    let max_turns = law["maximumTurns"].as_u64().unwrap() as usize;
+    for selected in law["closeTurns"].as_array().unwrap() {
+        for reads in law["clockReads"][0].as_u64().unwrap()..law["clockReads"][1].as_u64().unwrap() {
+            SLICED_CLOCK.with(|clock| clock.set(None));
+            let mut caller = OriginalJobFixtureCaller::admit(OperationId(946), Generation(1), grant, sliced_clock, 100_000_000, 10_000_000);
+            caller.retain_dispatch().unwrap();
+            let mut source = OriginalJsonOutputSource::<Projection>::new(OriginalNativeDecodePolicy { maximum_owned_bytes: grant.maximum_capacity_bytes }, limits);
+            let mut captured = None;
+            let mut receipts = Vec::new();
+            for turn in 0..max_turns {
+                if let Some(outcome) = funded(&mut caller, grant, |cx| if source.ready() { source.take_step(&mut captured, cx) } else { source.receive_step(wire, cx) }) {
+                    assert!(outcome.receiving_refusal.is_none()); assert!(outcome.value.is_ok()); receipts.push(ControlledRetirement::retain(outcome));
+                    drain(&mut caller, grant, &mut source, &mut receipts);
+                }
+                if captured.is_some() { break; }
+                assert!(turn + 1 < max_turns);
+            }
+            assert_eq!(captured.as_ref(), Some(&expected));
+            caller.cancel().cancel_now();
+            drain(&mut caller, grant, &mut source, &mut receipts);
+            let mut owner = ControlledRetirement::retain(captured.take().unwrap());
+            let mut injected = false;
+            for turn in 0..max_turns {
+                if owner.terminal_is_empty() { break; }
+                let outcome = funded(&mut caller, grant, |cx| {
+                    if turn == selected.as_u64().unwrap() as usize { cx.restore_clock_stride(semio_framework_job::ClockStride::new()); SLICED_CLOCK.with(|clock| clock.set(Some(reads))); injected = true; }
+                    let result = source.close_owned_step(&mut owner, cx);
+                    SLICED_CLOCK.with(|clock| clock.set(None));
+                    result
+                });
+                if let Some(outcome) = outcome { assert!(outcome.receiving_refusal.is_none()); outcome.value.unwrap(); }
+                assert!(turn + 1 < max_turns);
+            }
+            assert!(injected); assert!(owner.terminal_is_empty());
+            for turn in 0..max_turns {
+                if source.terminal_is_empty() { break; }
+                drain(&mut caller, grant, &mut source, &mut receipts);
+                if let OriginalJsonOutputClose::Producer(Some(outcome)) = funded(&mut caller, grant, |cx| source.close_step(cx)) { assert!(outcome.receiving_refusal.is_none()); outcome.value.unwrap(); }
+                assert!(turn + 1 < max_turns);
+            }
+            assert!(receipts.is_empty()); assert!(source.terminal_is_empty()); caller.retire(grant);
+        }
+    }
+}
+
+#[test]
 fn yielded_output_retirement_preserves_the_accepted_payload() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!("../🔣️.json")).unwrap();
     let case = &corpus["pausedRetirement"];
@@ -180,4 +234,17 @@ fn yielded_output_retirement_preserves_the_accepted_payload() {
         if !correct || refused.is_some() { slices.push((reads, refused)); }
     }
     assert!(slices.is_empty(), "{slices:?}");
+}
+
+/// 📏️ The composed close quote follows its actual receiver and controlled owner.
+#[test]
+fn unique_json_source_quotes_the_selected_close_owner(){
+ let grant=RetainedCloneGrant{maximum_items:1_000_000,maximum_copy_bytes:16_777_216,maximum_capacity_bytes:16_777_216,maximum_release_bytes:16_777_216,maximum_depth:64};
+ let limits=JsonReadLimits{maximum_bytes:2048,maximum_allocation_bytes:grant.maximum_capacity_bytes,maximum_depth:16,maximum_items:10000};
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(944),Generation(1),grant,clock,100_000_000,1_000_000);caller.retain_dispatch().unwrap();
+ let mut source=OriginalJsonOutputSource::<Projection>::new(OriginalNativeDecodePolicy{maximum_owned_bytes:grant.maximum_capacity_bytes},limits);
+ let mut owned=ControlledRetirement::retain(String::from("quoted owner"));assert_eq!(source.close_owned_demands(&owned,4096).unwrap(),owned.next_demand(4096).unwrap());drop(owned.take_original());
+ let mut receipts=Vec::new();for at in 0..1000{if source.receiver().is_some(){break}if let Some(receipt)=funded(&mut caller,grant,|cx|source.receive_step(br#"{"message":"ok","values":[]}"#,cx)){receipts.push(ControlledRetirement::retain(receipt))}assert!(at<999)}
+ let receiver=source.receiver().expect("actual receiver was admitted");assert_eq!(source.close_demands(4096).unwrap(),receiver.close_demands(4096).unwrap());
+ caller.cancel().cancel_now();for at in 0..100_000{drain(&mut caller,grant,&mut source,&mut receipts);if source.terminal_is_empty(){break}if let OriginalJsonOutputClose::Producer(Some(receipt))=funded(&mut caller,grant,|cx|source.close_step(cx)){assert!(receipt.receiving_refusal.is_none());receipt.value.unwrap();}assert!(at<99_999)}assert!(receipts.is_empty());assert!(source.terminal_is_empty());caller.retire(grant);
 }

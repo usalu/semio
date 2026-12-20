@@ -23,13 +23,13 @@ const native = (root: string) => Bun.spawnSync([registeredToolExecutableV1("carg
 
 test("the membership fixture is language-neutral and every finding it names satisfies the schema", () => {
   expect(fixture.schemaVersion).toBe(1);
-  for (const row of fixture.cases) expect(validate({ schema: "semio.repository.cargo-membership-findings/v1", findings: row.findings }), row.name).toBe(true);
+  for (const row of fixture.cases) expect(validate(row.findings), row.name).toBe(true);
 });
 
 for (const row of fixture.cases) test(`membership findings and regeneration: ${row.name}`, async () => {
   const root = build(row.name, row.files), owners: readonly CargoWorkspaceScope[] = discoverCargoWorkspaces(root);
   const report = cargoMembershipReportV1(cargoMembershipFindingsV1(root, owners));
-  expect(validate(report), JSON.stringify(validate.errors)).toBe(true);
+  expect(validate(report.findings), JSON.stringify(validate.errors)).toBe(true);
   expect(report.findings).toEqual(cargoMembershipReportV1(row.findings as never).findings);
   const locks: string[] = [];
   const ports = { lock: async (scope: CargoWorkspaceScope) => { locks.push(scope.manifest); }, report: () => {} };
@@ -93,4 +93,13 @@ test("an explicit manifest heals only its selected owner for a named package", a
   expect(JSON.parse(metadata.stdout.toString()).packages.map((pkg: { name: string }) => pkg.name)).toContain("a");
   expect(await healCargoMembershipV1(root, args, root, {}, control, { lock: async () => {}, report: () => {} })).toEqual([]);
   expect(readFileSync(join(root, "standalone/Cargo.toml"), "utf8")).toBe(nested);
+});
+
+test("healing another owner does not refresh its independent lock for this invocation", async () => {
+  const row = fixture.cases.find(entry => entry.name === "clean")!;
+  const nested = row.files["standalone/Cargo.toml"]!.replace('members=["lone"]', 'members=["lone","vanished"]');
+  const root = build("nested-lock", { ...row.files, "standalone/Cargo.toml": nested }), locks: string[] = [];
+  const healed = await healCargoMembershipV1(root, ["build", "-p", "a"], root, {}, control, { lock: async owner => { locks.push(owner.manifest); }, report: () => {} });
+  expect(healed.some(finding => finding.workspace === "standalone")).toBe(true);
+  expect(locks).toEqual([]);
 });

@@ -11,6 +11,11 @@ const here=dirname(fileURLToPath(import.meta.url));
 export const CATALOGUE_RUNTIME_SOURCE_V1=join(here,"..","🔣️catalog.json");
 export const CATALOGUE_RUNTIME_FILE_V1=join(here,"🔣️.json");
 
-/** 🗜️ The catalogue as one compact line. */
-export const catalogueRuntimeTextV1=()=>`${JSON.stringify(JSON.parse(readFileSync(CATALOGUE_RUNTIME_SOURCE_V1,"utf8")))}\n`;
+/** 🗜️ Compacts the supplied authored catalogue bytes without reading a checkout. */
+export function catalogueRuntimeFromTextV1(source:string):string{
+ return `${JSON.stringify(JSON.parse(source))}\n`;
+}
+
+/** 📄 Reads and compacts the generator's authored catalogue file. */
+export const catalogueRuntimeTextV1=():string=>catalogueRuntimeFromTextV1(readFileSync(CATALOGUE_RUNTIME_SOURCE_V1,"utf8"));
 if(import.meta.main) writeFileSync(CATALOGUE_RUNTIME_FILE_V1,catalogueRuntimeTextV1());

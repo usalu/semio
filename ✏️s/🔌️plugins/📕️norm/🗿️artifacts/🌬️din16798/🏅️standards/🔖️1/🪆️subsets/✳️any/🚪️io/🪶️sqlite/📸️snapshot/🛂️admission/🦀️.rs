@@ -13,6 +13,9 @@ const LOCAL_KINDS:&[&str]=&["headAirTemperatureC","ankleAirTemperatureC","floorS
 fn write(root:&R,out:&mut RowWriter<'_,'_>)->Result<(),ValueError>{
  let d=n::cells(root,[Enumeration(0,&["En","De"]),Real(1),Real(2),Real(5),Real(6),Real(7),Real(8),Real(9)])?;
  out.insert_key_float("din16798_document",1,&d,DOCUMENT_FLOATS)?;
+ if let F::Absent=n::field(root,10)? {} else { let e=n::record(n::field(root,10)?)?; out.insert_key_float("din16798_envelope_pressure_test",1,&n::cells(e,[Real(0),Real(1),Real(2),Real(3),Text(4)])?,PRESSURE_FLOATS)?; }
+ if let F::Absent=n::field(root,11)? {} else { let e=n::record(n::field(root,11)?)?; out.insert_key_float("din16798_site_wind",1,&n::cells(e,[Real(0),Real(1),Real(2),Real(3),Real(4),Text(5),Text(6)])?,WIND_FLOATS)?; }
+ if let F::Absent=n::field(root,12)? {} else { let e=n::record(n::field(root,12)?)?; out.insert_key_float("din16798_steady_pressure",1,&n::cells(e,[Text(0),Real(1),Real(2),Real(3),Real(4),Real(5),Real(6),Text(8),Text(9)])?,STEADY_FLOATS)?; for(index,value) in n::list(n::field(e,7)?)?.iter().enumerate() { n::entity(out,"din16798_steady_pressure_path",1,index,&n::cells(n::record(value)?,[Text(0),Enumeration(1,&["envelopeLeakage","vent","window"]),Real(2),Real(3),Real(4),Real(5),Text(6)])?,PATH_FLOATS)?; } }
  for(index,value)in n::list(n::field(root,3)?)?.iter().enumerate(){let r=n::record(value)?;let c=n::cells(r,[Text(0),Text(1),Text(2),Real(3),Unsigned(4,u32::MAX as u64),Text(5),Text(6),Text(7),Real(8),Real(9),Real(10),Real(11),Real(12),Real(13),Real(14),Real(15),Real(16),Real(17),Real(18),Text(19),Text(20)])?;
  let id=out.insert_float("din16798_zone",&[Cell::Integer(1),n::ordinal(index)?,c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],c[8],c[9],c[10],c[11],c[12],c[13],c[14],c[15],c[16],c[17],c[18],c[19],c[20]],ZONE_FLOATS)?;
  if let Some(u)=unoccupied(r)?{

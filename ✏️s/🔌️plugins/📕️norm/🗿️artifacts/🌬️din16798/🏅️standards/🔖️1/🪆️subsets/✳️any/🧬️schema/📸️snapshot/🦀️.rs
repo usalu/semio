@@ -46,6 +46,12 @@ pub struct Din16798Snapshot {
     #[dsl(unit = "K")]
     #[state(artifact)]
     pub night_setback_k: f64,
+    #[state(artifact)]
+    pub envelope_pressure_test: Option<EnvelopePressureTestEvidence>,
+    #[state(artifact)]
+    pub site_wind: Option<SiteWindEvidence>,
+    #[state(artifact)]
+    pub steady_pressure: Option<SteadyPressureEvidence>,
 }
 
 impl Default for Din16798Snapshot {
@@ -68,6 +74,9 @@ impl Din16798Snapshot {
             cellar_area_m2: 0.0,
             cellar_ventilation_m3_h: 0.0,
             night_setback_k: 4.0,
+            envelope_pressure_test: None,
+            site_wind: None,
+            steady_pressure: None,
         }
     }
 
@@ -110,6 +119,9 @@ impl Din16798Snapshot {
             cellar_area_m2: 0.0,
             cellar_ventilation_m3_h: 0.0,
             night_setback_k: 3.0,
+            envelope_pressure_test: None,
+            site_wind: None,
+            steady_pressure: None,
         }
     }
 
@@ -146,6 +158,9 @@ impl Din16798Snapshot {
             cellar_area_m2: 40.0,
             cellar_ventilation_m3_h: 5.0,
             night_setback_k: 1.0,
+            envelope_pressure_test: None,
+            site_wind: None,
+            steady_pressure: None,
         }
     }
 }
@@ -157,6 +172,60 @@ pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_
 //#endregion 🍃️FacetLeaves
 
 use semio_s_plugin_norm_app_surface as app_surface;
+
+/// 🌪️ Documented meteorological and site exposure factors.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct SiteWindEvidence {
+    pub reference_wind_speed_mps: f64,
+    pub site_roughness_factor: f64,
+    pub site_topography_factor: f64,
+    pub meteorological_roughness_factor: f64,
+    pub meteorological_topography_factor: f64,
+    pub weather_reference: String,
+    pub exposure_reference: String,
+}
+
+/// 🚪️ Kind of documented path in a steady airflow condition.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum SteadyPressurePathKind { EnvelopeLeakage, Vent, Window }
+
+/// 🌀️ A documented airflow path at a common reference plane.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct SteadyPressurePath { pub id: String, pub kind: SteadyPressurePathKind, pub height_m: f64, pub wind_pressure_coefficient: f64, pub flow_coefficient_m3_h_pa_n: f64, pub pressure_exponent: f64, pub reference: String }
+
+/// 🌡️ A documented single-zone steady airflow condition.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct SteadyPressureEvidence { pub zone_id: String, pub reference_temperature_k: f64, pub reference_density_kg_m3: f64, pub outside_temperature_k: f64, pub inside_temperature_k: f64, pub supply_kg_h: f64, pub extract_kg_h: f64, pub paths: Vec<SteadyPressurePath>, pub condition_reference: String, pub site_wind_weather_reference: String }
+
+/// 🏠️ A documented pressure test for the building envelope.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct EnvelopePressureTestEvidence {
+    pub permeability_m3_h_m2: f64,
+    pub reference_area_m2: f64,
+    pub reference_pressure_pa: f64,
+    pub pressure_exponent: f64,
+    pub test_reference: String,
+}
 
 /// 🌙️ The documented Annex B operating regime during an unoccupied period.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]

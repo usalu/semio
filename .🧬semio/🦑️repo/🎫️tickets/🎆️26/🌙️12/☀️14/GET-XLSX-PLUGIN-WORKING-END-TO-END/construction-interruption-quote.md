@@ -1,0 +1,5 @@
+# Construction Interruption Quote
+
+Office compile `attempt.KsFvGC` failed because media export calls `OriginalConstructionAdmission::interrupted_retirement_demand`, which had disappeared from its owning Job construction source. Restored that quote from the corresponding `retire_interrupted_step`: retained recovery outcome transfer quotes twice its slot size at depth one, an interrupted native frame returns its original pending request (or its depth-one fresh cancellation quote), and a settled frame delegates to the existing metadata close quote. Original Source validation, work checks and accounting remain unchanged.
+
+A repo-mediated rustfmt parse was cancelled when it queued behind machine capacity to avoid competing with the Office compile (run `20261220T100501828Z-15340-n58xwp`). The coordinator's warm Wasm compile will verify the source. Existing construction laws include a real clock-cut cancellation case, currently explicitly ignored pending paid recovery; no passing runtime verdict is claimed.

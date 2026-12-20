@@ -76,18 +76,124 @@ export async function registerFolderArchiveRestoreTests(
     for (let turn = 0; turn < 200 && !done(); turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
     expect(done()).toBe(true);
   };
-  const folderFetch = (folder: Folder, reads: { count: number }) => async (url: string, init?: RequestInit) => {
+  const folderFetch = (folder: Folder, reads: { count: number }, missingStatus = 204) => async (url: string, init?: RequestInit) => {
     if (init?.method === "PUT") {
       folder.set(url, new Uint8Array(init.body as Uint8Array));
       return new Response(null, { status: 200 });
     }
     reads.count += 1;
     const bytes = folder.get(url);
-    return bytes === undefined ? new Response(null, { status: 204 }) : new Response(bytes.slice(), { status: 200 });
+    return bytes === undefined ? new Response(null, { status: missingStatus }) : new Response(bytes.slice(), { status: 200 });
   };
   const events = (posted: readonly BackboneWorkerResponse[], kind: string) => posted.flatMap((message) => (message.kind === "event" && message.event.kind === kind ? [message.event] : []));
 
   describe("folder archive restore", () => {
+    for (const missingStatus of [204, 404]) it(`restores a deleted folder archive after ${missingStatus} when the held document is saved again`, async () => {
+      const folder: Folder = new Map();
+      const reads = { count: 0 };
+      const posted: BackboneWorkerResponse[] = [];
+      const originalFetch = globalThis.fetch;
+      (globalThis as unknown as { fetch: unknown }).fetch = folderFetch(folder, reads, missingStatus);
+      worker.installStreamMuxEndpoint(null);
+      worker.testSeams.workerPostTestSink = (message) => posted.push(message);
+      const client = crypto.randomUUID();
+      try {
+        worker.handleTsRequest(config(client));
+        await settle(() => reads.count === 1);
+        const archive = encodeDocumentArchiveBytes(new FolderProgram(documentId, "actor-1").archive());
+        const save = () => worker.handleTsRequest({ kind: "send", documentId, clientInstanceId: client, message: { kind: "localDocumentArchive", archive } });
+        save();
+        await settle(() => events(posted, "documentArchiveHeld").length === 1);
+        expect([...folder.values()]).toEqual([archive]);
+        folder.clear();
+        save();
+        await settle(() => events(posted, "documentArchiveHeld").length === 2);
+        expect([...folder.values()]).toEqual([archive]);
+      } finally {
+        worker.closeArtifact(documentId, undefined, client);
+        worker.testSeams.workerPostTestSink = null;
+        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
+      }
+    });
+    it("accepts a missing preflight after the watcher observes the same deletion", async () => {
+      const folder: Folder = new Map();
+      const reads = { count: 0 };
+      const posted: BackboneWorkerResponse[] = [];
+      const originalFetch = globalThis.fetch;
+      const fetchFolder = folderFetch(folder, reads);
+      let hold = false, release: (() => void) | undefined, started = false;
+      (globalThis as unknown as { fetch: unknown }).fetch = async (url: string, init?: RequestInit) => {
+        const response = await fetchFolder(url, init);
+        if (hold && init?.method !== "PUT") {
+          hold = false;
+          started = true;
+          await new Promise<void>(resolve => { release = resolve; });
+        }
+        return response;
+      };
+      worker.installStreamMuxEndpoint(null);
+      worker.testSeams.workerPostTestSink = message => posted.push(message);
+      const client = crypto.randomUUID();
+      try {
+        worker.handleTsRequest(config(client));
+        await settle(() => reads.count === 1);
+        const archive = encodeDocumentArchiveBytes(new FolderProgram(documentId, "actor-1").archive());
+        const save = () => worker.handleTsRequest({ kind: "send", documentId, clientInstanceId: client, message: { kind: "localDocumentArchive", archive } });
+        save();
+        await settle(() => events(posted, "documentArchiveHeld").length === 1);
+        folder.clear();
+        hold = true;
+        save();
+        await settle(() => started);
+        await worker.artifactState(documentId)!.revalidateFolder();
+        release!();
+        for (let turn = 0; turn < 1000 && events(posted, "documentArchiveHeld").length < 2; turn++) await new Promise(resolve => setTimeout(resolve, 1));
+        expect(events(posted, "documentArchiveHeld")).toHaveLength(2);
+        expect([...folder.values()]).toEqual([archive]);
+        expect(events(posted, "status").some(event => event.kind === "status" && event.writeFailure?.code === "folder-write-failed")).toBe(false);
+      } finally {
+        release?.();
+        worker.closeArtifact(documentId, undefined, client);
+        worker.testSeams.workerPostTestSink = null;
+        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
+      }
+    });
+
+    it("persists a new save submitted as the previous write settles", async () => {
+      const folder: Folder = new Map();
+      const reads = { count: 0 };
+      const posted: BackboneWorkerResponse[] = [];
+      const originalFetch = globalThis.fetch;
+      (globalThis as unknown as { fetch: unknown }).fetch = folderFetch(folder, reads);
+      worker.installStreamMuxEndpoint(null);
+      const client = crypto.randomUUID();
+      const program = new FolderProgram(documentId, "actor-1");
+      const first = encodeDocumentArchiveBytes(program.archive());
+      program.drag("A", [206, 81]);
+      const second = encodeDocumentArchiveBytes(program.archive());
+      let queued = false;
+      worker.testSeams.workerPostTestSink = message => {
+        posted.push(message);
+        if (!queued && message.kind === "event" && message.event.kind === "status" && events(posted, "documentArchiveHeld").length === 1) {
+          queued = true;
+          queueMicrotask(() => worker.handleTsRequest({ kind: "send", documentId, clientInstanceId: client, message: { kind: "localDocumentArchive", archive: second } }));
+        }
+      };
+      try {
+        worker.handleTsRequest(config(client));
+        await settle(() => reads.count === 1);
+        worker.handleTsRequest({ kind: "send", documentId, clientInstanceId: client, message: { kind: "localDocumentArchive", archive: first } });
+        for (let turn = 0; turn < 500 && events(posted, "documentArchiveHeld").length < 2; turn++) await new Promise(resolve => setTimeout(resolve, 1));
+        expect(queued).toBe(true);
+        expect(events(posted, "documentArchiveHeld")).toHaveLength(2);
+        expect([...folder.values()]).toEqual([second]);
+      } finally {
+        worker.closeArtifact(documentId, undefined, client);
+        worker.testSeams.workerPostTestSink = null;
+        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
+      }
+    });
+
     it("ignores a stale folder read that completes after an own write", async () => {
       const folder: Folder = new Map();
       const reads = { count: 0 };

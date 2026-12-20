@@ -1,0 +1,1 @@
+{"definitions":{"Protocol":{"const":{"recordSuffix":".funded-retirement.json","pendingSuffix":".funded-retirement.pending","quarantineSuffix":".funded-retirement.quarantine","maximumJournalBytes":65536}}}}

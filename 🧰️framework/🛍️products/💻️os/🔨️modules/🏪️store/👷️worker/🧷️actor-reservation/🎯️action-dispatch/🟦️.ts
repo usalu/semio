@@ -131,7 +131,7 @@ export class ReservationActionDispatch {
             downloadChunk: { operationId: payload.operationId, bytes: bytes === undefined ? null : Array.from(bytes) },
           };
         }
-        const publication: BrowserActorActionPublication = { selectionRequested: !!request.windowSelectionReceipt, kind: payload.kind, sequence: request.actionSequence, frames: 0, commit: null, refusals: [], hostEffects: [], historyPatches: [] };
+        const publication: BrowserActorActionPublication = { ...(request.operationCompletion === true ? { owner: request } : {}), selectionRequested: !!request.windowSelectionReceipt, kind: payload.kind, sequence: request.actionSequence, frames: 0, commit: null, refusals: [], hostEffects: [], historyPatches: [] };
         let mutationCount = 0;
         if (intent !== null) {
           invoked = true;

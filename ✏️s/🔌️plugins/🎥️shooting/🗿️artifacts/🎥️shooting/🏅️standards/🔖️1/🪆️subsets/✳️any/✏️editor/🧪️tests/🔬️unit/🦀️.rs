@@ -237,9 +237,9 @@ use crate::{editor::shooting::commands::shot::add_shot, editor::shooting::comman
             maintain(app, 65_536);
             app.0.advance_typed_operation_publication(&mut identity, app.1.cx()).await.expect("advance the publication");
             let _ = (app.take_constructor_receipt(), app.take_typed_operation_preparation_receipt(), app.take_typed_operation_retirement_receipt(), app.take_history_command_receipt(), app.take_tool_run_receipt());
-            while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut *app.0, SHOOTING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("take the result page") {
+            while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut *app.0, SHOOTING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance, app.1.cx()).expect("take the result page") {
                 assert_ne!(page.lane, TypedOperationResultLane::Fault, "the retained operation faulted: {}", String::from_utf8_lossy(page.bytes()));
-                let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance);
+                let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance, app.1.cx()).expect("close the result page");
                 assert!(app.acknowledge_typed_operation_result(token).expect("acknowledge the result page"), "the app accepts its own result token");
             }
             while app.take_typed_operation_effect().is_some() || app.take_typed_operation_event().is_some() || app.take_typed_operation_ui_scope().is_some() || app.take_typed_operation_composed_result().is_some() {}

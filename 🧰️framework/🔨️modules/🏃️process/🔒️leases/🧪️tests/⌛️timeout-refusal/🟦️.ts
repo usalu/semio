@@ -3,7 +3,7 @@ import {afterAll,expect,test} from "bun:test";
 import {readFileSync} from "node:fs";
 import {mkdirSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join,resolve} from "node:path";
+import {join,relative,resolve} from "node:path";
 import authored from "../../🧭️order/🔣️policy.json";
 import {readLeaseOrderPolicyV1,formatLeaseTimeoutV1} from "../../🧭️order/🟦️.ts";
 import schema from "../../🧭️order/🧬️schema/🔣️.json";
@@ -35,6 +35,24 @@ test("the message of the typed refusal is the one every caller matches, and a tr
  expect(Object.getOwnPropertyDescriptor(error,"texts")).toBeUndefined();
  expect(error.texts.en).toContain("native-storage:abc");expect(error.texts.en).toContain("shared");expect(error.texts.en).toContain("2 s");expect(error.texts.de).toContain("geteilt");
  expect(error.texts.en).toContain("no process of the lease registry");expect(error.texts.de).toContain("keinem Prozess der Lease-Registrierung");
+});
+
+test("a real timeout keeps the holder observed at expiration, and a try-lock stays lazy",async()=>{
+ const directory=join(root,"captured"),registry=join(root,"captured-registry"),resource="private-timeout-fixture";
+ const previous=process.env.SEMIO_LEASE_REGISTRY_DIRECTORY;
+ process.env.SEMIO_LEASE_REGISTRY_DIRECTORY=registry;
+ try{
+  const holder=await acquireResourceLease({directory,resource,mode:"exclusive",signal:new AbortController().signal});
+  const request={directory:relative(process.cwd(),directory),resource,mode:"shared"};
+  const expired=new ResourceLeaseTimeoutErrorV1({...request,timeoutMs:25},25),tryLock=new ResourceLeaseTimeoutErrorV1({...request,timeoutMs:0},0);
+  holder.release();
+  expect(expired.holder).toMatchObject({pid:process.pid,self:true});
+  expect(expired.texts.en).toContain("another task of this very process");
+  expect(expired.texts.de).toContain("anderen Task desselben Prozesses");
+  expect(tryLock.holder).toBeUndefined();
+ }finally{
+  if(previous===undefined)delete process.env.SEMIO_LEASE_REGISTRY_DIRECTORY;else process.env.SEMIO_LEASE_REGISTRY_DIRECTORY=previous;
+ }
 });
 
 test("the texts render the holder in both languages: pid, command and age, another task of this process, or nobody",()=>{

@@ -231,5 +231,19 @@
       "localAppData": "C:\\Users\\dev\\AppData\\Local",
       "expected": "C:\\Users\\dev\\AppData\\Local\\Semio\\repo"
     }
+  ],
+  "activeFrontend": [
+    {
+      "header": "7f454c46",
+      "fill": 43,
+      "bytes": 19,
+      "sha256": "3e31692cf9a2e6a75a1df0e7ecbf1fdab4b39d53df2d8141eed771a79b05430d"
+    },
+    {
+      "header": "7f454c46",
+      "fill": 45,
+      "bytes": 1048577,
+      "sha256": "d1c36b967496d688ea943346f4ecdf1a1846b274f93a7b9c03602cec89a30c6e"
+    }
   ]
 }

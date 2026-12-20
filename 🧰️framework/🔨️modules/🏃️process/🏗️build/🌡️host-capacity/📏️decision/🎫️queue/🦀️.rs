@@ -1,5 +1,5 @@
 //! 🎫️ Orders and evaluates the machine admission queue.
-use super::{charge::{self, Charge}, conflict, floor, fraction, hard, observation, observed, protocol, reserved, Field, Number};
+use super::{charge::{self, Charge}, conflict, floor, fraction, hard, observation, observed, protocol, reserved, EvaluationContext, Field, Number};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
@@ -296,6 +296,11 @@ pub(super) fn decide(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],
 
 /// 🧮 Decides the queue; without `plan_loans` a graph plan borrows no unrealized balance of another ramping grant or of its own process, so a separately paid owner pays for itself.
 pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,cancelled:&dyn Fn()->bool,plan_loans:bool)->Option<Value>{
+    decide_in(policy,host,ledger,waiters,EvaluationContext{now,cancelled,charges:false},plan_loans)
+}
+
+pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],context:EvaluationContext<'_>,plan_loans:bool)->Option<Value>{
+    let EvaluationContext{now,cancelled,..}=context;
     let memory=&policy["memory"];let wait=&policy["wait"];let load_rules=&policy["load"];
     let sampled=host;
     let adjusted=super::admission_host(policy,host);
@@ -371,8 +376,10 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
         let budget_credit=fraction(credited,basis).floor()-fraction(share,basis).floor();
         let owner=waiter.request.text("label").strip_prefix("unit-growth:").filter(|_|waiter.growth).and_then(|id|active.iter().find(|grant|grant.row.text("id")==id));
         let installing=waiter.request.yes("install");
-        let install_observed=if installing{b.unrealized}else{0.};
-        let install_budget=if installing{active.iter().filter(|grant|grant.row["observedMegabytes"].is_null()).map(|grant|grant.committed).sum::<Number>()}else{0.};
+        let (install_observed,install_budget)=if installing {
+            active.iter().filter(|grant|!grant.row.yes("footprintUnknown")).fold((0.,0.),|(observed,budget),grant|
+                (observed+grant.unrealized,budget+if grant.row["observedMegabytes"].is_null(){grant.committed}else{0.}))
+        }else{(0.,0.)};
         let free_observed=state.room_observed+booked.map_or(0.,|grant|grant.unrealized)+owner.map_or(0.,|grant|grant.unrealized)+install_observed;
         let slack=if service(waiter){(b.unmanaged-host.number("unmanagedMegabytes")).max(0.)}else{0.};
         if waiter.measured&&waiter.need(waiter.min_jobs()).min(b.cap)>fraction((b.cap-b.unmanaged).max(0.),basis).floor(){
@@ -569,4 +576,25 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
     let charged=sampled.number("availableMegabytes")-host.number("availableMegabytes");
     if charged>0.{result["chargedMegabytes"]=json!(charged);}
     Some(result)
+}
+
+/// 🧮️ Reports original physical root-grant charges before loan or lane simulation.
+pub(super) fn physical_charges(policy:&Value,host:&Value,ledger:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
+    let limit=super::CONTRACT["definitions"]["StatusReader"]["const"]["maximumRosterEntries"].as_u64()? as usize;
+    if ledger.len()>limit||cancelled(){return None;}
+    let physical=super::physical(ledger);
+    let adjusted=super::admission_host(policy,host);
+    let (budget,mut active)=memory_budget(policy,&adjusted,&physical,now);
+    active.sort_by(|left,right|left.row.text("id").cmp(right.row.text("id")));
+    let mut rows=Vec::with_capacity(active.len());
+    for grant in &active {
+        if cancelled(){return None;}
+        rows.push(json!({"id":grant.row["id"],"basis":"grant","reservedMegabytes":reserved(grant.row),
+            "creditedMegabytes":grant.row.optional("observedMegabytes").map(|_|grant.held),
+            "committedMegabytes":grant.committed,"unrealizedMegabytes":grant.unrealized}));
+    }
+    if cancelled(){return None;}
+    Some(json!({"decisionAtMs":now,"activeCount":active.len(),"truncated":false,
+        "committedMegabytes":active.iter().map(|grant|grant.committed).sum::<Number>(),
+        "unrealizedMegabytes":budget.unrealized,"rows":rows}))
 }

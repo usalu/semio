@@ -134,7 +134,7 @@ impl InverseReceiving {
     pub(crate) fn has_pending_birth(&self) -> bool { self.birth.is_some() }
     pub(crate) fn pending_birth_quote(&self) -> Option<(RetirementDemand,u64)> { self.birth.map(|birth| (birth.demand,birth.work)) }
     pub(crate) fn idle(&self) -> bool { self.selected.is_none() && self.birth.is_none() && self.frame.phase() == NativeReceivingEffectPhase::Empty }
-    pub(crate) fn pending_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { self.frame.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement) }
+    pub(crate) fn pending_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { self.frame.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::retirement) }
     pub(crate) fn finish_receiving_recovery(&mut self, control: &mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary> { control.finish_retirement_receiving(&mut self.frame) }
     pub(crate) fn output(&mut self) -> Option<&mut Rows> {
         if !self.cancel_requested && self.selected.is_none() && self.birth.is_none() && self.frame.phase() == NativeReceivingEffectPhase::Empty { self.output.as_mut() } else { None }

@@ -134,6 +134,8 @@
         "maximumActionSeconds",
         "maximumPreparing",
         "maximumQueued",
+        "demandWindowSeconds",
+        "demandMaximumEntries",
         "completedReplay",
         "resultPublication",
         "maximumWorkers",
@@ -229,6 +231,18 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 10000000
+        },
+        "demandWindowSeconds": {
+          "description": "How long a declined operation contributes to the scheduler's demand report.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "demandMaximumEntries": {
+          "description": "The maximum number of distinct declined operations retained for demand reporting.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
         },
         "completedReplay": {
           "description": "Time, entry count and retained bytes for terminal responses available to reconnecting clients.",
@@ -988,6 +1002,7 @@
         }
       }
     },
+    "HeartbeatWire": {"const": {"maximumReplyBytes": 262144}},
     "HeartbeatAnswer": {
       "type": "object",
       "additionalProperties": false,
@@ -1005,12 +1020,40 @@
         },
         "cancel": {
           "type": "array",
+          "maxItems": 512,
           "items": {
             "type": "string",
             "minLength": 1,
             "maxLength": 64
           }
-        }
+        },
+        "demand": {"$ref": "#/definitions/Demand"}
+      }
+    },
+    "Demand": {
+      "description": "Recent demand for one worker. Queued and pinned count disjoint classes of eligible operations.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "queued", "pinned", "declined", "windowSeconds"],
+      "properties": {
+        "version": {"const": 1},
+        "queued": {"type": "integer", "minimum": 0, "maximum": 10000000},
+        "pinned": {"type": "integer", "minimum": 0, "maximum": 10000000},
+        "declined": {"type": "integer", "minimum": 0, "maximum": 65536},
+        "windowSeconds": {"type": "integer", "minimum": 1, "maximum": 86400}
+      }
+    },
+    "DemandReport": {
+      "description": "A requester's report of one operation declined for lack of placement capacity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "requester", "operation", "megabytes"],
+      "properties": {
+        "version": {"const": 1},
+        "requester": {"$ref": "#/definitions/Origin"},
+        "operation": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\u0000-\\u001f\\u007f]+$"},
+        "megabytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "pin": {"$ref": "#/definitions/Origin"}
       }
     },
     "TaskStatus": {

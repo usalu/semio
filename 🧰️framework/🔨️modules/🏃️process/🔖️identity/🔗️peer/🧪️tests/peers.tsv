@@ -1,0 +1,9 @@
+scenario	first_pid	second_pid	first_birth	second_birth	first_boot	second_boot	reported_pid	accepted
+native same peer	7	7	100	100	10	10	7	yes
+unavailable socket	-	7	100	100	10	10	7	no
+zero pid	0	0	100	100	10	10	0	no
+changed peer pid	7	8	100	100	10	10	7	no
+peer process missing	7	7	-	100	10	10	7	no
+recycled peer pid	7	7	100	101	10	10	7	no
+boot changed	7	7	100	100	10	11	7	no
+unexpected sampled identity	7	7	100	100	10	10	8	no

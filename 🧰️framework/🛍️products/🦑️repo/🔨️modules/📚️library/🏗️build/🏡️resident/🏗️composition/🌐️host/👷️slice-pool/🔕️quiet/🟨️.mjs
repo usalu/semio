@@ -2,8 +2,8 @@
  * @see ../🟨️.mjs `createSlicePoolV1`
  * @see ../../../../../👁️observation/🟨️.mjs `staleSourceFactsErrorV1` */
 import {execFileSync} from "node:child_process";
-import {lstatSync} from "node:fs";
-import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {lstatSync,realpathSync} from "node:fs";
+import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import formatStampSchema from "../../../../../🧷️format-stamps/🧬️schema/🔣️.json" with {type:"json"};
 
 const DRIFT_MARKERS_V1=["restart required","restart the owned build invocation","BUILD_AUTHORITY_CHANGED"];
@@ -82,6 +82,30 @@ export function missingModuleOfV1(cause){
  return Object.freeze({specifier:found[1],importer,target:resolve(dirname(importer),found[1])});
 }
 
+const MODULE_PATH_ONLY_V1=/^(?:error: )?Cannot find module (?:'([^'\r\n]+)'|"([^"\r\n]+)")$/u;
+
+function belowV1(root,path){
+ const inside=relative(root,path);
+ return inside!==""&&inside.split(sep)[0]!==".."&&!isAbsolute(inside);
+}
+
+function liveModuleParentV1(root,target){
+ try{
+  const path=dirname(target),physical=realpathSync(path);
+  return physical===resolve(realpathSync(root),relative(root,path))&&lstatSync(physical).isDirectory()?physical:undefined;
+ }catch{return undefined;}
+}
+
+/** 📍️ Recognizes an exact path-only Bun loader refusal in the physical live checkout. */
+export function liveMissingModuleOfV1(cause,root,frozen){
+ const found=MODULE_PATH_ONLY_V1.exec(String(cause??"").trim()),target=found?.[1]??found?.[2];
+ if(target===undefined||typeof root!=="string"||!isAbsolute(root)||!isAbsolute(target)||resolve(target)!==target||!belowV1(root,target)
+    ||relative(root,target).split(sep).some(part=>part.toLowerCase()==="node_modules")
+    ||typeof frozen==="string"&&isAbsolute(frozen)&&resolve(frozen)!==resolve(root)&&belowV1(frozen,target))return undefined;
+ const parent=liveModuleParentV1(root,target);
+ return parent===undefined?undefined:Object.freeze({specifier:target,target,root,parent});
+}
+
 /** 🪞️ The same missing import as the live tree sees it: every path below `from` (the folder of a frozen snapshot) moved to the same place below `to` (the checkout); nothing when neither path is below `from`. */
 export function missingUnderV1(missing,from,to){
  const place=path=>{const inside=relative(from,path);return inside===""||inside.split(sep)[0]===".."||isAbsolute(inside)?undefined:join(to,inside);};
@@ -91,12 +115,13 @@ export function missingUnderV1(missing,from,to){
 
 /** 🛬️ Whether a missing import has landed: any file the specifier resolves to (the suffixes the engine resolves with) exists now. */
 export function missingImportLandedV1(missing,stat=lstatSync){
+ if(missing.importer===undefined){try{return stat(join(missing.parent,basename(missing.target))).isFile();}catch{return false;}}
  return IMPORT_MISSING_V1.suffixes.some(suffix=>{try{return stat(missing.target+suffix).isFile();}catch{return false;}});
 }
 
 /** 🕰️ The last change of the importer and of the directory its missing file would land in, as a path-to-time map for {@link implementationQuietV1}: the writer of the half-landed edit moves one of them. */
 export function missingImportStampsV1(missing,stat=lstatSync){
- return implementationStampsV1([missing.importer,dirname(missing.target)],stat);
+ return implementationStampsV1(missing.importer===undefined?[join(missing.parent,basename(missing.target)),missing.parent]:[missing.importer,dirname(missing.target)],stat);
 }
 
 /** ⏳️ Waits for a missing import to land: resolves `landed` the moment a file the specifier names exists (or `gone` when the importer itself is gone, a peer moved it), `settled` when neither the importer nor the directory of the missing file changed for `policy.milliseconds` and the import is still missing, `exhausted` after `policy.maximumMilliseconds`, `aborted` when `signal` aborts. Checks every `heartbeatMilliseconds` and announces each check through `announce(quietForMilliseconds,waitedMilliseconds)`.
@@ -105,10 +130,14 @@ export async function awaitMissingImportV1({missing,policy,heartbeatMilliseconds
  const began=now();
  for(;;){
   const at=now(),waited=at-began;
+  if(missing.importer===undefined){
+   if(signal?.aborted)return{outcome:"aborted",waited};
+   if(liveModuleParentV1(missing.root,missing.target)!==missing.parent)return{outcome:"unavailable",waited};
+  }
   if(missingImportLandedV1(missing,stat))return{outcome:"landed",waited};
   if(signal?.aborted)return{outcome:"aborted",waited};
   const stamps=missingImportStampsV1(missing,stat);
-  if(stamps.get(missing.importer)===undefined)return{outcome:"gone",waited};
+  if(missing.importer!==undefined&&stamps.get(missing.importer)===undefined)return{outcome:"gone",waited};
   const verdict=implementationQuietV1({stamps,nowMs:at,quietMilliseconds:policy.milliseconds});
   if(verdict.quiet)return{outcome:"settled",waited,quietFor:verdict.quietForMilliseconds};
   if(waited>=policy.maximumMilliseconds)return{outcome:"exhausted",waited};

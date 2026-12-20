@@ -1,0 +1,134 @@
+[
+  {
+    "name": "initial",
+    "facts": {
+      "phase": "prepared",
+      "original": true,
+      "quarantine": false,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "quarantine"
+  },
+  {
+    "name": "interrupted",
+    "facts": {
+      "phase": "prepared",
+      "original": false,
+      "quarantine": true,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "continue"
+  },
+  {
+    "name": "removed before terminal",
+    "facts": {
+      "phase": "prepared",
+      "original": false,
+      "quarantine": false,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "publish-absent"
+  },
+  {
+    "name": "terminal before settlement",
+    "facts": {
+      "phase": "absent",
+      "original": false,
+      "quarantine": false,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "settle"
+  },
+  {
+    "name": "claim unlinked in settlement",
+    "facts": {
+      "phase": "absent",
+      "original": false,
+      "quarantine": false,
+      "claim": "absent",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "settle"
+  },
+  {
+    "name": "missing claim before terminal",
+    "facts": {
+      "phase": "prepared",
+      "original": false,
+      "quarantine": false,
+      "claim": "absent",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "refuse"
+  },
+  {
+    "name": "foreign claim",
+    "facts": {
+      "phase": "absent",
+      "original": false,
+      "quarantine": false,
+      "claim": "changed",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "refuse"
+  },
+  {
+    "name": "claimless original",
+    "facts": {
+      "phase": "prepared",
+      "original": true,
+      "quarantine": false,
+      "claim": "absent",
+      "claimRequired": false,
+      "authenticated": true
+    },
+    "next": "quarantine"
+  },
+  {
+    "name": "ambiguous capsules",
+    "facts": {
+      "phase": "prepared",
+      "original": true,
+      "quarantine": true,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "refuse"
+  },
+  {
+    "name": "terminal with capsule",
+    "facts": {
+      "phase": "absent",
+      "original": false,
+      "quarantine": true,
+      "claim": "exact",
+      "claimRequired": true,
+      "authenticated": true
+    },
+    "next": "refuse"
+  },
+  {
+    "name": "unproven intent",
+    "facts": {
+      "phase": "absent",
+      "original": false,
+      "quarantine": false,
+      "claim": "absent",
+      "claimRequired": true,
+      "authenticated": false
+    },
+    "next": "refuse"
+  }
+]

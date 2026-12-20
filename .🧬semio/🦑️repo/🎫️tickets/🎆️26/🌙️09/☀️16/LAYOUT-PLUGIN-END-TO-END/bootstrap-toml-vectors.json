@@ -1,0 +1,14 @@
+[
+  {
+    "toml": "[package]\nname = 'layout'\nversion = '0.1.0'\n[dependencies]\npack = { path = '../pack', default-features = false }\n",
+    "value": { "package": { "name": "layout", "version": "0.1.0" }, "dependencies": { "pack": { "path": "../pack", "default-features": false } } }
+  },
+  {
+    "toml": "version = 4\n[[package]]\nname = 'layout'\nversion = '0.1.0'\ndependencies = ['pack 1.0.0 (registry+test)']\n[[package]]\nname = 'pack'\nversion = '1.0.0'\nsource = 'registry+test'\n",
+    "value": { "version": 4, "package": [{ "name": "layout", "version": "0.1.0", "dependencies": ["pack 1.0.0 (registry+test)"] }, { "name": "pack", "version": "1.0.0", "source": "registry+test" }] }
+  },
+  {
+    "toml": "[profile.prototype]\ninherits = 'dev'\n[workspace]\nresolver = '2'\nmembers = [\n  'core', # root\n  'app',\n]\n",
+    "value": { "profile": { "prototype": { "inherits": "dev" } }, "workspace": { "resolver": "2", "members": ["core", "app"] } }
+  }
+]

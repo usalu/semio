@@ -1,0 +1,9 @@
+# Installed Native Blocker Join
+
+Managed installer `20261220T172627923Z-78343-vflx2u` exited 0. Its output publishes Darwin generation `88211c227b2cb571a47e612536490d53b452679e215cbec65992242318a06dd4` from held cut `2aba05853cf2` and reports installed executable SHA-256 `2c48e28ba81717c16d16d1a4d4625181889d42680b288ef43a54217ebb7f82a0`. Cargo recorded compiler-artifact events for the capacity command, cache-status command and Cargo broker.
+
+For `g1-m12-996`, the held broker attempt owner declares the growth module and the held wire SHA `09d4b383e0671d82a51d3f7052cb86bef256ca07d5fedbb541ed6d880d54ce6d` contains one each of the two refusal constants, matching the prior authenticated peer correction. The existing independent neutral/SQLite and Python checks were recorded in `EDITOR-WORKFLOW-RECHECK-1220.md`; the completed installer supplies the pending actual native compilation. The specific torn-source compilation blocker can be closed on that evidence.
+
+For `g1-m12-974`, the held callers no longer contain the earlier `parent_booking_observer` call-site fix: they use `parent_booking_authority`, now defined by the held gate child owner and preceded by its checked custody. The completed build establishes that the former E0599 is gone under this newer implementation, not that the earlier repair survived or its native custody tests ran.
+
+For `g1-m12-978`, the held cache-status crate now defines its own `legacy_cache_lease_v1` and invokes it before routing; this differs from the earlier imported-predicate repair. The completed build establishes the former E0433 is gone, but the existing lease-refusal tests have not been run by this lane. Keep focused behavioral verification distinct from compilation for both blockers. No build, test, source edit, blocker status or process was changed in this audit.

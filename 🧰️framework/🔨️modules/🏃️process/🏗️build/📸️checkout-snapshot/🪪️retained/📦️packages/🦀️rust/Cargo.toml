@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-checkout-snapshot-lease"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Owns the physical retained checkout ledger under the shared generation lease."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { path = "../../../../../../📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+semio-framework-process-lease-transaction = { path = "../../../../../🔒️leases/🗃️transaction/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "name": "distinct valid source",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 7,
+      "incarnation": 11,
+      "generation": 5,
+      "currentIncarnation": 11,
+      "currentGeneration": 5,
+      "revision": "aa",
+      "currentRevision": "aa",
+      "permitted": true
+    },
+    {
+      "name": "changed source",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 8,
+      "incarnation": 11,
+      "generation": 5,
+      "currentIncarnation": 11,
+      "currentGeneration": 5,
+      "revision": "aa",
+      "currentRevision": "aa",
+      "permitted": false
+    },
+    {
+      "name": "changed incarnation",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 7,
+      "incarnation": 11,
+      "generation": 5,
+      "currentIncarnation": 12,
+      "currentGeneration": 5,
+      "revision": "aa",
+      "currentRevision": "aa",
+      "permitted": false
+    },
+    {
+      "name": "changed generation",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 7,
+      "incarnation": 11,
+      "generation": 5,
+      "currentIncarnation": 11,
+      "currentGeneration": 6,
+      "revision": "aa",
+      "currentRevision": "aa",
+      "permitted": false
+    },
+    {
+      "name": "changed revision",
+      "mount": 23,
+      "registry": 23,
+      "source": 7,
+      "context": 7,
+      "incarnation": 11,
+      "generation": 5,
+      "currentIncarnation": 11,
+      "currentGeneration": 5,
+      "revision": "aa",
+      "currentRevision": "bb",
+      "permitted": false
+    }
+  ]
+}

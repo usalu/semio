@@ -248,15 +248,15 @@ impl<M:NativeReceive<DslValue>+Sync> OriginalJsonReceiving<M>{
  /// 💰️ Performs the one paid unit of a handoff turn that delegates to no nested owner.
  fn pay(effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<(),ValueError>{if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original JSON owned handoff exceeded its work authority"))}Ok(())}
  /// 🛟️ Quotes the originating request while a local receiving callback is still resident.
- pub fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.action.effect.pending_request().map(|(demand,_)|demand)}
+ pub fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.action.pending_recovery_demand()}
  /// 🧷️ Loans only the retained local receiving action so the store can recover its original reply.
  pub fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{
-  self.action.effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Value)
+  self.action.pending_recovery()
  }
  /// 🧾️ Releases the finished local reply before closing the underlying native owners.
  pub fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
-  let turn=control.finish_receiving(&mut self.action.effect);
-  if !self.action.effect.has_pending_recovery(){self.action=Default::default();}
+  let turn=self.action.finish_recovery(control);
+  if !self.action.has_pending_recovery(){self.action=Default::default();}
   turn
  }
  pub fn begin_close(&mut self){self.closing=true;if let Some(canonical)=self.canonical.as_mut(){canonical.begin_close();}}

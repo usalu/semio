@@ -65,7 +65,7 @@ pub use limits_and_code_tables::{
 
 #[path = "🗂️sheet-registry/🦀️.rs"]
 mod sheet_registry;
-pub use sheet_registry::{Domain, EditionId, SchemaStatus, SheetEntry, SheetId, PART_37_DRAFT, SHEET_ENTRIES};
+pub use sheet_registry::{Domain, EditionId, SchemaStatus, SheetEntry, SheetId, PART_18_PROJECT, PART_37_DRAFT, SHEET_ENTRIES};
 
 #[path = "🧾️record-families/🦀️.rs"]
 mod record_families;

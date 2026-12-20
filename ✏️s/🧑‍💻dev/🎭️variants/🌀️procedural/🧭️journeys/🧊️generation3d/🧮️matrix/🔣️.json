@@ -36,10 +36,10 @@
     {
       "id": "examples",
       "description": {
-        "en": "The example picker lists the curated examples by their catalogue labels",
-        "de": "Die Beispielauswahl zeigt die kuratierten Beispiele mit ihren Katalog-Labels"
+        "en": "List the 3D examples, open Box Fillet Preview, and switch between viewer and editor",
+        "de": "Die 3D-Beispiele auflisten, die Kantenrundungsvorschau öffnen und zwischen Ansicht und Editor wechseln"
       },
-      "budgetMs": 5000,
+      "budgetMs": 4600,
       "steps": [
         {
           "do": "click",
@@ -69,22 +69,82 @@
           }
         },
         {
-          "do": "press",
+          "do": "click",
           "target": {
             "role": "option",
-            "name": "g3d-examples:examples[sphere-cut-with-torus].label"
-          },
-          "key": "Escape"
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
         },
         {
           "do": "expect",
           "target": {
-            "role": "option",
-            "name": "g3d-examples:examples[sphere-cut-with-torus].label"
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
           },
           "state": {
-            "visible": false
+            "text": "g3d-examples:examples[box-fillet-preview].label"
           }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.roles.viewer"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.roles.viewer"
+          },
+          "state": {
+            "pressed": "true"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "box-fillet-scene"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.roles.editor"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.roles.editor"
+          },
+          "state": {
+            "pressed": "true"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 5
+          }
+        },
+        {
+          "do": "verify",
+          "id": "box-fillet-scene"
         }
       ]
     },
@@ -230,7 +290,7 @@
         "en": "The Box Fillet Preview example evaluates: every graph node row reports Evaluated, none is queued, computing, blocked or in error, and the 3D viewport is shown",
         "de": "Das Beispiel Kantenrundung Vorschau wird ausgewertet: jede Knotenzeile meldet Ausgewertet, keine ist in Warteschlange, in Berechnung, blockiert oder fehlerhaft, und die 3D-Ansicht ist sichtbar"
       },
-      "budgetMs": 6000,
+      "budgetMs": 5450,
       "steps": [
         {
           "do": "click",
@@ -328,6 +388,10 @@
           "state": {
             "visible": false
           }
+        },
+        {
+          "do": "verify",
+          "id": "box-fillet-scene"
         }
       ]
     },

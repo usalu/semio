@@ -7,7 +7,9 @@ export type FailureSummaryV1=Readonly<{kind:string;count:number;lastMs:number}>;
 
 const sourceNames=new Set(["🟦️.ts","📜️script.ts"]),testsDirectory="🧪️tests";
 const specifier=/\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']|\bimport\s*["']([^"']+)["']/gu;
-const staticSpecifier=/^[ \t]*(?:import|export)\s+(?!type\b)[^"';]*?\bfrom\s*["']([^"']+)["']|^[ \t]*import\s*["']([^"']+)["']/gmu;
+const staticSpecifier=/^[ \t]*(?:import|export)(?:\s+(?!type\b)|\s*(?=[{*]))[^"';]*?\bfrom\s*["']([^"']+)["']|^[ \t]*import\s*["']([^"']+)["']/gmu;
+const commentBlock=/^[ \t]*\/\*[\s\S]*?\*\//gmu,commentLine=/^[ \t]*\/\/.*$/gmu;
+const readSpecifier=/\bnew\s+URL\(\s*["'](\.{1,2}\/[^"'`$]+)["']\s*[,)]/gu;
 const bytewise=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 const posix=(path:string):string=>path.split(sep).join("/");
 const gone=(error:unknown):boolean=>(error as {code?:string}).code==="ENOENT";
@@ -86,6 +88,61 @@ export async function missingStaticImportsV1(root:string,entries:readonly string
   }
  }
  return missing;
+}
+
+/** 🕳️ One file that the code of a role needs and the tree does not hold: `path` is the file that names it (empty for an entry), `target` the missing file, both relative to `root`, and `kind` says whether a static import or a literal `new URL("./x.json", …)` read names it. */
+export type SealHoleV1=Readonly<{path:string;target:string;kind:"import"|"read"}>;
+
+/** 🕸️ The closure of the code of a role: the files it can load, `files`, and the files it needs and the tree lacks, `holes`. */
+export type RoleClosureV1=Readonly<{files:readonly string[];holes:readonly SealHoleV1[]}>;
+
+/** 🧭️ The closure of the code that a sidecar role runs (`entries`, `/` paths relative to `root`): every relative import that exists (static, dynamic and type-only) and every literal relative `new URL("./x.json", …)` read with one of `extensions` that exists, followed through the code files among them, as sorted `/` paths relative to `root`. A static import and a literal read that name a file the tree does not hold, and an entry the tree does not hold, are holes: such a role fails at its first import or its first read, so a tree with a hole is no place to run it from. Dynamic and type-only imports of absent files are optional and no hole, and so is a hole of a file that only an optional import reaches (it is carried when it exists); comments are not read and the tests directories are not entered. Rule: `SealRolesPolicy` of the resilience schema.
+ * @see ../🧪️tests/🟦️.ts @see ../🧪️tests/🐍️.py @see ../../🩺️attest/🧬️code/🦀️.rs `role_closure` (the Rust twin) */
+export async function roleClosureV1(root:string,entries:readonly string[],extensions:readonly string[]):Promise<RoleClosureV1>{
+ const scanned=new Map<string,Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|null|undefined>();
+ const scan=async(file:string):Promise<Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|null|undefined>=>{
+  if(scanned.has(file))return scanned.get(file);
+  const code=file.endsWith(".ts")||file.endsWith(".js")||file.endsWith(".mjs");
+  let text=(await stat(file).catch(()=>undefined))?.isFile()===true?(code?await readFile(file,"utf8").catch(()=>undefined):""):undefined,found:Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|null|undefined;
+  if(text===undefined)found=undefined;
+  else{
+   const required=new Set<string>(),reads=new Set<string>(),optional=new Set<string>();
+   text=text.replace(commentBlock,"").replace(commentLine,"");
+   if(code){
+    for(const match of text.matchAll(staticSpecifier)){const name=match[1]??match[2]!;if(name.startsWith("."))required.add(resolve(dirname(file),name));}
+    for(const match of text.matchAll(readSpecifier)){const name=match[1]!;if(extensions.some(extension=>name.endsWith(extension)))reads.add(resolve(dirname(file),name));}
+    for(const match of text.matchAll(specifier)){const name=match[1]??match[2]??match[3]!;if(name.startsWith("."))optional.add(resolve(dirname(file),name));}
+   }
+   found={required,reads,optional};
+  }
+  scanned.set(file,found);
+  return found;
+ };
+ const relativePath=(file:string):string=>posix(relative(root,file)),skipped=(file:string):boolean=>relativePath(file).split("/").includes(testsDirectory);
+ const needed=new Set<string>(),holes:SealHoleV1[]=[],queue:{file:string;from:string}[]=entries.map(path=>({file:resolve(root,...path.split("/")),from:""}));
+ for(let index=0;index<queue.length;index++){
+  const {file,from}=queue[index]!;
+  if(needed.has(file))continue;
+  const found=await scan(file);
+  if(found===undefined){holes.push({path:from,target:relativePath(file),kind:"import"});continue;}
+  needed.add(file);
+  const path=relativePath(file);
+  for(const target of new Set([...found.required,...found.reads])){
+   if(needed.has(target)||skipped(target))continue;
+   if(await scan(target)!==undefined)queue.push({file:target,from:path});
+   else holes.push({path,target:relativePath(target),kind:found.required.has(target)?"import":"read"});
+  }
+ }
+ const carried=new Set(needed),more=[...needed];
+ for(let index=0;index<more.length;index++){
+  const found=await scan(more[index]!);
+  if(found===null||found===undefined)continue;
+  for(const target of new Set([...found.required,...found.reads,...found.optional])){
+   if(carried.has(target)||skipped(target)||await scan(target)===undefined)continue;
+   carried.add(target);more.push(target);
+  }
+ }
+ return {files:[...carried].map(relativePath).sort(bytewise),holes:holes.sort((left,right)=>bytewise(left.path,right.path)||bytewise(left.target,right.target))};
 }
 
 /** 🧮️ The files that the code a daemon starts from (`entries`, `/` paths relative to `root`) imports statically, the entries included, as sorted `/` paths relative to `root` (outside the module they start with `..`): TypeScript and JavaScript sources and the JSON files they import. The rule is that of `missingStaticImportsV1`; a file that is not there is left out.

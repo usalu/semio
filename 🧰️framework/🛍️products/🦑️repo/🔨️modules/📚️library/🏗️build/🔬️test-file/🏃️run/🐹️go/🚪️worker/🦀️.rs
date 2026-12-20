@@ -79,16 +79,9 @@ fn run(port:&serde_json::Value,unavailable:i32)->Option<i32>{
     });
     if !admitted { return Some(2); }
     std::env::remove_var(request);
-    let mut args=vec!["go".to_owned()];
     let profile=std::env::var("SEMIO_REPO_PROFILE").as_deref()==Ok("1");
-    let direct=tools::prepare_admitted_go_test(&root,&selected.directory,&selected.arguments);
-    if profile { eprintln!("test-file.native-go.served"); }
-    let status=if let Some(command)=direct {
-        if profile { eprintln!("test-file.native-go.direct"); }
-        owned_child::run(command,None)
-    }else{
-        args.extend(selected.arguments);
-        owned_child::registered_tool(&root,&selected.directory,&args,None).unwrap_or(1)
-    };
+    let command=tools::prepare_admitted_go_test(&root,&selected.directory,&selected.arguments)?;
+    if profile { eprintln!("test-file.native-go.served"); eprintln!("test-file.native-go.direct"); }
+    let status=owned_child::run(command,None);
     Some(if status==unavailable { 1 } else { status })
 }

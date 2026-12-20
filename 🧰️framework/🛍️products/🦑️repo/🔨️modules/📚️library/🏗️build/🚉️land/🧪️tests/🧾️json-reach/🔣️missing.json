@@ -1,0 +1,39 @@
+{
+  "contract": "semio.land-missing-json/v1",
+  "cases": [
+    {
+      "id": "unused-missing",
+      "source": "import data from \"./absent.json\"; export const ready=1;",
+      "files": {},
+      "missing": [
+        "./absent.json"
+      ]
+    },
+    {
+      "id": "present-malformed",
+      "source": "import data from \"./bad.json\"; export const ready=1;",
+      "files": {
+        "bad.json": "{"
+      },
+      "missing": []
+    },
+    {
+      "id": "duplicate-and-comment",
+      "source": "// import no from \"./comment.json\";\nimport one from \"./none.json\"; import two from \"./none.json\";",
+      "files": {},
+      "missing": [
+        "./none.json"
+      ]
+    },
+    {
+      "id": "present-and-missing",
+      "source": "import a from \"./yes.json\"; import b from \"../no.json\";",
+      "files": {
+        "yes.json": "{}"
+      },
+      "missing": [
+        "../no.json"
+      ]
+    }
+  ]
+}

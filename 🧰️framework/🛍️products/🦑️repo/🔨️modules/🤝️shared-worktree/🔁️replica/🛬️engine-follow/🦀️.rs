@@ -1,6 +1,7 @@
 //! 🛬️ Applies the manifest to the worktree: a put is copied from its blob through a staged file and renamed over the target, a delete removes the file and the directories it empties, a link is recreated; a local file that differs from what the replica last wrote is kept under `lost/<hlc>/<path>` first.
 //! @see ../⚙️engine/🧬️schema/🔣️.json
 
+use semio_framework_replica_conflicts as conflicts;
 use semio_framework_replica_engine_base::{absolute, executable_of, mtime_of, policy, wall, Error, Known, Settings};
 use semio_framework_replica_journal::{faults::{Fault, Faults}, lineage::Lineage};
 use semio_framework_replica_apply::durable::{Durability, TornLedger};
@@ -51,6 +52,7 @@ pub trait Follower {
     fn echo_restores(&self) -> &HashSet<String>;
     fn echo_restores_mut(&mut self) -> &mut HashSet<String>;
     fn kept_edits_mut(&mut self) -> &mut HashMap<String, u64>;
+    fn kept_marks_mut(&mut self) -> &mut HashMap<String, (u64, Option<String>)>;
     fn twin_index(&self) -> &Option<(usize, u64, HashMap<String, String>)>;
     fn twin_index_mut(&mut self) -> &mut Option<(usize, u64, HashMap<String, String>)>;
     fn miss(&mut self, path: &str, hlc: &str, sha256: &str, now: u64);
@@ -181,7 +183,15 @@ fn token(replica: &impl Follower, path: &str) -> String { format!("{}-{:x}", std
 /// 🛡️ Keeps the local edit over the inbound entry: the entry becomes the known state with an unknown stamp, so that the next publish hashes the file, finds it different and publishes it on top.
 fn keep_local(replica: &mut impl Follower, path: &str) -> Result<Step, Error> {
     let kept = fs::symlink_metadata(absolute(&replica.settings().worktree, path)).ok().filter(|meta| meta.is_file()).map(|meta| mtime_of(&meta) as u64);
-    if let Some(mtime) = kept { replica.kept_edits_mut().insert(path.to_owned(), mtime); }
+    let head = replica.manifest().get(path).and_then(|entry| match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None });
+    let applied: Option<Option<String>> = match replica.files().get(path) {
+        None => Some(None),
+        Some(known) => match &known.entry.operation { Operation::Delete => Some(None), Operation::Put { sha256, .. } if !known.unverified && Some(sha256) != head.as_ref() => Some(Some(sha256.clone())), _ => None },
+    };
+    if let Some(mtime) = kept {
+        replica.kept_edits_mut().insert(path.to_owned(), mtime);
+        match applied { Some(base) => { replica.kept_marks_mut().insert(path.to_owned(), (mtime, base)); } None => { replica.kept_marks_mut().remove(path); } }
+    }
     learn(replica, path, 0.0, None, true);
     Ok(Step::Kept)
 }
@@ -263,8 +273,9 @@ pub fn tend_resolutions(replica: &mut impl Follower) -> Result<usize, Error> {
     Ok(closed)
 }
 
-/// 🧱️ Records the inbound content that cannot be merged with the local edit: its bytes under `lost/<ms>-<digest>/<name>` and a record with base, local and inbound hash in the local conflict ledger `conflicts.json`, which the script daemon publishes to the store.
-fn hold_back(replica: &impl Follower, path: &str, target: &Path, hlc: &str, sha256: &str, bytes: u64, known: Option<&Known>) -> Result<(), Error> {
+/// 🧱️ Keeps the inbound content that cannot be merged with the local edit: its bytes under `lost/<ms>-<digest>/<name>`. The conflict ledger is written once by the publish of the kept edit, which knows the outcome (`record_conflict`).
+/// @see ../📣️conflicts/🦀️.rs
+fn hold_back(replica: &impl Follower, path: &str, hlc: &str, sha256: &str) -> Result<(), Error> {
     let copy = lost_copy(&replica.settings().worktree, hlc, path);
     if let Some(parent) = copy.parent() { fs::create_dir_all(parent)?; }
     let _ = fs::remove_file(&copy);
@@ -272,30 +283,19 @@ fn hold_back(replica: &impl Follower, path: &str, target: &Path, hlc: &str, sha2
     write_lost_manifest(&copy, hlc, path);
     #[cfg(unix)]
     { use std::os::unix::fs::PermissionsExt; fs::set_permissions(&copy, fs::Permissions::from_mode(0o644))?; }
-    let base = base_of(replica, path, known);
-    let local = hash_file(target).map(|hashed| hashed.sha256).unwrap_or_default();
-    let record = json!({"path": path, "loserOrigin": hlc.rsplit('-').next().unwrap_or_default(), "loserSha256": sha256, "loserBytes": bytes, "retrievable": false, "winnerOrigin": replica.settings().origin, "winnerHlc": hlc, "winnerOperation": "put", "winnerSha256": local, "baseSha256": base, "atMs": wall(replica.settings()), "kept": copy.to_string_lossy()});
-    write_ledger(replica, record)
-}
-
-/// 📒️ Appends one record to the local conflict ledger unless the same loss is already in it.
-fn write_ledger(replica: &impl Follower, record: Value) -> Result<(), Error> {
-    let ledger = replica.settings().worktree.join(".cache").join("f").join("conflicts.json");
-    let mut list: Vec<Value> = fs::read_to_string(&ledger).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["conflicts"].as_array().cloned()).unwrap_or_default();
-    let same = |item: &Value| item["path"] == record["path"] && item["winnerHlc"] == record["winnerHlc"] && item["loserSha256"] == record["loserSha256"];
-    if !list.iter().any(same) { list.push(record); }
-    let skip = list.len().saturating_sub(1000);
-    let text = json!({"version": 1, "originId": replica.settings().origin, "conflicts": list[skip..]}).to_string();
-    let staged = ledger.with_extension(format!("{}.tmp", std::process::id()));
-    fs::write(&staged, text)?;
-    fs::rename(&staged, &ledger)?;
     Ok(())
 }
 
-/// 🗑️ Records that an inbound edit meets a local delete of the content it was based on: the edit is newer and wins, the delete is the loser, the deleted hash is the base.
+/// 🗑️ Records that an inbound edit meets a local delete of the content it was based on: the edit is newer and wins, the deleted bytes are the loser and the deleted hash is the base; the deleted bytes come from the store blob and a blob that is gone leaves nothing to record.
+/// @see ../📣️conflicts/🦀️.rs
 fn delete_loss(replica: &impl Follower, path: &str, hlc: &str, sha256: &str, known_sha: &str, known_bytes: u64) -> Result<(), Error> {
-    let record = json!({"path": path, "loserOrigin": replica.settings().origin, "loserSha256": known_sha, "loserBytes": known_bytes, "retrievable": false, "winnerOrigin": hlc.rsplit('-').next().unwrap_or_default(), "winnerHlc": hlc, "winnerOperation": "put", "winnerSha256": sha256, "baseSha256": known_sha, "atMs": wall(replica.settings()), "kept": Value::Null});
-    write_ledger(replica, record)
+    let settings = replica.settings();
+    let Ok(blob) = blob_path(&settings.store, known_sha) else { return Ok(()) };
+    if !blob.is_file() { return Ok(()); }
+    let home = conflicts::Home { directory: settings.worktree.join(".cache").join("f"), store: settings.store.clone(), origin: settings.origin.clone(), now: settings.now.clone() };
+    let winner = hlc.rsplit('-').next().unwrap_or_default();
+    let input = conflicts::Input { path, loser_origin: &settings.origin, loser_sha256: known_sha, loser_bytes: known_bytes, winner_origin: winner, winner_hlc: hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(sha256), base_sha256: Some(known_sha), reason: conflicts::Reason::Clash, losing: conflicts::Losing::File(&blob) };
+    conflicts::record_conflict(&home, &input).map(|_| ()).map_err(|error| Error::Io(io::Error::other(error.to_string())))
 }
 
 /// 🚧️ Notes that the entry of `path` cannot be applied now: the path stays queued, every other path goes on.
@@ -380,6 +380,15 @@ fn align_spelling(replica: &impl Follower, path: &str) {
     LISTED.with(|cache| cache.borrow_mut().1.clear());
 }
 
+/// 🪶️ Whether the incoming put carries the content, size and mode the replica already applied at `path` and the file on disk still is that applied version (stamp, else a local hash): the row settles at the new head from the register and the disk alone, so the blob is neither read from the store nor written again (g1-m13 2026-12-20: 120k republished unchanged files cost a store read, a flushed copy and a rename each, 5 to 10 paths a second over NFS).
+fn settles_unchanged(replica: &impl Follower, target: &Path, known: Option<&Known>, sha256: &str, bytes: u64, executable: bool) -> bool {
+    let Some(known) = known else { return false };
+    let Operation::Put { sha256: held, bytes: held_bytes, executable: held_executable } = &known.entry.operation else { return false };
+    if held != sha256 || *held_bytes != bytes { return false; }
+    let Ok(meta) = fs::symlink_metadata(target) else { return false };
+    meta.is_file() && (replica.settings().modeless || (*held_executable == executable && executable_of(&meta) == executable)) && !differs_within(target, Some(known), replica.apply_state().limits.chunk_bytes)
+}
+
 pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, bytes: u64, executable: bool, budget: &Budget) -> Result<Step, Error> {
     align_spelling(replica, path);
     let target = absolute(&replica.settings().worktree, path);
@@ -393,6 +402,12 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
         }
     }
     let restoring = replica.echo_restores().contains(path);
+    if !restoring && settles_unchanged(replica, &target, known.as_ref(), sha256, bytes, executable) {
+        let meta = fs::symlink_metadata(&target)?;
+        { let seen = Some(wall(replica.settings()) as f64); learn(replica, path, mtime_of(&meta), seen, false); }
+        note_echo(replica, path, known.as_ref(), sha256, false);
+        return Ok(Step::Applied);
+    }
     if !restoring { stale_writer(replica, path, hlc, sha256, &target, known.as_ref()); }
     let mut merged: Option<Vec<u8>> = None;
     if !restoring && fs::symlink_metadata(&target).is_ok() && differs_within(&target, known.as_ref(), replica.apply_state().limits.chunk_bytes) {
@@ -416,6 +431,7 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
             let echo = known.as_ref().is_some_and(|held| matches!(&held.entry.operation, Operation::Put { sha256: held_sha, .. } if held_sha == sha256));
             if echo { return keep_local(replica, path); }
             merged = merge_local(replica, path, &target, known.as_ref(), sha256, bytes)?;
+            if merged.is_some() { keep_lost(replica, path, &target, hlc)?; }
             if merged.is_none() {
                 if holds::holds_conflicts(&replica.settings().worktree) {
                     let local = hash_file(&target).map(|hashed| hashed.sha256).ok();
@@ -423,7 +439,7 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
                     holds::append_conflict_event(&replica.settings().worktree, "conflict-detected", path, hlc, sha256, base.as_deref(), local.as_deref(), "diverged", true, None, None, wall(replica.settings()))?;
                     return Ok(Step::Kept);
                 }
-                hold_back(replica, path, &target, hlc, sha256, bytes, known.as_ref())?;
+                hold_back(replica, path, hlc, sha256)?;
                 return keep_local(replica, path);
             }
             keep_lost(replica, path, &target, hlc)?;

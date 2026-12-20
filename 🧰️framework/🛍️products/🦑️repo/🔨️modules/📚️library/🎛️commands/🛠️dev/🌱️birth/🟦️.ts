@@ -160,13 +160,18 @@ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: r
   if (environment.SEMIO_BUILD_MODE !== undefined && environment.SEMIO_BUILD_MODE !== request.profile) {
     throw refuseDevV1("invalid","birth.playground-profile-disagrees-with-the-requested-build");
   }
-  const [{ createNativeBuildCallerCapabilitiesV1 }, { parseBuildInvocationV1 }] = await Promise.all([
+  const [{ createNativeBuildCallerCapabilitiesV1, readBuildAuthoringCapabilitiesV1 }, { parseBuildInvocationV1 }] = await Promise.all([
     import("../../../🏗️build/📥️caller/🟦️.ts"),
     import("../../../🏗️build/🧭️invocation/🟦️.ts"),
   ]);
   const { tool } = parseBuildInvocationV1([], environment);
-  const capabilities = rootDevPlaygroundChildCapabilitiesV1(createNativeBuildCallerCapabilitiesV1(root, argv, tool, { ...environment, SEMIO_BUILD_MODE: request.profile }), argv);
-  if (request.serveExisting) return capabilities;
+  const effective = { ...environment, SEMIO_BUILD_MODE: request.profile };
+  const original = environment.SEMIO_SCRIPT_CAPABILITIES === undefined
+    ? createNativeBuildCallerCapabilitiesV1(root, argv, tool, effective)
+    : readBuildAuthoringCapabilitiesV1(root, argv, tool, JSON.parse(environment.SEMIO_SCRIPT_CAPABILITIES), effective);
+  if (original.buildMode !== request.profile) throw refuseDevV1("invalid", "birth.playground-profile-disagrees-with-the-requested-build");
+  const capabilities = rootDevPlaygroundChildCapabilitiesV1(original, argv);
+  if (request.serveExisting || request.sourceCutDigest) return capabilities;
   const { runPlaygroundStageV1 } = await import("../🎮️playground/🧱️stages/🟦️.ts");
   const { generated } = await runPlaygroundStageV1(root, "generated", { variant: request.variant, scan: request.renderer === "react" && !request.sourceCut ? "react" : "all", ...environment.SEMIO_PLUGIN_CATALOG === undefined ? {} : { configured: environment.SEMIO_PLUGIN_CATALOG } }, { environment });
   const launches = [...capabilities.launches, ...generated.map(child => ["repo", ...child])];

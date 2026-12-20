@@ -10,7 +10,7 @@ ident = r"[A-Za-z_][A-Za-z0-9_]*"
 cargo_name = r"[A-Za-z0-9_][A-Za-z0-9_-]{0,127}"
 
 
-def resolve(case):
+def resolve(case, executable):
     request = fixture["selector"] | case.get("selector", {})
     target = request["target"]
     test = target.get("name")
@@ -67,8 +67,24 @@ def resolve(case):
         return "target"
     if not inside(selected["src_path"]):
         return "source"
+    binary = selected["name"].replace("-", "_")
+    if executable:
+        selector = ["--test", test] if test else ["--lib"]
+        return {
+            "request": request,
+            "cwd": str(root),
+            "packageId": owner["id"],
+            "target": {"kind": target["kind"], "name": selected["name"]},
+            "source": str(physical(selected["src_path"])),
+            "binary": binary,
+            "arguments": [
+                "test", "--manifest-path", str(root / manifest), "--offline", "--locked", "-p", request["package"],
+            ]
+            + selector
+            + ["--no-run", "--message-format=json"],
+        }
     return {
-        "binary": selected["name"].translate(str.maketrans("-", "_")),
+        "binary": binary,
         "arguments": [
             "test", "--manifest-path", manifest, "--offline", "--locked", "-p", request["package"],
         ]
@@ -77,4 +93,4 @@ def resolve(case):
     }
 
 
-json.dump([resolve(case) for case in fixture["cases"]], sys.stdout)
+json.dump([resolve(case, sys.argv[1:] == ["executable"]) for case in fixture["cases"]], sys.stdout)

@@ -349,6 +349,16 @@ impl<A: ArtifactApp> PendingArtifactStorePublication<A> {
 
     pub fn requires_original_control(&self)->bool{match self{Self::Presence(owner)=>owner.requires_original_control(),Self::Transient(owner)=>owner.requires_original_control(),_=>false}}
 
+    /// 🛟️ Reports a store preparation whose original receiving frame must recover before the publication closes.
+    pub fn requires_receiving_recovery(&self)->bool{match self{Self::Artifact(publication)=>publication.pending_preparation_recovery(),Self::Config(publication)=>publication.pending_preparation_recovery(),Self::Draft(publication)=>publication.pending_preparation_recovery(),_=>false}}
+
+    /// 📏️ Quotes that recovery.
+    pub fn receiving_recovery_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{match self{Self::Artifact(publication)=>publication.preparation_recovery_demand(body),Self::Config(publication)=>publication.preparation_recovery_demand(body),Self::Draft(publication)=>publication.preparation_recovery_demand(body),_=>Err(ValueError::invariant("publication has no pending receiving recovery"))}}
+
+    /// 🧷️ Settles that frame through the original decoder.
+    pub fn recover_receiving(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,body:usize)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{match self{Self::Artifact(publication)=>publication.recover_preparation_native(control,body),Self::Config(publication)=>publication.recover_preparation_native(control,body),Self::Draft(publication)=>publication.recover_preparation_native(control,body),_=>RetainedWorkOutcome{result:Err(ValueError::invariant("publication has no pending receiving recovery").into()),work:0}}}
+
+
     pub fn close_step_controlled(&mut self,effect:&mut RetainedAllocationEffect<'_>,control:&mut dyn semio_framework_value::OriginalRetirementControl)->OriginalRetirementPoll{
         let body=effect.grant().maximum_copy_bytes;
         match self{Self::Presence(owner)=>owner.close_step_controlled(body,effect,control),Self::Transient(owner)=>owner.close_step_controlled(body,effect,control),_=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"publication has no decoder-bound ephemeral owner").into()),work:0})}

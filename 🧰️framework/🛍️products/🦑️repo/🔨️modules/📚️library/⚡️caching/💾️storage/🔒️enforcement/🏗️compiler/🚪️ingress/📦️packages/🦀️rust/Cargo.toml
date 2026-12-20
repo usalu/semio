@@ -1,0 +1,16 @@
+[package]
+workspace = "../../../../../../../../../../../.."
+name = "semio-framework-repo-compiler-ingress"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The repository compiler ingress and its authenticated launch refusal."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

@@ -242,7 +242,7 @@ async function installedMarkV1(root:string,from:string,candidate:string,actual:s
 }
 /** 💾️ Remembers a finished capture together with the filesystem facts it depended on, so that the next process proves it instead of repeating it; a memo that cannot be written costs only that next capture. */
     async function rememberCapturedV1(root:string,entry:string,installed:boolean,file:string,result:NxAuthorizerSourcesV1,marks:ReadonlyMap<string,string>,observations:readonly NxAuthorizerObservationV1[],shapes:ReadonlyMap<string,string>):Promise<void>{
-     const directories=await nxAuthorizerMemoDirectoriesV1(root,result.manifest.sources.map(row=>row.path));
+     const directories=capturedStructures.get(result)?.directories;
      if(!directories)return;
      const imports=nxAuthorizerImportProjectionV1(root,requireCapturedBytesV1(result),result.manifest.resolutions,capturedInstalled.get(result));
      capturedImports.set(result,imports);
@@ -276,8 +276,10 @@ async function installedMarkV1(root:string,from:string,candidate:string,actual:s
      const manifest:NxAuthorizerSourceManifestV1=Object.freeze({version:1,mode:"release",entry:memo.manifest.entry,resolutions:Object.freeze(memo.manifest.resolutions.map(row=>Object.freeze({specifier:row.specifier,path:row.path}))),sources:Object.freeze(memo.manifest.sources.map(row=>Object.freeze({path:row.path,sha256:row.sha256})))});
      const result=Object.freeze({manifest,digest:hash(JSON.stringify(manifest)+"\n")});
      capturedBytes.set(result,contents);
+     capturedStructures.set(result,Object.freeze({directories:Object.freeze([...memo.directories]),observations:Object.freeze([...memo.observations])}));
      if(installed)capturedInstalled.set(result,Object.freeze({installed:Object.freeze({...memo.marks}),roots:computedRootsOfV1(memo.manifest.entry)}));
      capturedImports.set(result,new Map(Object.entries(memo.imports).map(([path,map])=>[path,Object.freeze({...map})] as const)));
+     capturedStructures.set(result,Object.freeze({directories:memo.directories,observations:memo.observations}));
      return result;
     }
     /** ♻️ Serves a capture from its memo when the present tree proves every fact the memo rests on: file digests, ancestor identities, remembered absences and listings and each package resolution; otherwise nothing. */
@@ -449,7 +451,7 @@ async function walkNxAuthorizerSourcesV1(workspace:string,entry:string,signal:Ab
  const manifest:NxAuthorizerSourceManifestV1=Object.freeze({version:1,mode:"release",entry,resolutions:Object.freeze([...resolutions].sort(([left],[right])=>compare(left,right)).map(([specifier,path])=>Object.freeze({specifier,path}))),sources:Object.freeze([...files].sort(([left],[right])=>compare(left,right)).map(([path,sha256])=>Object.freeze({path,sha256})))});
  const result=Object.freeze({manifest,digest:hash(JSON.stringify(manifest)+"\n")});capturedBytes.set(result,contents);if(held.size>0)capturedHeld.set(result,held);const holed=Object.freeze([...holes,...(torn?tornHolesV1(torn):[])]);if(holed.length>0)capturedHoles.set(result,holed);if(installed)capturedInstalled.set(result,Object.freeze({installed:Object.freeze(Object.fromEntries([...marks].sort(([left],[right])=>compare(left,right)))),roots,dataOnly}));
  if(dataAdmitted)catalogueCaptures.set(result,options.catalogueData as NxAuthorizerCatalogueCollectorV1);
- if(options.workspaceSources){const directories=await nxAuthorizerMemoDirectoriesV1(root,manifest.sources.map(row=>row.path));if(directories)capturedStructures.set(result,Object.freeze({directories,observations:Object.freeze([...observed])}));}
+ {const directories=await nxAuthorizerMemoDirectoriesV1(root,manifest.sources.map(row=>row.path));if(directories)capturedStructures.set(result,Object.freeze({directories,observations:Object.freeze([...observed])}));}
  if(held.size===0&&holed.length===0&&options.memo!==undefined&&options.roots===undefined&&(!options.catalogueData||dataAdmitted)){options.memo.served?.("capture");await rememberCapturedV1(root,entry,installed,options.memo.file,result,marks,observed,shapes);}
  return result;
 }
@@ -463,7 +465,7 @@ export function nxAuthorizerImportProjectionV1(workspace:string,bytes:ReadonlyMa
  return result;}
 /** 🕳️ The torn spots of the live tree the capture went around (a missing import target read from its proven bytes, an importer held at its proven bytes or left out, a dangling package link answered by the workspace source); empty when the tree was intact. */
 export function nxAuthorizerCapturedHolesV1(source:NxAuthorizerSourcesV1):readonly TornHoleV1[]{return capturedHoles.get(source)??[];}
-/** 🏞️ The directory identities and filesystem observations a workspace-source capture read, kept with the capture itself because that mode never reads or writes the ordinary installed memo; undefined for every other capture.
+/** 🏞️ The directory identities and filesystem observations proven for this capture; absent when its source ancestry could not be captured.
  * @see ./🧊️memo/🟦️.ts the memo that serves the ordinary capture */
 export function nxAuthorizerCapturedStructureV1(source:NxAuthorizerSourcesV1):Readonly<{directories:readonly Readonly<{path:string;dev:string;ino:string}>[];observations:readonly NxAuthorizerObservationV1[]}>|undefined{return capturedStructures.get(source);}
 

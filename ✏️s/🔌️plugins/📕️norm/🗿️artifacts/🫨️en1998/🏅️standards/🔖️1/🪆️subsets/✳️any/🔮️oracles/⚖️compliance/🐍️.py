@@ -206,7 +206,7 @@ def rc_reference() -> dict[str, float]:
     nu = m["n"] / (m["b"] * m["h"] * m["f_c"] * 1e6)
     omega = m["a_s1"] / (m["b"] * m["d"]) * m["f_y"] / m["f_c"]
     omega_c = m["a_s2"] / (m["b"] * m["d"]) * m["f_y"] / m["f_c"]
-    theta_um = 0.016 / 1.5 * 0.3**nu * (max(0.01, omega_c) / max(0.01, omega) * m["f_c"]) ** 0.225 * (m["l_v"] / m["h"]) ** 0.35 * 25 ** (alpha * rho_sx * m["f_yw"] / m["f_c"]) * 1.25 ** (100 * m["rho_d"])
+    theta_um = 0.016 / 1.5 * 0.3**nu * (max(0.01, omega_c) / max(0.01, omega) * m["f_c"]) ** 0.225 * min(9, m["l_v"] / m["h"]) ** 0.35 * 25 ** (alpha * rho_sx * m["f_yw"] / m["f_c"]) * 1.25 ** (100 * m["rho_d"])
     return {"rc_xi_y": xi, "rc_phi_y": phi_y, "rc_theta_y": theta_y, "rc_theta_y_elastic": chord_yield(phi_y), "rc_section_phi_y": section["phi_y"], "rc_section_m_y": section["m_y"], "rc_section_phi_u": section["phi_u"], "rc_section_m_u": section["m_u"], "rc_alpha": alpha, "rc_theta_um": theta_um, "rc_stress_ratio": ec * eps * xi / (1 - xi) / m["f_c"]}
 
 

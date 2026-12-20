@@ -7,5 +7,9 @@
   "requiredCalls": ["withArtifactScratchV1", "withArtifactDestinationTaskV1", "withRepositoryPublishedCargoExecutableV1", "captureOwnedCommandResultV1", "withRepositoryArtifactDestinationV1", "fontAssetPublicationRootV1"],
   "forbiddenCalls": ["mkdtempSync", "runRepositoryCommand", "process.once"],
   "invalidModes": ["debug", "production", ""],
-  "invalidRoots": ["relative", "", "/products/../foreign"]
+  "invalidRoots": ["relative", "", "/products/../foreign"],
+  "graphTargets": [
+    {"project": "🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust/📋️project.json", "target": "build", "cache": false, "outputs": []},
+    {"project": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/📋️project.json", "target": "fonts", "cache": true, "outputs": ["{projectRoot}/.🧾️store/fonts.json"]}
+  ]
 }

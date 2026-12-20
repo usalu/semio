@@ -14,3 +14,4 @@ export type { CargoArtifactPlanV1, CargoLiveOriginProofV1 } from "../../../../�
 
 export { actualCargoCompilerPlanningPortV1 } from "../../../../📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts";
 export type { CargoCompilerPlanningPortV1 } from "../../../../📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts";
+export type {CargoArtifactAuthoredPlanV1} from "../../../../📦️artifacts/🏗️native-build/📋️plan/🟦️.ts";

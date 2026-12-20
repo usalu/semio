@@ -1,0 +1,14 @@
+[
+  {
+    "code": 101,
+    "signal": null
+  },
+  {
+    "code": null,
+    "signal": "SIGTERM"
+  },
+  {
+    "code": 0,
+    "signal": null
+  }
+]

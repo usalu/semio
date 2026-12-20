@@ -1,7 +1,7 @@
 //! 📈️ Route-owned learning from a fresh native policy-sized grant and its settled evidence.
 use super::{GatePolicy,Grant};
 use semio_framework_capacity_estimates::{ClassPolicy,outcome};
-use semio_framework_capacity_ledger::{ExecuteError,Finished,HolderSample,MonitorPolicy,Stop};
+use semio_framework_capacity_ledger::{ExecuteError,Finished,FootprintSample,HolderSample,MonitorPolicy,Stop};
 use semio_framework_capacity_run_request::{Prepared,ReservationMode};
 use serde_json::{json,Value};
 use std::io;
@@ -179,7 +179,7 @@ impl Grant {
             if observed.now_ms>=next.load(Ordering::Relaxed) && stop().is_none(){
                 next.store(since(observed.now_ms),Ordering::Relaxed);
                 if pressure()!=Some(false){tainted.store(true,Ordering::Relaxed);}
-                observed.observed_megabytes=outcome::trees(&[pid.try_into().ok()?],semio_framework_capacity_schema::DOCUMENT["definitions"]["Protocol"]["const"]["footprintDeadlineMilliseconds"].as_u64()?,&||stop().is_some());
+                observed.footprint=FootprintSample::from_attempt(outcome::trees(&[pid.try_into().ok()?],semio_framework_capacity_schema::DOCUMENT["definitions"]["Protocol"]["const"]["footprintDeadlineMilliseconds"].as_u64()?,&||stop().is_some()));
                 if !observe(pid).is_some_and(|after|after.start_ms==observed.start_ms && after.boot_at_ms==observed.boot_at_ms){return None;}
             }
             Some(observed)

@@ -1,0 +1,11 @@
+# Original receiving operation variants
+
+The missing typed receive variants and observed receive variant are restored in the receiving owner. Typed variants use retained-output placement accounting. The scoped owner invokes the observation callback with the actual retained delta and native work and stores a refusal in `observation_refusal`; confirmation remains contingent on the enclosing Source outcome.
+
+The only repository call to `OriginalDecodeState::run_on_caller` is its same-module `run_scoped_on_caller`. A precise follow-up, after the active compiler releases the source, changes `pub fn run_on_caller<T>` to `fn run_on_caller<T>` in `🧵️job/🛬️receiving/🎟️state/🦀️.rs`, preventing external direct use of `ReceiveObserved` without its scoped callback.
+
+Test plan: a language-neutral JSON fixture enumerates receive, receive-with-work, typed receive, typed receive-with-work, observed receive, recover and typed recover with their typed/retirement classifications. An owner law exercises the observed callback with known retained delta and Work, including callback refusal retained as `observation_refusal` and no callback for an unsuccessful call. Existing observed-context fixtures check that refusals cannot confirm and a Source receipt requires complete confirmation. The admitted Wasm compile has passed both receiving and context-step crates, but no targeted tests have run. A light rustfmt parse was cancelled while waiting for capacity to avoid interfering with that build.
+
+## Live replica reconciliation
+
+The live receiving owner subsequently gained a unified `ReceiveScoped { run, observe }` variant, typed classification, and scoped observation staging. The three context callers still named the superseded individual variants. They now use the unified variant, passing no observer for typed values and the original finish callback for observed values. The observed two-argument callback is adapted to the three-argument scoped function without changing its permit. `run_on_caller` is now private; its only caller is in the same module. This preserves the incoming owner implementation rather than restoring duplicate variants. A source search finds no remaining references to the three superseded variant names. The coordinator owns the admitted compiler rerun; targeted runtime tests remain unrun.

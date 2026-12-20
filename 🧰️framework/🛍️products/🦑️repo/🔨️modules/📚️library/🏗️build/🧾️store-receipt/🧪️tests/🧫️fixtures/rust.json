@@ -1,0 +1,15 @@
+{
+  "locator": "published/0123456789abcdefabcd/prototype",
+  "contents": "retained rust artifact\n",
+  "tampered": "tampered rust artifact\n",
+  "directorySha256": "89bfa7799fa764bacda68861e6c617bec7d028c3eed518a2f542e84d9bbff0ae",
+  "invalid": [
+    "published/owned/prototype",
+    "published/0123456789abcdefabcd/debug",
+    "published/0123456789abcdefabcD/prototype",
+    "published/0123456789abcdefabcd/prototype/extra",
+    "../published/0123456789abcdefabcd/prototype",
+    "/published/0123456789abcdefabcd/prototype",
+    "published/0123456789abcdefabcd/prototype\n"
+  ]
+}

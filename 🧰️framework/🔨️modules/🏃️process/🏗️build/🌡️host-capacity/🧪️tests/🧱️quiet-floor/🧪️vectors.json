@@ -1,0 +1,10 @@
+{
+ "description": "EN: A quiet run reads the project graph slice in its own process, so its reservation is never below what that read needs live at the soft share of the grant. DE: Ein stiller Lauf liest den Projektgraph-Ausschnitt im eigenen Prozess, seine Reservierung liegt also nie unter dem, was dieses Lesen lebend beim weichen Anteil der Zusage braucht.",
+ "graphLiveMegabytes": 350,
+ "quietReferenceMegabytes": 512,
+ "quietMaximumMegabytes": 1024,
+ "runs": [
+  {"name": "a quiet run that peaked far below the graph read", "peakMegabytes": 120, "floorMegabytes": 640},
+  {"name": "a quiet run that peaked above the floor keeps its learned size", "peakMegabytes": 900, "floorMegabytes": 640}
+ ]
+}

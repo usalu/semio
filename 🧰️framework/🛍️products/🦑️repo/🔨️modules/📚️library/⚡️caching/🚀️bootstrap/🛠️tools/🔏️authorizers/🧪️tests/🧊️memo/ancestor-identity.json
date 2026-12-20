@@ -1,0 +1,40 @@
+[
+  {
+    "name": "shared and nested ancestors",
+    "paths": [
+      "alpha/deep/a.ts",
+      "alpha/b.ts",
+      "root.ts"
+    ],
+    "directories": [
+      "",
+      "alpha",
+      "alpha/deep"
+    ],
+    "present": true
+  },
+  {
+    "name": "missing ancestor",
+    "paths": [
+      "missing/file.ts"
+    ],
+    "directories": [],
+    "present": false
+  },
+  {
+    "name": "file ancestor",
+    "paths": [
+      "plain/file.ts"
+    ],
+    "directories": [],
+    "present": false
+  },
+  {
+    "name": "parent traversal",
+    "paths": [
+      "../file.ts"
+    ],
+    "directories": [],
+    "present": false
+  }
+]

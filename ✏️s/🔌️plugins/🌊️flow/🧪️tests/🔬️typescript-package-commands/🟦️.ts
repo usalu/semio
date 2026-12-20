@@ -1,5 +1,6 @@
 import type { ScriptInvocation } from "@semio-tech/process/routing";
 import { resolve } from "node:path";
+import { readModuleTreeSource } from "@semio-tech/framework/compiler/syntax/module-tree";
 
 const variant = (value: string): string => ({ config: "WindowConfig", transient: "WindowTransient" })[value] ?? value.split("-").map((part) => `${part[0]!.toUpperCase()}${part.slice(1)}`).join("");
 type Lane = "artifact" | "config" | "draft" | "presence" | "transient" | "child" | "host-only";
@@ -26,11 +27,11 @@ function manifestRows(source: string): Map<string, string> {
   return new Map([...source.matchAll(/\.action_interactive_job\("([^"]+)",\s*(?:semio_plugin::)?InteractiveJobClassification::(Migrated|BatchOnlyPendingRewrite)\)/g)].map((match) => [match[1]!, match[2]!]));
 }
 function publicationRows(source: string): string[] {
-  return [...source.matchAll(/ArtifactToolPublicationContract \{ tool_id: "([^"]+)", lanes:/g)].map((match) => match[1]!);
+  return [...source.matchAll(/ArtifactToolPublicationContract\s*\{\s*tool_id:\s*"([^"]+)"\s*,\s*lanes:/g)].map((match) => match[1]!);
 }
 function exactPublication(source: string, route: string, lanes: Lane[]): boolean {
   const declared = lanes.map((lane) => `(?:semio_plugin::)?ArtifactToolPublicationLane::${variant(lane)}`).join(",\\s*");
-  return new RegExp(`ArtifactToolPublicationContract \\{ tool_id: "${route}", lanes: &\\[${declared}\\] \\}`).test(source);
+  return new RegExp(`ArtifactToolPublicationContract\\s*\\{\\s*tool_id:\\s*"${route}"\\s*,\\s*lanes:\\s*&\\[${declared}\\]\\s*\\}`).test(source);
 }
 function fixtureOracle(fixture: Fixture): boolean {
   const classified = fixture.groups.flatMap((group) => group.routes);
@@ -52,7 +53,7 @@ function sourceOracle(fixture: Fixture, source: string, retainedSource = ""): bo
   const pairs = manifestRows(source);
   const directStart = source.indexOf("//#region 🧵️DirectStoreLaneRoutes");
   const directEnd = source.indexOf("//#endregion 🧵️DirectStoreLaneRoutes");
-  const directStore = directStart >= 0 && directEnd > directStart ? source.slice(directStart, directEnd) : "";
+  const directStore = fixture.owner === "FlowPlayApp" ? source : directStart >= 0 && directEnd > directStart ? source.slice(directStart, directEnd) : "";
   const retainedContractsStart = retainedSource.indexOf("pub const NOTE_RETAINED_PUBLICATION_CONTRACTS");
   const retainedContractsEnd = retainedContractsStart < 0 ? -1 : retainedSource.indexOf("];", retainedContractsStart);
   const retainedContracts = retainedContractsStart >= 0 && retainedContractsEnd > retainedContractsStart ? retainedSource.slice(retainedContractsStart, retainedContractsEnd + 2) : "";
@@ -65,12 +66,10 @@ function sourceOracle(fixture: Fixture, source: string, retainedSource = ""): bo
         || source.includes("impl semio_framework::ToolJobFactory for FlowDirectStoreJobFactory")
           && source.includes("impl semio_plugin::ArtifactOwnedToolJobFactory for FlowDirectStoreJobFactory")
           && source.includes("registry.register(FlowDirectStoreJobFactory::new(&controller))")
-          && source.includes("fn build_artifact_store_one_item_preparation_factory()")
-          && source.includes("authority.prepare_one_item(edit, Arc::new(post))")
-          && source.includes("prepared.edit_digest()")
+          && source.includes("retained_command_factory_admission!(maximum_raw_bytes: FLOW_DIRECT_STORE_RAW_BYTES, checkpoint_resume: true)")
           && !source.includes("flow_store_edit_digest")
           && directStore.includes("scan_cursor")
-          && directStore.includes("fn checkpoint(&self")
+          && directStore.includes("fn checkpoint_byte(&self")
           && directStore.includes("fn restore(&mut self")
           && directStore.includes("fn close_step(&mut self")
           && directStore.includes("fn terminal_is_empty(&self")
@@ -126,7 +125,7 @@ export async function runActionCohortAuditScript(context: Readonly<{ root: strin
   for (const fixture of selected) {
     if (!fixtureOracle(fixture)) throw new Error(`${fixture.owner} failed the independent fixture oracle`);
     const pluginRoot = fixture.owner === "FlowPlayApp" ? flowRoot : noteRoot;
-    const source = await Bun.file(resolve(pluginRoot, fixture.source)).text();
+    const source = fixture.owner === "FlowPlayApp" ? `${readModuleTreeSource(resolve(pluginRoot, fixture.source))}\n${await Bun.file(resolve(pluginRoot, fixture.source.replace("🦀️.rs", "🕹️flow-command/🦀️.rs"))).text()}` : await Bun.file(resolve(pluginRoot, fixture.source)).text();
     const retainedSource = fixture.owner === "NotePlayApp"
       ? await Bun.file(resolve(pluginRoot, "🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/🦀️.rs")).text()
       : "";

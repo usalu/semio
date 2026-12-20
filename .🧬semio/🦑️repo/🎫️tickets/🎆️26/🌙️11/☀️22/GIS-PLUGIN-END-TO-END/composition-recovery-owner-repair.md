@@ -1,0 +1,5 @@
+# Composition Recovery Owner Repair
+
+The actual native GIS MCP Cargo log `qf3ff80/semio-cargo-logs/cargo-artifacts-BRkXOh.log` reported E0433 in `semio-plugin-composition-publication::recover_receiving`. The current retirement decode control belongs to the already-declared `semio-framework-value-native-decoding-loan` crate, and the batch preparation method called by all three variants uses that same control. Replaced only the stale type path; no manifest or behavior was changed.
+
+Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🦀️.rs`: before SHA-256 `8d78525ceb92b1fd9723a4cb740fbe0317f5a16b56a0416c2b32ead441ac5633`, after `fefb9863f723ed96fc95a8f6a309c53126929646cec5758d2dcb84aec424a806`. Tree-sitter parsing passed (`20261220T090601568Z-59042-bv4li3`), and independent SQLite checked the declared manifest owner and both publication type paths (`20261220T090601581Z-59041-5lqdlf`). This static verification does not establish Rust type correctness or behavior; the coordinator owns the native compiler retry. No running process was touched.

@@ -21,20 +21,12 @@ use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::ST
 pub const GLTF_ARTIFACT_KIND_ID: &str = "s.stdio.gltf";
 pub const GLTF_ARTIFACT_SCHEMA_ID: &str = "s.stdio.gltf";
 
-/// 📜 Schema-owned package definition.
-pub const ARTIFACT_DEFINITION_SCHEMA: &str = include_str!("📜️artifact-definition.json");
-
-/// 🧊️ GLTF-owned policy for specific semantic capability identities.
-pub const ARTIFACT_DEFINITION_CONSTRAINT: &str = include_str!("🧬️schema/🔣️.json");
+pub use semio_s_artifact_stdio_gltf_formats::{formats, validate_definition_schema, ARTIFACT_DEFINITION_CONSTRAINT, ARTIFACT_DEFINITION_SCHEMA};
 
 #[cfg(test)]
 #[path = "🧪️tests/📜️definition/🦀️.rs"]
 mod definition_tests;
 
-/// 🛂️ Validates GLTF ownership and semantic mutation/inference identities.
-pub fn validate_definition_schema(schema: &str) -> Result<(), semio_plugin::PluginAssemblyError> {
-    semio_s_artifact_stdio_contract::validate_definition_constraint(schema, ARTIFACT_DEFINITION_CONSTRAINT)
-}
 pub const GLTF_ARTIFACT_SCHEMA_VERSION: u32 = 1;
 pub const GLTF_DOCUMENT_SCHEMA_VERSION: u32 = 2;
 pub const GLTF_INFERENCE_SCHEMA_ID: &str = "s.stdio.gltf.inference";
@@ -53,11 +45,6 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Pl
             .map(semio_s_artifact_stdio_contract::ArtifactExecutable::named),
     );
     semio_s_artifact_stdio_contract::definition_from_schema_with_executables(ARTIFACT_DEFINITION_SCHEMA, executables)
-}
-
-pub fn formats() -> Result<Vec<semio_plugin::io::FormatDescriptor>, semio_plugin::ArtifactDefinitionError> {
-    validate_definition_schema(ARTIFACT_DEFINITION_SCHEMA).map_err(|error| semio_plugin::ArtifactDefinitionError::new("gltf.definition", error.to_string()))?;
-    semio_s_artifact_stdio_contract::format_descriptors(ARTIFACT_DEFINITION_SCHEMA)
 }
 
 fn native_codec() -> store::os_store::serialization::ArtifactCodec {

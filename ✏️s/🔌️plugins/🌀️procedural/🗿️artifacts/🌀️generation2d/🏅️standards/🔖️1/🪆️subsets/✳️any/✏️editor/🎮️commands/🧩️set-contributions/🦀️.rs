@@ -32,15 +32,9 @@ pub fn register(payload: &SetContributions) -> Result<(), Fault> {
     semio_os_flow::sync_host_flow_extension_contributions_page(page, page_count, &payload.json).map_err(Fault::from)
 }
 
-/// 🧩️ Invalidates every `sessions` evaluation under the caller's original effect; `None` means the effect was not admitted and the remaining sessions are unchanged.
-pub fn invalidate(sessions: &mut [&mut FlowEvalSession], effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<bool>, Fault> {
-    let generation = semio_os_flow::flow_extension_registry_generation();
-    let mut invalidated = false;
-    for session in sessions.iter_mut() {
-        let Some((changed, _)) = session.invalidate_for_flow_extension_registry(generation, effect).map_err(|error| Fault::from(error.to_string()))? else { return Ok(None) };
-        invalidated |= changed;
-    }
-    Ok(Some(invalidated))
+/// 🧩️ Invalidates one session and returns its exact retained progress.
+pub fn invalidate(session: &mut FlowEvalSession, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<(bool, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+    session.invalidate_for_flow_extension_registry(semio_os_flow::flow_extension_registry_generation(), effect)
 }
 
 /// 🧩️ The `app_commands!` row. Its framework-fixed signature carries no attached-window roster, so it

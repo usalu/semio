@@ -2,7 +2,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {CheckoutRowTableV1,compareUtf8PathsV1} from "./📦️row-table/🟦️.ts";
 import {constants,createReadStream,type BigIntStats} from "node:fs";
 import {chmod,copyFile,lstat,mkdir,open,opendir,readFile,readdir,readlink,realpath,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
-import {lstatSync,readdirSync,readFileSync,realpathSync} from "node:fs";
+import {lstatSync,readdirSync,readFileSync,readlinkSync,realpathSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {basename,dirname,join,relative,resolve,sep} from "node:path";
 import {churnLanguagesV1,concurrentEditV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
@@ -399,7 +399,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
  const origin=resolve(request.workspace),state=request.state?resolve(request.state):machinePathV1(origin,protocol.stateDirectory),environment=request.environment??process.env,base=checkoutSnapshotBaseV1(origin,environment),clock=request.now??Date.now,started=clock();
  const signal=request.signal??idleSignal;
  const input=projection?.input??origin;
- const allow=new Set(request.entries??protocol.closureRootEntries),stage=join(base,".t"+process.pid+"-"+randomBytes(4).toString("hex"));
+ const allow=new Set(request.entries??protocol.closureRootEntries),stage=join(base,checkoutStageNameV1(process.pid,randomBytes(4).toString("hex"),checkoutPidNamespaceV1(),process.platform));
  const selection:SelectionV1={entries:[...allow].sort(),omitGeneratedOutputs:request.omitGeneratedOutputs===true,...request.portableDependencyBindings===undefined?{}:{portableDependencyBindings:true as const}};
  const longest=join(base,"0".repeat(protocol.idCharacters));
  if(longest.length>protocol.maximumRootCharacters)throw Error(say("tooLong",{root:longest,length:longest.length,maximum:protocol.maximumRootCharacters},environment));
@@ -570,7 +570,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
    });
    request.signal?.throwIfAborted();
    if(current){
-    const retired=join(base,".t"+process.pid+"-"+randomBytes(4).toString("hex"));
+    const retired=join(base,checkoutStageNameV1(process.pid,randomBytes(4).toString("hex"),checkoutPidNamespaceV1(),process.platform));
     await rename(root,retired);
     try{await rename(stage,root);}
     catch(error){await rename(retired,root);throw error;}
@@ -930,15 +930,68 @@ async function withRetainedCheckoutLedgerV1<T,V>({origin,root,id,base}:NonNullab
  });
 }
 
+async function hashRetainedCheckoutLedgerV1(chunks:AsyncIterable<Uint8Array>){
+ const hash=createHash("sha256");
+ for await(const chunk of chunks)hash.update(chunk);
+ return {digest:hash.digest("hex"),value:undefined};
+}
+
 /** 🧷️ Retains an existing managed generation for the exact body lifetime. */
 export async function withExistingCheckoutSnapshotV1<T>(workspace:string,sourceRoot:string,signal:AbortSignal,body:(snapshot:RetainedCheckoutV1)=>Promise<T>):Promise<T>{
  const location=retainedCheckoutLocation(workspace,sourceRoot);
  if(!location||typeof body!=="function")throw refuseProcessV1("invalid","build.exact-managed-checkout-generation-required");
- return withRetainedCheckoutLedgerV1(location,signal,async chunks=>{
-  const hash=createHash("sha256");
-  for await(const chunk of chunks)hash.update(chunk);
-  return {digest:hash.digest("hex"),value:undefined};
- },body);
+ return withRetainedCheckoutLedgerV1(location,signal,hashRetainedCheckoutLedgerV1,body);
+}
+
+type VerifiedRetainedCheckoutV1=RetainedCheckoutV1&Readonly<{physicalRoot:string;requireFiles:(paths:readonly string[])=>Promise<void>}>;
+
+/** 🔏️ Byte-verifies the issued physical checkout before and after the callback while retaining its generation and ledger. */
+export async function withVerifiedCheckoutSnapshotV1<T>(request:Readonly<{workspace:string;digest:string;signal:AbortSignal;immutableFiles?:boolean}>,body:(scope:VerifiedRetainedCheckoutV1)=>Promise<T>,checkPolicy?:(scope:RetainedCheckoutV1)=>Promise<void>):Promise<T>{
+ const {workspace,digest,signal,immutableFiles}=request;
+ signal.throwIfAborted();
+ const refuse=()=>refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+ if(digest.length!==64||!sha256Pattern.test(digest)||typeof body!=="function")throw refuse();
+ const location=retainedCheckoutLocation(workspace,join(checkoutSnapshotBaseV1(workspace),checkoutSnapshotIdV1(digest)));
+ if(!location)throw refuse();
+ return withRetainedCheckoutLedgerV1(location,signal,hashRetainedCheckoutLedgerV1,async(held,_ledger,ledgerInfo,physical,facts)=>{
+  if(held.digest!==digest)throw refuse();
+  const ledgerPath=join(held.root,protocol.rowsName);
+  let active=true;
+  const requireCurrent=async()=>{
+   signal.throwIfAborted();
+   if(!active||!sameDirectoryIdentity(facts,await lstat(held.root,{bigint:true}))||await realpath(held.root)!==physical||!sameFile(ledgerInfo,await lstat(ledgerPath,{bigint:true})))throw refuse();
+   signal.throwIfAborted();
+  };
+  const requireFiles=async(paths:readonly string[])=>{
+   await requireCurrent();
+   const remaining=new Set(paths);
+   if(remaining.size===0)return;
+   const rows=await readPhysicalCheckoutMetadataV1(ledgerPath,reusePolicy.maximumRowsBytes,signal,async chunks=>{
+    const hash=createHash("sha256");
+    await readCheckoutRowLinesV1(chunks,line=>{
+     signal.throwIfAborted();
+     const row=checkoutRowFromLineV1(line,()=>false);
+     if(row.kind==="file")remaining.delete(row.path);
+    },hash);
+    return hash.digest("hex");
+   });
+   if(!rows||!sameFile(ledgerInfo,rows.info)||rows.value!==digest||remaining.size!==0)throw refuse();
+   await requireCurrent();
+  };
+  const verify=async()=>{
+   await requireCurrent();
+   const bytes=await verifyCheckoutSnapshotV1(held.root,{signal,strictLinks:true,...immutableFiles===undefined?{}:{immutableFiles}});
+   if(!bytes.ok||bytes.digest!==digest)throw refuse();
+   await checkPolicy?.(held);
+   await requireCurrent();
+  };
+  try{
+   await verify();
+   const result=await body(Object.freeze({...held,physicalRoot:physical,requireFiles}));
+   await verify();
+   return result;
+  }finally{active=false;}
+ });
 }
 
 /** 📸️ Projects generated outputs out of an authenticated held checkout without changing its original workspace identity. */
@@ -1152,7 +1205,7 @@ export async function retireCheckoutSnapshotV1(request:Readonly<{workspace:strin
 
 async function retireCheckoutSnapshotInV1(base:string,id:string):Promise<boolean>{
  if(!snapshotIdPattern.test(id))throw refuseProcessV1("invalid","build.valid-checkout-generation-required");
- const retiring=join(base,".t"+process.pid+"-"+randomBytes(4).toString("hex"));
+ const retiring=join(base,checkoutStageNameV1(process.pid,randomBytes(4).toString("hex"),checkoutPidNamespaceV1(),process.platform));
  const moved=await withGenerationV1(base,id,"exclusive",idleSignal,async()=>{
   if(await liveHoldersV1(base,id)>0)return false;
   try{await rename(join(base,id),retiring);}
@@ -1180,9 +1233,28 @@ export async function pruneAbandonedCheckoutStagesV1(workspace:string,environmen
  return removed;
 }
 
+/** 🐧️ The kernel PID namespace of this process, or no proof when unavailable. */
+export function checkoutPidNamespaceV1():string|undefined{
+ if(process.platform!=="linux")return undefined;
+ try{return /^pid:\[([1-9][0-9]*)\]$/u.exec(readlinkSync("/proc/self/ns/pid"))?.[1];}catch{return undefined;}
+}
+
+/** 🏷️ Binds Linux stage names to the PID namespace at creation. */
+export function checkoutStageNameV1(pid:number,nonce:string,namespace:string|undefined,platform:string):string{
+ return `.t${pid}-${nonce}`+(platform==="linux"&&namespace!==undefined&&/^[1-9][0-9]*$/u.test(namespace)?`-n${namespace}`:"");
+}
+
+/** 🔒️ Never infers owner death from a PID in a different or unknown namespace. */
+export function checkoutStageAbandonedV1(name:string,platform:string,namespace:string|undefined,liveness:(pid:number)=>"present"|"absent"|"unknown"):boolean{
+ const owner=/^\.t([1-9][0-9]*)-[0-9a-f]{8}(?:-n([1-9][0-9]*))?$/u.exec(name),pid=Number(owner?.[1]);
+ if(!owner||!Number.isSafeInteger(pid)||pid>2_147_483_647)return false;
+ if(platform==="linux"&&(!namespace||owner[2]!==namespace))return false;
+ if(platform!=="linux"&&owner[2]!==undefined)return false;
+ return liveness(pid)==="absent";
+}
+
 async function removeAbandonedCheckoutStageV1(base:string,name:string):Promise<boolean>{
- const owner=/^\.t([1-9][0-9]*)-[0-9a-f]{8}$/u.exec(name),pid=Number(owner?.[1]);
- if(!Number.isSafeInteger(pid)||pid>2_147_483_647||processPidLivenessV1(pid)!=="absent")return false;
+ if(!checkoutStageAbandonedV1(name,process.platform,checkoutPidNamespaceV1(),processPidLivenessV1))return false;
  return removeTreeV1(join(base,name)).then(()=>true,()=>false);
 }
 

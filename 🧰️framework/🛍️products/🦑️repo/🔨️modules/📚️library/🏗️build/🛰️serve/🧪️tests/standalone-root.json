@@ -1,0 +1,21 @@
+[
+  {
+    "alias": "session_store",
+    "package": "semio-framework-agent-sessions",
+    "symbols": [
+      "alive",
+      "now"
+    ]
+  },
+  {
+    "alias": "version",
+    "package": "semio-framework-repo-cli-launcher-context",
+    "symbols": [
+      "observe_cancellation",
+      "start_directory",
+      "paired_root",
+      "language",
+      "system_languages"
+    ]
+  }
+]

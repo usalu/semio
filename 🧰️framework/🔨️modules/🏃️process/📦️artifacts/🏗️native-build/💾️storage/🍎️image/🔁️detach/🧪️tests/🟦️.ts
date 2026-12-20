@@ -1,5 +1,7 @@
 /** 🔁️ Tests for the busy-detach retry of a mounted image. */
 import{expect,test}from"bun:test";
+import{Database}from"bun:sqlite";
+import diagnosticCases from"./backing-diagnostic.json";
 import{spawn,spawnSync}from"node:child_process";
 import{mkdtempSync,realpathSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
@@ -183,6 +185,12 @@ test("the backing probe says held for an attachment of the image or another proc
  expect(await probe(plist(""),"p1\ncself\n")).toBe(false);
  expect(await probe(plist(""),"")).toBe(false);
  expect(await probe(plist(""),new Error("lsof exited with status 2 signal null"))).toBe(true);
+});
+test.each(diagnosticCases)("an unreadable backing census stays held and preserves its cause at the deadline: $message",async({message,expected})=>{
+ const image="/x/fixed.dmg",plist='<?xml version="1.0"?><plist version="1.0"><dict><key>images</key><array></array></dict></plist>',clock={value:0};
+ const probe=createNativeImageBackingProbeV1({image,run:async(program)=>{if(program==="lsof")throw Error(message);return plist;}});
+ const error=await waitNativeImageBackingFreeV1({image,check:()=>{},port:{...probe,now:()=>clock.value,sleep:async ms=>{clock.value+=ms;}}}).then(()=>undefined,reason=>reason as Error);
+ using db=new Database(":memory:");expect(db.query("select instr(?1,?2)>0 as found").get(error?.message??"",expected)).toEqual({found:1});expect(error?.message).toContain("Image file is busy");
 });
 test("the holder census declares the accepted lsof statuses to the runner and never parses an error message",async()=>{
  const seen:unknown[]=[];

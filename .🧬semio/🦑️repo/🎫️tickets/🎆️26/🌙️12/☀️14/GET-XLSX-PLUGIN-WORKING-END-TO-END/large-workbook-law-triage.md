@@ -1,0 +1,7 @@
+# Large Workbook Law Triage
+
+The resumed native suite passed both window-model suites and 55 of 56 editor laws. `large_workbook_shell_archive_keeps_original_pages_through_instance_close` panicked at its own `fixture must exceed single-turn release` precondition, before loading the archive or exercising the close. It constructs 2048 rows × 8 columns with short sequential strings; the resulting serialized document Pack is no longer larger than the current 1,048,576-byte `INTERACTIVE_COMPONENT.close.maximum_release_bytes` grant.
+
+Keep the size assertion and the real archive load, independent Calamine cell checks, and instance close. Give this law a dedicated language-neutral large-workload fixture or deterministic distinct longer cell texts that exceed the release grant with headroom while remaining under the 16 MiB preparation capacity. Do not change the shared paste-workload fixture, lower the production-equivalent grant, or remove the size precondition. Rerun the exact law to measure the actual encoded size and verify the full load/close path. This failure does not establish a production regression.
+
+The fixture avoids relying on the encoding behavior of repetitive input. The fixture therefore uses seeded deterministic printable text at twice the raw per-cell grant share, including a cell-specific prefix. Python zlib compressed the corresponding 2,446,490 bytes of cell text to 1,671,201 bytes. This independent estimate excludes Pack metadata. The native law still checks the actual encoded Pack against its grant before driving the archive path.

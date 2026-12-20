@@ -1,0 +1,196 @@
+{
+  "now": 1000000000,
+  "cases": [
+    {
+      "name": "empty",
+      "ledger": [],
+      "expected": []
+    },
+    {
+      "name": "sorted-physical",
+      "ledger": [
+        {
+          "operation": "command",
+          "priority": "batch",
+          "jobs": 1,
+          "cpu": 1,
+          "reservedMegabytes": 1000,
+          "admittedAtMs": 999990000,
+          "observedMegabytes": 200,
+          "pid": 1,
+          "startMs": 1,
+          "bootAtMs": 1,
+          "id": "zzzzzzzz"
+        },
+        {
+          "operation": "command",
+          "priority": "batch",
+          "jobs": 1,
+          "cpu": 1,
+          "reservedMegabytes": 1000,
+          "admittedAtMs": 999990000,
+          "observedMegabytes": null,
+          "pid": 1,
+          "startMs": 1,
+          "bootAtMs": 1,
+          "id": "aaaaaaaa",
+          "footprintUnknown": true
+        }
+      ],
+      "expected": [
+        "aaaaaaaa",
+        "zzzzzzzz"
+      ]
+    },
+    {
+      "name": "nested-and-lent-excluded",
+      "ledger": [
+        {
+          "operation": "command",
+          "priority": "batch",
+          "jobs": 1,
+          "cpu": 1,
+          "reservedMegabytes": 1000,
+          "admittedAtMs": 999990000,
+          "observedMegabytes": 200,
+          "pid": 1,
+          "startMs": 1,
+          "bootAtMs": 1,
+          "id": "parent00"
+        },
+        {
+          "operation": "command",
+          "priority": "batch",
+          "jobs": 1,
+          "cpu": 1,
+          "reservedMegabytes": 1000,
+          "admittedAtMs": 999990000,
+          "observedMegabytes": 200,
+          "pid": 1,
+          "startMs": 1,
+          "bootAtMs": 1,
+          "id": "nested00",
+          "nestedIn": "parent00"
+        },
+        {
+          "operation": "command",
+          "priority": "batch",
+          "jobs": 1,
+          "cpu": 1,
+          "reservedMegabytes": 1000,
+          "admittedAtMs": 999990000,
+          "observedMegabytes": 200,
+          "pid": 1,
+          "startMs": 1,
+          "bootAtMs": 1,
+          "id": "lent0000",
+          "lentSinceMs": 999999999
+        }
+      ],
+      "expected": [
+        "parent00"
+      ]
+    },
+    {
+      "name": "quiet-physical",
+      "ledger": [
+        {
+          "operation": "command",
+          "priority": "batch",
+          "jobs": 1,
+          "cpu": 1,
+          "reservedMegabytes": 1000,
+          "admittedAtMs": 999990000,
+          "observedMegabytes": 200,
+          "pid": 1,
+          "startMs": 1,
+          "bootAtMs": 1,
+          "id": "quiet000",
+          "quiet": true
+        }
+      ],
+      "expected": [
+        "quiet000"
+      ]
+    },
+    {
+      "name": "parent-loan",
+      "ledger": [
+        {
+          "id": "holder00",
+          "operation": "command",
+          "priority": "batch",
+          "jobs": 1,
+          "cpu": 1,
+          "reservedMegabytes": 6000,
+          "admittedAtMs": 999999900,
+          "observedMegabytes": 300,
+          "pid": 1,
+          "startMs": 1,
+          "bootAtMs": 1
+        }
+      ],
+      "waiters": [
+        {
+          "pid": 2,
+          "startMs": 1,
+          "arrivedAtMs": 999998000,
+          "request": {
+            "id": "child000",
+            "operation": "command",
+            "priority": "batch",
+            "minimumJobs": 1,
+            "preferredJobs": 1,
+            "fixedMegabytes": 100,
+            "perJobMegabytes": 200,
+            "cpuPerJob": 1,
+            "holder": "holder00",
+            "elastic": true
+          }
+        }
+      ],
+      "expected": [
+        "holder00"
+      ]
+    },
+    {
+      "name": "light-lane",
+      "ledger": [
+        {
+          "id": "holder00",
+          "operation": "command",
+          "priority": "batch",
+          "jobs": 1,
+          "cpu": 1,
+          "reservedMegabytes": 6000,
+          "admittedAtMs": 999999900,
+          "observedMegabytes": 300,
+          "pid": 1,
+          "startMs": 1,
+          "bootAtMs": 1
+        }
+      ],
+      "waiters": [
+        {
+          "pid": 2,
+          "startMs": 1,
+          "arrivedAtMs": 999998000,
+          "request": {
+            "id": "light000",
+            "operation": "command",
+            "priority": "batch",
+            "minimumJobs": 1,
+            "preferredJobs": 1,
+            "fixedMegabytes": 50,
+            "perJobMegabytes": 0,
+            "cpuPerJob": 1,
+            "light": true
+          }
+        }
+      ],
+      "expected": [
+        "holder00"
+      ]
+    }
+  ]
+}

@@ -76,7 +76,7 @@ fn compile(input:&DeriveInput,schema:&Value,contract:&Path,snapshot:&Path,diff:&
 
  })
 }
-fn diagnostic(value:&Value,key:&str,contract:&Path)->syn::Result<Tokens>{let d=value.get(key).ok_or_else(||error(format!("native {key} diagnostic missing")))?;let level=match text(d,"level")?{"fatal"=>quote!(Fatal),"error"=>quote!(Error),"warning"=>quote!(Warning),"info"=>quote!(Info),_=>return Err(error("native diagnostic severity is invalid"))};let code=text(d,"code")?;let message=text(d,"message")?;if code.len()>4096||message.len()>4096{return Err(error("native diagnostic declaration exceeds its bounded row"));}Ok(quote!(#contract::RetainedDiagnosticSpec{level:#contract::__diagnostic::Severity::#level,code:#code,message:#message}))}
+fn diagnostic(value:&Value,key:&str,contract:&Path)->syn::Result<Tokens>{let d=value.get(key).ok_or_else(||error(format!("native {key} diagnostic missing")))?;let level=match text(d,"level")?{"fatal"=>quote!(Fatal),"error"=>quote!(Error),"warning"=>quote!(Warning),"info"=>quote!(Info),_=>return Err(error("native diagnostic severity is invalid"))};let code=text(d,"code")?;let message=text(d,"message")?;if code.len()>4096||message.len()>4096{return Err(error("native diagnostic declaration exceeds its bounded row"));}Ok(quote!(#contract::RetainedDiagnosticSpec::fixed(#contract::__diagnostic::Severity::#level, #code, #message)))}
 fn camel(value:&str)->String{let mut upper=false;value.chars().filter_map(|c|if c=='_'{upper=true;None}else if upper{upper=false;Some(c.to_ascii_uppercase())}else{Some(c)}).collect()}
 
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;

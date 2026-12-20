@@ -1,4 +1,5 @@
 import {expect,test} from "bun:test";
+import selection from "../../../../../../🕸️graph/🕰️generations/🧾️owner-records/🛰️fleet-exchange/🔌️remote/🧪️tests/🔣️.json" with {type:"json"};
 import {createFleetExchangeV1} from "../../../../../../🕸️graph/🕰️generations/🧾️owner-records/🛰️fleet-exchange/🟨️.mjs";
 import {workerFleetSliceV1} from "../🟦️.ts";
 
@@ -16,7 +17,12 @@ const shared=()=>{
 
 test("a slice worker without a remote cache plans alone; with an exchange a second checkout root gets the plan graph of the first without calling its planner",async()=>{
  const trees=async()=>["f".repeat(64)],plan=(root:string,count:{calls:number})=>async():Promise<Slice>=>{count.calls++;return{graph:{root,file:root+"/a/lib.rs"}};};
- expect(workerFleetSliceV1({root:"/work/a",environment:{},code:"c",trees,plan:plan("/work/a",{calls:0})})).toBeUndefined();
+ for(const row of selection){
+  const count={calls:0};
+  const fleet=workerFleetSliceV1({root:"/work/a",environment:row.environment,code:"c",trees,plan:plan("/work/a",count)});
+  expect(fleet!==undefined,row.name).toBe(row.exchange);
+  expect(count.calls,row.name).toBe(0);
+ }
  const store=shared(),exchange=createFleetExchangeV1({port:store.port,documents:{neutral:async()=>undefined,install:async()=>undefined},platform:"p"}),first={calls:0},second={calls:0};
  const a=workerFleetSliceV1({root:"/work/a",environment:{},code:"c",trees,plan:plan("/work/a",first),exchange})!,b=workerFleetSliceV1({root:"/other/b",environment:{},code:"c",trees,plan:plan("/other/b",second),exchange})!;
  const request={arguments:["run","a:build"],tool:"nx",graphPolicy:"current"};

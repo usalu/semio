@@ -1,0 +1,3 @@
+# Shared Root Projection Restore
+
+The native build failed because the value umbrella re-exported `shared_typed_root_projection!` after that macro disappeared from `🧰️framework/🔨️modules/🌱️value/📽️projection/🦀️.rs`. The frozen browser cut `dce9fc284229` retained the real macro and had already emitted the value library for host and WASI. The macro was the sole difference between that cut and the live owner. Its exact implementation was restored with a guarded re-read; the owner then matched the compiled cut byte-for-byte, run `20261220T164937736Z-30417-mb2y2s`. The `SharedRootCursor` contract and existing neutral `shared-root.json` and Rust shared-root laws remain present. No duplicate compiler was started; managed native retry remains necessary.

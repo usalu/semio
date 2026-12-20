@@ -1,0 +1,38 @@
+{
+  "atMs": 1760001000000,
+  "processes": [
+    {"pid":10,"parent":1,"seconds":60}, {"pid":11,"parent":10,"seconds":30},
+    {"pid":12,"parent":11,"seconds":15}, {"pid":20,"parent":1,"seconds":45},
+    {"pid":21,"parent":1,"seconds":46,"startKnown":false}, {"pid":22,"parent":1,"seconds":50},
+    {"pid":23,"parent":1,"seconds":60}, {"pid":24,"parent":888,"seconds":33},
+    {"pid":25,"parent":1,"seconds":17}, {"pid":25,"parent":1,"seconds":18},
+    {"pid":26,"parent":10,"seconds":90}, {"pid":27,"parent":1,"seconds":60},
+    {"pid":28,"parent":1,"seconds":50}
+  ],
+  "grants": [
+    {"id":"outer","pid":10,"seconds":60,"reservedMegabytes":610},
+    {"id":"inner","pid":11,"seconds":30,"parentId":"outer","reservedMegabytes":440},
+    {"id":"worker","pid":12,"seconds":15,"parentId":"inner","reservedMegabytes":700},
+    {"id":"former","pid":20,"seconds":47,"reservedMegabytes":250},
+    {"id":"unknown-start","pid":21,"seconds":46,"reservedMegabytes":300},
+    {"id":"unknown-ancestor","pid":24,"seconds":33,"reservedMegabytes":421},
+    {"id":"duplicate-census","pid":25,"seconds":17,"reservedMegabytes":400},
+    {"id":"different-birth","pid":23,"seconds":60,"reservedMegabytes":80},
+    {"id":"unsampled-grant","pid":27,"reservedMegabytes":500},
+    {"id":"unrelated","pid":28,"seconds":50,"reservedMegabytes":900}
+  ],
+  "subjects": [
+    {"pid":10,"seconds":60,"unverified":false}, {"pid":12,"seconds":15,"unverified":false},
+    {"pid":20,"seconds":45,"unverified":true}, {"pid":21,"seconds":null,"unverified":true},
+    {"pid":22,"seconds":50,"unverified":false}, {"pid":23,"seconds":70,"unverified":true},
+    {"pid":24,"seconds":33,"unverified":true}, {"pid":25,"seconds":17,"unverified":true},
+    {"pid":26,"seconds":90,"unverified":true}, {"pid":27,"seconds":60,"unverified":true}
+  ],
+  "bounded": {
+    "pid": 50,
+    "seconds": 50,
+    "grantCount": 6,
+    "otherGrants": 18,
+    "extraSubjects": 25
+  }
+}

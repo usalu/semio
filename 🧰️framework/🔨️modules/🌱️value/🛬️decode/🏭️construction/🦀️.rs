@@ -19,7 +19,16 @@ impl NativeConstructionScope<'_, '_>{
  pub fn retirement_recipient_identity(&self)->Option<u64>{self.original.retirement_recipient_identity()}
 }
 /// 🛟️ Borrows the actual typed callback owner for original receiving recovery.
-pub enum NativeRecoveryLoan<'a>{Value(&'a mut NativeReceivingEffect<ValueError>),Retirement(&'a mut NativeReceivingEffect<crate::OriginalRetirementFailure>)}
+pub struct NativeRecoveryLoan<'a>(NativeRecoveryLoanKind<'a>);
+enum NativeRecoveryLoanKind<'a>{Value(&'a mut NativeReceivingEffect<ValueError>),Retirement(&'a mut NativeReceivingEffect<crate::OriginalRetirementFailure>)}
+impl<'a> NativeRecoveryLoan<'a>{
+ /// 🛟️ Holds the actual value frame without exposing its producer operations.
+ pub fn value(frame:&'a mut NativeReceivingEffect<ValueError>)->Self{Self(NativeRecoveryLoanKind::Value(frame))}
+ /// ♻️ Holds the actual retirement frame without exposing its producer operations.
+ pub fn retirement(frame:&'a mut NativeReceivingEffect<crate::OriginalRetirementFailure>)->Self{Self(NativeRecoveryLoanKind::Retirement(frame))}
+ /// 🧾️ Settles only the retained recovery through the original decoder recipients.
+ pub fn finish(self,control:&mut NativeDecodeControl<'_>)->crate::RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{match self.0{NativeRecoveryLoanKind::Value(frame)=>control.finish_receiving(frame),NativeRecoveryLoanKind::Retirement(frame)=>control.finish_retirement_receiving(frame)}}
+}
 /// 📦️ The original caller retains empty shared storage and every pending callback until funded publication or release.
 pub struct NativeSharedAdmission<T:Send+Sync+'static>{effect:NativeReceivingEffect,sealed:std::mem::ManuallyDrop<Option<crate::shared_issuance::SealedSharedBirth<T>>>,issuer:Option<SharedIssuer<T>>,arc:std::mem::ManuallyDrop<Option<std::sync::Arc<std::mem::MaybeUninit<T>>>>}
 impl<T:Send+Sync+'static> Default for NativeSharedAdmission<T>{fn default()->Self{Self{effect:Default::default(),sealed:std::mem::ManuallyDrop::new(None),issuer:None,arc:std::mem::ManuallyDrop::new(None)}}}

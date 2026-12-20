@@ -77,7 +77,7 @@ use advance_commit_and_codec::decode_checkpoint;
 #[cfg(any(test, feature = "testkit"))]
 #[path = "🧪️testing/🦀️.rs"]
 mod test_oracle;
-#[cfg(test)]use semio_s_artifact_layout_layout_engine_export_primitives::test_oracle::{append_plan_fixture,close_plan_fixture,close_original_fixture,fixture_effect};
+#[cfg(any(test, feature = "fidelity-tests"))]use semio_s_artifact_layout_layout_engine_export_primitives::test_oracle::{append_plan_fixture,close_plan_fixture,close_original_fixture,fixture_effect};
 #[cfg(any(test, feature = "testkit"))]
 pub use test_oracle::{encode_export_checkpoint_fixture,decode_export_checkpoint_fixture,append_offset_fixture,append_output_fixture,close_output_fixture,output_append_refused_fixture,LAYOUT_EXPORT_FIXTURE_STOCK, LAYOUT_EXPORT_FIXTURE_TURN, LAYOUT_EXPORT_FIXTURE_TURN_BUDGET, LayoutExportObserved, drive_job_batch, export_document_pdf_headless_batch, export_document_png_headless_batch, export_document_svg_headless_batch, export_package_zip_headless_batch, headless_batch_export, layout_export_fixture_caller, run_layout_export_headless_batch, begin_media_projection_fixture, media_projection_position_fixture, export_stage_fixture, stage_fault_publication_fixture, publication_slot_fixture};
 
@@ -96,9 +96,9 @@ mod large_sheet_tests;
 mod faithful_primitives;
 use faithful_primitives::{FidelityState, PaintShape};
 
-#[cfg(test)]
+#[cfg(all(feature = "fidelity-tests", not(test)))]
 #[path = "🧪️tests/🎨️fidelity/🦀️.rs"]
-mod fidelity_tests;
+pub mod fidelity_tests;
 
 #[path="📄️paragraph-planning/🦀️.rs"]
 mod paragraph_planning;

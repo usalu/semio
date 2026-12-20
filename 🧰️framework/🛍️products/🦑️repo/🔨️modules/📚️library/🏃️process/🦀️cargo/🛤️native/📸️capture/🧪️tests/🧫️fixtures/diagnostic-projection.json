@@ -1,0 +1,132 @@
+{
+  "description": "Lengths are the UTF-8 bytes of level, code and message. Only retained rows consume the shared byte or row budget.",
+  "cases": [
+    {
+      "id": "oversized-after-row",
+      "bytes": 12,
+      "rows": 4,
+      "input": [
+        [
+          "error",
+          null,
+          "Köln"
+        ],
+        [
+          "warning",
+          null,
+          "skipped"
+        ]
+      ],
+      "expected": {
+        "kept": [
+          0
+        ],
+        "errors": 1,
+        "warnings": 1,
+        "truncated": true
+      }
+    },
+    {
+      "id": "oversized-first-row",
+      "bytes": 14,
+      "rows": 4,
+      "input": [
+        [
+          "warning",
+          null,
+          "😺😺"
+        ],
+        [
+          "error",
+          "E1",
+          "x"
+        ]
+      ],
+      "expected": {
+        "kept": [
+          1
+        ],
+        "errors": 1,
+        "warnings": 1,
+        "truncated": true
+      }
+    },
+    {
+      "id": "row-limit",
+      "bytes": 80,
+      "rows": 1,
+      "input": [
+        [
+          "warning",
+          null,
+          "one"
+        ],
+        [
+          "error",
+          null,
+          "two"
+        ]
+      ],
+      "expected": {
+        "kept": [
+          0
+        ],
+        "errors": 1,
+        "warnings": 1,
+        "truncated": true
+      }
+    },
+    {
+      "id": "outside-diagnostic-kinds",
+      "bytes": 73,
+      "rows": 4,
+      "input": [
+        [
+          "",
+          null,
+          "one"
+        ],
+        [
+          "note",
+          null,
+          "two"
+        ],
+        [
+          "error: internal compiler error",
+          "E0",
+          "three"
+        ]
+      ],
+      "expected": {
+        "kept": [
+          0,
+          1,
+          2
+        ],
+        "errors": 1,
+        "warnings": 0,
+        "truncated": false
+      }
+    },
+    {
+      "id": "exact-utf8-count",
+      "bytes": 10,
+      "rows": 4,
+      "input": [
+        [
+          "error",
+          null,
+          "Köln"
+        ]
+      ],
+      "expected": {
+        "kept": [
+          0
+        ],
+        "errors": 1,
+        "warnings": 0,
+        "truncated": false
+      }
+    }
+  ]
+}

@@ -376,6 +376,8 @@ impl<'a> TextReadView<'a>{
     /// 🧩️ Borrows the already validated chunks and byte length from their immutable owner.
     pub fn from_chunks<const N:usize>(source:&'a PagedList<String,N>,length:usize)->Self{Self{source:TextReadRepresentation::Chunked(source,length)}}
     pub fn len(&self)->usize{match self.source{TextReadRepresentation::Contiguous(source)=>source.len(),TextReadRepresentation::Paged(source)=>source.byte_len(),TextReadRepresentation::Chunked(_,length)=>length}}
+    /// 🪪️ Names the borrowed source without retaining or dereferencing it across turns.
+    pub fn identity(&self)->(u8,usize,usize){match self.source{TextReadRepresentation::Contiguous(source)=>(0,source.as_ptr() as usize,source.len()),TextReadRepresentation::Paged(source)=>(1,source as *const dyn TextReadSource as *const () as usize,source.byte_len()),TextReadRepresentation::Chunked(source,length)=>(2,source as *const dyn TextChunks as *const () as usize,length)}}
     pub fn is_empty(&self)->bool{self.len()==0}
     pub fn byte_at(&self,index:usize)->Option<u8>{let mut cursor=TextReadCursor::default();loop{if let Poll::Ready(byte)=cursor.byte_step(*self,index).ok()?{return byte}}}
     /// 🪪️ Exposes a contiguous original only when its representation already provides it.

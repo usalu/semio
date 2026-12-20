@@ -177,6 +177,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
         event.stopPropagation();
         const epoch = contextMenuOpenEpochRef.current + 1;
         contextMenuOpenEpochRef.current = epoch;
+        setContextMenu(null);
         void (async () => {
           const surface = world3dContextMenuSurfaceV1(target, selection);
           const suggest = { target: null as string | null };

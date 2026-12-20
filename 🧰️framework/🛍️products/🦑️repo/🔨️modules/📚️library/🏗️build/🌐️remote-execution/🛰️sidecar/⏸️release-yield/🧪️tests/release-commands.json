@@ -1,0 +1,30 @@
+[
+  {
+    "command": "/Users/x/.local/bin/repo --language=en run repo-mcp:install --configuration=release --output=static --source=live",
+    "yield": true
+  },
+  {
+    "command": "C:\\tools\\repo.exe --language de --tool=nx run repo-mcp:install -c release",
+    "yield": true
+  },
+  {
+    "command": "repo --tool nx --language=de prelaunch app --configuration=release",
+    "yield": true
+  },
+  {
+    "command": "repo --language=en run app:build --configuration=prototype -- --configuration=release",
+    "yield": false
+  },
+  {
+    "command": "repo --language=en test --configuration=release",
+    "yield": false
+  },
+  {
+    "command": "repo --language=en run app:build -- --configuration release",
+    "yield": false
+  },
+  {
+    "command": "repo --language=en release",
+    "yield": true
+  }
+]

@@ -1,0 +1,7 @@
+# Hub Route Source Boundary
+
+The held matrix cut refused `pair-blobs/📨️routes/🦀️.rs` at 10,544 bytes with only 3,628 bytes remaining. The source closure parser measured the preceding unique inputs at 258,516 bytes: 262,144 minus 258,516 is 3,628. The full production unit was 269,060 bytes and 4,053 active lines; the test unit was 270,132 bytes and 4,309 active lines. The configured ceilings are 262,144 bytes and 4,000 active lines. This was real crate growth, not a continuation or duplicate-read accounting fault.
+
+Moved the existing administrator route source into the dedicated `semio-hub-admin-routes` package without copying it. The route composer and three law crates now depend directly on that owner; their testkit feature propagates to the new crate. The other route crate keeps its existing public modules and source boundaries. The production closure is now 227,221 bytes and 3,445 active lines; the test closure is 228,293 bytes and 3,693 active lines. `repo limits` passes both affected manifests, with a near warning for the remaining test unit.
+
+Cargo metadata accepts the locked offline Hub workspace and identifies the new package, route composer edge, and three test-only edges. Offline workspace lock reconciliation preserved all existing `(name, version, source)` tuples and added only the administrator package and an independently authored layout path package. The coordinated matrix rerun remains the native compile and integration proof; no duplicate heavy compiler run was started.

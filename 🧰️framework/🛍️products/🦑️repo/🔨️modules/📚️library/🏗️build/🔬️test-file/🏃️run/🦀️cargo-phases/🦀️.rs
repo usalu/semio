@@ -131,7 +131,7 @@ struct Request {
     arguments: Vec<String>,
     preparation_ms: u64,
     execution_ms: u64,
-    verdict: Option<String>,
+    verdict: String,
 }
 
 impl Request {
@@ -211,13 +211,10 @@ pub fn run(
         let original = std::env::var("SEMIO_SCRIPT_PROCESS_INVOCATION").ok()?;
         if original.len() > 1024 * 1024 || !request.admitted(&serde_json::from_str(&original).ok()?, &root) { return None; }
         if cancelled() { return Some(130); }
-        let verdict = match request.verdict.as_deref() {
-            Some(path) => Some(counts::open_verdict(Path::new(path))?),
-            None => None,
-        };
+        let phase = Mutex::new(Phases::new(Duration::from_millis(request.preparation_ms), Duration::from_millis(request.execution_ms))?);
+        let verdict = counts::open_verdict(Path::new(&request.verdict))?;
         let mut command = Command::new(executor);
         command.args(request.arguments).current_dir(root).env_remove(name);
-        let phase = Mutex::new(Phases::new(Duration::from_millis(request.preparation_ms), Duration::from_millis(request.execution_ms))?);
         let began = Instant::now();
         let check = || cancelled() || phase.lock().expect("Cargo phase lock").check(began.elapsed());
         let observe = |bytes: &[u8]| phase.lock().expect("Cargo phase lock").write(began.elapsed(), bytes);
@@ -229,14 +226,13 @@ pub fn run(
         });
         if cancelled() { return Some(130); }
         let mut phase = phase.into_inner().expect("Cargo phase lock");
-        if let Some(file) = verdict {
-            if let Err(error) = serde_json::to_writer(file, &phase.verdict()) {
-                eprintln!("Cannot publish Cargo test-file verdict: {error}");
-                return Some(1);
-            }
-            if profile { eprintln!("test-file.native-cargo.verdict"); }
+        let terminal = phase.finish(began.elapsed(), status);
+        if let Err(error) = serde_json::to_writer(verdict, &phase.verdict()) {
+            eprintln!("Cannot publish Cargo test-file verdict: {error}");
+            return Some(if terminal == 0 { 1 } else { terminal });
         }
-        Some(phase.finish(began.elapsed(), status))
+        if profile { eprintln!("test-file.native-cargo.verdict"); }
+        Some(terminal)
     };
     attempt().unwrap_or_else(|| port()["unavailable"].as_i64().expect("authored Cargo worker refusal") as i32)
 }

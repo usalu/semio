@@ -19,6 +19,8 @@ impl RetainedCloneClose {
     #[doc(hidden)] pub fn vacant_ticket_reply_slot(&mut self)->Result<&mut Option<Result<RetainedCloneStep,crate::OriginalRetirementFailure>>,ValueError>{if self.retirement.is_some(){return Err(ValueError::invariant("clone retirement owner remains seated"))}self.driver.vacant_reply_slot()}
     /// 📏️ Selects all currencies from the same actual body request forwarded to the retained child.
     pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.driver.next_demand(&self.retirement,body)}
+    /// ⏱️ Quotes the work for the same selected ticket and body as the close effect.
+    pub fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{self.driver.next_work(&self.retirement,body)}
     /// 🧷️ Loans the actual owner exclusively so the selected body cannot change before its grant is checked.
     pub fn select(&mut self,body:usize)->Result<RetainedCloseSelection<'_>,ValueError>{if !self.driver.is_empty(){return Err(ValueError::invariant("original borrowed ticket close remains pending"))}select_factory_ticket(&mut self.retirement,body)}
     /// ⛽️ Quotes the selected original ticket, typed admission or binding close.

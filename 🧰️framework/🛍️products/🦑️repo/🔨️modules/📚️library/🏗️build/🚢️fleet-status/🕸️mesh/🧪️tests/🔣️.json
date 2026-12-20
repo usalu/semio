@@ -1,5 +1,5 @@
 {
-  "verbs": ["ping", "status", "stopped", "resume", "restart-replica", "restart-ready", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log", "listing", "sweep-lost", "read"],
+  "verbs": ["ping", "status", "stopped", "resume", "restart-replica", "restart-ready", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log", "listing", "sweep-lost", "read", "lost"],
   "arguments": [
     {"id": "reach", "args": ["reach"], "parsed": {"action": "reach", "json": false}},
     {"id": "reach json", "args": ["reach", "--json"], "parsed": {"action": "reach", "json": true}},
@@ -23,6 +23,7 @@
     {"id": "listing object", "verb": "listing", "input": "{\"dirs\":[\"\"]}", "refusal": null},
     {"id": "read object", "verb": "read", "input": "{\"paths\":[\"Cargo.toml\"]}", "refusal": null},
     {"id": "sweep object", "verb": "sweep-lost", "input": "{\"rows\":[]}", "refusal": null},
+    {"id": "lost object", "verb": "lost", "input": "{\"op\":\"list\"}", "refusal": null},
     {"id": "status takes none", "verb": "status", "input": "{}", "refusal": "refuse.inputVerb"},
     {"id": "array", "verb": "read", "input": "[]", "refusal": "refuse.input"},
     {"id": "no json", "verb": "read", "input": "paths", "refusal": "refuse.input"}

@@ -86,9 +86,8 @@ mod tests{
   for _ in 0..10000{if stage.ready(identity,9,&plan){break}caller.turn(grant(),|cx|stage.advance(identity,9,&plan,cx)).unwrap()}assert!(stage.ready(identity,9,&plan));let denied=RetainedCloneGrant{maximum_items:0,..grant()};assert!(stage.take(identity,9,&plan,denied).is_none());let short=RetainedCloneGrant{maximum_copy_bytes:std::mem::size_of::<Vec<RasterText>>(),..grant()};assert!(stage.take(identity,9,&plan,short).is_none());assert!(stage.ready(identity,9,&plan));assert!(!stage.ready(SceneIdentity{generation:identity.generation+1,..identity},9,&plan));
   let mut output=None;caller.turn(grant(),|cx|{let(value,progress)=stage.take(identity,9,&plan,cx.retained_grant()).unwrap();output=Some(value);cx.consume_retained(progress)?;cx.consume_fuel(1);Ok(())}).unwrap();assert!(stage.terminal_is_empty());assert!(!stage.ready(identity,9,&plan));assert!(stage.take(identity,9,&plan,grant()).is_none());let values=output.unwrap();assert_eq!(values.len(),1);assert_eq!(values[0].index,0);
   let expected = b"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAEElEQVR4AQEFAPr/AP8AAP8FAAH/+lyI0QAAAABJRU5ErkJggg==";
-  use semio_framework_value::paged::Utf8Text;
   let uri = &values[0].uri;
-  let actual = (0..uri.text_chunk_count()).flat_map(|index| uri.text_chunk(index).unwrap().bytes());
+  let actual = uri.bytes().iter();
   assert!(actual.eq(expected.iter().copied()));
   let mut retired=ControlledRetirement::retain(values);for _ in 0..10000{if retired.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=retired.next_demand(4096)?;let _=semio_framework_job::close_original_source_effect_step(cx,demand,|effect|retired.step(4096,effect))?;Ok(())}).unwrap()}assert!(retired.terminal_is_empty());caller.retire(grant());
  }

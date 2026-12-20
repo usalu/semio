@@ -50,7 +50,23 @@
    4096
   ]
  },
- "list":{"totalExtra":7,"counts":[0,1,200],"detailLengths":[0,1,2048,4096],"bodies":[4096,3]},
+ "list": {
+  "totalExtra": 7,
+  "counts": [
+   0,
+   1,
+   200
+  ],
+  "detailLengths": [
+   0,
+   1,
+   2048
+  ],
+  "bodies": [
+   4096,
+   3
+  ]
+ },
  "numbers": [
   {
    "bits": "0x0000000000000000",
@@ -169,5 +185,26 @@
   "smallBodyStride": 20
  },
  "workBoundPerTurn": 4096,
- "nineParts":{"parts":9,"texts":["Handle "," moved by "," and "," with scale ","."],"ids":["h-é","🧱i"],"numbers":[1.5,-0.25],"bodies":[4096,3]}
+ "nineParts": {
+  "parts": 9,
+  "texts": [
+   "Handle ",
+   " moved by ",
+   " and ",
+   " with scale ",
+   "."
+  ],
+  "ids": [
+   "h-é",
+   "🧱i"
+  ],
+  "numbers": [
+   1.5,
+   -0.25
+  ],
+  "bodies": [
+   4096,
+   3
+  ]
+ }
 }

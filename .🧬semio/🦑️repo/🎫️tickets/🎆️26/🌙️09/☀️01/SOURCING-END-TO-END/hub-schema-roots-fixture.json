@@ -1,0 +1,1 @@
+{"cases":[{"root":"first","type":"string","valid":"hello","invalid":42},{"root":"second","type":"integer","valid":42,"invalid":"hello"}]}

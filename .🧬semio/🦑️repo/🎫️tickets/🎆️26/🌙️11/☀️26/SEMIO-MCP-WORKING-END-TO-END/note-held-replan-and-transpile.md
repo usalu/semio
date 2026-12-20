@@ -1,0 +1,7 @@
+# Note Held Replan and Transpile
+
+`note-held-reconciled.err` reports five prerequisite failures on the same missing progress import. `workspace:components:prototype` did not run. Nx's 130 is explicitly classified in the log as incomplete dependent tasks, with no SIGINT or warden cancellation established. After that failure the log starts graph-service connection/planning. The owning `runThroughBreaksV1` replans after a failed execution and retries only if the new plan fingerprint differs and its retry bound remains; a graph replan does not prove a new task execution has begun.
+
+At inspection the live process chain was 81344 → 79408 → 2288 → 2290; the original wrapper PID 56036 was no longer present. The later native-transpile task logs its repository build and native stages complete, with 30.410 seconds of Cargo, provenance seal, stage and consume. This is a completed owned task, unlike the earlier exit-75 attempt, though any subsequent consumer must still re-admit its exact receipt.
+
+Lane `pcc1fbd` was physically present, bound to managed source `/Users/ueli/.l/3f08/c/8c2be282d07d`, with recorded restart hold through 22:47:41.384 UTC at the 22:38 UTC sample. The existing held describe command is the normal retry route once repaired code is available; current replan should first decide whether to rerun. A later retry still uses ordinary graph, freshness, capacity, receipt and lane selection, and warm reuse is not guaranteed. No process or source was changed.

@@ -142,7 +142,7 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
     };
   }, [core.captureEffectOwner, core.captureDialogOrigin, core.postBrowserActorViewState, ensureBackboneWorker]);
 
-  const publishBrowserActorResult = useCallback(async (actor: Actor, result: BrowserActorActionResultV1, effectOwner: ReturnType<typeof captureBrowserActorEffectOwner>, actionId?: string) => {
+  const publishBrowserActorResult = useCallback(async (actor: Actor, result: BrowserActorActionResultV1, effectOwner: ReturnType<typeof core.captureEffectOwner>, actionId?: string) => {
     const { entry, current } = actor;
     if (!current() || !core.isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: signed document owner retired");
     const effects = decodeBrowserActorHostEffectsV1(result.hostEffects);
@@ -173,6 +173,7 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
     invocation: ActionInvocation | CommandInvocation,
     viewState: ViewModel,
     inputSeq: number | null = null,
+    observeOperation = false,
   ) => {
     const { retained, entry, identity, current } = actor;
     if (!current() || core.sealedInstancesRef.current.sealed(entry.plugin, entry.session.pluginId, entry.session.instanceId)) throw new Error("action-owner-mismatch: signed document owner retired");
@@ -190,7 +191,7 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
         appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION,
         instanceId: identity.instanceId,
         surfaceRevision: store.getRevisionSnapshot(),
-      }, invocation, viewState);
+      }, invocation, viewState, observeOperation);
     } finally {
       release();
     }

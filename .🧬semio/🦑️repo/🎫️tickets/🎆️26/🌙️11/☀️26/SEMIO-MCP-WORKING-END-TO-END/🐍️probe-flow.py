@@ -64,6 +64,48 @@ def hub_bound(args):
     return [*args[:at], "--hub", hub[0], "--space", hub[1], "--credential-file", hub[2], *args[at + 2:]]
 
 
+def configured_args(args, native_only=False):
+    """🗂️ Binds the configured gateway to this probe's isolated workspace."""
+    args = list(args)
+    if native_only and "--catalog-target" in args:
+        at = args.index("--catalog-target")
+        del args[at:at + 2]
+    folder = os.environ.get("PROBE_FOLDER")
+    if folder:
+        args[args.index("--folder") + 1] = folder
+    return hub_bound(args)
+
+
+def wait_for_publication(log_path, previous, proc, deadline, native_only=False):
+    """🧾️ Wait for the new native publication or a terminal native staging result."""
+    prefix = b"[semio-os-mcp] serving-publication "
+    staging_failure = rb"\[semio-os-mcp\] refresh failed: staging exited with status [1-9][0-9]*\n"
+    restart_message = b"Ending this attempt so the command restarts with fresh inputs."
+    restarting = False
+    with open(log_path, "rb") as diagnostics:
+        while time.monotonic() < deadline and proc.poll() is None:
+            start = diagnostics.tell()
+            line = diagnostics.readline()
+            if not line.endswith(b"\n"):
+                diagnostics.seek(start)
+                time.sleep(0.25)
+                continue
+            if restart_message in line:
+                restarting = True
+            if native_only and re.fullmatch(staging_failure, line):
+                if not restarting:
+                    return None, line.decode().strip()
+                restarting = False
+            if line.startswith(prefix):
+                try:
+                    receipt = json.loads(line[len(prefix):])
+                except ValueError:
+                    continue
+                if isinstance(receipt, dict) and re.fullmatch(r"[a-f0-9]{64}", str(receipt.get("digest"))) and receipt["digest"] != previous and type(receipt.get("nativePid")) is int and receipt["nativePid"] > 0:
+                    return receipt, None
+    return None, None
+
+
 def retire_child(proc):
     """🧹 Close this probe's gateway and reap it."""
     if proc.poll() is not None:
@@ -96,17 +138,55 @@ def request_progress(message, request_id):
     return {"requestId": request_id, "progress": amount, "total": params.get("total"), "message": params.get("message")}
 
 
+def retryable_model_reply(data, cause, catalog_receipt=None):
+    """🔁️ Recognizes a declared transient model prerequisite or an exact catalog turnover."""
+    if not isinstance(data, dict) or data.get("retryable") is not True:
+        return False
+    details = data.get("details")
+    if not isinstance(details, dict):
+        return False
+    if details.get("cause") == cause:
+        return True
+    return (
+        cause == "model-missing"
+        and catalog_receipt is not None
+        and details.get("cause") == "model-build-failed"
+        and details.get("reason") == f"Physical file observation: changed: {catalog_receipt}"
+    )
+
+
 def main():
     calls = [json.loads(line) for line in open(sys.argv[1]) if line.strip() and not line.startswith("#")]
     timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 600
-    command, env = [ARGS["command"], *hub_bound(ARGS["args"])], dict(os.environ)
+    model_attempts = os.environ.get("PROBE_MODEL_ATTEMPTS")
+    if model_attempts is not None:
+        if not re.fullmatch(r"[1-9][0-9]{0,3}", model_attempts):
+            sys.exit("PROBE_MODEL_ATTEMPTS requires a positive retry count below 10000")
+        for call in calls:
+            if call.get("retryCause") == "model-missing":
+                call["attempts"] = int(model_attempts)
+    previous_publication = os.environ.get("PROBE_PREVIOUS_PUBLICATION")
+    if previous_publication and (os.environ.get("NATIVE_BINARY") or not re.fullmatch(r"[a-f0-9]{64}", previous_publication)):
+        sys.exit("PROBE_PREVIOUS_PUBLICATION requires a SHA-256 digest and the configured launch")
+    native_only = os.environ.get("PROBE_NATIVE_ONLY") == "1"
+    if native_only and (not previous_publication or len(calls) != 1 or calls[0].get("name") != "context_resolve"):
+        sys.exit("PROBE_NATIVE_ONLY requires one context_resolve call and the prior serving digest")
+    catalog_receipt = None
+    if os.environ.get("PROBE_RETRY_CATALOG_CHANGE") == "1":
+        if native_only or os.environ.get("NATIVE_BINARY"):
+            sys.exit("PROBE_RETRY_CATALOG_CHANGE requires the stock catalog launcher")
+        flags = ARGS["args"]
+        catalog_receipt = Path(ROOT, flags[flags.index("--catalog") + 1], "🧾️receipt.json").resolve()
+    command = [ARGS["command"], *configured_args(ARGS["args"], native_only)]
+    env = {**os.environ, **ARGS.get("env", {})}
     if os.environ.get("NATIVE_BINARY"):
         flags = ARGS["args"]
         pick = lambda name: flags[flags.index(name) + 1]
         policy = os.path.join(os.path.dirname(os.path.join(ROOT, pick("--operation-policy"))), "🏛️host-driver-policy.json")
         command = [os.environ["NATIVE_BINARY"], *hub_bound(["stdio", "--folder", os.environ.get("PROBE_FOLDER", pick("--folder")), "--scopes", pick("--scopes"), "--operation-policy", pick("--operation-policy"), "--host-driver-policy", policy])]
         env.update(json.load(open(os.environ["NATIVE_ENV"])))
-    proc = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(os.environ.get("PROBE_STDERR") or os.path.join(HERE, "🗑️generated", "probe-stderr.txt"), "w"), text=True, bufsize=1)
+    stderr_path = os.environ.get("PROBE_STDERR") or os.path.join(HERE, "🗑️generated", "probe-stderr.txt")
+    proc = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(stderr_path, "w"), text=True, bufsize=1)
     atexit.register(retire_child, proc)
     lines = queue.Queue()
     def receive_lines():
@@ -153,8 +233,28 @@ def main():
     started_flow = time.monotonic()
     deadline = started_flow + timeout
     send({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "probe", "version": "0"}}})
-    wait(0, deadline)
+    initialized = wait(0, deadline)
+    if outcome(initialized) != "ok" or not isinstance(initialized.get("result"), dict) or not isinstance(initialized["result"].get("protocolVersion"), str):
+        sys.exit(f"gateway initialization failed: {initialized}")
     send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+    if previous_publication:
+        context = {"name": "context_resolve", "arguments": {"locale": "en"}}
+        attempt = 0
+        while True:
+            request_id = f"retained-context-{attempt}"
+            send_call(context, request_id)
+            retained = wait(request_id, deadline)
+            if outcome(retained) == "ok":
+                print(json.dumps({"retainedContext": reply_data(retained)}, ensure_ascii=False), flush=True)
+                break
+            if time.monotonic() + 2 >= deadline:
+                sys.exit(f"retained gateway context failed: {retained}")
+            attempt += 1
+            time.sleep(2)
+        publication, staging_failure = wait_for_publication(stderr_path, previous_publication, proc, deadline, native_only)
+        if publication is None:
+            sys.exit(staging_failure or "The configured gateway did not serve a new native publication before the deadline")
+        print(json.dumps({"publication": publication}), flush=True)
     saved, passed, failed, skipped = {"run": time.strftime("%Y%m%d%H%M%S")}, 0, [], []
     for i, call in enumerate(calls, 1):
         if time.monotonic() >= deadline:
@@ -172,6 +272,8 @@ def main():
         attempts = 0
         def final(reply):
             data = reply_data(reply) if "result" in reply else {}
+            if "retryCause" in call:
+                return not retryable_model_reply(data, call["retryCause"], catalog_receipt)
             return isinstance(data, dict) and data.get("retryable") is False or ("expect" in call and "until" not in call and outcome(reply) == call["expect"])
 
         def reached(reply):
@@ -193,6 +295,8 @@ def main():
                 passed += 1
             else:
                 failed.append(f"#{i} {call.get('name') or call.get('method')}: expected {call['expect']}, got {verdict}")
+        elif verdict != "ok":
+            failed.append(f"#{i} {call.get('name') or call.get('method')}: unexpected {verdict}")
         shown = {"name": call.get("name") or call.get("method"), "arguments": call["arguments"]}
         print(json.dumps({"call": shown, "seconds": round(time.monotonic() - started, 2), "isError": reply.get("result", {}).get("isError"), "expect": call.get("expect"), "outcome": verdict, "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False), flush=True)
     unexpected = len(failed) + len(skipped)

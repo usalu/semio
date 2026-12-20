@@ -1,0 +1,33 @@
+# Focused Cargo Retry and Slot Admission
+
+The focused, isolated `semio-framework-capacity-run-admission` library check hit a local compile-slot deadline before rustc ran for `semio-framework-value-clone-source`. Its native retry kept the same owner, grant policy and scratch lane. The retry published the failed unit under the same key. At the time of this audit the enclosing check was still running, so those receipts do not qualify the target library.
+
+## Failed attempt and successor
+
+- Managed run `20261220T084908822Z-69202-3t0p41` recorded inner Cargo exit 101 for `check -j 1 --locked --offline -p semio-framework-capacity-run-admission --lib`. Its terminal shows Cargo ignored `-j` in favor of its external jobserver at line 2. Line 5958 reports the unit slot deadline, and line 6081 reports wrapper status 75. There is no Rust `E0599` diagnostic and the target compilation had not been reached.
+- Isolated journal `.cache/b/r/m/u/x/eb0068739018.jsonl` records PID 75735 giving back its fleet claim, waiting 120,002 ms for the local compile slot, and emitting `failed` with `status:75`. The current slot owner distinguishes this outcome from a broker-headroom timeout. A headroom refusal or a remote cache miss alone cannot produce this specific slot-deadline event.
+- Outer PID 69202 invoked installed generation `1ae43ede178e45cffcdd8ad8c7515bdaf30db0e873c3993326f319464b2fe066` with `repo --language=en cargo --store=isolated --configuration=prototype --parallelism=1 -- check --locked --offline -p semio-framework-capacity-run-admission --lib`. That generation binds source `02d516af92d3cee0d0a0ac2e45f36d1741131ef886d877f55b689b8d37156448`. Its corresponding local short cut was unavailable for a byte-for-byte source comparison.
+- Successor run `20261220T085546296Z-69202-q2j5hv` belongs to the same parent and scratch `eb0068739018`. The shared lane journal now has a `publish` event for the failed clone-source key `89cdca11950b779e033c664beeb5136e96c1ac40e2a6b37b01ec755cd9d30f5c`, and 30 unit publications after the observed failure. Before the failure event there were 66 ordinary unit publications, eight script publications and five cache hits. The other surviving predecessor unit published after that failure event. These are unit-level receipts and differ from Cargo freshness decisions.
+
+## One-job authority and physical contention
+
+Successor Cargo PID 84829 had `CARGO_BUILD_JOBS=1`, `SEMIO_COMPILER_PARALLELISM=1`, and `SEMIO_UNIT_CACHE_SLOTS=1`. Its inherited jobserver authentication resolved to the live PID 69202-owned FIFO and advertised `-j1`. A separate sample showed four simultaneously live rustc wrappers, PIDs 89156–89159, directly parented by this same Cargo process. Their journal and live tickets independently show they were waiting for a compile slot. The actual slot files for indices 0–2 were then held by wrappers under a separate Cargo PID 42033 and Repo PID 35390. These observations distinguish the configured job count, actual wrapper concurrency and the common physical slot; the static flag cannot attest FIFO contents after launch.
+
+The parent observed a predecessor progress message stating that the pool expanded from 1 to 10 of 10. The nested run output excludes that outer scheduler line. In this rendering `ceiling` is the policy load threshold `perCoreCeiling × cores`, so a printed 40 is a load threshold. The current checked-out launcher applies the hard cap to the pre-delimiter Cargo words before constructing the native session. The session parses the preferred jobs from those capped words and only starts a grower if the preferred count exceeds the paid initial jobs. This differs from the observed installed predecessor. The exact stale code responsible for its growing pool remains unverified.
+
+- [Hard job cap and allocation of one isolated scratch](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs:172)
+- [Session growth policy](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs:273)
+- [Jobserver attachment](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs:753)
+- [Local compile-slot deadline](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/⏳️admit/🟦️.ts:59)
+- [Shared physical slot and ticket owner](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts:211)
+
+## Retry and store behavior
+
+The native retry loop observes the explicit wrapper tempfail marker and avoids a retry for foreign failures. It waits with cancellation and re-enters the registered Cargo child in the existing outer isolated scratch. Scratch is created before the loop and removed when its outer owner unwinds. Retrying in the same process preserves existing output/fingerprints without another storage lane. A fresh launch creates a new scratch and can recover through shared entries only when the exact key, current dependencies, declared environment, expected outputs and stored objects qualify. The observed retry required no lowering of the memory floor, new install or manual restart.
+
+For future qualification, the smallest evidence is a signed current frontend with the exact command above and an owner-bound launch trace that exposes paid jobs, immutable preferred jobs and every actual jobserver resize. A local compile slot can remain occupied by a different owner with a genuinely hard one-job Cargo child. The two resource controls should keep distinct outcomes. If repeated slot deadlines remain under a qualified hard cap, a future scheduler handoff can use the existing global slot ticket wakeup before reacquiring Cargo locks while continuing to require the existing broker and one-job budget. This audit added no production changes and started no workload.
+
+- [Cancellable retry loop](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs:403)
+- [Shared unit entry lookup and revalidation](/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts:212)
+
+The second attempt eventually returned Cargo 101 after separate 125-second compile-slot waits for `semio-framework-dsl-token` and `semio-framework-pack-error`. The lane had published 118 ordinary units in total. The same outer Repo process, PID 69202, then started `20261220T090913963Z-69202-bgefnx`. That third attempt is live and waiting on host admission. Its existence was verified by process and run record. No extra invocation was started.

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "no endpoint",
+    "environment": {},
+    "exchange": false
+  },
+  {
+    "name": "configured cache",
+    "environment": {
+      "SEMIO_REMOTE_CACHE_ENDPOINT": "http://127.0.0.1:49191"
+    },
+    "exchange": true
+  },
+  {
+    "name": "local graph with configured cache",
+    "environment": {
+      "SEMIO_REMOTE_CACHE_ENDPOINT": "http://127.0.0.1:49191",
+      "SEMIO_FLEET_GRAPH": "off"
+    },
+    "exchange": false
+  }
+]

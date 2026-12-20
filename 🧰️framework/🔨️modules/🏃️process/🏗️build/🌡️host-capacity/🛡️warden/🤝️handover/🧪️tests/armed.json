@@ -1,0 +1,98 @@
+[
+  {
+    "name": "exact release",
+    "initial": "exact",
+    "arm": "exact",
+    "armFence": "exact",
+    "settlement": "gone",
+    "claims": true
+  },
+  {
+    "name": "unowned parent",
+    "initial": "wrong parent",
+    "arm": "exact",
+    "armFence": "exact",
+    "settlement": "gone",
+    "claims": false
+  },
+  {
+    "name": "wrong owner birth",
+    "initial": "wrong birth",
+    "arm": "exact",
+    "armFence": "exact",
+    "settlement": "gone",
+    "claims": false
+  },
+  {
+    "name": "cancel before arm",
+    "initial": "exact",
+    "arm": "cancel",
+    "armFence": "exact",
+    "settlement": "gone",
+    "claims": false
+  },
+  {
+    "name": "disconnect before arm",
+    "initial": "exact",
+    "arm": "missing",
+    "armFence": "exact",
+    "settlement": "gone",
+    "claims": false
+  },
+  {
+    "name": "other child",
+    "initial": "exact",
+    "arm": "wrong child",
+    "armFence": "exact",
+    "settlement": "gone",
+    "claims": false
+  },
+  {
+    "name": "late arm",
+    "initial": "exact",
+    "arm": "late",
+    "armFence": "exact",
+    "settlement": "gone",
+    "claims": false
+  },
+  {
+    "name": "changed source at arm",
+    "initial": "exact",
+    "arm": "exact",
+    "armFence": "source",
+    "settlement": "gone",
+    "claims": false
+  },
+  {
+    "name": "reused predecessor PID",
+    "initial": "exact",
+    "arm": "exact",
+    "armFence": "reused",
+    "settlement": "gone",
+    "claims": false
+  },
+  {
+    "name": "predecessor still live",
+    "initial": "exact",
+    "arm": "exact",
+    "armFence": "exact",
+    "settlement": "not exited",
+    "claims": false
+  },
+  {
+    "name": "competing lock",
+    "initial": "exact",
+    "arm": "exact",
+    "armFence": "exact",
+    "settlement": "competitor",
+    "claims": false
+  },
+  {
+    "name": "changed source on settlement",
+    "initial": "exact",
+    "arm": "exact",
+    "armFence": "exact",
+    "settlement": "source",
+    "claims": false
+  }
+]

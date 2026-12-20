@@ -5,13 +5,14 @@
 use semio_framework_replica_engine::{stage::HealSweep, Replica};
 use semio_framework_replica_engine_refresh::stage::Hosted;
 use semio_framework_replica_git::{
+    daemons::{self, ReapPass, SystemReapPorts},
     heal::{git_broken, repair_git_config, repair_git_shallow},
     runner::Process,
     stage::{index_signature, stage_health, GitState, Host, Observer, Say, Stage},
     stage_retry_delay,
 };
 use serde_json::{json, Value};
-use std::{cell::Cell, collections::BTreeSet, sync::LazyLock};
+use std::{cell::Cell, collections::BTreeSet, sync::{mpsc::{channel, Receiver, TryRecvError}, LazyLock}};
 
 const TEXTS: &str = include_str!("📖️texts/🔣️.json");
 
@@ -54,12 +55,14 @@ pub struct Glue {
     heal: Option<HealSweep>,
     noted: BTreeSet<String>,
     full: bool,
+    reap_at: u64,
+    reaping: Option<Receiver<ReapPass>>,
 }
 
 impl Glue {
     /// 🌿️ A glue that starts its checks one interval after `now`.
     pub fn new(now: u64) -> Self {
-        Self { stage: Stage::default(), runner: Process, signature: None, poll_at: 0, retry_at: 0, attempts: 0, check_at: 0, heal_at: now + HEAL_MILLISECONDS, stage_heal: now + STAGE_HEAL_MILLISECONDS, shallow_at: 0, shallow: false, broken: None, heal: None, noted: BTreeSet::new(), full: false }
+        Self { stage: Stage::default(), runner: Process, signature: None, poll_at: 0, retry_at: 0, attempts: 0, check_at: 0, heal_at: now + HEAL_MILLISECONDS, stage_heal: now + STAGE_HEAL_MILLISECONDS, shallow_at: 0, shallow: false, broken: None, heal: None, noted: BTreeSet::new(), full: false, reap_at: 0, reaping: None }
     }
 
     /// 🔁️ Whether a repair asks for a full walk; asking again clears the request.
@@ -113,9 +116,29 @@ impl Glue {
         if self.noted.insert(key.to_owned()) { emit(note(event, message, variables)); }
     }
 
+    /// 🧹️ Every minute, on a thread of its own so the loop never waits for `ps`, `lsof` or git: ends the git file system monitor daemons of the machine that do not serve and the older ones git started twice for one repo (`daemons::reap`, the `Reaping` rule of the daemons schema), and says each ended daemon as a repair.
+    fn reap_daemons(&mut self, now: u64, emit: &mut dyn FnMut(Value)) {
+        if let Some(receiver) = &self.reaping {
+            match receiver.try_recv() {
+                Ok(pass) => {
+                    for (repo, pid, reason) in pass.reaped { emit(note("repaired", "git.fsmonitor-reaped", &[("reason", reason.name().to_owned()), ("pid", pid.to_string()), ("repo", repo)])); }
+                    self.reaping = None;
+                }
+                Err(TryRecvError::Disconnected) => self.reaping = None,
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        if self.reaping.is_some() || now < self.reap_at || cfg!(windows) { return; }
+        self.reap_at = now + daemons::reaping_milliseconds("checkMilliseconds");
+        let (sender, receiver) = channel();
+        let (settle, confirm, grace) = (daemons::reaping_milliseconds("settleMilliseconds"), daemons::reaping_milliseconds("confirmMilliseconds"), daemons::reaping_milliseconds("graceMilliseconds"));
+        if std::thread::Builder::new().name("fsmonitor-reap".to_owned()).spawn(move || { let _ = sender.send(daemons::reap(&SystemReapPorts, settle, confirm, grace, &|| false)); }).is_ok() { self.reaping = Some(receiver); }
+    }
+
     /// 🩺️ On every turn the paced drain of loose objects a kept pack holds (`drain_loose_step`); every thirty seconds: whether git can read the repository (repairing a config it cannot parse and a shallow marker), the stage health, and the sweep of the shared git paths every ten minutes or at once when something is wrong.
     pub fn watch(&mut self, replica: &mut Replica, now: u64, emit: &mut dyn FnMut(Value), cancelled: &dyn Fn() -> bool) {
         let worktree = replica.settings.worktree.clone();
+        self.reap_daemons(now, emit);
         if !matches!(replica.manifest.get(".git/HEAD").map(|entry| &entry.operation), Some(semio_framework_replica_journal::event::Operation::Put { .. })) { self.heal = None; return; }
         if let Some(step) = replica.drain_loose_step(now).filter(|step| step.drained > 0) { emit(note("progress", "git.loose-drained", &[("count", step.drained.to_string()), ("done", replica.loose.drained.to_string()), ("total", replica.loose.witness.objects().to_string())])); }
         if let Some(sweep) = self.heal.as_mut() {

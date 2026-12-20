@@ -62,10 +62,21 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if lane==TypedOperationResultLane::WindowTransient && mounted.page_publication.selection_requested && !mounted.page_publication.selection_scheduled { if !mounted.reserve_window_selection_result(cx)? { note_publication_wait(op,"the accepted window selection page reservation is not funded",[cx.fuel_remaining(),cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64]); } return Ok(()) }
             if !mounted.reserve_store_result(lane,receipt,revision,cx)?{note_publication_wait(op,"the accepted store result page reservation is not funded (fuel, retained items, copy bytes)",[cx.fuel_remaining(),cx.retained_grant().maximum_items as u64,cx.retained_grant().maximum_copy_bytes as u64]);}return Ok(())
         }
+        if matches!(mounted.publication, Some(ArtifactToolCompletionValue::ArchiveMedia(..))) && !mounted.published_artifact {
+            let cancelled = cx.is_cancelled() || mounted.cancellation_lease.as_ref().is_some_and(ToolCancellationLease::publication_is_cancelled);
+            let admitted = matches!(mounted.publication, Some(ArtifactToolCompletionValue::ArchiveMedia(_, _, Some(_))));
+            let producing = self.media.original_picker.as_ref().is_some_and(|picker| picker.archive_producer.is_some() || picker.archive_failure.is_some());
+            if !cancelled || admitted || producing {
+                let before = (cx.retained_progress(), cx.original_work_units_spent());
+                let result = self.advance_mounted_archive_media(mounted, cx);
+                if before != (cx.retained_progress(), cx.original_work_units_spent()) { mounted.publication_progress = mounted.publication_progress.saturating_add(1); }
+                return result;
+            }
+        }
         if matches!(mounted.publication,Some(ArtifactToolCompletionValue::Genesis(_,Some(_)))) {
             return self.advance_mounted_genesis_replacement(mounted,cx);
         }
-        if matches!(mounted.publication,Some(ArtifactToolCompletionValue::Genesis(None,None))) && mounted.published_artifact {
+        if matches!(mounted.publication,Some(ArtifactToolCompletionValue::Genesis(None,None)|ArtifactToolCompletionValue::ArchiveMedia(..))) && mounted.published_artifact {
             cx.with_original_retirement(|cx|{
                 use semio_framework::kernel::UiDirtyScope;
                 if !mounted.ui_pending && mounted.terminal_fault.is_some() {
@@ -316,7 +327,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let token = mounted.next_token();
         let publication_lanes = mounted.publication_lanes;
         let intent = match mounted.publication.as_mut().expect("publication owner was installed") {
-            ArtifactToolCompletionValue::Genesis(..) => unreachable!("genesis follows its retained replacement route"),
+            ArtifactToolCompletionValue::Genesis(..) | ArtifactToolCompletionValue::ArchiveMedia(..) => unreachable!("document replacement follows its retained route"),
             ArtifactToolCompletionValue::Emit(Err(fault), _) | ArtifactToolCompletionValue::Download(Err(fault), _) => {
                 let _=fault;
                 PublicationPageIntent::Raw{lane:TypedOperationResultLane::Fault,reason:PublicationRawReason::Fault}
@@ -637,6 +648,110 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             })?;
             return Ok(());
     }
+    fn advance_mounted_archive_media(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        use protocol::DocumentArchiveLoadState as State;
+        use semio_framework_value::RetirementDemand;
+        let cancelled = cx.is_cancelled() || mounted.cancellation_lease.as_ref().is_some_and(ToolCancellationLease::publication_is_cancelled);
+        let Some(picker) = self.media.original_picker.as_mut() else { return Err(plugin_sdk_fault("archive completion lost its picker owner").into()); };
+        if picker.mount_id != Some(mounted.operation.operation) || !picker.source.matches(cx) { return Err(plugin_sdk_fault("archive completion changed its picker source").into()); }
+        let Some(ArtifactToolCompletionValue::ArchiveMedia(media, archive, operation)) = mounted.publication.as_mut() else { return Err(plugin_sdk_fault("archive completion changed its owner").into()); };
+        if picker.archive_failure.is_some() {
+            if picker.archive_producer.is_some() { picker.close_input(cx)?; return Ok(()); }
+            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<semio_framework_job::OriginalTurnFailure>>(), ..Default::default() };
+            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(()); }
+            cx.consume_retained(progress)?;
+            cx.consume_fuel(1);
+            return Err(picker.archive_failure.take().expect("retained archive failure").into());
+        }
+        if let Some(id) = *operation {
+            let load = self.ingest.document_archive_loads.get(id).ok_or_else(|| plugin_sdk_fault("mounted archive operation disappeared"))?;
+            if load.picker_authority != Some((mounted.operation.operation,id,mounted.canonical_revision,picker.source)) { return Err(plugin_sdk_fault("mounted archive picker authority changed before receipt").into()); }
+            let state = load.status().state;
+            let frontier = load.committed_frontier;
+            if matches!(state, State::Pending | State::Running) {
+                if cancelled { self.ingest.request_document_archive_cancel(id); }
+                return Ok(());
+            }
+            let demand = RetirementDemand { copy_bytes: size_of::<Option<u64>>() + size_of::<Option<(u64, [u8; 32])>>() + 4 * size_of::<bool>(), depth: 1, ..Default::default() };
+            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(demand) { return Ok(()); }
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+            cx.consume_fuel(1);
+            self.ingest.acknowledge_document_archive_load(id)?;
+            *operation = None;
+            if state == State::Ready {
+                let (generation, revision) = frontier.ok_or_else(|| plugin_sdk_fault("ready archive lost its committed frontier"))?;
+                if generation != self.stores.store.generation_now() || revision != self.stores.store.content_revision_now() { return Err(plugin_sdk_fault("archive committed frontier changed before picker receipt").into()); }
+                mounted.artifact_generation = generation;
+                mounted.canonical_revision = revision;
+                mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().expect("revision lane width")));
+                mounted.operation.generation = semio_framework_job::Generation(generation);
+                mounted.published_artifact = true;
+                mounted.ui_pending = true;
+                mounted.command_logged = true;
+                picker.mark_committed(mounted.operation.operation.0, u64::from_be_bytes(revision[..8].try_into().expect("revision lane width")));
+            } else {
+                if state == State::Cancelled { if let Some(lease) = mounted.cancellation_lease.as_ref() { lease.cancel(); } mounted.reserve_cancelled_result(cx)?; }
+                else { return Err(plugin_sdk_fault("mounted archive import failed").into()); }
+            }
+            return Ok(());
+        }
+        if cancelled {
+            if picker.archive_producer.is_some() { picker.close_input(cx)?; return Ok(()); }
+            mounted.reject_cancelled_publication()?;
+            mounted.reserve_cancelled_result(cx)?;
+            return Ok(());
+        }
+        let lease = mounted.cancellation_lease.as_ref().ok_or_else(|| plugin_sdk_fault("mounted archive lacks its cancellation lease"))?;
+        let Some(_permit) = lease.try_claim_publication() else { return Ok(()); };
+        if self.stores.store.generation_now() != mounted.artifact_generation || self.stores.store.content_revision_now() != mounted.canonical_revision {
+            if picker.archive_producer.is_some() { picker.close_input(cx)?; return Ok(()); }
+            return Err(plugin_sdk_fault("mounted archive source became stale").into());
+        }
+        let (port, media) = media.as_ref().ok_or_else(|| plugin_sdk_fault("archive completion lost its source media"))?;
+        if archive.is_none() {
+            if !semio_plugin_decl_app::prepares_original_archive_media::<A>(port, media) {
+                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "mounted app did not declare this archive input").into());
+            }
+            let envelope = self.stores.store.envelope();
+            let target = semio_plugin_decl_app::OriginalMediaArchiveTarget { document_id: &envelope.id, dialect: A::DIALECT, owner: envelope.owner.as_ref(), witness: (self.child_composition.document_incarnation, self.stores.store.generation_now()) };
+            if picker.archive_producer.is_none() {
+                let reserve = size_of::<Option<semio_framework_job::OriginalTurnFailure>>();
+                let grant = cx.retained_grant();
+                if grant.maximum_items < 2 || grant.maximum_copy_bytes < reserve || grant.maximum_depth == 0 { return Ok(()); }
+                let loan = RetainedCloneGrant { maximum_items: grant.maximum_items - 1, maximum_copy_bytes: grant.maximum_copy_bytes - reserve, ..grant };
+                match cx.with_retained_loan(loan, |cx| A::begin_original_archive_media(target, media, &mut picker.archive_producer, cx)) {
+                    Ok(admitted) if admitted == picker.archive_producer.is_some() => {},
+                    Ok(_) => {
+                        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: reserve, ..Default::default() })?;
+                        picker.archive_failure = Some(ValueError::invariant("archive producer admission changed its owner").into());
+                    }
+                    Err(failure) => {
+                        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: reserve, ..Default::default() })?;
+                        picker.archive_failure = Some(failure);
+                    }
+                }
+                return Ok(());
+            }
+            let reserve = size_of::<Option<semio_framework_job::OriginalTurnFailure>>();
+            let grant = cx.retained_grant();
+            if grant.maximum_items < 2 || grant.maximum_copy_bytes < reserve || grant.maximum_depth == 0 { return Ok(()); }
+            let loan = RetainedCloneGrant { maximum_items: grant.maximum_items - 1, maximum_copy_bytes: grant.maximum_copy_bytes - reserve, ..grant };
+            let result = cx.with_retained_loan(loan, |cx| picker.archive_producer.as_mut().expect("admitted producer").advance(target, media, archive, cx));
+            if let Err(failure) = result {
+                cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: reserve, ..Default::default() })?;
+                picker.archive_failure = Some(failure);
+            }
+            return Ok(());
+        }
+        if picker.archive_producer.is_some() { picker.close_input(cx)?; return Ok(()); }
+        let id = mounted.operation.operation.0;
+        let authority = (mounted.operation.operation, id, mounted.canonical_revision, picker.source, (self.child_composition.document_incarnation, self.stores.store.generation_now()));
+        if self.ingest.begin_document_archive_load(id, archive.as_mut().expect("archive owner"), None, &mut picker.archive_admission, false, Some(authority), cx)? {
+            *operation = Some(id);
+        }
+        Ok(())
+    }
+
     fn advance_mounted_genesis_replacement(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         use semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault;
         use semio_plugin_instance_docs::docs_ingress::{ArtifactEnvelopeDecodeOperationHandle as Handle, ArtifactEnvelopeDecodeOperationPoll as Poll};

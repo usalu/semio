@@ -1,0 +1,7 @@
+# Playground Root Lending Check
+
+At the sample, PID 95120 held the resident playground root grant `eWRw6Ml7zz2EQldUrA4FGQ`, 1,024 MiB reserved and about 297–307 MiB observed, with `retainReservation=true`. Its catalog child PID 86761 was queued for an independent fixed 1,792 MiB stage grant. `🎮️playground/🧱️stages/🟦️.ts` uses `ownGrantEnvironmentV1` to remove the inherited grant from stage children, so that each stage has its own admission. The resident command table intentionally retains playground build capacity for its compiler descendants.
+
+`…/🌡️host-capacity/📏️decision/🟦️.ts` permits partial holder lending only to an elastic request naming an eligible, ramping holder; the observed catalog request is fixed and has no holder, and its 1,792 MiB exceeds the root reservation. The separate automatic whole-holder lender in `…/🎫️gate/🟦️.ts` may lend even a retained grant only after its whole child tree declares waits and the grace has passed; it resumes on the authored wait/child conditions. The sampled root grant had no matching wait-marker files. The process tree included the catalog child and its separate live termination reaper; no marker was found for either under the root grant (`20261220T195236218Z-93475-33j82b`). This is one observation, not proof of all later state.
+
+No public owner operation was found that safely forces a partial loan or an externally initiated release/reacquisition for this running retained root. Its low instantaneous RSS alone does not establish such authority. No process, marker, reservation, policy or source was changed.

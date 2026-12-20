@@ -1,0 +1,9 @@
+# Fleet Cache Breaker Observations
+
+The initial fleet unit lookup now adds a bounded diagnostic to the existing failed-lookup journal reason. The client captures only the cause recorded during that particular lookup scope, including overlapping calls on one client. The closed categories distinguish transport failure, the client's deadline, other actionable HTTP responses, denied credentials and unsupported routes. The diagnostic carries the category and its observation time only. A failed lookup without classified client evidence is unknown.
+
+A wrapper that sees the breaker already open reads the same state and makes the same fallback decision as before. Its journal marks the cause `shared-unknown` and timestamps that reading. The shared timestamp history and episode rows carry neither cause nor a writer identity, so local observations cannot be used to explain a separate client's or later outage. No extra state polling, file reads, writes or new persistence were introduced. The existing remote decision reasons, retry windows, circuit rules, queue and spool ownership and actions remain on their prior paths. Neither raw status text, URLs nor credentials are serialized.
+
+Repo run `20261220T162431235Z-36349-ncklbf` passed 27 tests and 33,333 assertions across busy, deadline, outage history, probe ladder, fallback and cache pipeline. The neutral corpus used overlapping request outcomes on a single client and a later client sharing the state directory. SQLite and the authored closed schema independently checked the projections. Both implementation paths published the exact lookup observation while returning the original fallback reason. The existing circuit, request cancellation, scoped local installation and real loopback cache fixtures also passed.
+
+The change does not identify a cause for any already recorded historical breaker episode. No live network, circuit mutation, deployment or Rust build was used.

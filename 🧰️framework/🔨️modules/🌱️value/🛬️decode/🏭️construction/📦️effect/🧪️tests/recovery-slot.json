@@ -1,0 +1,23 @@
+{
+  "foreignAdmission": false,
+  "foreignTransfer": false,
+  "siblingAdmission": false,
+  "siblingTake": false,
+  "sameWorkPostAccepted": false,
+  "emptyAfterReset": true,
+  "linkedResetInterrupted": true,
+  "linkedResetAccepted": true,
+  "linkedResetCalls": 1,
+  "ownedHandoffSuccess": true,
+  "ownedHandoffInterrupted": true,
+  "ownedHandoffCalls": 1,
+  "ownedFailurePreserved": true,
+  "ownedFailureRetired": true,
+  "oneTurnComplete": true,
+  "twoTurnComplete": false,
+  "untouchedRetryable": true,
+  "refusedRetryable": false,
+  "completedRetryable": false,
+  "pausedRetryable": false,
+  "resumedRetryable": false
+}

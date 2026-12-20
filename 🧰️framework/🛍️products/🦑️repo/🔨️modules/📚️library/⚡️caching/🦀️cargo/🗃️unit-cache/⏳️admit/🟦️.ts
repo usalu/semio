@@ -2,6 +2,7 @@ import {acquireAloneV1,acquireSlotV1,SlotWaitTimeoutV1,tryAcquireSlotV1,type Cla
 import {awaitBrokerHeadroomV1} from "../🛰️broker/🟦️.ts";
 import {laneMessageV1} from "../🚪️launch/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1,type AdmitFactsV1} from "../🔏️key/🟦️.ts";
+import type unitSchema from "../🧬️schema/🔣️.json";
 import type {FleetHoldV1} from "../🛰️fleet/🟦️.ts";
 import {ADMISSION_BOUNDS_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 
@@ -48,12 +49,17 @@ export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:
  const say=(kind:Kind,parameters:Readonly<Record<string,string|number>>={}):void=>{try{world.report(text(kind,parameters));}catch{void 0;}};
  const seconds=():number=>Math.round((Date.now()-started)/1000);
  let slot:ClaimV1|undefined,timedOut:CompileAdmissionV1["timedOut"],tempfail=false;
+ let brokerPreview:typeof unitSchema.definitions.SlotTimeoutEvidence.properties.brokerPreview.enum[number]="not-queried";
+ const timeoutEvent=(error:SlotWaitTimeoutV1,reason:string):void=>{
+  const evidence=error.eligibility;
+  world.event(error.waitedMs,evidence===undefined?reason:reason+" [slot-eligibility] "+JSON.stringify({...evidence,brokerPreview}));
+ };
  const slotLimit=Math.min(bounds.slotMaximumWaitMilliseconds,bounds.tempfailMilliseconds),aloneLimit=Math.min(bounds.aloneMaximumWaitMilliseconds,bounds.tempfailMilliseconds);
  const tempfailed=(waited:number,limit:number,configured:number):boolean=>limit<configured&&waited>=limit;
  const wait=async():Promise<void>=>{
   if(world.alone){
    try{slot=await acquireAloneV1(world.root,world.slots,{since:world.since,...world.signal?{signal:world.signal}:{},maximumWaitMilliseconds:aloneLimit,onWait:waited=>world.event(waited,"alone")});}
-   catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="alone";if(tempfailed(error.waitedMs,aloneLimit,bounds.aloneMaximumWaitMilliseconds)){tempfail=true;say("tempfail",{seconds:seconds(),bound:Math.round(aloneLimit/1000)});world.event(error.waitedMs,"tempfail: waited too long to be alone while Cargo holds its unit locks");return;}say("aloneTimeout",{seconds:seconds(),bound:Math.round(bounds.aloneMaximumWaitMilliseconds/1000)});world.event(error.waitedMs,"timeout: compiled without being alone");world.count?.("alone-timeout");}
+   catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="alone";if(tempfailed(error.waitedMs,aloneLimit,bounds.aloneMaximumWaitMilliseconds)){tempfail=true;say("tempfail",{seconds:seconds(),bound:Math.round(aloneLimit/1000)});timeoutEvent(error,"tempfail: waited too long to be alone while Cargo holds its unit locks");return;}say("aloneTimeout",{seconds:seconds(),bound:Math.round(bounds.aloneMaximumWaitMilliseconds/1000)});timeoutEvent(error,"timeout: compiled without being alone");world.count?.("alone-timeout");}
    return;
   }
   if(world.facts!==undefined){
@@ -63,10 +69,11 @@ export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:
     timedOut="headroom";say("headroomTimeout",{bound:Math.round(bounds.headroomMaximumWaitMilliseconds/1000)});world.event(Date.now()-started,"headroom: waiting for broker admission without the compile slot");
     return;
    }
+   brokerPreview=headroom;
   }
   slot=tryAcquireSlotV1(world.root,world.slots);
   if(slot===undefined)try{slot=await acquireSlotV1(world.root,world.slots,{since:world.since,maximumWaitMilliseconds:slotLimit,...world.signal?{signal:world.signal}:{},onWait:waited=>world.event(waited)});}
-  catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="slot";if(tempfailed(error.waitedMs,slotLimit,bounds.slotMaximumWaitMilliseconds)){tempfail=true;say("tempfail",{seconds:seconds(),bound:Math.round(slotLimit/1000)});world.event(error.waitedMs,"tempfail: waited too long for the compile slot while Cargo holds its unit locks");return;}say("slotTimeout",{seconds:seconds(),bound:Math.round(bounds.slotMaximumWaitMilliseconds/1000)});world.event(error.waitedMs,"timeout: compiled without the slot");world.count?.("slot-timeout");}
+  catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;timedOut="slot";if(tempfailed(error.waitedMs,slotLimit,bounds.slotMaximumWaitMilliseconds)){tempfail=true;say("tempfail",{seconds:seconds(),bound:Math.round(slotLimit/1000)});timeoutEvent(error,"tempfail: waited too long for the compile slot while Cargo holds its unit locks");return;}say("slotTimeout",{seconds:seconds(),bound:Math.round(bounds.slotMaximumWaitMilliseconds/1000)});timeoutEvent(error,"timeout: compiled without the slot");world.count?.("slot-timeout");}
  };
  const outcome=await whileClaimParkedV1(world.hold,bounds.parkAfterMilliseconds,wait,{onParked:()=>world.event(Date.now()-started,"claim-parked: "+text("claimParked")),onLost:()=>say("claimLostAfterPark")});
  let served=false;

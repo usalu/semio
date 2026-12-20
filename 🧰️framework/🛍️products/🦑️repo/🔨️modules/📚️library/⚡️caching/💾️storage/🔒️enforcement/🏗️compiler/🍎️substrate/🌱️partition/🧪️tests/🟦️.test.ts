@@ -65,3 +65,10 @@ test("existing parent recovery never births a parent or child and closes child f
 test("missing nested compiler owner refuses before image or lease admission",async()=>{
  try{await openRepositoryDarwinRustPartitionV1("unused",{} as never);throw Error("owner was unexpectedly admitted");}catch(error){expect((error as {code?:string}).code).toBe("SEMIO_NATIVE_NESTED_OWNER_UNAVAILABLE");}
 });
+
+test("existing parent requests remounting custody from the native owner",()=>{
+ const source=ts.createSourceFile("partition.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),node=source.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="openExistingParentV1");if(!node)throw Error("Existing parent owner required");
+ const code=ts.transpileModule(node.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,options={directory:"/existing"};let observed:unknown[]=[];
+ const open=Function("openPersistentNativeExistingImageV1",code+";return openExistingParentV1;")((...args:unknown[])=>{observed=args;return options;});
+ expect(open(options)).toBe(options);expect(observed).toEqual([options,"remounting"]);
+});

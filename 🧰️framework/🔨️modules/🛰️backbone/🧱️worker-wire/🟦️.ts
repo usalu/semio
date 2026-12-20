@@ -7,13 +7,15 @@ import { documentCheckInStatusFromValueV1 } from "../../📄️document/📌️c
 import { parseInferencePortClosedV1, parseInferencePortOpeningResultV1 } from "../../💡️inference/🚪️opening/🟦️.ts";
 import { DIRECTORY_EVENT_PAGE_MAX_RAW_ROWS } from "../../📇️directory/🧬️schema/📄️event-page/🟦️.ts";
 import { parseBrowserActorUiPatchOfferV1, parseBrowserActorUiPatchResultV1 } from "../../🌐️browser-bundle/🩹️patch-handoff/🟦️.ts";
-import { parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
+import { parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🟦️.ts";
 import { parseBrowserActorViewStateRequest } from "../../🌐️browser-bundle/🪟️view-context/🟦️.ts";
 import { decodePackValue, encodePackValue } from "../../🎁️packs/🟦️.ts";
 import { parseArtifactActorMsg, parseArtifactEvent, wireArtifactActorMsg, wireArtifactEvent } from "../🎭️artifact-actor/🟦️.ts";
 import { parseDirectoryAdministrationWorkerRequestV1, parseSpaceArtifactCreationCatalogRefreshRequiredV1, parseSpaceArtifactCreationCatalogStatusV1, parseSpaceArtifactCreationCatalogV1, parseSpaceArtifactCreationStatusV1, parseSpaceArtifactCreationWorkerRequestV1, workerWireArtifactFrontierV1, workerWireClientInstanceIdV1, workerWireCreationIdentityV1, workerWireCreationRequestIdV1, workerWireIdV1, workerWireScopeV1, workerWireSha256V1 } from "../🔬️worker-parsers/🟦️.ts";
 import { base64StandardDecodeControlled, base64StandardEncodeControlled } from "../../🚪️io/🔤️base64/🟦️.ts";
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
+import { parseSignedOriginalMediaWorkerRequest, parseSignedOriginalMediaWorkerReply } from "./📥️signed-original-media/🟦️.ts";
+import { parseWitnessExchangeV1 } from "../../🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🟦️.ts";
 import type { BackboneWorkerRequest, BackboneWorkerResponse } from "../📨️worker-messages/🟦️.ts";
 
 //#region 🔖️BackboneWorkerProtocol
@@ -47,7 +49,7 @@ function workerDocumentTransferOwner(parsed: Readonly<Record<string, unknown>>, 
 
 /** 🧵️ Encodes a {@link BackboneWorkerRequest} for the wasm `store_worker` (`handleRequestBytes`). */
 /** 🧵️ Prefixes the magic byte with one exactly sized copy; a spread of a large pack would overflow the argument limit. */
-function withWireMagic(packed: Uint8Array): Uint8Array {
+function withWireMagic(packed: Uint8Array): Uint8Array<ArrayBuffer> {
   const wire = new Uint8Array(packed.length + 1);
   wire[0] = BACKBONE_WORKER_WIRE_MAGIC;
   wire.set(packed, 1);
@@ -66,6 +68,8 @@ export function encodeBackboneWorkerRequest(request: BackboneWorkerRequest): Uin
 /** 🧵️ Decodes a {@link BackboneWorkerRequest} from the wasm actor or structured-clone twin. */
 export function decodeBackboneWorkerRequest(wire: Uint8Array): BackboneWorkerRequest {
   const parsed = parseBackboneWorkerWire(wire, (value) => value as Record<string, unknown>);
+  if (typeof parsed.kind === "string" && parsed.kind.startsWith("signed-original-media-")) return parseSignedOriginalMediaWorkerRequest(parsed);
+  if (parsed.kind === "browser-actor-witness-answer" || parsed.kind === "browser-actor-witness-cancel") return parseWitnessExchangeV1(parsed) as Extract<BackboneWorkerRequest, { kind: "browser-actor-witness-answer" | "browser-actor-witness-cancel" }>;
   if (parsed.kind === "service-contributions") return parseInstalledServiceContributionsV1(parsed);
   if (parsed.kind === "service-operation") return parseInstalledServiceOperationV1(parsed);
   if (typeof parsed.kind === "string" && parsed.kind.startsWith("directory-administration-")) return parseDirectoryAdministrationWorkerRequestV1(parsed);
@@ -151,7 +155,7 @@ export function decodeBackboneWorkerRequest(wire: Uint8Array): BackboneWorkerReq
 }
 
 /** 🧵️ Encodes a {@link BackboneWorkerResponse} from the wasm actor / TS fallback. */
-export function encodeBackboneWorkerResponse(response: BackboneWorkerResponse): Uint8Array {
+export function encodeBackboneWorkerResponse(response: BackboneWorkerResponse): Uint8Array<ArrayBuffer> {
   const wire =
     response.kind === "event" ? { ...response, event: wireArtifactEvent(response.event) }
       : response.kind === "document-archive-page" ? { ...response, bytes: base64StandardEncodeControlled(response.bytes, {
@@ -165,11 +169,15 @@ export function encodeBackboneWorkerResponse(response: BackboneWorkerResponse): 
 /** 🧵️ Decodes a worker response/event wire payload from the wasm actor. */
 export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerResponse {
   const parsed = parseBackboneWorkerWire(wire, (value) => value as Record<string, unknown>);
-  if (parsed.kind === "browser-actor-action-result" || parsed.kind === "browser-actor-claimed-download-offer") {
+  if (parsed.kind === "signed-original-media-reply") return parseSignedOriginalMediaWorkerReply(parsed);
+  if (parsed.kind === "browser-actor-witness-offer") return parseWitnessExchangeV1(parsed) as Extract<BackboneWorkerResponse, { kind: "browser-actor-witness-offer" }>;
+  if (parsed.kind === "browser-actor-action-result" || parsed.kind === "browser-actor-claimed-download-offer" || parsed.kind === "browser-actor-operation-completion") {
     const clientInstanceId = workerWireClientInstanceIdV1(parsed.clientInstanceId);
     if (clientInstanceId === null) throw new Error("backbone worker response: invalid client instance id");
     const { clientInstanceId: _client, ...response } = parsed;
-    return { ...(parsed.kind === "browser-actor-action-result" ? parseBrowserActorActionResultV1(response) : parseBrowserActorClaimedDownloadOfferV1(response)), clientInstanceId };
+    if (parsed.kind === "browser-actor-action-result") return { ...parseBrowserActorActionResultV1(response), clientInstanceId };
+    if (parsed.kind === "browser-actor-claimed-download-offer") return { ...parseBrowserActorClaimedDownloadOfferV1(response), clientInstanceId };
+    return { ...parseBrowserActorOperationCompletionV1(response), clientInstanceId };
   }
   if (parsed.kind === "space-artifact-creation-status") return parseSpaceArtifactCreationStatusV1(parsed);
   if (parsed.kind === "directory-space-events" || parsed.kind === "directory-space-history-ready") {

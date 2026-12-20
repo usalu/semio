@@ -771,7 +771,82 @@
       }
     },
     {
-      "name": "offline-edit-older-than-the-remote-event-is-kept-and-published-on-top",
+      "name": "offline-edit-older-than-the-first-appearance-of-the-remote-content-loses-last-writer-wins-per-path-and-is-kept-under-lost",
+      "description": "last writer wins per path: README of the repo product (section on the journal: \"Same-file races therefore resolve last-writer-wins\") and README of the shared-worktree module (section \"Lost edits are reported\"): a local edit with a real stamp (above the stale-base floor) that is clearly older than the first appearance of the head content loses; the head stays and the local bytes are kept under lost/ with a conflict.",
+      "machines": [
+        "a",
+        "b"
+      ],
+      "steps": [
+        {
+          "machine": "a",
+          "op": "write",
+          "path": "x.txt",
+          "text": "base"
+        },
+        {
+          "machine": "a",
+          "op": "publish"
+        },
+        {
+          "machine": "b",
+          "op": "follow"
+        },
+        {
+          "machine": "b",
+          "op": "write",
+          "path": "x.txt",
+          "text": "b offline and older",
+          "mtime": "old"
+        },
+        {
+          "machine": "a",
+          "op": "write",
+          "path": "x.txt",
+          "text": "a published later"
+        },
+        {
+          "machine": "a",
+          "op": "publish"
+        },
+        {
+          "machine": "b",
+          "op": "follow"
+        },
+        {
+          "machine": "b",
+          "op": "publish"
+        },
+        {
+          "machine": "a",
+          "op": "follow"
+        }
+      ],
+      "expect": {
+        "tree": {
+          "x.txt": "a published later"
+        },
+        "converged": [
+          "a",
+          "b"
+        ],
+        "lost": {
+          "a": 0,
+          "b": 1
+        },
+        "lostTexts": {
+          "b": [
+            "b offline and older"
+          ]
+        },
+        "heldBackOn": [
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "offline-edit-with-a-synthetic-stamp-keeps-the-local-edit-on-top-and-the-head-under-lost",
+      "description": "last writer wins per path: README of the repo product (section on the journal: \"Same-file races therefore resolve last-writer-wins\") and README of the shared-worktree module (section \"Lost edits are reported\"): the same shape with a synthetic stamp (below the stale-base floor, no evidence): the outcome stays today's, the local edit goes on top of the head, the head is kept under lost/ with a conflict.",
       "machines": [
         "a",
         "b"
@@ -796,6 +871,80 @@
           "op": "write",
           "path": "x.txt",
           "text": "b offline and older"
+        },
+        {
+          "machine": "a",
+          "op": "write",
+          "path": "x.txt",
+          "text": "a published later"
+        },
+        {
+          "machine": "a",
+          "op": "publish"
+        },
+        {
+          "machine": "b",
+          "op": "follow"
+        },
+        {
+          "machine": "b",
+          "op": "publish"
+        },
+        {
+          "machine": "a",
+          "op": "follow"
+        }
+      ],
+      "expect": {
+        "tree": {
+          "x.txt": "b offline and older"
+        },
+        "converged": [
+          "a",
+          "b"
+        ],
+        "lost": {
+          "a": 0,
+          "b": 1
+        },
+        "lostTexts": {
+          "b": [
+            "a published later"
+          ]
+        },
+        "heldBackOn": [
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "offline-edit-newer-than-the-remote-event-with-a-real-stamp-goes-on-top-and-the-head-is-kept-under-lost",
+      "description": "last writer wins per path: README of the repo product (section on the journal: \"Same-file races therefore resolve last-writer-wins\") and README of the shared-worktree module (section \"Lost edits are reported\"): the mirror with a real stamp in the future of the head: the local edit is newer than the first appearance of the head content, it goes on top and the head is the losing side, kept under lost/ with a conflict.",
+      "machines": [
+        "a",
+        "b"
+      ],
+      "steps": [
+        {
+          "machine": "a",
+          "op": "write",
+          "path": "x.txt",
+          "text": "base"
+        },
+        {
+          "machine": "a",
+          "op": "publish"
+        },
+        {
+          "machine": "b",
+          "op": "follow"
+        },
+        {
+          "machine": "b",
+          "op": "write",
+          "path": "x.txt",
+          "text": "b offline and older",
+          "mtime": "future"
         },
         {
           "machine": "a",

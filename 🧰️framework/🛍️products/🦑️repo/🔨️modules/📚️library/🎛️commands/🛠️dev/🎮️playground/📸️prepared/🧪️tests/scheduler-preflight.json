@@ -1,1 +1,1 @@
-[{"compatible":false,"failed":false,"events":["proof","overlay","scheduler"]},{"compatible":true,"failed":true,"events":["proof","overlay","scheduler","components"]},{"compatible":true,"failed":false,"events":["proof","overlay","scheduler","components","renderer"]}]
+{"version":1,"cases":[{"result":"refused","events":["proof","overlay","support","components"]},{"result":"failed","events":["proof","overlay","support","components"]},{"result":"success","events":["proof","overlay","support","components","renderer"]}]}

@@ -44,6 +44,7 @@
     "admissionPatienceMilliseconds": 5000,
     "freshRetryAttempts": 6,
     "freshRetryPauseMilliseconds": 1000,
+    "existingSharedPatienceMilliseconds": 3000,
     "claimSweepIntervalMilliseconds": 30000,
     "claimSweepPressureFreeRatio": 0.2,
     "claimSweepPressureIntervalMilliseconds": 1000

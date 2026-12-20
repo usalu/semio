@@ -15,6 +15,7 @@ import {describeClampedBudgetV1,isTestLevel,stretchedBudgetV1} from "../../../..
 import {issueRepositoryScriptProvidersV1} from "../../../🏃️process/🔌️providers/🟦️.ts";
 import {genuineBirthLaunchersV1} from "../../../🧪️testing/🌱️genuine-birth/🚀️launchers/🟦️.ts";
 import {createBuildBootstrapCapabilitiesV1} from "../../📥️caller/📤️child/🟦️.ts";
+import {repoTestArtifactEnvironment} from "../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts";
 import {workspaceTestPythonEnvironmentV1} from "../../🗂️suites/🐍️python/🟦️.ts";
 import {ensureTestFileNeedsV1,type TestFileNeedsPortsV1} from "../🧰️needs/🟦️.ts";
 import {testFileCaseArgumentsV1,type TestFileLevelV1,readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileVitestCountsV1,testFileCaseCountsV1,testFileRanNothingV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
@@ -22,6 +23,7 @@ import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖�
 import {createTestFileCargoCountStreamV1} from "../🧭️runner/🟦️.ts";
 import {CARGO_PREPARATION_CEILING_FACTOR_V1,cargoTestArgumentsV1,cargoTestDeadlineV1} from "./🦀️cargo-phases/🟦️.ts";
 import {CARGO_PHASE_REQUEST_ENVIRONMENT_V1,runNativeCargoTestFileV1,type NativeCargoVerdictV1} from "./🦀️cargo-phases/native.ts";
+import {nativeGoTestFileLaunchV1,runGoTestFileV1} from "./🐹️go/🟦️.ts";
 import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/🟦️.ts";
 import {testFileRemoteGraceMsV1,testFileSettleWithinV1} from "../🌐️remote/⏳️grace/🟦️.ts";
 import type {TestFileCapacityExpiredV1,TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
@@ -124,18 +126,22 @@ export function testFileDeclareSuiteLaunchesV1<C extends Readonly<{launches:read
 }
 
 /** 🚂️ Runs the native selection of a Rust or Go test file as a child of the admitted Script envelope: a Rust file through the repository's own `repo cargo` ingress gate, a Go file through `go test` of its package; the exit code is the verdict. */
-/** 🧾️ Declares the one nested `repo cargo` launch a cargo-routed file makes, so the build caller check finds it among the launches its original envelope owns; every other route declares nothing more. */
-export async function testFileDeclareLaunchesV1<C extends Readonly<{launches:readonly (readonly string[])[]}>>(capabilities:C,route:Pick<TestFileRouteV1,"mode"|"selection">):Promise<C>{
- if(route.mode!=="cargo"||route.selection===undefined||route.selection.program!=="repo")return capabilities;
- const {buildOperationArgumentsV1}=await import("../../⚙️operations/🔤️options/🟦️.ts"),launch=["repo",...buildOperationArgumentsV1([...cargoTestArgumentsV1(route.selection.arguments)])];
- return capabilities.launches.some(owned=>JSON.stringify(owned)===JSON.stringify(launch))?capabilities:{...capabilities,launches:[...capabilities.launches,launch]};
+/** 🧾️ Binds the exact nested Cargo or Go selection to the test-file Original. */
+export async function testFileDeclareLaunchesV1<C extends Readonly<{launches:readonly (readonly string[])[]}>>(capabilities:C,route:Pick<TestFileRouteV1,"file"|"mode"|"table"|"selection">,checkout:string,environment:NodeJS.ProcessEnv):Promise<C>{
+ let launch=nativeGoTestFileLaunchV1(checkout,route,environment);
+ if(route.mode==="cargo"&&route.selection?.program==="repo"){
+  const {buildOperationArgumentsV1}=await import("../../⚙️operations/🔤️options/🟦️.ts");
+  launch=["repo",...buildOperationArgumentsV1([...cargoTestArgumentsV1(route.selection.arguments)])];
+ }
+ return !launch||capabilities.launches.some(owned=>JSON.stringify(owned)===JSON.stringify(launch))?capabilities:{...capabilities,launches:[...capabilities.launches,launch]};
 }
 
 async function runSelectionV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0]["invocation"],checkout:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number,preparationMs:number,onTestStart:()=>void,receive?:(receipt:import("../🧾️provisional/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>void,
  onVerdict:(verdict:NativeCargoVerdictV1|undefined)=>void=()=>{}):Promise<void>{
  const selection=route.selection!,label="test-file-"+route.runner;
- const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts"),{repoTestArtifactEnvironment}=await import("../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts"),env=repoTestArtifactEnvironment(checkout,label,environment);
- if(selection.program==="go"){await runRepositoryCommand(invocation,"go",[...selection.arguments],resolve(checkout,selection.directory),label,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env});return;}
+ const env=repoTestArtifactEnvironment(checkout,label,environment);
+ if(selection.program==="go"){await runGoTestFileV1(invocation,checkout,route,env,budgetMs);return;}
+ const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts");
  await advanceScriptInvocation(invocation,"test-file:cargo-prepare","running");
  const transport=receive?await import("../🧾️provisional/📮️transport/🟦️.ts"):undefined,terminal=receive?(await import("../../📸️snapshot/🧾️terminal/🟦️.ts")).snapshotTerminalRequestOfV1(process.env):undefined,request=transport?.cargoReceiptRequestV1({version:1,token:terminal?.token??randomBytes(16).toString("hex")}),directory=env.SEMIO_TEST_ARTIFACT_DIR;
  if(request&&!directory)throw refuseBuildV1("invalid","test-file.owned-cargo-receipt-directory-required");
@@ -287,7 +293,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
     const run=async(signal?:AbortSignal)=>{schedulerAt=now();await (ports.capacity??(<T>(_suite:string,_environment:NodeJS.ProcessEnv,body:(grant:{environment:Readonly<Record<string,string>>;megabytes:number})=>Promise<T>,_cargo?:readonly string[])=>body({environment:{},megabytes:0})))(row.id,environment,async grant=>{
     admittedAt=now();
     Object.assign(environment,grant.environment);
-    const capabilities=await testFileDeclareLaunchesV1(testFileDeclareSuiteLaunchesV1(await (ports.bootstrap??createBuildBootstrapCapabilitiesV1)(checkout,envelope,environment),row,tableRoot),route);
+    const capabilities=await testFileDeclareLaunchesV1(testFileDeclareSuiteLaunchesV1(await (ports.bootstrap??createBuildBootstrapCapabilitiesV1)(checkout,envelope,environment),row,tableRoot),route,checkout,environment);
     await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test-file",maximumElapsedMilliseconds:testFileOriginalBudgetMs(totalMs,rules.elapsedSlackMs)},capabilities,Date.now()),original=>{
     begun=now();
     const guard=new AbortController(),timer=setTimeout(()=>{const seconds=Math.ceil((totalMs+rules.elapsedSlackMs)/1000),test=testFileRunningTestV1(progressFile);expired=Error(test===undefined?testFileTextV1(options.language,"run.deadline",{file:route.file,seconds}):testFileTextV1(options.language,"run.deadline-test",{file:route.file,seconds,test}));guard.abort(expired);},totalMs+rules.elapsedSlackMs);

@@ -448,6 +448,49 @@ export function staleBaseVerdictV1(baseHlcMs:number|null,mtimeMs:number,slackSec
  return baseHlcMs!==null&&mtimeMs+slackSeconds*1000<baseHlcMs&&mtimeMs>=floorMilliseconds?"stale":"publish";
 }
 
+/** 🧱️ The one row that decides a clash of a kept local edit that is older than the head.
+ * @see ./🧬️schema/🔣️.json `KeptClashPolicy` */
+export const KEPT_CLASH_POLICY_V1=tiersSchema.definitions.KeptClashPolicy.const as Readonly<{olderLocalEdit:"on-top"|"head-stays"}>;
+
+/** 🧱️ The verdict on a kept local edit whose applied base is older than the head of another origin (schema `KeptClashCase`): `merge` when the line merge is clean, else the clash goes `on-top` of the head, or, for an edit older than the head and the policy `head-stays`, the head stays. An unavailable base blob is a clash. Pure; the Rust twin and the Python oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `KeptClashCase` */
+export function keptClashVerdictV1(merge:"clean"|"conflict"|"unavailable",older:boolean,olderPolicy:"on-top"|"head-stays"):"head-stays"|"merge"|"on-top"{
+ if(merge==="clean")return "merge";
+ return older&&olderPolicy==="head-stays"?"head-stays":"on-top";
+}
+
+/** 🧱️ The verdict on a put without a base against the committed history of its path (schema `ReplayCase`): `replay` when there is no base, a different head of another origin exists and committed history holds exactly the bytes; `retry` when git failed or ran out of time or the journal that names the head cannot be read (nothing is published, the check is repeated visibly); `publish` otherwise, also without a `.git` folder where the check cannot decide. Only the commits of the checked-out line count. Pure; the Rust twin and the Python oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `ReplayCase` */
+export function replayVerdictV1(base:string|null,head:"foreign"|"other"|"unreadable",git:"known"|"unknown"|"error"|"unchecked"|"no-git"):"publish"|"replay"|"retry"{
+ if(base!==null)return "publish";
+ if(git==="unchecked")return "retry";
+ if(head==="other")return "publish";
+ if(head==="unreadable")return git==="unknown"||git==="no-git"?"publish":"retry";
+ return git==="known"?"replay":git==="error"?"retry":"publish";
+}
+
+/** 🧱️ The verdict on an untracked or kept local file of a path whose head this machine has not applied (schema `KeptEditCase`): `adopt` when the file is the head, `publish` when the head is the own one or the file was written at or after the moment the head's content began, `hold` otherwise (a foreign head and an older file, whatever its age and also a synthetic stamp: nothing is published, the bytes stay on disk and under `lost/`, a conflict is reported). Pure; the Rust twin and the Python oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `KeptEditCase` */
+export function keptEditVerdictV1(headOrigin:string,origin:string,headMs:number,firstSeenMs:number|null,mtimeMs:number,sameContent:boolean,slackSeconds:number,floorMilliseconds:number):"adopt"|"hold"|"publish"{
+ if(sameContent)return "adopt";
+ if(headOrigin===origin)return "publish";
+ return mtimeMs>=floorMilliseconds&&mtimeMs+slackSeconds*1000<Math.min(headMs,firstSeenMs??Infinity)?"hold":"publish";
+}
+
+/** 🧱️ Whether a local file was last written before the head of its path was applied here (schema `FileBeforeApplyCase`): its stamp is below the stamp the register row recorded for the head, or the head came from another origin and the file is older than that head. The hlc of an own head proves nothing (the file was written before the publish that minted it), so a restore written right after an own publish, in the racy window of a coarse clock too, is no old file. Pure; the Rust twin and the Python oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `FileBeforeApplyCase` */
+export function fileBeforeApplyV1(headOrigin:string,origin:string,headMs:number,rowMtimeMs:number|null,mtimeMs:number):boolean{
+ return rowMtimeMs!==null&&rowMtimeMs>0&&mtimeMs<rowMtimeMs||headOrigin!==origin&&mtimeMs<headMs;
+}
+
+/** 🧓 The hlc of the first put of exactly `sha256` in the journal of a path, ever (`null` when it never carried it): the moment the content first appeared in the fleet for this path. Later republishes of the same content, also after other content or a delete in between (X, Y, X again), do not move it, so the stale-base rule and the clash verdict judge a local edit by when its content began, not by the stamp of its newest put. Pure; the Rust twin and the Python oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `ContentFirstSeenCase` */
+export function contentFirstSeenV1(journal:readonly Readonly<{hlc:string;sha256:string|null}>[],sha256:string):string|null{
+ let first:string|null=null;
+ for(const event of journal)if(event.sha256===sha256&&(first===null||event.hlc<first))first=event.hlc;
+ return first;
+}
+
 /** 🧳️ The change set policy.
  * @see ./🧬️schema/🔣️.json `SetPolicy` */
 export const SET_POLICY_V1=Object.freeze(tiersSchema.definitions.SetPolicy.const);
@@ -565,6 +608,32 @@ export const STALE_WRITER_POLICY_V1=tiersSchema.definitions.StaleWriterPolicy.co
  * @see ./🧬️schema/🔣️.json `StaleWriterCase` */
 export function staleWriterVerdictV1(ring:readonly string[],head:string,sha256:string,base:string|null,headAgeSeconds:number,graceSeconds:number):"apply"|"hold"{
  return sha256!==head&&base!==null&&base!==head&&olderThanHeadV1(ring,head)(base)&&headAgeSeconds>=graceSeconds?"hold":"apply";
+}
+
+/** 🕳️ When a publish round asks the journal about the puts it writes without a register row.
+ * @see ./🧬️schema/🔣️.json `BlindPutPolicy` */
+export const BLIND_PUT_POLICY_V1=tiersSchema.definitions.BlindPutPolicy.const;
+
+/** 🧱️ The verdict on one put by the base it is written on, against the head of its path at publish time (schema `PublishBaseCase`): `old-file` when the bytes are an earlier version of the path and the head is not applied yet, the base is not the head or the file predates the head (the old file, not an edit); `publish` for a path without a live head, the content of the head, and an edit or a deliberate revert on the applied head; otherwise the base is unknown or older than the head: `merge` when the line merge is clean, else `hold` (a recorded conflict, the head stays). Pure; the Rust twin, the Python oracle and a SQLite oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `PublishBaseCase` */
+export function publishBaseVerdictV1(head:string|null,base:string|null,sha256:string,earlier:readonly string[],headApplied:boolean,fileBeforeHead:boolean,merge:"clean"|"conflict"|"unavailable"):"hold"|"merge"|"old-file"|"publish"{
+ if(head===null||sha256===head)return "publish";
+ if(earlier.includes(sha256)&&(base!==head||!headApplied||fileBeforeHead))return "old-file";
+ if(base===head&&headApplied)return "publish";
+ return base!==null&&merge==="clean"?"merge":"hold";
+}
+
+/** 🕳️ One event of the journal of a path as the blind-put verdict reads it: its hlc, the content of a put (`null` for a delete) and the mode of a put when known. */
+export type BlindJournalEventV1=Readonly<{hlc:string;sha256:string|null;executable?:boolean}>;
+
+/** 🕳️ The verdict on one put against the journal of its path, whatever the register and manifest of the machine hold (schema `BlindPutCase`): `adopt` when the newest event of the path is a put of exactly this content and mode (the fleet head already is this: nothing is published and the replica takes the head as its register row), `stale` when it has no base, the newest event is a put of other content and an older event carried exactly these bytes (leftovers of a replica without register republished over newer work: nothing is published, the head stays), else `publish`. Pure; the Rust twin and the Python oracle play the same vectors.
+ * @see ./🧬️schema/🔣️.json `BlindPutCase` */
+export function blindPutVerdictV1(journal:readonly BlindJournalEventV1[],sha256:string,base:string|null,executable:boolean|null):"adopt"|"publish"|"stale"{
+ let newest:BlindJournalEventV1|undefined;
+ for(const event of journal)if(newest===undefined||event.hlc>newest.hlc)newest=event;
+ if(newest===undefined||newest.sha256===null)return "publish";
+ if(newest.sha256===sha256)return executable===null||newest.executable===undefined||newest.executable===executable?"adopt":"publish";
+ return base===null&&journal.some(event=>event.hlc<newest.hlc&&event.sha256===sha256)?"stale":"publish";
 }
 
 /** 🧬️ The committed-ancestry guard of a replica: whether it is `enabled`, how many commits of a path it scans (`maxCommits`), how many paths it caches (`paths`) and the refs naming the archivist line, the first that resolves wins (`refs`).

@@ -20,7 +20,7 @@ test("neutral preparation identities agree with SQLite and retry changed inputs"
   await runMcpPreparationFlightV1(identity,async(_key,work,signal)=>{scheduled++;await work(signal);},async()=>{calls++;},new AbortController().signal,()=>{});
   expect(calls,row.name).toBe(row.runs);
   expect(Boolean((equal.get(row.first,row.next) as {equal:number}).equal)).toBe(row.first===row.next);
-  expect(scheduled).toBe(row.first===null?0:row.runs);
+  expect(scheduled).toBe(row.runs);
  }
 });
 
@@ -65,7 +65,19 @@ test("separate launchers share scheduler work and a cancelled follower leaves th
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"mcp-flight-")),worker=fileURLToPath(new URL("./flight-worker.ts",import.meta.url));
  const children:ReturnType<typeof Bun.spawn>[]=[];
  const start=(id:string,key:string,kind="ok")=>{const child=Bun.spawn([process.execPath,worker,root,id,key,kind],{cwd:resolve("."),stdout:"ignore",stderr:"pipe"});children.push(child);return child;};
- const wait=async(id:string,marker:string,child:ReturnType<typeof Bun.spawn>)=>{const deadline=Date.now()+15000;while(!existsSync(join(root,id+"."+marker))){if(child.exitCode!==null)throw Error(id+" exited: "+await new Response(child.stderr).text());if(Date.now()>deadline)throw Error(id+" missing "+marker);await Bun.sleep(20);}};
+ const wait=async(id:string,markers:string|readonly string[],child:ReturnType<typeof Bun.spawn>)=>{
+  const expected=typeof markers==="string"?[markers]:markers,deadline=Date.now()+15000;
+  for(;;){
+   const ready=expected.find(marker=>existsSync(join(root,id+"."+marker)));
+   if(ready!==undefined)return ready;
+   if(child.exitCode!==null){
+    const failure=join(root,id+".error");
+    throw Error(id+" exited: "+(existsSync(failure)?readFileSync(failure,"utf8")+"\n":"")+await new Response(child.stderr).text());
+   }
+   if(Date.now()>deadline)throw Error(id+" missing "+expected.join(" or "));
+   await Bun.sleep(20);
+  }
+ };
  const mark=(id:string,name:string)=>writeFileSync(join(root,id+"."+name),"1");
  try{
   const first=start("first","same");await wait("first","leader",first);
@@ -80,5 +92,18 @@ test("separate launchers share scheduler work and a cancelled follower leaves th
   const leader=start("leader","cancel-leader");await wait("leader","leader",leader);
   const successor=start("successor","cancel-leader");await wait("successor","joined",successor);mark("leader","cancel");
   await wait("leader","error",leader);await wait("successor","leader",successor);mark("successor","release");await wait("successor","ok",successor);
+  const known=start("known","known-fingerprint");await wait("known","leader",known);
+  const unverified=start("unverified","unverified");
+  expect(await wait("unverified",["queued","leader"],unverified)).toBe("queued");
+  const secondUnverified=start("second-unverified","unverified");
+  expect(await wait("second-unverified",["queued","joined","leader"],secondUnverified)).toBe("queued");
+  expect(existsSync(join(root,"unverified.leader"))).toBe(false);
+  mark("known","release");await wait("known","ok",known);
+  await wait("unverified","leader",unverified);
+  expect(existsSync(join(root,"second-unverified.leader"))).toBe(false);
+  mark("unverified","release");await wait("unverified","ok",unverified);
+  await wait("second-unverified","leader",secondUnverified);
+  mark("second-unverified","release");await wait("second-unverified","ok",secondUnverified);
+  expect(readFileSync(join(root,"leaders"),"utf8").trim().split("\n").slice(-3)).toEqual(["known","unverified","second-unverified"]);
  }finally{for(const child of children)if(child.exitCode===null)child.kill();await Promise.all(children.map(child=>child.exited));rmSync(root,{recursive:true,force:true});}
 },30000);

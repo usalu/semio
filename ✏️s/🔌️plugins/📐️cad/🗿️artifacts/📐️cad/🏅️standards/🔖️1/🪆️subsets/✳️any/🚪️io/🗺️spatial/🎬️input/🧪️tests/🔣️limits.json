@@ -1,0 +1,13 @@
+{
+  "limit": 1024,
+  "cases": [
+    {"models": 0, "breps": 0, "accepted": true},
+    {"models": 0, "breps": 1023, "accepted": true},
+    {"models": 0, "breps": 1024, "accepted": true},
+    {"models": 0, "breps": 1025, "accepted": false},
+    {"models": 4, "breps": 1019, "accepted": true},
+    {"models": 4, "breps": 1020, "accepted": true},
+    {"models": 4, "breps": 1021, "accepted": false},
+    {"models": 1, "breps": 1024, "accepted": false}
+  ]
+}

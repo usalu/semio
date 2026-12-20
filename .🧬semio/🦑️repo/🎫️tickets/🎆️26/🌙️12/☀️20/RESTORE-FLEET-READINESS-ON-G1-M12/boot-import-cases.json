@@ -1,0 +1,51 @@
+[
+  {
+    "name": "compact named export",
+    "text": "export{x}from './x.js';",
+    "expected": [
+      {
+        "path": "./x.js",
+        "static": true
+      }
+    ]
+  },
+  {
+    "name": "compact star export",
+    "text": "export*from '../y.js';",
+    "expected": [
+      {
+        "path": "../y.js",
+        "static": true
+      }
+    ]
+  },
+  {
+    "name": "compact named import",
+    "text": "import{x}from './z.js';",
+    "expected": [
+      {
+        "path": "./z.js",
+        "static": true
+      }
+    ]
+  },
+  {
+    "name": "type only export",
+    "text": "export type{x} from './t.js';",
+    "expected": []
+  },
+  {
+    "name": "mixed dynamic",
+    "text": "import{x}from './a.js'; import('./b.js');",
+    "expected": [
+      {
+        "path": "./a.js",
+        "static": true
+      },
+      {
+        "path": "./b.js",
+        "static": false
+      }
+    ]
+  }
+]

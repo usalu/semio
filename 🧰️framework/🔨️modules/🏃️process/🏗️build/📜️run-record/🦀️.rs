@@ -428,6 +428,13 @@ fn read_lines(file: &Path, tail: bool, bytes: u64) -> Vec<String> {
 
 fn head_lines(output: &Path) -> Vec<String> { read_lines(output, false, number(&policy()["failureScanBytes"])) }
 
+/// 🧺 Retains only the authored failure-scan prefix of a forwarded output stream.
+pub fn retain_failure_prefix(output: &mut Vec<u8>, bytes: &[u8]) {
+    let limit = number(&policy()["failureScanBytes"]) as usize;
+    output.extend_from_slice(&bytes[..bytes.len().min(limit.saturating_sub(output.len()))]);
+}
+
+
 /// 🧾️ The last non-empty lines of a run output, each cut to the declared characters.
 pub fn result_lines(output: &Path) -> Vec<String> {
     let policy = policy();
@@ -816,6 +823,26 @@ mod tests {
 
     fn birth(value: &Value) -> Seen {
         match value.as_str() { Some("gone") => Seen::Gone, Some(_) => Seen::Unknown, None => Seen::Born(number(value)) }
+    }
+
+    #[test]
+    fn forwarded_failure_capture_uses_the_run_record_prefix_limit() {
+        let fixture: Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/failure-prefix.json")).unwrap();
+        let limit = number(&policy()["failureScanBytes"]) as usize;
+        let last = text(&fixture["lastRetained"]).as_bytes();
+        let filler = text(&fixture["filler"]).as_bytes()[0];
+        let chunk = [filler; 8192];
+        let before = limit - last.len();
+        let mut output = Vec::new();
+        for _ in 0..before / chunk.len() {
+            retain_failure_prefix(&mut output, &chunk);
+        }
+        retain_failure_prefix(&mut output, &chunk[..before % chunk.len()]);
+        let final_chunk = [last,text(&fixture["discarded"]).as_bytes()].concat();
+        retain_failure_prefix(&mut output, &final_chunk);
+        retain_failure_prefix(&mut output, text(&fixture["discarded"]).as_bytes());
+        assert_eq!(output.len(), limit);
+        assert!(output.ends_with(text(&fixture["expectedSuffix"]).as_bytes()));
     }
 
     #[test]

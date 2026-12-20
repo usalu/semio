@@ -4,9 +4,13 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Radio, RadioGroup } from "./🟦️.tsx";
+import { Radio, RadioGroup } from "./🧱️elements/🔘️Radio/🟦️.tsx";
 
 afterEach(cleanup);
+
+const cssEscape = (value: string): string => value.replace(/[^\w-]/gu, character => `\\${character}`);
+Object.assign((globalThis.CSS ??= {} as typeof CSS), { escape: (globalThis.CSS as { escape?: typeof cssEscape }).escape ?? cssEscape });
+Object.assign((window.CSS ??= {} as typeof CSS), { escape: (globalThis.CSS as { escape?: typeof cssEscape }).escape });
 
 interface Sequence { readonly name: string; readonly values: string[]; readonly disabled: string[]; readonly initial: string | null; readonly keys: string; readonly expected: string }
 const { sequences } = JSON.parse(readFileSync(resolve(import.meta.dirname, "keyboard.cases.json"), "utf8")) as { sequences: Sequence[] };

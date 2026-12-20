@@ -1,0 +1,40 @@
+[
+  {
+    "kind": "unmeasured",
+    "previous": 500,
+    "overlap": false,
+    "expected": 500,
+    "learned": null
+  },
+  {
+    "kind": "unknown",
+    "previous": 500,
+    "overlap": false,
+    "expected": null,
+    "learned": null
+  },
+  {
+    "kind": "measured",
+    "previous": 500,
+    "megabytes": 450,
+    "overlap": false,
+    "expected": 450,
+    "learned": 450
+  },
+  {
+    "kind": "measured",
+    "previous": 500,
+    "megabytes": 450,
+    "overlap": true,
+    "expected": null,
+    "learned": null
+  },
+  {
+    "kind": "measured",
+    "previous": null,
+    "megabytes": 0,
+    "overlap": false,
+    "expected": 0,
+    "learned": 0
+  }
+]

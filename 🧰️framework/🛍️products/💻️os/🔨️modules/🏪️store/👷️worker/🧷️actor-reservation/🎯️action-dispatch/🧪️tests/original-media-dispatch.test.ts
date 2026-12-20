@@ -60,7 +60,7 @@ test("the signed Store delivers claimed geometry while the operation is still pe
 
   const ingress: unknown[] = [];
   const patches = new ReservationUiPatches({
-    session: { lifetime: {} }, effects: makeEffects(),
+    session: { lifetime: {}, operationCompletions: { confirm: () => undefined }, postOperationCompletion() {} }, effects: makeEffects(),
     lanes: {
       driveSpawnedJobs: async (_child: unknown, jobs: unknown[]) => { expect(jobs).toEqual([]); return []; },
       invokePoll: async (_child: unknown, events: unknown[]) => { ingress.push(...events); return { status: { tag: "more-work" } }; },

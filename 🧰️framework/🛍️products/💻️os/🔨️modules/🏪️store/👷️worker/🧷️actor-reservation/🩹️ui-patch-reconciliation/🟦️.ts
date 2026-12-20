@@ -108,7 +108,10 @@ export class ReservationUiPatches {
           owed.push(...(await this.hub.lanes.driveSpawnedJobs(child, jobs.splice(0), assertCurrent)));
           wipeBrowserActorValue(value);
           value = null;
-          value = await this.hub.lanes.invokePoll(child, owed.splice(0, 1), null, assertCurrent);
+          const sent = owed.splice(0, 1);
+          value = await this.hub.lanes.invokePoll(child, sent, null, assertCurrent);
+          assertCurrent();
+          for (const event of sent) if (event !== null && typeof event === "object") this.session.postOperationCompletion(child, this.session.operationCompletions.confirm(child, event));
           continue;
         }
         if (captured === null) return { moreWork: browserActorRecord(browserActorTurnResult(value).status, "document browser actor: invalid render status").tag === "more-work", mutations };
@@ -148,9 +151,11 @@ export class ReservationUiPatches {
         const windowVerdict = result.verdicts.find((verdict) => verdict.surface === this.session.windowKindId);
         if (windowVerdict?.outcome === "acknowledged") this.session.renderedUiPatch = true;
         owed.unshift(...feedback);
-        value = await this.hub.lanes.invokePoll(child, owed.splice(0, 1), null, assertCurrent);
+        const sent = owed.splice(0, 1);
+        value = await this.hub.lanes.invokePoll(child, sent, null, assertCurrent);
         assertCurrent();
         if (browserActorColdStatus(value).kind !== "idle") throw new Error("document browser actor: cold ingress after patch feedback");
+        for (const event of sent) if (event !== null && typeof event === "object") this.session.postOperationCompletion(child, this.session.operationCompletions.confirm(child, event));
         if (windowVerdict?.outcome === "acknowledged") this.session.acknowledgedUiRevision = windowVerdict.revision;
       }
       throw new Error(`document browser actor: patch feedback limit${lastRejection === null ? "" : ` (last rejection: ${lastRejection})`}`);

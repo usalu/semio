@@ -537,6 +537,27 @@ test("selecting only unit-cache still reclaims the rust image once: the first im
  expect(seen).toEqual([["cargo","rest",15<<30,true]]);
 });
 
+test("an explicit worker blob reclaim stays on the exact byte-selected area",async()=>{
+ reset();
+ const worker={...ledger.areas.find(area=>area.id==="kept")!,id:"remote-execution-worker",managed:{owner:"remote-execution"}};
+ const owned={...ledger,areas:[...ledger.areas,worker]};
+ const variants=[
+  [["--area=remote-execution-worker","--reclaim=4KiB"],[true,4096,true]],
+  [["--area","remote-execution-worker,t1","--reclaim=4KiB"],[false,4096,true]],
+  [["--area=remote-execution-worker","--resource=inodes","--reclaim=4"],[true,0,true]],
+ ];
+ for(const [args,want] of variants){
+  const seen:unknown[][]=[];
+  const code=await runCacheLedgerCommandV1(["gc","--dry-run",...args as string[]],{workspace,environment:{SEMIO_LANGUAGE:"en"},write:()=>{},ledger:owned,partitions},
+   ports({delegate:async(owner,id,dryRun,_language,context)=>{
+    if(owner==="remote-execution"&&id==="remote-execution-worker")seen.push([context?.exactSelection,context?.reclaimBytes,dryRun]);
+    return "planned";
+   }}));
+  expect(code).toBe(0);
+  expect(seen).toEqual([want]);
+ }
+});
+ 
 test("a delegated reclaim refusal is structured, preserves completed owners and exits nonzero",async()=>{
  reset();
  const output:string[]=[];

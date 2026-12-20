@@ -1,4 +1,5 @@
 //! 📥️ Items of `one_item_publication` that belong to `os-store-one-item-batch` (PLAN-OS-KERNEL-CRATES.md, Appendix C): lifted out of `🏪️store/🎮️one-item/📬️publication/🦀️.rs`.
+pub use semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl;
 use semio_os_store_one_item_publication::batch_digest::{ArtifactStoreBatchDigest,ArtifactStoreBatchMessage};
 use crate::lifted_member_group as member_group;
 use semio_os_store_ledger::edit_retirement::ArtifactStoreDecodedEditRetirement;
@@ -54,7 +55,7 @@ pub trait ErasedMemberStoreOneItemPublication: Send {
     fn requires_receiving_close(&self)->bool;
     fn receiving_close_demand(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>;
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>;
-    fn close_receiving_native(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>;
+    fn close_receiving_native(&mut self,control:&mut NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>;
     fn receiving_preparation_refusal(&self) -> Option<&semio_framework_value::OriginalReceivingPrimary>;
     fn retry(&mut self) -> bool;
     fn acknowledge(&mut self) -> bool;
@@ -135,10 +136,10 @@ impl<P: Send + Sync + 'static, Mutation: semio_os_spr::Mutation<P> + Send + 'sta
     }
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{
         use semio_framework_value::native_decoding::construction::NativeRecoveryLoan;
-        if self.publication.receiving_fault_effect.has_pending_recovery(){return self.publication.receiving_fault_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)}
+        if self.publication.receiving_fault_effect.has_pending_recovery(){return self.publication.receiving_fault_effect.pending_recovery().map(NativeRecoveryLoan::retirement)}
         self.publication.preparation.as_mut().and_then(|owner|owner.pending_receiving_recovery())
     }
-    fn close_receiving_native(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+    fn close_receiving_native(&mut self,control:&mut NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
         if self.publication.preparation.as_mut().is_some_and(|owner|owner.has_pending_receiving_recovery()){return self.publication.preparation.as_mut().expect("checked original preparation").finish_receiving_recovery(body,control)}
         self.publication.close_receiving_fault_native(control,body,grant)
     }
@@ -402,8 +403,23 @@ pub struct ArtifactStoreBatchPublication<P, Mutation> {
 }
 
 impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
+    /// 🛟️ Reports a preparation whose original receiving frame must recover before any close step.
+    pub fn pending_preparation_recovery(&self)->bool{self.preparation.as_ref().is_some_and(|owner|owner.has_pending_receiving_recovery())}
+    /// 📏️ Quotes the pending preparation recovery from its retained frame, or from its next close demand.
+    pub fn preparation_recovery_demand(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
+        let owner=self.preparation.as_ref().filter(|owner|owner.has_pending_receiving_recovery()).ok_or_else(||ValueError::invariant("publication preparation has no pending receiving recovery"))?;
+        if let Some(demand)=owner.pending_receiving_demand(){return Ok(demand)}
+        Ok(semio_framework_value::RetirementDemand{copy_bytes:owner.next_close_copy_byte_demand()?,capacity_bytes:owner.next_close_capacity_byte_demand(body)?,release_bytes:owner.next_close_release_byte_demand()?,depth:owner.next_close_depth_demand()?})
+    }
+    /// 🧷️ Settles the pending preparation receiving frame through the original decoder before the owner closes.
+    pub fn recover_preparation_native(&mut self,control:&mut NativeRetirementDecodeControl<'_, '_>,body:usize)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+        match self.preparation.as_mut().filter(|owner|owner.has_pending_receiving_recovery()){
+            Some(owner)=>owner.finish_receiving_recovery(body,control),
+            None=>semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::invariant("publication preparation has no pending receiving recovery").into()),work:0},
+        }
+    }
     /// 🧾️ Pays and settles the actual failure owner through the same original decoder.
-    pub fn close_receiving_fault_native(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+    pub fn close_receiving_fault_native(&mut self,control:&mut NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
         if self.receiving_fault_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return control.finish_retirement_receiving(&mut self.receiving_fault_effect)}
         let demand=match self.receiving_fault_demands(body){Ok(demand)=>demand,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};
         let work=match self.receiving_fault_work(body){Ok(work)=>work,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};

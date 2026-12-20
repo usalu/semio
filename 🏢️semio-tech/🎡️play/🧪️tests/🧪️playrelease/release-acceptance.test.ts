@@ -60,7 +60,7 @@ test("Norm release acceptance binds the publisher and both consumers in one capt
   expect(target?.options.command).toBe(fixture.command);
   expect(target.cache).toBe(false);
   expect(target.metadata.semio.orchestrator).toBe(true);
-  expect(target.dependsOn).toEqual([...targets.build.metadata.semio.release.prerequisites, fixture.browserDependency]);
+  expect(target.dependsOn).toEqual([...targets.build.dependsOn, fixture.browserDependency]);
   expect(target.dependsOn).toContain(fixture.catalogDependency);
   expect(targets["release-verify"].dependsOn).toContain(fixture.catalogDependency);
   expect(target.metadata.semio.executionSource.roots).toEqual(targets.build.metadata.semio.executionSource.roots);
@@ -78,6 +78,39 @@ test("Norm release acceptance binds the publisher and both consumers in one capt
   expect(calls.map(call => call.expression.getText(script))).toEqual(fixture.stages);
   expect(calls[1].arguments[3]?.getText(script)).toBe("cohort");
   expect(calls[3].arguments[2]?.getText(script)).toBe('"snapshot"');
+});
+
+
+test("Norm release acceptance schedules the declared producer jobs and component passes", () => {
+  const { targets } = JSON.parse(read("📋️project.json"));
+  const declared = targets.build.metadata.semio.release;
+  const db = new Database(":memory:");
+  try {
+    const actual = db.query(`WITH required AS (
+      SELECT value AS id FROM json_each(?1, '$.prerequisites')
+      UNION SELECT json_extract(value, '$.task') FROM json_each(?1, '$.jobs')
+        WHERE json_type(value, '$.task') = 'text'
+      UNION SELECT json_extract(value, '$.task') FROM json_each(?1, '$.passes')
+        WHERE json_type(value, '$.task') = 'text'
+      UNION SELECT ?2
+    ), dependencies AS (SELECT value AS id FROM json_each(?3))
+    SELECT
+      (SELECT count(*) FROM (SELECT id FROM required EXCEPT SELECT id FROM dependencies)) AS missing,
+      (SELECT count(*) FROM (SELECT id FROM dependencies EXCEPT SELECT id FROM required)) AS unexpected,
+      (SELECT count(*) - count(DISTINCT id) FROM dependencies) AS duplicates`)
+      .get(JSON.stringify(declared), fixture.browserDependency, JSON.stringify(targets[fixture.target].dependsOn));
+    expect(actual).toEqual({ missing: 0, unexpected: 0, duplicates: 0 });
+  } finally { db.close(); }
+});
+
+test("every held Play release target captures the Hub provenance source", () => {
+  const { targets } = JSON.parse(read("📋️project.json"));
+  const ownerRoot = fixture.provenanceOwner.split("/")[0];
+  expect(readFileSync(new URL("../../../../" + fixture.provenanceOwner, import.meta.url), "utf8")).toContain("withReleaseJobPhasesV1");
+  for (const [name, target] of Object.entries(targets) as [string, { metadata?: { semio?: { executionSource?: { kind: string; roots: string[] } } } }][]) {
+    const source = target.metadata?.semio?.executionSource;
+    if (source?.kind === "snapshot") expect(source.roots, name).toContain(ownerRoot);
+  }
 });
 
 test("Play release links its component driver and site entry", async () => {

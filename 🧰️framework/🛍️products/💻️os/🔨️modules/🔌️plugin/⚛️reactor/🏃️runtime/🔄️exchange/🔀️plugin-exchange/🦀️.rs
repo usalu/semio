@@ -1,5 +1,13 @@
 //! 🔀️ The plugin exchange dispatcher: one function over every command, action and operation.
 
+struct ArchiveAbandon<PA: semio_plugin_reactor_app::PluginApp>{cell:std::sync::Arc<semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell<PA>>,operation:u64,admitted:bool}
+impl<PA: semio_plugin_reactor_app::PluginApp> semio_plugin_reactor_app::OriginalArchiveAbandon for ArchiveAbandon<PA>{
+ fn set_admitted(&mut self,admitted:bool){self.admitted=admitted}
+ fn is_admitted(&self)->bool{self.admitted}
+ fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if !self.admitted{return Ok(true)}let Some(mut instance)=self.cell.host_instance()else{return Ok(false)};instance.app.retire_abandoned_document_archive_load(self.operation,cx)}
+ fn release_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{release_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()}}
+}
+
 use semio_plugin_decl_emission::ActionMeta;
 use semio_plugin_decl_app::{ArtifactApp, EphemeralSnapshot};
 use semio_plugin_decl_media::ArtifactMediaExportPoll;
@@ -246,6 +254,61 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                             if !owner.prepare_media_metadata(runtime, instance_id, cx)? {
                                 return Ok(true);
                             }
+                            let natural_file = owner.natural_file_binding().is_some();
+                            let archive_selected = {
+                                let (port, media, _, progress) = owner.media_import_parts()?;
+                                if progress.archive_producer.is_some() || state.media_archive.is_some() { true } else if natural_file && media.is_some() {
+                                    let media = media.as_ref().expect("natural-file media remains resident");
+                                    with_instances_original_mut(runtime, |list| {
+                                        let instance = find_instance(list, instance_id)?;
+                                        Ok(instance.app.prepares_original_media_archive(port, media))
+                                    }).await?
+                                } else { false }
+                            };
+                            if archive_selected {
+                                if state.media_archive.is_none() {
+                                    let (port, media, _, progress) = owner.media_import_parts()?;
+                                    let media = media.as_ref().ok_or_else(|| semio_framework_value::ValueError::invariant("archive producer lost its original media"))?;
+                                    if progress.archive_producer.is_none() {
+                                        let admitted = with_instances_original_mut(runtime, |list| {
+                                            let mut instance = find_instance(list, instance_id)?;
+                                            instance.app.begin_original_media_archive(port, media, &mut progress.archive_producer, cx).map_err(Into::into)
+                                        }).await?;
+                                        if admitted != progress.archive_producer.is_some() { return Err(semio_framework_value::ValueError::invariant("archive producer admission must donate its exact owner only on completion").into()); }
+                                        return Ok(true);
+                                    }
+                                    let producer = progress.archive_producer.as_mut().expect("funded producer is retained");
+                                    let grant = cx.retained_grant();
+                                    let bytes = std::mem::size_of::<Option<(u64,u64)>>();
+                                    if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < 2 || grant.maximum_items < 2 || grant.maximum_copy_bytes < bytes || grant.maximum_depth == 0 { return Ok(true); }
+                                    let current = cx.retained_progress();
+                                    current.checked_add(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
+                                    let loan = semio_framework_value::RetainedCloneGrant { maximum_items: (grant.maximum_items - 1).min(usize::MAX - current.copied_items - 1), maximum_copy_bytes: (grant.maximum_copy_bytes - bytes).min(usize::MAX - current.copied_bytes - bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.min(usize::MAX - current.retained_capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.min(usize::MAX - current.released_bytes), ..grant };
+                                    cx.consume_fuel(1);
+                                    let (ready,witness) = cx.with_retained_loan(loan, |cx| ::semio_framework_async::poll::resolve_ready(with_instances_original_mut(runtime, |list| {
+                                        let mut instance = find_instance(list, instance_id)?;
+                                        let witness = instance.app.document_witness_state().ok_or_else(|| semio_framework_value::ValueError::invariant("archive producer lost its mounted document witness"))?;
+                                        let ready = instance.app.advance_original_media_archive(port, media, producer.as_mut(), &mut state.media_archive, cx)?;
+                                        if instance.app.document_witness_state() != Some(witness) { return Err(semio_framework_value::ValueError::invariant("archive target changed during production").into()); }
+                                        Ok((ready,witness))
+                                    })).map_err(Into::into))?;
+                                    if ready != state.media_archive.is_some() { return Err(semio_framework_value::ValueError::invariant("archive producer must donate exactly one complete result").into()); }
+                                    if ready { progress.archive_witness=Some(witness);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?; }
+                                    return Ok(true);
+                                }
+                                if !cx.with_original_retirement(|cx|owner.close_original_media_archive_producer(cx))? { return Ok(true); }
+                                if !owner.close_original_media_source(cx)? { return Ok(true); }
+                                let seq = match owner.original_command() { Some(protocol::AppCommand::MediaIn { seq, .. }) => *seq, _ => return Err(semio_framework_value::ValueError::invariant("archive source lost its command").into()) };
+                                if !owner.admit_archive_abandon(std::mem::size_of::<ArchiveAbandon<PA>>(), || semio_plugin_runtime_ops::ops_wire_limits::runtime_instance_cell(runtime, instance_id).map_err(Into::into), |cell| Box::new(ArchiveAbandon { cell, operation: seq, admitted: false }), cx)? { return Ok(true); }
+                                let (_, _, _, progress) = owner.media_import_parts()?;
+                                let paid = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<bool>(), ..Default::default() };
+                                if cx.should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !paid.fits(cx.retained_grant()) { return Ok(true); }
+                                cx.retained_progress().checked_add(paid)?;
+                                progress.complete = true;
+                                cx.consume_retained(paid)?;
+                                cx.consume_fuel(1);
+                                return Ok(true);
+                            }
                             let (port, media, meta, progress) = owner.media_import_parts()?;
                             let complete = with_instances_original_mut(runtime, |list| {
                                 let mut instance = find_instance(list, instance_id)?;
@@ -352,7 +415,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::LoadChildren { .. } => arm_load_children(runtime, instance_id, identity, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::ReadChildren { .. } => arm_read_children(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::ReadChildHeads { .. } => arm_read_child_heads(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::LoadDocumentArchive { .. } => {if !arm_load_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
+            protocol::AppCommand::LoadDocumentArchive { .. } => {if !arm_load_document_archive(runtime, instance_id, &mut frames, command, None, &mut state.archive_admission, cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::MergeDocumentArchive { .. } => {if !arm_merge_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{cx.note_silent_gate("exchange#merge-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::PollDocumentArchiveLoad { .. } => arm_poll_document_archive_load(runtime, instance_id, identity, cx, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::CancelDocumentArchiveLoad { .. } => arm_cancel_document_archive_load(runtime, instance_id, &mut frames, command).await?,
@@ -374,6 +437,24 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                     let fault = fault.into_fault();
                     command_terminal_fault = Some(semio_framework_diagnostic::encode_fault_bytes(&fault));
                     push_app_fault(&mut frames, Some(*seq), fault).await;
+                } else if let Some(archive) = state.media_archive.as_mut() {
+                    let witness = owner.original_archive_witness().ok_or_else(|| semio_framework_value::ValueError::invariant("archive result lost its mounted document witness"))?;
+                    let grant = cx.retained_grant();
+                    if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < 2 || grant.maximum_items < 2 || grant.maximum_copy_bytes < std::mem::size_of::<bool>() || grant.maximum_depth == 0 { return Ok(PluginExchangeOutput::default()); }
+                    let bytes = std::mem::size_of::<bool>();let current = cx.retained_progress();
+                    current.checked_add(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
+                    let loan = semio_framework_value::RetainedCloneGrant { maximum_items: (grant.maximum_items - 1).min(usize::MAX - current.copied_items - 1), maximum_copy_bytes: (grant.maximum_copy_bytes - bytes).min(usize::MAX - current.copied_bytes - bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.min(usize::MAX - current.retained_capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.min(usize::MAX - current.released_bytes), ..grant };
+                    cx.consume_fuel(1);
+                    let admitted = cx.with_retained_loan(loan, |cx| ::semio_framework_async::poll::resolve_ready(with_instances_original_mut(runtime, |list| {
+                        let mut instance = find_instance(list, instance_id)?;
+                        if instance.app.document_witness_state() != Some(witness) { return Err(semio_framework_value::ValueError::invariant("archive target changed before admission").into()); }
+                        let admitted = instance.app.begin_document_archive_load(*seq, archive, &mut state.archive_admission, cx)?;
+                        if admitted { instance.cell.pending_effects.retain(); }
+                        Ok(admitted)
+                    })).map_err(Into::into))?;
+                    if !admitted { return Ok(PluginExchangeOutput::default()); }
+                    owner.arm_archive_abandon(cx)?;
+                    frames.push(protocol::AppFrame::DocumentArchiveLoad { in_reply_to: *seq, status: protocol::DocumentArchiveLoadStatus { operation: *seq, state: protocol::DocumentArchiveLoadState::Pending, completed: 0, total: 0, ahead: 0, fault: Vec::new() } });
                 } else {
                     flags.mutated = true;
                     frames.push(protocol::AppFrame::Done { in_reply_to: *seq });

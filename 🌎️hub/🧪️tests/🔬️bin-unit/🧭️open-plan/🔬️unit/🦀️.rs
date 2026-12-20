@@ -37,7 +37,7 @@ use futures::StreamExt;
 use protocol::ArtifactId as WireArtifactId;
 use tokio_tungstenite::tungstenite::Message as WsMessage;
 use semio_hub_route_models::admin::{admin_effect_receipt_claim, admin_intent_digest};
-use semio_hub_document_routes::admin::{admin_intents, execute_admin_intent};
+use semio_hub_admin_routes::{admin_intents, execute_admin_intent};
 use semio_hub_session_routes::guard::authenticate_admin_principal;
 use semio_hub_session_routes::access_grants::{authenticate_document_credential, document_execution_target_selection, issue_directory_socket_grant, issue_document_open_plan, issue_document_open_plan_inner};
 use tokio_tungstenite::connect_async;

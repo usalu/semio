@@ -50,6 +50,8 @@ export interface En1998Artifact {
   criticalRegions: En1998CriticalRegion[];
   /** @state artifact */
   cases: CaseRow[];
+  /** @state artifact */
+  tankShellAssessments: En1998TankShellAssessment[];
 }
 
 export type EnGroundType = "a" | "b" | "c" | "d" | "e";
@@ -508,6 +510,32 @@ export interface CaseText {
   value: string;
 }
 
+export interface En1998TankShellSection {
+  id: string;
+  bottomM: number;
+  topM: number;
+  source: string;
+  radiusM: number;
+  thicknessM: number;
+  modulusPa: number;
+  yieldPa: number;
+  minPressurePa: number;
+  maxPressurePa: number;
+  quality: string;
+  elasticDemandPa: number;
+  plasticDemandPa: number;
+  elasticCoverageSource: string;
+}
+
+export interface En1998TankShellAssessment {
+  id: string;
+  tankId: string;
+  scope: string;
+  heightM: number;
+  rosterSource: string;
+  sections: En1998TankShellSection[];
+}
+
 export interface CaseRow {
   id: string;
   labelEn: string;
@@ -517,7 +545,7 @@ export interface CaseRow {
   texts: CaseText[];
 }
 
-export const parseEn1998Artifact: NormWireReader<En1998Artifact> = normWireObject<En1998Artifact>({ annex: normWireRequired(normWireString), site: normWireRequired(normWireRef(() => parseEn1998Site)), buildings: normWireRequired(normWireArray(normWireRef(() => parseEn1998Building))), bridges: normWireRequired(normWireArray(normWireRef(() => parseEn1998Bridge))), assessments: normWireRequired(normWireArray(normWireRef(() => parseEn1998Assessment))), silos: normWireRequired(normWireArray(normWireRef(() => parseEn1998Silo))), tanks: normWireRequired(normWireArray(normWireRef(() => parseEn1998Tank))), foundations: normWireRequired(normWireArray(normWireRef(() => parseEn1998Foundation))), retainingWalls: normWireRequired(normWireArray(normWireRef(() => parseEn1998RetainingWall))), towers: normWireRequired(normWireArray(normWireRef(() => parseEn1998Tower))), soilLayers: normWireRequired(normWireArray(normWireRef(() => parseEn1998SoilLayer))), diaphragms: normWireRequired(normWireArray(normWireRef(() => parseEn1998Diaphragm))), accelerograms: normWireRequired(normWireArray(normWireRef(() => parseEn1998Accelerogram))), piers: normWireRequired(normWireArray(normWireRef(() => parseEn1998Pier))), bearings: normWireRequired(normWireArray(normWireRef(() => parseEn1998Bearing))), joints: normWireRequired(normWireArray(normWireRef(() => parseEn1998Joint))), placements: normWireRequired(normWireArray(normWireRef(() => parseEn1998Placement))), tieBeams: normWireRequired(normWireArray(normWireRef(() => parseEn1998TieBeam))), slopes: normWireRequired(normWireArray(normWireRef(() => parseEn1998Slope))), isolationSystems: normWireRequired(normWireArray(normWireRef(() => parseEn1998IsolationSystem))), pierBases: normWireRequired(normWireArray(normWireRef(() => parseEn1998PierBase))), criticalRegions: normWireRequired(normWireArray(normWireRef(() => parseEn1998CriticalRegion))), cases: normWireRequired(normWireArray(normWireRef(() => parseCaseRow))) });
+export const parseEn1998Artifact: NormWireReader<En1998Artifact> = normWireObject<En1998Artifact>({ annex: normWireRequired(normWireString), site: normWireRequired(normWireRef(() => parseEn1998Site)), buildings: normWireRequired(normWireArray(normWireRef(() => parseEn1998Building))), bridges: normWireRequired(normWireArray(normWireRef(() => parseEn1998Bridge))), assessments: normWireRequired(normWireArray(normWireRef(() => parseEn1998Assessment))), silos: normWireRequired(normWireArray(normWireRef(() => parseEn1998Silo))), tanks: normWireRequired(normWireArray(normWireRef(() => parseEn1998Tank))), foundations: normWireRequired(normWireArray(normWireRef(() => parseEn1998Foundation))), retainingWalls: normWireRequired(normWireArray(normWireRef(() => parseEn1998RetainingWall))), towers: normWireRequired(normWireArray(normWireRef(() => parseEn1998Tower))), soilLayers: normWireRequired(normWireArray(normWireRef(() => parseEn1998SoilLayer))), diaphragms: normWireRequired(normWireArray(normWireRef(() => parseEn1998Diaphragm))), accelerograms: normWireRequired(normWireArray(normWireRef(() => parseEn1998Accelerogram))), piers: normWireRequired(normWireArray(normWireRef(() => parseEn1998Pier))), bearings: normWireRequired(normWireArray(normWireRef(() => parseEn1998Bearing))), joints: normWireRequired(normWireArray(normWireRef(() => parseEn1998Joint))), placements: normWireRequired(normWireArray(normWireRef(() => parseEn1998Placement))), tieBeams: normWireRequired(normWireArray(normWireRef(() => parseEn1998TieBeam))), slopes: normWireRequired(normWireArray(normWireRef(() => parseEn1998Slope))), isolationSystems: normWireRequired(normWireArray(normWireRef(() => parseEn1998IsolationSystem))), pierBases: normWireRequired(normWireArray(normWireRef(() => parseEn1998PierBase))), criticalRegions: normWireRequired(normWireArray(normWireRef(() => parseEn1998CriticalRegion))), cases: normWireRequired(normWireArray(normWireRef(() => parseCaseRow))), tankShellAssessments: normWireRequired(normWireArray(normWireRef(() => parseEn1998TankShellAssessment))) });
 export const parseEnGroundType: NormWireReader<EnGroundType> = normWireLiteral("a", "b", "c", "d", "e");
 export const parseEnSpectrumType: NormWireReader<EnSpectrumType> = normWireLiteral("type1", "type2");
 export const parseImportanceClass: NormWireReader<ImportanceClass> = normWireLiteral("i", "ii", "iii", "iv");
@@ -564,4 +592,6 @@ export const parseEn1998PierBase: NormWireReader<En1998PierBase> = normWireObjec
 export const parseEn1998CriticalRegion: NormWireReader<En1998CriticalRegion> = normWireObject<En1998CriticalRegion>({ id: normWireRequired(normWireString), buildingId: normWireRequired(normWireString), memberId: normWireRequired(normWireString), sectionWidthM: normWireRequired(normWireNumber), sectionDepthM: normWireRequired(normWireNumber), clearLengthM: normWireRequired(normWireNumber), hoopedLengthM: normWireRequired(normWireNumber), coreWidthM: normWireRequired(normWireNumber), coreDepthM: normWireRequired(normWireNumber), axialForceN: normWireRequired(normWireNumber), concreteDesignStrengthMpa: normWireRequired(normWireNumber), steelDesignYieldMpa: normWireRequired(normWireNumber), hoopDesignYieldMpa: normWireRequired(normWireNumber), longitudinalSteelAreaM2: normWireRequired(normWireNumber), longitudinalBarDiameterM: normWireRequired(normWireNumber), longitudinalBarMaxDiameterM: normWireRequired(normWireNumber), hoopDiameterM: normWireRequired(normWireNumber), hoopSpacingM: normWireRequired(normWireNumber), hoopLegsX: normWireRequired(normWireNumber), hoopLegsY: normWireRequired(normWireNumber), restrainedBarCount: normWireRequired(normWireNumber), restrainedBarSpacingM: normWireRequired(normWireNumber) });
 export const parseCaseNumber: NormWireReader<CaseNumber> = normWireObject<CaseNumber>({ id: normWireRequired(normWireString), value: normWireRequired(normWireNumber) });
 export const parseCaseText: NormWireReader<CaseText> = normWireObject<CaseText>({ id: normWireRequired(normWireString), value: normWireRequired(normWireString) });
+export const parseEn1998TankShellSection: NormWireReader<En1998TankShellSection> = normWireObject<En1998TankShellSection>({ id: normWireRequired(normWireString), bottomM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), topM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), source: normWireRequired(normWireString), radiusM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), thicknessM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), modulusPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), yieldPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), minPressurePa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), maxPressurePa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), quality: normWireRequired(normWireString), elasticDemandPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), plasticDemandPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), elasticCoverageSource: normWireRequired(normWireString) });
+export const parseEn1998TankShellAssessment: NormWireReader<En1998TankShellAssessment> = normWireObject<En1998TankShellAssessment>({ id: normWireRequired(normWireString), tankId: normWireRequired(normWireString), scope: normWireRequired(normWireString), heightM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), rosterSource: normWireRequired(normWireString), sections: normWireRequired(normWireArray(normWireRef(() => parseEn1998TankShellSection))) });
 export const parseCaseRow: NormWireReader<CaseRow> = normWireObject<CaseRow>({ id: normWireRequired(normWireString), labelEn: normWireRequired(normWireString), labelDe: normWireRequired(normWireString), entryId: normWireRequired(normWireString), numbers: normWireRequired(normWireArray(normWireRef(() => parseCaseNumber))), texts: normWireRequired(normWireArray(normWireRef(() => parseCaseText))) });

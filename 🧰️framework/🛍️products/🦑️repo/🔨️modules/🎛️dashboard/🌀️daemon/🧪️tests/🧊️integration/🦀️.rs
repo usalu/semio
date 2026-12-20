@@ -1185,7 +1185,7 @@ fn a_hundred_retained_sessions_are_listed_to_a_fresh_view_beside_a_stalled_one()
 // #region 🔖️Fleet
 fn fleet_store(name: &str) -> PathBuf {
     let root = control_root(name);
-    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../📊️fleet/🧪️tests/🧫️fixtures/🏪️store/origins");
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../../📊️fleet/🧪️tests/🧫️fixtures/🏪️store/origins");
     fn copy(from: &Path, to: &Path) {
         std::fs::create_dir_all(to).unwrap();
         for entry in std::fs::read_dir(from).unwrap().map(Result::unwrap) {

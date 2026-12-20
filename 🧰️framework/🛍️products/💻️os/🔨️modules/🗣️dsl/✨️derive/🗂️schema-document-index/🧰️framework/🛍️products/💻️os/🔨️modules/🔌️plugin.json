@@ -56,6 +56,7 @@
     "https://json.schemas.assets.semio-tech.com/os/plugin/interpreter/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/lifetime/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️lifetime/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/media/turn/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/⚠️turn/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/plugin/mounted-owner/command-ingress.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧬️schema/command-ingress.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/mounted-owner/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/playground/composition/path/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧩️composition/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/reactor/jobs/mutation-plan/tests/job-test-mutations/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/🧬️mutation-plan/🧬️schema/🧬️job-test-mutations/🔣️.json",

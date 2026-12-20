@@ -1,0 +1,5 @@
+# Wasm paged owner source audit
+
+Pinned cut `a04308f4affe` contains the failing caller in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs:169`, forwarding to absent `DecodedAppCommandOwner::archive_parent_pages_mut`. Current live manifest no longer contains that method or call; the current live command owner still does not expose it. It exposes `original_command_mut`, but equivalence is not established by this audit.
+
+The pinned paged parent provider `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs` lacks `is_command_backing`; current live source defines `command_backing`, `from_command`, and `is_command_backing` at lines 10 and 23–27. The current live maintenance ladder still calls `is_command_backing`. Thus those two exact pinned E0599 failures are no longer present in the same form in live source; a fresh compile remains necessary to establish the broader cohort is coherent. Evidence runs `20261220T142342535Z-48214-4hzyfb`, `20261220T142356340Z-48385-3llbuo`, and `20261220T142415498Z-48712-leak8s`. No builds or source edits.

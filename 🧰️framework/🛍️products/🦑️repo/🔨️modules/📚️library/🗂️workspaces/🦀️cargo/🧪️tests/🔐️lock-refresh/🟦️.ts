@@ -2,7 +2,7 @@
  * @see ../../🔒️lock/🟦️.ts */
 import { registeredToolExecutableV1 } from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { discoverCargoWorkspaces, refreshCargoLockBeforeAdmissionV1 } from "../../🟦️.ts";
 import { cargoLockAffectedOwnersV1, refreshCargoLocksAfterDependencyEditV1 } from "../../🔒️lock/🟦️.ts";
@@ -65,4 +65,11 @@ test("an explicit manifest and named package refresh only that Cargo workspace",
  const root=build(),seen:string[]=[],ports={lock:async(owner:{manifest:string})=>{seen.push(owner.manifest);}};
  expect(oracle(root,"","a")).toBe(true);expect(oracle(root,"","lone")).toBe(false);
  for(const row of explicitSelection.cases){seen.length=0;const args=row.args.map(arg=>arg.replace("{manifest}",join(root,"Cargo.toml")).replace("{member}",join(root,"standalone/lone/Cargo.toml"))),selected=[...await refreshCargoLockBeforeAdmissionV1(root,args,root,{},control,ports)].sort();expect(selected).toEqual(row.owners);expect([...seen].sort()).toEqual(row.owners);}
+});
+
+test("cargo resolves a path dependency with the invoking workspace lock alone", () => {
+  const root = build();
+  expect(oracle(root, "standalone", "a")).toBe(true);
+  expect(existsSync(join(root, "standalone/Cargo.lock"))).toBe(true);
+  expect(existsSync(join(root, "Cargo.lock"))).toBe(false);
 });

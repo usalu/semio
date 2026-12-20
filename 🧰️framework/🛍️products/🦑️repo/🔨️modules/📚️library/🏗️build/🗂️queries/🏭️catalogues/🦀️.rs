@@ -174,6 +174,7 @@ fn write_native_dispatch(out: &Path, routes: &[BuildRoute<'_>], catalogue: &Valu
         let subcommand = operation["subcommands"].as_array().unwrap().iter().find(|row| row["name"] == verb)
             .expect("catalogued local query subcommand");
         assert_eq!(subcommand["effect"].as_str().or(operation["effect"].as_str()), Some("query"), "{name} {verb} must be a query");
+        assert_eq!(subcommand["requires"].as_str().or(operation["requires"].as_str()), Some("none"), "{name} {verb} must be available without a store requirement");
         assert!(routes.iter().any(|route| route.operation == name && !route.native_handlers.is_empty()), "{name} must have a native handler");
         writeln!(source, "({name:?}, Some({verb:?})) => true,").unwrap();
     }

@@ -1,0 +1,17 @@
+[
+  {"capacity":4,"rows":["artifact","obsolete"],"selected":"obsolete"},
+  {"capacity":4,"rows":["artifact","retiring"],"selected":"retiring"},
+  {"capacity":4,"rows":["artifact","rebound"],"selected":"rebound"},
+  {"capacity":4,"rows":["artifact","active"],"selected":null},
+  {"capacity":7,"rows":["obsolete","active"],"selected":null},
+  {"capacity":4,"rows":["artifact","foreign-owner"],"selected":null},
+  {"capacity":4,"rows":["artifact","foreign-policy"],"selected":null},
+  {"capacity":4,"rows":["artifact","foreign-parent"],"selected":null},
+  {"capacity":4,"rows":["artifact","foreign-path"],"selected":null},
+  {"capacity":4,"rows":["artifact","foreign-geometry"],"selected":null},
+  {"capacity":4,"rows":["artifact","foreign-charge"],"selected":null},
+  {"capacity":4,"rows":["artifact","unborn"],"selected":null},
+  {"capacity":7,"rows":["obsolete","other-obsolete"],"selected":null},
+  {"capacity":7,"rows":["artifact","obsolete"],"selected":null},
+  {"capacity":4,"rows":["artifact","artifact","obsolete"],"selected":null}
+]

@@ -1,8 +1,9 @@
 import {spawnSync} from "node:child_process";
-import {mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {closeSync,constants,fstatSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {dirname} from "node:path";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {hostPriorityOrderV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.definitions.Policy.const;
@@ -54,4 +55,53 @@ export function workerExecutingV1(root:string,now:number=Date.now(),alive:(pid:n
   const row=JSON.parse(readFileSync(workerExecutingPathV1(root),"utf8")) as {version?:number;pid?:number;running?:number;updatedMs?:number};
   return row.version===1&&typeof row.pid==="number"&&typeof row.running==="number"&&typeof row.updatedMs==="number"&&row.running>0&&now-row.updatedMs>=0&&now-row.updatedMs<=policy.workerExecuting.staleMilliseconds&&alive(row.pid);
  }catch{return false;}
+}
+
+/** 📣️ What the scheduler says a worker is wanted for: remote operations queued for it or pinned to it and the declines for lack of room within the window of the scheduler (`Demand` of the remote execution schema). */
+export type RemoteDemandV1=Readonly<{queued:number;pinned:number;declined:number}>;
+
+type DemandRowV1=RemoteDemandV1&Readonly<{version:1;pid:number;updatedMs:number}>;
+
+function isDemandRowV1(row:unknown):row is DemandRowV1{
+ return validateJsonSchemaSubset({$ref:"#/definitions/DemandRow"},row,schema).length===0;
+}
+
+/** 📍️ Where the agent keeps the last demand the scheduler told it (`demand.file` of the policy, below the machine state of the checkout). */
+export const remoteDemandPathV1=(root:string):string=>machinePathV1(root,".cache","f",policy.demand.file);
+
+/** 📣️ The agent keeps the demand the heartbeat answer carried, or removes the file when the answer carried none; the write is atomic. */
+export function writeRemoteDemandV1(root:string,demand:RemoteDemandV1|undefined,now:number=Date.now(),pid:number=process.pid):void{
+ const path=remoteDemandPathV1(root);
+ try{
+  if(demand===undefined){rmSync(path,{force:true});return;}
+  const row={version:1,pid,updatedMs:now,queued:demand.queued,pinned:demand.pinned,declined:demand.declined};
+  if(!isDemandRowV1(row))return;
+  if(row.queued+row.pinned+row.declined===0){rmSync(path,{force:true});return;}
+  mkdirSync(dirname(path),{recursive:true});
+  const temporary=`${path}.${pid}`;writeFileSync(temporary,JSON.stringify(row));renameSync(temporary,path);
+ }catch{}
+}
+
+/** 🏗️ Whether a stage yields to the demand in `row`: the stage is heavy (`demand.heavyStages`), the row is fresher than `demand.staleMilliseconds`, from a living agent, and names a demand above zero. A pure function of the row, the stage, the clock and the liveness check.
+ * @see ./🧪️tests/📣️demand/🟦️.ts */
+export function demandYieldsV1(row:unknown,stage:string,now:number,alive:(pid:number)=>boolean):boolean{
+ if(!policy.demand.heavyStages.includes(stage)||!isDemandRowV1(row))return false;
+ return row.queued+row.pinned+row.declined>0&&now-row.updatedMs>=0&&now-row.updatedMs<=policy.demand.staleMilliseconds&&alive(row.pid);
+}
+
+/** 📣️ Whether the heavy stage `stage` of this machine yields to the demand its agent last wrote (see {@link demandYieldsV1}). */
+export function remoteDemandYieldsV1(root:string,stage:string,now:number=Date.now(),alive:(pid:number)=>boolean=pid=>{try{process.kill(pid,0);return true;}catch{return false;}}):boolean{
+ if(!policy.demand.heavyStages.includes(stage))return false;
+ let fd:number|undefined;
+ try{
+  const path=remoteDemandPathV1(root),limit=policy.demand.maximumBytes,entry=lstatSync(path,{bigint:true});
+  if(!entry.isFile()||entry.size>limit)return false;
+  fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
+  const file=fstatSync(fd,{bigint:true});
+  if(!file.isFile()||file.dev!==entry.dev||file.ino!==entry.ino||file.size!==entry.size)return false;
+  const bytes=Buffer.alloc(Number(file.size)+1),length=readSync(fd,bytes,0,bytes.length,0);
+  const current=fstatSync(fd,{bigint:true});
+  return BigInt(length)===file.size&&current.size===file.size&&current.mtimeNs===file.mtimeNs&&demandYieldsV1(JSON.parse(bytes.toString("utf8",0,length)),stage,now,alive);
+ }catch{return false;}
+ finally{if(fd!==undefined)closeSync(fd);}
 }

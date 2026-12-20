@@ -1,3 +1,4 @@
+import {withOrdinaryDescriptorLaneV1} from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts";
 import {existsSync} from "node:fs";
 import {resolve} from "node:path";
 import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
@@ -49,21 +50,21 @@ export async function buildMcpArtifactV1(repoRoot:string,invocation:ScriptInvoca
  const authority=options.snapshotSources||issuedSource!==undefined?readNativeCallerAuthorityV1(invocation.capabilities):undefined;
  if(authority&&!sameCallerCheckoutV1(authority.original,repoRoot))throw Error("Original MCP source authority required");
  const manifest=resolve(repoRoot,producer.manifest),args=["--package",producer.package,"--bin",producer.binary];
- const build=async(sourceRoot:string,verifyLiveOrigin=false)=>{
+ const build=async(sourceRoot:string,verifyLiveOrigin=false,artifactLaneOrdinary?:unknown)=>{
   const pinned=sourceRoot!==repoRoot,path=pinned?checkoutSnapshotPathV1({root:sourceRoot,origin:repoRoot},manifest):manifest;
-  await buildAdmittedCargoArtifactsV1(path,args,repoRoot,{producer:"artifact",invocation,control,diagnostic,environment:scriptInvocationEnvironment(invocation,process.env),consume:verifyCapturedCargoArtifactsV1,sourcesRecord:producer.sourcesRecord,...pinned?{sourceRoot}:{},...verifyLiveOrigin?{liveSourceOrigin:{workspace:repoRoot,control}}:{}});
+  await buildAdmittedCargoArtifactsV1(path,args,repoRoot,{producer:"artifact",invocation,control,diagnostic,environment:scriptInvocationEnvironment(invocation,process.env),consume:verifyCapturedCargoArtifactsV1,sourcesRecord:producer.sourcesRecord,...pinned?{sourceRoot}:{},...artifactLaneOrdinary===undefined?{}:{artifactLaneOrdinary},...verifyLiveOrigin?{liveSourceOrigin:{workspace:repoRoot,control}}:{}});
  };
- const buildCut=async(sourceRoot:string)=>{
+ const buildCut=async(sourceRoot:string,sourceDigest:string)=>{
   checkResourceLeaseControl(control);
   if(mcpGeneratedPrerequisiteRequestsV1(sourceRoot).length)throw Error("Issued MCP checkout snapshot is missing generated prerequisites");
-  await build(sourceRoot);
+  await withOrdinaryDescriptorLaneV1(repoRoot,sourceRoot,sourceDigest,invocation,control,lane=>build(sourceRoot,false,lane));
  };
  if(options.checkout){
   const cut=requireHeldMcpCheckoutV1(options.checkout,invocation,control);
   if(cut.workspace!==resolve(repoRoot)||options.snapshotSources||issuedSource!==undefined&&authority!.sourceRoot!==cut.sourceRoot)throw Error("Exact held MCP checkout required");
-  return buildCut(cut.sourceRoot);
+  return buildCut(cut.sourceRoot,cut.sourceDigest);
  }
- if(authority&&resolve(authority.sourceRoot)!==resolve(repoRoot))return withExistingCheckoutSnapshotV1(repoRoot,authority.sourceRoot,control.signal,cut=>buildCut(cut.root));
+ if(authority&&resolve(authority.sourceRoot)!==resolve(repoRoot))return withExistingCheckoutSnapshotV1(repoRoot,authority.sourceRoot,control.signal,cut=>buildCut(cut.root,cut.digest));
  await prepareMcpGeneratedSourcesV1(repoRoot,invocation,control);
  if(!options.snapshotSources)return build(repoRoot);
  return retryOnConcurrentEditV1("build",async()=>{try{const report=(message:string)=>{checkResourceLeaseControl(control);diagnostic("[mcp-source] "+message);};const snapshot=await withPreparedMcpArtifactSourcesV1(repoRoot,invocation,control,phase=>captureCheckoutSnapshotV1({workspace:repoRoot,signal:phase.signal,settle:false,onProgress:event=>report(event.text),onEvent:report}));return await build(snapshot.root,true);}catch(error){const change=concurrentEditErrorOfV1(error);if(change)throw concurrentEditV1(change.reason,change.path,change.message,"build");throw error;}},{signal:control.signal});

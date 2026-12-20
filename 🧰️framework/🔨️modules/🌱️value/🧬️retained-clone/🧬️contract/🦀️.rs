@@ -4,6 +4,8 @@ pub use semio_framework_value_control_contract::*;
 pub use semio_framework_value_clone_source::{RetainedCloneClose,RetainedEmptyOwner,RetainedCloseSelection,close_retained_binding,RetainedCloneRef,RetainedCloneBinding,RetainedCloneBorrowAuthority,RetainedCloneSourceAdmission,RetainedCloneSourceAdmissionBirth,StagedSourceAdmission,StagedProjectionSelection,OriginalSourceOwner,OriginalSourceMode,RetainedCloneSource,RetainedOwnedProjection,RetainedOwnedProjectionAdmission,RetainedNativeFieldProjection,RetainedNativeArrayIndexProjection,OriginalProjectionContext,OriginalProjectionFrame,OriginalProjectionFramePhase,OriginalProjectionProducer,OriginalProjectionReply,OriginalSourceProjection};
 use crate::{ErasedSnapshotRetirement,retirement,retirement::RetireOwned};
 use std::mem::{size_of,ManuallyDrop};
+#[path="🔗️shared-root/🦀️.rs"]mod shared_root;
+pub use shared_root::{SharedRootCursor,SharedTypedRoot};
 #[path="🔗️alias/🦀️.rs"]mod alias;
 pub use alias::{RetainedAlias,RetainedAliasCursor};
 #[path="../🌱️dynamic/🦀️.rs"]

@@ -1,0 +1,60 @@
+[
+  {
+    "args": [],
+    "index": null
+  },
+  {
+    "args": [
+      "serve"
+    ],
+    "index": 0
+  },
+  {
+    "args": [
+      "build",
+      "serve"
+    ],
+    "index": 1
+  },
+  {
+    "args": [
+      "--tool",
+      "semio",
+      "build",
+      "--workers=on",
+      "serve"
+    ],
+    "index": 4
+  },
+  {
+    "args": [
+      "--language=en",
+      "serve"
+    ],
+    "index": 1
+  },
+  {
+    "args": [
+      "build",
+      "--tool"
+    ],
+    "index": null
+  },
+  {
+    "args": [
+      "--service=x",
+      "build",
+      "--graph-policy",
+      "current",
+      "serve"
+    ],
+    "index": 4
+  },
+  {
+    "args": [
+      "--service",
+      "serve"
+    ],
+    "index": 0
+  }
+]

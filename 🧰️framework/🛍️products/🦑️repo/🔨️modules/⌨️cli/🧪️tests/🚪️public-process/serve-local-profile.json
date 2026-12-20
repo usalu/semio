@@ -1,0 +1,46 @@
+{
+  "required": [
+    "cli.native.handler",
+    "cli.native.served"
+  ],
+  "forbidden": [
+    "mesh.ensure"
+  ],
+  "cases": [
+    {
+      "id": "list",
+      "args": [
+        "list",
+        "--json"
+      ],
+      "exit": 0
+    },
+    {
+      "id": "status",
+      "args": [
+        "status",
+        "missing-local-serve",
+        "--json"
+      ],
+      "exit": 2
+    },
+    {
+      "id": "wait",
+      "args": [
+        "wait",
+        "missing-local-serve",
+        "--timeout=1"
+      ],
+      "exit": 2
+    },
+    {
+      "id": "logs",
+      "args": [
+        "logs",
+        "missing-local-serve",
+        "--follow"
+      ],
+      "exit": 2
+    }
+  ]
+}

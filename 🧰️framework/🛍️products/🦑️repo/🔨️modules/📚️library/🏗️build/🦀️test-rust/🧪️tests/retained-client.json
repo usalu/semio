@@ -1,0 +1,9 @@
+[
+  {"id":"verified","session":"signed","terminal":"verified"},
+  {"id":"bearer only","session":"bearer","terminal":"verified"},
+  {"id":"unproven session","session":"unsigned","terminal":"verified"},
+  {"id":"wrong workspace","session":"other-root","terminal":"verified"},
+  {"id":"cached receipt","session":"signed","terminal":"cached"},
+  {"id":"different exit","session":"signed","terminal":"exit"},
+  {"id":"changed receipt","session":"signed","terminal":"tampered"}
+]

@@ -4,7 +4,8 @@
     "version",
     "cases",
     "trailingAccepted",
-    "deniedOwner"
+    "deniedOwner",
+    "largeArchiveParent"
   ],
   "additionalProperties": false,
   "properties": {
@@ -61,6 +62,29 @@
     },
     "deniedOwner": {
       "const": "retained"
+    },
+    "largeArchiveParent": {
+      "type": "object",
+      "required": ["period", "releaseBytes", "cases"],
+      "additionalProperties": false,
+      "properties": {
+        "period": { "type": "integer", "minimum": 2, "maximum": 256 },
+        "releaseBytes": { "type": "integer", "minimum": 1 },
+        "cases": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["packBytes", "sprBytes", "pagedPack"],
+            "additionalProperties": false,
+            "properties": {
+              "packBytes": { "type": "integer", "minimum": 1 },
+              "sprBytes": { "type": "integer", "minimum": 1 },
+              "pagedPack": { "type": "boolean" }
+            }
+          }
+        }
+      }
     }
   }
 }

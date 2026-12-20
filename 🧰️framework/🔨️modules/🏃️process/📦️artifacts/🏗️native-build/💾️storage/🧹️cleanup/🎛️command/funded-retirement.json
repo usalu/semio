@@ -3,13 +3,13 @@
     "case": "ordinary cleanup",
     "staged": false,
     "failure": "none",
-    "outcome": "removed"
+    "outcome": "prepared"
   },
   {
     "case": "exact funded evidence",
     "staged": true,
     "failure": "none",
-    "outcome": "removed"
+    "outcome": "prepared"
   },
   {
     "case": "foreign allocation",

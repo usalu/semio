@@ -42,7 +42,8 @@ export function landGateInputsV1(overlay:string,input:Readonly<{scripts:readonly
  if(input.law.length)inputs["suite-law"]=landClosureV1(overlay,input.law,live);
  for(const file of input.tests)inputs["test:"+file]=landClosureV1(overlay,[file],live);
  if(input.rust)inputs.rust=[EVERY];
- const locks=[...new Set([...javascriptLockInputFilesV1(overlay),...javascriptDependencyPatchInputFilesV1(overlay)])].sort();if(locks.length)inputs["lock-sync"]=locks;
+ const locks=[...new Set([...javascriptLockInputFilesV1(overlay),...javascriptDependencyPatchInputFilesV1(overlay)])].sort();
+ if(locks.length)inputs["lock-sync"]=Object.freeze(locks);
  return Object.freeze(inputs);
 }
 

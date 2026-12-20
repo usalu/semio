@@ -15,6 +15,7 @@ impl HeadlessWorkspace {
             origin,
             principal,
             session_id,
+            retained_guest_inferences: Default::default(),
             scopes,
             repo_root: find_repo_root().ok(),
             catalog: Arc::new(WorkspaceCatalog::fixed(catalog)),

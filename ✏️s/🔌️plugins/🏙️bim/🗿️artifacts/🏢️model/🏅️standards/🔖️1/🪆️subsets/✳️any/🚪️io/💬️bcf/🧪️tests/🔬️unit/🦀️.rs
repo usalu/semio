@@ -80,13 +80,23 @@ fn resolver_declines_ambiguous_ids_and_includes_storeys() {
 }
 
 #[test]
-fn export_refuses_missing_and_ambiguous_issue_products() {
+fn archived_issue_exports_with_only_live_products() {
     let mut snapshot = model();
     let mut issue = snapshot.issues["is-1"].clone();
-    issue.viewpoint.as_mut().unwrap().isolate.push("missing".into());
+    issue.viewpoint.as_mut().unwrap().isolate.push("w-1".into());
     snapshot.issues.cold_insert("is-1".into(), issue);
-    assert!(export_bcf(&snapshot).unwrap_err().contains("missing"));
+    assert!(snapshot.walls.cold_remove("w-1").is_some());
 
+    let export = read_document(&export_bcf(&snapshot).expect("the issue history exports")).unwrap();
+    let topic = export.topics.iter().find(|topic| topic.title == "Beam through the wall").unwrap();
+    assert_eq!(topic.comments.len(), 2);
+    assert_eq!(topic.viewpoints[0].selection, vec![ifc_guid("b-2")]);
+    assert_eq!(topic.viewpoints[0].exceptions, vec![ifc_guid("b-2")]);
+    assert!(snapshot.issues["is-1"].elements.iter().any(|id| id == "w-1"));
+}
+
+#[test]
+fn export_refuses_ambiguous_issue_products() {
     let mut snapshot = model();
     let storey = snapshot.storeys.values().next().unwrap().clone();
     snapshot.storeys.cold_insert("w-1".into(), storey);

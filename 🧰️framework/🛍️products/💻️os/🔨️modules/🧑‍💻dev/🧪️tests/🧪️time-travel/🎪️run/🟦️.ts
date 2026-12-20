@@ -19,18 +19,16 @@ import { closePanels, openTab, INSPECTION_TAB, presenceText } from "../../../../
 import { prepareChord, band, shownNotices, finalizeDialog } from "../../../../../../../🔨️modules/⏪️time-travel/📦️packages/🟦️typescript/🧪️testing/🎗️band/🟦️.ts";
 import { ariaFindings, ariaRoots } from "../../../../../../../🔨️modules/⏪️time-travel/📦️packages/🟦️typescript/🧪️testing/♿️aria-oracle/🟦️.ts";
 import { editor } from "../../../../../../../🔨️modules/⏪️time-travel/📦️packages/🟦️typescript/🧪️testing/🖊️editor/🟦️.ts";
-
-/** 📟️ The steps every run carries whatever its scenario: the universal journey and the console digest. */
-const SHARED_STEPS: Readonly<Record<number, (context: object) => Promise<void>>> = { 9: step9, 24: stepU };
+import {timeTravelStepPlanV1} from "../🧭️steps/🟦️.ts";
 
 /** 🧭️ The order of one locale pass: the scenario's steps, then the universal journey, then the console digest. */
-const runOrder = (): readonly number[] => [...(scenario?.order ?? []), 24, 9];
+const runOrder = () => timeTravelStepPlanV1(scenario?.order ?? []);
 
 /** 🔎️ The step function of `step`: the scenario's own, else a shared one. */
-const stepFor = (step: number): ((context: object) => Promise<void>) => scenario?.steps[step] ?? SHARED_STEPS[step]!;
+const stepFor = (step: ReturnType<typeof runOrder>[number]): ((context: object) => Promise<void>) => step.kind==="scenario" ? scenario!.steps[step.number]! : step.kind==="universal" ? stepU : step9;
 
 /** 🔢️ Every step number the report lists, ascending. */
-const stepNumbers = (): readonly number[] => [...new Set([...(scenario?.stepNumbers ?? []), 9, 24])].sort((a, b) => a - b);
+const stepNumbers = (): readonly number[] => [...new Set([...(scenario?.stepNumbers ?? []), ...runOrder().map(step=>step.number)])].sort((a, b) => a - b);
 //#region 🔖️Main
 
 /** 🌎️ One locale pass: a fresh desktop context whose `navigator.language` selects the UI locale, one tab, every step of
@@ -129,7 +127,8 @@ const runLocale = async (locale: Locale) => {
   }
   const ctx: object = scenario?.context() ?? {};
   const blocked = scenario ? await scenario.prepare(ctx) : null;
-  for (const step of runOrder()) {
+  for (const entry of runOrder()) {
+    const step=entry.number;
     if (cancelled.aborted) {
       note("cancelled-before-the-step", { step });
       break;
@@ -140,7 +139,7 @@ const runLocale = async (locale: Locale) => {
     }
     await scenario?.beforeStep(step, ctx, blocked);
     if (only && !only.has(step)) continue;
-    if (blocked !== null && step !== 9 && !blocked.exempt.includes(step)) {
+    if (blocked !== null && entry.kind !== "console" && !blocked.exempt.includes(step)) {
       setCurrentStep(step);
       verdict(blocked.name, false, { prerequisite: blocked.prerequisite });
       continue;
@@ -151,7 +150,7 @@ const runLocale = async (locale: Locale) => {
     const noticesBefore = (await shownNotices()).length;
     log(`step ${step} begins`);
     try {
-      await stepFor(step)(ctx);
+      await stepFor(entry)(ctx);
     } catch (error) {
       verdict("step-threw", false, { error: String(error).slice(0, 400) });
     }
@@ -172,7 +171,7 @@ const runLocale = async (locale: Locale) => {
   await context.close().catch(() => {});
 };
 
-type RunSummary = { verdicts: number; passed: number; failed: number; uncaught: number; hard: number; failing: string[]; mdPath: string };
+type RunSummary = { verdicts: number; passed: number; failed: number; uncaught: number; hard: number; invalidatedBy: string | null; failing: string[]; mdPath: string };
 
 /** 🎪️ The whole run: one headless Chromium (the repository's pinned browser build), every locale, the markdown report;
  * answers the counts the acceptance record carries. */
@@ -231,6 +230,6 @@ export const runProbe = async (repoRoot:string): Promise<RunSummary> => {
       ...consoleRows.filter((row) => row.type === "error" || row.type === "warning" || row.type === "pageerror" || row.type === "http").slice(-200).map((row) => `${row.t}s ${row.locale}/${row.step} ${row.source} ${row.type}: ${row.text.slice(0, 400)}`),
     ].join("\n"),
   );
-  return { verdicts: verdicts.length, passed, failed: verdicts.length - passed, uncaught: pageErrors.length, hard: hardFaults.length, failing: [...new Set(verdicts.filter((row) => !row.ok).map((row) => `${row.locale}/${row.step} ${row.name}`))], mdPath };
+  return { verdicts: verdicts.length, passed, failed: verdicts.length - passed, uncaught: pageErrors.length, hard: hardFaults.length, invalidatedBy, failing: [...new Set(verdicts.filter((row) => !row.ok).map((row) => `${row.locale}/${row.step} ${row.name}`))], mdPath };
 };
 //#endregion 🔖️Main

@@ -36,6 +36,8 @@ impl<T> OriginalNativeReceivingOutcome<T>{
  /// 📊️ Returns the original retained physical progress of the first actual refusal.
  pub fn retained_progress(&self)->semio_framework_value_retained_clone::RetainedCloneProgress{self.source_refusal.as_ref().or(self.scope_refusal.as_ref()).or(self.observation_refusal.as_ref()).or(self.settlement_refusal.as_ref()).or_else(||self.call.as_ref().err().and_then(|failure|failure.operation.as_ref().or(failure.context.as_ref()).or(failure.receipt_refusal.as_ref()))).map_or(Default::default(),|error|error.retained_progress())}
 
+ /// 📤️ Borrows the output of the call, including an output retained alongside a refusal.
+ pub fn retained_output(&self)->Option<&T>{match &self.call{Ok(output)=>Some(output),Err(failure)=>failure.output.as_ref()}}
  /// 📦️ Returns the callback value or the complete original outcome on refusal.
  pub fn into_result(self)->Result<T,Self>{
   if self.is_refused(){return Err(self)}
@@ -68,7 +70,37 @@ impl<T:semio_framework_value_retained_clone::retirement::RetireOwned> semio_fram
 pub enum OriginalReceivingOperation<'operation,T=()>{
  Receive(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,semio_framework_value_retained_clone::RetainedCloneGrant)->Result<T,ValueError>),
  ReceiveWithWork(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,semio_framework_value_retained_clone::RetainedCloneGrant,u64)->Result<T,ValueError>),
+ ReceiveScoped {
+  run: &'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>, semio_framework_value_retained_clone::RetainedCloneGrant, u64) -> Result<T, ValueError>,
+  observe: Option<&'operation mut dyn FnMut(&mut T, semio_framework_value_retained_clone::RetainedCloneProgress, u64) -> Result<(), ValueError>>,
+ },
  Recover(&'operation mut dyn FnMut(&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,semio_framework_value_retained_clone::RetainedCloneGrant,u64)->Result<T,ValueError>),
  RecoverValue(&'operation mut dyn FnMut(&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>,semio_framework_value_retained_clone::RetainedCloneGrant,u64)->Result<T,ValueError>),
 }
-impl<T> OriginalReceivingOperation<'_,T>{pub fn is_typed(&self)->bool{matches!(self,Self::RecoverValue(_))}pub fn is_retirement(&self)->bool{matches!(self,Self::Recover(_)|Self::RecoverValue(_))}}
+impl<T> OriginalReceivingOperation<'_,T>{pub fn is_typed(&self)->bool{matches!(self,Self::ReceiveScoped{..}|Self::RecoverValue(_))}pub fn is_retirement(&self)->bool{matches!(self,Self::Recover(_)|Self::RecoverValue(_))}}
+
+#[cfg(test)]
+mod tests {
+ use super::*;
+ #[test]
+ fn scoped_receiving_has_typed_non_retirement_ownership() {
+  let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️scoped-receiving.json")).unwrap();
+  let mut run = |_: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>, _: semio_framework_value_retained_clone::RetainedCloneGrant, _: u64| Ok::<u8, ValueError>(7);
+  let operation = OriginalReceivingOperation::ReceiveScoped { run: &mut run, observe: None };
+  assert_eq!(operation.is_typed(), fixture["typed"].as_bool().unwrap());
+  assert_eq!(operation.is_retirement(), fixture["retirement"].as_bool().unwrap());
+ }
+ #[test]
+ fn retained_output_borrows_call_and_refused_output() {
+  let cases: serde_json::Value=serde_json::from_str(include_str!("🔣️retained-output.json")).unwrap();
+  for row in cases.as_array().unwrap(){
+   let retained=row["retained"].as_bool().unwrap();
+   let call=if row["call"]=="ok"{Ok(7u32)}else{Err(semio_framework_value_native_owned::native_decoding::NativeCallFailure{output:retained.then_some(7u32),operation:None,context:None,receipt_refusal:None})};
+   let outcome=OriginalNativeReceivingOutcome{call,source_refusal:None,scope_refusal:row["scopeRefusal"].as_bool().unwrap().then(||ValueError::invariant("scope")),observation_refusal:None,settlement_refusal:None};
+   assert_eq!(outcome.retained_output().copied(),retained.then_some(7));
+   assert_eq!(outcome.is_refused(),row["refused"].as_bool().unwrap());
+   if let Some(value)=outcome.retained_output(){let original=match &outcome.call{Ok(value)=>value,Err(failure)=>failure.output.as_ref().unwrap()};assert!(std::ptr::eq(value,original));}
+  }
+ }
+
+}

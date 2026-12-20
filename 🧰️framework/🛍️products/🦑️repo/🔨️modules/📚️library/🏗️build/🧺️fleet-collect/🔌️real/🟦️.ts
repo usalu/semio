@@ -14,6 +14,8 @@ import{collectImplementationV1,realImplementationPortsV1}from"../🚀️implemen
 import{collectImplementationRefreshV1}from"../🔁️implementation-refresh/🟦️.ts";
 import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
 import{collectLeakedProcessesV1,type LeakedProcessPortsV1}from"../🧹️leaked-processes/🟦️.ts";
+import{collectFsmonitorDaemonsV1}from"../👯️fsmonitor-daemons/🟦️.ts";
+import{systemHelperReapPortsV1}from"../../../../🤝️shared-worktree/🌿️git/🧯️daemons/🟦️.ts";
 import{collectBuildOutputsV1,realBuildOutputsPortsV1}from"../🏗️build-outputs/🟦️.ts";
 import{collectRepositoryPartitionsV1,realRepositoryPartitionsPortsV1}from"../🧱️repository-partitions/🟦️.ts";
 import{collectWorktreeCacheV1,realWorktreeCachePortsV1}from"../🌳️worktree-cache/🟦️.ts";
@@ -271,7 +273,8 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
  const worktreeCache:FleetCollectCollectorV1=({dryRun,signal,report,advance})=>collectWorktreeCacheV1(context.root,realWorktreeCachePortsV1(()=>volume()?.freeBytes??null,context.environment),{dryRun,signal,report,advance,environment:context.environment});
 const repositoryPartitions:FleetCollectCollectorV1=({dryRun,signal,report,advance})=>collectRepositoryPartitionsV1(context.root,realRepositoryPartitionsPortsV1(()=>volume()?.freeBytes??null,context.environment),{dryRun,signal,report,advance});
  const staleDaemon:FleetCollectCollectorV1=({dryRun,signal,report})=>collectStaleDaemonV1(realStaleDaemonPortsV1(context),{dryRun,signal,report});
- return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"implementation-refresh":implementationRefresh,"stale-daemon":staleDaemon,"repository-partitions":repositoryPartitions});
+ const fsmonitorDaemons:FleetCollectCollectorV1=({dryRun,signal,report})=>collectFsmonitorDaemonsV1(systemHelperReapPortsV1(),{dryRun,signal,report});
+ return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"implementation-refresh":implementationRefresh,"stale-daemon":staleDaemon,"fsmonitor-daemons":fsmonitorDaemons,"repository-partitions":repositoryPartitions});
 }
 
 /** 🔒️ Reports a locked CAS with its observed holder and rejects unfinished preview scans. */

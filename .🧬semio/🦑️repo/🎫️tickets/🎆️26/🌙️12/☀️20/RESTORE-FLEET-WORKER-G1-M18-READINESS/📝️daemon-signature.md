@@ -1,0 +1,5 @@
+# Installed Daemon Signature
+
+The currently running fleet-entry native repo image passes macOS strict code-signature verification and has a `tech.semio.repo` designated requirement. Its designated certificate fingerprint differs from the current machine signing fingerprint recorded by the release policy. The pin state file's modification time precedes the installed daemon image's modification time. These observations concern the installed daemon image, not the rejected green generation payloads; they do not establish which executable caused any green candidate's refusal or why the image was installed with that signer.
+
+The release adoption path separately requires every candidate executable to verify against the current machine pin. Keep that requirement in place. A locally built release signed by the current identity and verified by the normal installer is the appropriate next check after a consistent source capture is available; do not replace the identity, re-sign an unverified remote binary, or weaken verification to force adoption.

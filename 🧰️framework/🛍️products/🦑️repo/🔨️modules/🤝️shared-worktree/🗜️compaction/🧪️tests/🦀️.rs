@@ -201,13 +201,86 @@ fn a_trash_left_by_a_dead_reclaim_is_put_back_and_a_vanished_segment_stops_the_r
 }
 
 #[test]
+fn damaged_conflict_ledgers_stop_blob_reclaim() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🛡️conflict-ledgers.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let store = scratch("damaged-conflicts");
+        append(&store, "a", &[put("a", 1_700_000_000_000, 1, "x.txt", A)]);
+        let made = snapshot_ref(&store);
+        let kept = blob(&store, B, true);
+        fs::write(store_paths(&store).origins.join("a").join("conflicts.json"), row["ledger"].as_str().unwrap()).unwrap();
+        assert!(reclaim_blobs(&store, &made, ReclaimOptions::new(clock(), DAY, true, &never)).is_err());
+        assert!(kept.exists());
+    }
+}
+
+#[test]
+fn an_unreadable_conflict_ledger_stops_blob_reclaim() {
+    let store = scratch("unreadable-conflict");
+    append(&store, "a", &[put("a", 1_700_000_000_000, 1, "x.txt", A)]);
+    let made = snapshot_ref(&store);
+    let kept = blob(&store, B, true);
+    fs::create_dir(store_paths(&store).origins.join("a").join("conflicts.json")).unwrap();
+    assert!(reclaim_blobs(&store, &made, ReclaimOptions::new(clock(), DAY, true, &never)).is_err());
+    assert!(kept.exists());
+}
+
+#[test]
+fn a_conflict_recorded_during_reclaim_restores_its_staged_blob() {
+    let store = scratch("new-conflict");
+    append(&store, "a", &[put("a", 1_700_000_000_000, 1, "x.txt", A)]);
+    let made = snapshot_ref(&store);
+    let kept = blob(&store, B, true);
+    let ledger = store_paths(&store).origins.join("a").join("conflicts.json");
+    fs::write(&ledger, json!({"version": 1, "originId": "a", "conflicts": []}).to_string()).unwrap();
+    let mut record = |_: &[String]| fs::write(&ledger, json!({"version": 1, "originId": "a", "conflicts": [{"retrievable": true, "loserSha256": B}]}).to_string()).unwrap();
+    let mut options = ReclaimOptions::new(clock(), DAY, true, &never);
+    options.between = Some(&mut record);
+    let result = reclaim_blobs(&store, &made, options).unwrap();
+    assert!(kept.exists());
+    assert_eq!(result.restored, 1);
+}
+
+#[test]
+fn a_ledger_damaged_during_reclaim_restores_staged_blobs() {
+    let store = scratch("damaged-during-reclaim");
+    append(&store, "a", &[put("a", 1_700_000_000_000, 1, "x.txt", A)]);
+    let made = snapshot_ref(&store);
+    let kept = blob(&store, B, true);
+    let ledger = store_paths(&store).origins.join("a").join("conflicts.json");
+    fs::write(&ledger, json!({"version": 1, "originId": "a", "conflicts": []}).to_string()).unwrap();
+    let mut damage = |_: &[String]| fs::write(&ledger, "{damaged").unwrap();
+    let mut options = ReclaimOptions::new(clock(), DAY, true, &never);
+    options.between = Some(&mut damage);
+    assert!(reclaim_blobs(&store, &made, options).is_err());
+    assert!(kept.exists());
+    assert!(names(&trash_of(&store)).is_empty());
+}
+
+#[test]
+fn cancelling_the_ledger_recheck_restores_staged_blobs() {
+    let store = scratch("cancel-ledger");
+    append(&store, "a", &[put("a", 1_700_000_000_000, 1, "x.txt", A)]);
+    let made = snapshot_ref(&store);
+    let kept = blob(&store, B, true);
+    let cancelled = std::cell::Cell::new(false);
+    let stop = || cancelled.get();
+    let mut cancel = |_: &[String]| cancelled.set(true);
+    let mut options = ReclaimOptions::new(clock(), DAY, true, &stop);
+    options.between = Some(&mut cancel);
+    assert!(reclaim_blobs(&store, &made, options).is_err());
+    assert!(kept.exists());
+    assert!(names(&trash_of(&store)).is_empty());
+}
+
+#[test]
 fn a_retrievable_conflict_record_keeps_its_blob() {
     let store = scratch("conflicts");
     append(&store, "a", &[put("a", 1_700_000_000_000, 1, "x.txt", A)]);
     let made = snapshot_ref(&store);
     blob(&store, B, true);
     blob(&store, C, true);
-    fs::write(store_paths(&store).origins.join("a").join("conflicts.json"), json!({"version": 1, "originId": "a", "conflicts": [{"loserSha256": B, "retrievable": true}, {"loserSha256": C, "retrievable": false}]}).to_string()).unwrap();
+    fs::write(store_paths(&store).origins.join("a").join("conflicts.json"), json!({"version": 1.0, "originId": "a", "conflicts": [{"loserSha256": B, "retrievable": true}, {"loserSha256": C, "retrievable": false}]}).to_string()).unwrap();
     let done = reclaim_blobs(&store, &made, ReclaimOptions::new(clock(), DAY, true, &never)).unwrap();
     assert_eq!(done.blobs, 1);
     assert!(blob_path(&store, B).unwrap().exists() && !blob_path(&store, C).unwrap().exists());
@@ -366,12 +439,15 @@ fn a_replica_far_behind_jumps_to_the_newest_snapshot_that_saves_it_the_bound_and
     let (empty, at_snapshot) = (BTreeMap::new(), made.cursors.clone());
     let wall = now();
     assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &settings()), (true, true));
-    assert_eq!(joiner_jump_of(&store, "w", &at_snapshot, None, wall, &settings()), (false, false));
+    let (checked, jump) = joiner_jump_of(&store, "w", &at_snapshot, None, wall, &settings());
+    assert!(checked);
+    assert!(!jump);
+    assert_eq!(joiner_jump_of(&store, "w", &empty, checked.then_some(wall), wall + 1000, &settings()), (false, false));
     assert_eq!(joiner_jump_of(&store, "w", &empty, Some(wall - 1000), wall, &settings()), (false, false));
     assert_eq!(joiner_jump_of(&store, "w", &empty, Some(wall - 31_000), wall, &settings()), (true, true));
     assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &Settings { automatic: false, ..settings() }), (false, false));
-    assert_eq!(joiner_jump_of(&store, "x", &empty, None, wall, &settings()), (false, false));
-    assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &Settings { catch_up_events: 1_000_000, ..settings() }), (false, false));
+    assert_eq!(joiner_jump_of(&store, "x", &empty, None, wall, &settings()), (true, false));
+    assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &Settings { catch_up_events: 1_000_000, ..settings() }), (true, false));
     fs::remove_file(&made.file).unwrap();
     assert_eq!(joiner_jump_of(&store, "w", &empty, None, wall, &settings()), (true, false));
 }

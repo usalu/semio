@@ -7,7 +7,7 @@ import {resolve} from "node:path";
 import {fleetManifestDivergedOriginsV1,readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
 import {readNativeReplicaCutV1,readReplicaCutV1} from "../../../../../../🤝️shared-worktree/🔁️replica/✂️live-cut/🟦️.ts";
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {collectReadyWorkersV1,hasStoredWorkersV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
+import {collectReadyWorkersV1,hasStoredWorkersAsyncV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
 import observation from "./🧬️schema/🔣️.json" with {type:"json"};
 import {checkoutPeerEligibilityV1,checkoutPeerWhyV1,peerPollsFromMachinesV1,type PeerExpectationV1,type PeerPollV1,type PeerWhyRowV1} from "./🪪️eligibility/🟦️.ts";
 import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestBehindDetailV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
@@ -25,10 +25,14 @@ export type CheckoutTestReplicaV1=Readonly<{origin:string;cut(signal?:AbortSigna
 export type CheckoutPollReadV1=(signal:AbortSignal,origin:string)=>Promise<Readonly<{own:PeerExpectationV1;polls:ReadonlyMap<string,PeerPollV1>}>|undefined>;
 
 /** 📡️ The poll reader of the scheduler load table of this fleet (one second at most; the table rows of the machines name their last poll, platform key and sealed code digest). */
-export function checkoutPollReadV1(root:string,environment:Readonly<Record<string,string|undefined>>):CheckoutPollReadV1{
+export function checkoutPollReadV1(root:string,environment:Readonly<Record<string,string|undefined>>,observe?:(table:NonNullable<Awaited<ReturnType<typeof import("../../../🚢️status/🟦️.ts").readRemoteExecutionFleetLoadV1>>>["table"],started:number)=>void):CheckoutPollReadV1{
  return async(signal,origin)=>{
+  const started=performance.now();
   const {readRemoteExecutionFleetLoadV1}=await import("../../../🚢️status/🟦️.ts"),table=(await readRemoteExecutionFleetLoadV1({root,environment,signal,timeoutMilliseconds:1000}))?.table;
-  return table===undefined?undefined:peerPollsFromMachinesV1(table.machines,origin);
+  signal.throwIfAborted();
+  if(table===undefined)return undefined;
+  observe?.(table,started);
+  return peerPollsFromMachinesV1(table.machines,origin);
  };
 }
 
@@ -91,7 +95,7 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
   };
   throw new CheckoutReplicaObservationErrorV1(say("en"),say("de"));
  };
- const readWorkers=async(signal:AbortSignal,selected?:string)=>{
+ const readWorkers=async(signal:AbortSignal,selected?:string,requireSidecarBeat?:true)=>{
   const part=selected===undefined?"part.fleet":"part.worker",source=reader===undefined?"source.store":"source.reader";
   const incomplete=(cause:"cause.empty"|"cause.unanswered")=>checkoutReplicaIncompleteV1({part,source,cause,origin:selected,path:reader??store});
   if(reader!==undefined && selected!==undefined){
@@ -101,19 +105,19 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
   }
   const stop=new AbortController();
   let snapshot:readonly ReadyWorkerRowV1[]|undefined;
-  await collectReadyWorkersV1({store,nowMs:now(),...selected===undefined?{}:{onlyOrigin:selected},...reader===undefined?{}:{executable:reader},signal:AbortSignal.any([signal,stop.signal]),
+  await collectReadyWorkersV1({store,nowMs:now(),...selected===undefined?{}:{onlyOrigin:selected},...reader===undefined?{}:{executable:reader},...requireSidecarBeat===true?{requireSidecarBeat}: {},signal:AbortSignal.any([signal,stop.signal]),
    publish:()=>{},ready:(rows,complete)=>{if(complete)snapshot=rows;stop.abort();}});
   signal.throwIfAborted();
   if(snapshot===undefined)throw incomplete("cause.unanswered");
   if(snapshot.length===0){
-   if(selected!==undefined&&reader===undefined&&hasStoredWorkersV1(store))return [];
+   if(selected!==undefined&&reader===undefined&&await hasStoredWorkersAsyncV1(store,signal))return [];
    throw incomplete("cause.empty");
   }
   return selected===undefined?snapshot:snapshot.filter(row=>row.origin===selected);
  };
- const workers=async(signal:AbortSignal,selected?:string):ReturnType<typeof readWorkers>=>{
+ const workers=async(signal:AbortSignal,selected?:string,requireSidecarBeat?:true):ReturnType<typeof readWorkers>=>{
   for(let attempt=1;;attempt++){
-   try{return await readWorkers(signal,selected);}
+   try{return await readWorkers(signal,selected,requireSidecarBeat);}
    catch(error){
     signal.throwIfAborted();
     if(!(error instanceof CheckoutReplicaObservationErrorV1)||attempt>=observation.retry.attempts)throw error;
@@ -150,7 +154,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
   async cut(caller?:AbortSignal){
    const signal=caller??new AbortController().signal;
    signal.throwIfAborted();
-   return reader===undefined?readReplicaCutV1(root,now()):readNativeReplicaCutV1(reader,root,now(),signal);
+   return reader===undefined?readReplicaCutV1(root,now()):readNativeReplicaCutV1(reader,root,now(),signal,now);
   },
   async ready(caller?:AbortSignal){
    try{
@@ -161,7 +165,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
    async namedSetup(identity,caller){
     try{
      return await observe(async (signal,read)=>{
-      const row=(await read(workerSource,()=>workers(signal,identity.origin))).find(item=>item.origin===identity.origin);
+      const row=(await read(workerSource,()=>workers(signal,identity.origin,true))).find(item=>item.origin===identity.origin);
       const updated=row?.recordUpdatedMs,observed=now();
       if(row===undefined||updated===undefined||updated>observed||observed-updated>=readySilencePolicyV1.offlineMilliseconds)return{ready:false,detail:"setup record is missing or stale / Einrichtungsstand fehlt oder ist veraltet"};
       if(row.recorded!=="ready"||row.refusal?.code==="status-invalid"||!checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null}},{code:null,platform:null}).eligible)return{ready:false,detail:row.refusal?.code??row.liveness};

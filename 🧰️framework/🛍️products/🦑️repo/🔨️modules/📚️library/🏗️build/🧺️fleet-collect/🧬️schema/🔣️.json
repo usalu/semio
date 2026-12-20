@@ -25,6 +25,7 @@
      "implementation",
      "implementation-refresh",
      "stale-daemon",
+     "fsmonitor-daemons",
      "repository-partitions"
     ],
     "implementation": {
@@ -594,6 +595,26 @@
      "reason.daemon-candidate-fails": {
       "en": "the newer code of the worktree fails its own check (see the attestation): a restart would run the old code again",
       "de": "der neuere Code des Arbeitsverzeichnisses besteht seine Prüfung nicht (siehe Attestierung): ein Neustart führte wieder den alten Code aus"
+     },
+     "reason.superseded": {
+      "en": "git started a newer file system monitor daemon for the same repository: only the newest serves",
+      "de": "git hat für dasselbe Repository einen neueren Dateisystem-Überwacher-Daemon gestartet: nur der neueste bedient"
+     },
+     "reason.orphan": {
+      "en": "git reports no file system monitor daemon running for the repository: this one holds memory and a watch without serving",
+      "de": "git meldet für das Repository keinen laufenden Dateisystem-Überwacher-Daemon: dieser hält Speicher und eine Überwachung, ohne zu bedienen"
+     },
+     "reason.settling": {
+      "en": "the newest daemon of the repository started less than the settle window ago: it may be taking over the socket",
+      "de": "der neueste Daemon des Repositorys wurde vor weniger als dem Beruhigungsfenster gestartet: er übernimmt vielleicht gerade den Socket"
+     },
+     "reason.single": {
+      "en": "one daemon serves the repository",
+      "de": "ein Daemon bedient das Repository"
+     },
+     "reason.unverified": {
+      "en": "the age of a daemon of the repository cannot be read",
+      "de": "das Alter eines Daemons des Repositorys lässt sich nicht lesen"
      },
      "reason.daemon-young": {
       "en": "the replica daemon started less than the minimum uptime ago",

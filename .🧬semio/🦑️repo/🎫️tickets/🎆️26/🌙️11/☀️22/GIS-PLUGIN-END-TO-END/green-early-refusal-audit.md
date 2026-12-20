@@ -1,0 +1,9 @@
+# Green Early Refusal Audit
+
+The production `createGreenHealObserverV1` applies the actual `greenSelectV1` contract policy to the current host triple, live contract digests, accepted witnesses, registry verification and receipts. Probe `20261220T071154489Z-54596-7fh8ie` observed fleet membership and `compatible:false`. That observation is useful for initiating healing, but does not prove that early refusal is safe.
+
+`greenReceiptsV1` catches directory errors and returns an empty list; it also silently skips unreadable, oversized and invalid receipt files. `greenVerifiedV1` catches verification errors and omits the affected receipt. Neither returns completeness or distinguishes absence from unknown evidence. Thus even a successfully opened store and a false compatibility verdict can represent transiently unreadable or unverifiable candidates. The observer caches verified signatures based on its received rows and does not provide an exhaustive, stable registry snapshot. Treating its false result as an authoritative absence would violate the requested conservative handling.
+
+The actual release path additionally calls `awaitGreenHealInstallV1` after the initial failed adoption for green/adopt sources. Its bounded wait may reattempt adoption as another host publishes; a refusal before admission would remove that opportunity. The admitted adoption also binds the destination publication control, current installed release and payload verification and performs restore and smoke checks; these remain inside the existing authority.
+
+A safe future approach needs an explicit complete/unknown receipt and trust observation, identical adoption inputs and a conservative handling of concurrent publications and the heal wait, followed by the normal admitted adoption if any candidate is possible. This is broader than a small use of the existing observer; no source changes or live process actions were made.

@@ -58,6 +58,47 @@
     ]
    }
   },
+  "SealRolesPolicy": {
+   "description": "EN: The code a sidecar role runs from a sealed snapshot, so that a snapshot is sealed only when it can run every role and a role is sent only to a snapshot that can run it. `sidecar` is the launcher of the sidecar roles as a `/` path relative to the worktree; `roles` names for each role the module directories next to the launcher whose `🟦️.ts` the role imports (the agent also runs the roles it supervises). The closure of the launcher and of those modules, every relative import and every relative `new URL(\"./x.json\", …)` literal that reads a file at run time with one of `extensions`, belongs to the seal; a static import or a literal read that names a file the tree does not hold is a hole, and a tree with a hole is not sealed. The TypeScript library, the Rust twin of the supervised daemon, the role launcher and the test fixtures all read this one list. DE: Der Code, den eine Sidecar-Rolle aus einem versiegelten Snapshot ausführt, damit ein Snapshot nur versiegelt wird, wenn er jede Rolle ausführen kann, und eine Rolle nur zu einem Snapshot geschickt wird, der sie ausführen kann. `sidecar` ist der Starter der Sidecar-Rollen als `/`-Pfad relativ zum Arbeitsbaum; `roles` nennt je Rolle die Modulverzeichnisse neben dem Starter, deren `🟦️.ts` die Rolle importiert (der Agent führt auch die Rollen aus, die er beaufsichtigt). Die Hülle des Starters und dieser Module, jeder relative Import und jedes relative `new URL(\"./x.json\", …)`-Literal, das zur Laufzeit eine Datei mit einer der `extensions` liest, gehört zum Siegel; ein statischer Import oder ein Literal-Lesezugriff auf eine Datei, die der Baum nicht hält, ist ein Loch, und ein Baum mit Loch wird nicht versiegelt. Die TypeScript-Bibliothek, der Rust-Zwilling des beaufsichtigten Daemons, der Rollen-Starter und die Test-Fixtures lesen diese eine Liste.",
+   "const": {
+    "sidecar": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts",
+    "module": "🟦️.ts",
+    "roles": {
+     "agent": [
+      "👷️agent",
+      "🚦️ready",
+      "🕸️graph",
+      "🏊️pool",
+      "📮️spool"
+     ],
+     "scheduler": [
+      "🗓️scheduler"
+     ],
+     "cache": [
+      "🗄️cache"
+     ],
+     "graph": [
+      "🕸️graph"
+     ],
+     "pool": [
+      "🏊️pool"
+     ],
+     "ready": [
+      "🚦️ready"
+     ],
+     "spool": [
+      "📮️spool"
+     ],
+     "health": [
+      "🏥️health"
+     ]
+    },
+    "reads": {
+     "call": "new URL(",
+     "extensions": [".json", ".mjs", ".js", ".ts"]
+    }
+   }
+  },
   "CodeRestartPolicy": {
    "description": "When a daemon of a live shared tree moves onto changed code: the digest of the code on disk must stay the same for `stableMilliseconds` before the self-check starts, and a tree that never rests is followed after `deferLimitMilliseconds` at the latest, so a stream of edits by many lanes does not restart the daemon on every edit; a reload that is due while a sweep runs waits for the sweep to end, at most `sweepDeferLimitMilliseconds`, so the first full sweep can complete and verify. Directed restarts and boot-program installs are not reloads and stay immediate.",
    "const": {
@@ -725,6 +766,39 @@
     }
    }
   },
+  "RoleClosureCase": {
+   "description": "EN: A tree, the entries of the roles and the files and holes of their closure, as `roleClosureV1` of the TypeScript library, the Rust twin and the Python oracle must each find them. DE: Ein Baum, die Einstiege der Rollen und die Dateien und Löcher ihrer Hülle, wie `roleClosureV1` der TypeScript-Bibliothek, der Rust-Zwilling und das Python-Orakel sie je finden müssen.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["entries", "expected", "extensions", "files", "name"],
+   "properties": {
+    "name": {"type": "string", "minLength": 1},
+    "files": {"type": "array", "items": {"$ref": "#/definitions/SourceFile"}},
+    "entries": {"type": "array", "items": {"$ref": "#/definitions/RelativePath"}},
+    "extensions": {"type": "array", "items": {"type": "string", "pattern": "^\\.[a-z]+$"}},
+    "expected": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["files", "holes"],
+     "properties": {
+      "files": {"type": "array", "items": {"$ref": "#/definitions/RelativePath"}},
+      "holes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "path", "target"],
+        "properties": {
+         "kind": {"enum": ["import", "read"]},
+         "path": {"type": "string"},
+         "target": {"$ref": "#/definitions/RelativePath"}
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "Fixture": {
    "type": "object",
    "additionalProperties": false,
@@ -737,6 +811,7 @@
     "materialisationProgress",
     "prune",
     "publicationProgress",
+    "roleClosure",
     "rotate",
     "store",
     "storeDeadlines",
@@ -757,6 +832,12 @@
      "type": "array",
      "items": {
       "$ref": "#/definitions/ClosureCase"
+     }
+    },
+    "roleClosure": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/RoleClosureCase"
      }
     },
     "texts": {

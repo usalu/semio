@@ -8,7 +8,7 @@ import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬�
 import { collectLabelReferencesV1, parseLabelReferenceV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🟦️.ts";
 import { FLEET_SERVICE_ENVIRONMENT_V1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🛰️fleet-service/🟦️.ts";
 import { assertMountedV1, MountRefusalV1, mountProgressLineV1, type MountStepV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🏔️mount/🟦️.ts";
-import { admitMatrixLabelsV1, localizeTargetV1, mountMatrixV1, openMatrixPageV1, parseMatrixV1, runMatrixRowV1, type MatrixDownloadVerifierV1, type MatrixPageV1, type MatrixRunV1, type MatrixTargetV1, type MatrixV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
+import { admitMatrixLabelsV1, localizeTargetV1, mountMatrixV1, openMatrixPageV1, parseMatrixV1, runMatrixRowV1, type MatrixPageV1, type MatrixRunV1, type MatrixTargetV1, type MatrixV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
 import { labelCatalogueSourcePathV1, productLabelCataloguesV1, type LabelCatalogueSourcesV1 } from "../🏷️catalogues/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { phaseLineV1 } from "./🧾️receipts/🟦️.ts";
@@ -98,14 +98,14 @@ export function journeyServiceOriginV1(environment: Readonly<Record<string, stri
 }
 
 /** 🧪️ Declares the bun tests of one journey file: one test per language, each in its own browser on the agent's instance; every label is resolved from the product catalogues in both languages before any browser starts, and the first failing phase ends the test with its reason in English and German. */
-export async function osDevJourneyTestsV1(suitePath: string, journeyId: string, test: (name: string, run: () => Promise<void>, timeout: number) => unknown, verifyDownload?: MatrixDownloadVerifierV1): Promise<void> {
+export async function osDevJourneyTestsV1(suitePath: string, journeyId: string, test: (name: string, run: () => Promise<void>, timeout: number) => unknown, verifiers: Pick<MatrixRunV1, "verifyDownload" | "verify"> = {}): Promise<void> {
   const workspace = findWorkspaceRoot(), { suite, matrix } = readJourneySuiteV1(workspace, suitePath), labels = productLabelCataloguesV1(workspace, suite.catalogues);
   admitMatrixLabelsV1(matrix, labels);
   const row = journeyId === "mount" ? undefined : matrix.rows.find(candidate => candidate.id === journeyId);
   if (journeyId !== "mount" && row === undefined) throw Error(`${suite.app} has no journey ${journeyId}`);
   const budget = matrix.mount.phases.reduce((sum, phase) => sum + phase.budgetMs, 0) + (row === undefined ? 0 : row.steps.length * row.budgetMs) + 15_000;
   for (const language of JOURNEY_POLICY_V1.languages as readonly ("en" | "de")[]) test(`${suite.app} ${journeyId} ${language}`, async () => {
-    const run: MatrixRunV1 = { language, labels, ...verifyDownload === undefined ? {} : { verifyDownload } }, report = (phase: Parameters<typeof mountProgressLineV1>[2], index: number, count: number) => process.stderr.write(mountProgressLineV1(language, suite.app, phase, index, count) + "\n");
+    const run: MatrixRunV1 = { language, labels, ...verifiers }, report = (phase: Parameters<typeof mountProgressLineV1>[2], index: number, count: number) => process.stderr.write(mountProgressLineV1(language, suite.app, phase, index, count) + "\n");
     const opened = performance.now(), page = await openMatrixPageV1({ origin: journeyServiceOriginV1(), language });
     process.stderr.write(phaseLineV1("browserStartupMs", performance.now() - opened) + "\n");
     try {

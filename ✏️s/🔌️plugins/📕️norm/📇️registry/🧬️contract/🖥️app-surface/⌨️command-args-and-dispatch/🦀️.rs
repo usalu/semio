@@ -330,7 +330,20 @@ where
         LiveCommand::SetFields { writes } => crate::direct_manipulation::handle_placed_fields(document, writes, standing, resolve).map(LiveOutcome::Mutations),
         LiveCommand::PreviewRemedy { check_id, index, option } => {
             let report = Fam::live_report(document, &semio_s_plugin_norm_compliance::LiveRequest::instance(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never()));
-            let ghost = preview_remedy(&report, &semio_framework_value::ToValue::to_value(document), check_id, *index, *option)?;
+            let mut ghost = preview_remedy(&report, &semio_framework_value::ToValue::to_value(document), check_id, *index, *option)?;
+            let numeric = report.checks.iter().find(|check| check.id == check_id.as_str())
+                .and_then(|check| check.remedies.get(*index))
+                .is_some_and(|remedy| matches!(remedy.bound, semio_s_plugin_norm_compliance::RemedyBound::AtLeast | semio_s_plugin_norm_compliance::RemedyBound::AtMost | semio_s_plugin_norm_compliance::RemedyBound::Exactly));
+            if numeric {
+                for write in &mut ghost.writes {
+                    if let Some(value) = write.value.as_f64() {
+                        let native = Fam::remedy_snapshot_value(&write.path, value);
+                        if native.to_bits() != value.to_bits() {
+                            write.value = semio_framework_value::DslValue::float(native);
+                        }
+                    }
+                }
+            }
             Ok(LiveOutcome::Lanes(vec![LaneEvent::GhostPreviewed(ghost)]))
         }
         LiveCommand::PreviewInsert { .. } => Ok(LiveOutcome::Lanes(Vec::new())),

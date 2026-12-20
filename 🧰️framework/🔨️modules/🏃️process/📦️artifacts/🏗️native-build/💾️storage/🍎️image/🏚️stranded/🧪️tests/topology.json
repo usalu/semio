@@ -1,0 +1,457 @@
+{
+  "image": "/i/fixed.dmg",
+  "cases": [
+    {
+      "name": "physical and synthetic",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1",
+                "MountPoint": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/dev/disk6",
+      "mountTable": {
+        "complete": true,
+        "devices": []
+      }
+    },
+    {
+      "name": "mounted volume",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1",
+                "MountPoint": "/m"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null,
+      "mountTable": {
+        "complete": true,
+        "devices": []
+      }
+    },
+    {
+      "name": "reused device",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          },
+          {
+            "image-path": "/other",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1",
+                "MountPoint": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null,
+      "mountTable": {
+        "complete": true,
+        "devices": []
+      }
+    },
+    {
+      "name": "multiple stores",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              },
+              {
+                "DeviceIdentifier": "disk8s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1",
+                "MountPoint": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null,
+      "mountTable": {
+        "complete": true,
+        "devices": []
+      }
+    },
+    {
+      "name": "ambiguous gpt",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1",
+                "MountPoint": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null,
+      "mountTable": {
+        "complete": true,
+        "devices": []
+      }
+    },
+    {
+      "name": "unknown mount",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null,
+      "mountTable": {
+        "complete": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "omitted mount with complete table",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/dev/disk6",
+      "mountTable": {
+        "complete": true,
+        "devices": []
+      }
+    },
+    {
+      "name": "omitted mount with incomplete table",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null,
+      "mountTable": {
+        "complete": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "mounted synthetic device in table",
+      "information": {
+        "images": [
+          {
+            "image-path": "/i/fixed.dmg",
+            "system-entities": [
+              {
+                "dev-entry": "/dev/disk6",
+                "content-hint": "GUID_partition_scheme"
+              },
+              {
+                "dev-entry": "/dev/disk6s1",
+                "content-hint": "Apple_APFS"
+              },
+              {
+                "dev-entry": "/dev/disk7"
+              },
+              {
+                "dev-entry": "/dev/disk7s1"
+              }
+            ]
+          }
+        ]
+      },
+      "apfs": {
+        "Containers": [
+          {
+            "ContainerReference": "disk7",
+            "PhysicalStores": [
+              {
+                "DeviceIdentifier": "disk6s1"
+              }
+            ],
+            "Volumes": [
+              {
+                "DeviceIdentifier": "disk7s1",
+                "MountPoint": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null,
+      "mountTable": {
+        "complete": true,
+        "devices": [
+          "/dev/disk7s1"
+        ]
+      }
+    }
+  ]
+}

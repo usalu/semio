@@ -37,7 +37,8 @@ fn picker_metadata(b:&[u8],source_length:u64)->PickerMetadata {
  }
  if b.starts_with(b"GIF87a")||b.starts_with(b"GIF89a") {return image("image/gif",u16::from_le_bytes([b[6],b[7]]) as u32,u16::from_le_bytes([b[8],b[9]]) as u32)}
  if &b[..4]==b"RIFF" && &b[8..12]==b"WEBP" {
-  return match semio_framework_intrinsic_size::webp_dimensions(b,Some(source_length)) {
+  if u64::from(u32::from_le_bytes(b[4..8].try_into().unwrap())) + 8 != source_length { return Invalid }
+  return match semio_framework_intrinsic_size::raster_dimensions(b) {
    Ok((width,height))=>image("image/webp",width,height),
    Err(semio_framework_intrinsic_size::IntrinsicSizeError::Truncated) if b.len()<30=>More,
    Err(_)=>Invalid
@@ -147,7 +148,7 @@ impl<A: ArtifactApp, B: ImportAdapter<A>> ImportJob<A,B>{
   }
   let (operation_id,generation)={let loan=input.loan();(loan.operation_id,loan.generation)};
   let current=semio_plugin::original_media::OriginalMediaLoan{operation_id,generation,instance_id:request.app_instance_id,document_id:&request.parent_document_id,base_revision:&request.canonical_base_revision};
-  let target=match input.current_input(current,cx)?{Some(source)=>source.target,None=>return Ok(None)};
+  let (target,source_length)=match input.current_input(current,cx)?{Some(source)=>(source.target,source.bytes.original().ok_or_else(||semio_framework_value::ValueError::invariant("picker original source is closing"))?.len() as u64),None=>return Ok(None)};
   if self.picker.is_none(){
    cx.set_stage("layout-original-admit");
    if !semio_plugin::original_media::PickerPagedRead::admit(input,current,&mut self.picker,cx)?{return Ok(None)}
@@ -208,9 +209,9 @@ impl<A: ArtifactApp, B: ImportAdapter<A>> ImportJob<A,B>{
    let metadata=if let Some(jpeg)=self.picker_jpeg.as_mut(){
     let result=jpeg.advance(&self.picker_scratch[..self.picker_header_len]);self.picker_header_len=0;
     match result{jpeg_metadata::Result::More=>PickerMetadata::More,jpeg_metadata::Result::Invalid=>PickerMetadata::Invalid,jpeg_metadata::Result::Image{width,height}=>PickerMetadata::Image{media_type:"image/jpeg",width,height}}
-   }else{picker_metadata(&self.picker_scratch[..self.picker_header_len],reader.length() as u64)};
+   }else{picker_metadata(&self.picker_scratch[..self.picker_header_len],source_length)};
    match metadata{
-    PickerMetadata::Image{media_type,width,height}=>{self.picker_metadata=Some((media_type,width,height));self.picker_checked=true;self.upload_length=reader.length() as u64;if self.upload_length==0{return self.fault(cx,"layout original image is empty")}self.upload_phase=UploadPhase::Rewind},
+    PickerMetadata::Image{media_type,width,height}=>{self.picker_metadata=Some((media_type,width,height));self.picker_checked=true;self.upload_length=source_length;if self.upload_length==0{return self.fault(cx,"layout original image is empty")}self.upload_phase=UploadPhase::Rewind},
     PickerMetadata::Invalid=>return self.fault(cx,"layout original image metadata is invalid"),
     PickerMetadata::More if count==0=>return self.fault(cx,"layout original image metadata is truncated"),
     PickerMetadata::More if self.picker_header_len==PICKER_METADATA_BYTES=>return self.fault(cx,"layout original image metadata exceeds its bound"),
@@ -344,6 +345,14 @@ mod picker_tests{
    for page in bytes[2..].chunks(chunk.as_u64().unwrap() as usize){result=parser.advance(page);if !matches!(result,jpeg_metadata::Result::More){break}}
    assert_eq!(result,jpeg_metadata::Result::Image{width:fixture["width"].as_u64().unwrap() as u32,height:fixture["height"].as_u64().unwrap() as u32});
   }
+ }
+ #[test]
+ fn webp_metadata_rejects_a_foreign_source_extent() {
+  let law:serde_json::Value=serde_json::from_str(include_str!("../picker-signatures.json")).unwrap();
+  let row=law["cases"].as_array().unwrap().iter().find(|row|row["name"]=="webp").unwrap();
+  let hex=row["hex"].as_str().unwrap();
+  let bytes:Vec<u8>=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect();
+  assert_eq!(picker_metadata(&bytes,bytes.len() as u64+law["webpLengthDelta"].as_u64().unwrap()),PickerMetadata::Invalid);
  }
  #[test]
  fn picker_image_signatures_match_neutral_fixture(){

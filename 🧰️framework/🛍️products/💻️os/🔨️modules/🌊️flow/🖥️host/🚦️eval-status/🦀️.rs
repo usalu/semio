@@ -200,3 +200,25 @@ pub fn initial_flow_status_json(snapshot:&dyn FlowSnapshotSource)->String{
  let remaining=FlowHost::project_pending_widget_ids(snapshot,&infos,None,None,None,registry.as_ref(),&cache);
  let text=project_flow_status_json(snapshot,&remaining,"",&BTreeSet::new(),|id|FlowHost::project_widget_blocked_ports(snapshot,&infos,None,id));neural::ColdRetire::retire_cold(cache);text
 }
+
+#[cfg(test)]
+mod status_contract_tests {
+    use super::*;
+
+    #[test]
+    fn current_evaluation_status_precedence() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("status-cases.json")).unwrap();
+        let snapshot = FlowHostSnapshot::default();
+        for case in cases.as_array().unwrap() {
+            let strings = |key: &str| case[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect::<Vec<_>>();
+            let remaining = strings("remaining");
+            let wave_owned = strings("wave");
+            let wave = wave_owned.iter().map(String::as_str).collect();
+            let blocked = strings("blocked");
+            let actual: serde_json::Value = serde_json::from_str(&project_flow_status_json(&snapshot, &remaining, &case["evaluation"].to_string(), &wave, |id| if id == "add" { blocked.clone() } else { Vec::new() })).unwrap();
+            assert_eq!(actual["add"], case["expected"], "{}", case["name"]);
+            assert_eq!(actual["slider"]["status"], "ok");
+        }
+        snapshot.retire_cold();
+    }
+}

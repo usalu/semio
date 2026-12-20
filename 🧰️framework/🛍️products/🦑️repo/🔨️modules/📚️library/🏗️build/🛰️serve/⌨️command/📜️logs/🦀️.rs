@@ -1,6 +1,6 @@
 //! 📜️ Reads the bounded tail of an established serve log and follows complete lines.
 
-use super::{diagnostic, result, journal, message, policy_text, session_store, unknown, version, Phase, POLICY};
+use super::{diagnostic, result, journal, journal_unavailable, message, policy_text, session_store, unknown, version, Phase, POLICY};
 use semio_framework_filesystem_workspace::{ObservedDirectory, OpenedFile};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
@@ -32,7 +32,7 @@ fn emit(line: &[u8]) -> io::Result<()> {
     result(&String::from_utf8_lossy(line))
 }
 
-fn copy_follow(held: &ObservedDirectory, file: &mut OpenedFile, mut offset: u64, mut pending: Vec<u8>, limit: u64,
+fn copy_follow(watch: &mut journal::Watch, file: &mut OpenedFile, mut offset: u64, mut pending: Vec<u8>, limit: u64,
     cancelled: &dyn Fn() -> bool) -> io::Result<()> {
     let poll = Duration::from_millis(POLICY["pollMilliseconds"].as_u64().expect("serve poll interval"));
     let mut block = [0; BLOCK];
@@ -56,7 +56,7 @@ fn copy_follow(held: &ObservedDirectory, file: &mut OpenedFile, mut offset: u64,
             }
         }
         if cancelled() { break; }
-        let terminal = journal::observe(held, session_store::now(), session_store::alive)
+        let terminal = watch.observe(session_store::now(), session_store::alive, cancelled)?
             .is_some_and(|record| matches!(record.phase(), Phase::Failed | Phase::Stopped));
         if terminal && file.byte_len()? <= offset {
             if !pending.is_empty() { emit(&pending)?; }
@@ -93,7 +93,7 @@ fn stream_tail(mut stream: impl BufRead, cut: bool, cancelled: &dyn Fn() -> bool
     Ok((consumed, pending))
 }
 
-fn read_log(held: &ObservedDirectory, file: &mut OpenedFile, tail: usize, follow: bool, cancelled: &dyn Fn() -> bool) -> io::Result<()> {
+fn read_log(watch: &mut journal::Watch, file: &mut OpenedFile, tail: usize, follow: bool, cancelled: &dyn Fn() -> bool) -> io::Result<()> {
     let size = file.byte_len()?;
     let limit = POLICY["maximumLogBytes"].as_u64().expect("serve log limit");
     let lower = size.saturating_sub(limit);
@@ -111,7 +111,7 @@ fn read_log(held: &ObservedDirectory, file: &mut OpenedFile, tail: usize, follow
     if cancelled() { return Ok(()); }
     if follow {
         if pending.capacity() > BLOCK && pending.len() <= BLOCK { pending = pending.to_vec(); }
-        copy_follow(held, file, start + consumed, pending, limit, cancelled)
+        copy_follow(watch, file, start + consumed, pending, limit, cancelled)
     } else if pending.is_empty() {
         Ok(())
     } else {
@@ -121,17 +121,22 @@ fn read_log(held: &ObservedDirectory, file: &mut OpenedFile, tail: usize, follow
 
 pub(super) fn run(directory: &Path, name: &str, count: usize, follow: bool, language: &str) -> io::Result<i32> {
     let Ok(held) = ObservedDirectory::open(directory) else { return unknown(name, language); };
-    if journal::observe(&held, session_store::now(), session_store::alive).is_none() {
-        return unknown(name, language);
+    let mut watch = journal::Watch::new(held);
+    let cancellation = version::observe_cancellation();
+    let cancelled = || cancellation.as_ref().is_some_and(|check| check());
+    match watch.observe(session_store::now(), session_store::alive, &cancelled) {
+        Ok(Some(_)) => (),
+        Ok(None) => return unknown(name, language),
+        Err(error) if error.kind() == io::ErrorKind::Interrupted && cancelled() => return Ok(0),
+        Err(_) => return journal_unavailable(name, language),
     }
-    let Some(mut file) = held.open_file(policy_text("logFile")).ok().flatten() else {
+    let Some(mut file) = watch.held().open_file(policy_text("logFile")).ok().flatten() else {
         result(&message(language, "log.missing", &[("name", name)]))?;
         return Ok(1);
     };
-    let cancellation = version::observe_cancellation();
-    let cancelled = || cancellation.as_ref().is_some_and(|check| check());
-    match read_log(&held, &mut file, count, follow, &cancelled) {
+    match read_log(&mut watch, &mut file, count, follow, &cancelled) {
         Ok(()) => Ok(0),
+        Err(error) if error.kind() == io::ErrorKind::Interrupted && cancelled() => Ok(0),
         Err(error) => { diagnostic(&error.to_string())?; Ok(1) }
     }
 }

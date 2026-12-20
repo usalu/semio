@@ -1,0 +1,47 @@
+[
+  {
+    "name": "catalogued graph",
+    "id": "graph",
+    "arguments": {
+      "json": true
+    },
+    "ok": true,
+    "argv": [
+      "graph",
+      "--json"
+    ]
+  },
+  {
+    "name": "catalogued test file",
+    "id": "test-file",
+    "arguments": {
+      "paths": [
+        "a/b.ts"
+      ],
+      "json": true
+    },
+    "ok": true,
+    "argv": [
+      "test-file",
+      "--json",
+      "--",
+      "a/b.ts"
+    ]
+  },
+  {
+    "name": "unlisted operation",
+    "id": "test-rust",
+    "arguments": {},
+    "ok": false,
+    "code": "refused-operation"
+  },
+  {
+    "name": "undeclared argument",
+    "id": "graph",
+    "arguments": {
+      "shell": "echo"
+    },
+    "ok": false,
+    "code": "refused-argument"
+  }
+]

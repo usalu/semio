@@ -28,12 +28,15 @@ semio-framework-replica-daemon = { path = "../../../../../../🤝️shared-workt
 semio-framework-replica-engine = { path = "../../../../../../🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust" }
 semio-framework-replica-engine-base = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧱️engine-base/📦️packages/🦀️rust" }
 semio-framework-replica-engine-persist = { path = "../../../../../../🤝️shared-worktree/🔁️replica/💽️engine-persist/📦️packages/🦀️rust" }
+semio-framework-replica-entry = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🥾️entry/📦️packages/🦀️rust" }
 semio-framework-replica-apply = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🛬️materialise/📦️packages/🦀️rust" }
 semio-framework-replica-boundary = { path = "../../../../../../🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust" }
 semio-framework-replica-delete-breaker = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust" }
 semio-framework-replica-tiers = { path = "../../../../../../🤝️shared-worktree/🎣️tiers/📦️packages/🦀️rust" }
 semio-framework-replica-undo = { path = "../../../../../../🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust" }
 semio-framework-replica-journal = { path = "../../../../../../🤝️shared-worktree/📒️journal/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 semio-framework-runtime-language = { path = "../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-schema-validator.workspace = true
 serde_json = { workspace = true }
+libc = "=0.2.190"

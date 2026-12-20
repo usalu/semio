@@ -29,6 +29,7 @@ CREATE TABLE din18599_zone (
   thermal_mass_class TEXT NOT NULL CHECK (thermal_mass_class IN ('Light','Medium','Heavy','Custom')),
   c_wirk_wh_m2k REAL,
   fan_schedule TEXT CHECK (fan_schedule IN ('individualOffice2018','groupOffice2018','classroomOrKindergarten2018')),
+  occupancy_profile TEXT CHECK (occupancy_profile IN ('individualOffice2018','groupOffice2018','openPlanOffice2018','meetingAndSeminar2018','serviceCounterHall2018','retail2018','refrigeratedFoodRetail2018','schoolClassroom2018','lectureHallAuditorium2018','patientBedroom2018','hotelRoom2018','canteen2018','restaurant2018','commercialKitchen2018','kitchenSupport2018','washrooms2018','otherOccupiedRoom2018','ancillaryRoom2018','circulation2018','storageTechnicalArchive2018','dataCentre2018','industrialHeavyWork2018','industrialMediumWork2018','industrialLightWork2018','spectatorArea2018','theatreFoyer2018','theatreStage2018','exhibitionAndCongress2018','museumConservation2018','libraryReading2018','libraryOpenAccess2018','libraryStorage2018','sportsHall2018','privateCarPark2018','publicCarPark2018','sauna2018','fitness2018','laboratory2018','diagnosisTreatment2018','specialistCare2018','generalCareCirculation2018','healthcarePractice2018','logisticsHall2018')),
   area_m2_ieee754_bits INTEGER NOT NULL, area_m2_ieee754_class TEXT NOT NULL,
   volume_m3_ieee754_bits INTEGER NOT NULL, volume_m3_ieee754_class TEXT NOT NULL,
   theta_i_heat_c_ieee754_bits INTEGER NOT NULL, theta_i_heat_c_ieee754_class TEXT NOT NULL,
@@ -149,4 +150,54 @@ CREATE TABLE din18599_bridge_evidence (
 CREATE TABLE din18599_air_treatment (
  id INTEGER PRIMARY KEY CHECK(id=1),document_id INTEGER NOT NULL REFERENCES din18599_document(id),period TEXT NOT NULL,process TEXT NOT NULL,indicator REAL,airflow REAL,indicator_reference TEXT NOT NULL,airflow_reference TEXT NOT NULL,scope TEXT NOT NULL,
  indicator_ieee754_bits INTEGER NOT NULL,indicator_ieee754_class TEXT NOT NULL,airflow_ieee754_bits INTEGER NOT NULL,airflow_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din18599_wind_production (
+ id INTEGER PRIMARY KEY CHECK(id=1), renewables_id INTEGER NOT NULL REFERENCES din18599_renewables(id),
+ near_building INTEGER NOT NULL CHECK(near_building IN (0,1)), hub_height_m REAL, height_exponent REAL, rated_power_kw REAL,
+ wind_source TEXT NOT NULL, power_source TEXT NOT NULL,
+ hub_height_m_ieee754_bits INTEGER NOT NULL, hub_height_m_ieee754_class TEXT NOT NULL,
+ height_exponent_ieee754_bits INTEGER NOT NULL, height_exponent_ieee754_class TEXT NOT NULL,
+ rated_power_kw_ieee754_bits INTEGER NOT NULL, rated_power_kw_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din18599_wind_month (
+ id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 12), wind_id INTEGER NOT NULL REFERENCES din18599_wind_production(id),
+ speed REAL, speed_ieee754_bits INTEGER NOT NULL, speed_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din18599_wind_class (
+ id INTEGER PRIMARY KEY, wind_id INTEGER NOT NULL REFERENCES din18599_wind_production(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+ upper_mps REAL, net_power_kw REAL, upper_mps_ieee754_bits INTEGER, upper_mps_ieee754_class TEXT,
+ net_power_kw_ieee754_bits INTEGER NOT NULL, net_power_kw_ieee754_class TEXT NOT NULL,
+ CHECK ((upper_mps IS NULL AND upper_mps_ieee754_bits IS NULL AND upper_mps_ieee754_class IS NULL) OR
+        (upper_mps_ieee754_bits IS NOT NULL AND upper_mps_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')))
+);
+CREATE TABLE din18599_facade_daylight (
+ id INTEGER PRIMARY KEY, zone_id INTEGER NOT NULL REFERENCES din18599_zone(id),
+ room_depth REAL, room_width REAL, opening_width REAL, lintel_height REAL, work_plane_height REAL,
+ allow_extended_depth INTEGER NOT NULL CHECK(allow_extended_depth IN (0,1)), reference TEXT NOT NULL,
+ room_depth_ieee754_bits INTEGER NOT NULL, room_depth_ieee754_class TEXT NOT NULL,
+ room_width_ieee754_bits INTEGER NOT NULL, room_width_ieee754_class TEXT NOT NULL,
+ opening_width_ieee754_bits INTEGER NOT NULL, opening_width_ieee754_class TEXT NOT NULL,
+ lintel_height_ieee754_bits INTEGER NOT NULL, lintel_height_ieee754_class TEXT NOT NULL,
+ work_plane_height_ieee754_bits INTEGER NOT NULL, work_plane_height_ieee754_class TEXT NOT NULL
+);
+CREATE TABLE din18599_lighting_room_index (
+ id INTEGER PRIMARY KEY, zone_id INTEGER NOT NULL REFERENCES din18599_zone(id),
+ room_length REAL, room_width REAL, luminaire_height REAL, work_plane_height REAL, reference TEXT NOT NULL,
+ room_length_ieee754_bits INTEGER NOT NULL, room_length_ieee754_class TEXT NOT NULL,
+ room_width_ieee754_bits INTEGER NOT NULL, room_width_ieee754_class TEXT NOT NULL,
+ luminaire_height_ieee754_bits INTEGER NOT NULL, luminaire_height_ieee754_class TEXT NOT NULL,
+ work_plane_height_ieee754_bits INTEGER NOT NULL, work_plane_height_ieee754_class TEXT NOT NULL
+);
+
+CREATE TABLE din18599_cogeneration (
+ id INTEGER PRIMARY KEY CHECK(id=1), renewables_id INTEGER NOT NULL REFERENCES din18599_renewables(id),
+ heat_led INTEGER NOT NULL CHECK(heat_led IN (0,1)),
+ annual_delivered_heat_kwh REAL, network_efficiency REAL, cogeneration_heat_share REAL, electricity_to_heat_ratio REAL, cogeneration_total_efficiency REAL, peak_heat_efficiency REAL,
+ reference TEXT NOT NULL,
+ annual_delivered_heat_kwh_ieee754_bits INTEGER NOT NULL, annual_delivered_heat_kwh_ieee754_class TEXT NOT NULL,
+ network_efficiency_ieee754_bits INTEGER NOT NULL, network_efficiency_ieee754_class TEXT NOT NULL,
+ cogeneration_heat_share_ieee754_bits INTEGER NOT NULL, cogeneration_heat_share_ieee754_class TEXT NOT NULL,
+ electricity_to_heat_ratio_ieee754_bits INTEGER NOT NULL, electricity_to_heat_ratio_ieee754_class TEXT NOT NULL,
+ cogeneration_total_efficiency_ieee754_bits INTEGER NOT NULL, cogeneration_total_efficiency_ieee754_class TEXT NOT NULL,
+ peak_heat_efficiency_ieee754_bits INTEGER NOT NULL, peak_heat_efficiency_ieee754_class TEXT NOT NULL
 );

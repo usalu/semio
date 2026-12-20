@@ -28,7 +28,7 @@ export function parseStoreReceiptV1(source:string):StoreReceiptV1;
 /** 🖋️ Encodes a receipt canonically: entries sorted by path, two-space indent, trailing newline. */
 export function encodeStoreReceiptV1(receipt:StoreReceiptV1):string;
 /** 🧷️ Records published store content and the links bound to it into the receipt the running task declared; a task without a declared receipt records nothing. */
-export function recordStoreContentV1(options:{readonly environment?:Readonly<Record<string,string|undefined>>;readonly workspaceRoot:string;readonly paths?:readonly string[];readonly links?:readonly StoreReceiptLinkV1[]}):Promise<void>;
+export function recordStoreContentV1(options:{readonly environment?:Readonly<Record<string,string|undefined>>;readonly workspaceRoot:string;readonly paths?:readonly string[];readonly links?:readonly StoreReceiptLinkV1[];readonly rustPaths?:readonly string[];readonly rustReader?:unknown}):Promise<void>;
 /** ✅️ Checks every receipt entry against the store: `stat` compares kind and size, `digest` also compares content. */
 export function verifyStoreReceiptV1(workspaceRoot:string,receipt:StoreReceiptV1,mode?:StoreReceiptModeV1):Promise<StoreReceiptVerdictV1>;
 /** 🗂️ Verifies the receipt file one task left behind: missing is `unwritten`, unreadable is `malformed`. */

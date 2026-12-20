@@ -548,9 +548,10 @@ pub(crate) fn host_turn(app: &mut Puzzle5dTestApp) {
     laws::fixture_renew_turn(app.1.cx(), fuel, ceiling).expect("restore the fixture caller grant after publication");
     crate::puzzle_job::testing::drain_outboxes(&mut app.0);
     let grant = semio_plugin::artifact_app_laws::fixture_mounted_policy().maintenance;
-    if let Some(page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, 1, grant).expect("result page") {
+    if let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, 1, grant, app.1.cx()).expect("result page") {
         assert_ne!(page.lane, semio_plugin::app::TypedOperationResultLane::Fault, "retained operation faulted: {}", String::from_utf8_lossy(page.bytes()));
-        app.acknowledge_typed_operation_result(page.token).expect("acknowledge one presented result page");
+        let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close original page");
+        app.acknowledge_typed_operation_result(token).expect("acknowledge one presented result page");
     }
     let _ = app.take_typed_operation_event();
     let _ = ::semio_framework_async::poll::resolve_ready(app.take_typed_operation_completion());

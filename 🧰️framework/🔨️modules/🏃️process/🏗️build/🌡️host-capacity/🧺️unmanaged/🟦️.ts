@@ -5,7 +5,7 @@ import {systemWindowsMemoryPortV1,type WindowsMemoryPortV1} from "../🪟️nati
 const RULES=schema.definitions.Unmanaged.const;
 
 /** 🧾️ One process of the machine: id, parent, kilobytes, executable name and command (the full command line on Windows where the kernel answers it, else the executable path `ps` prints); on Windows the kilobytes are the private usage the kernel charges the process (the working set where it is unknown), elsewhere the resident set `ps` prints. */
-export type HostProcessRowV1=Readonly<{pid:number;ppid:number;kilobytes:number;name:string;command:string}>;
+export type HostProcessRowV1=Readonly<{pid:number;ppid:number;kilobytes:number;name:string;command:string;residentKilobytes?:number;birthEpochMs?:number}>;
 /** 📊️ The processes of one class that run beside the gate and the memory they hold. */
 export type HostUnmanagedClassV1=Readonly<{name:string;processes:number;megabytes:number}>;
 
@@ -38,7 +38,7 @@ export function hostTreeResidentMegabytesV1(rows:readonly Pick<HostProcessRowV1,
 
 /** 🖥️ Reads the process table of this machine: the native process walk on Windows (a blind walk is an empty table), the command of the schema elsewhere. */
 export function readHostProcessRowsV1(platform:NodeJS.Platform=process.platform,windows?:WindowsMemoryPortV1):Promise<readonly HostProcessRowV1[]>{
- if(platform==="win32"){const table=(windows??systemWindowsMemoryPortV1()).processes();return Promise.resolve(table.known?table.rows.map(row=>({pid:row.pid,ppid:row.parent,kilobytes:Math.floor((row.privateBytes??row.workingSetBytes??0)/1024),name:row.name,command:row.commandLine??row.name})):[]);}
+ if(platform==="win32"){const table=(windows??systemWindowsMemoryPortV1()).processes();return Promise.resolve(table.known?table.rows.map(row=>{const birth=(row as typeof row&{birthEpochMs?:number|null}).birthEpochMs;return {pid:row.pid,ppid:row.parent,kilobytes:Math.floor((row.privateBytes??row.workingSetBytes??0)/1024),name:row.name,command:row.commandLine??row.name,...row.workingSetBytes!=null?{residentKilobytes:Math.floor(row.workingSetBytes/1024)}:{},...birth!=null?{birthEpochMs:birth}:{}};}):[]);}
  const row=RULES.table.unix;
  return new Promise(done=>execFile(row.command,[...row.arguments],{maxBuffer:64*1048576,windowsHide:true},(error,stdout)=>done(error?[]:parseHostProcessRowsV1(stdout))));
 }

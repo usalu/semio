@@ -19,6 +19,7 @@ maxActiveLines = 4000
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-process-identity = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-growth = { path = "../../../🌱️growth/📦️packages/🦀️rust" }
 semio-framework-capacity-run-request = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
 serde = { workspace = true, features = ["derive"] }

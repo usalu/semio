@@ -1892,5 +1892,369 @@
    },
    "expect": "helper git fsmonitor retired (repo /Users/u/semio): 2.0 GB above the bound of 256 MB, idle 11 s, reason idle above the memory bound, git did not confirm the stop"
   }
- ]
+ ],
+ "ages": [
+  {
+   "id": "00:09",
+   "text": "00:09",
+   "expect": 9000
+  },
+  {
+   "id": "11:35:49",
+   "text": "11:35:49",
+   "expect": 41749000
+  },
+  {
+   "id": "02-12:25:05",
+   "text": "02-12:25:05",
+   "expect": 217505000
+  },
+  {
+   "id": "1-00:00:00",
+   "text": "1-00:00:00",
+   "expect": 86400000
+  },
+  {
+   "id": "  05:00 ",
+   "text": "  05:00 ",
+   "expect": 300000
+  },
+  {
+   "id": "12",
+   "text": "12",
+   "expect": null
+  },
+  {
+   "id": "",
+   "text": "",
+   "expect": null
+  },
+  {
+   "id": "1:2:3:4",
+   "text": "1:2:3:4",
+   "expect": null
+  },
+  {
+   "id": "ab:cd",
+   "text": "ab:cd",
+   "expect": null
+  }
+ ],
+ "reaping": {
+  "settleMilliseconds": 30000,
+  "plans": [
+   {
+    "id": "single-serving",
+    "group": {
+     "repo": "/r",
+     "runs": true,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": 10,
+     "reap": [],
+     "defer": "single"
+    }
+   },
+   {
+    "id": "two-keep-newest",
+    "group": {
+     "repo": "/r",
+     "runs": true,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      },
+      {
+       "pid": 11,
+       "ageMs": 300000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": 11,
+     "reap": [
+      {
+       "pid": 10,
+       "reason": "superseded"
+      }
+     ]
+    }
+   },
+   {
+    "id": "many-superseded",
+    "group": {
+     "repo": "/r",
+     "runs": true,
+     "daemons": [
+      {
+       "pid": 50,
+       "ageMs": 900000
+      },
+      {
+       "pid": 20,
+       "ageMs": 100000
+      },
+      {
+       "pid": 30,
+       "ageMs": 500000
+      },
+      {
+       "pid": 40,
+       "ageMs": 500000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": 20,
+     "reap": [
+      {
+       "pid": 30,
+       "reason": "superseded"
+      },
+      {
+       "pid": 40,
+       "reason": "superseded"
+      },
+      {
+       "pid": 50,
+       "reason": "superseded"
+      }
+     ]
+    }
+   },
+   {
+    "id": "equal-age-highest-pid-stays",
+    "group": {
+     "repo": "/r",
+     "runs": true,
+     "daemons": [
+      {
+       "pid": 7,
+       "ageMs": 100000
+      },
+      {
+       "pid": 9,
+       "ageMs": 100000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": 9,
+     "reap": [
+      {
+       "pid": 7,
+       "reason": "superseded"
+      }
+     ]
+    }
+   },
+   {
+    "id": "orphans-when-git-says-none",
+    "group": {
+     "repo": "/r",
+     "runs": false,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      },
+      {
+       "pid": 11,
+       "ageMs": 300000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": null,
+     "reap": [
+      {
+       "pid": 10,
+       "reason": "orphan"
+      },
+      {
+       "pid": 11,
+       "reason": "orphan"
+      }
+     ]
+    }
+   },
+   {
+    "id": "single-orphan",
+    "group": {
+     "repo": "/r",
+     "runs": false,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": null,
+     "reap": [
+      {
+       "pid": 10,
+       "reason": "orphan"
+      }
+     ]
+    }
+   },
+   {
+    "id": "settling-newest-young",
+    "group": {
+     "repo": "/r",
+     "runs": true,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      },
+      {
+       "pid": 11,
+       "ageMs": 29999
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": null,
+     "reap": [],
+     "defer": "settling"
+    }
+   },
+   {
+    "id": "settling-boundary-reaps",
+    "group": {
+     "repo": "/r",
+     "runs": true,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      },
+      {
+       "pid": 11,
+       "ageMs": 30000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": 11,
+     "reap": [
+      {
+       "pid": 10,
+       "reason": "superseded"
+      }
+     ]
+    }
+   },
+   {
+    "id": "young-orphan-defers-all",
+    "group": {
+     "repo": "/r",
+     "runs": false,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      },
+      {
+       "pid": 11,
+       "ageMs": 1000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": null,
+     "reap": [],
+     "defer": "settling"
+    }
+   },
+   {
+    "id": "unreadable-age",
+    "group": {
+     "repo": "/r",
+     "runs": true,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      },
+      {
+       "pid": 11,
+       "ageMs": null
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": null,
+     "reap": [],
+     "defer": "unverified"
+    }
+   },
+   {
+    "id": "status-unknown-two",
+    "group": {
+     "repo": "/r",
+     "runs": null,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      },
+      {
+       "pid": 11,
+       "ageMs": 300000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": 11,
+     "reap": [
+      {
+       "pid": 10,
+       "reason": "superseded"
+      }
+     ]
+    }
+   },
+   {
+    "id": "status-unknown-single",
+    "group": {
+     "repo": "/r",
+     "runs": null,
+     "daemons": [
+      {
+       "pid": 10,
+       "ageMs": 600000
+      }
+     ]
+    },
+    "expect": {
+     "repo": "/r",
+     "keep": 10,
+     "reap": [],
+     "defer": "single"
+    }
+   }
+  ]
+ }
 }

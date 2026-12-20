@@ -1,0 +1,5 @@
+# Scheduler output capture
+
+Authored the missing 🎟️admission/🔖️scheduler/📥️capture owner. The existing caller receives a bounded executable map, diagnostic string and overflow witness. Cargo compiler-artifact records retain target names and executable paths; repeated target names replace their paths. Maximum distinct executables is derived from the scheduler Receipt schema. The capture schema bounds each stream's line bytes and line count, and diagnostic line and character retention. Both streams are drained concurrently through boundedLinesV1, with CRLF and final non-newline handling.
+
+Test-first: before the owner existed, the focused test failed on the missing import. After implementation, run 20261220T094518107Z-94944-wil4qs passed five tests and 24 assertions. JSON fixture outputs agree with an independent Python Cargo-message oracle; additional checks cover count overflow, bounded diagnostics, split UTF-8, Windows paths, terminal partial lines and oversized records. No heavy build or scheduler index change was made; full native caller integration remains to be verified by the resumed build.

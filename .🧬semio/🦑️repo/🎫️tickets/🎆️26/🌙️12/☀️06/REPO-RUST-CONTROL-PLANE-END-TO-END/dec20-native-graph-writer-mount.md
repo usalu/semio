@@ -1,0 +1,7 @@
+# Native graph writer dependency mount
+
+The live native graph route already called `semio_framework_repo_cli_graph_reset::with_store`, but Cargo did not know that owner. The graph-reset crate contains the actual graph store adapter. It selects the repository storage backend and opens the existing graph mount through `write_existing_repository_graph`. Its callback receives the original guarded writer interface used by native graph publication. The command's separate reset entry is outside that call path.
+
+Mounted the existing owner as a workspace member and native CLI dependency, and added the matching package and caller edge to Cargo.lock. The owner manifest's declared workspace, library, dependency paths and included schema all resolve. A transitive walk through the lock graph found no cycle from the owner back to the CLI. This edit changed no graph or custody implementation and did not invoke reset.
+
+Locked offline Cargo metadata passed without changing the lock in run `20261220T144949676Z-21726-5vgqf3`. Strict limits reported the CLI's aggregate test compile unit at 20,642 lines against the 20,000-line bound and a near wasm estimate. It reported no manifest or lock resolution error. The three dependency edges add no source lines to that unit. The live native owner check was already running against its initialized graph and was not restarted. Compiling the newly linked owner is left to the coordinator's next exact check.

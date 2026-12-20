@@ -1,0 +1,16 @@
+# Browser preparation owner paths
+
+Read-only source review; no build or server was started.
+
+Normal graph-addressed owner tasks exist below full activation:
+- repo run '@semio-tech/framework-plugin-web:support' --configuration=prototype invokes the authored SupportScript. It stages Preview2 vendor shims, shard worker and packed support under the selected products store with issued invocation, storage and destination authority; its declared output is .🧾️store/support.json.
+- repo run 'semio-os-infinite:fonts' --configuration=prototype invokes FontsScript and declares a dependency on semio-framework-canvas-font-assets:build; its output is .🧾️store/fonts.json.
+- repo run '@semio-tech/framework-surface-rs:wasm' --configuration=prototype, and the corresponding framework-editor-rs and framework-os-node-graph-rs targets, invoke the admitted WASM build provider and publish owned browser packages. See RENDERER-WASM-FLEET-PREFLIGHT.md for paths.
+
+These are separately declared producers, so full activation is not the only owner path. Their project scripts are invoked as repo ./📜️script.ts support, fonts or wasm by the repo task runner, but the implementations require issued native caller, storage, control and provider authority. Source inspection does not establish that running a bare script directly supplies those authorities; do not bypass the task owner or manufacture receipts. The graph-addressed run still needs a usable graph and its declared dependencies.
+
+repo dev playground generation3d react prototype --source-cut is a supported held-cut request, not simply a reference to the current component snapshot. It prepares a captured source closure, issues the prepared component proof, publishes support and font artifacts, prepares boot components, writes the selected source-cut activation and runs a cut-bound serve. A retained digest form is also accepted as --source-cut=<digest> for a previously retained cut; it must meet the real retained-cut and preparation checks. It is not established that an arbitrary component build snapshot is such a retained playground cut.
+
+Crucial renderer limitation: preparedRendererRequestV1 authorizes only the policy's listed variants, and generation3d is not among them. Thus this exact 3D request does not invoke buildPreparedRendererEnginesV1; it cannot be assumed to produce the three source-cut renderer packages. It may require matching preexisting keyed products and can fail or remain incomplete. No execution was attempted.
+
+A prepared cut's products are under the products root c/<64-hex-source-digest>; its activation directory is c/<digest>/browser/prototype/runtime/react/generation3d/activation, and its serve layout is also source-cut keyed. Current repo journeys has no source-cut option: it unconditionally runs unkeyed ActivationScript, reads the unkeyed activation receipt and unkeyed serve layout, then starts or reseeds its own instance. It cannot consume the prepared cut receipt or lease through a supported current journey option. Individual journey tests read SEMIO_TEST_SERVICE_ORIGIN, but using that separately would not provide the journeys campaign's source/publication receipt binding; it is not evidence that the runner adopted the cut.

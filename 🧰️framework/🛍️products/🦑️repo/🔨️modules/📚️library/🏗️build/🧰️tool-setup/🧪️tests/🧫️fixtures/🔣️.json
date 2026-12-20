@@ -11,7 +11,8 @@
     "rust-toolchain.toml": "[toolchain]\nprofile = \"minimal\"\nchannel = \"nightly-2030-01-02\"\ncomponents = [\"rust-src\"]\n",
     "Cargo.lock": "[[package]]\nname = \"wasm-bindgen-macro\"\nversion = \"0.1.1\"\n\n[[package]]\nname = \"wasm-bindgen\"\nversion = \"0.9.9\"\n\n[[package]]\nname = \"wasm-bindgen-shared\"\nversion = \"0.1.1\"\n",
     "node_modules/.bun/playwright-core@4.0.0/node_modules/playwright-core/browsers.json": "{\"browsers\": [{\"name\": \"firefox\", \"revision\": \"1\"}, {\"name\": \"chromium\", \"revision\": \"4242\"}]}",
-    "🧰️framework/🔨️modules/⚙️runtime/🟢️node/🧲️native/🧬️schema/🔣️.json": "{\"definitions\": {\"Protocol\": {\"const\": {\"version\": 7}}}}"
+    "🧰️framework/🔨️modules/⚙️runtime/🟢️node/🧲️native/🧬️schema/🔣️.json": "{\"definitions\": {\"Protocol\": {\"const\": {\"version\": 7}}}}",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🔣️.json": "{\"tools\": {\"claude-desktop\": {\"version\": \"1.0.0\"}, \"claude-cli\": {\"version\": \"1.1.0\"}, \"codex-app\": {\"version\": \"1.2.0\"}, \"codex-cli\": {\"version\": \"1.3.0\"}, \"antigravity-app\": {\"version\": \"1.4.0\"}, \"antigravity-cli\": {\"version\": \"1.5.0\"}, \"cursor-app\": {\"version\": \"1.6.0\"}, \"cursor-cli\": {\"version\": \"1.7.0\"}}}"
   },
   "packages": {
     "playwright-core": "node_modules/.bun/playwright-core@4.0.0/node_modules/playwright-core"
@@ -39,7 +40,15 @@
     "uv": "8.8.8",
     "wasm-bindgen": "0.9.9",
     "wasm-opt": "77",
-    "wasm-pack": "0.15.0"
+    "wasm-pack": "0.15.0",
+    "claude-desktop": "1.0.0",
+    "claude-cli": "1.1.0",
+    "codex-app": "1.2.0",
+    "codex-cli": "1.3.0",
+    "antigravity-app": "1.4.0",
+    "antigravity-cli": "1.5.0",
+    "cursor-app": "1.6.0",
+    "cursor-cli": "1.7.0"
   },
   "matches": [
     {

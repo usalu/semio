@@ -1,0 +1,55 @@
+[
+  {
+    "name": "empty",
+    "entries": [],
+    "expected": false
+  },
+  {
+    "name": "server only",
+    "entries": [
+      {
+        "name": "group-server",
+        "kind": "dir"
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "file is not worker",
+    "entries": [
+      {
+        "name": "worker-1",
+        "kind": "file"
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "invalid origin",
+    "entries": [
+      {
+        "name": "bad name",
+        "kind": "dir"
+      },
+      {
+        "name": ".hidden",
+        "kind": "dir"
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "worker",
+    "entries": [
+      {
+        "name": "group-server",
+        "kind": "dir"
+      },
+      {
+        "name": "worker-1",
+        "kind": "dir"
+      }
+    ],
+    "expected": true
+  }
+]

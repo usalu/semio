@@ -21,7 +21,9 @@
       "issued": true,
       "expected": [
         "hold",
+        "lane-hold",
         "cargo",
+        "lane-release",
         "release"
       ]
     },
@@ -44,7 +46,9 @@
       "mode": "prototype",
       "expected": [
         "hold",
+        "lane-hold",
         "cargo",
+        "lane-release",
         "release"
       ]
     },

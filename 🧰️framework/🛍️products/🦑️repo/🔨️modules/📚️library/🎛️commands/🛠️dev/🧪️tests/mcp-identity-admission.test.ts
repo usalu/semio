@@ -1,12 +1,13 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {admittedMcpIdentityV1} from "../mcp-identity-timeout.ts";
+import {admittedMcpIdentityV1,mcpIdentityBudgetV1} from "../mcp-identity-timeout.ts";
 import {withMcpBuildCapacityV1,type McpBuildGateV1} from "../../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts";
 import cases from "./mcp-identity-admission.json" with {type:"json"};
 
-test("identity budget begins at capacity admission",async()=>{
+test("identity admission and computation have separate finite budgets",async()=>{
+ expect(mcpIdentityBudgetV1).toEqual({admissionMilliseconds:5000,computeMilliseconds:30000});
  using db=new Database(":memory:");
- const reference=db.query("SELECT CASE WHEN ?1 THEN 'cancelled' WHEN ?2 >= ?3 THEN 'timeout' ELSE 'identity' END AS result, CASE WHEN ?1 THEN 0 ELSE 1 END AS starts");
+ const reference=db.query("SELECT CASE WHEN ?1 THEN 'cancelled' WHEN ?4 >= ?5 OR ?2 >= ?3 THEN 'timeout' ELSE 'identity' END AS result, CASE WHEN ?1 OR ?4 >= ?5 THEN 0 ELSE 1 END AS starts");
  for(const row of cases){
   const controller=new AbortController();let starts=0;
   const gate:McpBuildGateV1=async(options,body)=>{
@@ -14,7 +15,7 @@ test("identity budget begins at capacity admission",async()=>{
    options.control.signal.throwIfAborted();
    return body({id:"test",jobs:1,cpu:1,reservedMegabytes:1,plan:{} as never,inherited:false,adopted:false,bypassed:false,environment:{}});
   };
-  const work=admittedMcpIdentityV1(controller.signal,row.budget,body=>withMcpBuildCapacityV1("identity",controller.signal,()=>{},body,{gate,environment:{}}),async signal=>{
+  const work=admittedMcpIdentityV1(controller.signal,{admissionMilliseconds:row.admission,computeMilliseconds:row.budget},(queued,body)=>withMcpBuildCapacityV1("identity",queued,()=>{},body,{gate,environment:{}}),async signal=>{
    starts++;
    await new Promise<void>((resolve,reject)=>{const timer=setTimeout(resolve,row.compute);signal.addEventListener("abort",()=>{clearTimeout(timer);reject(signal.reason);},{once:true});});
    return "identity";
@@ -23,6 +24,6 @@ test("identity budget begins at capacity admission",async()=>{
   const result=await work.then(value=>value??"timeout",()=>"cancelled");
   const observed={result,starts};
   expect(observed,row.name).toEqual({result:row.result,starts:row.starts});
-  expect(observed,row.name).toEqual(reference.get(Number(row.cancel),row.compute,row.budget));
+  expect(observed,row.name).toEqual(reference.get(Number(row.cancel),row.compute,row.budget,row.wait,row.admission));
  }
 });

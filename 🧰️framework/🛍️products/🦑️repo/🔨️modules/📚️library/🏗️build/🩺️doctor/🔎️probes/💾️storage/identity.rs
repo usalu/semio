@@ -36,6 +36,9 @@ pub(super) fn matches_image_receipt(directory: &Path, backing: &str, receipt: &s
     const MAX_RECEIPT_BYTES: usize = 4096;
     let Ok(workspace) = Workspace::new(directory) else { return false };
     let Ok((volume, _)) = workspace.root_identity() else { return false };
+    if !directory.is_absolute() || std::fs::canonicalize(directory).ok().as_deref() != Some(directory) { return false; }
+    let ancestors: Option<Vec<u64>> = directory.ancestors().skip(1).map(|path| Workspace::new(path).ok()?.root_identity().ok().map(|(_, inode)| inode)).collect();
+    let Some(ancestors) = ancestors.filter(|rows| !rows.is_empty() && rows.len() <= 64) else { return false };
     let cancelled = || false;
     workspace.with_indexed_entry(backing, u64::MAX, &cancelled, |file| {
         let (device, index) = file.physical_identity();
@@ -49,9 +52,13 @@ pub(super) fn matches_image_receipt(directory: &Path, backing: &str, receipt: &s
         let Some(record) = std::str::from_utf8(&bytes).ok().and_then(|text|
             parse_bounded_buffer(text, JsonBufferBounds::for_bytes(MAX_RECEIPT_BYTES), &cancelled).ok())
         else { return false };
+        let Some(published_device) = record["dev"].as_u64() else { return false };
+        let Some(published_ancestors) = record["ancestry"].as_array() else { return false };
         record["version"].as_u64() == Some(1)
-            && record["dev"].as_u64() == Some(device)
+            && record["mountDirectory"]["dev"].as_str() == Some(published_device.to_string().as_str())
             && record["ino"].as_u64() == Some(index)
             && record["size"].as_u64() == Some(file.byte_length())
+            && published_ancestors.len() == ancestors.len()
+            && published_ancestors.iter().zip(&ancestors).all(|(value, inode)| value.as_str().and_then(|value| value.parse::<u64>().ok()) == Some(*inode))
     }).unwrap_or(false)
 }

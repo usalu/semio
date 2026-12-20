@@ -1,0 +1,110 @@
+[
+  {
+    "name": "native success retains exact counts",
+    "bound": true,
+    "scratch": true,
+    "status": "0",
+    "file": "valid",
+    "cancelled": false,
+    "result": "native"
+  },
+  {
+    "name": "missing clean outcome remains an error",
+    "bound": true,
+    "scratch": true,
+    "status": "0",
+    "file": "absent",
+    "cancelled": false,
+    "result": "invalid"
+  },
+  {
+    "name": "ordinary failure retains native counts",
+    "bound": true,
+    "scratch": true,
+    "status": "19",
+    "file": "valid",
+    "cancelled": false,
+    "result": "child"
+  },
+  {
+    "name": "ordinary failure survives unavailable verdict",
+    "bound": true,
+    "scratch": true,
+    "status": "19",
+    "file": "absent",
+    "cancelled": false,
+    "result": "child"
+  },
+  {
+    "name": "phase refusal survives invalid verdict",
+    "bound": true,
+    "scratch": true,
+    "status": "76",
+    "file": "invalid",
+    "cancelled": false,
+    "result": "phase"
+  },
+  {
+    "name": "eligible prelaunch refusal falls back",
+    "bound": true,
+    "scratch": true,
+    "status": "75",
+    "file": "absent",
+    "cancelled": false,
+    "result": "fallback"
+  },
+  {
+    "name": "exit after verdict reservation does not relaunch",
+    "bound": true,
+    "scratch": true,
+    "status": "75",
+    "file": "empty",
+    "cancelled": false,
+    "result": "child"
+  },
+  {
+    "name": "failed verdict-name observation cannot relaunch",
+    "bound": true,
+    "scratch": true,
+    "status": "75",
+    "file": "unreadable",
+    "cancelled": false,
+    "result": "child"
+  },
+  {
+    "name": "signal does not request fallback or verdict",
+    "bound": true,
+    "scratch": true,
+    "status": "signal",
+    "file": "empty",
+    "cancelled": false,
+    "result": "child"
+  },
+  {
+    "name": "Original cancellation rejects instead of fallback",
+    "bound": true,
+    "scratch": true,
+    "status": "75",
+    "file": "absent",
+    "cancelled": true,
+    "result": "cancelled"
+  },
+  {
+    "name": "missing binding cannot start unstructured native worker",
+    "bound": false,
+    "scratch": true,
+    "status": "0",
+    "file": "absent",
+    "cancelled": false,
+    "result": "fallback"
+  },
+  {
+    "name": "missing scratch cannot start unstructured native worker",
+    "bound": true,
+    "scratch": false,
+    "status": "0",
+    "file": "absent",
+    "cancelled": false,
+    "result": "fallback"
+  }
+]

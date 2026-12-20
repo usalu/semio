@@ -231,7 +231,7 @@ pub fn run_entry(run: fn(&IoPayload, &mut IoRunControl<'_, '_>) -> IoResult<IoPa
 }
 
 /// 🧷️ Lends one original decode and encode owner pair, with their Work and construction loans, to `operation`, then closes both native directions.
-fn with_original_native<T>(operation: impl FnOnce(&mut IoRunControl<'_, '_>) -> T) -> T {
+pub fn with_original_native<T>(operation: impl FnOnce(&mut IoRunControl<'_, '_>) -> T) -> T {
     let grant = original_grant();
     let mut receive = |_| true;
     let mut emit = |_| true;

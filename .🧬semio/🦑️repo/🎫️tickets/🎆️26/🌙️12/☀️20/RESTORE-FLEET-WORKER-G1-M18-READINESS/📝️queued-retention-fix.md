@@ -1,0 +1,5 @@
+# Queued Recovery Retention Update
+
+Checkpoint generation 3554 contained pending changes to the emergency reclaim implementation, its declaration and its tests, as well as the trampoline implementation and tests. The parsed incoming queue was 11,994, and the same replica daemon remained live. This is a point-in-time checkpoint; the WAL and later journal can contain additional changes.
+
+Generation 3555 named the reclaim implementation digest 237d6f9168dec593d18db762f9e46d2eef745a2b7f0c2f132430489e01cfdc5d; the store blob independently matched that digest. The local implementation had a different digest. The queued code adds checks that keep a lost round when its manifest is incomplete or its digest cannot be found in a put event in the shared journal. A published digest alone does not establish that a local edit was semantically reconciled, or that its content remains retrievable, so this inspection does not prove the user-data requirement. The queued code and tests have not been applied or run. Keep the existing guard live and do not overwrite the incoming changes.

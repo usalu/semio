@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "fresh",
+      "argv": [
+        "dev",
+        "playground",
+        "stdio-pdf-1-7",
+        "react",
+        "prototype"
+      ],
+      "generated": true
+    },
+    {
+      "name": "new cut",
+      "argv": [
+        "dev",
+        "playground",
+        "stdio-pdf-1-7",
+        "react",
+        "prototype",
+        "--source-cut"
+      ],
+      "generated": true
+    },
+    {
+      "name": "held cut",
+      "argv": [
+        "dev",
+        "playground",
+        "stdio-pdf-1-7",
+        "react",
+        "prototype",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "generated": false
+    },
+    {
+      "name": "held cut with pin",
+      "argv": [
+        "dev",
+        "playground",
+        "stdio-pdf-1-7",
+        "react",
+        "prototype",
+        "--published-emitter",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "generated": false
+    },
+    {
+      "name": "serve existing",
+      "argv": [
+        "dev",
+        "playground",
+        "stdio-pdf-1-7",
+        "react",
+        "prototype",
+        "--serve-existing"
+      ],
+      "generated": false
+    },
+    {
+      "name": "invalid digest",
+      "argv": [
+        "dev",
+        "playground",
+        "stdio-pdf-1-7",
+        "react",
+        "prototype",
+        "--source-cut=invalid"
+      ],
+      "generated": null
+    }
+  ]
+}

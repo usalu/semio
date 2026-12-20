@@ -102,29 +102,60 @@ fn a_generation_a_live_process_holds_is_never_retired_and_a_dead_holder_releases
 
 #[test]
 fn a_hold_of_another_process_blocks_retirement_until_that_process_ends() {
+    use std::{io::BufRead, process::{Child, Command, Stdio}, sync::mpsc};
+
+    struct Peer(Child);
+    impl Drop for Peer {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    let fixture = fixture();
+    let case = &fixture["sharedHold"];
     let scratch = root("retirement-hold-process");
     let store = Store { root: scratch.path.join("store"), platform: Platform::host() };
-    let id = expand("2");
+    let id = expand(case["generation"].as_str().unwrap());
     let generation = store.root.join(name("directory")).join(&id);
-    fs::create_dir_all(generation.join("holds")).unwrap();
-    let holder = generation.join("holds").join("other");
-    let mut child = std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact", "retirement::tests::hold_peer", "--nocapture", "--test-threads=1"])
-        .env("SEMIO_HOLD_PEER", &holder).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
-    let mut reader = std::io::BufReader::new(child.stdout.take().unwrap());
-    let mut line = String::new();
-    while !line.contains("held") { line.clear(); assert!(std::io::BufRead::read_line(&mut reader, &mut line).unwrap() > 0); }
+    fs::create_dir_all(&generation).unwrap();
+    let parent = store.hold(&id).unwrap();
+    let publication = store.lock_publication(File::try_lock_shared, &mut |_| Ok(())).unwrap();
+
+    let mut peer = Peer(Command::new(std::env::current_exe().unwrap()).args(["--exact", "retirement::tests::hold_peer", "--nocapture", "--test-threads=1"])
+        .env("SEMIO_INSTALL_HOLD_TEST_ROOT", &store.root).env("SEMIO_INSTALL_HOLD_TEST_GENERATION", &id)
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap());
+    let output = peer.0.stdout.take().unwrap();
+    let (begin, ready) = mpsc::sync_channel(0);
+    let read = std::thread::spawn(move || {
+        let started = std::io::BufReader::new(output).lines().map_while(Result::ok).any(|line| line.contains("held"));
+        let _ = begin.send(started);
+    });
+    let started = ready.recv_timeout(Duration::from_secs(10)) == Ok(true);
+    drop(ready);
+    assert!(started, "peer generation hold did not start");
+    read.join().unwrap();
+    drop(publication);
+
     let later = SystemTime::now() + Duration::from_secs(100_000);
+    let markers = || fs::read_dir(hold_directory(&generation)).unwrap().map(|entry| entry.unwrap().file_name()).collect::<Vec<_>>();
+    let common = std::ffi::OsStr::new(case["marker"].as_str().unwrap());
+    assert_eq!(markers(), [common.to_os_string()]);
     assert_eq!(store.retire(later, &[], |_| Ok(())).unwrap().kept, vec![(id.clone(), Reason::InUse)]);
-    child.kill().unwrap();
-    child.wait().unwrap();
+    drop(parent);
+    assert_eq!(markers(), [common.to_os_string()]);
+    assert_eq!(store.retire(later, &[], |_| Ok(())).unwrap().kept, vec![(id.clone(), Reason::InUse)]);
+    drop(peer);
     assert_eq!(store.retire(later, &[], |_| Ok(())).unwrap().removed, vec![id]);
+    assert!(!generation.exists());
 }
 
 #[test]
 fn hold_peer() {
-    let Some(path) = std::env::var_os("SEMIO_HOLD_PEER") else { return };
-    let file = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(path).unwrap();
-    file.lock_shared().unwrap();
+    let Some(path) = std::env::var_os("SEMIO_INSTALL_HOLD_TEST_ROOT") else { return };
+    let id = std::env::var("SEMIO_INSTALL_HOLD_TEST_GENERATION").unwrap();
+    let store = Store::open(Path::new(&path), Platform::host()).unwrap();
+    let _hold = store.hold(&id).unwrap();
     println!("held");
     std::io::stdout().flush().unwrap();
     std::io::stdin().read_line(&mut String::new()).unwrap();

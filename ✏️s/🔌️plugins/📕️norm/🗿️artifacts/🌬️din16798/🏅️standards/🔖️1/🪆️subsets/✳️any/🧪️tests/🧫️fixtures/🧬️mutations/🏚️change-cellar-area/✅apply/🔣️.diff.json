@@ -7,6 +7,12 @@
   "cellarAreaM2": 62.5,
   "cellarVentilationM3H": null,
   "nightSetbackK": null,
+  "envelopePressureTest": null,
+  "clearEnvelopePressureTest": null,
+  "siteWind": null,
+  "clearSiteWind": null,
+  "steadyPressure": null,
+  "clearSteadyPressure": null,
   "zones": {
     "removed": [],
     "inserted": [],

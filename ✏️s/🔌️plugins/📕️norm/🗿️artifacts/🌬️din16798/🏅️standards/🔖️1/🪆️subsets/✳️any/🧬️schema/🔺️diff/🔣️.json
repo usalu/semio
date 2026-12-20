@@ -5,6 +5,12 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "siteWind": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/siteWind", "x-semio-state": "artifact" },
+    "clearSiteWind": { "type": ["boolean", "null"], "x-semio-state": "artifact" },
+    "steadyPressure": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/steadyPressure", "x-semio-state": "artifact" },
+    "clearSteadyPressure": { "type": ["boolean", "null"], "x-semio-state": "artifact" },
+    "envelopePressureTest": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/envelopePressureTest", "x-semio-state": "artifact" },
+    "clearEnvelopePressureTest": { "type": ["boolean", "null"], "x-semio-state": "artifact" },
     "annex": {
       "anyOf": [
         {

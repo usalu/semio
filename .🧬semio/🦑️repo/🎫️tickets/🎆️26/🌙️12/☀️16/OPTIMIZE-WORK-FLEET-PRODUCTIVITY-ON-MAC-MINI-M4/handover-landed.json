@@ -1,0 +1,863 @@
+{
+ "landed": [
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️23/ARCHITECTURE-COURSE-REDEPLOY-READINESS/ui/con.mjs",
+   "shaBefore": null,
+   "shaLanded": "7a9736f29a209d96146be4c9aae00f833cda561d1440904584a6bf454c8ce6da",
+   "shaWorker": "7a9736f29a209d96146be4c9aae00f833cda561d1440904584a6bf454c8ce6da",
+   "time": "2026-12-20 20:12:21",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/7a9736f29a209d96146be4c9aae00f833cda561d1440904584a6bf454c8ce6da"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/Cargo.toml",
+   "shaBefore": null,
+   "shaLanded": "6fbb7b9ffa399b2f77b862527b9db55ca9e0ba2208c0e37020706257f1092f84",
+   "shaWorker": "6fbb7b9ffa399b2f77b862527b9db55ca9e0ba2208c0e37020706257f1092f84",
+   "time": "2026-12-20 20:12:21",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/6fbb7b9ffa399b2f77b862527b9db55ca9e0ba2208c0e37020706257f1092f84"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/check-mobile.cjs",
+   "shaBefore": null,
+   "shaLanded": "18aea82098244918cec9b3f4e0452348ca695e407864aa4fe1339437ef7fe4e8",
+   "shaWorker": "18aea82098244918cec9b3f4e0452348ca695e407864aa4fe1339437ef7fe4e8",
+   "time": "2026-12-20 20:12:21",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/18aea82098244918cec9b3f4e0452348ca695e407864aa4fe1339437ef7fe4e8"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/check.rs",
+   "shaBefore": null,
+   "shaLanded": "2ec86b55581754b28484566e179ad85228e4c8658e8430264a0aaaf3ae9f9e14",
+   "shaWorker": "2ec86b55581754b28484566e179ad85228e4c8658e8430264a0aaaf3ae9f9e14",
+   "time": "2026-12-20 20:12:21",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/2ec86b55581754b28484566e179ad85228e4c8658e8430264a0aaaf3ae9f9e14"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console.feature",
+   "shaBefore": null,
+   "shaLanded": "4c8e37f01d6f1baf21a10b189f52019f68c8994ef5618da2deb8df94f578ee7a",
+   "shaWorker": "4c8e37f01d6f1baf21a10b189f52019f68c8994ef5618da2deb8df94f578ee7a",
+   "time": "2026-12-20 20:12:21",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/4c8e37f01d6f1baf21a10b189f52019f68c8994ef5618da2deb8df94f578ee7a"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/gradle-provisioning.ts",
+   "shaBefore": null,
+   "shaLanded": "820ebc77122cbc13a2d543028e271ab3064960370f08ad8702bd0f6a4f0e239f",
+   "shaWorker": "820ebc77122cbc13a2d543028e271ab3064960370f08ad8702bd0f6a4f0e239f",
+   "time": "2026-12-20 20:12:37",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/820ebc77122cbc13a2d543028e271ab3064960370f08ad8702bd0f6a4f0e239f"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/https.py",
+   "shaBefore": null,
+   "shaLanded": "d83989b9b0d21e00d6758ee1a7a4b5c332c9055bce2876bf984272b55248b165",
+   "shaWorker": "d83989b9b0d21e00d6758ee1a7a4b5c332c9055bce2876bf984272b55248b165",
+   "time": "2026-12-20 20:12:37",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/d83989b9b0d21e00d6758ee1a7a4b5c332c9055bce2876bf984272b55248b165"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/terminal-pty.py",
+   "shaBefore": null,
+   "shaLanded": "9c255e47d95351f876f91ce6e159d7b78df4a6c645ab5108eb99230ac62c668d",
+   "shaWorker": "9c255e47d95351f876f91ce6e159d7b78df4a6c645ab5108eb99230ac62c668d",
+   "time": "2026-12-20 20:12:37",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/9c255e47d95351f876f91ce6e159d7b78df4a6c645ab5108eb99230ac62c668d"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/terminal.feature",
+   "shaBefore": null,
+   "shaLanded": "ee92fdeba27934f8ae321304406e2b3afaf0cdc16cd507459c064cec67ffb3cf",
+   "shaWorker": "ee92fdeba27934f8ae321304406e2b3afaf0cdc16cd507459c064cec67ffb3cf",
+   "time": "2026-12-20 20:12:37",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/ee92fdeba27934f8ae321304406e2b3afaf0cdc16cd507459c064cec67ffb3cf"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-1718-pressure-evidence.md",
+   "shaBefore": null,
+   "shaLanded": "696f6ff79b1d0b0ea197bc3d80c6873af21d680f4cec15526706cb138a395206",
+   "shaWorker": "696f6ff79b1d0b0ea197bc3d80c6873af21d680f4cec15526706cb138a395206",
+   "time": "2026-12-20 20:12:37",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/696f6ff79b1d0b0ea197bc3d80c6873af21d680f4cec15526706cb138a395206"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-compile-health-child-receipt.md",
+   "shaBefore": null,
+   "shaLanded": "e2d51399a99ef2011bb3053dc669aec943e048fbf30b64842f56a80bc8f93f46",
+   "shaWorker": "e2d51399a99ef2011bb3053dc669aec943e048fbf30b64842f56a80bc8f93f46",
+   "time": "2026-12-20 20:12:53",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/e2d51399a99ef2011bb3053dc669aec943e048fbf30b64842f56a80bc8f93f46"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-compile-health-pacing.md",
+   "shaBefore": null,
+   "shaLanded": "7c782216e9b01d3e992fd10bd4b52c4938fdc12314f7b85e9f3a2eb29c43ae97",
+   "shaWorker": "7c782216e9b01d3e992fd10bd4b52c4938fdc12314f7b85e9f3a2eb29c43ae97",
+   "time": "2026-12-20 20:12:53",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/7c782216e9b01d3e992fd10bd4b52c4938fdc12314f7b85e9f3a2eb29c43ae97"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-control-plane-progress-and-memory.md",
+   "shaBefore": "038879a81173acff4df46efa812b2b867df6863b53817c607adcb4c86a23892e",
+   "shaLanded": "2edcabbd245ec1c89e58a170193febb93d3bafb8869be4cc52294fc91669dd29",
+   "shaWorker": "2edcabbd245ec1c89e58a170193febb93d3bafb8869be4cc52294fc91669dd29",
+   "time": "2026-12-20 20:12:53",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/2edcabbd245ec1c89e58a170193febb93d3bafb8869be4cc52294fc91669dd29"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-control-plane-status-brief.md",
+   "shaBefore": "e6c7f2248b6c674f7f47b134ed5ebde5f925686f531e7b4073429cc3d228d9e4",
+   "shaLanded": "eb2bd807554c405871a7ba2379df34009b198b26839b3a04051c50ef999d6612",
+   "shaWorker": "eb2bd807554c405871a7ba2379df34009b198b26839b3a04051c50ef999d6612",
+   "time": "2026-12-20 20:12:53",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/eb2bd807554c405871a7ba2379df34009b198b26839b3a04051c50ef999d6612"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-exact-cargo-fingerprint-booking.md",
+   "shaBefore": null,
+   "shaLanded": "6a1d6854e3f3148e9734fe0bfff9a5a527790784381df97fa2b3561ac88f920c",
+   "shaWorker": "6a1d6854e3f3148e9734fe0bfff9a5a527790784381df97fa2b3561ac88f920c",
+   "time": "2026-12-20 20:12:53",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/6a1d6854e3f3148e9734fe0bfff9a5a527790784381df97fa2b3561ac88f920c"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-exact-cargo-parent-booking.md",
+   "shaBefore": null,
+   "shaLanded": "187e82af613703f5d4f66a9da06da8721d95618505828b960a18b06d77e0a727",
+   "shaWorker": "187e82af613703f5d4f66a9da06da8721d95618505828b960a18b06d77e0a727",
+   "time": "2026-12-20 20:13:09",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/187e82af613703f5d4f66a9da06da8721d95618505828b960a18b06d77e0a727"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-native-warden-final-tick-replay.md",
+   "shaBefore": "0c463cc2f730db1f5b2518c0079f5db74856226ab46625e28a8908ec172a778b",
+   "shaLanded": "cdd8f65f1336e0a2c1f51755df6c5890b716c70328729e8cae6afb381072f0ea",
+   "shaWorker": "cdd8f65f1336e0a2c1f51755df6c5890b716c70328729e8cae6afb381072f0ea",
+   "time": "2026-12-20 20:13:09",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/cdd8f65f1336e0a2c1f51755df6c5890b716c70328729e8cae6afb381072f0ea"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-os-mcp-replacement-capacity.md",
+   "shaBefore": null,
+   "shaLanded": "489ae30cfc90f2e09494bf4d836e48a0ec1f8cf3c2e4a776c47c933d52477259",
+   "shaWorker": "489ae30cfc90f2e09494bf4d836e48a0ec1f8cf3c2e4a776c47c933d52477259",
+   "time": "2026-12-20 20:13:09",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/489ae30cfc90f2e09494bf4d836e48a0ec1f8cf3c2e4a776c47c933d52477259"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-ts-uncovered-warden-pressure.md",
+   "shaBefore": null,
+   "shaLanded": "91947346210f4fdc59b8be826c4d285fb633def167c91168c1ce413e144f0398",
+   "shaWorker": "91947346210f4fdc59b8be826c4d285fb633def167c91168c1ce413e144f0398",
+   "time": "2026-12-20 20:13:09",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/91947346210f4fdc59b8be826c4d285fb633def167c91168c1ce413e144f0398"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-warden-publication-freshness.md",
+   "shaBefore": null,
+   "shaLanded": "892ef6d14d054469563b815e9a32239eb69569cdd9a6087498303867fc904d66",
+   "shaWorker": "892ef6d14d054469563b815e9a32239eb69569cdd9a6087498303867fc904d66",
+   "time": "2026-12-20 20:13:09",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/892ef6d14d054469563b815e9a32239eb69569cdd9a6087498303867fc904d66"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/macos-application-memory-incident.md",
+   "shaBefore": "0c3155eb46403d98b90e833cdea5dbacb392e9434d991a4b22165a90b477c15b",
+   "shaLanded": "ed10a1c220959cacd0250b69a222bd438eb733187cf144c38d75405d476688df",
+   "shaWorker": "ed10a1c220959cacd0250b69a222bd438eb733187cf144c38d75405d476688df",
+   "time": "2026-12-20 20:13:25",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/ed10a1c220959cacd0250b69a222bd438eb733187cf144c38d75405d476688df"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console-audit.md",
+   "shaBefore": null,
+   "shaLanded": "b95409d414356754986034e710e46e3d88a8d07a1e75282ff30e1ed2a0f45394",
+   "shaWorker": "b95409d414356754986034e710e46e3d88a8d07a1e75282ff30e1ed2a0f45394",
+   "time": "2026-12-20 20:13:25",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/b95409d414356754986034e710e46e3d88a8d07a1e75282ff30e1ed2a0f45394"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console-browser.md",
+   "shaBefore": null,
+   "shaLanded": "d5f6d1c4127738224ad09100126cdb5c7e3f134c467640e8ed7c6a5ccab5b29e",
+   "shaWorker": "d5f6d1c4127738224ad09100126cdb5c7e3f134c467640e8ed7c6a5ccab5b29e",
+   "time": "2026-12-20 20:13:25",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/d5f6d1c4127738224ad09100126cdb5c7e3f134c467640e8ed7c6a5ccab5b29e"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/dashboard-entrypoints.md",
+   "shaBefore": null,
+   "shaLanded": "f3784f73277f225d14d10f1b04dcc410aa656ee3a06fd9d4522ac80e7c1755b0",
+   "shaWorker": "f3784f73277f225d14d10f1b04dcc410aa656ee3a06fd9d4522ac80e7c1755b0",
+   "time": "2026-12-20 20:13:25",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/f3784f73277f225d14d10f1b04dcc410aa656ee3a06fd9d4522ac80e7c1755b0"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/dashboard.md",
+   "shaBefore": null,
+   "shaLanded": "742ca2611d9c8df8fb6e46258f05ea579ccf54877c984331087416100fb4044b",
+   "shaWorker": "742ca2611d9c8df8fb6e46258f05ea579ccf54877c984331087416100fb4044b",
+   "time": "2026-12-20 20:13:25",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/742ca2611d9c8df8fb6e46258f05ea579ccf54877c984331087416100fb4044b"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/fleet-api-research.md",
+   "shaBefore": null,
+   "shaLanded": "cb0531011049093f315385d823c9747476e9e762661bc61a52a698c42c30ba7e",
+   "shaWorker": "cb0531011049093f315385d823c9747476e9e762661bc61a52a698c42c30ba7e",
+   "time": "2026-12-20 20:13:41",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/cb0531011049093f315385d823c9747476e9e762661bc61a52a698c42c30ba7e"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/host-telemetry.md",
+   "shaBefore": null,
+   "shaLanded": "1be9ea0b197bd7ceb41823ebd87eca1cfc975621f481deca00014e83f19bd070",
+   "shaWorker": "1be9ea0b197bd7ceb41823ebd87eca1cfc975621f481deca00014e83f19bd070",
+   "time": "2026-12-20 20:13:41",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/1be9ea0b197bd7ceb41823ebd87eca1cfc975621f481deca00014e83f19bd070"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/mobile-audit.md",
+   "shaBefore": null,
+   "shaLanded": "c314772f6e359ed6fe7a1184011e23f5c53a809ab5ac2c7c0d66a90392f026a3",
+   "shaWorker": "c314772f6e359ed6fe7a1184011e23f5c53a809ab5ac2c7c0d66a90392f026a3",
+   "time": "2026-12-20 20:13:41",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/c314772f6e359ed6fe7a1184011e23f5c53a809ab5ac2c7c0d66a90392f026a3"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/native-dashboard.md",
+   "shaBefore": null,
+   "shaLanded": "0cec1429c2cd48187368aac239137d23c2f890d5f9d1fe5c5bfa6aef4e6258f1",
+   "shaWorker": "0cec1429c2cd48187368aac239137d23c2f890d5f9d1fe5c5bfa6aef4e6258f1",
+   "time": "2026-12-20 20:13:41",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/0cec1429c2cd48187368aac239137d23c2f890d5f9d1fe5c5bfa6aef4e6258f1"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/terminal-verification.md",
+   "shaBefore": null,
+   "shaLanded": "dfed0ced3de2bec94177a90ed7da594cbbd2a6547f1dd43b0debb4cc0905ceee",
+   "shaWorker": "dfed0ced3de2bec94177a90ed7da594cbbd2a6547f1dd43b0debb4cc0905ceee",
+   "time": "2026-12-20 20:13:41",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/dfed0ced3de2bec94177a90ed7da594cbbd2a6547f1dd43b0debb4cc0905ceee"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/cut-preflight.mjs",
+   "shaBefore": "a930c0d8e4cd69c865b5a82fa178034965e3108ddeb0f28dd0035a9d381d8ef0",
+   "shaLanded": "e7dafd717265d56b44f4bacdf3d98606f7c05603d8501333d7798116ee1e627e",
+   "shaWorker": "e7dafd717265d56b44f4bacdf3d98606f7c05603d8501333d7798116ee1e627e",
+   "time": "2026-12-20 20:14:19",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/e7dafd717265d56b44f4bacdf3d98606f7c05603d8501333d7798116ee1e627e"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/fresh-react-2.mjs",
+   "shaBefore": null,
+   "shaLanded": "c6d35945a19d5b48de49e9ef0fbb88ea5a6eb6a8c17e5979249fb9ba7e4c98f9",
+   "shaWorker": "c6d35945a19d5b48de49e9ef0fbb88ea5a6eb6a8c17e5979249fb9ba7e4c98f9",
+   "time": "2026-12-20 20:14:19",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/c6d35945a19d5b48de49e9ef0fbb88ea5a6eb6a8c17e5979249fb9ba7e4c98f9"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/fresh-react.mjs",
+   "shaBefore": null,
+   "shaLanded": "e820dac2d07866727b016c4c325659fd878f3d339ce0a64a50e690df17218424",
+   "shaWorker": "e820dac2d07866727b016c4c325659fd878f3d339ce0a64a50e690df17218424",
+   "time": "2026-12-20 20:14:19",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/e820dac2d07866727b016c4c325659fd878f3d339ce0a64a50e690df17218424"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/install-with-diagnostics.mjs",
+   "shaBefore": "44908087138e27e7845e909ecbeebbe769fd38761e4589f8f1aab3890e42cd1a",
+   "shaLanded": "fa434bc6251dd2060697a6590bd8cc54541d3d2433a5ba51940b7ad393ab5e64",
+   "shaWorker": "fa434bc6251dd2060697a6590bd8cc54541d3d2433a5ba51940b7ad393ab5e64",
+   "time": "2026-12-20 20:14:19",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/fa434bc6251dd2060697a6590bd8cc54541d3d2433a5ba51940b7ad393ab5e64"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-provenance.mjs",
+   "shaBefore": null,
+   "shaLanded": "67270c1e635e0ed87ab9077a1b823148136990edb9977754add769266c4561aa",
+   "shaWorker": "67270c1e635e0ed87ab9077a1b823148136990edb9977754add769266c4561aa",
+   "time": "2026-12-20 20:14:19",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/67270c1e635e0ed87ab9077a1b823148136990edb9977754add769266c4561aa"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/current-run-2026-12-20.md",
+   "shaBefore": "43218dfa9c21760dbcc62a038d4cbf5e1249e12abd5bf6c202ecbdda4157a6d7",
+   "shaLanded": "6d5581721a8c7f52e9fa087b95bb4df1f832f0b477a07e054b4423e5061367ff",
+   "shaWorker": "6d5581721a8c7f52e9fa087b95bb4df1f832f0b477a07e054b4423e5061367ff",
+   "time": "2026-12-20 20:14:35",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/6d5581721a8c7f52e9fa087b95bb4df1f832f0b477a07e054b4423e5061367ff"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/reactor-dependency-preflight.md",
+   "shaBefore": null,
+   "shaLanded": "659cdf9c8a81d721403605db383708407ca287d35b443478973e7c80d057b060",
+   "shaWorker": "659cdf9c8a81d721403605db383708407ca287d35b443478973e7c80d057b060",
+   "time": "2026-12-20 20:14:35",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/659cdf9c8a81d721403605db383708407ca287d35b443478973e7c80d057b060"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/reinstall-diagnostics.md",
+   "shaBefore": null,
+   "shaLanded": "645717ff84958b0f2e33d5110dea54addc32c9dc0f497cd2680adf8cb4dd0ad0",
+   "shaWorker": "645717ff84958b0f2e33d5110dea54addc32c9dc0f497cd2680adf8cb4dd0ad0",
+   "time": "2026-12-20 20:14:35",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/645717ff84958b0f2e33d5110dea54addc32c9dc0f497cd2680adf8cb4dd0ad0"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-acceptance-route.md",
+   "shaBefore": "83ff5763df857d79879bd183c00d842624ec4a281a82ddd223af5398c61178a8",
+   "shaLanded": "f22bcbf5dbcfc8580aa7b783a87b5d9f1c1339f8f8ed74869f176941cb0d622d",
+   "shaWorker": "f22bcbf5dbcfc8580aa7b783a87b5d9f1c1339f8f8ed74869f176941cb0d622d",
+   "time": "2026-12-20 20:14:35",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/f22bcbf5dbcfc8580aa7b783a87b5d9f1c1339f8f8ed74869f176941cb0d622d"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-asset-decode-route.md",
+   "shaBefore": null,
+   "shaLanded": "81603a90cb66729db6e03b31500a73f65919ead4baa06f96eacd2672db4f1ee2",
+   "shaWorker": "81603a90cb66729db6e03b31500a73f65919ead4baa06f96eacd2672db4f1ee2",
+   "time": "2026-12-20 20:14:35",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/81603a90cb66729db6e03b31500a73f65919ead4baa06f96eacd2672db4f1ee2"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-browser-decode-budget.md",
+   "shaBefore": null,
+   "shaLanded": "fc413640bcca552dbe0be8c4b408bafe2cb257ef1b0b8c566e5a64b811ce4c23",
+   "shaWorker": "fc413640bcca552dbe0be8c4b408bafe2cb257ef1b0b8c566e5a64b811ce4c23",
+   "time": "2026-12-20 20:14:51",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/fc413640bcca552dbe0be8c4b408bafe2cb257ef1b0b8c566e5a64b811ce4c23"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-native-decode-control.md",
+   "shaBefore": null,
+   "shaLanded": "65ccf206bf4479940da0a3db32d8362f587b6211305165298b479d618a6fd817",
+   "shaWorker": "65ccf206bf4479940da0a3db32d8362f587b6211305165298b479d618a6fd817",
+   "time": "2026-12-20 20:14:51",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/65ccf206bf4479940da0a3db32d8362f587b6211305165298b479d618a6fd817"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-raster-drain-test-audit.md",
+   "shaBefore": null,
+   "shaLanded": "c182a3dd73a12c4409d59a558524f7c1f63b386875642030b2ab40970ad063fe",
+   "shaWorker": "c182a3dd73a12c4409d59a558524f7c1f63b386875642030b2ab40970ad063fe",
+   "time": "2026-12-20 20:14:51",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/c182a3dd73a12c4409d59a558524f7c1f63b386875642030b2ab40970ad063fe"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/📓️exact-capture-recovery.md",
+   "shaBefore": null,
+   "shaLanded": "06d024c4f407b09df6da8e466f289d9c63b830d492389f1f8e29dc1b285ec44c",
+   "shaWorker": "06d024c4f407b09df6da8e466f289d9c63b830d492389f1f8e29dc1b285ec44c",
+   "time": "2026-12-20 20:14:51",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/06d024c4f407b09df6da8e466f289d9c63b830d492389f1f8e29dc1b285ec44c"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/📓️replica-verbs-dependencies.md",
+   "shaBefore": null,
+   "shaLanded": "2ea5bfa3d49e64e441bd1192b17fa272e9bd542c4123ffe54fe860d8ed8516c9",
+   "shaWorker": "2ea5bfa3d49e64e441bd1192b17fa272e9bd542c4123ffe54fe860d8ed8516c9",
+   "time": "2026-12-20 20:14:51",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/2ea5bfa3d49e64e441bd1192b17fa272e9bd542c4123ffe54fe860d8ed8516c9"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/📓️sealed-exact-source.md",
+   "shaBefore": "5713f75625edb0f1c11939048bf3f7202b84d3be12110af2f88cca6f1a740f15",
+   "shaLanded": "5267e0ddb8812db9c5ada466eb8907e54e3032f640afc48468d8ad60389f193d",
+   "shaWorker": "5267e0ddb8812db9c5ada466eb8907e54e3032f640afc48468d8ad60389f193d",
+   "time": "2026-12-20 20:15:07",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/5267e0ddb8812db9c5ada466eb8907e54e3032f640afc48468d8ad60389f193d"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/📓️wgpu-source-preflight.md",
+   "shaBefore": null,
+   "shaLanded": "e7f015b09c09836b526b4042a42617076a20e534de5b5fc57bfdb43f55bf0c76",
+   "shaWorker": "e7f015b09c09836b526b4042a42617076a20e534de5b5fc57bfdb43f55bf0c76",
+   "time": "2026-12-20 20:15:07",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/e7f015b09c09836b526b4042a42617076a20e534de5b5fc57bfdb43f55bf0c76"
+  },
+  {
+   "origin": "g1-m21",
+   "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/Cargo.toml",
+   "shaBefore": "70eb9cdd5f331bd47b551b6c5a47b685ee84bb98f235af0dc42172c41635feef",
+   "shaLanded": "cd19db708e77f40f34a1f7d65fd864befcb4854e0483ef62c1b7c0eded7ec7de",
+   "shaWorker": "cd19db708e77f40f34a1f7d65fd864befcb4854e0483ef62c1b7c0eded7ec7de",
+   "time": "2026-12-20 20:15:22",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/cd19db708e77f40f34a1f7d65fd864befcb4854e0483ef62c1b7c0eded7ec7de"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/watch-draw-cut.ts",
+   "shaBefore": "c864fa84ce98659dd47f1c37b64e73b1c557c55ddcdc9d21a0c2ba4cccc2149a",
+   "shaLanded": "b327a55baeb0013c065cf6bf10f50cf7e113e5ea43aa9bad02a6781c1a932098",
+   "shaWorker": "b327a55baeb0013c065cf6bf10f50cf7e113e5ea43aa9bad02a6781c1a932098",
+   "time": "2026-12-20 20:15:46",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/b327a55baeb0013c065cf6bf10f50cf7e113e5ea43aa9bad02a6781c1a932098"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/CHANNEL-BOUNDARY.md",
+   "shaBefore": null,
+   "shaLanded": "82a3de59137f88f15a4d09577f5e09b3ec13177eb45408f43de8792b9c2c7283",
+   "shaWorker": "82a3de59137f88f15a4d09577f5e09b3ec13177eb45408f43de8792b9c2c7283",
+   "time": "2026-12-20 20:15:46",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/82a3de59137f88f15a4d09577f5e09b3ec13177eb45408f43de8792b9c2c7283"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/EMITTER-LEASE-ORDER.md",
+   "shaBefore": null,
+   "shaLanded": "94395a8aa1b7a8b503798345732a8ab1fd8e589a1aa8952d9201b00cdaaa65fa",
+   "shaWorker": "94395a8aa1b7a8b503798345732a8ab1fd8e589a1aa8952d9201b00cdaaa65fa",
+   "time": "2026-12-20 20:15:46",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/94395a8aa1b7a8b503798345732a8ab1fd8e589a1aa8952d9201b00cdaaa65fa"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-end-to-end-dec20.md",
+   "shaBefore": "01b2da5514dbbd14b8d8774e07b5ffac8d6df49f1312687e8dac8b45611058dd",
+   "shaLanded": "350125998d85972100e466a84aae90f7015a9230ceab1a16f62554336ed5ab11",
+   "shaWorker": "350125998d85972100e466a84aae90f7015a9230ceab1a16f62554336ed5ab11",
+   "time": "2026-12-20 20:15:46",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/350125998d85972100e466a84aae90f7015a9230ceab1a16f62554336ed5ab11"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-gltf-format-owner-dec20.md",
+   "shaBefore": null,
+   "shaLanded": "f0201eecc60dc13dd6915ce952f93520635f7eb1dbeea361c1db4f1937813d22",
+   "shaWorker": "f0201eecc60dc13dd6915ce952f93520635f7eb1dbeea361c1db4f1937813d22",
+   "time": "2026-12-20 20:15:46",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/f0201eecc60dc13dd6915ce952f93520635f7eb1dbeea361c1db4f1937813d22"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-serial-growth-waits-dec20.md",
+   "shaBefore": null,
+   "shaLanded": "7b808680fae4ea076a6fee6cf3556e01588f64a2e6796653381b73470de10f62",
+   "shaWorker": "7b808680fae4ea076a6fee6cf3556e01588f64a2e6796653381b73470de10f62",
+   "time": "2026-12-20 20:16:02",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/7b808680fae4ea076a6fee6cf3556e01588f64a2e6796653381b73470de10f62"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-unit-admission-estimate-dec20.md",
+   "shaBefore": null,
+   "shaLanded": "af32e85a90afe30a4487de682f855e5e3c92c499c8108bb1469e7cc5653fdee2",
+   "shaWorker": "af32e85a90afe30a4487de682f855e5e3c92c499c8108bb1469e7cc5653fdee2",
+   "time": "2026-12-20 20:16:02",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/af32e85a90afe30a4487de682f855e5e3c92c499c8108bb1469e7cc5653fdee2"
+  },
+  {
+   "origin": "g1-m10",
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/📋️publication.json",
+   "shaBefore": null,
+   "shaLanded": "89e797d1b73e2386641598deaed77f23d33cac6fa73d35ae0f705215df0bbfb9",
+   "shaWorker": "89e797d1b73e2386641598deaed77f23d33cac6fa73d35ae0f705215df0bbfb9",
+   "time": "2026-12-20 20:17:22",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/89e797d1b73e2386641598deaed77f23d33cac6fa73d35ae0f705215df0bbfb9"
+  },
+  {
+   "origin": "g1-m10",
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/📋️publication.schema.json",
+   "shaBefore": null,
+   "shaLanded": "77efe90f5ca3311ba81b121085217ed1df3cfb2e5500b3fd8fd169312b50695b",
+   "shaWorker": "77efe90f5ca3311ba81b121085217ed1df3cfb2e5500b3fd8fd169312b50695b",
+   "time": "2026-12-20 20:17:22",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/77efe90f5ca3311ba81b121085217ed1df3cfb2e5500b3fd8fd169312b50695b"
+  },
+  {
+   "origin": "g1-m10",
+   "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/📋️publication.test.ts",
+   "shaBefore": null,
+   "shaLanded": "39cb43a5411df87d38be8ff9815a9e02b65d90533a7a9be360e0680ab0230f8c",
+   "shaWorker": "39cb43a5411df87d38be8ff9815a9e02b65d90533a7a9be360e0680ab0230f8c",
+   "time": "2026-12-20 20:17:22",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/39cb43a5411df87d38be8ff9815a9e02b65d90533a7a9be360e0680ab0230f8c"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/ARCHIVE-SETTLED-CS-INDEX.mjs",
+   "shaBefore": null,
+   "shaLanded": "b6e7ca2a1ba8212d290c8f7dd898275c02de9e178b006729ef15562d345b23c2",
+   "shaWorker": "b6e7ca2a1ba8212d290c8f7dd898275c02de9e178b006729ef15562d345b23c2",
+   "time": "2026-12-20 20:18:56",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/b6e7ca2a1ba8212d290c8f7dd898275c02de9e178b006729ef15562d345b23c2"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/ARCHIVE-SETTLED-CS-VERIFY.mjs",
+   "shaBefore": null,
+   "shaLanded": "254e9c6e2307bca587a80596b0784d43142ff46970e470bcb3534ee0ddd01d5a",
+   "shaWorker": "254e9c6e2307bca587a80596b0784d43142ff46970e470bcb3534ee0ddd01d5a",
+   "time": "2026-12-20 20:18:56",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/254e9c6e2307bca587a80596b0784d43142ff46970e470bcb3534ee0ddd01d5a"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/ARCHIVE-SETTLED-RUN-LOGS.mjs",
+   "shaBefore": null,
+   "shaLanded": "a1f22c2d37c098d465080894e6e2208341fe545df810dc679294ed996a73b913",
+   "shaWorker": "a1f22c2d37c098d465080894e6e2208341fe545df810dc679294ed996a73b913",
+   "time": "2026-12-20 20:18:56",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/a1f22c2d37c098d465080894e6e2208341fe545df810dc679294ed996a73b913"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/ARCHIVE-SETTLED-WN-CS-INDEX.mjs",
+   "shaBefore": null,
+   "shaLanded": "083454ff421b4cdeb57960d3d69772b53688f0ae9bbd3f8715445998a637f642",
+   "shaWorker": "083454ff421b4cdeb57960d3d69772b53688f0ae9bbd3f8715445998a637f642",
+   "time": "2026-12-20 20:18:56",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/083454ff421b4cdeb57960d3d69772b53688f0ae9bbd3f8715445998a637f642"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/ARCHIVE-SETTLED-WN-CS-VERIFY.mjs",
+   "shaBefore": null,
+   "shaLanded": "455f62a9c1d588fac7cefc35f032b26bb94c8c64cec62d492c3d2e5a1c8b596a",
+   "shaWorker": "455f62a9c1d588fac7cefc35f032b26bb94c8c64cec62d492c3d2e5a1c8b596a",
+   "time": "2026-12-20 20:18:56",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/455f62a9c1d588fac7cefc35f032b26bb94c8c64cec62d492c3d2e5a1c8b596a"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/archive-unused-layout-cargo-cache.py",
+   "shaBefore": null,
+   "shaLanded": "0fae9fa64d7ba3ce4cafeec98b9902598c4d1b119d4415602cb9e69f5a83f737",
+   "shaWorker": "0fae9fa64d7ba3ce4cafeec98b9902598c4d1b119d4415602cb9e69f5a83f737",
+   "time": "2026-12-20 20:19:12",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/0fae9fa64d7ba3ce4cafeec98b9902598c4d1b119d4415602cb9e69f5a83f737"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/restore-layout-planning-crate-archives.py",
+   "shaBefore": null,
+   "shaLanded": "c4dfa750d339fd94c5ec0d0c56174ee496195b708765ced986b6057f9c0177b9",
+   "shaWorker": "c4dfa750d339fd94c5ec0d0c56174ee496195b708765ced986b6057f9c0177b9",
+   "time": "2026-12-20 20:19:12",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/c4dfa750d339fd94c5ec0d0c56174ee496195b708765ced986b6057f9c0177b9"
+  },
+  {
+   "origin": "g1-m17",
+   "path": "🌎️hub/🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🌐️browser/evidence.d.mts",
+   "shaBefore": null,
+   "shaLanded": "0631e30f78882c29aa812f618acad6e61f3cd01e0a300a31b118a37076d8b60f",
+   "shaWorker": "0631e30f78882c29aa812f618acad6e61f3cd01e0a300a31b118a37076d8b60f",
+   "time": "2026-12-20 20:19:12",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/0631e30f78882c29aa812f618acad6e61f3cd01e0a300a31b118a37076d8b60f"
+  },
+  {
+   "origin": "g1-m17",
+   "path": "🌎️hub/🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🌐️browser/🖍️pointer/socket.mjs",
+   "shaBefore": "70bd8161d8721c25a294df5e3c11ac96b0af95144d3006f9eeb76b2afbe7ff2c",
+   "shaLanded": "663791a357beec0ba7fd0f67d117691e067c3ba1870d6be592e188687a1ff83b",
+   "shaWorker": "663791a357beec0ba7fd0f67d117691e067c3ba1870d6be592e188687a1ff83b",
+   "time": "2026-12-20 20:19:12",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/663791a357beec0ba7fd0f67d117691e067c3ba1870d6be592e188687a1ff83b"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/COMPILER-RETRY-HEADROOM-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "ff933de6c40859ba2e41a51a1851c2cedec0dbbb9ea873afd1433c503fef7904",
+   "shaWorker": "ff933de6c40859ba2e41a51a1851c2cedec0dbbb9ea873afd1433c503fef7904",
+   "time": "2026-12-20 20:19:12",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/ff933de6c40859ba2e41a51a1851c2cedec0dbbb9ea873afd1433c503fef7904"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/GRAPH-JOURNAL-PORT-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "369fb81ef788a1ad6ae20608edccc8e9d5cf8395a0d00c058c916109af7c165e",
+   "shaWorker": "369fb81ef788a1ad6ae20608edccc8e9d5cf8395a0d00c058c916109af7c165e",
+   "time": "2026-12-20 20:19:28",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/369fb81ef788a1ad6ae20608edccc8e9d5cf8395a0d00c058c916109af7c165e"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/LAYOUT-MUTATION-CARVE-PLAN-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "320882bd85e217ac7ca32bac21e2800a47f9dc61f61bd8f9fe1174688d3d7729",
+   "shaWorker": "320882bd85e217ac7ca32bac21e2800a47f9dc61f61bd8f9fe1174688d3d7729",
+   "time": "2026-12-20 20:19:28",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/320882bd85e217ac7ca32bac21e2800a47f9dc61f61bd8f9fe1174688d3d7729"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/LAYOUT-VERIFICATION-20261220.md",
+   "shaBefore": "2571ef9dc3a6f12c2e66066db2e9f709b2d9aae66de2d0dcd6cb691baae5e53a",
+   "shaLanded": "e03776fdef46c1cce9f523bd2c503d9671f458a5f46f5a8d96d2017cee2ccc5c",
+   "shaWorker": "e03776fdef46c1cce9f523bd2c503d9671f458a5f46f5a8d96d2017cee2ccc5c",
+   "time": "2026-12-20 20:19:28",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/e03776fdef46c1cce9f523bd2c503d9671f458a5f46f5a8d96d2017cee2ccc5c"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/PACK-RECEIVING-CLOSURE-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "75b2229a059a6017eb020dbef521dc7b508bf3b7b5ba2d1cb07eea1a117cebf3",
+   "shaWorker": "75b2229a059a6017eb020dbef521dc7b508bf3b7b5ba2d1cb07eea1a117cebf3",
+   "time": "2026-12-20 20:19:28",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/75b2229a059a6017eb020dbef521dc7b508bf3b7b5ba2d1cb07eea1a117cebf3"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/REPO-RELEASE-PROOF-CLOSURE-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "48b43ed3a6ad26327a49219facacaf66d52b5a39de709539814a4f45e1146308",
+   "shaWorker": "48b43ed3a6ad26327a49219facacaf66d52b5a39de709539814a4f45e1146308",
+   "time": "2026-12-20 20:19:28",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/48b43ed3a6ad26327a49219facacaf66d52b5a39de709539814a4f45e1146308"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/RETAINED-LAYOUT-ROOT-CAPACITY-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "63554fa66c6fd25d8620f6f374db5edaebba10bd32e455c40a0e58b891af19de",
+   "shaWorker": "63554fa66c6fd25d8620f6f374db5edaebba10bd32e455c40a0e58b891af19de",
+   "time": "2026-12-20 20:19:44",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/63554fa66c6fd25d8620f6f374db5edaebba10bd32e455c40a0e58b891af19de"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/RETRY-WORKSPACE-SELECTION-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "176e0fd18d7e32be745b2a89300c7588a4afd970c9abde60a1e1d0c879c795ca",
+   "shaWorker": "176e0fd18d7e32be745b2a89300c7588a4afd970c9abde60a1e1d0c879c795ca",
+   "time": "2026-12-20 20:19:44",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/176e0fd18d7e32be745b2a89300c7588a4afd970c9abde60a1e1d0c879c795ca"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/VALIDATED-SNAPSHOT-RECEIVING-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "5a08be80e1cd102349d9d5a7d27ada79904258024fbcf7bc0a77ee2f826ff137",
+   "shaWorker": "5a08be80e1cd102349d9d5a7d27ada79904258024fbcf7bc0a77ee2f826ff137",
+   "time": "2026-12-20 20:19:45",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/5a08be80e1cd102349d9d5a7d27ada79904258024fbcf7bc0a77ee2f826ff137"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/WARM-RETRY-SPACE-RECOVERY-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "16476b20904ae20833bc44e1689ad70c1bb3c215d6c3f4de316bae2acca16712",
+   "shaWorker": "16476b20904ae20833bc44e1689ad70c1bb3c215d6c3f4de316bae2acca16712",
+   "time": "2026-12-20 20:19:45",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/16476b20904ae20833bc44e1689ad70c1bb3c215d6c3f4de316bae2acca16712"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/🎫️ticket.json",
+   "shaBefore": null,
+   "shaLanded": "13a807523f2fbf626b7cd5f90d939e08eb0ccb99d6039bc6d0d0cacd29c7dff2",
+   "shaWorker": "13a807523f2fbf626b7cd5f90d939e08eb0ccb99d6039bc6d0d0cacd29c7dff2",
+   "time": "2026-12-20 21:36:17",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/13a807523f2fbf626b7cd5f90d939e08eb0ccb99d6039bc6d0d0cacd29c7dff2"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console-browser.cjs",
+   "shaBefore": null,
+   "shaLanded": "2dbd2b87b7287fcd11e1e9bd5c7e621206716febc41ca34ed8c36664107c2b80",
+   "shaWorker": "2dbd2b87b7287fcd11e1e9bd5c7e621206716febc41ca34ed8c36664107c2b80",
+   "time": "2026-12-20 21:36:17",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/2dbd2b87b7287fcd11e1e9bd5c7e621206716febc41ca34ed8c36664107c2b80"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/integration.cjs",
+   "shaBefore": null,
+   "shaLanded": "7c28b5ee43a2473f3b054babc1466b092cc51cd6a6a83c8a94789b10840c92c1",
+   "shaWorker": "7c28b5ee43a2473f3b054babc1466b092cc51cd6a6a83c8a94789b10840c92c1",
+   "time": "2026-12-20 21:36:17",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/7c28b5ee43a2473f3b054babc1466b092cc51cd6a6a83c8a94789b10840c92c1"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-control-plane-status-brief.md",
+   "shaBefore": "eb2bd807554c405871a7ba2379df34009b198b26839b3a04051c50ef999d6612",
+   "shaLanded": "748a389092bb1f889325c9b4742b1392cc7ab42220733bcdbfdbe87e99cb68d0",
+   "shaWorker": "748a389092bb1f889325c9b4742b1392cc7ab42220733bcdbfdbe87e99cb68d0",
+   "time": "2026-12-20 21:36:17",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/748a389092bb1f889325c9b4742b1392cc7ab42220733bcdbfdbe87e99cb68d0"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/current-run-2026-12-20.md",
+   "shaBefore": "6d5581721a8c7f52e9fa087b95bb4df1f832f0b477a07e054b4423e5061367ff",
+   "shaLanded": "b27ebaa3789e5521913e511e71151ee4fd6df8b4b7ab7fd48d083c000b7fd042",
+   "shaWorker": "b27ebaa3789e5521913e511e71151ee4fd6df8b4b7ab7fd48d083c000b7fd042",
+   "time": "2026-12-20 21:36:30",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/b27ebaa3789e5521913e511e71151ee4fd6df8b4b7ab7fd48d083c000b7fd042"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-acceptance-route.md",
+   "shaBefore": "f22bcbf5dbcfc8580aa7b783a87b5d9f1c1339f8f8ed74869f176941cb0d622d",
+   "shaLanded": "a87e4461d96f2cecf8d7d3d9d0685d27622ee9d81d1041d8ec7d17d781ec6e0f",
+   "shaWorker": "a87e4461d96f2cecf8d7d3d9d0685d27622ee9d81d1041d8ec7d17d781ec6e0f",
+   "time": "2026-12-20 21:36:30",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/a87e4461d96f2cecf8d7d3d9d0685d27622ee9d81d1041d8ec7d17d781ec6e0f"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-mounted-raster-recovery.md",
+   "shaBefore": null,
+   "shaLanded": "0fa84d4daa8bad0ed7a8585420bea80e2bbc1da54d743dbb4c763772c9b4d952",
+   "shaWorker": "0fa84d4daa8bad0ed7a8585420bea80e2bbc1da54d743dbb4c763772c9b4d952",
+   "time": "2026-12-20 21:36:30",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/0fa84d4daa8bad0ed7a8585420bea80e2bbc1da54d743dbb4c763772c9b4d952"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/watch-draw-cut.ts",
+   "shaBefore": "b327a55baeb0013c065cf6bf10f50cf7e113e5ea43aa9bad02a6781c1a932098",
+   "shaLanded": "716d049b92b22d14ba868f032cfa5e5d97a32d0f52ebb58dcdcd9e0842b88d06",
+   "shaWorker": "716d049b92b22d14ba868f032cfa5e5d97a32d0f52ebb58dcdcd9e0842b88d06",
+   "time": "2026-12-20 21:36:50",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/716d049b92b22d14ba868f032cfa5e5d97a32d0f52ebb58dcdcd9e0842b88d06"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-end-to-end-dec20.md",
+   "shaBefore": "350125998d85972100e466a84aae90f7015a9230ceab1a16f62554336ed5ab11",
+   "shaLanded": "70bb91d85c4448522e62a33e41d22f94049c1b19d19e16cf41a1ea59459d39d5",
+   "shaWorker": "70bb91d85c4448522e62a33e41d22f94049c1b19d19e16cf41a1ea59459d39d5",
+   "time": "2026-12-20 21:36:50",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/70bb91d85c4448522e62a33e41d22f94049c1b19d19e16cf41a1ea59459d39d5"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/LAYOUT-VERIFICATION-20261220.md",
+   "shaBefore": "e03776fdef46c1cce9f523bd2c503d9671f458a5f46f5a8d96d2017cee2ccc5c",
+   "shaLanded": "3863488e8b3acdde468ec78a20c296a32066defb666837beba98f04c4e5097f5",
+   "shaWorker": "3863488e8b3acdde468ec78a20c296a32066defb666837beba98f04c4e5097f5",
+   "time": "2026-12-20 21:36:59",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/3863488e8b3acdde468ec78a20c296a32066defb666837beba98f04c4e5097f5"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/SETTLED-COMPONENT-LOG-ARCHIVE-20261220.md",
+   "shaBefore": null,
+   "shaLanded": "731a7e6965339b6288b56d4ae2ba157ca0ab685dba74c0c51247a121f1ade1fe",
+   "shaWorker": "731a7e6965339b6288b56d4ae2ba157ca0ab685dba74c0c51247a121f1ade1fe",
+   "time": "2026-12-20 21:36:59",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/731a7e6965339b6288b56d4ae2ba157ca0ab685dba74c0c51247a121f1ade1fe"
+  }
+ ],
+ "skipped": [
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/H105/stage4-uploader-spill/tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🧪️tests/💧️spill/🟦️.ts",
+   "reason": "source mirror inside a ticket folder (rule: no source copies in tickets; discovery risk)"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/H105/stage4-uploader-spill/tree/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts",
+   "reason": "source mirror inside a ticket folder (rule: no source copies in tickets; discovery risk)"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/R25/new/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/🧪️tests/🪟️publication-window/🟦️.ts",
+   "reason": "source mirror inside a ticket folder"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/R30/payload/base/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/♻️retirement/🧬️schema/🔣️.json",
+   "reason": "source mirror inside a ticket folder"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/R45/new/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🌐️remote-exchange/🧪️tests/🧹️lost-leaves/🟦️.ts",
+   "reason": "source mirror inside a ticket folder"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/R5/new/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🗓️scheduling/🧪️tests/🧭️boundary/🧬️schema/🔣️.json",
+   "reason": "source mirror inside a ticket folder"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️28/GENERATED-RECORD-CODECS-WITH-ROUND-TRIP-LAWS-AND-A-FIRST-OPEN-SPEED-FLOOR/stage-grant-record/tree/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💾️grant-record/🤖️generated/🟦️.ts",
+   "reason": "source mirror inside a ticket folder (rule: no source copies in tickets; discovery risk)"
+  },
+  {
+   "origin": "g1-m17",
+   "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🖼️frame/👥️batch/🔺️output/🦀️.rs",
+   "reason": "held: crate not in any layout target and no before/after compile possible"
+  },
+  {
+   "origin": "g1-m10",
+   "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/📜️formats/📦️packages/🦀️rust/Cargo.toml",
+   "reason": "held: gltf workspace Cargo.lock out of date before landing, no before/after test possible"
+  },
+  {
+   "origin": "g1-m10",
+   "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/📜️formats/🦀️.rs",
+   "reason": "held: same as the formats Cargo.toml"
+  },
+  {
+   "origin": "g1-m21",
+   "path": "GENERATED-RECORD-CODECS…/stage-grant-record/tree/…/🤖️generated/🟦️.ts",
+   "reason": "source mirror inside a ticket folder"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️28/GENERATED-RECORD-CODECS-WITH-ROUND-TRIP-LAWS-AND-A-FIRST-OPEN-SPEED-FLOOR/stage-grant-record/tree/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💾️grant-record/🤖️generated/🟦️.ts",
+   "reason": "source mirror inside a ticket folder (rule: no source copies in tickets; discovery risk)"
+  },
+  {
+   "origin": "g1-m21",
+   "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/Cargo.toml",
+   "reason": "no Rust or Cargo files (RUSTRULE: every Rust change rebuilds all workers)"
+  }
+ ]
+}

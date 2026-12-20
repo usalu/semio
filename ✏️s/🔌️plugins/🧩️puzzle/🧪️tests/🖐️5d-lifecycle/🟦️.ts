@@ -8,6 +8,7 @@ import { attachFolder } from "@semio-tech/framework/time-travel/testing/history-
 import { prepareChord } from "@semio-tech/framework/time-travel/testing/band";
 import { DESKTOP, onFreshPages, use, waitUntil } from "@semio-tech/framework/time-travel/testing/page";
 import { verdict } from "@semio-tech/framework/time-travel/testing/report";
+import { puzzle5dWorldSelectionIsClearV1, readPuzzle5dWorldSelectionV1 } from "./🎯️selection.ts";
 
 const plan = JSON.parse(readFileSync(new URL("./🔣️.json", import.meta.url), "utf8")) as { schema: string; boardWindow: string; worldWindow: string; boardDrag: [number, number]; worldDrag: [number, number]; grid: number[]; background: [number, number][]; minimumMovement: number };
 type Positions = Record<string, [number, number]>;
@@ -21,7 +22,7 @@ const worldPositions = async (): Promise<WorldPositions> => {
 };
 const worldSelection = async () => {
   const value = await world().getAttribute("data-selection-json").catch(() => null);
-  return value === null ? null : JSON.parse(value) as { selectedIds?: string[]; activeObjectId?: string | null };
+  return readPuzzle5dWorldSelectionV1(value);
 };
 const changed = (a: Positions, b: Positions, id: string) => Boolean(a[id] && b[id] && Math.hypot(a[id][0] - b[id][0], a[id][1] - b[id][1]) > plan.minimumMovement);
 const same = (a: Positions, b: Positions) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((id) => b[id] && Math.hypot(a[id][0] - b[id][0], a[id][1] - b[id][1]) < 1e-6);
@@ -70,7 +71,7 @@ const lifecycle = async () => onFreshPages(async (open) => {
       let cleared = false;
       for (const [bx, by] of plan.background) {
         await page.mouse.click(worldBox.x + worldBox.width * bx, worldBox.y + worldBox.height * by);
-        const observed = await waitUntil(worldSelection, (selection) => selection !== null && (selection.selectedIds?.length ?? 0) === 0 && !selection.activeObjectId, 1500, 200);
+        const observed = await waitUntil(worldSelection, puzzle5dWorldSelectionIsClearV1, 1500, 200);
         if (observed.ok) { cleared = true; break; }
       }
       if (!cleared) { verdict("5d-world-selection-cleared", false, { selection: await worldSelection() }); return; }

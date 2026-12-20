@@ -574,12 +574,27 @@
         }
       }
     },
+    "RouteSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "expected"],
+      "properties": {
+        "input": { "type": "string" },
+        "expected": {
+          "anyOf": [
+            { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+            { "enum": ["empty", "unknown"] }
+          ]
+        }
+      }
+    },
     "Table": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "version",
         "routes",
+        "routeSelections",
         "remedy",
         "verdicts",
         "remedyVerdicts",
@@ -599,6 +614,11 @@
         },
         "remedy": {
           "$ref": "#/definitions/Remedy"
+        },
+        "routeSelections": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/RouteSelection" }
         },
         "verdicts": {
           "type": "array",

@@ -169,6 +169,10 @@ export function createScriptTerminationGuardV1(options:Readonly<{exit:(code:numb
   const timer=port.after(end,grace);release=()=>{timer.clear();armed=false;reprieves.delete(release!);release=undefined;};reprieves.add(release);
  };
 }
+/** 🪪️ The sentence that names who sent a termination signal to this process, English then German: the sender of the kill record that targets this pid or its group when one exists (`journal`, see `killSenderV1`), otherwise the statement that no repo tool sent it, with the pid, the parent pid and the parent's command, so a cancelled install never ends without naming its sender or the fact that it came from outside. Pure. @see ./🧬️schema/🔣️.json `Notice.sentBy` */
+export function scriptProcessSignalSenderNoticeV1(facts:Readonly<{signal:string;pid:number;ppid:number;parent?:string;journal?:string}>,languages:readonly("en"|"de")[]):string{
+ return facts.journal!==undefined?scriptProcessWatchdogNoticeV1("sentBy",{signal:facts.signal,pid:facts.pid,sender:facts.journal},languages):scriptProcessWatchdogNoticeV1("sentOutside",{signal:facts.signal,pid:facts.pid,ppid:facts.ppid,parent:facts.parent??"?"},languages);
+}
 /** 🕊️ Cancels every pending grace exit of this process, one registry per process however many copies of this module are loaded: a signal that the capacity gate sent to preempt the run is answered by running the same invocation again in this very process, and the exit armed by that signal must not end the run that replaced it (a later signal arms a new grace). Returns how many pending exits were cancelled. */
 export function reprieveScriptProcessTerminationsV1():number{const pending=[...reprieves];for(const release of pending)release();return pending.length;}
 

@@ -1,0 +1,481 @@
+{
+  "base": {
+    "level": "calm",
+    "hold": false,
+    "trigger": null,
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "guardMegabytes": 2800,
+    "dangerMegabytes": 1200,
+    "resumeMegabytes": 3600,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 4000,
+    "headroomDangerMegabytes": 2300,
+    "actions": []
+  },
+  "law": {
+    "depth": 0,
+    "trigger": null,
+    "deficitMegabytes": 0,
+    "terminate": [],
+    "suspend": [],
+    "helplessMegabytes": 0,
+    "inFlightMegabytes": 0,
+    "suspendBlocked": false,
+    "resumeBlocked": false,
+    "underServiceMinimumMegabytes": 1024
+  },
+  "sequences": [
+    {
+      "name": "safety holds warning before calm and accumulates only counted intervals",
+      "priorCalmMilliseconds": 900,
+      "ticks": [
+        {
+          "priorDecision": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "pressure",
+            "calmTicks": 1,
+            "swapMilliseconds": 800
+          },
+          "intervalMilliseconds": 1000,
+          "expected": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "pressure",
+            "actions": [],
+            "terminated": [],
+            "calmMilliseconds": 1900
+          }
+        },
+        {
+          "priorDecision": {
+            "calmTicks": 2,
+            "swapMilliseconds": 500
+          },
+          "safety": {
+            "depth": 1,
+            "trigger": "backing-ceiling"
+          },
+          "intervalMilliseconds": 1100,
+          "expected": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "backing-ceiling",
+            "actions": [],
+            "terminated": [],
+            "calmMilliseconds": 3000
+          }
+        },
+        {
+          "priorDecision": {
+            "calmTicks": 3,
+            "swapMilliseconds": 0
+          },
+          "expected": {
+            "level": "calm",
+            "hold": false,
+            "trigger": null,
+            "actions": [],
+            "terminated": [],
+            "calmMilliseconds": 4000
+          }
+        },
+        {
+          "priorDecision": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "swap",
+            "calmTicks": 0,
+            "swapMilliseconds": 1500
+          },
+          "expected": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "swap",
+            "actions": [],
+            "terminated": [],
+            "calmMilliseconds": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "guard overrun overrides trigger and preserves untouched affected ordering",
+      "priorCalmMilliseconds": 0,
+      "ticks": [
+        {
+          "priorDecision": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "pressure",
+            "actions": [
+              {
+                "action": "suspend",
+                "id": "x",
+                "reason": "guard"
+              },
+              {
+                "action": "report",
+                "id": "u",
+                "reason": "cap",
+                "capMegabytes": 2048
+              },
+              {
+                "action": "resume",
+                "id": "y",
+                "reason": "calm"
+              },
+              {
+                "action": "report",
+                "id": "spec",
+                "reason": "ceiling"
+              }
+            ]
+          },
+          "safety": {
+            "depth": 1,
+            "trigger": "grant",
+            "resumeBlocked": true,
+            "terminate": [
+              {
+                "id": "spec",
+                "trigger": "grant"
+              }
+            ]
+          },
+          "expected": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "grant",
+            "actions": [
+              {
+                "action": "suspend",
+                "id": "x",
+                "reason": "guard"
+              },
+              {
+                "action": "report",
+                "id": "u",
+                "reason": "cap",
+                "capMegabytes": 2048
+              },
+              {
+                "action": "cancel",
+                "id": "spec",
+                "reason": "guard"
+              }
+            ],
+            "terminated": [
+              [
+                "spec",
+                "grant"
+              ]
+            ],
+            "calmMilliseconds": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "danger overlays explicit replacements and protects paid service resumes",
+      "priorCalmMilliseconds": 1850,
+      "ticks": [
+        {
+          "priorDecision": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "pressure",
+            "actions": [
+              {
+                "action": "resume",
+                "id": "interactive",
+                "reason": "calm"
+              },
+              {
+                "action": "resume",
+                "id": "service",
+                "reason": "calm"
+              },
+              {
+                "action": "resume",
+                "id": "under",
+                "reason": "calm"
+              },
+              {
+                "action": "resume",
+                "id": "heavy",
+                "reason": "calm"
+              },
+              {
+                "action": "suspend",
+                "id": "low",
+                "reason": "guard"
+              },
+              {
+                "action": "cancel",
+                "id": "old",
+                "reason": "danger"
+              },
+              {
+                "action": "cancel",
+                "id": "limit",
+                "reason": "limit"
+              },
+              {
+                "action": "report",
+                "id": "u",
+                "reason": "cap",
+                "capMegabytes": 2048
+              }
+            ]
+          },
+          "safety": {
+            "depth": 2,
+            "trigger": "compressed-ceiling",
+            "suspendBlocked": true,
+            "resumeBlocked": true,
+            "inFlightMegabytes": 1024,
+            "suspend": [
+              "new"
+            ],
+            "terminate": [
+              {
+                "id": "u",
+                "trigger": "swap-churn"
+              },
+              {
+                "id": "stock",
+                "trigger": "backing-ceiling"
+              }
+            ]
+          },
+          "subjects": [
+            {
+              "id": "interactive",
+              "megabytes": 4096,
+              "interactiveService": true,
+              "service": true,
+              "underService": true
+            },
+            {
+              "id": "service",
+              "megabytes": 32,
+              "service": true
+            },
+            {
+              "id": "under",
+              "megabytes": 12,
+              "service": true,
+              "underService": true
+            },
+            {
+              "id": "heavy",
+              "megabytes": 12,
+              "service": true,
+              "underService": true,
+              "nonresidentMegabytes": 1024
+            }
+          ],
+          "expected": {
+            "level": "danger",
+            "hold": true,
+            "trigger": "compressed-ceiling",
+            "actions": [
+              {
+                "action": "resume",
+                "id": "interactive",
+                "reason": "calm"
+              },
+              {
+                "action": "resume",
+                "id": "service",
+                "reason": "calm"
+              },
+              {
+                "action": "resume",
+                "id": "under",
+                "reason": "calm"
+              },
+              {
+                "action": "cancel",
+                "id": "limit",
+                "reason": "limit"
+              },
+              {
+                "action": "suspend",
+                "id": "new",
+                "reason": "danger"
+              },
+              {
+                "action": "cancel",
+                "id": "u",
+                "reason": "danger"
+              },
+              {
+                "action": "cancel",
+                "id": "stock",
+                "reason": "danger"
+              }
+            ],
+            "terminated": [
+              [
+                "u",
+                "swap-churn"
+              ],
+              [
+                "stock",
+                "backing-ceiling"
+              ]
+            ],
+            "calmMilliseconds": 0
+          }
+        },
+        {
+          "priorDecision": {
+            "level": "danger",
+            "hold": true,
+            "trigger": "headroom",
+            "actions": [
+              {
+                "action": "cancel",
+                "id": "still-danger",
+                "reason": "danger"
+              },
+              {
+                "action": "suspend",
+                "id": "low",
+                "reason": "guard"
+              }
+            ]
+          },
+          "safety": {
+            "depth": 2,
+            "trigger": "swap-exhausted",
+            "suspendBlocked": true,
+            "resumeBlocked": true
+          },
+          "expected": {
+            "level": "danger",
+            "hold": true,
+            "trigger": "swap-exhausted",
+            "actions": [
+              {
+                "action": "cancel",
+                "id": "still-danger",
+                "reason": "danger"
+              }
+            ],
+            "terminated": [],
+            "calmMilliseconds": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "already selected runaway is one ordered termination",
+      "priorCalmMilliseconds": 0,
+      "ticks": [
+        {
+          "priorDecision": {
+            "level": "danger",
+            "hold": true,
+            "trigger": "pressure"
+          },
+          "safety": {
+            "depth": 2,
+            "trigger": "swap-exhausted",
+            "terminate": [
+              {
+                "id": "branch",
+                "trigger": "swap-exhausted"
+              }
+            ],
+            "suspendBlocked": true,
+            "resumeBlocked": true
+          },
+          "expected": {
+            "level": "danger",
+            "hold": true,
+            "trigger": "swap-exhausted",
+            "actions": [
+              {
+                "action": "cancel",
+                "id": "branch",
+                "reason": "danger"
+              }
+            ],
+            "terminated": [
+              [
+                "branch",
+                "swap-exhausted"
+              ]
+            ],
+            "calmMilliseconds": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "zero safety depth leaves original action and ignores overlay facts",
+      "priorCalmMilliseconds": 20,
+      "ticks": [
+        {
+          "priorDecision": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "cap",
+            "calmTicks": 1,
+            "swapMilliseconds": 10,
+            "actions": [
+              {
+                "action": "report",
+                "id": "u",
+                "reason": "cap",
+                "capMegabytes": 2048
+              },
+              {
+                "action": "resume",
+                "id": "x",
+                "reason": "calm"
+              }
+            ]
+          },
+          "safety": {
+            "trigger": "grant",
+            "suspendBlocked": true,
+            "resumeBlocked": true,
+            "terminate": [
+              {
+                "id": "u",
+                "trigger": "grant"
+              }
+            ]
+          },
+          "intervalMilliseconds": 50,
+          "expected": {
+            "level": "guard",
+            "hold": true,
+            "trigger": "cap",
+            "actions": [
+              {
+                "action": "report",
+                "id": "u",
+                "reason": "cap",
+                "capMegabytes": 2048
+              },
+              {
+                "action": "resume",
+                "id": "x",
+                "reason": "calm"
+              }
+            ],
+            "terminated": [],
+            "calmMilliseconds": 70
+          }
+        }
+      ]
+    }
+  ]
+}

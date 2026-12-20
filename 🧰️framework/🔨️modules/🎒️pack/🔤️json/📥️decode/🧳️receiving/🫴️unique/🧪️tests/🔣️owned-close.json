@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "receiverPending": true, "ownedPending": false, "sameOwner": true, "action": "receiver" },
+    { "receiverPending": false, "ownedPending": false, "sameOwner": true, "action": "beginOwned" },
+    { "receiverPending": false, "ownedPending": true, "sameOwner": true, "action": "recoverOwned" },
+    { "receiverPending": false, "ownedPending": true, "sameOwner": false, "action": "refuseOwner" },
+    { "receiverPending": true, "ownedPending": true, "sameOwner": true, "action": "refuseOverlap" },
+    { "receiverPending": true, "ownedPending": true, "sameOwner": false, "action": "refuseOverlap" }
+  ]
+}

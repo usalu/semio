@@ -3,7 +3,7 @@
   "title": "Cache gc tool pins and single instance / Werkzeug-Pins und Einzelinstanz der Cache-Sammlung",
   "definitions": {
     "Policy": {
-      "description": "EN: The paths of the rust image the registered tools resolve through (the Cargo home, relative to the image root) that are checked after every collection and repaired through tools setup, the lease that makes `repo cache gc` single-instance per machine and how long a second invocation waits. DE: Die Pfade des Rust-Images, durch die die registrierten Werkzeuge aufgelöst werden (das Cargo-Home, relativ zur Image-Wurzel), die nach jeder Sammlung geprüft und über Tools-Setup repariert werden, die Sperre, die `repo cache gc` je Maschine zur Einzelinstanz macht, und wie lange ein zweiter Aufruf wartet.",
+      "description": "EN: The paths of the rust image the registered tools resolve through (the Cargo home, relative to the image root) that are protected during collection; optional receipt caches need not exist for readiness. Required paths are checked and repaired through tools setup. The policy also declares the lease that makes `repo cache gc` single-instance per machine and how long a second invocation waits. DE: Die Pfade des Rust-Images, durch die die registrierten Werkzeuge aufgelöst werden (das Cargo-Home, relativ zur Image-Wurzel), die während der Sammlung geschützt sind; optionale Beleg-Caches müssen für die Bereitschaft nicht existieren. Erforderliche Pfade werden geprüft und über Tools-Setup repariert. Die Richtlinie beschreibt auch die Sperre, die `repo cache gc` je Maschine zur Einzelinstanz macht, und wie lange ein zweiter Aufruf wartet.",
       "const": {
         "partition": "rust",
         "pins": [
@@ -11,6 +11,7 @@
           "cargo/home/.semio-ready",
           "cargo/home/.global-cache"
         ],
+        "optionalPins": ["cargo/home/.semio-ready"],
         "instanceResource": "cache-gc-instance:",
         "waitMilliseconds": 600000,
         "setupSelection": ["rustup", "rust", "wasm-pack", "wasm-bindgen", "trunk"],

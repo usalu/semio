@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use semio_framework_filesystem_workspace::ObservedDirectory;
+use semio_framework_filesystem_workspace::{ObservedDirectory, OpenedFile};
 use std::io::{self, BufRead, BufReader, Read};
 use std::path::Path;
 use std::sync::LazyLock;
@@ -43,7 +43,7 @@ pub(super) struct Event {
     code: Option<i64>,
 }
 
-#[derive(Clone, Copy, Default, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum Phase {
     #[default]
@@ -61,7 +61,7 @@ impl Phase {
 }
 
 /// 📋️ The machine-facing record shared by status, wait and list.
-#[derive(Default, Serialize)]
+#[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Record {
     version: u8,
@@ -223,29 +223,113 @@ pub(super) fn describe(held: &ObservedDirectory, directory: &Path, record: &mut 
 
 /// 📎️ Projects the journal and heartbeat under one originally observed generation.
 pub(super) fn observe(held: &ObservedDirectory, now_ms: u64, alive: impl FnOnce(u64) -> bool) -> Option<Record> {
-    let open = |key| held.open_file(POLICY[key].as_str().expect("serve policy file")).ok().flatten();
-    let journal = open("journalFile")?;
-    read_journal(journal).ok()?.observe(now_ms, || bounded_heartbeat(open("heartbeatFile")?), alive)
+    let source = held.open_file(POLICY["journalFile"].as_str().expect("serve journal filename")).ok()??;
+    read_journal(source).ok()?.observe(now_ms, || heartbeat(held), alive)
 }
 
-fn scan(reader: impl Read, maximum: u64) -> io::Result<Record> {
-    let mut reader = BufReader::new(reader.take(maximum + 1));
-    let mut record = Record::default();
-    let mut line = Vec::new();
-    let mut bytes = 0;
-    loop {
-        line.clear();
-        let count = reader.read_until(b'\n', &mut line)? as u64;
-        if count == 0 { return Ok(record); }
-        bytes += count;
-        if bytes > maximum { return Err(io::ErrorKind::InvalidData.into()); }
-        if let Ok(event) = serde_json::from_slice(&line) { record.apply(&event); }
+fn heartbeat(held: &ObservedDirectory) -> Option<u64> {
+    let source = held.open_file(POLICY["heartbeatFile"].as_str().expect("serve heartbeat filename")).ok()??;
+    bounded_heartbeat(source)
+}
+
+fn journal_limit() -> u64 {
+    POLICY["maximumJournalBytes"].as_u64().expect("serve journal limit")
+}
+
+#[derive(Default)]
+struct EventReader {
+    bytes: u64,
+    partial: Vec<u8>,
+}
+
+impl EventReader {
+    fn consume(&mut self, stream: impl BufRead, maximum: u64, complete_only: bool,
+        cancelled: &dyn Fn() -> bool, mut visit: impl FnMut(&[u8])) -> io::Result<()> {
+        let remaining = maximum.checked_sub(self.bytes).ok_or(io::ErrorKind::InvalidData)?;
+        let mut stream = stream.take(remaining.saturating_add(1));
+        loop {
+            if cancelled() { return Err(io::ErrorKind::Interrupted.into()); }
+            let bytes = match stream.fill_buf() {
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                result => result?,
+            };
+            if bytes.is_empty() {
+                if !complete_only && !self.partial.is_empty() {
+                    visit(&self.partial);
+                    self.partial.clear();
+                }
+                return Ok(());
+            }
+            let newline = bytes.iter().position(|byte| *byte == b'\n');
+            let count = newline.map_or(bytes.len(), |index| index + 1);
+            self.bytes += count as u64;
+            if self.bytes > maximum { return Err(io::ErrorKind::InvalidData.into()); }
+            self.partial.extend_from_slice(&bytes[..count]);
+            stream.consume(count);
+            if newline.is_some() {
+                visit(&self.partial);
+                self.partial.clear();
+            }
+        }
     }
 }
 
-/// 📜️ Folds a bounded stream of durable events before any liveness observation.
+fn apply_line(record: &mut Record, wire: &[u8]) {
+    if let Ok(event) = serde_json::from_slice(wire) { record.apply(&event); }
+}
+
+fn scan(reader: impl Read, maximum: u64) -> io::Result<Record> {
+    let mut record = Record::default();
+    let bounded = BufReader::new(reader.take(maximum.saturating_add(1)));
+    EventReader::default().consume(bounded, maximum, false, &|| false, |line| apply_line(&mut record, line))?;
+    Ok(record)
+}
+
+/// 📜️ Folds a bounded stream of local events before any liveness observation.
 pub(super) fn read_journal(reader: impl Read) -> io::Result<Record> {
-    scan(reader, POLICY["maximumJournalBytes"].as_u64().expect("serve journal limit"))
+    scan(reader, journal_limit())
+}
+
+struct GrowingJournal {
+    source: BufReader<io::Take<OpenedFile>>,
+    reader: EventReader,
+    record: Record,
+}
+
+/// 🧷️ Follows an append-only journal and its heartbeat under one physical generation.
+pub(super) struct Watch {
+    held: ObservedDirectory,
+    journal: Option<GrowingJournal>,
+}
+
+impl Watch {
+    pub(super) fn new(held: ObservedDirectory) -> Self {
+        Self { held, journal: None }
+    }
+
+    pub(super) fn held(&self) -> &ObservedDirectory { &self.held }
+
+    pub(super) fn observe(&mut self, now_ms: u64, alive: impl FnOnce(u64) -> bool,
+        cancelled: &dyn Fn() -> bool) -> io::Result<Option<Record>> {
+        if cancelled() { return Err(io::ErrorKind::Interrupted.into()); }
+        if self.journal.is_none() {
+            let name = POLICY["journalFile"].as_str().expect("serve journal filename");
+            let Some(source) = self.held.open_file(name).map_err(io::Error::other)? else { return Ok(None); };
+            let source = BufReader::new(source.take(journal_limit() + 1));
+            self.journal = Some(GrowingJournal { source, reader: EventReader::default(), record: Record::default() });
+        }
+        let GrowingJournal { source, reader, record } = self.journal.as_mut().expect("opened serve journal");
+        let length = source.get_ref().get_ref().byte_len()?;
+        let limit = journal_limit();
+        if length < reader.bytes || length > limit {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "Serve journal length is outside the append-only extent"));
+        }
+        if length != reader.bytes {
+            reader.consume(source, limit, true, cancelled, |line| apply_line(record, line))?;
+        }
+        if cancelled() { return Err(io::ErrorKind::Interrupted.into()); }
+        Ok(record.clone().observe(now_ms, || heartbeat(&self.held), alive))
+    }
 }
 
 pub(super) const HEARTBEAT_MAXIMUM_BYTES: u64 = 64;

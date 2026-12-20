@@ -22,7 +22,6 @@
           "labelDe": null,
           "usageProfile": null,
           "fanSchedule": null,
-          "occupancyProfile": null,
           "facadeDaylight": null,
           "lightingRoomIndex": {
             "value": null
@@ -35,7 +34,8 @@
           "internalGainsWM2": null,
           "lightingPowerWM2": null,
           "thermalMassClass": null,
-          "cWirkWhM2k": null
+          "cWirkWhM2k": null,
+          "occupancyProfile": null
         }
       }
     ]

@@ -130,6 +130,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             self.tools.pending_tool_lease_admission.is_none(),
             self.media.pending_reserved_producer_permit.is_none(),
             self.media.reserved_mount.is_none(),
+            self.media.original_picker.is_none(),
             self.media.natural_source.is_none(),
             self.media.reserved_receipt.is_none(),
             self.media.reserved_mount_construction.terminal_is_empty(),
@@ -190,6 +191,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
             self.member_read_slot_terminal,
             self.original_controller_close.as_ref().is_none_or(|owner|(owner.terminal)(&self.app))
         );
+        if let Some(backing)=self.ladder_ref().first_occupied_mounted_backing(){
+            o.push_str(backing);
+            o.push('\n');
+        }
         o
     }
 }

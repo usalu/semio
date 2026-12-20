@@ -32,7 +32,7 @@ export const wgpuBoard = async () => {
   if (!json) return null;
   try {
     const dump = JSON.parse(json) as { surfaces?: Board2dSurface[] };
-    return dump.surfaces?.find((surface) => surface.windowId === OVERVIEW) ?? dump.surfaces?.[0] ?? null;
+    return dump.surfaces?.find((surface) => surface.windowId === OVERVIEW) ?? null;
   } catch {
     return null;
   }
@@ -43,14 +43,14 @@ export const WGPU_BOARD_CONTRACT = "semioWgpuIntrospection.dumpBoard2d(windowId?
 //#endregion 🔖️Wgpu
 //#region 🔖️Board
 
-type Vitals = { surface: string; nodes: number; edges: number; handles: number; parsed: string; selection: string; camera: string; transform: string; utility: string; highlighted: string | null };
+type Vitals = { surface: string; nodes: number; edges: number; handles: number; parsed: string; selection: string | null; camera: string; transform: string; utility: string; highlighted: string | null };
 
 /** 🩻️ The overview pane's board vitals, read without a guest round trip: React's `data-board-*` attributes, wgpu's
  * `dumpBoard2d`. */
 export const vitals = async (): Promise<Vitals | null> => {
   if (renderer === "wgpu") {
     const board = await wgpuBoard();
-    return board ? { surface: board.surfaceId, nodes: board.nodes, edges: board.edges, handles: board.handles, parsed: String(board.parsed), selection: JSON.stringify(board.selection), camera: JSON.stringify(board.camera), transform: "", utility: "", highlighted: board.highlighted ? JSON.stringify(board.highlighted) : null } : null;
+    return board ? { surface: board.surfaceId, nodes: board.nodes, edges: board.edges, handles: board.handles, parsed: String(board.parsed), selection: JSON.stringify(board.selection) ?? null, camera: JSON.stringify(board.camera), transform: "", utility: "", highlighted: board.highlighted ? JSON.stringify(board.highlighted) : null } : null;
   }
   return reactVitals();
 };
@@ -67,7 +67,7 @@ const reactVitals = () =>
         edges: Number(el.getAttribute("data-board-edges") ?? "-1"),
         handles: Number(el.getAttribute("data-board-handles") ?? "-1"),
         parsed: el.getAttribute("data-board-snapshot-parsed") ?? "",
-        selection: el.getAttribute("data-board-selection-json") ?? "",
+        selection: el.getAttribute("data-board-selection-json"),
         camera: el.getAttribute("data-board-camera-json") ?? "",
         transform: el.getAttribute("data-board-transform-json") ?? "",
         utility: el.getAttribute("data-board-active-utility") ?? "",
@@ -83,13 +83,45 @@ export const positions = async (): Promise<Positions> => (renderer === "wgpu" ? 
 
 const reactPositions = async () => JSON.parse(await evalSafe((surface) => document.querySelector(`[data-surface-id="${surface}"]`)?.getAttribute("data-board-positions-json") ?? "{}", "{}", `window:${OVERVIEW}`)) as Positions;
 
-export const selectionIds = (v: Vitals | null) => {
+/** 🧭️ Returns the published IDs, including an explicit empty selection. */
+export const selectionIds = (v: Pick<Vitals, "selection" | "parsed"> | null): string[] | null => {
+  if (v?.parsed !== "true" || !v.selection) return null;
   try {
-    return JSON.parse(v?.selection || "[]") as string[];
+    const value: unknown = JSON.parse(v.selection);
+    return Array.isArray(value) && value.every(id => typeof id === "string") ? value : null;
   } catch {
-    return [] as string[];
+    return null;
   }
 };
+
+/** 📍️ Accepts positions only from a successfully parsed board publication. */
+export function observedBoardPositions(parsed: boolean, nodeCount: number, value: unknown): Positions | null {
+  if (!parsed || typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const points = Object.values(value);
+  return points.length === nodeCount && points.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))
+    ? value as Positions
+    : null;
+}
+
+/** 📍️ Unlike gesture preparation, absence must stay observable when proving that nothing moved. */
+export async function observedPositions(): Promise<Positions | null> {
+  if (renderer === "wgpu") {
+    const board = await wgpuBoard();
+    return board === null ? null : observedBoardPositions(board.parsed, board.nodes, board.positions);
+  }
+  const reading = await evalSafe(surface => {
+    const board = document.querySelector(`[data-surface-id="${surface}"]`);
+    return board?.getAttribute("data-board-snapshot-parsed") === "true"
+      ? { json: board.getAttribute("data-board-positions-json"), count: Number(board.getAttribute("data-board-nodes") ?? "-1") }
+      : null;
+  }, null as { json: string | null; count: number } | null, `window:${OVERVIEW}`);
+  if (!reading?.json) return null;
+  try {
+    return observedBoardPositions(true, reading.count, JSON.parse(reading.json));
+  } catch {
+    return null;
+  }
+}
 
 /** 🔦️ The ids the board highlights for an open draft's references, or null while the renderer publishes none. */
 export const highlightedIds = (v: Vitals | null) => {
@@ -212,4 +244,11 @@ export const movedIds = (a: Positions, b: Positions, eps = 1e-6) => {
   const ids = new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...ids].filter((id) => !a[id] || !b[id] || !near(a[id][0], b[id][0], eps) || !near(a[id][1], b[id][1], eps));
 };
+
+export const observedMovedIds = (before: Positions | null, after: Positions | null) =>
+  before === null || after === null ? null : movedIds(before, after);
+
+/** 🖼️ A changed paint requires readable screenshots on both sides of the gesture. */
+export const paneFrameChanged = (before: string | null, after: string | null): boolean =>
+  Boolean(before && after && before !== after);
 //#endregion 🔖️Board

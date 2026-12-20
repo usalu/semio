@@ -158,16 +158,22 @@ export function publishPanelBodiesV1(cache: BuiltNodeStoreCacheV1, bodies: reado
   );
   return bodies.map(([key]) => [key, cache.storeOf(`panel:${key}`)!] as const);
 }
+/** 🔑️ Identifies a window body within its owning shell session. */
+export function windowStoreKeyV1(sessionKey: string, windowId: string): string {
+  return `window:${JSON.stringify([sessionKey, windowId])}`;
+}
+
 /** 🪟️ Publishes window bodies outside render and retains each existing store when its body is pending. */
-export function publishWindowBodiesV1(cache: BuiltNodeStoreCacheV1, bodies: readonly (readonly [string, BuiltNode | undefined])[]): (readonly [string, { readonly store: UiDocumentStore; readonly activity?: BuiltNode["activity"] }])[] {
-  publishBuiltNodesV1(cache, bodies.flatMap(([key, node]) => {
-    const store = cache.storeOf(`window:${key}`);
-    return node !== undefined ? [[`window:${key}`, preserveJsonIdentity(store === null ? undefined : cache.nodeOf(store) ?? undefined, node)] as const] : store === null ? [[`window:${key}`, PENDING_WINDOW_UI_NODE] as const] : [];
+export function publishWindowBodiesV1(cache: BuiltNodeStoreCacheV1, sessionKey: string, bodies: readonly (readonly [string, BuiltNode | undefined])[]): (readonly [string, { readonly store: UiDocumentStore; readonly activity?: BuiltNode["activity"] }])[] {
+  publishBuiltNodesV1(cache, bodies.flatMap(([windowId, node]) => {
+    const key = windowStoreKeyV1(sessionKey, windowId);
+    const store = cache.storeOf(key);
+    return node !== undefined ? [[key, preserveJsonIdentity(store === null ? undefined : cache.nodeOf(store) ?? undefined, node)] as const] : store === null ? [[key, PENDING_WINDOW_UI_NODE] as const] : [];
   }));
-  return bodies.map(([key]) => {
-    const store = cache.storeOf(`window:${key}`)!;
+  return bodies.map(([windowId]) => {
+    const store = cache.storeOf(windowStoreKeyV1(sessionKey, windowId))!;
     const state = store.getState();
-    return [key, { store, activity: state.root === null ? undefined : state.nodes.get(state.root)?.activity }] as const;
+    return [windowId, { store, activity: state.root === null ? undefined : state.nodes.get(state.root)?.activity }] as const;
   });
 }
 

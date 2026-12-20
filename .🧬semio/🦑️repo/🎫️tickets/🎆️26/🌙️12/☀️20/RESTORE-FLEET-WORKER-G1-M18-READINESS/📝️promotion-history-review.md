@@ -1,0 +1,5 @@
+# Promotion History Review
+
+One historical local trampoline version and its recorded winner are both available and pass their content digest checks. Their differences include changes to child-process launch and environment propagation as well as removal of a staged verification path. The current checkout has since refactored child launching into `🚦️trampoline/🚀️launch/🟦️.ts`, which contains the graph child environment, partition root and workspace root propagation found in that local version. This is partial evidence that those concerns survived in a different location, not a proof of behavioral equivalence or of every historical change's intent.
+
+The recorded winner blob for the other historical conflict was not present at the expected shared blob path during this read. Its local losing blob remains present and digest-verified. No source was restored, and no conflict was acknowledged. A complete reconciliation would need the actual common bases and corresponding source versions, rather than treating a difference from a concurrent winner as an authored patch.

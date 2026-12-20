@@ -20,12 +20,13 @@ export function readyBlockerSummaryV1(line:string,code:string):string{
  return text.length>0?text:code;
 }
 
-/** 🎯️ The cause line of a stage's last log lines: the last line matching a declared cause pattern, else the last non-empty line that is no declared noise (run endings, exit codes, records, disk facts), else the last non-empty line. A cause that only names the command and its exit status (an opaque pattern: executable and script paths and `failed (1)`) gives way to the nearest line before it that is no declared noise, because that is what the failed command said. */
+/** 🎯️ The cause line of a stage's last log lines: the last line matching a declared cause pattern, else the last non-empty line that is no declared noise (run endings, exit codes, records, disk facts), else the last non-empty line. A cause that only names the command and its exit status (an opaque pattern: executable and script paths and `failed (1)`) gives way to the nearest line before it that is no declared noise, because that is what the failed command said; an umbrella line (`error: could not compile`, `error: aborting due to`: it names the crate and the number of errors, never the error) gives way to the nearest specific cause line before it, so different compile errors are different blockers. */
 export function readyBlockerCauseV1(lines:readonly string[]):string{
  const rows=[...lines].reverse().map(plain).filter(row=>row.trim().length>0),test=(patterns:readonly string[],row:string)=>patterns.some(pattern=>new RegExp(pattern,"u").test(row));
  const index=rows.findIndex(row=>test(policy.causePatterns,row));
  if(index<0)return rows.find(row=>!test(policy.noisePatterns,row))??rows[0]??"";
  const found=rows[index]!;
+ if(test(policy.umbrellaPatterns,found))return rows.slice(index+1).find(row=>test(policy.causePatterns,row)&&!test(policy.umbrellaPatterns,row)&&!test(policy.opaquePatterns,row))??found;
  return test(policy.opaquePatterns,found)?rows.slice(index+1).find(row=>!test(policy.noisePatterns,row)&&!test(policy.opaquePatterns,row))??found:found;
 }
 

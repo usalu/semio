@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "valid",
+      "release": true,
+      "same": true,
+      "selected": true,
+      "batch": true,
+      "borrow": true
+    },
+    {
+      "name": "wrong mode",
+      "release": false,
+      "same": true,
+      "selected": true,
+      "batch": true,
+      "borrow": true
+    },
+    {
+      "name": "wrong original",
+      "release": true,
+      "same": false,
+      "selected": true,
+      "batch": true,
+      "borrow": true
+    },
+    {
+      "name": "empty selection",
+      "release": true,
+      "same": true,
+      "selected": false,
+      "batch": true,
+      "borrow": true
+    },
+    {
+      "name": "invalid batch",
+      "release": true,
+      "same": true,
+      "selected": true,
+      "batch": false,
+      "borrow": true
+    },
+    {
+      "name": "refused claim",
+      "release": true,
+      "same": true,
+      "selected": true,
+      "batch": true,
+      "borrow": false
+    }
+  ]
+}

@@ -54,7 +54,7 @@ export function offloadRustcCommandV1(plan:OffloadPlanV1,host:string):Readonly<{
 type Node={files:Map<string,{digest:OffloadDigestV1;executable:boolean}>;directories:Map<string,Node>};
 
 /** 📦️ What every offloaded action ships, whatever it runs: the input files by virtual path (to the real file that holds them), the virtual paths of the files that carry the executable bit, the program and arguments in argv form, the environment, the declared output paths and the seconds the action may run. */
-export type OffloadActionSpecV1=Readonly<{files:ReadonlyMap<string,string>;executable?:ReadonlySet<string>;arguments:readonly string[];environment:readonly (readonly [string,string])[];outputPaths:readonly string[];seconds:number}>;
+export type OffloadActionSpecV1=Readonly<{files:ReadonlyMap<string,string>;executable?:ReadonlySet<string>;arguments:readonly string[];environment:readonly (readonly [string,string])[];outputPaths:readonly string[];seconds:number;noCache?:true}>;
 
 export type OffloadUploadStageV1=typeof schema.definitions.UploadStage.enum[number];
 
@@ -86,7 +86,7 @@ export async function shipOffloadActionV1(input:Readonly<{spec:OffloadActionSpec
   arguments:[...spec.arguments],environment_variables:spec.environment.map(([name,value])=>({name,value})),
   output_files:[],output_directories:[],output_paths:[...spec.outputPaths],platform:{properties},working_directory:"",
  }));
- const action=stage(encodeProtobufV1(REAPI_V1.action,{command_digest:command,input_root_digest:rootDigest,timeout:{seconds:spec.seconds},platform:{properties}}));
+ const action=stage(encodeProtobufV1(REAPI_V1.action,{command_digest:command,input_root_digest:rootDigest,timeout:{seconds:spec.seconds},platform:{properties},...spec.noCache===true?{do_not_cache:true}:{}}));
  const lease=`input:${action.hash.slice(0,32)}-${randomBytes(16).toString("hex")}` as const;
  let released:Promise<void>|undefined,transferred=false;
  const release=():Promise<void>=>released??=(async()=>{try{await content.release?.(instance,[...blobs.keys()],lease,AbortSignal.timeout(policy.timeouts.requestMilliseconds));}catch{}})();

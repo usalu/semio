@@ -1,0 +1,7 @@
+[
+ {"status":22,"available":99,"target":100,"short":true},
+ {"status":22,"available":100,"target":100,"short":false},
+ {"status":22,"available":101,"target":100,"short":false},
+ {"status":35,"available":99,"target":100,"short":false},
+ {"status":1,"available":99,"target":100,"short":false}
+]

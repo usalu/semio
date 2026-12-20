@@ -1,0 +1,3 @@
+# Dependency Heal Child Environment
+
+Restored `dependencyHealChildEnvironmentV1` in its owner. It inspects the current dependency tree and exposes only the verified complete unlocked private bootstrap through child `NODE_PATH`, preserving the passed environment. The existing suite cannot load because its separate `missingLockedBootstrapV1` import is absent. A focused live-module import and environment preservation check passed (run `20261220T141100797Z-3378-pggc0k`); it does not prove bootstrap reuse. The repo wrapper also reported the independent missing `nxAuthorizerMemoDirectoriesV1` export and used a stored generation.

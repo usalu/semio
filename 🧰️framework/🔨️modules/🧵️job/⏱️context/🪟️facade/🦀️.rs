@@ -14,7 +14,7 @@ pub use semio_framework_job_context_step::{
     OriginalClockProducer, OriginalClockReply, OriginalClockReplyComplete, OriginalClosureFailure, OriginalCreditedOutput, OriginalDomainFailure,
     OriginalDomainPrimary, OriginalDomainProjection, OriginalDomainReservation, OriginalDomainView, OriginalEscrowHeaderLoanCell,
     OriginalFailureContext, OriginalJobConstructionDriver, OriginalJobConstructionRecipient, OriginalJobDecodeOwner, OriginalJobPayloadAdmission, OriginalJobWorkDriver, OriginalJobWorkRecipient, OriginalNativeBorrowed, OriginalNativeLease,
-    OriginalNativeReceivingOutcome, OriginalNativeRecipientIdentity, OriginalNativeRetiredWitness, OriginalNativeRetirement,
+    OriginalNativeDecodeSource, OriginalNativeReceivingOutcome, OriginalNativeRecipientIdentity, OriginalNativeRetiredWitness, OriginalNativeRetirement,
     OriginalPayloadSourceIdentity, OriginalReceivingPrimary, OriginalRetainedLoanIdentity, OriginalRetirementReceivingPrimary,
     OriginalSizedClaimReserve, OriginalSourceBinding, OriginalSourceCloseFailure, OriginalSourceTurn, OriginalSourceTurnIdentity,
     OriginalSourceTurnWitness, OriginalSystemClock, OriginalSystemClockContext, OriginalTurnFailure, OriginalTurnPrimary, OriginalWorkFailure,

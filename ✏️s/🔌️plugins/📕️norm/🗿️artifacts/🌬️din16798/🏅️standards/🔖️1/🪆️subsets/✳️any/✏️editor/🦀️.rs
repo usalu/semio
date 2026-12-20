@@ -219,9 +219,14 @@ impl ArtifactEditor for Din16798PlayApp {
 }
 //#endregion ðï¸Din16798PlayApp
 
+#[path = "airflow-evidence-draft.rs"]
+mod airflow_evidence_draft;
+#[path = "steady-pressure-draft.rs"]
+mod steady_pressure_draft;
+
 //#region 🪄️LiveRender
 fn render_body(body_key: &str, doc: &ArtifactView<'_, Din16798Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let live = semio_s_plugin_norm_app_surface::LiveView::<DinEn16798Family>::with_lanes(doc.snapshot.clone(), semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient, &semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref()));
+    let live = semio_s_plugin_norm_app_surface::LiveView::<DinEn16798Family>::with_mounted_lanes(doc, view_state, semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient);
     let host = &live.host;
     let selection = &live.selection;
     let selected = live.inspected_check();
@@ -238,6 +243,11 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Din16798Snapshot>, cfg: &C
             let zone = host.document().zones.iter().find(|zone| selection.entities.iter().any(|id| id == &zone.id || id == &format!("zones[id={}]", zone.id)));
             match (zone, semio_plugin::app::artifact_render_publication_revision(doc)) {
                 (Some(zone), Ok(revision)) => properties.and_then(|tree| semio_s_plugin_norm_app_surface::with_hourly_comfort_draft(tree, &format!("zones[id={}].hourlyComfort", zone.id), view_state.locale, revision)),
+                (None, Ok(revision)) if selection.entities.is_empty() => properties.and_then(|tree| {
+                    let evidence = airflow_evidence_draft::render(host.document(), view_state.locale, revision)?;
+                    let pressure = steady_pressure_draft::render(host.document(), view_state.locale, revision)?;
+                    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, evidence, pressure])
+                }),
                 _ => properties,
             }
         },
@@ -349,6 +359,8 @@ impl semio_s_plugin_norm_compliance::NormFamily for DinEn16798Family {
     }
 }
 
+semio_s_plugin_norm_compliance::norm_evaluation_family!(DinEn16798Family, semio_s_artifact_norm_din16798_inferences);
+
 pub type Host = NormHost<DinEn16798Family>;
 //#endregion 🧩️ComplianceFamily
 
@@ -436,7 +448,7 @@ pub fn create_din16798_app() -> semio_plugin::AppDefinition {
             .command(
                 semio_plugin::CommandDefinition::new_catalog("evaluateUnits", LocalizedLabel::native("Evaluate Units", "Einheiten auswerten"), "document", semio_plugin::ActionKind::View)
                     .with_args(vec![
-                        semio_plugin::ActionArgDef::any("units", LocalizedLabel::native("Units", "Einheiten")),
+                        semio_plugin::ActionArgDef::text_list("units", LocalizedLabel::native("Units", "Einheiten")),
                         semio_plugin::ActionArgDef::text("reason", LocalizedLabel::native("Reason", "Anlass")),
                     ]),
             )

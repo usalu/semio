@@ -15,6 +15,56 @@ use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 use semio_s_artifact_norm_din18599_model::{Din18599Snapshot, ElementKind};
 
+#[path = "☀️facade-daylight/🦀️.rs"]
+mod facade_daylight;
+#[path = "💡️lighting-room-index/🦀️.rs"]
+mod lighting_room_index;
+#[path = "⚡️cogeneration/🦀️.rs"]
+mod cogeneration;
+pub use cogeneration::AnnualCogenerationEnergy;
+
+/// ⚡️ Calculates annual plant energy from project cogeneration evidence.
+pub fn documented_annual_cogeneration(e: &semio_s_artifact_norm_din18599_model::HeatLedCogenerationEvidence) -> Option<AnnualCogenerationEnergy> {
+    cogeneration::annual_energy(cogeneration::HeatLedCogenerationEvidence {
+        heat_led: e.heat_led,
+        annual_delivered_heat_kwh: e.annual_delivered_heat_kwh,
+        network_efficiency: e.network_efficiency,
+        cogeneration_heat_share: e.cogeneration_heat_share,
+        electricity_to_heat_ratio: e.electricity_to_heat_ratio,
+        cogeneration_total_efficiency: e.cogeneration_total_efficiency,
+        peak_heat_efficiency: e.peak_heat_efficiency,
+        reference: &e.reference,
+    })
+}
+#[path = "🕰️occupancy-profile/🦀️.rs"]
+mod occupancy_profile;
+pub use occupancy_profile::{occupancy_hours, occupancy_schedule, OccupancySchedule, OCCUPANCY_SCHEDULES};
+pub use facade_daylight::FacadeDaylightAreas;
+
+/// ☀️ Validates the documented single-façade geometry against its zone.
+pub fn documented_facade_daylight(e: &semio_s_artifact_norm_din18599_model::FacadeDaylightEvidence, area_m2: f64) -> Option<FacadeDaylightAreas> {
+    let area = e.room_depth_m * e.room_width_m;
+    if e.reference.trim().is_empty() || !area_m2.is_finite() || area_m2 <= 0.0 || !area.is_finite() || area > area_m2 { return None; }
+    facade_daylight::facade_daylight_areas(e.room_depth_m,e.room_width_m,e.opening_width_m,e.lintel_height_m,e.work_plane_height_m,e.allow_extended_depth)
+}
+
+/// 💡️ Validates the documented artificial-light calculation area against its zone.
+pub fn documented_lighting_room_index(e: &semio_s_artifact_norm_din18599_model::LightingRoomIndexEvidence, area_m2: f64) -> Option<f64> {
+    let area = e.room_length_m * e.room_width_m;
+    if e.reference.trim().is_empty() || !area_m2.is_finite() || area_m2 <= 0.0 || !area.is_finite() || area > area_m2 { return None; }
+    lighting_room_index::lighting_room_index(e.room_length_m,e.room_width_m,e.luminaire_height_m,e.work_plane_height_m)
+}
+
+#[path = "💨️wind-production/🦀️.rs"]
+mod wind_production;
+pub use wind_production::WindProduction;
+
+/// 🌬️ Computes production from documented project wind and turbine evidence.
+pub fn documented_wind_production(evidence: &semio_s_artifact_norm_din18599_model::WindProductionEvidence) -> Option<WindProduction> {
+    if !evidence.near_building || evidence.wind_source.trim().is_empty() || evidence.power_source.trim().is_empty() { return None; }
+    wind_production::wind_production(&evidence.wind_speed_at_10m_mps, &[31.0,28.0,31.0,30.0,31.0,30.0,31.0,31.0,30.0,31.0,30.0,31.0], evidence.hub_height_m, evidence.height_exponent, evidence.rated_power_kw, evidence.power_classes.iter().map(|class| (class.upper_mps, class.net_power_kw)))
+}
+
 #[path = "🧮️balance-model/🦀️.rs"]
 mod balance_model;
 pub use balance_model::*;

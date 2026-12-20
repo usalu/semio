@@ -20,4 +20,5 @@ path = "../../🦀️.rs"
 semio-framework-capacity-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust", features = ["validation"] }
 semio-framework-filesystem-workspace = { path = "../../../../../../📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { path = "../../../../../../🧬️schema/✅️validator/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../../../🔖️identity/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

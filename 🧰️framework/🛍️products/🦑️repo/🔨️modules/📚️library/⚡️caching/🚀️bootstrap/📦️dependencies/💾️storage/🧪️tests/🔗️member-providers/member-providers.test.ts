@@ -9,6 +9,21 @@ import {renderRepoErrorV1} from "../../../../../../../../../../🔨️modules/�
 import {sealJavascriptDependencyGenerationV1,unsealJavascriptDependencyGenerationV1} from "../../🔒️seal/🟦️.ts";
 import fixture from "./🔣️.json";
 
+test("provider diagnostic distinguishes absent entries, directories and live or dangling links",()=>{
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"provider-state-"))),modules=join(root,"node_modules","@scope");
+ try{
+  mkdirSync(modules,{recursive:true});
+  expect(javascriptDependencyProviderStateV1(root,"@scope/absent")).toBe("absent");
+  mkdirSync(join(modules,"directory"));
+  expect(javascriptDependencyProviderStateV1(root,"@scope/directory")).toBe("directory");
+  writeFileSync(join(modules,"file"),"x");
+  expect(javascriptDependencyProviderStateV1(root,"@scope/file")).toBe("file");
+  symlinkSync("directory",join(modules,"live"),"dir");symlinkSync("missing-target",join(modules,"dangling"),"dir");
+  expect(javascriptDependencyProviderStateV1(root,"@scope/live")).toBe("link");
+  expect(javascriptDependencyProviderStateV1(root,"@scope/dangling")).toBe("dangling link to missing-target");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 /** 🔗️ A generation whose member has no provider link is incomplete (the cross-tree `@semio-tech/print` of g1-m13), judged against a SQL set difference of planned and present names. */
 test("members without a usable provider link are found, as a SQL set difference finds them",()=>{
  const db=new Database(":memory:");
@@ -34,9 +49,9 @@ test("members without a usable provider link are found, as a SQL set difference 
 });
 
 test("the missing-provider refusal is declared, bilingual and still names its parts to the readiness loop",()=>{
- const {package:name,range,from,manifest}=fixture.refusal,refusal=refuseJavascriptDependencyProviderMissingV1(name,range,from,manifest);
+ const {package:name,range,from,manifest}=fixture.refusal,refusal=refuseJavascriptDependencyProviderMissingV1(name,range,from,manifest,"dangling link to missing-target");
  const en=renderRepoErrorV1(refusal,"en"),de=renderRepoErrorV1(refusal,"de");
- expect(en).toContain("Required declared runtime provider missing");expect(de).toContain("Erforderlicher deklarierter Laufzeit-Provider fehlt");
+ expect(en).toContain("Required declared runtime provider missing");expect(de).toContain("Erforderlicher deklarierter Laufzeit-Provider fehlt");expect(en).toContain("state: dangling link to missing-target");expect(de).toContain("Zustand: dangling link to missing-target");
  for(const text of [en,de])expect(readyProviderFaultV1("tools",[text])).toEqual({package:name,range,manifest});
 });
 
@@ -81,20 +96,4 @@ test("only an exact generation directory of the store container is discarded",as
   }
   expect(existsSync(join(root,"other"))).toBe(true);expect(existsSync(join(root,"j","07c216e0176dc54f1c7e","w"))).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
-});
-
-test("the state of a provider name tells a missing link from a link whose source directory is gone, and the refusal says it in both languages",()=>{
- const box=realpathSync(mkdtempSync(join(tmpdir(),"member-providers-state-")));
- try{
-  mkdirSync(join(box,"node_modules","@s"),{recursive:true});mkdirSync(join(box,"source"));
-  symlinkSync(join(box,"source"),join(box,"node_modules","@s","ok"));symlinkSync(join(box,"gone"),join(box,"node_modules","@s","dangling"));mkdirSync(join(box,"node_modules","@s","real"));
-  expect(javascriptDependencyProviderStateV1(box,"@s/ok")).toBe("link");
-  expect(javascriptDependencyProviderStateV1(box,"@s/dangling")).toBe("dangling link to "+join(box,"gone"));
-  expect(javascriptDependencyProviderStateV1(box,"@s/real")).toBe("directory");
-  expect(javascriptDependencyProviderStateV1(box,"@s/none")).toBe("absent");
-  const {package:name,range,from,manifest}=fixture.refusal,refusal=refuseJavascriptDependencyProviderMissingV1(name,range,from,manifest,"dangling link to /x");
-  expect(renderRepoErrorV1(refusal,"en")).toContain("state: dangling link to /x");expect(renderRepoErrorV1(refusal,"de")).toContain("Zustand: dangling link to /x");
-  for(const text of [renderRepoErrorV1(refusal,"en"),renderRepoErrorV1(refusal,"de")])expect(readyProviderFaultV1("tools",[text])).toEqual({package:name,range,manifest});
-  expect((refusal as unknown as {values:{from:string}}).values.from).toBe(from);
- }finally{rmSync(box,{recursive:true,force:true});}
 });

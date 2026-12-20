@@ -55,6 +55,10 @@ export interface NativeStoragePublicationOperationsV1{
  retireInitialMetadata(options:NativeStoragePublicationOptionsV1,body:ResourceLeaseControl,enrollment:AcceptedPhysicalCleanupV1,proof:ResourceLeaseWriterProofV1):Promise<void>;
 }
 
+declare const fundedRetirementCompletionBrand:unique symbol;
+/** 🎟️ The exact privately retained physical completion of a funded child retirement. */
+export type NativeFundedRetirementCompletionV1=Readonly<{[fundedRetirementCompletionBrand]:true}>;
+
 /** 🔌️ Every operation the platform facade routes to one backend; both first-party backends implement the same closed list. */
 export interface NativeStorageOperationsV1{
  open(options:NativeFixedPlatformOptionsV1):Promise<NativeImageStorageV1>;
@@ -72,7 +76,11 @@ export interface NativeStorageOperationsV1{
  withDisposableChild<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl,owner:NativeDisposableImageV1)=>Promise<T>):Promise<T>;
  withFundedChild<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,funding:NativeStorageChildFundingV1,body:(child:NativeImageStorageV1,reservation:NativeStorageReservationV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
  withFundedMountedChild?<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,funding:NativeStorageChildFundingV1,body:(child:NativeImageStorageV1,reservation:NativeStorageReservationV1,control:ResourceLeaseControl)=>Promise<T>,stage:NativeFundedImageStageV1,verifyMounted:NativeFundedImageMountedVerificationV1):Promise<T>;
- retireFundedChild(image:NativeImageStorageV1,custody:NativeImageMaintenanceCustodyV1,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1):Promise<void>;
+ retireFundedChild(image:NativeImageStorageV1,custody:NativeImageMaintenanceCustodyV1,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1):Promise<NativeFundedRetirementCompletionV1|void>;
+ fundedRetirementPending?(directory:string):boolean;
+ resumeFundedChild?(parent:NativeImageStorageV1,options:NativeFixedPlatformOptionsV1,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1,phase:"committed"|"retiring"):Promise<NativeFundedRetirementCompletionV1|"present">;
+ requireFundedRetirementCompletion?(completion:NativeFundedRetirementCompletionV1,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1):Promise<void>;
+ finishFundedChild?(parent:NativeImageStorageV1,options:NativeFixedPlatformOptionsV1,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1,completion:NativeFundedRetirementCompletionV1):Promise<void>;
  captureProtectedParent(input:NativeFixedPlatformOptionsV1,value:unknown,owner:NativeImageBorrowerV1,proof:ResourceLeaseWriterProofV1):Promise<NativeProtectedParentReadV1>;
  captureProtectedMaintenance(input:NativeFixedPlatformOptionsV1,value:unknown,owner:NativeImageBorrowerV1,proof:ResourceLeaseWriterProofV1):Promise<NativeProtectedMaintenanceProviderV1>;
  publication:NativeStoragePublicationOperationsV1;

@@ -1,0 +1,7 @@
+# Flow preview paint-change repair
+
+The Procedural preview caller requires a scheduling boolean and an independent paint-change boolean, but the live Flow session exposed only a scheduling boolean. Added the seeded cold tick entry point and computed change by comparing the effective prior paint with the new paint inside repaint. The displaced evaluation lease stays alive until after that comparison, preserving the initial empty-paint fallback without cloning prior text. Existing tick wrappers and convergence behavior remain intact.
+
+Added a native regression comparing each returned change flag against the public painted text before and after repeated and changed slider evaluations. Nightly parser-only checks passed: provider 20261220T115748200Z-90706-o06v0d; law 20261220T115748200Z-90707-f0fm2e. The behavioral law and Rust type check have not run.
+
+The `2b80427eb1ab` source cut exposed a replica overwrite. Both that cut and the live Flow provider lacked the method, while the actual Procedural preview and Flow regression still called it (`20261220T151217318Z-94824-9ck9ua`). Restored the exact previously compiled provider hunks in the live file and verified byte equality with the old provider (`20261220T151459634Z-98157-lgomr7`). The earlier a043 model produced the Flow host compiler artifact. The dedicated native regression still needs execution. The sealed cut keeps its original source.

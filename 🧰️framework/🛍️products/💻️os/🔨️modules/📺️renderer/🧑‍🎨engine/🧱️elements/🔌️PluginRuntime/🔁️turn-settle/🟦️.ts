@@ -408,7 +408,7 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
     const accepted = await acceptPatches?.(result) ?? [];
     if (!isPluginPatchAcceptance(accepted)) return [...accepted, ...typedOperationAcknowledgements(result)];
     for (const turn of accepted.turns) {
-      deferredEvents = turn.deferredEvents ?? 0;
+      if (turn.deferredEvents !== undefined) deferredEvents = turn.deferredEvents;
       await call?.accept(turn.effects);
     }
     results.push(...accepted.turns);

@@ -28,7 +28,7 @@ signed_attempt_supervisor_log() {
   done <<< "$1"
   [ "$count" -eq 1 ] && [ -f "$found" ] && [ ! -L "$found" ] || return 1
   owned="${found#"$directory/"}"
-  case "$owned" in */*) return 1;; retained-signed-exact.*) printf '%s\n' "$found";; *) return 1;; esac
+  case "$owned" in */*) return 1;; retained-signed-exact.*|retained-signed-exact-*.log) printf '%s\n' "$found";; *) return 1;; esac
 }
 
 signed_supervisor_hub_log() {

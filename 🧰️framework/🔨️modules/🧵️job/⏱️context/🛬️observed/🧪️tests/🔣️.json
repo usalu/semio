@@ -1,0 +1,26 @@
+[
+  {
+    "fault": "none",
+    "confirm": true
+  },
+  {
+    "fault": "call",
+    "confirm": false
+  },
+  {
+    "fault": "source",
+    "confirm": false
+  },
+  {
+    "fault": "scope",
+    "confirm": false
+  },
+  {
+    "fault": "observation",
+    "confirm": false
+  },
+  {
+    "fault": "settlement",
+    "confirm": false
+  }
+]

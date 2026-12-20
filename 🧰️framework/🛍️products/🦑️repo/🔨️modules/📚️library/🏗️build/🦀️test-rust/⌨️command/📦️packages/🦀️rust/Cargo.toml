@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cli-test-rust-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The native test-rust command: plans the Rust tests of the given paths and runs them through the scheduler."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+semio-framework-runtime-language = { path = "../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+semio-framework-repo-tool-process = { path = "../../../../../../⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+semio-framework-repo-run-record = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+semio-framework-repo-test-runner = { path = "../../../../../../🏃️test-runner/📦️packages/🦀️rust" }
+semio-framework-process-lease-status = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust" }
+semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-checkout-snapshot-lease = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-request = { path = "../../../../⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-command = { path = "../../../../🗓️scheduler/⌨️command/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-identity = { path = "../../../../🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust" }
+semio-framework-repo-scheduler-ticket = { path = "../../../../🗓️scheduler/🎟️ticket/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }

@@ -1,7 +1,7 @@
 import{join,resolve}from"node:path";
 import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBase64V1,nxAuthorizerCapturedByteLengthV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedStructureV1,nxAuthorizerCapturedHolesV1,nxAuthorizerCapturedImportsV1,requireNxAuthorizerCapturedEntrypointsV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{withNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
-import{nxAuthorizerMemoBaseV1,nxAuthorizerMemoFileV1,readNxAuthorizerMemoV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts";
+import{nxAuthorizerMemoBaseV1,nxAuthorizerMemoFileV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts";
 import{buildSourceClosureStreamLoaderV1}from"../../📥️source/🔏️closure/🟦️.ts";
 import{buildSourceCapacityV1,buildSourceSnapshotRowBytesV1}from"../../📥️source/🔏️closure/📏️capacity/🟦️.ts";
 import closureSchema from"../../📥️source/🔏️closure/🧬️schema/🔣️.json"with{type:"json"};
@@ -38,7 +38,8 @@ export async function promoteLiveTreeV1(root:string,entry:string,environment:Rea
    if(!buildSourceCapacityV1(manifest.length,total,projected))throw Error(sealedTextV1(sealedLanguagesV1(),"compilerClosureBounded"));
   }
   const files=manifest.map(row=>{stop.throwIfAborted();return Object.freeze({...row,base64:nxAuthorizerCapturedBase64V1(captured,row.path),imports:imports.get(row.path)!});});
-  const stored=options.workspaceSources===true?nxAuthorizerCapturedStructureV1(captured):await readNxAuthorizerMemoV1(memo),kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,base64:Buffer.from(live).toString("base64")}));
+  const stored=nxAuthorizerCapturedStructureV1(captured),kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,base64:Buffer.from(live).toString("base64")}));
+  if(!stored)throw Error("Complete captured authorizer directory structure required");
   const holes=nxAuthorizerCapturedHolesV1(captured);
   return{snapshot:Object.freeze({version:1 as const,root:workspace,entry,files:Object.freeze(files)}),...(kept.length?{held:kept}:{}),...(holes.length?{holes}:{}),...(stored?{structure:{directories:stored.directories,observations:stored.observations}}:{})};
  };

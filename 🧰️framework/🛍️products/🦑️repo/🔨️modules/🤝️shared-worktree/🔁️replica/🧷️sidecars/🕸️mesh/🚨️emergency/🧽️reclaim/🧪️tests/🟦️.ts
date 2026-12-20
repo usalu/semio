@@ -3,6 +3,7 @@
  * @see ./🐍️oracle/🐍️.py */
 import{afterEach,expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
+import{createHash}from"node:crypto";
 import{existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
@@ -106,7 +107,14 @@ test("the provisioning leftover of the home folder goes only for the origin of t
 
 test("lost-and-found rounds and run records: old unheld entries go, young and held ones stay",()=>{
  const worktree=temporary(),root=join(worktree,".cache","f","lost");
- for(const row of vectors.leftovers.children){touch(join(root,row.name,"f"),row.ageDays*DAY);age(join(root,row.name),row.ageDays*DAY);}
+ const content=Buffer.alloc(8192,1),sha=createHash("sha256").update(content).digest("hex"),store=join(worktree,"store");
+ mkdirSync(join(store,"v1","origins","g1-m01","segments"),{recursive:true});writeFileSync(join(store,"v1","origins","g1-m01","segments","000000000001.jsonl"),`${JSON.stringify({version:1,hlc:"1699000000000-000000-g1-m01",operation:"put",path:"w/x",sha256:sha,bytes:content.length,executable:false,base:null})}\n`);
+ mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({storeRoot:store}));
+ for(const row of vectors.leftovers.children){
+  touch(join(root,row.name,"f"),row.ageDays*DAY);
+  writeFileSync(join(root,row.name,".lost.json"),JSON.stringify({version:1,path:`w/${row.name}`,hlc:"1699000000000-000000-g1-m06",origin:"g1-m06",name:"f",bytes:content.length,sha256:sha}));age(join(root,row.name,".lost.json"),row.ageDays*DAY);
+  age(join(root,row.name),row.ageDays*DAY);
+ }
  touch(join(worktree,".cache","f","runs","old-run","log"),9*DAY);age(join(worktree,".cache","f","runs","old-run"),9*DAY);touch(join(worktree,".cache","f","runs","new-run","log"),0);
  const holders=vectors.leftovers.children.filter(row=>row.held).map(row=>({pid:5,command:"x",fd:"3",path:join(root,row.name,"f")}));
  const rows:ReclaimRowV1[]=[];reclaimLeftoversV1(request(worktree,{worktree}),ports({open:()=>holders}),row=>rows.push(row));

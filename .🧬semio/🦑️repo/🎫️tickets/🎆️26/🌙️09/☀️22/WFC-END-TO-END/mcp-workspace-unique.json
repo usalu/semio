@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "checks": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/💡️inference-facade/🦀️.rs",
+      "line": "mod retained_guest_results;",
+      "count": 1
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/💡️inference-facade/🦀️.rs",
+      "line": "pub use retained_guest_results::{GuestInferenceSource, RetainedGuestInferences};",
+      "count": 1
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🏗️open-and-discovery/🦀️.rs",
+      "line": "retained_guest_inferences:",
+      "count": 1
+    }
+  ]
+}

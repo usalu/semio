@@ -86,8 +86,7 @@ pub use app_frame::{AppFrame,AppEmitFrameView,AppEmitFrameWireCursor,AppEmitFram
 
 
 /// 📸️ Bounded wire requests for one exact app-owned head projection capture.
-#[path = "📸️projection.rs"]
-pub mod projection;
+pub use semio_os_channel_projection as projection;
 
 #[path = "🗜️codec/🦀️.rs"]
 mod codec;

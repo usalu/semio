@@ -40,6 +40,14 @@
     "accepted": false
   },
   {
+    "name": "mac mounted image sensitive",
+    "platform": "darwin",
+    "backend": "mounted-image",
+    "existing": "/state/rust",
+    "sensitive": true,
+    "accepted": true
+  },
+  {
     "name": "linux skips probe",
     "platform": "linux",
     "existing": "/state",

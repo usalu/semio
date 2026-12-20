@@ -31,7 +31,7 @@ try:
 except Exception:
     sys.exit(0)
 for worker in sorted(workers, key=lambda row: row['origin']):
-    if worker['origin'] != 'g1-server' and not worker.get('draining') and any(p['name'] == 'semio-operation' and p['value'] == 'cargo' for p in worker.get('properties', [])):
+    if worker['origin'] != 'g1-server' and not worker.get('draining') and worker.get('lastSeenSeconds', 999) < 60 and worker.get('headroom') is True and any(p['name'] == 'semio-operation' and p['value'] == 'cargo' for p in worker.get('properties', [])):
         print(worker['origin'])"
 }
 

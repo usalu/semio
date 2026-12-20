@@ -165,7 +165,31 @@ export function staleWriterV1(replica:ReplicaV1,path:string,entry:FleetManifestE
  return lineageRelationV1(chain,shortSha(known.sha256)!,item.base??null)==="ahead";
 }
 
-const keptEdits=new WeakMap<ReplicaV1,Map<string,number>>();
+const keptEdits=new WeakMap<ReplicaV1,Map<string,number>>(),keptBases=new WeakMap<ReplicaV1,Map<string,Readonly<{mtimeMs:number;base:string|null}>>>(),keptMemo="kept",keptLimit=4096;
+
+function keptTable(replica:ReplicaV1):Map<string,Readonly<{mtimeMs:number;base:string|null}>>{
+ let table=keptBases.get(replica);
+ if(table!==undefined)return table;
+ table=new Map();keptBases.set(replica,table);
+ const raw=replica.memo.get(keptMemo);
+ if(raw!==undefined)try{
+  const value=JSON.parse(Buffer.from(raw).toString("utf8")) as {version:number;rows:[string,number,string|null][]};
+  if(value.version===1&&Array.isArray(value.rows))for(const [path,mtimeMs,base] of value.rows)if(typeof path==="string"&&typeof mtimeMs==="number"&&(base===null||typeof base==="string"))table.set(path,{mtimeMs,base});
+ }catch{}
+ return table;
+}
+
+function keptSave(replica:ReplicaV1,table:Map<string,Readonly<{mtimeMs:number;base:string|null}>>):void{
+ while(table.size>keptLimit)table.delete(table.keys().next().value!);
+ replica.memo.set(keptMemo,new TextEncoder().encode(JSON.stringify({version:1,rows:[...table].map(([path,row])=>[path,row.mtimeMs,row.base])})));
+ replica.memoDirty.add(keptMemo);replica.dirty=true;
+}
+
+/** 🧱️ What this replica knew of the file of `path` with the modification time `mtimeMs` when it kept it over an inbound entry: `base` is the content it had applied at the path before (an edit on an older base, to be merged or judged against the head), `null` when it had never applied the path (no register row, or a delete: the base is unknown, so the publish judges it against the moment the head's content began, `keptEditVerdictV1`), `undefined` for any other file. The record lives in the state memo `kept`, so it survives a restart and a checkpoint; a write after the keep changes the stamp and is judged as any other save. */
+export function keptBaseV1(replica:ReplicaV1,path:string,mtimeMs:number):Readonly<{base:string|null}>|undefined{
+ const row=keptTable(replica).get(path);
+ return row!==undefined&&row.mtimeMs===mtimeMs?{base:row.base}:undefined;
+}
 
 /** ✍️ Whether the file of `path` with the modification time `mtimeMs` is the local edit this replica kept over an inbound entry (`keepNewer`): its bytes were judged new work on the apply, so the publish does not judge them stale again against the hlc of that entry, which is the time the peer published and says nothing of when the local edit was written. A write after the keep is a new edit and is judged as any other. */
 export function keptEditV1(replica:ReplicaV1,path:string,mtimeMs:number):boolean{return keptEdits.get(replica)?.get(path)===mtimeMs;}
@@ -178,7 +202,14 @@ async function keepNewer(replica:ReplicaV1,path:string,entry:FleetManifestEntryV
 }
 
 const keepLocal=(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,here:Stats):void=>{
- if(here.isFile()){let marks=keptEdits.get(replica);if(marks===undefined){marks=new Map();keptEdits.set(replica,marks);}marks.set(path,here.mtimeMs);}
+ if(here.isFile()){
+  let marks=keptEdits.get(replica);if(marks===undefined){marks=new Map();keptEdits.set(replica,marks);}marks.set(path,here.mtimeMs);
+  const prior=replica.files.get(path),table=keptTable(replica);
+  if(prior===undefined||prior.operation==="delete")table.set(path,{mtimeMs:here.mtimeMs,base:null});
+  else if(prior.operation==="put"&&prior.unverified!==true&&prior.sha256!==undefined&&prior.sha256!==entry.sha256)table.set(path,{mtimeMs:here.mtimeMs,base:prior.sha256});
+  else table.delete(path);
+  keptSave(replica,table);
+ }
  setFile(replica,path,entry.operation==="delete"?{hlc:entry.hlc,operation:"delete",mtimeMs:0,unverified:true as const}:{...plain(entry),mtimeMs:0,unverified:true as const});
 };
 

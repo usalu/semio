@@ -4,6 +4,7 @@ import {execFileSync} from "node:child_process";
 import {mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import type {AccountPortsV1} from "./🟨️accounts.mjs";
 import {accountsCatalogV1, accountsPathV1, assertAccountsPrivateV1, fleetLoginsMarkdownV1, fleetLoginsV1, publishAccountsV1, readAccountsSaltV1, readAccountsV1, readFleetAccountsV1, redactAccountsV1, revealAccountV1, startAccountsPublisherV1} from "./🟨️accounts.mjs";
 import fixture from "./🧪️accounts.json";
 import schema from "./🧬️accounts.json";
@@ -17,15 +18,15 @@ const fill = (value: unknown): unknown => typeof value === "string" ? value.repl
   : value;
 
 type Case = (typeof fixture.cases)[number];
-const ports = (row: Case) => {
+const ports = (row: Case): AccountPortsV1 & {origin: string} => {
   const commands = fill(row.commands) as Record<string, string>, files = fill(row.files) as Record<string, unknown>, sqlite = fill(row.sqlite) as Record<string, unknown[]>, lists = row.lists as Record<string, string[]>;
   return {
-    origin: row.origin, platform: row.platform as "macos", nowMs: fixture.nowMs, environment: row.environment as Record<string, string>, salt: fixture.salt,
+    origin: row.origin, platform: row.platform as "macos", nowMs: fixture.nowMs, environment: row.environment as unknown as Record<string, string>, salt: fixture.salt,
     run: async (command: string, args: readonly string[]) => commands[[command, ...args].join(" ")] ?? commands[command] ?? null,
     file: async (path: string) => files[path] === undefined ? null : JSON.stringify(files[path]),
     exists: (path: string) => row.exists.includes(path) || files[path] !== undefined,
     list: (directory: string) => lists[directory] ?? [],
-    sqlite: async (path: string, name: string) => sqlite[`${path}|${name}`] ?? null
+    sqlite: async (path, name) => (sqlite[`${path}|${name}`] ?? null) as Record<string, unknown>[] | null
   };
 };
 
@@ -33,7 +34,7 @@ for (const row of fixture.cases) {
   test(`the tool accounts of a ${row.name} machine are read from local signals as the fixture expects, match the schema and hold no email`, async () => {
     const record = await readAccountsV1(ports(row));
     expect(validate(record)).toBe(true);
-    expect(record).toEqual({version: 1, origin: row.origin, platform: row.platform, tools: row.expected, atMs: fixture.nowMs});
+    expect(record as unknown).toEqual({version: 1, origin: row.origin, platform: row.platform, tools: row.expected, atMs: fixture.nowMs});
     expect(record.tools.map(tool => tool.id)).toEqual(accountsCatalogV1.map(entry => entry.id));
     expect(JSON.stringify(record)).not.toMatch(ADDRESS);
     expect(JSON.stringify(record)).not.toMatch(/Fixture Worker|not-a-real-token|acc-1|user-1|github\|42/u);
@@ -49,7 +50,7 @@ for (const row of fixture.cases) {
 
   test(`the sign-in table of a ${row.name} machine names the step per tool in English and German`, async () => {
     const rows = fleetLoginsV1({[row.origin]: await readAccountsV1(ports(row))}, {nowMs: fixture.nowMs});
-    for (const [state, ids] of Object.entries(row.logins)) expect(rows.filter(entry => entry.state === state).map(entry => entry.id)).toEqual(ids);
+    for (const [state, ids] of Object.entries(row.logins)) expect(rows.filter(entry => entry.state === state).map(entry => entry.id as string)).toEqual(ids);
     for (const language of ["en", "de"] as const) {
       const table = fleetLoginsMarkdownV1(rows, language);
       expect(table).toContain(`semio-${row.origin}`);

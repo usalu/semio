@@ -1,0 +1,1 @@
+[{"name":"success","status":0,"accepted":true},{"name":"stage failure","status":1,"accepted":false},{"name":"stage aborted","status":-1,"accepted":false}]

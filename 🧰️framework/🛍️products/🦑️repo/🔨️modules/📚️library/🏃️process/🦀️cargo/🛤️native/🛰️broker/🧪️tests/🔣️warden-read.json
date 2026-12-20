@@ -1,0 +1,187 @@
+{
+  "maximumStateBytes": 1048576,
+  "files": [
+    {
+      "name": "physical-valid",
+      "kind": "file",
+      "declaredBytes": 80,
+      "actualBytes": 80,
+      "stable": true,
+      "accepted": true,
+      "readBytes": 80
+    },
+    {
+      "name": "physical-exact-limit",
+      "kind": "file",
+      "declaredBytes": 1048576,
+      "actualBytes": 1048576,
+      "stable": true,
+      "accepted": true,
+      "readBytes": 1048576
+    },
+    {
+      "name": "known-oversize",
+      "kind": "file",
+      "declaredBytes": 1048577,
+      "actualBytes": 1048577,
+      "stable": true,
+      "accepted": false,
+      "readBytes": 0
+    },
+    {
+      "name": "grew-after-stat",
+      "kind": "file",
+      "declaredBytes": 80,
+      "actualBytes": 2097152,
+      "stable": false,
+      "accepted": false,
+      "readBytes": 81
+    },
+    {
+      "name": "shrank-after-stat",
+      "kind": "file",
+      "declaredBytes": 80,
+      "actualBytes": 40,
+      "stable": false,
+      "accepted": false,
+      "readBytes": 40
+    },
+    {
+      "name": "replaced-with-same-extent",
+      "kind": "file",
+      "declaredBytes": 80,
+      "actualBytes": 80,
+      "stable": false,
+      "accepted": false,
+      "readBytes": 80
+    },
+    {
+      "name": "empty",
+      "kind": "file",
+      "declaredBytes": 0,
+      "actualBytes": 0,
+      "stable": true,
+      "accepted": false,
+      "readBytes": 0
+    },
+    {
+      "name": "symlink",
+      "kind": "symlink",
+      "declaredBytes": 80,
+      "actualBytes": 80,
+      "stable": true,
+      "accepted": false,
+      "readBytes": 0
+    },
+    {
+      "name": "non-regular",
+      "kind": "directory",
+      "declaredBytes": 80,
+      "actualBytes": 80,
+      "stable": true,
+      "accepted": false,
+      "readBytes": 0
+    }
+  ],
+  "content": [
+    {
+      "name": "bounded-pressure",
+      "sample": {
+        "version": 1,
+        "atMs": 1000,
+        "level": "calm",
+        "trigger": null,
+        "host": {
+          "swapOutMegabytesPerSecond": 64.125
+        },
+        "suspended": [],
+        "lastAlarms": [
+          {
+            "futureSchema": true
+          }
+        ]
+      },
+      "accepted": true,
+      "swapBytes": 67239936
+    },
+    {
+      "name": "null-rate",
+      "sample": {
+        "version": 1,
+        "atMs": 1000,
+        "level": "guard",
+        "host": {
+          "swapOutMegabytesPerSecond": null
+        },
+        "suspended": [
+          1
+        ]
+      },
+      "accepted": true,
+      "swapBytes": null
+    },
+    {
+      "name": "missing-rate",
+      "sample": {
+        "version": 1,
+        "atMs": 1000,
+        "level": "guard",
+        "host": {},
+        "suspended": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "negative-rate",
+      "sample": {
+        "version": 1,
+        "atMs": 1000,
+        "level": "calm",
+        "host": {
+          "swapOutMegabytesPerSecond": -1
+        },
+        "suspended": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "invalid-level",
+      "sample": {
+        "version": 1,
+        "atMs": 1000,
+        "level": "unknown",
+        "host": {
+          "swapOutMegabytesPerSecond": null
+        },
+        "suspended": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "wrong-version",
+      "sample": {
+        "version": 2,
+        "atMs": 1000,
+        "level": "calm",
+        "host": {
+          "swapOutMegabytesPerSecond": null
+        },
+        "suspended": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "invalid-suspensions",
+      "sample": {
+        "version": 1,
+        "atMs": 1000,
+        "level": "calm",
+        "host": {
+          "swapOutMegabytesPerSecond": null
+        },
+        "suspended": null
+      },
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "name": "empty",
+    "schema": {
+      "type": "object",
+      "properties": {}
+    },
+    "showsInputs": false,
+    "valid": true
+  },
+  {
+    "name": "visible",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "dx": {
+          "type": "number",
+          "x-semio-ui": {
+            "widget": "stepper",
+            "label": {
+              "en": "Offset X",
+              "de": "Versatz X"
+            }
+          }
+        }
+      }
+    },
+    "showsInputs": true,
+    "valid": true
+  },
+  {
+    "name": "malformed",
+    "schema": {
+      "type": "not-a-schema"
+    },
+    "showsInputs": true,
+    "valid": false
+  }
+]

@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Same-Transaction Retained Cargo Check Proof",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "kind",
+    "binding",
+    "attempt",
+    "settlement",
+    "coverage",
+    "units",
+    "generated"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "retained-release-check"
+    },
+    "binding": {
+      "$ref": "#/$defs/binding"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "settlement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exit",
+        "cargoTerminal",
+        "streamsDrained"
+      ],
+      "properties": {
+        "exit": {
+          "const": 0
+        },
+        "cargoTerminal": {
+          "const": "success"
+        },
+        "streamsDrained": {
+          "const": true
+        }
+      }
+    },
+    "coverage": {
+      "enum": [
+        "none",
+        "verified"
+      ]
+    },
+    "units": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/digest"
+      },
+      "minItems": 1
+    },
+    "generated": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/read"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "coverage": {
+            "const": "none"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "generated": {
+            "maxItems": 0,
+            "type": "array"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "generated": {
+            "minItems": 1,
+            "type": "array"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "manifest",
+        "lock",
+        "configuration",
+        "toolchain",
+        "compilerEnvironment",
+        "profileSelection",
+        "graph",
+        "sourcePolicy",
+        "store",
+        "scratch",
+        "booking",
+        "transaction"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/digest"
+        },
+        "manifest": {
+          "$ref": "#/$defs/digest"
+        },
+        "lock": {
+          "$ref": "#/$defs/digest"
+        },
+        "configuration": {
+          "$ref": "#/$defs/digest"
+        },
+        "toolchain": {
+          "$ref": "#/$defs/digest"
+        },
+        "compilerEnvironment": {
+          "$ref": "#/$defs/digest"
+        },
+        "profileSelection": {
+          "$ref": "#/$defs/digest"
+        },
+        "graph": {
+          "$ref": "#/$defs/digest"
+        },
+        "sourcePolicy": {
+          "$ref": "#/$defs/digest"
+        },
+        "store": {
+          "$ref": "#/$defs/digest"
+        },
+        "scratch": {
+          "$ref": "#/$defs/digest"
+        },
+        "booking": {
+          "$ref": "#/$defs/digest"
+        },
+        "transaction": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "read": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "producer",
+        "path",
+        "sha256",
+        "blake3",
+        "bytes"
+      ],
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/digest"
+        },
+        "producer": {
+          "$ref": "#/$defs/digest"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^(?!/)(?!.*[\\\\:])(?!(?:.*/)?\\.{1,2}(?:/|$))[^\\u0000-\\u001f/]+(?:/[^\\u0000-\\u001f/]+)*$"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "blake3": {
+          "$ref": "#/$defs/digest"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  }
+}

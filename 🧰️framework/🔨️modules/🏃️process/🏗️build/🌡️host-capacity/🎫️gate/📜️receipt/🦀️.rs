@@ -3,7 +3,7 @@
 use super::holder_lend::{action, Action, Facts};
 use super::{bounded, grant_id, invalid, parse_record, record_schema, rows::{same_grant,PhaseMark}, LedgerTransaction, HOST_SCHEMA, LAYOUT};
 use semio_framework_capacity_run_child::{self as child, HeldAdmission, Inheritance, Reservation};
-pub use semio_framework_capacity_run_child::{CommandScope,Minimum,ScopeError,Stop};
+pub use semio_framework_capacity_run_child::{CommandScope,Minimum,ParentBooking,ParentBookingObserver,ScopeError,Stop};
 use semio_framework_filesystem_workspace::ObservedDirectory;
 use serde_json::{json, Value};
 use std::{
@@ -15,6 +15,7 @@ static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_s
 
 fn protocol(name: &str) -> &'static Value { &HOST_SCHEMA["definitions"]["Protocol"]["const"][name] }
 fn field(row: &Value, name: &str) -> io::Result<u64> { row[name].as_u64().ok_or_else(invalid) }
+fn custody_stage(stage: &str, error: io::Error) -> io::Error { io::Error::new(error.kind(), format!("{stage}: {error}")) }
 fn lost_grant() -> io::Error {
     super::refusal("The capacity grant vanished from the ledger while its command ran: another process reclaimed it as stale",
         "Die Kapazitätszusage ist während der Ausführung aus dem Register verschwunden: ein anderer Prozess hat sie als veraltet eingezogen")
@@ -101,14 +102,18 @@ fn reservation(row: &Value, id: &str) -> io::Result<Reservation> {
     Ok(Reservation { id: id.into(), jobs: field(row, "jobs")?, cpu: field(row, "cpu")?, memory: field(row, "reservedMegabytes")?, retained: row["retainReservation"]==true })
 }
 
-/// 🧭️ Host identity and optional observed use from the caller's physical sampler.
+#[path = "footprint-sample.rs"]
+mod footprint_sample;
+pub use footprint_sample::FootprintSample;
+
+/// 🧭️ Host identity and the caller's physical footprint sampling outcome.
 #[derive(Clone, Copy, Debug)]
 pub struct HolderSample {
     pub pid: u64,
     pub start_ms: u64,
     pub boot_at_ms: u64,
     pub now_ms: u64,
-    pub observed_megabytes: Option<u64>,
+    pub footprint: FootprintSample,
 }
 
 fn current(row: &Value, modified: SystemTime, observed: HolderSample, stale: Duration) -> io::Result<bool> {
@@ -322,46 +327,46 @@ impl AdmissionReceipt {
     }
 
     fn relock_unchanged(&self, row: &Value) -> io::Result<Option<LedgerTransaction>> {
-        let Some(locked) = self.transaction()? else { return Ok(None); };
-        let latest = locked.read_grant(self.id())?.ok_or_else(invalid)?;
-        if !stable_reservation(&latest, &self.admitted) { return Err(invalid()); }
+        let Some(locked) = self.transaction().map_err(|error| custody_stage("ledger relock", error))? else { return Ok(None); };
+        let latest = locked.read_grant(self.id()).map_err(|error| custody_stage("grant reread", error))?.ok_or_else(|| custody_stage("grant reread", invalid()))?;
+        if !stable_reservation(&latest, &self.admitted) { return Err(custody_stage("grant reservation after relock", invalid())); }
         Ok((latest == *row).then_some(locked))
     }
 
     fn check(&self, policy: &MonitorPolicy, sample: &dyn Fn(u64) -> Option<HolderSample>, beat: bool, minimum_revision: u64, cancelled: &dyn Fn() -> bool) -> io::Result<Option<Checked>> {
-        let pid = field(&self.admitted, "pid")?;
-        let mut observation = sample(pid).ok_or_else(invalid)?;
+        let pid = field(&self.admitted, "pid").map_err(|error| custody_stage("holder identity", error))?;
+        let mut observation = sample(pid).ok_or_else(|| custody_stage("holder sample", invalid()))?;
         let waiting = policy.lend_after.filter(|_| lends(&self.admitted)).map(|after| {
             let alive = |waiter: u64, start: u64| semio_framework_process_identity::process_start(waiter) == Some(start);
             let since = super::holder_lend::tree_since(&self.anchor.root.join(&LAYOUT.grants), self.id(), pid, protocol("waitSuffix").as_str().expect("wait suffix"),
                 protocol("maximumWaitMarkers").as_u64().expect("wait marker bound") as usize, &alive, &policy.table);
             (after, since)
         });
-        let Some(mut transaction) = self.transaction()? else { return Ok(None); };
+        let Some(mut transaction) = self.transaction().map_err(|error| custody_stage("ledger transaction", error))? else { return Ok(None); };
         let id = self.id();
-        let (row, modified) = transaction.read_grant_stamped(id)?.ok_or_else(lost_grant)?;
-        self.anchor.verify()?;
-        if !stable_reservation(&row, &self.admitted) || !current(&row, modified, observation, policy.stale)?
-            || self.admitted.get("rebuildScopeMode").is_some() && !fixed_rebuild_scope(&row)
-        { return Err(invalid()); }
-        let mut revision = field(&row, "revision")?;
-        if revision < minimum_revision { return Err(invalid()); }
+        let (row, modified) = transaction.read_grant_stamped(id).map_err(|error| custody_stage("grant read", error))?.ok_or_else(lost_grant)?;
+        self.anchor.verify().map_err(|error| custody_stage("ledger identity", error))?;
+        if !stable_reservation(&row, &self.admitted) { return Err(custody_stage("grant reservation", invalid())); }
+        if !current(&row, modified, observation, policy.stale).map_err(|error| custody_stage("holder freshness", error))? { return Err(custody_stage("holder freshness", invalid())); }
+        if self.admitted.get("rebuildScopeMode").is_some() && !fixed_rebuild_scope(&row) { return Err(custody_stage("rebuild scope", invalid())); }
+        let mut revision = field(&row, "revision").map_err(|error| custody_stage("grant revision", error))?;
+        if revision < minimum_revision { return Err(custody_stage("grant revision", invalid())); }
         let attached = row["attachments"].as_array().is_some_and(|roots| !roots.is_empty());
         if attached {
-            observation.observed_megabytes = None;
+            observation.footprint = FootprintSample::Unmeasured;
             if beat {
-                let meter = self.attachment_meter.ok_or_else(invalid)?;
+                let meter = self.attachment_meter.ok_or_else(|| custody_stage("attachment meter", invalid()))?;
                 let identity = super::GrantIdentity::from_grant(&self.admitted)?;
-                let (observed_revision, roots) = transaction.process_attachments(id, identity)?.ok_or_else(invalid)?;
-                if observed_revision != revision { return Err(invalid()); }
+                let (observed_revision, roots) = transaction.process_attachments(id, identity).map_err(|error| custody_stage("attachment read", error))?.ok_or_else(|| custody_stage("attachment missing", invalid()))?;
+                if observed_revision != revision { return Err(custody_stage("attachment revision", invalid())); }
                 drop(transaction);
-                observation.observed_megabytes = meter(observation, &roots, cancelled);
+                observation.footprint = FootprintSample::from_attempt(meter(observation, &roots, cancelled));
                 let Some(locked) = self.relock_unchanged(&row)? else { return Ok(None); };
                 transaction = locked;
             }
         }
         let mut overlapping = false;
-        if beat && observation.observed_megabytes.is_some_and(|megabytes| megabytes > 0) {
+        if beat && observation.footprint.attributable(false).is_some_and(|megabytes| megabytes > 0) {
             let owners = transaction.credited_holders(id, observation.boot_at_ms)?;
             if !owners.is_empty() {
                 drop(transaction);
@@ -373,6 +378,7 @@ impl AdmissionReceipt {
                 transaction = locked;
             }
         }
+        let attributable = observation.footprint.attributable(overlapping);
         let preempted = transaction.preemption(id)?.is_some_and(|marker| matches_marker(&marker, &row));
         let verdict = waiting.map_or(Action::Keep, |(after, tree_since)| {
             let at = observation.now_ms;
@@ -392,12 +398,16 @@ impl AdmissionReceipt {
                 Action::Keep => {}
             }
             if beat {
-                if let Some(megabytes) = observation.observed_megabytes {
-                    next["observedMegabytes"] = if overlapping { Value::Null } else { megabytes.into() };
-                } else if attached { next["observedMegabytes"] = Value::Null; }
+                if observation.footprint != FootprintSample::Unmeasured {
+                    next["observedMegabytes"] = attributable.map_or(Value::Null, Value::from);
+                    if observation.footprint == FootprintSample::Unknown {
+                        next["footprintUnknown"] = Value::Bool(true);
+                    } else {
+                        next.as_object_mut().expect("grant row").remove("footprintUnknown");
+                    }
+                }
                 if let Some(idle) = &policy.idle {
-                    let observed = observation.observed_megabytes.filter(|_| !overlapping);
-                    released = self.tend_idle(idle, policy, &transaction, &next, observed, attached, observation.now_ms, pid)?;
+                    released = self.tend_idle(idle, policy, &transaction, &next, attributable, attached, observation.now_ms, pid)?;
                 }
                 self.tend_serving(&transaction, &next, observation.now_ms)?;
                 if let Some(port) = &policy.rebuild { self.tend_rebuilding(&transaction, &next, observation.now_ms, port)?; }
@@ -410,7 +420,7 @@ impl AdmissionReceipt {
             } else if !transaction.revise_grant(&previous, &serde_json::to_vec(&next).map_err(io::Error::other)?)? { return Err(invalid()); }
         }
         self.anchor.verify()?;
-        Ok(Some(Checked { reservation: reservation(&row, id)?, preempted, revision, reading:observation.observed_megabytes.map(|peak|(observation.now_ms,peak)), released: released.is_some() }))
+        Ok(Some(Checked { reservation: reservation(&row, id)?, preempted, revision, reading:attributable.map(|peak|(observation.now_ms,peak)), released: released.is_some() }))
     }
 
     /// 🕰️ Keeps the idle clocks of this grant in its `<id>.stats` sidecar (schema `GrantStats`, merged into the row by every reader; the row itself is closed) and returns the row as the ledger reads it when the grant is to be released.
@@ -565,6 +575,19 @@ impl AdmissionReceipt {
         failure.map_or(Ok(()), Err)
     }
 
+    fn launch(&self, minimum: Minimum) -> child::Launch<'_> {
+        child::Launch { minimum, nominal: self.nominal.as_ref(), parallel: self.nominal.as_ref().is_none_or(|value| value.variable > 0) }
+    }
+
+    /// 🪪️ Checks the live receipt and applies the issued child environment before configuration.
+    pub fn prepare_child(
+        &self, plan: &str, minimum: Minimum, command: &mut Command, policy: &MonitorPolicy,
+        observe: &(dyn Fn(u64) -> Option<HolderSample> + Sync), stop: &(dyn Fn() -> Option<Stop> + Sync),
+    ) -> Result<u64, ScopeError> {
+        let runtime = self.runtime(plan, policy, observe, stop, false);
+        child::with_scope(&runtime, self.launch(minimum), |scope| scope.prepare(command))?
+    }
+
     /// 🛫️ Executes under the issued reservation and conditionally retires it after physical settlement.
     pub fn run(
         self, plan: &str, minimum: Minimum, command: Command, policy: &MonitorPolicy,
@@ -605,9 +628,8 @@ impl AdmissionReceipt {
         body:impl FnOnce(&CommandScope<'_>)->T,
     )->Result<(ScopedOutcome<T>,Option<Finished>),ExecuteError>{
         let runtime=self.runtime(plan,policy,observe,stop,measure);
-        let launch=child::Launch{minimum,nominal:self.nominal.as_ref(),parallel:self.nominal.as_ref().is_none_or(|value|value.variable>0)};
         let started=Cell::new(None);
-        let output=scoped(child::with_scope(&runtime,launch,|scope|{
+        let output=scoped(child::with_scope(&runtime,self.launch(minimum),|scope|{
             if measure{started.set(wall());}
             body(scope)
         }));
@@ -637,10 +659,7 @@ impl AdmissionReceipt {
             if measure {started.set(wall());}
             Ok(())
         };
-        let outcome = match &self.nominal {
-            Some(nominal) => child::run_booked(&runtime,child::Launch {minimum,nominal:Some(nominal),parallel:nominal.variable>0},command,&announce),
-            None => child::run_with_start(&runtime,minimum,command,&announce),
-        };
+        let outcome = child::run_booked(&runtime,self.launch(minimum),command,&announce);
         let ended=measure.then(wall).flatten();
         let pulse = runtime.pulse.into_inner().expect("capacity pulse lock");
         let completion=outcome.as_ref().ok().copied();
@@ -765,7 +784,7 @@ impl HeldAdmission for Runtime<'_> {
 
 #[path = "🤝️borrow/🦀️.rs"]
 mod borrow;
-pub use borrow::{borrowable_parent, BorrowedAdmission, BorrowError, Purpose as BorrowPurpose};
+pub use borrow::{borrowable_parent, observe_ancestor, BorrowedAdmission, BorrowError, Purpose as BorrowPurpose};
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

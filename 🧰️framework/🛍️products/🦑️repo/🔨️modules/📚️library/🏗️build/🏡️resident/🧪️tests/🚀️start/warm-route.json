@@ -1,0 +1,123 @@
+{
+  "arguments": [
+    {
+      "argv": [
+        "service",
+        "host",
+        "start"
+      ],
+      "native": true
+    },
+    {
+      "argv": [
+        "--language",
+        "de",
+        "service",
+        "host",
+        "start"
+      ],
+      "native": true
+    },
+    {
+      "argv": [
+        "--language=en",
+        "service",
+        "host",
+        "start"
+      ],
+      "native": true
+    },
+    {
+      "argv": [
+        "service",
+        "host",
+        "status"
+      ],
+      "native": false
+    },
+    {
+      "argv": [
+        "service",
+        "host",
+        "start",
+        "--force"
+      ],
+      "native": false
+    },
+    {
+      "argv": [
+        "service",
+        "host",
+        "start",
+        "--json"
+      ],
+      "native": false
+    },
+    {
+      "argv": [
+        "--language=en",
+        "--language=de",
+        "service",
+        "host",
+        "start"
+      ],
+      "native": false
+    }
+  ],
+  "consent": [
+    {
+      "root": "/Users/a/source/semio",
+      "home": "/Users/a",
+      "native": true,
+      "protected": false
+    },
+    {
+      "root": "/Users/a",
+      "home": "/Users/a",
+      "native": true,
+      "protected": false
+    },
+    {
+      "root": "/Users/a/Documents/semio",
+      "home": "/Users/a",
+      "native": false,
+      "protected": true
+    },
+    {
+      "root": "/Users/a/Desktop/semio",
+      "home": "/Users/a",
+      "native": false,
+      "protected": true
+    },
+    {
+      "root": "/Users/a/Downloads/semio",
+      "home": "/Users/a",
+      "native": false,
+      "protected": true
+    },
+    {
+      "root": "/Users/a/documents/semio",
+      "home": "/Users/a",
+      "native": false,
+      "protected": false
+    },
+    {
+      "root": "/Volumes/shared",
+      "home": "/Users/a",
+      "native": false,
+      "protected": false
+    },
+    {
+      "root": "/Users/a/source/../Documents/semio",
+      "home": "/Users/a",
+      "native": false,
+      "protected": true
+    },
+    {
+      "root": "/Users/a/source/semio",
+      "home": "",
+      "native": false,
+      "protected": false
+    }
+  ]
+}

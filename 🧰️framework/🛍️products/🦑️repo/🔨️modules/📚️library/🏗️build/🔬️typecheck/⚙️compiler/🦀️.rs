@@ -12,6 +12,9 @@ use std::process::Command;
 use std::sync::LazyLock;
 use std::time::Duration;
 
+#[path = "result.rs"]
+mod result;
+
 const SCHEMA: &str = include_str!("🔣️.json");
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA).expect("typecheck compiler contract"));
 static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| OwnedJsonSchemaValidator::compile(SCHEMA).expect("typecheck compiler schema"));
@@ -107,7 +110,7 @@ fn native_request(root: &Path, request: &Value) -> Option<(Command, Duration)> {
     let mut command = Command::new(runtime);
     command.arg(script).arg("-p").arg(config).current_dir(root).env("NO_COLOR", "1").env("NODE_OPTIONS", options);
     let mode=request["mode"].as_str()?;
-    if mode=="program" {
+    if matches!(mode, "program" | "program-used") {
         if request["attempt"].is_string(){return None;}
     } else {
         let working=super::configuration::attempt(&cache,request["attempt"].as_str()?);
@@ -119,7 +122,7 @@ fn native_request(root: &Path, request: &Value) -> Option<(Command, Duration)> {
         command.arg("--tsBuildInfoFile").arg(working);
     }
     match mode {
-        "program" => { command.arg("--listFilesOnly"); }
+        "program" | "program-used" => { command.arg("--listFilesOnly"); }
         "used" => { command.arg("--listFiles"); }
         "diagnostics" => (),
         _ => return None,
@@ -135,9 +138,22 @@ fn run(request: &Value) -> Option<i32> {
     let Ok(output) = output else { return Some(1); };
     let text = String::from_utf8_lossy(&output.output);
     let overflow = output.overflow || text.len() > maximum;
-    let header = json!({"version":1,"status":output.exit,"signal":output.signal,"timedOut":output.timed_out,"overflow":overflow});
+    let partitioned = !overflow && !output.timed_out && output.signal.is_none() && output.exit.is_some()
+        && request["mode"] != "program";
+    let parts = partitioned.then(|| result::split_program(&text, |line| {
+        let path = Path::new(line);
+        let absolute = if cfg!(windows) { path.has_root() } else { path.is_absolute() };
+        absolute && fs::metadata(path).is_ok_and(|info| info.is_file())
+    }));
+    let (files, diagnostics) = parts.as_ref().map_or(("", text.as_ref()), |(files, diagnostics)| (files.as_str(), diagnostics.as_str()));
+    let header = json!({"version":1,"status":output.exit,"signal":output.signal,"timedOut":output.timed_out,
+        "overflow":overflow,"fileListCharacters":files.encode_utf16().count()});
     let mut stdout = io::stdout().lock();
-    Some(if writeln!(stdout, "{header}").and_then(|_| if overflow { Ok(()) } else { stdout.write_all(text.as_bytes()) }).is_ok() { 0 } else { 1 })
+    Some(if writeln!(stdout, "{header}").and_then(|_| {
+        if overflow { return Ok(()); }
+        stdout.write_all(files.as_bytes())?;
+        stdout.write_all(diagnostics.as_bytes())
+    }).is_ok() { 0 } else { 1 })
 }
 
 /// 🧪️ Accepts only the bounded compiler request and never evaluates a caller-supplied executable.

@@ -1,0 +1,98 @@
+[
+  {
+    "name": "error before blocked and pending",
+    "evaluation": {
+      "add": {
+        "error": "invalid input"
+      }
+    },
+    "remaining": [
+      "add"
+    ],
+    "wave": [
+      "add"
+    ],
+    "blocked": [
+      "a"
+    ],
+    "expected": {
+      "status": "error",
+      "message": "invalid input"
+    }
+  },
+  {
+    "name": "blocked before pending",
+    "evaluation": {},
+    "remaining": [
+      "add"
+    ],
+    "wave": [
+      "add"
+    ],
+    "blocked": [
+      "a"
+    ],
+    "expected": {
+      "status": "blocked",
+      "ports": [
+        "a"
+      ]
+    }
+  },
+  {
+    "name": "active wave",
+    "evaluation": {},
+    "remaining": [
+      "add"
+    ],
+    "wave": [
+      "add"
+    ],
+    "blocked": [],
+    "expected": {
+      "status": "computing"
+    }
+  },
+  {
+    "name": "head pending without wave",
+    "evaluation": {},
+    "remaining": [
+      "add"
+    ],
+    "wave": [],
+    "blocked": [],
+    "expected": {
+      "status": "computing"
+    }
+  },
+  {
+    "name": "queued behind active wave",
+    "evaluation": {},
+    "remaining": [
+      "add"
+    ],
+    "wave": [
+      "other"
+    ],
+    "blocked": [],
+    "expected": {
+      "status": "queued"
+    }
+  },
+  {
+    "name": "settled",
+    "evaluation": {
+      "add": {
+        "out": {
+          "sum": 3
+        }
+      }
+    },
+    "remaining": [],
+    "wave": [],
+    "blocked": [],
+    "expected": {
+      "status": "ok"
+    }
+  }
+]

@@ -7,8 +7,7 @@
       "profile": "release",
       "jobs": "1",
       "offload": "never",
-      "enabled": true,
-      "split": true
+      "enabled": true
     },
     {
       "variant": "sourcing",
@@ -16,8 +15,7 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "never",
-      "enabled": true,
-      "split": false
+      "enabled": true
     },
     {
       "variant": "sourcing",
@@ -25,8 +23,7 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "never",
-      "enabled": false,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "sourcing",
@@ -34,8 +31,7 @@
       "profile": "release",
       "jobs": "1",
       "offload": "never",
-      "enabled": false,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "sourcing",
@@ -43,8 +39,7 @@
       "profile": "prototype",
       "jobs": "2",
       "offload": "never",
-      "enabled": false,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "sourcing",
@@ -52,8 +47,7 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "auto",
-      "enabled": false,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "raster",
@@ -61,8 +55,7 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "never",
-      "enabled": false,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "bim",
@@ -70,8 +63,7 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "never",
-      "enabled": true,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "bim",
@@ -79,8 +71,7 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "never",
-      "enabled": false,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "bim",
@@ -88,8 +79,7 @@
       "profile": "release",
       "jobs": "1",
       "offload": "never",
-      "enabled": false,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "bim",
@@ -97,8 +87,7 @@
       "profile": "prototype",
       "jobs": "2",
       "offload": "never",
-      "enabled": false,
-      "split": false
+      "enabled": false
     },
     {
       "variant": "bim",
@@ -106,8 +95,7 @@
       "profile": "prototype",
       "jobs": "1",
       "offload": "auto",
-      "enabled": false,
-      "split": false
+      "enabled": false
     }
   ]
 }

@@ -1,0 +1,7 @@
+# Funded retirement schema recovery
+
+The live `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🔣️schema.json` is absent and is imported by the cleanup command. Typed native fleet reads show g1-m02 and g1-m04 return exactly 2677 bytes with SHA-256 `90a918d9b1f0b2cc0e3b6154de9ded51a1afa46f06426a3d970c605c5e3bb609`; g1-m10, g1-m03 and g1-m06 report the path missing. Both observed copies parse as JSON Schema 2020-12 and have Protocol, Entry, Roster, ContinuationFacts and ProjectedPathCase definitions.
+
+The parent checked the live pending-state generation and found no digest entry for this exact path. Both peers also provide the identical command importer (SHA-256 `7baffd20639a7535bf156016cee7366b6ccc07e57abdd6b7403ccf5a87caa402`), byte-identical to the live importer, with the same typed protocol access. Ajv validated the schema against draft 2020-12 and the exact peer bytes were restored with create-only writes.
+
+The imported funded-retirement implementation and intent owner were also absent. The two same peers agree byte for byte on both TypeScript files and the intent JSON schema. Restored only these three importer-reachable files with create-only writes. Bun parsed the TypeScript without execution; Ajv validated the intent schema (draft-07); all relative imports resolve and all eight named exports demanded by the command are present. No cleanup function, Cargo job, or activation was run.

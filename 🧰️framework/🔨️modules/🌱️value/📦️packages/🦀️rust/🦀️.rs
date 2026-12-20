@@ -6,6 +6,7 @@ pub use value::*;
 pub use serde;
 pub use serde_json;
 pub use semio_framework_io_base64::{base64_standard_encode,base64_standard_decode};
+pub use semio_framework_value_snapshot_projection::shared_typed_root_projection;
 pub use semio_framework_value_derive::{native_json_codec, CanonicalJsonTree, FromValue, NativeJsonBorrow, RetainedClone, RetainedEquality, RetireOwned, SnapshotProjection, ToValue};
 
 pub use semio_framework_value_retirement::retirement;

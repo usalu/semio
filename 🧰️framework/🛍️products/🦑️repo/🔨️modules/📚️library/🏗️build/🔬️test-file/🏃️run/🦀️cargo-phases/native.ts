@@ -1,4 +1,4 @@
-import {mkdtemp,open,rm} from "node:fs/promises";
+import {lstat,mkdtemp,open,rm} from "node:fs/promises";
 import {isAbsolute,join} from "node:path";
 import {isOwnedCommandFailureV1} from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/📪️outcome/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
@@ -35,37 +35,47 @@ export async function runNativeCargoTestFileV1(invocation:ScriptInvocation,root:
  environment:NodeJS.ProcessEnv,preparationMs:number,executionMs:number,onTestStart:()=>void,
  onVerdict:(verdict:NativeCargoVerdictV1|undefined)=>void):Promise<boolean>{
  const executable=environment[port.environment];
- if(!executable||!isAbsolute(executable)||environment.SEMIO_TOOL_GUARD==="off"
+ if(!executable||environment[verdictPort.environment]!==executable||!isAbsolute(executable)||environment.SEMIO_TOOL_GUARD==="off"
    ||readTestShardV1(environment)||testReportPathV1(environment))return false;
  try{if(registeredToolExecutableV1("repo",root)!==executable)return false;}
  catch(error){if((error as {code?:string}).code==="tool-missing")return false;throw error;}
- const request={version:1,arguments:arguments_,preparationMs,executionMs};
- const base=JSON.stringify(request),artifacts=environment.SEMIO_TEST_ARTIFACT_DIR;
- if(Buffer.byteLength(base)>port.maximumRequestBytes)return false;
- const observe=observeCargoTestStartV1(onTestStart);
+ const artifacts=environment.SEMIO_TEST_ARTIFACT_DIR;
+ if(!artifacts||!isAbsolute(artifacts))return false;
+ const prefix=join(artifacts,verdictPort.directoryPrefix);
+ if(join(prefix+"FFFFFF",verdictPort.filename).length>256)return false;
  checkScriptInvocation(invocation);
- const prefix=artifacts===undefined?undefined:join(artifacts,verdictPort.directoryPrefix);
- const scratch=prefix&&environment[verdictPort.environment]===executable
-   &&join(prefix+"FFFFFF",verdictPort.filename).length<=256?await mkdtemp(prefix).catch(()=>undefined):undefined;
+ const scratch=await mkdtemp(prefix).catch(()=>undefined);
+ if(scratch===undefined){checkScriptInvocation(invocation);return false;}
  try{
-  const file=scratch===undefined?undefined:join(scratch,verdictPort.filename);
-  const extended=file===undefined?base:JSON.stringify({...request,verdict:file});
-  const resultFile=Buffer.byteLength(extended)<=port.maximumRequestBytes?file:undefined;
-  if(resultFile!==undefined)onVerdict({version:1,counts:null});
+  checkScriptInvocation(invocation);
+  const file=join(scratch,verdictPort.filename);
+  const request=JSON.stringify({version:1,arguments:arguments_,preparationMs,executionMs,verdict:file});
+  if(file.length>256||Buffer.byteLength(request)>port.maximumRequestBytes)return false;
+  const observe=observeCargoTestStartV1(onTestStart);
+  onVerdict({version:1,counts:null});
   const outcome=await runRepositoryCommand(invocation,executable,[port.argument],root,label,
    {version:1,maximumElapsedMilliseconds:preparationMs*port.preparationCeilingFactor+executionMs,output:{maximumBytes:134217728,maximumLines:65536,stream:true}},
-   {stdout:"stderr",env:{...environment,[port.request]:resultFile===undefined?base:extended},outputConsumer:(bytes,stream)=>{if(stream==="stdout")observe(bytes);}})
+   {stdout:"stderr",env:{...environment,[port.request]:request},outputConsumer:(bytes,stream)=>{if(stream==="stdout")observe(bytes);}})
    .then(()=>undefined,(error:unknown)=>({error}));
   checkScriptInvocation(invocation);
   if(outcome&&isOwnedCommandFailureV1(outcome.error)&&outcome.error.outcome.signal===null){
    const status=outcome.error.outcome.status;
-   if(status===port.unavailable){onVerdict(undefined);return false;}
-   if(resultFile!==undefined)onVerdict(await readVerdict(resultFile));
+   if(status===port.unavailable){
+    const missing=await lstat(file).then(()=>false,(error:unknown)=>(error as NodeJS.ErrnoException).code==="ENOENT");
+    checkScriptInvocation(invocation);
+    if(missing){onVerdict(undefined);return false;}
+    throw outcome.error;
+   }
+   const verdict=await readVerdict(file).catch(()=>undefined);
+   checkScriptInvocation(invocation);
+   if(verdict!==undefined)onVerdict(verdict);
    const message=(port.phaseErrors as Readonly<Record<string,string>>)[String(status)];
    throw message===undefined?outcome.error:Error(message);
   }
   if(outcome)throw outcome.error;
-  if(resultFile!==undefined)onVerdict(await readVerdict(resultFile));
+  const verdict=await readVerdict(file);
+  checkScriptInvocation(invocation);
+  onVerdict(verdict);
   return true;
- }finally{if(scratch!==undefined)await rm(scratch,{recursive:true,force:true});}
+ }finally{await rm(scratch,{recursive:true,force:true});}
 }

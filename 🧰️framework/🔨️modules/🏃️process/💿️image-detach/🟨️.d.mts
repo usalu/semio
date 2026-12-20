@@ -5,3 +5,5 @@ export function detachDiskImageV1(request:Request,port?:Port):Readonly<{detached
 export function imageDetachRefusalTextV1(reason:string):string;
 
 export function isProtectedDiskImageV1(path:string):boolean;
+
+export function detachUnmountedDiskImageAsyncV1(request:Readonly<{image:string;device:string;verify:()=>Promise<void>;check?:()=>void}>,ports:Readonly<{run(program:string,args:readonly string[]):Promise<{status:number|null;stdout?:string;message?:string}>;list?:()=>Promise<readonly Readonly<{image:string;devices:readonly string[];mounts:readonly string[]}>[]|undefined>}>,real?:(path:string)=>string):Promise<Readonly<{detached:boolean;forced:boolean;reason?:string;status?:number|null;message?:string}>>;

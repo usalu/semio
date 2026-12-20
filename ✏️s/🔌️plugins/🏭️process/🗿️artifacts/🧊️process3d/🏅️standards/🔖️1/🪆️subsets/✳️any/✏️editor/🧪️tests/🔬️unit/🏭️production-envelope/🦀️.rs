@@ -151,7 +151,7 @@ async fn drive_production_envelope(app: &mut super::context::Process3dApp, handl
     let mut service_denials = 0usize;
     let mut first_service_denial = None;
     for turn in 1..=turns {
-        semio_framework_job::StepContext::clear_silent_gate();
+        semio_framework_job::StepLedger::clear_silent_gate();
         fixture_next_host_turn(app.1.cx()).expect("renew the Process3d production caller turn and payload grant");
         PluginApp::advance_typed_operation_publication(&mut app.0, &mut identity, app.1.cx()).await.expect("Process3d production publication turn");
         if !app.1.cx().original_receiving_scope_held() {
@@ -171,7 +171,7 @@ async fn drive_production_envelope(app: &mut super::context::Process3dApp, handl
             return poll;
         }
         if turn % sample_interval == 0 {
-            samples.push((turn, app.1.cx().original_work_units_spent(), semio_framework_job::StepContext::silent_gate_text()));
+            samples.push((turn, app.1.cx().original_work_units_spent(), semio_framework_job::StepLedger::silent_gate_text()));
         }
         semio_framework_async::yield_once().await;
     }
@@ -182,7 +182,7 @@ async fn drive_production_envelope(app: &mut super::context::Process3dApp, handl
         decode,
         app.0.artifact_envelope_decode_worker_owners_are_terminal(handle),
         replacement,
-        semio_framework_job::StepContext::silent_gate_text(),
+        semio_framework_job::StepLedger::silent_gate_text(),
     )
 }
 

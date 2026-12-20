@@ -3,7 +3,7 @@
   "emoji": "🚜",
   "status": "closed",
   "description": "Optimize the work fleet system end to end and remove all blockers so the fleet is as productive as possible, tuned for the current topology (mainly Mac mini M4 with 16 GB RAM and 256 GB storage): disk, memory, swap, warden, install and stage failures, offload refusals.",
-  "summary": "Fourth round of fleet blocker removal (19 Dec, from 06:50); each row with its verification is in summary.md. The fleet recovered from two fleet-wide outages and climbed back to 7 ready (m02, m03, m07, m11, m13, m14, m15).\n\n**Fleet-wide outages**\n- A peer's unfinished edit made `floor`, `images` and `admission.hostEmergencyBytes` required in the disk-watermark schema. The policy has none of them, so every readiness and agent role threw at import. They are now optional and their definitions are kept. Watermark suite: 29/3, and the 3 failures belong to that peer's unfinished feature.\n- `boot.mjs` changed without a version bump, and workers refused it every cycle with `refused-same-version`. `bootVersionV1` is now 56; entry tests 38/0.\n\n**Replica**\n- The proof now finds \"behind\" paths: live in the manifest, but the journal has a newer head. A receive-only restart takes the journal head even when no hold was recorded, which fixes m08's old admission file.\n- Engine 180/0; throughput 983 events/s in release.\n- Native record 0db1c81b5fd5 was published and auto-promoted.\n- m08 and m21 were rebaselined; m08 now runs the new build and has re-synced. m14 was rebaselined after a stale tool-registry schema.\n\n**Readiness**\n- The supervisor deleted rows of stages that had passed, either on a generation mismatch or on a tools re-run. Workers then dropped to `ready:false` with \"First run\" after the boot restart.\n- Rows are now kept and marked `invalidated`; the stage refreshes in the background and the worker stays ready. Amnesia 5/0 plus refresh 24/0, ready suites 159/0.\n\n**Promotion**\n- Every failed sealed promotion now names its cause: the blocked rows, else the thrown error, else the status. Before, it said \"-\".\n- New texts `noneWaiting`, `blockedEmpty` and `kernelFailed`. Failure-reason test 5/0, sealed suites 71/0.\n\n**Memory (16 GB)**\n- The worker-status `serve` process grew to 9.4–9.7 GB on m16 and m20: each watch queued about 1 MB snapshots without limit for a client that stopped reading.\n- Fix: a backlog cap that closes the connection, 500 ms coalescing, a 768 MB self-recycle (exit 75, then a launchd or systemd restart), and a warden backstop at 1024 MB. Tests 19/0.\n\n**Disk (256 GB)**\n- On m12, about 105 GB was unaccounted: roughly 28 GB of APFS sibling volumes, census trees that never finished, and three sparse-image placements that belonged to no collect category.\n- The census is now bounded and either completes or ends `bounded`, with a container split. Collect gains `placed-images` (tier 5). Tests 15/0.\n\n**Dependencies**\n- The `@semio-tech/print` provider was missing on m10, m13 and m17. The tools-stage funding producer trusted its marker, so the earlier fixes for the dependencies stage never reached it.\n- Bootstrap now discards ready generations that lack a member provider link, and qualification requires all of them. member-providers 5/0.\n\n**Hygiene**\n- Two `bun test` processes ran 32 h and 13 h past their `timeout`, because bun ignored SIGTERM. I killed them and now use `timeout -s KILL`.\n\n**Open**\n- m16 and m20 until the old 9 GB serve processes are recycled.\n- m12 until its gate adopts the new collect.\n- m06 needs a rebaseline once it runs the new native build.\n- The mesh `ensure` fixture is out of date: it has fields the schema lacks.\n- Texts test: the key `reset.current-intent-changed` is unused.\n- Operator items: m01, m04, m05, m09 and m19.",
+  "summary": "Merged green/🟦️.ts (g1-server exclusions and fallback with g1-m03 verifyArtifact), passed source from the install, added the fallback/signing test. Two unrelated tests that are ahead of their sources still fail.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2842"
   },
@@ -760,6 +760,156 @@
         },
         {
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/print-provider-persisting.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-20 15:50:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Make the native replica follow step drain large event backlogs much faster over NFS: measure the per-event cost, fix the root cause, add language-agnostic tests, write replica-follow-throughput.md."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-20 16:18:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "summary": "Classified all 55 replaced and 111 new paths of the g1-m04 base-null republish. 46 replaced are genuine m04 edits, 9 are superseded by later edits, 111 new files are genuine new work. No proven current regression, so nothing restored or removed. Findings (R42 stale disk on g1-server, Cargo.lock rows of the 2D workspace) are listed in m04-replaced-paths.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/m04-replaced-paths.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/m04-replaced/hist.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/m04-replaced/gen.py"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-20 16:33:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Follow-up: find and recover work lost to overwrites by lagging workers (lostlines.json candidates), merge lost parts by hand, write overwritten-work.md."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-20 16:49:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "summary": "Classified 545 unique paths of the lagging-worker overwrite lists (lostlines, ow.json blind, blocker-session list) into overwritten-work.md. Nothing restored: no clear stale copy met the rule. Clashes and unclear stale copies are listed for the user to decide.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/overwritten-work.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/overwritten/gen2.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/overwritten/stale.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/overwritten/blind.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/overwritten/ana.py"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-20 16:50:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Merge green/🟦️.ts: g1-server abd907ad (exclusions, fallback) with g1-m03 9503626f (verifyArtifact), apply signing check to fallback candidates, add test case, run green tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-20 17:22:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "summary": "Replica follow throughput: unchanged-content puts settle without a store read or file write; a ready change set always commits (no stall); see replica-follow-throughput.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust/Cargo.toml"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️unchanged-backlog.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️unchanged-backlog.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️unchanged-backlog.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️set-backlog.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️set-stall.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️set-stall.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/replica-follow-throughput.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-20 17:22:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Closed by a subagent at 18:22 on 2026-12-20 while the work is still running. Continue: verify the replica fixes, install and publish the new native, bring the paused workers back, recover unpublished edits, read and secure lost/ on the rebaselining workers.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-20 17:46:43",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "summary": "Merged green/🟦️.ts (g1-server exclusions and fallback with g1-m03 verifyArtifact), passed source from the install, added the fallback/signing test. Two unrelated tests that are ahead of their sources still fail.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/green-merge/apply.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/green-merge/write.py"
         }
       ]
     }

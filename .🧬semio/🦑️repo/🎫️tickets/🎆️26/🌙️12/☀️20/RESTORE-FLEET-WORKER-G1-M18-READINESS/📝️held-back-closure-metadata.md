@@ -1,0 +1,5 @@
+# Historical Digests in Closure Metadata
+
+The gated read-only search checked 1,656 closure-content and closure-graph JSON files and found references to two of the 18 unresolved digests. Both appear as pairs of the recorded path and digest in closure inventory metadata. The platform source digest `a7fea370d9a1d7edee719d5ffa58ce02ae77880c764417b7e388af1c4b5977ca` occurred in one inventory; the authorizer memo digest `97844d52887dd49b638ab3089893dba167aa154821de249695dbb9cdd89c25a3` occurred in 64 inventories. One platform inventory was modified at 09:23 UTC on December 20.
+
+The inventory records paths and digests, not source bytes. Their presence corroborates that those versions were observed, but does not show that they remain retrievable or that later content includes the edits. The other 16 digests did not occur in the searched JSON files. The all-object scan of local Git completed without any exact match, and `.cache/f/observed` contained only tree objects in the checked enumeration.

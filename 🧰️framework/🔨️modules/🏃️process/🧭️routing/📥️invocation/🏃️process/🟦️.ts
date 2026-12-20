@@ -1,6 +1,7 @@
 import {LANGUAGE_PROTOCOL_V1,noticeLanguagesV1} from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import{AsyncLocalStorage}from"node:async_hooks";
 import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
 import { SCRIPT_INTERRUPTED_EXIT_CODE_V1, ScriptProcessInterruptedV1, ScriptProcessTerminatedV1 } from "../../../🛑️interruption/🟦️.ts";
 
 /** 📖️ The refusal texts load when a refusal happens, never at startup: every entry that takes a lease stays inside its module budget. */
@@ -25,7 +26,7 @@ import {readScriptProcessJsonV1,readScriptProcessJsonWireV1} from "./📥️json
 import{terminateOwnedProcessTree}from"../../../🪓️termination/🟦️.ts";
 import{isMainThread}from"node:worker_threads";
 import{scriptProcessStarvedNoticeV1,scriptProcessWaitStateRecordV1Of,scriptProcessWaitStatesV1}from"./🐕️watchdog/🔬️wait-state/🟦️.ts";
-import{scriptProcessStallActionV1,createScriptTerminationGuardV1,SCRIPT_PROCESS_OWNER_ENV_V1,startScriptProcessOwnerWatchV1,liveChildPidsV1,noteScriptProcessProgressV1,observeScriptProcessOutputV1,scriptProcessWatchdogNoticeV1,startScriptProcessWatchdogV1,scriptProcessQuietNoticeV1,admissionWaitedMillisecondsV1,creditedDeadlineRemainingV1,demandScriptProcessActivityV1,scriptProcessActivityIdleMillisecondsV1,startScriptProcessActivitySamplerV1,createScriptProcessActivitySamplerV1}from"./🐕️watchdog/🟦️.ts";
+import{scriptProcessStallActionV1,createScriptTerminationGuardV1,SCRIPT_PROCESS_OWNER_ENV_V1,startScriptProcessOwnerWatchV1,liveChildPidsV1,noteScriptProcessProgressV1,observeScriptProcessOutputV1,scriptProcessWatchdogNoticeV1,scriptProcessSignalSenderNoticeV1,startScriptProcessWatchdogV1,scriptProcessQuietNoticeV1,admissionWaitedMillisecondsV1,creditedDeadlineRemainingV1,demandScriptProcessActivityV1,scriptProcessActivityIdleMillisecondsV1,startScriptProcessActivitySamplerV1,createScriptProcessActivitySamplerV1}from"./🐕️watchdog/🟦️.ts";
 import{createProgressDeadlineV1,progressDeadlineNoticeV1,progressDeadlineTraceEnabledV1,progressDeadlineTraceV1,ProgressDeadlineExpiredV1,type ProgressDeadlinePolicyV1,type ProgressDeadlineV1}from"../../../⏱️budget/🟦️.ts";
 import{handleRestartableFailureV1}from"../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
@@ -35,6 +36,14 @@ export function attributedTerminationV1(pid:number=process.pid,directory?:string
   const loop=createRequire(import.meta.url)("../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts") as typeof import("../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),record=loop.readHostWardenCancelV1(pid,directory);
   return record===null?undefined:new loop.HostWardenCancelledErrorV1([record]);
  }catch{return undefined;}
+}
+
+/** 🪪️ Names the sender of a termination signal this process received (see `scriptProcessSignalSenderNoticeV1`): the kill record of the journal that targets this pid or its group, else the parent facts and the statement that the sender is outside the repo tooling. Loaded on demand; never throws. */
+export function signalSenderNoticeV1(signal:string,languages:readonly("en"|"de")[],pid:number=process.pid,ppid:number=process.ppid,directory?:string):string{
+ let journal:string|undefined,parent:string|undefined;
+ try{journal=(createRequire(import.meta.url)("../../../🎛️owned-execution/🪦️death-note/🟦️.ts") as typeof import("../../../🎛️owned-execution/🪦️death-note/🟦️.ts")).killSenderV1(pid,directory);}catch{}
+ if(journal===undefined&&process.platform!=="win32")try{parent=spawnSync("ps",["-o","command=","-p",String(ppid)],{encoding:"utf8",timeout:2000}).stdout.trim().slice(0,160)||undefined;}catch{}
+ return scriptProcessSignalSenderNoticeV1({signal,pid,ppid,...parent===undefined?{}:{parent},...journal===undefined?{}:{journal}},languages);
 }
 
 /** 📨️ Transfers the original process deadline without rebasing child authority. */
@@ -55,8 +64,14 @@ function cacheScanActivityV1(progress:ScriptProgress,policy=progressSchema.const
  const path=activity.resource.slice(policy.resourcePrefix.length);return path.length<=policy.maximumPathCharacters&&new RegExp(policy.pathPattern,"u").test(path);
 }
 
-function toolingActivityV1(progress:ScriptProgress):{key:keyof typeof progressSchema.const.tooling.labels.en;completed?:undefined}|{key:keyof typeof progressSchema.const.tooling.countLabels.en;completed:number}|null{
+function toolingActivityV1(progress:ScriptProgress):{key:keyof typeof progressSchema.const.tooling.labels.en;completed?:undefined}|{key:keyof typeof progressSchema.const.tooling.countLabels.en;completed:number}|{key:"releaseCompilerUnits";counts:readonly string[]}|null{
  const policy=progressSchema.const.tooling,activity=progress.activity;if(progress.stage!=="running"||!activity||activity.mode!=="shared"||!Number.isFinite(activity.elapsedMs)||activity.elapsedMs<0||activity.elapsedMs>policy.maximumElapsedMilliseconds||activity.resource.length>policy.maximumResourceCharacters||progress.command.length>policy.maximumCommandCharacters||!new RegExp(policy.commandPattern,"u").test(progress.command)||typeof progress.owner!=="string"||progress.owner.length>policy.maximumCommandCharacters||Object.keys(progress).sort().join(",")!=="activity,command,owner,stage"||Object.keys(activity).sort().join(",")!=="elapsedMs,mode,resource")return null;
+ if(activity.resource.startsWith(policy.releaseUnits.resourcePrefix)){
+  const counts=activity.resource.slice(policy.releaseUnits.resourcePrefix.length).split(":");
+  if(counts.length!==3||!counts.every(text=>new RegExp(policy.releaseUnits.countPattern,"u").test(text)))return null;
+  const total=counts.reduce((sum,text)=>sum+Number(text),0);
+  return total>0&&total<=policy.maximumCompleted?{key:"releaseCompilerUnits",counts}:null;
+ }
  if(policy.resources.includes(activity.resource))return {key:activity.resource as keyof typeof policy.labels.en};
  if(activity.resource.startsWith(policy.namespacePrefix)){
   const path=activity.resource.slice(policy.namespacePrefix.length);
@@ -125,12 +140,25 @@ function createScriptProcessProgressWriterV1(write:(line:string)=>void,environme
    if(current-workAt!>=policy.minimumPublicationMilliseconds){workAt=current;drainWork();}
    return;
   }
-  const providerCount=sourceProviderCounterV1(progress),cache=cacheScanActivityV1(progress),deleting=cacheScanActivityV1(progress,progressSchema.const.cacheDelete,"exclusive"),tooling=toolingActivityV1(progress),count=providerCount??tooling?.completed??(deleting||tooling!==null?0:cache?progress.activity!.elapsedMs:null);
+  const admissionPolicy=progressSchema.const.sourceAdmission,resource=progress.activity?.resource;
+  const admission=progress.stage==="running"&&row.message!==null&&resource?.startsWith(admissionPolicy.resourcePrefix)
+   ? JSON.parse(resource.slice(admissionPolicy.resourcePrefix.length)) as {unit:number;units:number;phase:"cfg"|"read"|"complete"}
+   : null;
+  const providerCount=sourceProviderCounterV1(progress),cache=cacheScanActivityV1(progress),deleting=cacheScanActivityV1(progress,progressSchema.const.cacheDelete,"exclusive"),tooling=toolingActivityV1(progress);
+  const count=admission?.unit??providerCount??tooling?.completed??(deleting||tooling!==null?0:cache?progress.activity!.elapsedMs:null);
   if(count===null){flushOld();key=undefined;lastAt=undefined;lastClock=undefined;lastCount=undefined;lastElapsed=undefined;emitOld(row);return;}
-  const current=now(),oldIdentity=progress.owner+"\0"+progress.command+"\0"+(tooling?.completed!==undefined?tooling.key:cache||deleting||tooling!==null?progress.activity!.resource:"provider"),oldElapsed=progress.activity!.elapsedMs,reset=oldIdentity!==key||!deleting&&(tooling===null||tooling.completed!==undefined)&&(lastCount!==undefined&&count<lastCount||lastElapsed!==undefined&&oldElapsed<lastElapsed)||!Number.isFinite(current)||lastClock!==undefined&&current<lastClock;
+  const activityKey=admission?admissionPolicy.resourcePrefix+admission.units:tooling?.completed!==undefined?tooling.key:cache||deleting||tooling!==null?progress.activity!.resource:"provider";
+  const current=now(),oldIdentity=progress.owner+"\0"+progress.command+"\0"+activityKey,oldElapsed=progress.activity!.elapsedMs;
+  const startsAdmission=admission?.phase==="cfg"&&admission.unit===1,endsAdmission=admission?.phase==="complete"&&admission.unit===admission.units;
+  const reset=startsAdmission||oldIdentity!==key||!deleting&&(tooling===null||tooling.completed!==undefined)&&(lastCount!==undefined&&count<lastCount||lastElapsed!==undefined&&oldElapsed<lastElapsed)||!Number.isFinite(current)||lastClock!==undefined&&current<lastClock;
   if(reset){flushOld();lastAt=undefined;}
   key=oldIdentity;lastClock=Number.isFinite(current)?current:undefined;lastCount=count;lastElapsed=oldElapsed;
-  if(lastAt===undefined||current-lastAt>=(tooling!==null?progressSchema.const.tooling:deleting?progressSchema.const.cacheDelete:cache?progressSchema.const.cacheScan:progressSchema.const.sourceProvider).minimumPublicationMilliseconds){pending=undefined;emitOld(row);lastAt=Number.isFinite(current)?current:undefined;}else pending=row;
+  const cadence=admission?admissionPolicy:tooling!==null?progressSchema.const.tooling:deleting?progressSchema.const.cacheDelete:cache?progressSchema.const.cacheScan:progressSchema.const.sourceProvider;
+  if(endsAdmission||lastAt===undefined||current-lastAt>=cadence.minimumPublicationMilliseconds){
+   pending=undefined;
+   emitOld(row);
+   lastAt=Number.isFinite(current)?current:undefined;
+  }else pending=row;
  }});
 }
 
@@ -139,11 +167,15 @@ export function formatScriptProcessActivityV1(progress:ScriptProgress,environmen
  const languages=noticeLanguagesV1(["en","de"] as const,environment);if(languages.length>1){const lines=languages.map(language=>formatScriptProcessActivityV1(progress,{...environment,[LANGUAGE_PROTOCOL_V1.explicitVariable]:language}));return lines.includes(null)?null:lines.join("\n");}
  const activity=progress.activity;if(!activity){const phases=progressSchema.const.stagePhases,labels=phases.labels[progressLanguage(environment)];return Object.keys(progress).sort().join(",")==="command,owner,stage"&&progress.owner===phases.owner&&progress.stage===phases.stage&&Object.hasOwn(labels.phases,progress.command)?labels.template.replace(/\{([A-Za-z]+)\}/gu,(_token,key:string)=>key==="command"?progress.command:labels.phases[progress.command as keyof typeof labels.phases]):null;}const declaration=progressSchema.const.sourceAdmission;
  const tooling=progressSchema.const.tooling,resource=activity.resource;
- if(tooling.resources.includes(resource)||resource.startsWith(tooling.namespacePrefix)||Object.hasOwn(tooling.countLabels.en,resource.slice(0,resource.lastIndexOf(":")))){
+ if(tooling.resources.includes(resource)||resource.startsWith(tooling.namespacePrefix)||resource.startsWith(tooling.releaseUnits.resourcePrefix)||Object.hasOwn(tooling.countLabels.en,resource.slice(0,resource.lastIndexOf(":")))){
   const row=toolingActivityV1(progress);if(row===null)return null;
   const language=progressLanguage(environment);
+  if(row.key==="releaseCompilerUnits"){
+   const [restored,compiled,failed]=row.counts;
+   return tooling.releaseUnits.labels[language].replace("{command}",progress.command).replace("{seconds}",String(Math.floor(activity.elapsedMs/1000))).replace("{restored}",restored!).replace("{compiled}",compiled!).replace("{failed}",failed!);
+  }
   const label=row.completed===undefined?tooling.labels[language][row.key]:tooling.countLabels[language][row.key];
-  return label.replace("{command}",progress.command).replace("{completed}",String(row.completed));
+   return label.replace("{command}",progress.command).replace("{completed}",String(row.completed)).replace("{seconds}",String(Math.floor(activity.elapsedMs/1000)));
  }
  const provider=progressSchema.const.sourceProvider;
  if(activity.resource.startsWith(provider.resourcePrefix)){const count=sourceProviderCounterV1(progress);return count===null?null:provider.labels[progressLanguage(environment)].replace("{command}",progress.command).replace("{completed}",String(count));}
@@ -324,7 +356,7 @@ function createEventLoopTurnV1(noteProgress:()=>void,turnMilliseconds=turnSchema
 export function withScriptProcessEnvelope<T>(envelope:ScriptProcessEnvelope,run:(invocation:IssuedScriptInvocationV1)=>Promise<T>):Promise<T>{
  try{const admitted=readScriptProcessEnvelope(envelope,Date.now()),incoming=context.getStore();
  if(incoming){const birth=admit(incoming),wire=JSON.stringify(admitted);if(wire!==JSON.stringify(birth.envelope)&&!birth.projectedWires.has(wire))throw Error("Nested Original process envelope must preserve its actual parent");const contained=containedResourceContext.getStore();if(contained?.invocation===incoming){remaining(contained);return track(contained,()=>run(incoming as IssuedScriptInvocationV1));}return track(birth,()=>run(incoming as IssuedScriptInvocationV1));}
- let ended:{signal:string;code:number;interruption?:ScriptProcessInterruptedV1}|undefined;const started=performance.now(),waitedAtStart=admissionWaitedMillisecondsV1(),deadline=admitted.deadlineEpochMilliseconds,initial=deadline===null?null:deadline-Date.now(),controller=new AbortController(),endProcess=createScriptTerminationGuardV1({exit:code=>process.exit(code),notice:text=>{process.stderr.write(text);},languages:()=>firstFailureLanguagesV1(process.env)}),interrupt=()=>{const interruption=new ScriptProcessInterruptedV1();ended??={signal:"SIGINT",code:SCRIPT_INTERRUPTED_EXIT_CODE_V1,interruption};try{controller.abort(interruption);}finally{endProcess("SIGINT",SCRIPT_INTERRUPTED_EXIT_CODE_V1);}},terminate=(signal:"SIGTERM"|"SIGHUP"="SIGTERM")=>{const code=signal==="SIGHUP"?129:143;ended??={signal,code};const cause=signal==="SIGTERM"?attributedTerminationV1():undefined;try{controller.abort(cause??new ScriptProcessTerminatedV1(code));}finally{if(cause!==undefined)try{process.stderr.write(cause.message+"\n");}catch{}endProcess(signal,code);}};const terminated=()=>terminate(),hangup=()=>terminate("SIGHUP");observeScriptProcessOutputV1();const stopWatchdog=startScriptProcessWatchdogV1({onQuiet:(idle,children)=>{try{process.stderr.write(scriptProcessQuietNoticeV1(admitted.policy.owner,idle,children,firstFailureLanguagesV1(process.env)));}catch{}void scriptProcessWaitStatesV1(children).then(states=>{const starved=scriptProcessStarvedNoticeV1(states,firstFailureLanguagesV1(process.env));if(starved.length>0)process.stderr.write(starved+"\n");const text=scriptProcessWaitStateRecordV1Of(states);if(text.length>0)process.stderr.write(text);},()=>{});},onStall:(idle,decision,children,treeIdle)=>{try{if(decision==="tree-stalled")for(const child of children)terminateOwnedProcessTree(child);process.stderr.write(scriptProcessWatchdogNoticeV1(decision==="stalled"?"stalled":"treeStalled",{owner:admitted.policy.owner,minutes:Math.round(idle/60000),children:children.length,treeMinutes:Math.round(treeIdle/60000)},firstFailureLanguagesV1(process.env)));}catch{}if(scriptProcessStallActionV1(isMainThread)==='abort'){controller.abort(refuseProcessV1("stalled","routing.stalled-worker",{minutes:Math.round(idle/60000),retry:"later"}));return;}process.exit(124);}}),stopSampler=startScriptProcessActivitySamplerV1(progressDeadlineTraceEnabledV1(process.env)?{sample:createScriptProcessActivitySamplerV1({trace:(children,cpu)=>{process.stderr.write(progressDeadlineTraceV1("traceWork",{children:children??"?",cpu:cpu??"?"},firstFailureLanguagesV1(process.env)));}})}:{});
+ let ended:{signal:string;code:number;interruption?:ScriptProcessInterruptedV1}|undefined;const started=performance.now(),waitedAtStart=admissionWaitedMillisecondsV1(),deadline=admitted.deadlineEpochMilliseconds,initial=deadline===null?null:deadline-Date.now(),controller=new AbortController(),endProcess=createScriptTerminationGuardV1({exit:code=>process.exit(code),notice:text=>{process.stderr.write(text);},languages:()=>firstFailureLanguagesV1(process.env)}),interrupt=()=>{const interruption=new ScriptProcessInterruptedV1();ended??={signal:"SIGINT",code:SCRIPT_INTERRUPTED_EXIT_CODE_V1,interruption};try{controller.abort(interruption);}finally{endProcess("SIGINT",SCRIPT_INTERRUPTED_EXIT_CODE_V1);}},terminate=(signal:"SIGTERM"|"SIGHUP"="SIGTERM")=>{const code=signal==="SIGHUP"?129:143;ended??={signal,code};const cause=signal==="SIGTERM"?attributedTerminationV1():undefined;try{controller.abort(cause??new ScriptProcessTerminatedV1(code));}finally{try{process.stderr.write(cause!==undefined?cause.message+"\n":signalSenderNoticeV1(signal,firstFailureLanguagesV1(process.env)));}catch{}endProcess(signal,code);}};const terminated=()=>terminate(),hangup=()=>terminate("SIGHUP");observeScriptProcessOutputV1();const stopWatchdog=startScriptProcessWatchdogV1({onQuiet:(idle,children)=>{try{process.stderr.write(scriptProcessQuietNoticeV1(admitted.policy.owner,idle,children,firstFailureLanguagesV1(process.env)));}catch{}void scriptProcessWaitStatesV1(children).then(states=>{const starved=scriptProcessStarvedNoticeV1(states,firstFailureLanguagesV1(process.env));if(starved.length>0)process.stderr.write(starved+"\n");const text=scriptProcessWaitStateRecordV1Of(states);if(text.length>0)process.stderr.write(text);},()=>{});},onStall:(idle,decision,children,treeIdle)=>{try{if(decision==="tree-stalled")for(const child of children)terminateOwnedProcessTree(child);process.stderr.write(scriptProcessWatchdogNoticeV1(decision==="stalled"?"stalled":"treeStalled",{owner:admitted.policy.owner,minutes:Math.round(idle/60000),children:children.length,treeMinutes:Math.round(treeIdle/60000)},firstFailureLanguagesV1(process.env)));}catch{}if(scriptProcessStallActionV1(isMainThread)==='abort'){controller.abort(refuseProcessV1("stalled","routing.stalled-worker",{minutes:Math.round(idle/60000),retry:"later"}));return;}process.exit(124);}}),stopSampler=startScriptProcessActivitySamplerV1(progressDeadlineTraceEnabledV1(process.env)?{sample:createScriptProcessActivitySamplerV1({trace:(children,cpu)=>{process.stderr.write(progressDeadlineTraceV1("traceWork",{children:children??"?",cpu:cpu??"?"},firstFailureLanguagesV1(process.env)));}})}:{});
  const stopTimeout=initial===null?undefined:startProcessDeadlineV1(creditedFixedDeadlineClockV1(deadline!,initial,started,waitedAtStart),()=>controller.abort(Error("Original Script process deadline exhausted")),true);process.once("SIGINT",interrupt);process.once("SIGTERM",terminated);process.once("SIGHUP",hangup);const stopOwnerWatch=isMainThread?startScriptProcessOwnerWatchV1({onLost:owner=>{try{process.stderr.write(scriptProcessWatchdogNoticeV1("ownerLost",{owner},firstFailureLanguagesV1(process.env)));}catch{}process.once("exit",()=>{for(const child of liveChildPidsV1()??[])terminateOwnedProcessTree(child);});terminate();}}):()=>{};
  const presentation=createScriptProcessProgressWriterV1(line=>{process.stderr.write(line);},process.env,undefined,scriptProcessMachineRowsV1(process.env,process.stderr.isTTY===true));
  const turn=createEventLoopTurnV1(noteProgressV1);

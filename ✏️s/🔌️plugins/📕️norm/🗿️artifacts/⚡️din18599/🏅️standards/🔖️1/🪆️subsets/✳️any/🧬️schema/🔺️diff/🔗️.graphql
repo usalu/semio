@@ -1,10 +1,17 @@
 # 🧬️ Din18599 diff schema — keyed sparse diff: scalar setters, id/index/key keyed row diffs and per-field section patches.
 
+type FacadeDaylightEvidence { roomDepthM: Float! roomWidthM: Float! openingWidthM: Float! lintelHeightM: Float! workPlaneHeightM: Float! allowExtendedDepth: Boolean! reference: String! }
+type LightingRoomIndexEvidence { roomLengthM: Float! roomWidthM: Float! luminaireHeightM: Float! workPlaneHeightM: Float! reference: String! }
+type Din18599ZonesPatchFacadeDaylightValue { value: FacadeDaylightEvidence }
+type Din18599ZonesPatchLightingRoomIndexValue { value: LightingRoomIndexEvidence }
 type Din18599ZonesPatch {
   labelEn: String
   labelDe: String
   usageProfile: UsageProfile
   fanSchedule: Din18599ZonesPatchFanScheduleValue
+  occupancyProfile: Din18599ZonesPatchOccupancyProfileValue
+  facadeDaylight: Din18599ZonesPatchFacadeDaylightValue
+  lightingRoomIndex: Din18599ZonesPatchLightingRoomIndexValue
   areaM2: Float
   volumeM3: Float
   thetaIHeatC: Float
@@ -18,6 +25,10 @@ type Din18599ZonesPatch {
 
 type Din18599ZonesPatchFanScheduleValue {
   value: FanOperatingSchedule
+}
+
+type Din18599ZonesPatchOccupancyProfileValue {
+  value: OccupancyProfile
 }
 
 type Din18599ZonesRemoved {
@@ -133,8 +144,20 @@ type Din18599RenewablesPatchPvMonthlyValue {
   value: PvMonthlyEvidence
 }
 
+type WindPowerClass { upperMps: Float netPowerKw: Float! }
+type HeatLedCogenerationEvidence { heatLed: Boolean! annualDeliveredHeatKwh: Float! networkEfficiency: Float! cogenerationHeatShare: Float! electricityToHeatRatio: Float! cogenerationTotalEfficiency: Float! peakHeatEfficiency: Float! reference: String! }
+type WindProductionEvidence { nearBuilding: Boolean! hubHeightM: Float! heightExponent: Float! ratedPowerKw: Float! windSpeedAt10mMps: [Float!]! windSource: String! powerSource: String! powerClasses: [WindPowerClass!]! }
+type Din18599RenewablesPatchWindProductionValue {
+  value: WindProductionEvidence
+}
+type Din18599RenewablesPatchHeatLedCogenerationValue {
+  value: HeatLedCogenerationEvidence
+}
+
 type Din18599RenewablesPatch {
   pvMonthly: Din18599RenewablesPatchPvMonthlyValue
+  windProduction: Din18599RenewablesPatchWindProductionValue
+  heatLedCogeneration: Din18599RenewablesPatchHeatLedCogenerationValue
   pvAreaM2: Float
   pvEfficiency: Float
   solarThermalKwhA: Float

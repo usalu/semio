@@ -39,11 +39,14 @@ semio-s-artifact-puzzle-3d-mutations-volume = { workspace = true }
 semio-s-artifact-puzzle-3d-mutations-vortex = { workspace = true }
 serde = { workspace = true, optional = true }
 semio-framework-replication = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust" }
+semio-framework-replication-retained-selection-index = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔎️selection-index/📦️packages/🦀️rust" }
 
 [features]
 testing = ["dep:serde", "semio-s-artifact-puzzle-3d-model/testing", "semio-s-artifact-puzzle-3d-mutations-catalog/testing", "semio-s-artifact-puzzle-3d-mutations-object/testing", "semio-s-artifact-puzzle-3d-mutations-pose/testing", "semio-s-artifact-puzzle-3d-mutations-reference/testing", "semio-s-artifact-puzzle-3d-mutations-selection/testing", "semio-s-artifact-puzzle-3d-mutations-volume/testing", "semio-s-artifact-puzzle-3d-mutations-vortex/testing"]
 
 [dev-dependencies]
+semio-framework-trace = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-async = { workspace = true }
 semio-framework-async-macros = { workspace = true }
@@ -63,6 +66,11 @@ semio-framework-schema-state = { path = "../../../../../../../../../../../../../
 semio-plugin = { workspace = true }
 semio-os-spr = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📦️packages/🦀️rust" }
 semio-os-command = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+
+[[test]]
+name = "retained-mutation"
+path = "../../🧳️retained/🧪️tests/🦀️.rs"
+required-features = ["testing"]
 
 [[test]]
 name = "scenes-object"

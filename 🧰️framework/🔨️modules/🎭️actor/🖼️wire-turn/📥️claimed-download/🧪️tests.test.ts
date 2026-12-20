@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import cases from "./🧪️cases.json" with { type: "json" };
-import { claimedDownloadMetadata, parseClaimedDownloadMetadata } from "./🟦️.ts";
+import { parseClaimedDownloadMetadata } from "./🟦️.ts";
+import { claimedDownloadMetadata } from "../../📦️packages/🟦️typescript/🖼️wire-turn/🟦️.ts";
 
 test("claimed download metadata follows the independent descriptor schema", () => {
  const validate=new Ajv({strict:true}).compile({type:"array",minItems:4,maxItems:4,items:[{type:"string",minLength:1},{type:"string",minLength:1},{const:"semio-claimed-handle-v1"},{type:"integer",minimum:1,maximum:65536}],additionalItems:false});
@@ -10,10 +11,11 @@ test("claimed download metadata follows the independent descriptor schema", () =
  expect(()=>parseClaimedDownloadMetadata(new Uint8Array([255]),{operation:1n,generation:0n})).toThrow();
 });
 
-test("the classifier accepts valid segmented descriptors and refuses malformed data",()=>{
- const token={operation:17n,generation:0n},encode=(value:unknown)=>new TextEncoder().encode(JSON.stringify(value));
- for(const format of [null,"base64","identity"])expect(claimedDownloadMetadata(encode(["file","mime",format,0]),token)).toBeNull();
- expect(claimedDownloadMetadata(encode(["file","mime","semio-claimed-handle-v1",2]),token)?.encoding).toBe("semio-claimed-handle-v1:0:2");
- for(const value of [["file","mime","foreign",1],["file","mime",null,-1],["file","mime",null,1.5],["file","mime",null], [1,"mime",null,1]])expect(()=>claimedDownloadMetadata(encode(value),token)).toThrow();
- expect(()=>claimedDownloadMetadata(new Uint8Array([255]),token)).toThrow();
+test("the public result-lane recognizer ignores unrelated payloads and binds claimed downloads", () => {
+ const token={operation:17n,generation:0n};
+ for(const row of cases.cases){
+  const payload=new TextEncoder().encode(JSON.stringify([row.filename,row.mime,row.format,row.maximum]));
+  expect(claimedDownloadMetadata(payload,token)).toEqual(row.accepted?parseClaimedDownloadMetadata(payload,token):null);
+ }
+ expect(claimedDownloadMetadata(new Uint8Array([255]),token)).toBeNull();
 });

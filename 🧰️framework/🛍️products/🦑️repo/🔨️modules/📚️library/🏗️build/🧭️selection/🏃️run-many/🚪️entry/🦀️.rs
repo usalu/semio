@@ -1,6 +1,6 @@
 //! 🚪️ Checks the live task argument law on the public Repo front door.
 
-use super::build_request;
+use crate::repo_cli::build_request;
 use semio_framework_repo_library_build_graph::run_many_request::{parse, parse_exec, parse_run, validate_affected, ParseError, SCHEMA};
 
 pub(super) fn try_run_single(args: &[String]) -> Option<i32> {

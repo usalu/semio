@@ -1,0 +1,5 @@
+# Native decoding loan dependency preflight
+
+Read-only `rg -l` searched Rust uses of `semio_framework_value_native_decoding_loan::` under the OS tree and both Note subtrees. A bounded manifest pass matched each use that is exactly a Cargo `[lib] path` root and checked both direct dependency tables and package aliases. It identified the already assigned `semio-os-store-text-io` and one other confirmed direct root: `semio-os-space-testing-sqlite-native-caller`, whose `🪐️space/🧪️tests/🪶️sqlite/🫴️native-caller/📦️packages/🦀️rust/Cargo.toml` names `../../🦀️.rs`, which imports the loan crate and has no direct dependency or alias. It declares `role = "test"`; its inclusion in the current production gateway or Note graph has not been established.
+
+One non-root use, `📬️paged-one-item/🧬️mutation-apply/commit-post.rs`, is explicitly included by the mutation-apply root, whose parent package manifest directly declares the loan dependency. Many other test and nested module files were found but were not exhaustively mapped to crate roots; this audit does not assert their closure is clear. No compilation or edits were made.

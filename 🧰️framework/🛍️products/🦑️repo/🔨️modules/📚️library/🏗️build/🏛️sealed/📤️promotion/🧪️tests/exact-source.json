@@ -1,0 +1,32 @@
+[
+  {
+    "name": "witnessless ordinary pointer is recaptured once",
+    "mode": "unchanged",
+    "stage": false
+  },
+  {
+    "name": "verified staging publishes a witness without moving the pointer",
+    "mode": "different",
+    "stage": true
+  },
+  {
+    "name": "capture-held input is refused before loader",
+    "mode": "held",
+    "stage": false
+  },
+  {
+    "name": "a hole cannot stage as exact",
+    "mode": "hole",
+    "stage": true
+  },
+  {
+    "name": "invalid live code cannot use last proven bytes",
+    "mode": "invalid",
+    "stage": false
+  },
+  {
+    "name": "post-load drift refuses publication",
+    "mode": "moves-in-load",
+    "stage": false
+  }
+]

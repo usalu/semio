@@ -232,6 +232,8 @@
   ],
   "controlCoverage": {
     "pause": "observed-held-resumed",
+    "step": "observed-advanced-held",
+    "partialPreview": "observed-while-paused",
     "abort": "observed-active-aborted",
     "terminalRace": "coverage-gap"
   },

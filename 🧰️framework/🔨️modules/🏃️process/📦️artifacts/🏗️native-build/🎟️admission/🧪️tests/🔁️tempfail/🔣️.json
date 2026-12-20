@@ -1,0 +1,7 @@
+[
+  {"outcome": "elapsed", "active": true, "settled": false, "listeners": 1},
+  {"outcome": "elapsed", "active": true, "settled": true, "listeners": 0},
+  {"outcome": "aborted", "active": true, "settled": false, "listeners": 1},
+  {"outcome": "aborted", "active": true, "settled": true, "listeners": 0},
+  {"outcome": "already-aborted", "active": false, "settled": true, "listeners": 0}
+]

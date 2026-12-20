@@ -17,8 +17,10 @@ def block(case):
         "SEMIO_UNIT_CACHE_SLOTS": str(request["slots"]),
         "SEMIO_UNIT_CACHE_FOCUS": ",".join(request["focus"]),
         "SEMIO_UNIT_CACHE_BUILD_SCRIPTS": "on",
-        "SEMIO_UNIT_CACHE_BROKER_REPLAY": "on",
+        "SEMIO_UNIT_CACHE_BROKER_REPLAY": "unsupported",
     }
+    if environment.get("SEMIO_UNIT_CACHE_REMOTE") == "off":
+        result["SEMIO_UNIT_CACHE_REMOTE"] = "off"
     if request.get("lightSlots"):
         result["SEMIO_UNIT_CACHE_LIGHT_SLOTS"] = str(request["lightSlots"])
     if request.get("workspaceRoot") is not None:

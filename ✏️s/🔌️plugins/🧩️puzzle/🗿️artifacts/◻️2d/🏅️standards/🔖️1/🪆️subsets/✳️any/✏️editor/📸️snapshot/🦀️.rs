@@ -12,7 +12,9 @@ pub use play_snapshot_authority::Puzzle2dPlaySnapshot;
 
 #[path = "🎲️board-projection/🦀️.rs"]
 mod board_projection;
-pub use board_projection::puzzle2d_board_snapshot_json;
+pub use board_projection::{puzzle2d_board_snapshot_json, Puzzle2dBoardProjection};
+#[doc(hidden)]
+pub use board_projection::Puzzle2dBoardProjected;
 
 #[path = "🔖️constants-examples-and-scene/🦀️.rs"]
 mod constants_examples_and_scene;
@@ -52,7 +54,7 @@ pub use node_labels_ids_and_placement_geometry::{
     puzzle2d_selected_target_region_ids, puzzle2d_selection_is_locked,
     puzzle2d_snapshot_regions_admit, puzzle_extension_id, select_same_kind_ids, set_runtime_camera,
     snapshot_target_regions, unique_edge_id, unique_node_id, PUZZLE2D_CLIPBOARD_SCHEMA,
-    PUZZLE2D_PASTE_OFFSET, PUZZLE2D_PLACEMENT_MEASURE_MAX, Puzzle2dNodeLabels,
+    PUZZLE2D_PASTE_OFFSET, PUZZLE2D_PLACEMENT_MEASURE_MAX, Puzzle2dNodeLabels, Puzzle2dEntityIndex,
 };
 
 #[path = "🔁️host-sync-and-ui-scopes/🦀️.rs"]
@@ -128,7 +130,7 @@ impl ColdMutationDiff<Puzzle2dPlaySnapshot> for Puzzle2dDiff {
 
     fn apply(&self, projection: &mut Puzzle2dPlaySnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         ColdMutationDiff::<Puzzle2dSnapshot>::apply(self, std::sync::Arc::make_mut(&mut projection.typed), capability).map_err(|error| error.under(["document"]))?;
-        projection.value = std::sync::OnceLock::new();
+        projection.forget_derived();
         Ok(())
     }
 }

@@ -1,0 +1,58 @@
+[
+  {
+    "name": "exact",
+    "row": "f\tCargo.lock\t{sha}\t-\n",
+    "path": "Cargo.lock",
+    "file": "Cargo.lock",
+    "actual": "locked bytes",
+    "accepted": true
+  },
+  {
+    "name": "changed",
+    "row": "f\tCargo.lock\t{sha}\t-\n",
+    "path": "Cargo.lock",
+    "file": "Cargo.lock",
+    "actual": "changed",
+    "accepted": false
+  },
+  {
+    "name": "case-alias",
+    "row": "f\tcargo.lock\t{sha}\t-\n",
+    "path": "Cargo.lock",
+    "file": "cargo.lock",
+    "actual": "locked bytes",
+    "accepted": false
+  },
+  {
+    "name": "missing-row",
+    "row": "f\tCargo.toml\t{sha}\t-\n",
+    "path": "Cargo.lock",
+    "file": "Cargo.lock",
+    "actual": "locked bytes",
+    "accepted": false
+  },
+  {
+    "name": "duplicate-row",
+    "row": "f\tCargo.lock\t{sha}\t-\nf\tCargo.lock\t{sha}\t-\n",
+    "path": "Cargo.lock",
+    "file": "Cargo.lock",
+    "actual": "locked bytes",
+    "accepted": false
+  },
+  {
+    "name": "link-row",
+    "row": "l\tCargo.lock\toutside\n",
+    "path": "Cargo.lock",
+    "file": "Cargo.lock",
+    "actual": "locked bytes",
+    "accepted": false
+  },
+  {
+    "name": "missing-file",
+    "row": "f\tCargo.lock\t{sha}\t-\n",
+    "path": "Cargo.lock",
+    "file": null,
+    "actual": "locked bytes",
+    "accepted": false
+  }
+]

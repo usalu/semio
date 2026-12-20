@@ -368,6 +368,11 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 128
+    },
+    "pidNamespace": {
+     "type": "string",
+     "pattern": "^[1-9][0-9]{0,19}$",
+     "description": "Linux PID namespace inode, within which the scheduler can verify the recorded PID."
     }
    }
   },

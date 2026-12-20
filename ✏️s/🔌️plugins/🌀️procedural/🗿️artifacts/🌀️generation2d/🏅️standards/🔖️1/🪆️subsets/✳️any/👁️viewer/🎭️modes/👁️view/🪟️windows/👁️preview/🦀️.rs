@@ -1,13 +1,5 @@
-//! 👁️ Generation2d viewer — the Preview window: a read-only schematic render of every widget's
-//! position, built from the same pure artifact-level `widget_id` helper the editor's own preview
-//! window (`🎭️modes/✏️edit/🪟️windows/👁️preview`) uses for its "wire" overlay — this file itself
-//! imports nothing from the sibling editor surface (`policyViewerPurityBreaches` forbids it outright).
-//! No live flow-evaluation session, no camera persistence (a viewer has no config store — a fixed
-//! default camera is used instead), no selection: a viewer emits no mutations by construction
-//! (`ViewEmit`), so this render duplicates the small, pure structural layer instead of sharing it.
+//! 👁️ Generation2d read-only preview projects the evaluation held by the viewer's instance.
 
-use semio_s_artifact_procedural_2d_model::widget_id;
-use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 use semio_plugin::BuiltNode;
 use semio_plugin::Canvas2dScene;
 use semio_ui_locale::LocalizedLabel;
@@ -19,9 +11,6 @@ use semio_plugin::WindowOptions;
 pub const WINDOW_KIND_ID: &str = "generation2d-view-preview";
 pub const BODY_KEY: &str = "generation2d.view.preview";
 const SURFACE_ID: &str = "generation2d.view.preview";
-/// 👁️ Read-only counterpart of the editor's `GENERATION2D_PLAY_APP_ID` controller id — kept distinct
-/// so a viewer session's canvas controller can never be mistaken for an editor session's.
-const GENERATION2D_VIEW_CONTROLLER_ID: &str = "generation2d-view";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -48,38 +37,23 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// 👁️ Pure `Generation2dSnapshot -> BuiltNode` read: a fixed default camera (a viewer has no persisted
-/// per-session camera — `Config = NoConfig`), one schematic box per widget at its stored layout
-/// position — no evaluated drawing-handle overlay (that needs a live `semio_os_flow::FlowEvalSession`, an
-/// editor-dispatch-time concept a stateless viewer render never has access to).
-pub fn render(document: &Generation2dSnapshot, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let fixture = &document.host_snapshot;
-    let layers: Vec<semio_framework_value::DslValue> = fixture
-        .widgets
-        .iter()
-        .map(|widget| {
-            let id = widget_id(widget).to_string();
-            let (x, y) = fixture.layout.get(&id).map_or((48.0, 240.0), |layout| (layout.x, layout.y));
-            semio_framework_value::DslValue::object([
-                ("id".to_string(), semio_framework_value::DslValue::String(format!("widget-{id}"))),
-                ("kind".to_string(), semio_framework_value::DslValue::String("node".to_string())),
-                ("name".to_string(), semio_framework_value::DslValue::String(id)),
-                ("x".to_string(), semio_framework_value::DslValue::float(x)),
-                ("y".to_string(), semio_framework_value::DslValue::float(y)),
-                ("width".to_string(), semio_framework_value::DslValue::float(96.0)),
-                ("height".to_string(), semio_framework_value::DslValue::float(48.0)),
-            ])
-        })
-        .collect();
-    let _ = GENERATION2D_VIEW_CONTROLLER_ID;
+/// 🖼️ Projects a published flow evaluation without starting work during render.
+pub fn evaluated_layers(evaluation: Option<&str>) -> Vec<semio_framework_pack_json::Value> {
+    evaluation.map_or_else(Vec::new, |text| semio_s_artifact_procedural_2d_io_text::snapshot::evaluated_drawing_layers(text, WINDOW_KIND_ID))
+}
+
+/// 👁️ Renders the canvas from the instance's most recent evaluation.
+pub fn render_evaluation(evaluation: Option<&str>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let layers = evaluated_layers(evaluation);
     semio_s_procedural_core_semantic_ui::scene_surface(
         SURFACE_ID,
-        semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
-        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(layers)), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
+        SurfaceKind::Canvas2d,
+        &Canvas2dScene { framing: None, camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers)), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
         None,
     )
 }
+
 //#endregion 🔖️Render
 
 //#region 🧪️Tests

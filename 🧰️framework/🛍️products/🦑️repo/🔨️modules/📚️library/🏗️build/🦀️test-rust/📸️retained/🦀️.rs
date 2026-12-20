@@ -2,7 +2,10 @@ use super::{Metadata, Part, cargo_arguments, library_kind, normalize};
 use serde::Deserialize;
 use std::path::{Component, Path, PathBuf};
 
-#[derive(Deserialize)]
+#[path = "🧾️receipt/🦀️.rs"]
+pub mod receipt;
+
+#[derive(Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 struct Selector {
     version: u8,
@@ -13,11 +16,26 @@ struct Selector {
     filter: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 enum Target {
     Lib {},
     Test { name: String },
+}
+
+impl Selector {
+    fn valid(&self) -> bool {
+        self.version == 1 && lower_hex(&self.digest, 64) && manifest_name(&self.manifest)
+            && cargo_name(&self.package) && filter_name(&self.filter)
+            && match &self.target {
+                Target::Lib {} => true,
+                Target::Test { name } => cargo_name(name),
+            }
+    }
+}
+
+fn lower_hex(value: &str, width: usize) -> bool {
+    value.len() == width && value.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -61,14 +79,13 @@ fn unique<T>(values: impl IntoIterator<Item = T>) -> Option<T> {
 /// 🧊️ Resolves one literal test against metadata discovered by the owner of the retained source.
 pub fn select(request: &[u8], held_root: &Path, held_digest: &str, metadata: &[u8], physical: impl Fn(&Path) -> Option<PathBuf>) -> Result<Selection, Refusal> {
     let request: Selector = serde_json::from_slice(request).map_err(|_| Refusal::Request)?;
-    let target = match &request.target {
-        Target::Lib {} => None,
-        Target::Test { name } if cargo_name(name) => Some(name.as_str()),
-        Target::Test { .. } => return Err(Refusal::Request),
-    };
-    if request.version != 1 || request.digest.len() != 64 || !request.digest.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) || !manifest_name(&request.manifest) || !cargo_name(&request.package) || !filter_name(&request.filter) {
+    if !request.valid() {
         return Err(Refusal::Request);
     }
+    let target = match &request.target {
+        Target::Lib {} => None,
+        Target::Test { name } => Some(name.as_str()),
+    };
     let manifest = held_root.join(&request.manifest);
     let at = |path: &Path| path.is_absolute().then(|| physical(path)).flatten();
     if request.digest != held_digest || at(held_root).as_deref() != Some(held_root) || at(&manifest).as_deref() != Some(manifest.as_path()) {

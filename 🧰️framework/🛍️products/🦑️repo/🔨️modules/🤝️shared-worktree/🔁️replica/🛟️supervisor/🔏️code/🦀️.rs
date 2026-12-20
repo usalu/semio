@@ -43,6 +43,15 @@ pub fn store_holds(store: &Path, relative: &str, sha256: &str) -> bool {
     list_store(store).iter().any(|snapshot| read_seal(&snapshot.directory).is_some_and(|seal| seal["files"].as_array().into_iter().flatten().any(|file| file["path"] == relative && file["sha256"] == sha256)))
 }
 
+/// 📦️ Returns a physical file only when this snapshot’s closed seal names it.
+pub fn store_file(directory: &Path, relative: &str) -> Option<PathBuf> {
+    if relative.contains('\\') || relative.split('/').any(|part| part.is_empty() || part == "." || part == "..") { return None; }
+    let seal = read_seal(directory)?;
+    if !seal["files"].as_array()?.iter().any(|file| file["path"] == relative) { return None; }
+    let path = relative.split('/').fold(directory.join("files"), |base, part| base.join(part));
+    path.is_file().then_some(path)
+}
+
 /// 🛡️ Verifies a snapshot: the seal is closed and every file has its size and hash; `None` when intact, else the reason.
 pub fn verify(directory: &Path) -> Option<String> {
     let Some(seal) = read_seal(directory) else { return Some("no closed seal".to_owned()) };
@@ -84,18 +93,23 @@ fn copy_into(target: &Path, from: &Path, seal: &Value) -> io::Result<()> {
     fs::write(target.join("sealed.json"), seal.to_string())
 }
 
-/// 🔏️ Seals `files` (relative path, source) of the code with `digest` into `<root>/.cache/f/k/<leading hex characters of the digest>`: copied into a private temporary directory with `sealed.json` last and renamed, so a snapshot either is complete or does not exist; returns whether it was created.
+/// 🔏️ Seals `files` (relative path, source) of the code with `digest` into `<root>/.cache/f/k/<leading hex characters of the digest>`: copied into a private temporary directory with `sealed.json` last and renamed, so a snapshot either is complete or does not exist; returns whether it was created. A snapshot of the same digest that lacks one of `files` (sealed before the closure of the sidecar roles belonged to the seal) is sealed again next to it and swapped in by two renames, so that a role that runs from it never finds its snapshot gone while the copy is made.
 pub fn seal(root: &Path, module_root: &str, digest: &str, files: &[(String, PathBuf)], now: u64) -> io::Result<bool> {
     let target = code_snapshot_directory(root, digest);
-    if read_seal(&target).is_some_and(|seal| seal["digest"] == digest) && verify(&target).is_none() { return Ok(false); }
+    let whole = |seal: &Value| { let held: std::collections::BTreeSet<&str> = seal["files"].as_array().into_iter().flatten().filter_map(|file| file["path"].as_str()).collect(); files.iter().all(|(path, _)| held.contains(path.as_str())) };
+    if read_seal(&target).is_some_and(|seal| seal["digest"] == digest && whole(&seal)) && verify(&target).is_none() { return Ok(false); }
     let rows = seal_files(files)?;
     let seal = json!({"version": 1, "digest": digest, "createdMs": now, "moduleRoot": module_root, "files": rows});
     let temporary = code_directory(root).join(format!(".tmp-{}", token()));
     fs::create_dir_all(&temporary)?;
     let staged = (|| { for (relative, source) in files { let destination = relative.split('/').fold(temporary.join("files"), |base, part| base.join(part)); if let Some(parent) = destination.parent() { fs::create_dir_all(parent)?; } fs::write(&destination, fs::read(source)?)?; mark(&destination, executable(source)); } fs::write(temporary.join("sealed.json"), seal.to_string()) })();
     if let Err(error) = staged { let _ = fs::remove_dir_all(&temporary); return Err(error); }
-    let _ = fs::remove_dir_all(&target);
-    match fs::rename(&temporary, &target) { Ok(()) => Ok(true), Err(error) => { let _ = fs::remove_dir_all(&temporary); if read_seal(&target).is_some() { Ok(false) } else { Err(error) } } }
+    let aside = code_directory(root).join(format!(".tmp-old-{}", token()));
+    let moved = target.exists() && fs::rename(&target, &aside).is_ok();
+    match fs::rename(&temporary, &target) {
+        Ok(()) => { if moved { let _ = fs::remove_dir_all(&aside); } Ok(true) }
+        Err(error) => { if moved { let _ = fs::rename(&aside, &target); } let _ = fs::remove_dir_all(&temporary); if read_seal(&target).is_some() { Ok(false) } else { Err(error) } }
+    }
 }
 
 /// ✂️ Keeps the newest `keep` local snapshots and removes the others; returns the removed digests.

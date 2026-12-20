@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "grantState": {
+      "enum": [
+        "held",
+        "quiet",
+        "lent",
+        "foreign",
+        "synthetic",
+        "stale"
+      ]
+    },
+    "clientPolicy": {
+      "enum": [
+        "required",
+        "headless",
+        "none"
+      ]
+    },
+    "clientState": {
+      "enum": [
+        "starting",
+        "running",
+        "headless",
+        "none",
+        "quit",
+        "failed",
+        "missing"
+      ]
+    },
+    "birth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "startMs",
+        "bootAtMs",
+        "parentPid"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bootAtMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentPid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "operation",
+        "state",
+        "retained",
+        "megabytes",
+        "owner"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{8,32}$"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/grantState"
+        },
+        "retained": {
+          "type": "boolean"
+        },
+        "megabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "owner": {
+          "$ref": "#/$defs/birth"
+        }
+      }
+    },
+    "custody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "grant",
+        "bun",
+        "client"
+      ],
+      "properties": {
+        "generation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "grant": {
+          "$ref": "#/$defs/grant"
+        },
+        "bun": {
+          "$ref": "#/$defs/birth"
+        },
+        "client": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/birth"
+            }
+          ]
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "implementation",
+        "pid",
+        "peer",
+        "draining",
+        "clientState",
+        "clientPid"
+      ],
+      "properties": {
+        "generation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "peer": {
+          "$ref": "#/$defs/birth"
+        },
+        "draining": {
+          "type": "boolean"
+        },
+        "clientState": {
+          "$ref": "#/$defs/clientState"
+        },
+        "clientPid": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted",
+        "generation",
+        "implementation",
+        "megabytes",
+        "client"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implementation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "megabytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "client": {
+          "$ref": "#/$defs/clientPolicy"
+        }
+      }
+    }
+  }
+}

@@ -302,6 +302,19 @@ fn a_retired_daemon_flushes_nothing_when_it_restarts() {
 }
 
 #[test]
+fn a_pause_that_cannot_be_read_or_understood_is_a_pause_and_only_a_missing_file_means_sync_is_on() {
+    for row in serde_json::from_str::<Value>(include_str!("../../🧪️tests/🧫️fixtures/🔇️sync-switch.json")).unwrap().as_array().unwrap() {
+        let tree = std::env::temp_dir().join(format!("sync-switch-{}-{}", std::process::id(), row["name"].as_str().unwrap().len()));
+        let file = tree.join(".cache").join("f").join("sync.json");
+        let _ = fs::remove_dir_all(&tree);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        match row["file"].as_str().unwrap() { "text" => fs::write(&file, row["text"].as_str().unwrap()).unwrap(), "directory" => fs::create_dir(&file).unwrap(), _ => {} }
+        assert_eq!(super::sync_on(&tree), row["enabled"].as_bool().unwrap(), "{}", row["name"]);
+        let _ = fs::remove_dir_all(&tree);
+    }
+}
+
+#[test]
 fn a_daemon_whose_sync_is_switched_off_or_whose_store_is_gone_names_it_as_the_stage_it_waits_in() {
     let _serial = serial();
     let (store, a, _b) = world();

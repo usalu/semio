@@ -11,7 +11,7 @@ fn run(scope: Scope<'static>) -> impl Fn(&semio_s_artifact_norm_din16798_model::
 }
 
 /// 📖️ The document leaves the envelope verdicts read: the envelope scalars, the night set-back and the usage of the first zone.
-const ENVELOPE_READS: [&str; 7] = ["annex", "envelopeN50HInv", "envelopeVolumeM3", "cellarAreaM2", "cellarVentilationM3H", "nightSetbackK", "zones.0.usageType"];
+const ENVELOPE_READS: [&str; 10] = ["annex", "envelopeN50HInv", "envelopeVolumeM3", "cellarAreaM2", "cellarVentilationM3H", "nightSetbackK", "zones", "envelopePressureTest", "siteWind", "steadyPressure"];
 
 impl UnitSource for Din16798Units {
     type Document = semio_s_artifact_norm_din16798_model::Din16798Snapshot;

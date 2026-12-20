@@ -1,5 +1,5 @@
 import {prepareJavascriptDependencies} from "../💾️storage/🟦️.ts";
-import {withGrowableJavascriptDependencyStorageV1} from "../🪴️image-growth/🟦️.ts";
+import {withGrowableJavascriptDependencyStorageV1} from "../🪴️image-growth/🌿️storage/🟦️.ts";
 import {Script,checkScriptInvocation,createIssuedResourceControlV1,findWorkspaceRoot} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {getWorkspaceRoot} from "../../../../🗂️workspaces/🟦️.ts";
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";

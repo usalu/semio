@@ -43,7 +43,14 @@
       "id": "examples",
       "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📚️examples/🟦️.ts",
       "touches": [
-        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d"
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "🌎️hub/🧩️compositions/🌀️procedural",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🚀️entry",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️surface-switch",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-mounted-svg/🔣️.json"
       ]
     },
     {

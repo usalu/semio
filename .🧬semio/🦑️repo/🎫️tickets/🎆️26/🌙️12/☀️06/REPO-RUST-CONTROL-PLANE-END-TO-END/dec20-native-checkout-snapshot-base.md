@@ -1,0 +1,7 @@
+# Native Checkout Snapshot Base
+
+The existing Rust short-parent selector now exposes a pure `select_snapshot_base(root, home, chosen, device_of)` and the physical `checkout_snapshot_base(root, home, chosen)`. Both return an optional absolute path and use the checkout snapshot schema for the managed directory name, configured volume key, home placement, and hash prefix. A caller can use `override_name()` to read the configured volume. A relative volume override resolves against the current directory. Output paths retain native separators and the normal Windows drive or UNC spelling used by the TypeScript path contract.
+
+The physical function verifies the caller directory and uses the existing filesystem workspace owner's descriptor identity to observe the nearest readable candidate on Darwin, Linux, and Windows. It verifies the root again before returning. The resolver creates no directories and is independent of proof of the later retained snapshot lease. The sibling module uses the existing workspace filesystem, hash and JSON crates.
+
+Five Bun tests passed. The independent Python `pathlib` and SHA-256 oracle reproduced nine authored path cases, including missing candidate directories on POSIX and a Windows UNC share. The fixture joins the parent to the authored snapshot directory in both ports. The Rust fixture now checks both values and includes a physical ancestor check. No compiler, launcher or installer ran, so the Rust execution itself remains unverified in this turn.

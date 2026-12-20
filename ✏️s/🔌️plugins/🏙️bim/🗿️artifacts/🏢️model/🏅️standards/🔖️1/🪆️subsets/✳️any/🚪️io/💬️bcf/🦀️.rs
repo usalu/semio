@@ -178,12 +178,29 @@ pub fn planes_of(section: &SectionBox) -> Vec<Plane> {
     planes
 }
 
-fn viewpoint_of(guid: &str, issue: &Issue) -> Option<Viewpoint> {
-    let selection: Vec<String> = issue.elements.iter().map(|id| ifc_guid(id)).collect();
+macro_rules! referable_collections {
+    ($visit:ident) => {
+        $visit!(walls, curtain_walls, openings, columns, beams, slabs, ceilings, roofs, stairs, ramps, railings, wall_sweeps, components, mep_elements, spaces, zones, storeys)
+    };
+}
+
+fn product_count(model: &ModelSnapshot, id: &str) -> usize {
+    macro_rules! count {
+        ($($collection:ident),+) => { 0 $(+ usize::from(model.$collection.contains_key(id)))+ };
+    }
+    referable_collections!(count)
+}
+
+fn product_guids<'a>(model: &ModelSnapshot, ids: impl IntoIterator<Item = &'a String>) -> Vec<String> {
+    ids.into_iter().filter(|id| product_count(model, id) == 1).map(|id| ifc_guid(id)).collect()
+}
+
+fn viewpoint_of(model: &ModelSnapshot, guid: &str, issue: &Issue) -> Option<Viewpoint> {
+    let selection = product_guids(model, &issue.elements);
     if issue.viewpoint.is_none() && selection.is_empty() {
         return None;
     }
-    let isolate: Vec<String> = issue.viewpoint.iter().flat_map(|viewpoint| viewpoint.isolate.iter().map(|id| ifc_guid(id))).collect();
+    let isolate = product_guids(model, issue.viewpoint.iter().flat_map(|viewpoint| &viewpoint.isolate));
     Some(Viewpoint {
         guid: guid.to_string(),
         camera: issue.viewpoint.as_ref().map(|viewpoint| camera_of(&viewpoint.camera)),
@@ -210,7 +227,7 @@ pub fn document_of(model: &ModelSnapshot) -> Document {
             creation_date: date_time(&issue.created),
             creation_author: issue.author.clone(),
             comments: semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::comments_of(model, id).into_iter().map(|(comment_id, comment)| Comment { guid: guid_of(comment_id), date: date_time(&comment.date), author: comment.author.clone(), text: comment.text.clone() }).collect(),
-            viewpoints: viewpoint_of(&guid_of(&format!("{id}#viewpoint")), issue).into_iter().collect(),
+            viewpoints: viewpoint_of(model, &guid_of(&format!("{id}#viewpoint")), issue).into_iter().collect(),
         })
         .collect();
     Document { version: "2.1".into(), topics }
@@ -281,21 +298,12 @@ pub fn write_document(document: &Document) -> Result<Vec<u8>, String> {
     zip.finish().map_err(|error| error.to_string())
 }
 
-macro_rules! referable_collections {
-    ($visit:ident) => {
-        $visit!(walls, curtain_walls, openings, columns, beams, slabs, ceilings, roofs, stairs, ramps, railings, wall_sweeps, components, mep_elements, spaces, zones, storeys)
-    };
-}
-
-/// 💬️ The BCF 2.1 container bytes of the issues of `model`.
+/// 💬️ The BCF 2.1 container bytes include the issue history and reference products still in `model`.
 pub fn export_bcf(model: &ModelSnapshot) -> Result<Vec<u8>, String> {
     for (issue_id, issue) in model.issues.iter() {
         for id in issue.elements.iter().chain(issue.viewpoint.iter().flat_map(|viewpoint| &viewpoint.isolate)) {
-            macro_rules! count {
-                ($($collection:ident),+) => { 0 $(+ usize::from(model.$collection.contains_key(id)))+ };
-            }
-            if referable_collections!(count) != 1 {
-                return Err(format!("Issue {issue_id:?} refers to missing or ambiguous product {id:?}"));
+            if product_count(model, id) > 1 {
+                return Err(format!("Issue {issue_id:?} refers to ambiguous product {id:?}"));
             }
         }
     }
@@ -549,7 +557,7 @@ pub fn table_json(model: &ModelSnapshot) -> String {
     use semio_framework_value::DslValue as V;
     let vector = |values: [f64; 3]| V::Array(values.iter().map(|value| V::float(*value)).collect());
     let guids = |ids: &[String]| {
-        let mut guids: Vec<String> = ids.iter().map(|id| ifc_guid(id)).collect();
+        let mut guids = product_guids(model, ids);
         guids.sort();
         V::Array(guids.into_iter().map(V::String).collect())
     };

@@ -1,6 +1,6 @@
 /** 🖱️ Board2dHost context menu and drop: the context menu handler, the catalogue drop preview and drop handlers, the host registration, the pointer tracking and the tool-run trace lanes. */
-import { useCallback, useEffect, useMemo, type DragEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
-import { type CanvasPickTarget, pickMostSpecificCanvasTarget, CATALOGUE_DRAG_MIME, getActiveCatalogueDragPayload, getActiveCataloguePointerDragData } from "@semio-tech/ui-react";
+import { useCallback, useEffect, useMemo, useRef, type DragEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
+import { type CanvasPickTarget, CATALOGUE_DRAG_MIME, getActiveCatalogueDragPayload, getActiveCataloguePointerDragData } from "@semio-tech/ui-react";
 import { suggestionSubmenuTarget } from "../../🎣️suggestion-submenu/🟦️.ts";
 import { parseSelectionIds } from "../../🖋️InkCanvasHost/🧾️ink-model/🟦️.ts";
 import { useToolRunTraceCursorEcho } from "../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
@@ -15,9 +15,25 @@ import type { BoardCore4 } from "../👆️board-pointer-and-keyboard/🟦️.ts
 // #region Board2dHost
 /** 🖱️ Builds the context menu and catalogue drop handlers and the tool-run trace lanes. */
 export function useBoardContextMenuAndDrop(core: BoardCore4) {
-  const { containerRef, dispatch, mapContextMenu, node, peerScope, readContainerSize, requestContextMenu, scene, sceneRef, sessionRef, setContextMenu, shellContextMenuFallback, windowInstanceId , presenceRuntimeKey } = core;
+  const { containerRef, dispatch, localSelectionJson, mapContextMenu, node, peerScope, readContainerSize, requestContextMenu, scene, sceneRef, sessionRef, setContextMenu, setLocalSelectionJson, shellContextMenuFallback, windowInstanceId , presenceRuntimeKey } = core;
 
   //#region ContextMenu
+  const pendingContextMenu = useRef<symbol | null>(null);
+  useEffect(() => {
+    if (!scene?.interactive) return undefined;
+    const dismissPendingMenu = () => { pendingContextMenu.current = null; };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dismissPendingMenu();
+    };
+    window.addEventListener("pointerdown", dismissPendingMenu, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      dismissPendingMenu();
+      window.removeEventListener("pointerdown", dismissPendingMenu, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [scene?.interactive]);
+
   const onContextMenu = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       if (!scene?.interactive || !requestContextMenu) return;
@@ -26,21 +42,29 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
       const pickTargetsAtScreenJson = session.pickTargetsAtScreenJson.bind(session);
       event.preventDefault();
       event.stopPropagation();
+      const request = Symbol();
+      pendingContextMenu.current = request;
+      const { clientX: x, clientY: y, currentTarget: host } = event;
+      setContextMenu(null);
       void (async () => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const sx = event.clientX - rect.left;
-        const sy = event.clientY - rect.top;
+        const rect = host.getBoundingClientRect();
+        const sx = x - rect.left;
+        const sy = y - rect.top;
         let targets: CanvasPickTarget[] = [];
         try {
           targets = JSON.parse(pickTargetsAtScreenJson(sx, sy)) as CanvasPickTarget[];
         } catch {
           targets = [];
         }
-        const best = pickMostSpecificCanvasTarget(targets);
-        let selectionIds = parseSelectionIds(scene.selectionJson);
-        if (best && !selectionIds.includes(best.id)) {
-          selectionIds = [best.id];
-          if (session.setSelectionIdsJsonSilent) session.setSelectionIdsJsonSilent(JSON.stringify(selectionIds));
+        const [primaryHit] = targets;
+        let selectionIds = parseSelectionIds(localSelectionJson ?? scene.selectionJson);
+        if (primaryHit && !selectionIds.includes(primaryHit.id)) {
+          selectionIds = [primaryHit.id];
+          if (session.setSelectionIdsJsonSilent) {
+            const selectionJson = JSON.stringify(selectionIds);
+            session.setSelectionIdsJsonSilent(selectionJson);
+            setLocalSelectionJson(selectionJson);
+          }
           try {
             session.renderFrame();
           } catch {}
@@ -58,7 +82,7 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
               hits,
               selection: selectionIds.length > 0 ? [{ domain: "node", ids: selectionIds }] : [],
             },
-            point: { x: event.clientX, y: event.clientY },
+            point: { x, y },
           },
           (specs) => {
             suggest.target = suggestionSubmenuTarget(specs);
@@ -66,10 +90,14 @@ export function useBoardContextMenuAndDrop(core: BoardCore4) {
           },
           shellContextMenuFallback,
         );
-        setContextMenu({ x: event.clientX, y: event.clientY, ...menu, suggestTarget: suggest.target });
+        if (pendingContextMenu.current !== request) return;
+        pendingContextMenu.current = null;
+        if (sessionRef.current === session && sceneRef.current?.interactive) {
+          setContextMenu({ x, y, ...menu, suggestTarget: suggest.target });
+        }
       })();
     },
-    [dispatch, mapContextMenu, node.surfaceId, requestContextMenu, scene?.interactive, scene?.selectionJson, shellContextMenuFallback],
+    [dispatch, localSelectionJson, mapContextMenu, node.surfaceId, requestContextMenu, scene?.interactive, scene?.selectionJson, sceneRef, sessionRef, setContextMenu, setLocalSelectionJson, shellContextMenuFallback],
   );
   //#endregion ContextMenu
 

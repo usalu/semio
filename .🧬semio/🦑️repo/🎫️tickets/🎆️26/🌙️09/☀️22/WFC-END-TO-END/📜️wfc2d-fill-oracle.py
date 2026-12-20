@@ -7,7 +7,6 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[0]
 FIXTURE = (
     Path("✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any")
     / "✏️editor/🎭️modes/✏️edit/🛠️tools/🔣️fill/🧪️tests/🧫️fixtures/🎞️partial-tick.json"
@@ -30,10 +29,10 @@ def validate(payload: dict) -> None:
 
 
 def main() -> int:
-    repo = Path(__file__).resolve()
-    while repo.name != "semio" and repo != repo.parent:
-        repo = repo.parent
-    path = repo / FIXTURE
+    path = next((parent / FIXTURE for parent in Path(__file__).resolve().parents
+                 if (parent / FIXTURE).is_file()), None)
+    if path is None:
+        raise FileNotFoundError(FIXTURE)
     payload = json.loads(path.read_text())
     validate(payload)
     print("ok", path)

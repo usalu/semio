@@ -67,7 +67,9 @@
   "D-63",
   "D-64",
   "D-65",
-  "D-66"
+  "D-66",
+  "D-67",
+  "D-68"
  ],
  "items": [
   {
@@ -956,6 +958,32 @@
     "en": "Assess the documented joint share of mortared cladding or opening of one-sided ventilated cladding for an eligible internally plastered wall and room.",
     "de": "Den dokumentierten Fugenanteil angemörtelter Bekleidung oder die Öffnung einer einseitig belüfteten Bekleidung für eine geeignete innen verputzte Wand und Raumnutzung bewerten."
    }
+  },
+  {
+   "id": "D-67",
+   "clause": "DIN 4108-7:2026-04 §8.1",
+   "entity": "Airtight material / documented UV exposure",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINL-06"
+   },
+   "description": {
+    "en": "Record installed UV protection or compare observed exposure with the documented limit for the specific product and interval. The whole airtight assembly and durability remain unverified.",
+    "de": "Ausgeführten UV-Schutz dokumentieren oder die beobachtete Belastung mit der dokumentierten Grenze des konkreten Produkts und Zeitraums vergleichen. Gesamter Luftdichtheitsaufbau und Dauerhaftigkeit bleiben ungeprüft."
+   }
+  },
+  {
+   "id": "D-68",
+   "clause": "DIN 4108-7:2026-04 §9.2.1",
+   "entity": "Airtight membrane / installed overlap",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "DINL-07"
+   },
+   "description": {
+    "en": "Assess a documented installed membrane overlap and inspection. Listed methods are examples; the entire envelope and long-term durability remain unverified.",
+    "de": "Eine dokumentierte ausgeführte Bahnenüberlappung und ihre Prüfung bewerten. Die genannten Verfahren sind Beispiele; gesamte Gebäudehülle und Dauerhaftigkeit bleiben ungeprüft."
+   }
   }
  ],
  "sections": [
@@ -1057,7 +1085,9 @@
     "D-35",
     "D-41",
     "D-42",
-    "D-48"
+    "D-48",
+    "D-67",
+    "D-68"
    ]
   },
   {

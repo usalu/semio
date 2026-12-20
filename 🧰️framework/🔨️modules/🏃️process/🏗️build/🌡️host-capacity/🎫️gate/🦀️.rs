@@ -257,6 +257,9 @@ pub use rows::{GrantIdentity,PhaseMark};
 mod attachments;
 pub use attachments::GrantProcessAttachment;
 
+#[path = "🧗️ladder/🦀️.rs"]
+pub mod grant_ladder;
+
 #[path = "📂️roster/🦀️.rs"]
 mod roster;
 pub use roster::Roster;
@@ -266,7 +269,7 @@ pub use serde_json::Value;
 mod holder_lend;
 #[path = "📜️receipt/🦀️.rs"]
 mod receipt;
-pub use receipt::{may_serve,IdleRelease,RebuildPort,AttachmentMeter,borrowable_parent,fixed_rebuild_scope,CommandScope,ScopeError,ScopedOutcome,AdmissionReceipt, BorrowedAdmission, BorrowError, BorrowPurpose, ExecuteError, Finished, HolderSample, MonitorPolicy, Minimum, Stop};
+pub use receipt::{FootprintSample,may_serve,IdleRelease,RebuildPort,AttachmentMeter,borrowable_parent,fixed_rebuild_scope,observe_ancestor,CommandScope,ParentBooking,ParentBookingObserver,ScopeError,ScopedOutcome,AdmissionReceipt, BorrowedAdmission, BorrowError, BorrowPurpose, ExecuteError, Finished, HolderSample, MonitorPolicy, Minimum, Stop};
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

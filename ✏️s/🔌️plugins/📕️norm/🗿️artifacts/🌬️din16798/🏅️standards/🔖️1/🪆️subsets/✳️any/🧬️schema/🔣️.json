@@ -3,6 +3,9 @@
   "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/artifact.json",
   "type": "object",
   "properties": {
+    "envelopePressureTest": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/envelopePressureTest" },
+    "siteWind": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/siteWind" },
+    "steadyPressure": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/steadyPressure" },
     "annex": {
       "type": "string"
     },

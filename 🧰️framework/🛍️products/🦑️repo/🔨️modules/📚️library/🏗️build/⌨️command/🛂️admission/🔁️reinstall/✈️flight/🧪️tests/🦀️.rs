@@ -1,5 +1,5 @@
 //! 🔬 Concurrent stale callers of one machine install once and all observe that install's result; a failed install waits for a changed source snapshot.
-use super::{compile_error_files, held, holder, last, proven, recent_edit, single_flight, snapshot, judge_holder, parse_cpu_time, subtree, subtree_cpu, tree_waits, HolderState, Progress};
+use super::{compile_errors, flux_cause, flux_number, flux_text, refusal, Presence, compile_error_files, held, holder, last, proven, recent_edit, single_flight, snapshot, judge_holder, parse_cpu_time, subtree, subtree_cpu, tree_waits, HolderState, Progress};
 use super::super::Outcome;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -14,7 +14,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn call(directory: &Path, snapshot: &str, installs: &AtomicUsize, result: Result<(), &str>) -> Outcome {
     let target = PathBuf::from("/store/g/new/repo");
-    single_flight(directory, &|| Some(snapshot.to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
+    single_flight(directory, &|| Some(snapshot.to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &|_| Presence::Alive, &mut |_| {},
         &mut |_| { installs.fetch_add(1, Ordering::SeqCst); std::thread::sleep(Duration::from_millis(400)); match result { Ok(()) => Outcome::Installed(PathBuf::from("/store/g/new/repo")), Err(output) => Outcome::Failed(output.to_owned()) } })
 }
 
@@ -69,9 +69,9 @@ fn a_waiter_follows_a_generation_that_another_process_activated_and_a_cancelled_
     let holder = super::open(&directory).unwrap();
     holder.try_lock().unwrap();
     let target = PathBuf::from("/store/g/other/repo");
-    let moved = single_flight(&directory, &|| panic!("a waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+    let moved = single_flight(&directory, &|| panic!("a waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |_| panic!("a waiter never installs"));
     assert_eq!(moved, Outcome::Installed(target.clone()));
-    let left = single_flight(&directory, &|| panic!("a cancelled waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| true, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+    let left = single_flight(&directory, &|| panic!("a cancelled waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| true, &|| target.clone(), &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |_| panic!("a waiter never installs"));
     assert_eq!(left, Outcome::Cancelled);
 }
 
@@ -100,7 +100,7 @@ fn only_the_live_install_owner_plans_and_cancellation_does_not_settle_the_flight
         let active = || Some(if foreign.is_some() { "g2" } else { "g1" }.to_owned());
         let cancelled = || row["cancel"] == "before";
         let target = || PathBuf::from("installed-repo");
-        let outcome = single_flight(&directory, &snapshot, &baseline, &active, &cancelled, &target, &|_| String::new(), &mut |_| {},
+        let outcome = single_flight(&directory, &snapshot, &baseline, &active, &cancelled, &target, &|_| String::new(), &|_| Presence::Alive, &mut |_| {},
             &mut |_| { installs.set(installs.get() + 1); Outcome::Installed(target()) });
         assert_eq!(Some(snapshots.get()), row["snapshots"].as_u64());
         assert_eq!(Some(installs.get()), row["installs"].as_u64());
@@ -163,7 +163,7 @@ fn find<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::V
 
 fn fly(directory: &Path, check: &mut dyn FnMut(&str)) -> Outcome {
     let target = PathBuf::from("/store/g/new/repo");
-    single_flight(directory, &|| Some("s".to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
+    single_flight(directory, &|| Some("s".to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &|_| Presence::Alive, &mut |_| {},
         &mut |nonce| { check(nonce); Outcome::Installed(PathBuf::from("/store/g/new/repo")) })
 }
 
@@ -309,4 +309,165 @@ fn the_cpu_of_a_process_tree_counts_its_descendants_only() {
     assert_eq!(parse_cpu_time("01:35:44"), Some(5_744_000));
     assert_eq!(parse_cpu_time("2-00:00:01"), Some(172_801_000));
     assert_eq!(parse_cpu_time("x"), None);
+}
+
+#[test]
+fn the_refusal_cases_of_the_vectors_name_the_holder_or_keep_waiting() {
+    let vector: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+    for case in vector["refusalCases"].as_array().unwrap() {
+        let holder = case["holder"].as_u64().map(|pid| super::Holder { pid, nonce: "n".to_owned() });
+        let presence = match case["presence"].as_str().unwrap() { "ancestor" => Presence::Ancestor, "gone" => Presence::Gone, _ => Presence::Alive };
+        let progress = case["idleSeconds"].as_u64().map(|idle| (Progress { since_ms: 10_000_000 - idle * 1000, cpu_ms: 1 }, 10_000_000, case["queued"].as_bool().unwrap_or(false)));
+        let said = refusal(holder, &|_| presence, progress, 10_000_000);
+        match case["refuses"].as_str() {
+            None => assert!(said.is_none(), "{}", case["name"]),
+            Some(kind) => {
+                let said = said.unwrap_or_else(|| panic!("{}", case["name"]));
+                assert!(said.contains(&format!("process {}", case["holder"])) && said.contains(" / "), "{}: typed, bilingual, names the holder", case["name"]);
+                assert!(said.contains(kind), "{}: {said}", case["name"]);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_waiter_that_is_a_descendant_of_the_holder_is_refused_at_once_instead_of_waiting() {
+    let directory = scratch("ancestor");
+    fly(&directory, &mut |_| {
+        let target = PathBuf::from("/store/g/other/repo");
+        let said = single_flight(&directory, &|| panic!("a refused waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &|_| Presence::Ancestor, &mut |_| {}, &mut |_| panic!("a refused waiter never installs"));
+        let Outcome::Refused(text) = said else { panic!("{said:?}") };
+        assert!(text.contains(&format!("process {}", std::process::id())));
+    });
+}
+
+#[test]
+fn the_flight_is_released_and_its_record_cleared_even_when_the_install_panics() {
+    let directory = scratch("panic");
+    let crashed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| fly(&directory, &mut |_| panic!("the install crashed"))));
+    assert!(crashed.is_err());
+    assert!(!held(&directory), "the lock is free after the crash");
+    assert!(holder(&directory).is_none(), "the holder record is cleared after the crash");
+}
+
+fn aged(path: &Path, age_ms: u64) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, "x").unwrap();
+    std::fs::File::options().write(true).open(path).unwrap().set_modified(std::time::SystemTime::now() - Duration::from_millis(age_ms)).unwrap();
+}
+
+const ERROR: &str = "error[E0433]: failed to resolve: could not find `delivery` in `owned_growth`\n  --> scheduler/lib.rs:10:5\nerror: could not compile `x`\n";
+
+#[test]
+fn source_in_flux_reuses_the_policy_of_the_readiness_loop_and_its_rustc_rules() {
+    let policy: serde_json::Value = serde_json::from_str(super::FLUX_TEXT).unwrap();
+    let rules = &policy["definitions"]["Policy"]["const"]["rules"];
+    assert_eq!(rules[0]["pattern"], "^\\s*error\\[(E\\d{4})\\]");
+    assert_eq!(rules[1]["pattern"], "^\\s*--> (.+?):\\d+:\\d+\\s*$");
+    assert_eq!((flux_number("recentMilliseconds"), flux_number("settleMilliseconds")), (600000, 20000));
+    assert!(flux_text("flux").contains("{file}") && flux_text("flux").contains(" / "));
+    assert_eq!(compile_errors(ERROR), vec![("E0433".to_owned(), "scheduler/lib.rs".to_owned())]);
+}
+
+#[test]
+fn a_compile_error_in_a_recently_changed_file_is_source_in_flux_and_an_old_one_is_a_real_failure() {
+    let root = scratch("flux-recent");
+    let now = super::now_ms();
+    aged(&root.join("scheduler/lib.rs"), 120_000);
+    let cause = flux_cause(ERROR, &root, now, now, None).expect("recent file");
+    assert_eq!((cause.code.as_str(), cause.file.as_str(), cause.moved, cause.changing), ("E0433", "scheduler/lib.rs", false, false));
+    aged(&root.join("scheduler/lib.rs"), 3_600_000);
+    assert_eq!(flux_cause(ERROR, &root, now, now, None), None);
+}
+
+#[test]
+fn a_file_changed_after_the_capture_is_in_flux_however_old_its_neighbours_are() {
+    let root = scratch("flux-moved");
+    let now = super::now_ms();
+    aged(&root.join("scheduler/lib.rs"), 3_600_000);
+    let fixed = root.join("growth/lib.rs");
+    aged(&fixed, 5_000);
+    let cause = flux_cause(ERROR, &root, now - 60_000, now, Some(&fixed)).expect("tree moved");
+    assert!(cause.moved && cause.changing && cause.file.contains("scheduler/lib.rs") && cause.file.contains("growth/lib.rs"), "{cause:?}");
+    aged(&root.join("scheduler/lib.rs"), 5_000);
+    let cited = flux_cause(ERROR, &root, now - 60_000, now, None).expect("cited file moved");
+    assert!(cited.moved && cited.changing);
+}
+
+#[test]
+fn ignored_segments_and_files_without_a_compile_error_are_never_in_flux() {
+    let root = scratch("flux-ignored");
+    let now = super::now_ms();
+    aged(&root.join("node_modules/x/lib.rs"), 1_000);
+    let output = "error[E0432]: unresolved\n  --> node_modules/x/lib.rs:1:1\n";
+    assert_eq!(flux_cause(output, &root, now - 60_000, now, None), None);
+    assert_eq!(flux_cause("error: linker failed\n", &root, now - 60_000, now, Some(&root.join("a.rs"))), None);
+}
+
+#[test]
+fn faults_of_a_half_applied_replica_are_named_like_the_readiness_loop_names_them() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌬️source-in-flux/🧪️vectors.json")).unwrap();
+    let mut checked = 0;
+    for row in vectors["faults"].as_array().unwrap() {
+        let wanted: Vec<(String, String)> = row["want"].as_array().unwrap().iter().filter(|fault| fault["replica"] == true).map(|fault| (fault["code"].as_str().unwrap().to_owned(), fault["file"].as_str().unwrap().to_owned())).collect();
+        let lines: Vec<String> = row["lines"].as_array().unwrap().iter().map(|line| line.as_str().unwrap().to_owned()).collect();
+        if row["root"] != "/Users/ueli/Documents/semio" || wanted.is_empty() { continue; }
+        assert_eq!(compile_errors(&lines.join("\n")), wanted, "{}", row["name"]);
+        checked += 1;
+    }
+    assert!(checked >= 6, "{checked}");
+}
+
+#[test]
+fn a_module_without_its_file_a_member_without_its_manifest_and_generated_input_are_in_flux_while_their_directory_changes() {
+    let root = scratch("flux-replica");
+    let now = super::now_ms();
+    let module = "Rust source crate/lib.rs: module fresh has no single matching file";
+    aged(&root.join("crate/lib.rs"), 3_600_000);
+    aged(&root.join("crate/other.rs"), 3_600_000);
+    std::fs::File::open(root.join("crate")).unwrap().set_modified(std::time::SystemTime::now() - Duration::from_millis(3_600_000)).unwrap();
+    std::fs::File::open(&root).unwrap().set_modified(std::time::SystemTime::now() - Duration::from_millis(3_600_000)).unwrap();
+    assert_eq!(flux_cause(module, &root, now, now, None), None, "an old directory is a real fault");
+    std::fs::File::open(root.join("crate")).unwrap().set_modified(std::time::SystemTime::now() - Duration::from_millis(5_000)).unwrap();
+    let cause = flux_cause(module, &root, now, now, None).expect("module file still arriving");
+    assert_eq!((cause.code.as_str(), cause.file.as_str(), cause.changing), ("rust-module", "crate/lib.rs", true));
+    let member = "error: failed to load manifest for workspace member `/home/u/.l/3f08/c/e2904ebb35a6/crates/new`\nCaused by:\n  failed to read `/home/u/.l/3f08/c/e2904ebb35a6/crates/new/Cargo.toml`\n";
+    assert_eq!(compile_errors(member), vec![("workspace-member".to_owned(), "crates/new/Cargo.toml".to_owned())]);
+    aged(&root.join("crates/old.txt"), 3_600_000);
+    std::fs::File::open(root.join("crates")).unwrap().set_modified(std::time::SystemTime::now() - Duration::from_millis(3_000)).unwrap();
+    assert!(flux_cause(member, &root, now, now, None).expect("member directory changed").changing);
+    let generated = "Frozen release Cargo preflight failed: refused process.source.generated-needs-compiler {\"file\":\"crate/lib.rs\"}";
+    assert_eq!(compile_errors(generated), vec![("generated-input".to_owned(), "crate/lib.rs".to_owned())]);
+    assert!(flux_cause(generated, &root, now, now, None).is_some());
+}
+
+#[cfg(unix)]
+#[test]
+fn cancelling_live_install_settles_without_retry_or_publication() {
+    use std::{cell::Cell, os::unix::fs::PermissionsExt};
+    let directory = scratch("live-cancel");
+    let script = directory.join("repo");
+    let started = directory.join("started");
+    let after_wait = directory.join("after-wait");
+    std::fs::write(&script, "#!/bin/sh\ntrap 'exit 0' INT TERM\nprintf x >> \"$1/started\"\nsleep 2\nprintf x > \"$1/after-wait\"\n").unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let cancelled = || started.is_file();
+    let published = Cell::new(false);
+    let found = || { published.set(true); PathBuf::from("unexpected-generation") };
+    let args = [directory.to_string_lossy().into_owned()];
+    let log = super::super::Arc::new(super::super::Mutex::new(None));
+    let outcome = single_flight(&directory, &|| Some("live-cancel".to_owned()), &None, &|| None, &cancelled, &found,
+        &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |nonce| {
+            super::super::install_with_recapture(&directory, &script, &args, nonce, &|_| {}, &found, &cancelled, Some(&log), &directory)
+        });
+    let count = std::fs::read_to_string(&started).unwrap();
+    let completed = after_wait.exists();
+    let record = last(&directory).is_some();
+    let progress = directory.join(super::text("progressFile")).exists();
+    let locked = held(&directory);
+    std::fs::remove_dir_all(&directory).unwrap();
+    assert_eq!(outcome, Outcome::Cancelled);
+    assert_eq!(count, "x");
+    assert!(!completed && !published.get());
+    assert!(!record && !progress && !locked);
 }

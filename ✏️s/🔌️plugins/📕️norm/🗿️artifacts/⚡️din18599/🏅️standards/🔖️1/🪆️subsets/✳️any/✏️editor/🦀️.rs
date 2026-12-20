@@ -248,7 +248,16 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Din18599Snapshot>, cfg: &C
                     let correction = bridge_draft::render(host.document().thermal_bridge_correction.as_ref(), view_state.locale, revision)?;
                     let air = air_treatment_draft::render(host.document().air_treatment_evidence.as_ref(), view_state.locale, revision)?;
                     let properties = semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, correction, air])?;
-                    with_pv_evidence_draft(properties, &host.document().renewables.pv_monthly, view_state.locale, revision)
+                    let properties = with_pv_evidence_draft(properties, &host.document().renewables.pv_monthly, view_state.locale, revision)?;
+                    let wind = wind_production_draft::render(host.document().renewables.wind_production.as_ref(), view_state.locale, revision)?;
+                    let cogeneration = cogeneration_draft::render(host.document().renewables.heat_led_cogeneration.as_ref(), view_state.locale, revision)?;
+                    let mut panels = vec![properties, wind, cogeneration];
+                    let selected = semio_s_plugin_norm_app_surface::handcrafted_panels::picked_ids(picked);
+                    for zone in host.document().zones.iter().filter(|zone| selected.contains(&zone.id)) {
+                        panels.push(facade_daylight_draft::render(zone, view_state.locale, revision)?);
+                        panels.push(room_index_draft::render(zone, view_state.locale, revision)?);
+                    }
+                    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(panels)
                 }),
                 Err(_) => properties,
             }
@@ -370,6 +379,10 @@ impl semio_s_plugin_norm_compliance::NormFamily for DinV18599Family {
 
     fn family_id() -> semio_s_plugin_norm_compliance::NormFamilyId {
         semio_s_plugin_norm_compliance::NormFamilyId::DinV18599
+    }
+
+    fn remedy_snapshot_value(path: &str, value: f64) -> f64 {
+        commands::apply_remedy::snapshot_remedy_value(path, value).unwrap_or(value)
     }
 
     fn evaluate(document: &Din18599Snapshot) -> semio_s_plugin_norm_compliance::CheckReport {
@@ -562,6 +575,14 @@ mod example;
 //#region 🪢️Mounts
 #[path = "bridge-draft.rs"]
 mod bridge_draft;
+#[path = "wind-production-draft.rs"]
+mod wind_production_draft;
+#[path = "cogeneration-draft.rs"]
+mod cogeneration_draft;
+#[path = "facade-daylight-draft.rs"]
+mod facade_daylight_draft;
+#[path = "room-index-draft.rs"]
+mod room_index_draft;
 #[path = "air-treatment-draft.rs"]
 mod air_treatment_draft;
 

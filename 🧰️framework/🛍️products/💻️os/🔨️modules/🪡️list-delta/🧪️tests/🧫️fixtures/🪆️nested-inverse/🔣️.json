@@ -17,6 +17,14 @@
         {"id":"a","patch":{"parts":{"removed":[],"inserted":[{"index":1,"row":{"id":"p9","weight":9}}],"moved":[],"modified":[]}}}
       ],
       "expected":[{"id":"a","value":1,"label":"label-a","parts":[{"id":"p1","weight":1},{"id":"p9","weight":9}]}]
+    },
+    {
+      "id":"read-all-typed-edit-sections",
+      "base":[{"id":"a","value":1,"label":"label-a","parts":[{"id":"p1","weight":1},{"id":"p2","weight":2},{"id":"p3","weight":3},{"id":"p4","weight":4}]}],
+      "patches":[
+        {"id":"a","patch":{"parts":{"removed":[{"id":"p2","index":1}],"inserted":[{"index":2,"row":{"id":"p9","weight":9}}],"moved":[{"id":"p4","from":3,"to":0}],"modified":[{"id":"p3","patch":{"weight":30}}]}}}
+      ],
+      "expected":[{"id":"a","value":1,"label":"label-a","parts":[{"id":"p4","weight":4},{"id":"p1","weight":1},{"id":"p9","weight":9},{"id":"p3","weight":30}]}]
     }
   ]
 }

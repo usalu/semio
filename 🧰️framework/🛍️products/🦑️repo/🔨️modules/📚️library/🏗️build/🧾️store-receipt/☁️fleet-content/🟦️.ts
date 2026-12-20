@@ -11,7 +11,7 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 /** ☁️ The authored limits of publishing and restoring receipt content.
  * @see ./🧬️schema/🔣️.json */
 export const FLEET_CONTENT_POLICY_V1=schema.definitions.Policy.const;
-const policy=FLEET_CONTENT_POLICY_V1,SHA=/^[0-9a-f]{64}$/u;
+const policy=FLEET_CONTENT_POLICY_V1,SHA=/^[0-9a-f]{64}$/u,RUST_UNAVAILABLE="Rust store requires issued compiler backing";
 
 /** 📤️ What a publication did: blobs the receipt names, blobs the store lacked and uploaded, and their bytes. */
 export type FleetContentPublishV1=Readonly<{state:"published"|"skipped"|"failed";blobs:number;uploaded:number;bytes:number;reason?:string}>;
@@ -73,8 +73,9 @@ export async function publishStoreReceiptContentV1(options:Readonly<{workspaceRo
  let parsed:StoreReceiptV1;
  try{parsed=parseStoreReceiptV1(await readFile(options.receipt,"utf8"));}catch(error){return {state:"skipped",blobs:0,uploaded:0,bytes:0,reason:"receipt unreadable"};}
  try{
-  const blobs=new Map<string,{size:number;source:{kind:"file";path:string}|{kind:"text";text:string}}>();
+  const blobs=new Map<string,{size:number;source:{kind:"file";path:string}|{kind:"text";text:string}}>();let excludedRust=false;
   for(const entry of parsed.entries){
+   if(entry.store==="rust"){excludedRust=true;continue;}
    const absolute=resolve(options.workspaceRoot,entry.path),inside=relative(options.workspaceRoot,absolute);
    if(!inside||inside.startsWith("..")||isAbsolute(inside))return {state:"skipped",blobs:0,uploaded:0,bytes:0,reason:"entry outside workspace"};
    const facts=await lstat(absolute);
@@ -91,7 +92,7 @@ export async function publishStoreReceiptContentV1(options:Readonly<{workspaceRo
     for(const row of manifest.rows)blobs.set(row.hash,{size:row.bytes,source:{kind:"file",path:join(absolute,row.path)}});
    }
   }
-  const digests=[...blobs].map(([hash,row])=>({hash,size:row.size})),missing=await options.store.content.missing(options.store.instance,digests,signal);
+  const digests=[...blobs].map(([hash,row])=>({hash,size:row.size}));if(excludedRust&&!digests.length)return {state:"skipped",blobs:0,uploaded:0,bytes:0,reason:RUST_UNAVAILABLE};const missing=await options.store.content.missing(options.store.instance,digests,signal);
   let bytes=0;
   await pool(missing,policy.concurrency,async digest=>{
    const row=blobs.get(digest.hash)!;
@@ -99,7 +100,7 @@ export async function publishStoreReceiptContentV1(options:Readonly<{workspaceRo
    else await options.store.content.write(options.store.instance,digest,createReadStream(row.source.path) as AsyncIterable<Uint8Array>,signal);
    bytes+=digest.size;
   });
-  return {state:"published",blobs:digests.length,uploaded:missing.length,bytes};
+  return excludedRust?{state:"skipped",blobs:digests.length,uploaded:missing.length,bytes,reason:RUST_UNAVAILABLE}:{state:"published",blobs:digests.length,uploaded:missing.length,bytes};
  }catch(error){return {state:"failed",blobs:0,uploaded:0,bytes:0,reason:String((error as Error)?.message??error).slice(0,200)};}
 }
 
@@ -179,6 +180,7 @@ export async function restoreStoreReceiptContentV1(options:Readonly<{workspaceRo
  const signal=options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(policy.restoreTimeoutSeconds*1000)]):AbortSignal.timeout(policy.restoreTimeoutSeconds*1000);
  let entries=0,files=0,bytes=0,failed:string|undefined;
  for(const entry of options.receipt.entries){
+  if(entry.store==="rust"){failed??=RUST_UNAVAILABLE;continue;}
   const current=await verifyStoreReceiptV1(options.workspaceRoot,{...options.receipt,entries:[entry],links:[]},"digest");
   if(current.state==="valid")continue;
   try{const done=await restoreEntry(options.workspaceRoot,entry,options.store,signal);entries++;files+=done.files;bytes+=done.bytes;}

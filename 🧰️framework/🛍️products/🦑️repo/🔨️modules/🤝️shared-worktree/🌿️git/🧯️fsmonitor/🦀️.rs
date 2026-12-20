@@ -39,6 +39,22 @@ pub fn worktree_of(lsof: &str) -> Option<String> {
     lsof.lines().find(|line| line.starts_with("n/") && line.ends_with(SUFFIX)).map(|line| line[1..line.len() - SUFFIX.len()].to_owned())
 }
 
+/// 🧦️ The worktree an fsmonitor daemon serves when its socket is named relative to its directory, read from `lsof -a -p <pid> -Fftn`: the first numbered directory descriptor; `None` when none is listed.
+pub fn worktree_of_dirs(lsof: &str) -> Option<String> {
+    let (mut fd, mut kind): (Option<&str>, Option<&str>) = (None, None);
+    for line in lsof.lines() {
+        let (field, value) = line.split_at(line.chars().next().map_or(0, char::len_utf8));
+        match field {
+            "p" => { fd = None; kind = None; }
+            "f" => { fd = Some(value); kind = None; }
+            "t" => kind = Some(value),
+            "n" if fd.is_some_and(|fd| !fd.is_empty() && fd.bytes().all(|byte| byte.is_ascii_digit())) && kind == Some("DIR") && value.starts_with('/') => return Some(value.to_owned()),
+            _ => {}
+        }
+    }
+    None
+}
+
 /// 📏️ What one bound check found: the daemon of the worktree, the bytes it held and whether it was stopped for holding more than the bound.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bound { pub pid: u64, pub bytes: u64, pub stopped: bool }

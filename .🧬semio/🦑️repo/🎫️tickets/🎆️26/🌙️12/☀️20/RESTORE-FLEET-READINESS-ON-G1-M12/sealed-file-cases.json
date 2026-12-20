@@ -1,0 +1,84 @@
+[
+  {
+    "name": "listed existing binary",
+    "listed": [
+      "bin/repo-darwin-aarch64"
+    ],
+    "present": true,
+    "path": "bin/repo-darwin-aarch64",
+    "expected": true
+  },
+  {
+    "name": "physical file is not named by this seal",
+    "listed": [
+      "bin/other"
+    ],
+    "present": true,
+    "path": "bin/repo-darwin-aarch64",
+    "expected": false
+  },
+  {
+    "name": "named binary is missing",
+    "listed": [
+      "bin/repo-darwin-aarch64"
+    ],
+    "present": false,
+    "path": "bin/repo-darwin-aarch64",
+    "expected": false
+  },
+  {
+    "name": "closed seal required",
+    "listed": [
+      "bin/repo-darwin-aarch64"
+    ],
+    "present": true,
+    "path": "bin/repo-darwin-aarch64",
+    "invalidSeal": true,
+    "expected": false
+  },
+  {
+    "name": "traversal rejected",
+    "listed": [
+      "../outside"
+    ],
+    "present": true,
+    "path": "../outside",
+    "expected": false
+  },
+  {
+    "name": "embedded traversal rejected",
+    "listed": [
+      "bin/../outside"
+    ],
+    "present": true,
+    "path": "bin/../outside",
+    "expected": false
+  },
+  {
+    "name": "absolute path rejected",
+    "listed": [
+      "/outside"
+    ],
+    "present": true,
+    "path": "/outside",
+    "expected": false
+  },
+  {
+    "name": "empty component rejected",
+    "listed": [
+      "bin//repo"
+    ],
+    "present": true,
+    "path": "bin//repo",
+    "expected": false
+  },
+  {
+    "name": "current directory rejected",
+    "listed": [
+      "bin/./repo"
+    ],
+    "present": true,
+    "path": "bin/./repo",
+    "expected": false
+  }
+]

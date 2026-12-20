@@ -1,0 +1,15 @@
+{
+  "description": "EN: One complete change set of `members` puts (each `memberBytes` long, so judging and committing it takes far longer than half of the slice, as a stat and read of every blob over a loaded NFS store does) and `plainPaths` ordinary files of another origin wait on a worker whose follow slice is `sliceMilliseconds`. The set must be committed whole within `setTurns` turns whatever the slice is (the first ready set of a turn always lands, the journal reads of a 1 ms slice take a turn or two), and the ordinary files must all be applied within `maxTurns` turns. Before the fix the judgement was thrown away every turn (`spent`) until the 900 s horizon released the set. DE: Ein vollständiger Änderungssatz aus `members` Puts (je `memberBytes` lang, sein Beurteilen und Festschreiben dauert weit länger als die halbe Scheibe, wie Stat und Lesen jedes Blobs über einen belasteten NFS-Store) und `plainPaths` gewöhnliche Dateien eines anderen Ursprungs warten bei einer Scheibe von `sliceMilliseconds`. Der Satz wird innerhalb von `maxTurns` Runden ganz festgeschrieben, die gewöhnlichen Dateien in denselben Runden angewendet.",
+  "setOrigin": "g1-server",
+  "plainOrigin": "g1-m03",
+  "members": 38,
+  "memberBytes": 262144,
+  "plainPaths": 30,
+  "sliceMilliseconds": 1,
+  "setTurns": 4,
+  "maxTurns": 200,
+  "expected": {
+    "paths": 68,
+    "treeDigest": "9ed64dfb2830e979786e8f4bc7df6f039ee6d86cadfb045e17f33a725ca77812"
+  }
+}

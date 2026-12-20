@@ -4,8 +4,9 @@ set -u
 W="$(cd "$(dirname "$0")/../../../../../../.." && pwd)"
 T="$(cd "$(dirname "$0")" && pwd)"
 G="$T/🗑️generated"
+source "$T/signed-retry-lib.sh"
 export PATH="$HOME/.local/bin:$PATH"
-stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 cap="$G/capture-signed-current-$stamp.log"
 cd "$W" || exit 1
 digest=""
@@ -28,13 +29,14 @@ echo "cut $digest"
 sup="$G/retained-signed-exact-$stamp.log"
 repo capacity run --memory=${SIGNED_MEMORY:-6144} --jobs=${SIGNED_JOBS:-2} -- repo tools exec --light bun -- "$T/supervisor.mjs" "--retained-hub=$digest" >"$sup" 2>&1 &
 spid=$!
-echo "$spid" >"$G/retained-signed-exact-$stamp.pid"
-for _ in $(seq 1 120); do
-  kill -0 "$spid" 2>/dev/null || break
-  f="$(ls -t "$G"/supervisor-*-hub.log 2>/dev/null | head -1)"
-  [ -n "$f" ] && [ "$f" -nt "$cap" ] && grep -q 'artifact\|Compiling\|\[phase\]' "$f" && break
-  sleep 10
-done
-kill -TERM "$cpid" 2>/dev/null
-wait "$spid"
-echo "supervisor exit $?"
+echo "$spid" >"$sup.pid"
+echo "capture-log $cap"
+echo "supervisor-log $sup"
+echo "$digest" >"$sup.digest"
+wait "$spid"; status=$?
+printf '%s\n' "$status" >"$sup.status.tmp"
+mv "$sup.status.tmp" "$sup.status"
+kill -TERM "$cpid" 2>/dev/null || :
+wait "$cpid" 2>/dev/null || :
+echo "supervisor exit $status"
+exit "$status"

@@ -1,6 +1,12 @@
 {
   "variant": "flow",
   "surface": "flow.play.main",
+  "insertion": { "operator": "math.subtract", "xFraction": 0.18, "yFraction": 0.68 },
+  "connection": { "from": "slider", "fromPort": "number", "toPorts": ["a", "b"], "status": "ok" },
+  "locales": {
+    "en-US": { "connectPorts": "Connect ports", "sourceNode": "Source node", "sourcePort": "Source output", "targetNode": "Target node", "targetPort": "Target input", "connect": "Connect" },
+    "de-DE": { "connectPorts": "Anschlüsse verbinden", "sourceNode": "Quellknoten", "sourcePort": "Quellausgang", "targetNode": "Zielknoten", "targetPort": "Zieleingang", "connect": "Verbinden" }
+  },
   "slider": { "id": "slider", "label": "Number", "initial": 3, "edited": 10, "key": "End" },
   "inspection": { "tab": "framework.panel.inspection", "row": "Number (slider)", "focusKey": "ArrowDown", "selectKey": " ", "clearKey": "Escape" },
   "evaluation": { "id": "add", "status": "ok" },

@@ -9,18 +9,33 @@ where
 {
     /// 🔍 Scans the retained pack for the next record.
     pub(super) fn step_scan_pack(&mut self, cx: &mut StepContext<'_>) -> PersistedDocumentHydrationStep<P, M> {
-        let Some(pack) = self.pack.as_ref().and_then(|pack| pack.contiguous()) else { return self.reject(MemberOpenDiagnostic::Decode); };
-        let remaining = pack.len().saturating_sub(self.pack_scanned);
+        use semio_framework_value::ByteReadSource;
+        let Some(pack) = self.pack.as_ref() else { return self.reject(MemberOpenDiagnostic::Decode); };
+        let remaining = pack.byte_len().saturating_sub(self.pack_scanned);
         if remaining == 0 {
             self.phase = Phase::DecodePack;
             cx.consume_fuel(1);
             return PersistedDocumentHydrationStep::Pending(self.progress());
         }
-        let scanned = remaining.min(semio_os_store_owned_schema_decode::OWNED_SCHEMA_DECODE_PAGE_BYTES).min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));
-        if scanned == 0 {
+        const PAGE_BYTES: usize = semio_os_store_owned_schema_decode::OWNED_SCHEMA_DECODE_PAGE_BYTES;
+        let grant = cx.retained_grant();
+        let scanned = remaining.min(PAGE_BYTES).min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));
+        let scanned = if pack.contiguous().is_some() { scanned } else { scanned.min(grant.maximum_copy_bytes) };
+        if scanned == 0 || (pack.contiguous().is_none() && (grant.maximum_items == 0 || grant.maximum_depth == 0)) {
             return PersistedDocumentHydrationStep::Pending(self.progress());
         }
-        self.pack_hasher.update(&pack[self.pack_scanned..self.pack_scanned + scanned]);
+        if let Some(bytes) = pack.contiguous() {
+            self.pack_hasher.update(&bytes[self.pack_scanned..self.pack_scanned + scanned]);
+        } else {
+            let mut page = [0; PAGE_BYTES];
+            if pack.read_bytes(self.pack_scanned, &mut page[..scanned]) != scanned {
+                return self.reject(MemberOpenDiagnostic::Decode);
+            }
+            if cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: scanned, ..Default::default() }).is_err() {
+                return self.reject(MemberOpenDiagnostic::Decode);
+            }
+            self.pack_hasher.update(&page[..scanned]);
+        }
         self.pack_scanned += scanned;
         cx.consume_fuel(scanned as u64);
         PersistedDocumentHydrationStep::Pending(self.progress())

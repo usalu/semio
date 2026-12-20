@@ -1,5 +1,7 @@
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import remoteSchema from "../../🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json" with {type:"json"};
 import mixedHeadroom from "./🔣️mixed-headroom.json" with {type:"json"};
 import preparationCapacity from "./preparation-capacity.json" with {type:"json"};
 import completedReplay from "./completed-replay.json" with {type:"json"};
@@ -746,4 +748,68 @@ test("a worker that leaves or abandons a task while it stops does not cost the t
  scheduler.report(two.id,second.id,{version:1,outcome:"cancelled",status:{code:1,message:"Cancelled"},actionResult:null});
  const third=(await polled(scheduler,two.id)).task!;expect(third.attempt).toBe(3);expect(first.id).not.toBe(third.id);
  advance(11);await left.done;expect(left.rows.at(-1)!.outcome!.status).toMatchObject({code:14});expect(left.rows.at(-1)!.outcome!.status.message).toMatch(/gave up after 1 attempt/u);
+});
+
+test("scheduled retained Rust authority never returns an action-cache result",async()=>{
+ const {memory,scheduler}=harness();
+ const origin="g1-submitter",target="g1-test";
+ const policy=(await import("../../../🦀️test-rust/📸️retained/🚚️transport/🔣️.json")).default;
+ const properties=[{name:policy.property,value:policy.value},{name:"semio-origin",value:origin},{name:"semio-pin",value:target}];
+ const command=memory.put(encodeProtobufV1(REAPI_V1.command,{arguments:[policy.program]}));
+ const action=memory.put(encodeProtobufV1(REAPI_V1.action,{command_digest:{hash:command.hash,size_bytes:command.size},platform:{properties},do_not_cache:true}));
+ const bytes=encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0,stdout_raw:new TextEncoder().encode("untrusted cache entry")});
+ memory.results.set(action.hash,bytes);
+ const sql=new Database(":memory:");
+ const signal=new AbortController().signal;
+ const execute=(submittedBy?:string)=>scheduler.execute({instance:"main",action,skipCacheLookup:false,submittedBy},signal);
+ try{
+  for(const principal of [undefined,"g1-other"]){
+   const oracle=sql.query("select case when ?1 is not null and ?1=?2 then 0 else 7 end as code").get(principal??null,origin);
+   expect((await drain(execute(principal))).at(-1)?.outcome?.status).toMatchObject(oracle!);
+  }
+  scheduler.acceptLoad({version:1,origin:target,platform:{key:"macos-arm64-test",os:"macos",arch:"arm64",toolchain:"test",target:"aarch64-apple-darwin"},capacity:{cores:8,memoryMegabytes:16384},running:0,queued:0,pressure:"normal",freeMegabytes:8000,load:1,headroom:true,wallMs:1_000_000,worker:{state:"idle",concurrency:1,running:0,sandbox:null,confinement:null,network:null},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}}});
+  const worker=scheduler.register(profile(target,[{name:policy.property,value:policy.value},{name:"semio-pin",value:target}]));
+  const valid=execute(origin);
+  const initial=await valid.next();
+  expect(initial.value?.stage).toBe("CACHE_CHECK");
+  expect(scheduler.wait(initial.value!.name,signal,"g1-other")).toBeUndefined();
+  expect((await drain(execute("g1-other"))).at(-1)?.outcome?.status.code).toBe(7);
+  const task=(await polled(scheduler,worker.id)).task;
+  expect(task).not.toBeNull();
+  const rows=scheduler.journal();
+  expect(rows[0]?.doNotCache).toBe(true);
+  const resumed=[{task:task!.id,instance:"main",action}],successor=harness({content:memory,restore:rows}).scheduler;
+  try{
+   const wrong=successor.register({...profile("g1-other"),resumed});
+   expect(successor.report(wrong.id,task!.id,resultOf())).toBe(false);
+   const reattached=successor.register({...profile(target,[{name:policy.property,value:policy.value},{name:"semio-pin",value:target}]),resumed});
+   expect(successor.report(reattached.id,task!.id,resultOf(0,{stdout_raw:new TextEncoder().encode("verified terminal")}))).toBe(true);
+   const terminal=(await drain(successor.wait(initial.value!.name,signal,origin)!)).at(-1);
+   expect(terminal?.outcome).toMatchObject({cached:false,status:{code:0}});
+   expect(decodeProtobufV1(REAPI_V1.actionResult,terminal?.outcome?.actionResult!).stdout_raw).toEqual(new TextEncoder().encode("verified terminal"));
+   expect(memory.results.get(action.hash)).toEqual(bytes);
+   expect(successor.wait(terminal!.name,signal,"g1-other")).toBeUndefined();
+  }finally{successor.close();await valid.return(undefined);}
+ }finally{sql.close();scheduler.close();}
+});
+
+test("a pinned worker that refuses after accepting is declined with its predicate and the measured and needed megabytes in the closed refusal form of the requester",async()=>{
+ const T="aaaaaaaaaaaaaaaa",properties=[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:T},{name:"semio-target",value:"aarch64-apple-darwin"},{name:"semio-offload-format",value:"argv-1"},{name:"semio-pin",value:"one"}];
+ const report=(origin:string):Parameters<RemoteExecutionSchedulerV1["acceptLoad"]>[0]=>({version:1,origin,platform:{key:`macos-arm64-${T}`,os:"macos",arch:"arm64",toolchain:T,target:"aarch64-apple-darwin"},capacity:{cores:8,memoryMegabytes:16384},running:0,queued:0,pressure:"normal",freeMegabytes:8000,load:1,headroom:true,wallMs:1_000_000,worker:{state:"idle",concurrency:2,running:0,sandbox:null,confinement:null,network:null},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}}});
+ const control=[{name:"semio-offload",value:"if-idle"},{name:"semio-origin",value:"requester"},{name:"semio-offload-format",value:"argv-1"},{name:"semio-pin",value:"one"}];
+ const {memory,scheduler}=harness();
+ for(const origin of ["requester","one"])scheduler.acceptLoad(report(origin));
+ const one=scheduler.register({...profile("one",properties,2),origin:"one"} as RemoteExecutionWorkerRegistrationV1);
+ const run=submit(scheduler,memory.action(control,"refused-pinned"));await Bun.sleep(30);
+ const given=await polled(scheduler,one.id,300);expect(given.task).not.toBeNull();
+ scheduler.report(one.id,given.task!.id,{version:1,outcome:"refused",refusal:"memory",refusalMegabytes:{measured:100,needed:512},status:{code:8,message:"The machine has no headroom: memory (free text that stays on the worker)"},actionResult:null} as never);
+ await run.done;
+ const outcome=run.rows.at(-1)!.outcome!,message=outcome.status.message;
+ expect(outcome.status.code).toBe(8);
+ expect(message).toMatch(/; one refused by memory: 100 of 512 MB\)$/u);
+ expect(message).not.toContain("free text");
+ const safe=new Ajv().compile(remoteSchema.definitions.SafeSchedulerRefusal);
+ expect(safe(message),message).toBe(true);
+ expect(safe(message.replace("refused by memory","refused by secret-token"))).toBe(false);
+ expect(safe(message.replace("; one refused","; two refused"))).toBe(false);
 });

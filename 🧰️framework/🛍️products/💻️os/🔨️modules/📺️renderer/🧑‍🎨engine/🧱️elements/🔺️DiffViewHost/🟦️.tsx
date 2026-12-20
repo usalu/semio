@@ -141,13 +141,13 @@ function DiffBody({ before, after, split = false }: { readonly before: string; r
     return <div className="flex flex-wrap items-center gap-single">
       <div role="status">{comparingLabel}</div>
       <progress aria-label={comparingLabel} value={update.compared || undefined} max={update.total} />
-      <Button type="button" variant="outline" onClick={cancel}>{cancelLabel}</Button>
+      <Button type="button" variant="outline" icon="x" onClick={cancel}>{cancelLabel}</Button>
     </div>;
   }
   if (update.kind === "cancelled") {
     return <div className="flex flex-wrap items-center gap-single">
       <div role="status">{cancelledLabel}</div>
-      <Button type="button" variant="outline" onClick={retry}>{retryLabel}</Button>
+      <Button type="button" variant="outline" icon="rotate-ccw" onClick={retry}>{retryLabel}</Button>
     </div>;
   }
   return <div role="status">{update.kind === "budget-exhausted" ? exhaustedLabel : invalidTextLabel}</div>;

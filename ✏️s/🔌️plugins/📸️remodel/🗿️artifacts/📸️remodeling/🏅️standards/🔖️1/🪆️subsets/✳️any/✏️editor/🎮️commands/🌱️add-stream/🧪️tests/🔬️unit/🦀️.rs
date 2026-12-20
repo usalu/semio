@@ -35,6 +35,6 @@ async fn an_unknown_camera_is_refused_before_the_publication() {
         Err(fault) => fault,
         Ok(receipt) => panic!("an unknown camera is a lane fault, never a phantom edit: {:?}", receipt.lanes),
     };
-    assert!(fault.message.contains("remodeling.stream.unknown-camera"), "{fault:?}");
+    assert!(format!("{fault:?}").contains("remodeling.stream.unknown-camera"), "{fault:?}");
     assert_eq!(app.snapshot().expect("snapshot after").streams.len(), 0);
 }

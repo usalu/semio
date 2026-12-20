@@ -2,7 +2,7 @@ import {test,expect} from "bun:test";
 import {Database} from "bun:sqlite";
 import {refuseDevV1} from "../../📖️texts/🟦️.ts";
 import texts from "../../📖️texts/🔣️.json" with {type:"json"};
-import {matchingCatalogRootIndexesV1} from "../🟦️.ts";
+import {matchingCatalogRootIndexesV1} from "../🗂️catalog/🏭️provider/🟦️.ts";
 import fixture from "./catalog-root.json" with {type:"json"};
 
 test("the catalog root selection matches an independent oracle",()=>{

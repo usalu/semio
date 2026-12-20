@@ -19,5 +19,6 @@
     "controlFactor": 0.88
   },
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

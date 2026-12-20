@@ -146,6 +146,7 @@ namespace Semio.WorkerStatus
             AddTopology(tabs, worktree);
             AddMachines(tabs, worktree);
             AddStorage(tabs, worktree);
+            AddAccounts(tabs, worktree);
             window.Controls.Add(tabs);
             window.Controls.Add(summary);
             var menu = new ContextMenuStrip();
@@ -180,6 +181,7 @@ namespace Semio.WorkerStatus
             timer.Start();
             Refresh(null, EventArgs.Empty);
             StartMachinesMenu(worktree);
+            StartAccountsPublisher(worktree);
         }
 
         void Open()

@@ -5,9 +5,13 @@ export type DependencyTreeInspectionV1 = Readonly<{ status: DependencyTreeStatus
 export type DependencyHealOptionsV1 = Readonly<{ environment?: Readonly<Record<string, string | undefined>>; write?: (line: string) => void; signal?: AbortSignal; now?: () => number; run?: (command: string, args: readonly string[], cwd: string, environment: Readonly<Record<string, string | undefined>>, write: (line: string) => void, signal: AbortSignal) => Promise<void> }>;
 /** 🧯️ The closed contract of the dependency self-heal. */
 export const dependencyHealContractV1: Readonly<Record<string, any>>;
+/** 🔁️ Whether a missing package is one of the locked bootstrap packages. */
+export function missingLockedBootstrapV1(root: string, message: string): boolean;
 /** 👁️ Compares every managed dependency scope with reality. */
 export function inspectDependencyTreeV1(root: string): DependencyTreeInspectionV1;
 /** 📋️ The key packages one repair installs as `name@version`. */
 export function dependencyHealPlanV1(seen: DependencyTreeInspectionV1): readonly string[];
+/** 🔍️ Recognizes a missing package named by the checkout lock. */
+export function missingLockedBootstrapV1(root: string, diagnostic: string): boolean;
 /** 🩹️ Bootstraps the key packages of the front door before anything imports an installed package. */
 export function healDependencyTreeV1(root: string, options?: DependencyHealOptionsV1): Promise<Readonly<{ status: "ok" | "cold" | "bypassed" | "peer" | "deferred" | "healed" | "ready"; packages?: readonly string[]; directory?: string }>>;

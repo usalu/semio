@@ -36,10 +36,10 @@
     {
       "id": "examples",
       "description": {
-        "en": "The Generation 2D example picker clears and reopens the demo",
-        "de": "Die Beispielauswahl für Generierung 2D schließt und öffnet die Demo erneut"
+        "en": "Reopen the 2D demo, view it, and return to the same example in the editor",
+        "de": "Die 2D-Demo erneut öffnen, ansehen und zum gleichen Beispiel im Editor zurückkehren"
       },
-      "budgetMs": 8000,
+      "budgetMs": 4600,
       "steps": [
         {
           "do": "click",
@@ -97,6 +97,54 @@
           },
           "state": {
             "text": "g2d-examples:examples[demo].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.roles.viewer"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.roles.viewer"
+          },
+          "state": {
+            "pressed": "true"
+          }
+        },
+        {
+          "do": "verify",
+          "id": "demo-rectangle"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.roles.editor"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "button",
+            "id": "playground.navbar.roles.editor"
+          },
+          "state": {
+            "pressed": "true"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "state": {
+            "value": "30"
           }
         }
       ]

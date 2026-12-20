@@ -1,0 +1,46 @@
+[
+  {
+    "name": "at-head",
+    "now": 100000,
+    "behind": 0,
+    "last": null,
+    "automatic": true,
+    "minimum": 500,
+    "probed": true,
+    "snapshot": false,
+    "jump": false
+  },
+  {
+    "name": "probe-in-cooldown",
+    "now": 101000,
+    "behind": 800,
+    "last": 100000,
+    "automatic": true,
+    "minimum": 500,
+    "probed": false,
+    "snapshot": false,
+    "jump": false
+  },
+  {
+    "name": "slow-probe-cooldown",
+    "now": 140001,
+    "behind": 800,
+    "last": 140000,
+    "automatic": true,
+    "minimum": 500,
+    "probed": false,
+    "snapshot": false,
+    "jump": false
+  },
+  {
+    "name": "cooldown-expired",
+    "now": 170000,
+    "behind": 800,
+    "last": 140000,
+    "automatic": true,
+    "minimum": 500,
+    "probed": true,
+    "snapshot": true,
+    "jump": true
+  }
+]

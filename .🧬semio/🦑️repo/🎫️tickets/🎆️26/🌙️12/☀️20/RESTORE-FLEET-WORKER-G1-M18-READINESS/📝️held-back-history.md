@@ -1,0 +1,3 @@
+# Historical Digests in Read-Only Git History
+
+The ticket input `🧪️history-audit.py` queried up to 50 reachable commits per affected path with Git optional locks disabled and hashed readable blobs without writing to Git or the worktree. None of the 18 historical held-back digests matched the readable blobs inspected across 15 paths. History queries completed without a reported query error, but individual missing blobs were skipped, the query was bounded to 50 commits per path, and the replica's Git data is still catching up. Therefore this is not an exhaustive history search and does not prove that the edits were lost or absent from later work.

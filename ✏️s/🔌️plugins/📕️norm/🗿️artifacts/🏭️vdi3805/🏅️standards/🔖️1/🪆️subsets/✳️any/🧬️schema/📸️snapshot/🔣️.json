@@ -308,6 +308,10 @@
     },
     "SheetAttributes": {
       "title": "SheetAttributes",
+      "default": {
+        "kind": "generic",
+        "entries": []
+      },
       "oneOf": [
         {
           "title": "ValveHeating",
@@ -1559,6 +1563,7 @@
       "properties": {
         "fields": {
           "type": "object",
+          "default": {},
           "additionalProperties": {
             "type": "string"
           },
@@ -1589,14 +1594,18 @@
         "stress",
         "moment",
         "energy",
+        "energyPerArea",
+        "powerPerPerson",
         "power",
+        "fanPower",
         "thermalConductivity",
         "thermalResistance",
         "heatTransferCoefficient",
         "airPermeability",
         "ventilationRate",
         "acceleration",
-        "velocity"
+        "velocity",
+        "massPerArea"
       ],
       "x-semio-ui": {
         "options": {
@@ -1648,9 +1657,21 @@
             "en": "Energy",
             "de": "Energie"
           },
+          "energyPerArea": {
+            "en": "Energy per area",
+            "de": "Energie pro Fläche"
+          },
+          "powerPerPerson": {
+            "en": "Power per person",
+            "de": "Leistung pro Person"
+          },
           "power": {
             "en": "Power",
             "de": "Leistung"
+          },
+          "fanPower": {
+            "en": "Fan power",
+            "de": "Ventilatorleistung"
           },
           "thermalConductivity": {
             "en": "Thermal conductivity",
@@ -1679,6 +1700,10 @@
           "velocity": {
             "en": "Velocity",
             "de": "Geschwindigkeit"
+          },
+          "massPerArea": {
+            "en": "Mass per area",
+            "de": "Flächenmasse"
           }
         }
       }

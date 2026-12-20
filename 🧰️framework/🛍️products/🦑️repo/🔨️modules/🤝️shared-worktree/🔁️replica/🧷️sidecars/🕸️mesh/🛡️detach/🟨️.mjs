@@ -1,8 +1,8 @@
-/* 🟦️.ts */
+/* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
 import { execFile, spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
-/* 🧬️schema/🔣️.json */
+/* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧬️schema/🔣️.json */
 var __️_default = {
   $schema: "http://json-schema.org/draft-07/schema#",
   $id: "semio:framework:process:image-detach",
@@ -201,7 +201,7 @@ var __️_default = {
   }
 };
 
-/* 🟦️.ts */
+/* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
 var protocol = __️_default.definitions.Protocol.const;
 var guarded = __️_default.definitions.Protected.const;
 var refusals = __️_default.definitions.Refusals.const;
@@ -583,10 +583,52 @@ async function guardedImageDetachArgumentsV1(request, ports) {
   return fillArguments(request.force === true ? protocol.forceArguments : protocol.politeArguments, { target: verdict.target });
 }
 var isBusyDetachFailureV1 = (text) => new RegExp(protocol.busyPattern, "u").test(text);
+async function detachUnmountedDiskImageAsyncV1(request, ports, real = realPathV1) {
+  const refused = (reason) => ({ detached: false, forced: false, reason });
+  if (isProtectedDiskImageV1(request.image, real))
+    return refused("protected-image");
+  if (!/^\/dev\/disk[0-9]+$/u.test(request.device))
+    return refused("not-a-device");
+  const list = async () => {
+    if (ports.list)
+      return ports.list();
+    const ran = await ports.run(protocol.program, protocol.listArguments);
+    return ran.status === 0 ? diskImageRowsOfOutputV1(ran.stdout ?? "", real) : undefined;
+  };
+  const inspect = (rows) => {
+    if (rows === undefined)
+      return "listing-failed";
+    const image = real(request.image), matches = rows.filter((row) => real(row.image) === image);
+    if (matches.length !== 1)
+      return "unlisted";
+    const row = matches[0];
+    if (isProtectedDiskImageV1(row.image, real))
+      return "protected-image";
+    if (row.mounts.length !== 0)
+      return "busy";
+    if (!row.devices.includes(request.device))
+      return "unlisted";
+    if (rows.some((other) => other !== row && other.devices.includes(request.device)))
+      return "device-reused";
+    return;
+  };
+  for (let pass = 0;pass < 2; pass++) {
+    request.check?.();
+    await request.verify();
+    request.check?.();
+    const reason = inspect(await list());
+    if (reason !== undefined)
+      return refused(reason);
+  }
+  request.check?.();
+  const result = await ports.run(protocol.program, fillArguments(protocol.politeArguments, { target: request.device }));
+  return result.status === 0 ? { detached: true, forced: false } : { detached: false, forced: false, reason: "failed", status: result.status, message: result.message };
+}
 export {
   IMAGE_DETACH_PROTOCOL_V1,
   detachDiskImageAsyncV1,
   detachDiskImageV1,
+  detachUnmountedDiskImageAsyncV1,
   diskImageRowsOfInfoV1,
   diskImageRowsOfOutputV1,
   guardedImageDetachArgumentsV1,

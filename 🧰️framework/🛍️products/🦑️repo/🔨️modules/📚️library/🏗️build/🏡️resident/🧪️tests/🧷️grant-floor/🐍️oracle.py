@@ -18,8 +18,11 @@ nested=data["nestedReadmission"]
 external=data["externalKill"]
 def expired_bookings(row):
     policy=data["policy"]
-    demand=policy["hostCapBasisPoints"]*row["hostMegabytes"]//10000
-    reported_limits=[demand,row["changedLimitMegabytes"]] if row["changedLimitMegabytes"] is not None else [demand]
-    return {"measuredMinimum":floor(policy,row,row["hostMegabytes"]),"expiredBookings":[[row["parent"],row["waitMilliseconds"],value] for value in dict.fromkeys(reported_limits)]}
+    cap=min(policy["maximumMegabytes"],policy["hostCapBasisPoints"]*row["hostMegabytes"]//10000)
+    demand=min(cap,-(-row["usedMegabytes"]*row["headroomBasisPoints"]//10000))
+    learned=-(-row["learnedMegabytes"]*policy["measuredBasisPoints"]//10000)
+    limits=[math.inf] if row["changedLimitMegabytes"] is None else [math.inf,row["changedLimitMegabytes"]-row["serviceMarginMegabytes"]]
+    asks=[max(demand,booking(policy,{"hostMegabytes":row["hostMegabytes"],"measuredMegabytes":row["usedMegabytes"],"learnedMegabytes":learned,"serviceLeftMegabytes":limit})["wantedMegabytes"]) for limit in limits]
+    return {"measuredMinimum":floor(policy,row,row["hostMegabytes"]),"expiredBookings":[[row["parent"],row["waitMilliseconds"],value] for value in dict.fromkeys(asks)]}
 external_can_retry=external["usedMegabytes"]<=external["reservedMegabytes"] and external["retryMegabytes"]>=data["policy"]["minimumMegabytes"]
 print(json.dumps({"admissionExpiry":[expired_bookings(row) for row in data["admissionExpiry"]],"externalCanRetry":external_can_retry,"nestedReadmission":{"minimumMegabytes":floor(data["policy"],nested,nested["hostMegabytes"]),"waitMilliseconds":nested["waitMilliseconds"]},"bookings":[booking(data["policy"],row["input"]) for row in data["bookings"]],"replay":[floor(data["policy"],row,replay["hostMegabytes"]) for row in replay["attempts"]]}))

@@ -139,6 +139,26 @@ export function serializeUiRefreshForActor<T>(actorId: string, run: () => Promis
 /** 🛑️ Calls that hold an actor's command-ingress lane right now. */
 const ingressHolds = new Map<string, number>();
 const ingressBoundaryRuns = new Map<string, (() => Promise<void>)[]>();
+const ingressContinuationWakeups = new Map<string, () => void>();
+
+/** ⏳️ Waits for the next quiet poll unless this actor receives work at an ingress boundary. */
+export function waitForCommandIngressContinuationV1(actorId: string, milliseconds: number): Promise<void> {
+  if (ingressContinuationWakeups.has(actorId)) throw new Error("Overlapping command ingress waits");
+  return new Promise<void>((resolve) => {
+    const finish = (): void => {
+      ingressContinuationWakeups.delete(actorId);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(finish, milliseconds);
+    ingressContinuationWakeups.set(actorId, finish);
+  });
+}
+
+/** ⏰️ Releases this actor's quiet poll timer so its holder can drain newly admitted ingress. */
+export function wakeCommandIngressContinuationV1(actorId: string): void {
+  ingressContinuationWakeups.get(actorId)?.();
+}
 
 /** 🚦️ Runs the calls admitted beside a lane holder, in arrival order, inside the lane that holder owns. A long holder (a draining settle, a command continuation, a job drive) calls this at its own step boundaries; the lane's own release calls it last, so no admitted call outlives its holder. */
 export async function drainIngressBoundaryRunsV1(actorId: string): Promise<void> {

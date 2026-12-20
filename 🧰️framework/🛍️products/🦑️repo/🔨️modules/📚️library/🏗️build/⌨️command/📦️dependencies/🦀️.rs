@@ -1,6 +1,7 @@
 //! 📥️ Admits dependency requests before entering the captured installer.
 
-use super::{build_request, doctor::probes};
+use super::doctor::probes;
+use crate::repo_cli::build_request;
 use serde_json::Value;
 use std::sync::LazyLock;
 use semio_framework_repo_build_catalogue::dependencies::{read_request, usage, CONTRACT};

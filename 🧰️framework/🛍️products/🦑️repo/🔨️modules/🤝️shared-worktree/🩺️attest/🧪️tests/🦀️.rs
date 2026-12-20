@@ -366,3 +366,32 @@ fn the_heads_record_is_written_closed_beside_the_attestation_and_read_back_only_
     }
     assert_eq!(read_heads(&store, "g1-m02"), Some(record), "a refused record leaves the file as it was");
 }
+
+#[test]
+fn every_role_closure_vector_of_the_resilience_fixture_is_reproduced() {
+    let shared: Value = serde_json::from_str(include_str!("../../🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for row in shared["roleClosure"].as_array().unwrap() {
+        let root = scratch("role-closure");
+        for file in row["files"].as_array().unwrap() {
+            let target = file["path"].as_str().unwrap().split('/').fold(root.clone(), |base, part| base.join(part));
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            fs::write(target, file["text"].as_str().unwrap()).unwrap();
+        }
+        let names = |value: &Value| value.as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let (files, holes) = crate::code::role_closure(&root, &names(&row["entries"]), &names(&row["extensions"]));
+        assert_eq!(files, names(&row["expected"]["files"]), "{}", row["name"]);
+        let wanted: Vec<(String, String, String)> = row["expected"]["holes"].as_array().unwrap().iter().map(|hole| (hole["kind"].as_str().unwrap().to_owned(), hole["path"].as_str().unwrap().to_owned(), hole["target"].as_str().unwrap().to_owned())).collect();
+        assert_eq!(holes.iter().map(|hole| (hole.kind.to_owned(), hole.path.clone(), hole.target.clone())).collect::<Vec<_>>(), wanted, "{}", row["name"]);
+        let _ = fs::remove_dir_all(&root);
+    }
+}
+
+#[test]
+fn a_static_import_written_without_spaces_is_found_and_a_type_only_import_is_not() {
+    let text = |source: &str| crate::code::without_comments(source);
+    let found = |source: &str| crate::code::static_specifiers(&text(source));
+    assert_eq!(found("import{a}from\"./a.ts\";\nimport b from './b.ts';\nexport*from\"./c.ts\";\nimport\"./d.ts\";\nimport {\n  e,\n} from \"./e.ts\";"), vec!["./a.ts", "./b.ts", "./c.ts", "./d.ts", "./e.ts"]);
+    assert!(found("import type {T} from \"./t.ts\";\nexport type {U} from \"./u.ts\";\nimport type{V}from\"./v.ts\";\nconst l = import(\"./l.ts\");").is_empty());
+    assert!(found("/** import a from \"./a.ts\" */\n// import \"./b.ts\";\n").is_empty());
+    assert_eq!(crate::code::url_reads(&text("const a = new URL(\"./x.json\", import.meta.url), b = new URL('../y.mjs');\nconst c = new URL(`./${n}.json`, u), d = new URL(\"./z.json\" + s, u), e = new URL(\"https://h/x.json\");")), vec!["./x.json", "../y.mjs"]);
+}

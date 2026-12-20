@@ -84,7 +84,8 @@
      "required": [
       "removed",
       "wouldRemove",
-      "kept"
+      "kept",
+      "failed"
      ],
      "properties": {
       "removed": {
@@ -97,6 +98,12 @@
        "const": {
         "en": "Would remove the orphan state root {root}",
         "de": "Verwaistes Zustandsverzeichnis {root} würde entfernt"
+       }
+      },
+      "failed": {
+       "const": {
+        "en": "Orphan state retirement failed at {root}: {reason}",
+        "de": "Entfernung des verwaisten Zustandsverzeichnisses {root} fehlgeschlagen: {reason}"
        }
       },
       "kept": {
@@ -168,6 +175,10 @@
    "wouldRemove": {
     "en": "Would remove the orphan state root {root}",
     "de": "Verwaistes Zustandsverzeichnis {root} würde entfernt"
+   },
+   "failed": {
+    "en": "Orphan state retirement failed at {root}: {reason}",
+    "de": "Entfernung des verwaisten Zustandsverzeichnisses {root} fehlgeschlagen: {reason}"
    },
    "kept": {
     "en": "Orphan state root {root} kept ({reason}): {consumers}",

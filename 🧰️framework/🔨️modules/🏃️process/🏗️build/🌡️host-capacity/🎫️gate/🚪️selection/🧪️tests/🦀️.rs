@@ -26,8 +26,12 @@ fn warden_predicate_matches_the_neutral_cases() {
     let cases:Vec<Value>=serde_json::from_str(include_str!("🔣️.json")).unwrap();
     for row in cases {
         let warden=(!row["warden"].is_null()).then_some(&row["warden"]);
-        assert_eq!(policy::warden_holds(warden,row["need"].as_u64().unwrap(),row["operation"].as_str().unwrap(),row["now"].as_u64().unwrap(),row["pressure"].as_str().unwrap_or("normal")).unwrap(),
-            row["hold"]==true,"{}",row["name"]);
+        let verdict = policy::warden_admission(warden,row["need"].as_u64().unwrap(),row["operation"].as_str().unwrap(),row["now"].as_u64().unwrap(),row["pressure"].as_str().unwrap_or("normal")).unwrap();
+        assert_eq!(verdict.hold, row["hold"] == true, "{}", row["name"]);
+        assert_eq!(verdict.held_subjects, row["held"].as_u64().unwrap(), "{}", row["name"]);
+        let projected = verdict.project_host(&json!({"availableMegabytes": 4096}));
+        assert_eq!(projected["availableMegabytes"], 4096);
+        assert_eq!(projected["wardenHeldSubjects"].as_u64(), row["held"].as_u64().filter(|held| *held != 0), "{}", row["name"]);
     }
 }
 
@@ -46,7 +50,7 @@ fn retained_scheduler_reserve_and_unapplied_idle_loans_stay_effective() {
         let n = |name| row[name].as_u64().unwrap();
         let now = n("now");
         let owner = HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000,
-            now_ms: now, observed_megabytes: None };
+            now_ms: now, footprint: FootprintSample::Unmeasured };
         let host = json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":row["total"],
             "availableMegabytes":row["available"],"pressure":"normal","swapUsedMegabytes":0,
             "swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null});
@@ -85,7 +89,7 @@ fn exact_lane_loan_is_stamped_and_excludes_a_light_waiter() {
     let gate=GatePolicy::from_host_policy(build["hostCapacity"].to_string().as_bytes()).unwrap();
     let root=std::env::temp_dir();
     let now=1_000_000;
-    let owner=HolderSample{pid:u64::from(std::process::id()),start_ms:now-50,boot_at_ms:now-900_000,now_ms:now,observed_megabytes:None};
+    let owner=HolderSample{pid:u64::from(std::process::id()),start_ms:now-50,boot_at_ms:now-900_000,now_ms:now,footprint: FootprintSample::Unmeasured};
     let prepared=prepare(&policy,&root,5000,"batch",&["tool".into()]);
     let pending=Pending::new(&root,&prepared,owner,None).unwrap();
     let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":9000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":0,"openFiles":1000,"openFilesMaximum":245760,"attachedImages":null});
@@ -367,7 +371,7 @@ fn small_fixed_requests_the_light_lane_admits_are_never_left_waiting_for_the_exa
     let root=std::env::temp_dir();
     let now=fixture["nowMs"].as_u64().unwrap();
     let total=fixture["totalMegabytes"].as_u64().unwrap();
-    let owner=HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000, now_ms: now, observed_megabytes: None };
+    let owner=HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000, now_ms: now, footprint: FootprintSample::Unmeasured };
     let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":total,"availableMegabytes":fixture["availableMegabytes"],"pressure":"normal",
         "swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":null});
     for row in fixture["cases"].as_array().unwrap() {
@@ -391,3 +395,6 @@ fn small_fixed_requests_the_light_lane_admits_are_never_left_waiting_for_the_exa
         }
     }
 }
+
+#[path = "../../../🛡️warden/🪓️memory-safety/🧪️tests/final-tick.rs"]
+mod warden_final_tick;

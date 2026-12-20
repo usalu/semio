@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-cli-cache-status-command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Native cache status and lease-aware Cargo cache collection command."
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-repo-cache-status = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-repo-cargo-gc-once = { path = "../../../../../../🏃️process/🦀️cargo/🛤️native/🚰️gc-once/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-lanes = { path = "../../../../../../🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-unit-hashes = { path = "../../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust" }
+semio-framework-repo-cargo-unit-hashes-policy = { path = "../../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-repo-cas-reclaim = { path = "../../../../../🗄️cas/🪦️reclaim/📦️packages/🦀️rust" }
+semio-framework-repo-cas-status = { path = "../../../../../🗄️cas/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-cli-launcher-context = { path = "../../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+semio-framework-runtime-language = { path = "../../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

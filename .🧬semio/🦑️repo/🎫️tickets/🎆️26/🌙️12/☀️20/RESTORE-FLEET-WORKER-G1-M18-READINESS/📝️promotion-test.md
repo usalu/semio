@@ -1,0 +1,3 @@
+# Busy Promotion Test
+
+`repo test-file` ran the existing sealed trampoline suite against snapshot `e46130e0681b`; 24 tests passed and four failed. The busy-retry test expected three promotion calls and observed one, and the cancellation-while-waiting test also failed. Two other suite cases failed: nested kernel selection and green adoption. The runner reported that the 4,342 input files it used were unchanged on the live tree during that run. The local replica was still catching up, so this establishes a reproducible failure of the captured local source, not that it is the latest fleet source. Do not overwrite another worker's concurrent fix; reconcile against the converged tree before changing it.

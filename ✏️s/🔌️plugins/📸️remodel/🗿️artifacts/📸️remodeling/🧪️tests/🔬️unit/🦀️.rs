@@ -1,12 +1,12 @@
-use super::*;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaKind;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::VideoCodec;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RigExtrinsic;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::Float32Buffer;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ByteBuffer;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MeshSource;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::TrackClass;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
+use semio_framework_pack_json::{from_json_str, to_json_string, JsonMemberPolicy};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{
+    default_remodeling_scene, mint_and_stash_mesh, remodeling_mesh_workspace, store_remodeling_asset,
+    ByteBuffer, CameraCalibration, CameraPosePreview, CameraTrajectory, DenseCloud, Float32Buffer,
+    FrameRef, GcpObservation, GeoProducts, GroundControlPoint, ImageAsset, MediaKind, MediaStream,
+    MeshSource, MotionTrackSummary, QcReportSnapshot, RemodelingMesh, RemodelingSnapshot, RigExtrinsic,
+    SparseCloud, TrackClass, VideoCodec, VideoSource, WatertightReportSnapshot,
+};
+use std::collections::BTreeMap;
 
 /// 🏗️ Shared fixture for both the JSON and the `.remodeling` DSL round-trip tests: a scene that
 /// exercises every optional/collection field at least once, so `assert_dsl_round_trip` (and the
@@ -26,7 +26,8 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
         source: Some(VideoSource { name: "front.mp4".into(), container: "mp4".into(), codec: VideoCodec::Avc, duration_ms: 6633.3, frame_count: 199, width: 1920, height: 1080 }),
     });
     let asset_one = ImageAsset { mime: "image/jpeg".into(), data: "abcd".into(), width: 4, height: 4 };
-    scene.assets.insert("asset-1".into(), store_remodeling_asset("asset-1", &asset_one));
+    let assets = BTreeMap::from([("asset-1".to_owned(), store_remodeling_asset("asset-1", &asset_one))]);
+    scene.assets = from_json_str(&to_json_string(&assets), JsonMemberPolicy::Reject).expect("fixture asset map");
     scene.calibration.cameras.push(CameraCalibration {
         id: "cam-1".into(),
         label: "Front".into(),
@@ -40,7 +41,7 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
         rms_reprojection_px: Some(0.4),
         locked: false,
     });
-    scene.calibration.rig.push(RigExtrinsic::default());
+    scene.calibration.rig.push(RigExtrinsic { camera_id: "cam-1".into(), ..RigExtrinsic::default() });
     scene.gcps.push(GroundControlPoint { id: "gcp-1".into(), name: "Corner".into(), world_position: [1.0, 2.0, 3.0], observations: vec![GcpObservation { stream_id: "stream-1".into(), frame_index: 0, pixel: [10.0, 20.0] }] });
     scene.params.ingest.min_sharpness = 0.4;
     scene.params.mesh.texture_size = 4096;
@@ -112,16 +113,16 @@ async fn default_scene_has_placeholder_mesh() {
 #[semio_framework_async_macros::async_test]
 async fn scene_roundtrips_through_json() {
     let scene = default_remodeling_scene();
-    let json = semio_framework_pack_json::to_json_string(&scene);
-    let parsed: RemodelingSnapshot = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("deserialize");
+    let json = to_json_string(&scene);
+    let parsed: RemodelingSnapshot = from_json_str(&json, JsonMemberPolicy::Reject).expect("deserialize");
     assert_eq!(parsed, scene);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn populated_scene_roundtrips_through_json() {
     let scene = populated_scene_fixture();
-    let json = semio_framework_pack_json::to_json_string(&scene);
-    let parsed: RemodelingSnapshot = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("deserialize");
+    let json = to_json_string(&scene);
+    let parsed: RemodelingSnapshot = from_json_str(&json, JsonMemberPolicy::Reject).expect("deserialize");
     assert_eq!(parsed, scene);
 }
 

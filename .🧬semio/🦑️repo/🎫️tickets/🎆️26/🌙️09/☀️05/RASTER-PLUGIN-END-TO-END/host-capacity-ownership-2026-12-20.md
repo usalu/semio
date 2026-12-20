@@ -1,0 +1,7 @@
+# Host Capacity Ownership
+
+At the snapshot, `repo leases status` reported headroom -778 MB and cargo PID 75721 waiting 1202 seconds for 1454 MB. Five separate OS MCP interactive services (PIDs 10007, 20615, 72399, 10503, 83662) each reserved 861 MB; PID 72399 additionally held a 2048 MB command grant. Their parents are separate MCP sessions, so ownership and whether they are still needed must be established through those sessions before any cancellation; they are not proven orphaned. PID 20615 held native-storage exclusively and was marked progressing; the report recorded enforced hold-and-wait violations for 10503 and 83662. No cycle was reported.
+
+The largest resident process was the fleet replica daemon PID 1354 (~2.16 GiB), followed by health sidecar PID 4128 (~691 MiB), and Codex-owned git status PID 30850 (~449 MiB). These are independently owned services, not this ticket's disposable build processes. The capacity warden reported disk OK with ~31.9 GiB free. Supported recovery is to let session owners cancel their own unneeded operations and release grants, or wait for admission; no safe authority to stop unrelated processes was established. No process was stopped.
+
+A local-origin dry-run request for the supported leaked-process collector (`622466a0a25b`) timed out without a process census. A follow-up still showed `requested` and no observed owner. This did not identify a safely reclaimable tree or stop a process.

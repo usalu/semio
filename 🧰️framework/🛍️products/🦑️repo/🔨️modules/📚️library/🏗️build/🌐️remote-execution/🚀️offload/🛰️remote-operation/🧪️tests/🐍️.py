@@ -63,18 +63,16 @@ def valid_path(path):
         return False
     return all(part not in ("", ".", "..") for part in path.split("/"))
 
-def table(catalogue, unbound):
+def table(catalogue, dedicated):
     rows = {}
+    def add(prefix, remote):
+        if remote and remote["mode"] == "allowed" and not any(token in dedicated for token in prefix):
+            rows[" ".join(prefix)] = (prefix, remote)
     for op in catalogue["operations"]:
-        if op["name"] in unbound:
-            continue
         remote = op.get("remote")
-        if remote and remote["mode"] == "allowed":
-            rows[" ".join([op["name"]] + ([remote["verb"]] if "verb" in remote else []))] = ([op["name"]] + ([remote["verb"]] if "verb" in remote else []), remote)
+        add([op["name"]] + ([remote["verb"]] if remote and "verb" in remote else []), remote)
         for sub in op.get("subcommands", []):
-            remote = sub.get("remote")
-            if remote and remote["mode"] == "allowed":
-                rows[op["name"] + " " + sub["name"]] = ([op["name"], sub["name"]], remote)
+            add([op["name"], sub["name"]], sub.get("remote"))
     return rows
 
 def resolve(rows, name_pattern, case):
@@ -117,7 +115,7 @@ def resolve(rows, name_pattern, case):
 
 request = json.load(sys.stdin)
 schema = request["schema"]
-rows = table(request["catalogue"], schema["policy"]["unboundNativeOperations"])
+rows = table(request["catalogue"], schema["policy"]["dedicatedCommandTokens"])
 pattern = schema["policy"]["clean"]["namePattern"]
 out = {
     "valid": [[definition, validate(schema, definition, value)] for definition, values in request["valid"].items() for value in values],

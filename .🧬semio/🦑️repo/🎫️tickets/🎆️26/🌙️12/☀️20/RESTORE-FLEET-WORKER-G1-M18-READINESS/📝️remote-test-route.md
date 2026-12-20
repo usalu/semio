@@ -1,0 +1,3 @@
+# Remote Regression Test Route
+
+`repo test-file --remote-only` requires an eligible worker and a verified remote result. The remote operation schema describes a checkout-test action on the replica plus an optional requester changeset overlay; its source identity is part of the request. The current requester's promotion file is the older version, while the newer version remains queued. Running the same test from this checkout now would not establish that the queued version passes, and a remote-only failure could be a source-cut or worker eligibility refusal. The regression test should be rerun after the queued source and its dependencies are applied, with the tested source identity recorded.

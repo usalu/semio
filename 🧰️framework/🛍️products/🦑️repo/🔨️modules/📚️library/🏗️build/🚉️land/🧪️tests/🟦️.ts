@@ -4,6 +4,7 @@ import {spawn,spawnSync} from "node:child_process";
 import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
+import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
@@ -21,6 +22,7 @@ import {landResultProblemsV1,landRunV1,landSettleBasesV1,type LandFlowPortsV1,ty
 import {renderLandResultV1,runLandCliV1} from "../⌨️command/🟦️.ts";
 import {landRemoveOverlayV1} from "../🪟️overlay/🟦️.ts";
 import {landBatchPlanV1,landBatchV1,landBlameV1,landChainOrderV1,landChainUnionV1,type LandPlanStageV1,type LandPlanVerdictV1} from "../🧺️batch/🟦️.ts";
+import jsonReach from "./🔣️json-reach.json" with {type:"json"};
 import chains from "./🔣️chain-compose.json" with {type:"json"};
 import newFileBases from "./🔣️new-file-bases.json" with {type:"json"};
 import nestedBindings from "./🔣️nested-bindings.json" with {type:"json"};
@@ -241,6 +243,53 @@ test("a dangling import and an importer of a deleted file are refused before any
  const deleted=await landRunV1(second.root,request(second.stage,{outage:true}),{...stub,cacheDirectory:second.cache,now:inSlot},second.limits);
  expect(deleted.status).toBe("failed");expect(deleted.gates.find(row=>row.id==="dangling-imports")!.detail.join("\n")).toContain("lib/user.ts");
  expect(existsSync(join(second.root,"lib/a.ts"))).toBe(true);
+}));
+
+test("land checks the exact JSON files of reached literal imports against the Python oracle",scratch(async directory=>{
+ const {landJsonReachV1}=await import("../🧾️json-reach/🟦️.ts");
+ for(const [file,value] of Object.entries(jsonReach.files))write(directory,file,value);
+ const python=testPythonV1();
+ expect(python).not.toBeNull();
+ const reference=spawnSync(python!,["-I",join(import.meta.dir,"🐍️json-reach.py"),directory,join(import.meta.dir,"🔣️json-reach.json")],{encoding:"utf8"});
+ expect(reference.status,reference.stderr).toBe(0);
+ expect(JSON.parse(reference.stdout)).toEqual(jsonReach.missing);
+ expect(landJsonReachV1(directory,jsonReach.reached)).toEqual(jsonReach.missing);
+}));
+
+test("the land gate refuses a deleted reached JSON file before writes and accepts the existing target",scratch(async directory=>{
+ const {path,reader,specifier,initial,updated}=jsonReach.gate;
+ for(const deleted of [true,false]){
+  const env=mini(join(directory,deleted?"deleted":"existing"));
+  write(env.root,path,initial);
+  write(env.root,reader,`import config from "${specifier}" with {type:"json"};\nexport {config};\n`);
+  stageEdit(env,{[path]:deleted?null:updated});
+  const result=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+  const gate=result.gates.find(row=>row.id==="dangling-imports")!;
+  expect(gate.status).toBe(deleted?"failed":"passed");
+  expect(result.status).toBe(deleted?"failed":"landed");
+  expect(read(env.root,path)).toBe(deleted?initial:updated);
+  if(deleted){
+   expect(gate.detail).toContain(textV1(texts as never,"dangling.json","en",{file:reader,specifier,path}));
+   expect(read(env.root,"landings.md")).toBe("# landings\n");
+   expect(readdirSync(join(env.root,"locks"))).toEqual([]);
+  }
+ }
+}));
+
+test("the dangling-import gate separately refuses missing JSON keys and missing exact JSON files",scratch(async directory=>{
+ const keyed=mini(directory);
+ write(keyed.root,"lib/schema.json",'{"definitions":{}}');
+ stageEdit(keyed,{"lib/user.ts":'import schema from "./schema.json" with {type:"json"};\nexport const x=schema.definitions.Missing;\n'});
+ const keyResult=await landRunV1(keyed.root,request(keyed.stage,{outage:true}),{...stub,cacheDirectory:keyed.cache,now:inSlot},keyed.limits);
+ expect(keyResult.status).toBe("failed");
+ expect(keyResult.gates.find(row=>row.id==="dangling-imports")!.detail.join("\n")).toContain("reads definitions.Missing of ./schema.json");
+ const missing=mini(join(directory,"missing"));
+ write(missing.root,"lib/schema.json.ts","export default {};\n");
+ stageEdit(missing,{"lib/user.ts":'import schema from "./schema.json" with {type:"json"};\nexport const x=schema;\n'});
+ const fileResult=await landRunV1(missing.root,request(missing.stage,{outage:true}),{...stub,cacheDirectory:missing.cache,now:inSlot},missing.limits);
+ expect(fileResult.status).toBe("failed");
+ const detail=fileResult.gates.find(row=>row.id==="dangling-imports")!.detail.join("\n");
+ expect(detail).toContain("./schema.json");expect(detail).not.toContain("reads ");
 }));
 
 test("the dangling-import scan agrees with the coordinator's Python script on a corpus of tricky sources",scratch(directory=>{

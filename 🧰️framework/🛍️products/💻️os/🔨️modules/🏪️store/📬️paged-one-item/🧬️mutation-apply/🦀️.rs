@@ -239,9 +239,9 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
  fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.commit_post.and_then(|post|self.commit_post_demand(post).ok()).or_else(||self.birth_effect.pending_demand()).or_else(||self.semantic_effect.pending_demand()).or_else(||self.preflight_close_demand())}
  fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{
   use semio_framework_value::native_decoding::construction::NativeRecoveryLoan;
-  if self.birth_effect.has_pending_recovery(){return self.birth_effect.pending_recovery().map(NativeRecoveryLoan::Value)}
-  if self.commit_post.is_some()&&self.original_close_effect.has_pending_recovery(){return self.original_close_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)}
-  self.semantic_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)
+  if self.birth_effect.has_pending_recovery(){return self.birth_effect.pending_recovery().map(NativeRecoveryLoan::value)}
+  if self.commit_post.is_some()&&self.original_close_effect.has_pending_recovery(){return self.original_close_effect.pending_recovery().map(NativeRecoveryLoan::retirement)}
+  self.semantic_effect.pending_recovery().map(NativeRecoveryLoan::retirement)
  }
  fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
   let turn=if self.birth_effect.has_pending_recovery(){control.finish_receiving(&mut self.birth_effect)}else if self.semantic_effect.has_pending_recovery(){control.finish_retirement_receiving(&mut self.semantic_effect)}else if self.preflight_close_demand().is_some(){self.plan.as_mut().expect("checked native preflight owner").recover_preflight_close(control)}else{semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}};
@@ -293,7 +293,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
   let Some(body)=self.original_close_body else{return Ok(Some(scalar(size_of::<Option<usize>>())))};
   source.next_close_demand(body).map(Some)
  }
- fn original_close_pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.original_close_effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement)}
+ fn original_close_pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.original_close_effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::retirement)}
  fn original_close_receiving_step(&mut self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
   let mut work=0u64;let result=(||{
    let demand=self.original_close_receiving_demand(mutations,body)?.ok_or_else(||fault("original retained edit close is not selected"))?;
@@ -351,6 +351,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
  fn close_step(&mut self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
   let result=(||->Result<RetainedCloneStep,RetirementPollExit>{
    if !self.closing{return Err(fault("retained mutation edit closure not started").into());}
+   if self.birth_effect.has_pending_recovery()||self.semantic_effect.has_pending_recovery(){return Err(fault("retained mutation edit close requires its pending receiving recovery").into());}
    let grant=effect.grant();
    let d=self.close_demands(mutations,grant.maximum_copy_bytes)?;
    if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()));}
@@ -537,7 +538,10 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
  pub fn source_publication_pending(&self)->bool{self.source.as_ref().is_some_and(RetainedCloneSource::publication_pending)}
  pub fn inverse_rows(&self)->Option<&[M]>{self.inverse.as_deref()}
  fn owner_close_demands(&self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize)->Result<RetirementDemand,ValueError>{
-  if self.original_close_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.birth_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.semantic_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original receiving frame requires its original recovery loan"));}
+  if self.original_close_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.birth_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.semantic_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{
+   if let Some(demand)=self.original_close_effect.pending_demand().or_else(||self.birth_effect.pending_demand()).or_else(||self.semantic_effect.pending_demand()){return Ok(demand);}
+   return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original receiving frame requires its original recovery loan"));
+  }
   if self.decision_result.is_some(){return Ok(scalar(size_of::<Option<RetainedMutationDecisionStep<M::Diff>>>().saturating_mul(2)));}
   if self.inverse_result.is_some(){return Ok(scalar(size_of::<Option<RetainedMutationInverseStep<M>>>().saturating_mul(2)));}
   if self.preflight_result.is_some(){return Ok(scalar(size_of::<Option<RetainedDiffPreflightStep>>().saturating_mul(2)));}

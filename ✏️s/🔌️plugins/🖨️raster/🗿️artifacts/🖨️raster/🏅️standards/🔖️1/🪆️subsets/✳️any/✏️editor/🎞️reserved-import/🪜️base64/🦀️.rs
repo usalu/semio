@@ -166,10 +166,14 @@ mod tests{
   assert!(png.empty());
   caller.finish();
 
-  let image=RasterImage{width:row["width"].as_u64().unwrap() as u32,height:row["height"].as_u64().unwrap() as u32,pixels:serde_json::from_value(row["rgba"].clone()).unwrap()};
+  let width=row["width"].as_u64().unwrap() as u32;
+  let height=row["height"].as_u64().unwrap() as u32;
+  let pixels:Vec<u8>=serde_json::from_value(row["rgba"].clone()).unwrap();
+  let image=RasterImage{width,height,pixels:pixels.clone()};
   let mut encoder=semio_framework_pixels::png_encoding::PngEncodeJob::new(image).unwrap();
   while !encoder.advance().unwrap().done{}
-  assert_eq!(encoder.into_result().unwrap().data.len(),row["storedPngBytes"].as_u64().unwrap() as usize);
+  let decoded=semio_framework_pixels::decode_png(&encoder.into_result().unwrap().data).unwrap();
+  assert_eq!((decoded.width,decoded.height,decoded.pixels),(width,height,pixels));
  }
  #[test]
  fn original_png_constructor_refusal_preserves_source_and_transfer_receipt(){
@@ -178,16 +182,24 @@ mod tests{
    let mut source=Some(serde_json::from_value::<Vec<u8>>(row["bytes"].clone()).unwrap());
    let pointer=source.as_ref().unwrap().as_ptr();
    let grant=OriginalWorkFixture::stock();
-   let mut sequence=0;
-   let mut progress=RetainedCloneProgress::default();
-   let mut cx=StepContext::new(semio_framework_job::OperationId(992),semio_framework_job::Generation(17),semio_framework_job::StepBudget::new(4096,u64::MAX,grant),semio_framework_job::root_cancel_token(),||Some(1),&mut sequence,&mut progress);
+   let mut caller=OriginalWorkFixture::new();
    let mut png=PngIngress::default();
-   let _failure=png.step(&mut source,&mut cx).unwrap_err();
+   let progress=caller.work_turn(grant,4096,|cx|{
+    png.step(&mut source,cx).unwrap_err();
+    Ok(cx.retained_progress())
+   }).unwrap();
    assert_eq!(source.as_ref().unwrap().as_ptr(),pointer);
    assert!(png.job.is_none());
-   assert!(matches!(png.failure.as_ref(),Some(PngDecodeError::Invalid(message)) if *message==row["message"].as_str().unwrap()));
+   assert!(png.construction.failure_untaken());
+   assert!(matches!(png.failure.as_ref(),Some(PngDecodeError::Invalid(message)) if *message==row["message"].as_str().unwrap()),"{:?}",png.failure);
    let transferred=2*size_of::<Option<Vec<u8>>>()+size_of::<PngDecodeInput>();
-   assert!(cx.retained_progress().copied_bytes>=transferred);
+   assert!(progress.copied_bytes>=transferred);
+   for _ in 0..128 {
+    if png.construction.terminal_is_empty(){break}
+    caller.work_turn(grant,4096,|cx|png.construction.close_step(cx).map(|_|())).unwrap();
+   }
+   assert!(png.construction.terminal_is_empty());
+   caller.finish();
   }
  }
  #[test]

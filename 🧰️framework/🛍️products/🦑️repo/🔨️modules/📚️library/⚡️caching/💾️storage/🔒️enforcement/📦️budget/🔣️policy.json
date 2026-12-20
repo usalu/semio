@@ -51,7 +51,8 @@
     "products": {
       "directory": ".cache/b/p",
       "capacityBytes": 25769803776,
-      "maximumLogicalBytes": 25768755200
+      "maximumLogicalBytes": 25768755200,
+      "hostSharePercent": 20
     },
     "state": {
       "directory": ".cache/b/s",

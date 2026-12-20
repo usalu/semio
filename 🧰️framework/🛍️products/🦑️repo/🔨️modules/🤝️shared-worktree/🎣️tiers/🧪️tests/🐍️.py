@@ -211,6 +211,54 @@ for case in FIXTURE["ringVerdicts"]:
     held=case["sha256"]!=case["head"] and old(case["sha256"]) and (case["base"] is None or (case["base"]!=case["head"] and old(case["base"])))
     check(("hold" if held else "apply")==case["verdict"],"ring: "+case["name"])
 
+for case in FIXTURE["keptClashes"]:
+    verdict="merge" if case["merge"]=="clean" else ("head-stays" if case["older"] and case["olderPolicy"]=="head-stays" else "on-top")
+    check(verdict==case["verdict"],"kept clash: "+case["name"])
+
+for case in FIXTURE["replays"]:
+    if case["base"] is not None: verdict="publish"
+    elif case["git"]=="unchecked": verdict="retry"
+    elif case["head"]=="other": verdict="publish"
+    elif case["head"]=="unreadable": verdict="publish" if case["git"] in("unknown","no-git") else "retry"
+    else: verdict={"known":"replay","error":"retry"}.get(case["git"],"publish")
+    check(verdict==case["verdict"],"replay: "+case["name"])
+
+for case in FIXTURE["keptEdits"]:
+    run=case["firstSeenMs"]
+    if case["sameContent"]: verdict="adopt"
+    elif case["headOrigin"]==case["origin"]: verdict="publish"
+    else: verdict="hold" if case["mtimeMs"]>=1775575189000 and case["mtimeMs"]+120*1000<min(case["headMs"],run if run is not None else float("inf")) else "publish"
+    check(verdict==case["verdict"],"kept edit: "+case["name"])
+
+for case in FIXTURE["fileBeforeApplies"]:
+    row=case["rowMtimeMs"]
+    before=(row is not None and row>0 and case["mtimeMs"]<row) or (case["headOrigin"]!=case["origin"] and case["mtimeMs"]<case["headMs"])
+    check(before==case["verdict"],"file before apply: "+case["name"])
+
+for case in FIXTURE["contentFirstSeen"]:
+    hits=[event["hlc"] for event in case["journal"] if event["sha256"]==case["sha256"]]
+    start=min(hits) if hits else None
+    check(start==case["start"],"content run start: "+case["name"])
+    ms=lambda h:int(h.split("-")[0])
+    moment=min(ms(start) if start else float("inf"),ms(case["baseHlc"]))
+    stale=case["mtimeMs"]+120*1000<moment and case["mtimeMs"]>=1775575189000
+    check(("stale" if stale else "publish")==case["verdict"],"content run verdict: "+case["name"])
+
+for case in FIXTURE["publishBases"]:
+    head,base,sha=case["head"],case["base"],case["sha256"]
+    if head is None or sha==head: verdict="publish"
+    elif sha in case["earlier"] and (base!=head or not case["headApplied"] or case["fileBeforeHead"]): verdict="old-file"
+    elif base==head and case["headApplied"]: verdict="publish"
+    else: verdict="merge" if base is not None and case["merge"]=="clean" else "hold"
+    check(verdict==case["verdict"],"publish base: "+case["name"])
+
+for case in FIXTURE["blindPuts"]:
+    newest=max(case["journal"],key=lambda event:event["hlc"],default=None)
+    if newest is None or newest["sha256"] is None: verdict="publish"
+    elif newest["sha256"]==case["sha256"]: verdict="adopt" if case["executable"] is None or "executable" not in newest or newest["executable"]==case["executable"] else "publish"
+    else: verdict="stale" if case["base"] is None and any(event["hlc"]<newest["hlc"] and event["sha256"]==case["sha256"] for event in case["journal"]) else "publish"
+    check(verdict==case["verdict"],"blind put: "+case["name"])
+
 for case in FIXTURE["staleWriters"]:
     ring,head,base=case["ring"],case["head"],case["base"]
     cut=ring.index(head) if head in ring else len(ring)
@@ -441,6 +489,6 @@ for case in FIXTURE["eventDaemons"]:
         check(((known[0] if known else None),restarted)==(step["pid"],step["restarted"]),"event daemon %s step %d"%(case["name"],index))
 
 for message in failures: print("MISMATCH",message)
-total=len(FIXTURE["staleWriters"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["unpublishedEdits"])+len(FIXTURE["setGateRecords"])
+total=len(FIXTURE["keptClashes"])+len(FIXTURE["replays"])+len(FIXTURE["keptEdits"])+len(FIXTURE["fileBeforeApplies"])+len(FIXTURE["contentFirstSeen"])+len(FIXTURE["publishBases"])+len(FIXTURE["blindPuts"])+len(FIXTURE["staleWriters"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["unpublishedEdits"])+len(FIXTURE["setGateRecords"])
 print("%d vectors, %d mismatches"%(total,len(failures)))
 sys.exit(1 if failures else 0)

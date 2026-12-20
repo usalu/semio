@@ -1,0 +1,5 @@
+# Managed compile-health capacity audit
+
+The observed Rust check shape matches the authored compile-health job. Policy `🏥️compile-health/🔣️.json` declares a 2,400-second computing timeout and 7,200-second queue allowance. `💥️broken/🏃️sweep/🟦️.ts:49–78` counts recognized capacity and Cargo-lock waits separately, aborts after 2,400 seconds running or 9,600 seconds total wall time, and terminates the owned child tree on cancellation or timeout. Thus 43 minutes of elapsed time with repeated waits alone does not establish a deadline violation. Actual accounting and selected health invocation were not independently observed.
+
+The health round has an optional yield watch: three consecutive busy samples at 15-second intervals abort the job; explicitly demanded rounds set busy to false. Retryable capacity faults pause 300 seconds; repeated same-digest nonretryable faults back off and block after three. No conclusive bug was established from process age or queue position alone. No process was signalled and no source was changed.

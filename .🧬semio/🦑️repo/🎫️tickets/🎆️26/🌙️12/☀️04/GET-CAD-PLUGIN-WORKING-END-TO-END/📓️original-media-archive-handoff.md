@@ -1,0 +1,17 @@
+# Original Media Archive Handoff
+
+The opt-in app contract borrows the exact natural-media source on every funded producer turn, publishes only a completed owned archive, and retires the producer through a separate paid close. It defaults off for all apps. A selected producer must bind the operation, generation, and source identity and refuse changed inputs.
+
+Language-neutral handoff law: given source S and operation O, no archive status may be published before the complete output has been admitted by the document archive loader under O. Pending preparation, admission, or close must preserve S and the exact output owner. The source may retire only after the producer confirms paid close. Cancellation follows the same close before retiring S. Other ports retain the existing media Emit path.
+
+The generic exchange now admits an app-admitted, command-owned producer, receives its complete archive in the existing exchange archive slot, closes the producer and source through paid steps, and drives the existing archive admission. Only a completed admission produces the existing pending archive-load status. Producer closure is part of the decoded command retirement ladder, including cancellation and failure. A source-custody regression exercises a deferred producer; it has not yet been run. The real CAD producer, a preprepared archive integration test, and compilation remain outstanding.
+
+Archive admission now runs in the captured MediaIn response arm: a successful admission constructs the Pending frame in the same exchange call. Pending admission retains the exact dispatch and archive owner. Output transport cancellation after that exchange still requires lifecycle verification.
+
+The command now retains a funded recovery lease bound to the exact app cell and operation. It arms only after successful admission with reserved stock, preventing an admission collision from cancelling another operation. Refusal, cancellation or supersession drives the app-owned cancellation and terminal-ack hook before releasing the lease. Successful routing closes the remaining source first, then funds the lease handoff and command extraction together. A local mock custody law covers an unadmitted lease and deferred recovery; compilation and a full transport integration law remain outstanding. SendMessage has no host delivery acknowledgement; subsequent polling is the first external proof and no timeout is assumed.
+
+The producer completion captures the mounted document incarnation and generation under the same app loan, with reserved retained stock. Admission rechecks that witness under the same app loan as each loader step; a missing or changed target refuses before registry insertion.
+
+`SpatialArchiveProducer` now composes funded JSON capture, semantic proof, paid parent identity and optional owner, snapshot child roster, parent Pack/SPR, member envelopes and final owned archive handoff. Its fixture law compares the cold archive and an independent `serde_json` reading, tests optional owner and cancellation prefixes, and refuses foreign source bytes or a stale target witness. These new paths are uncompiled and untested; no working CAD import is claimed until the law and live flow pass.
+
+The shared archive-roster corpus contains eight exact, off-by-one and mixed Model/BRep vectors. The independent Python SQLite oracle passed all eight. The Rust law also drives an oversized JSON input and asserts refusal before constructing the typed index, but is not yet compiled or run.

@@ -1,6 +1,12 @@
 syntax = "proto3";
 package semio.s.norm_energy.din18599.mutation;
 
+message FacadeDaylightEvidence { double room_depth_m = 1; double room_width_m = 2; double opening_width_m = 3; double lintel_height_m = 4; double work_plane_height_m = 5; bool allow_extended_depth = 6; string reference = 7; }
+message LightingRoomIndexEvidence { double room_length_m = 1; double room_width_m = 2; double luminaire_height_m = 3; double work_plane_height_m = 4; string reference = 5; }
+message ChangeZoneFacadeDaylight { string zone_id = 1; FacadeDaylightEvidence new_facade_daylight = 2; }
+message ChangeZoneOccupancyProfile { string zone_id = 1; optional string new_occupancy_profile = 2; }
+message ChangeZoneLightingRoomIndex { string zone_id = 1; LightingRoomIndexEvidence new_lighting_room_index = 2; }
+
 message Din18599Mutation {
   // @state artifact
   string use_class = 1;
@@ -28,4 +34,7 @@ message Din18599Mutation {
   string energy_carrier = 12;
   // @state artifact
   double reference_q_p_kwh = 13;
+  ChangeZoneFacadeDaylight change_zone_facade_daylight = 50;
+  ChangeZoneOccupancyProfile change_zone_occupancy_profile = 52;
+  ChangeZoneLightingRoomIndex change_zone_lighting_room_index = 51;
 }

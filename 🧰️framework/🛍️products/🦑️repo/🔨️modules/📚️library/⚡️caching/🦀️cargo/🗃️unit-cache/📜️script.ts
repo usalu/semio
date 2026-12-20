@@ -18,7 +18,7 @@ import {unitThreadsArgumentsV1,unitThreadsVerdictV1} from "./🧵️threads/🟦
 import {jobserverChildEnvironmentV1,jobserverClosedMessageV1,jobserverPlanV1,jobserverBunStdioV1} from "./🎰️jobserver/🟦️.ts";
 import {buildScriptsEnabledV1,installBuildScriptShimV1,isBuildScriptUnitV1} from "./🏗️buildscript/🟦️.ts";
 import {awaitCompileAdmissionV1} from "./⏳️admit/🟦️.ts";
-import {awaitsAdmissionV1,brokerHeadroomV1,brokerOfV1,brokerWouldWaitV1,compilerBrokerOfV1,recallProvenanceV1,replayCachedUnitV1} from "./🛰️broker/🟦️.ts";
+import {awaitsAdmissionV1,brokerHeadroomV1,brokerWouldWaitV1,compilerBrokerOfV1,recallProvenanceV1,replayCachedUnitV1} from "./🛰️broker/🟦️.ts";
 import {supersedingSealV1} from "./🏛️seal/🟦️.ts";
 import {collectGarbageV1,measureGcV1,measureVolumeV1,planGcV1} from "./🧹️gc/🟦️.ts";
 import {collectGarbageNativeV1} from "./🧹️gc/🚰️single-flight/🟦️.ts";
@@ -104,9 +104,15 @@ async function run(inner:readonly string[],args:readonly string[],environment:En
 function runOnce(inner:readonly string[],args:readonly string[],environment:Environment,capture:boolean,limits:StallLimitsV1|undefined,options:RunOptionsV1):Promise<Outcome>{
  const jobs=jobserverPlanV1(environment),message=jobserverClosedMessageV1(jobs);
  if(message)process.stderr.write(message+"\n");
- const prepared=compilerArgumentsV1(inner,args,environment.SEMIO_UNIT_CACHE_PLATFORM??process.platform);let child:Bun.Subprocess<"inherit","pipe"|"inherit","pipe"|"inherit">;
- try{child=Bun.spawn([inner[0]!,...inner.slice(1),...prepared.args],{windowsHide:true,...options.directory===undefined?{}:{cwd:options.directory},env:jobserverChildEnvironmentV1(environment,jobs),stdio:jobserverBunStdioV1(jobs.descriptors,capture)}) as typeof child;}catch(error){prepared.close();jobs.release?.();return Promise.reject(error);}
- for(const signal of["SIGINT","SIGTERM"] as const)process.once(signal,()=>child.kill(signal));
+ const childEnvironment=jobserverChildEnvironmentV1(environment,jobs);
+ let prepared:ReturnType<typeof compilerArgumentsV1>|undefined;
+ let child:Bun.Subprocess<"inherit","pipe"|"inherit","pipe"|"inherit">;
+ try{
+  prepared=compilerArgumentsV1(inner,args,environment.SEMIO_UNIT_CACHE_PLATFORM??process.platform);
+  const stdio=jobserverBunStdioV1(jobs.descriptors,capture);
+  child=Bun.spawn([inner[0]!,...inner.slice(1),...prepared.args],{windowsHide:true,...options.directory===undefined?{}:{cwd:options.directory},env:childEnvironment,stdio}) as typeof child;
+ }catch(error){prepared?.close();jobs.release?.();return Promise.reject(error);}
+ const signals=(["SIGINT","SIGTERM"] as const).map(signal=>{const relay=()=>child.kill(signal);process.once(signal,relay);return[signal,relay] as const;});
  let stalled:NonNullable<Outcome["stalled"]>|undefined;const stop=limits===undefined?()=>{}:superviseStallV1(child.pid,limits,(tree,ancestors,cause)=>{stalled={pid:child.pid,tree,ancestors,cause};},{queued:tree=>awaitsAdmissionV1(environment,tree.map(row=>row.pid))});
  const out:Buffer[]=[],err:Buffer[]=[];
  const pump=async(stream:unknown,chunks:Buffer[],sink:NodeJS.WriteStream,announce?:(path:string)=>void):Promise<void>=>{
@@ -127,7 +133,7 @@ function runOnce(inner:readonly string[],args:readonly string[],environment:Envi
   stop();
   if(stalled===undefined&&(signal==="SIGTERM"||signal==="SIGKILL"))await reportWardenCancelV1(child.pid);
   return{...stalled===undefined?{}:{stalled},...threadsUsed===undefined?{}:{threadsUsed},status:signal?128+({SIGINT:2,SIGTERM:15,SIGKILL:9} as Record<string,number>)[signal]!:code,stdout:Buffer.concat(out).toString("utf8"),stderr:Buffer.concat(err).toString("utf8"),...(peak!==undefined&&peak>0?{peakRssBytes:peak}:{})};
- }).finally(()=>{stop();prepared.close();jobs.release?.();});
+ }).finally(()=>{stop();for(const [signal,relay] of signals)process.off(signal,relay);prepared?.close();jobs.release?.();});
 }
 
 /** 🧯️ Tells where the build log is read when the host warden killed the compiler of this unit (its cancel record names the pid): the bilingual line with the typed reason, for a unit over its ceiling the unit, its peak and its ceiling and that it must be carved. The build owner ends the build with the same record, see `HostWardenCancelledErrorV1`. */
@@ -313,7 +319,12 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   markExternIdentityV1(restoredFiles,portableKeyV1(keyInput,roots),outputSensitive,settings.stamps,crateHashOf);
   markProducerKeyV1(restoredFiles,key,settings.stamps);
   {const link=linking();if(link!==undefined)try{linkCargoNamesV1(link);}catch{}}
-  if(facts&&brokerOfV1(environment)){const replayed=await replayCachedUnitV1(environment,facts,key,entry.provenance);if(!replayed)event("broker-unreachable",key,0,0,"replay");else event("broker-replay",key,0);}
+  if(facts){
+   const replay=await replayCachedUnitV1(environment,facts,key,entry.provenance);
+   if(replay==="recorded")event("broker-replay",key,0);
+   if(replay==="refused")event("broker-replay-refused",key,0);
+   if(replay==="no-reply")event("broker-unreachable",key,0,0,"replay");
+  }
   process.stdout.write(messages.stdout);process.stderr.write(messages.stderr);return true;
  };
  const serveLocal=async()=>covered&&await serve(scopedKey())||await serve();

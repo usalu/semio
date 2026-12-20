@@ -282,10 +282,10 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  try{
   if(command==="logins"&&storeRoot!==undefined)say(fleetLoginsMarkdownV1(fleetLoginsV1(await readFleetAccountsV1({storeRoot})),flag("--language")??process.env.SEMIO_LANGUAGE));
   else if(command==="reveal"&&rest[0]!==undefined)say(await revealAccountV1({id:rest[0]}));
-  else if((command==="show"||command==="publish")&&typeof origin==="string"&&ORIGIN.test(origin)){
-   const salt=storeRoot===undefined?null:await readAccountsSaltV1({storeRoot}).catch(()=>null),accounts=await readAccountsV1({origin,salt});
+  else if(["show","view","publish"].includes(command)&&typeof origin==="string"&&ORIGIN.test(origin)){
+   const root=storeRoot??(command==="view"&&typeof machine?.storeRoot==="string"?machine.storeRoot:undefined),salt=root===undefined?null:await readAccountsSaltV1({storeRoot:root}).catch(()=>null),accounts=await readAccountsV1({origin,salt});
    if(command==="publish"&&storeRoot!==undefined)await publishAccountsV1({storeRoot,accounts});
-   say(accounts);
-  }else{process.stderr.write("usage: accounts.mjs show|publish [<storeRoot>] [--origin <origin>] | reveal <tool> | logins <storeRoot> --language en|de\n");process.exitCode=2;}
+   say(command==="view"?{accounts,catalog:accountsCatalogV1}:accounts);
+  }else{process.stderr.write("usage: accounts.mjs show|view|publish [<storeRoot>] [--origin <origin>] | reveal <tool> | logins <storeRoot> --language en|de\n");process.exitCode=2;}
  }catch(error){process.stderr.write(`${redactAccountsV1(error?.message??error)}\n`);process.exitCode=1;}
 }

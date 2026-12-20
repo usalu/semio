@@ -23,7 +23,7 @@ use {directory as directory_command_sha256, directory as validate_directory_even
 use semio_hub_runtime::presence::document_scope_key_v1;
 use semio_hub_session_routes::session_agent::{get_session_me, post_session_sign_out};
 use semio_hub_session_routes::access_grants::issue_directory_socket_grant;
-use semio_hub_document_routes::admin::reconcile_stale_admin_acceptance;
+use semio_hub_admin_routes::reconcile_stale_admin_acceptance;
 use semio_hub_session_routes::directory_commands::resolve_bearer_user;
 use semio_hub_document_routes::directory_events::socket_directory_membership_visibility;
 use semio_hub_directory::{AdminOperationDirectory, AuthSessionDirectory, DocumentDirectory, EventLog, InviteDirectory, ReceiptDirectory, ShareTokenDirectory, SpaceDirectory};

@@ -4,24 +4,90 @@
   "title": "RemodelingModelWindowConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["camera", "layers"],
+  "required": [
+    "camera",
+    "layers"
+  ],
   "properties": {
-    "camera": { "$ref": "https://json.schemas.assets.semio-tech.com/framework/ui/viewport/3d", "x-semio-state": "config" },
-    "layers": { "$ref": "#/$defs/RemodelingLayerVisibility", "x-semio-state": "config" }
+    "camera": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/framework/ui/viewport/3d",
+      "x-semio-state": "config"
+    },
+    "layers": {
+      "$ref": "#/$defs/RemodelingLayerVisibility",
+      "x-semio-state": "config"
+    }
   },
   "$defs": {
     "RemodelingLayerVisibility": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["mesh", "dense", "sparse", "cameras", "gcps"],
+      "required": [
+        "mesh",
+        "dense",
+        "sparse",
+        "cameras",
+        "gcps"
+      ],
       "properties": {
-        "mesh": { "type": "boolean", "x-semio-state": "config" },
-        "dense": { "type": "boolean", "x-semio-state": "config" },
-        "sparse": { "type": "boolean", "x-semio-state": "config" },
-        "cameras": { "type": "boolean", "x-semio-state": "config" },
-        "gcps": { "type": "boolean", "x-semio-state": "config" }
+        "mesh": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "dense": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "sparse": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "cameras": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
+        "gcps": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        }
       },
       "x-semio-state": "config"
+    },
+    "Mutation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "camera"
+          ],
+          "properties": {
+            "kind": {
+              "const": "set-camera"
+            },
+            "camera": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/framework/ui/viewport/3d"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "layers"
+          ],
+          "properties": {
+            "kind": {
+              "const": "set-layers"
+            },
+            "layers": {
+              "$ref": "#/$defs/RemodelingLayerVisibility"
+            }
+          }
+        }
+      ]
     }
   }
 }

@@ -126,7 +126,7 @@ test("words after the separator are verb arguments, the way the MCP tool passes 
 test("every input case is accepted or refused against the input verbs of the mesh schema before anything spawns",()=>{
  for(const row of cases.inputs)expect(meshInputRefusalV1(row.verb,(row as {input?:string}).input)?.key,row.id).toBe(row.refusal??undefined);
  const taking=Object.entries(mesh.definitions.Policy.const.verbs).filter(([,rule])=>(rule as {input?:string}).input==="json").map(([name])=>name);
- expect(taking).toEqual(["listing","sweep-lost","read"]);
+ expect(taking).toEqual(["listing","sweep-lost","read","lost"]);
  expect(meshInputRefusalV1("read",JSON.stringify({paths:["a".repeat(mesh.definitions.Policy.const.lost.maximumInputBytes)]}))?.key).toBe("refuse.inputSize");
 });
 

@@ -2,10 +2,10 @@
  "$schema": "http://json-schema.org/draft-07/schema#",
  "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/source-in-flux.json",
  "title": "Ready Source In Flux",
- "description": "EN: A peer's edit that spans several files reaches every worker file by file through the replica, so a worker that cuts its live source snapshot in that moment compiles an inconsistent tree. Two rules keep this out of the failure count. Quiet cut: a stage starts only after the replicated tree showed no write for `settleMilliseconds` (never held back longer than `settleMaximumMilliseconds`, so a tree that is never quiet cannot starve a stage). Source in flux: a stage that fails on a compile or resolve error (rustc `error[E...]`, cargo `failed to get ... as a dependency`, TypeScript or bun import and export errors) in a file of the checkout that changed within `recentMilliseconds` is classed `source-in-flux`: it does not count as a failed attempt, the worker keeps its newest green generation and the stage starts again after the next quiet window. DE: Die Änderung eines Peers über mehrere Dateien erreicht jeden Worker Datei für Datei durch die Replica; ein Worker, der in diesem Moment seinen lebenden Quellschnappschuss schneidet, übersetzt einen uneinheitlichen Baum. Zwei Regeln halten das aus der Fehlerzählung heraus. Ruhiger Schnitt: Eine Stufe startet erst, nachdem der replizierte Baum `settleMilliseconds` lang keinen Schreibvorgang zeigte (nie länger als `settleMaximumMilliseconds` zurückgehalten, damit ein nie ruhiger Baum keine Stufe aushungert). Quelle im Fluss: Scheitert eine Stufe an einem Übersetzungs- oder Auflösungsfehler (rustc `error[E...]`, cargo `failed to get ... as a dependency`, Import- und Exportfehler von TypeScript oder bun) in einer Datei des Arbeitsbaums, die sich innerhalb von `recentMilliseconds` geändert hat, gilt sie als `source-in-flux`: sie zählt nicht als fehlgeschlagener Versuch, der Worker behält seine neueste grüne Generation, und die Stufe startet nach dem nächsten ruhigen Fenster neu.",
+ "description": "EN: A peer's edit that spans several files reaches every worker file by file through the replica, so a worker that cuts its live source snapshot in that moment compiles an inconsistent tree. Two rules keep this out of the failure count. Quiet cut: a stage starts only after the replicated tree showed no write for `settleMilliseconds` (never held back longer than `settleMaximumMilliseconds`, so a tree that is never quiet cannot starve a stage). Source in flux: a stage that fails on a compile or resolve error (rustc `error[E...]`, cargo `failed to get ... as a dependency`, TypeScript or bun import and export errors, a Rust module without its file, a workspace member without its manifest, generated input the preflight cannot attest) in a file of the checkout that changed within `recentMilliseconds` is classed `source-in-flux`: it does not count as a failed attempt, the worker keeps its newest green generation and the stage starts again after the next quiet window. DE: Die Änderung eines Peers über mehrere Dateien erreicht jeden Worker Datei für Datei durch die Replica; ein Worker, der in diesem Moment seinen lebenden Quellschnappschuss schneidet, übersetzt einen uneinheitlichen Baum. Zwei Regeln halten das aus der Fehlerzählung heraus. Ruhiger Schnitt: Eine Stufe startet erst, nachdem der replizierte Baum `settleMilliseconds` lang keinen Schreibvorgang zeigte (nie länger als `settleMaximumMilliseconds` zurückgehalten, damit ein nie ruhiger Baum keine Stufe aushungert). Quelle im Fluss: Scheitert eine Stufe an einem Übersetzungs- oder Auflösungsfehler (rustc `error[E...]`, cargo `failed to get ... as a dependency`, Import- und Exportfehler von TypeScript oder bun, ein Rust-Modul ohne Datei, ein Arbeitsbereichsmitglied ohne Manifest, erzeugte Eingaben, die der Vorab-Check nicht bestätigen kann) in einer Datei des Arbeitsbaums, die sich innerhalb von `recentMilliseconds` geändert hat, gilt sie als `source-in-flux`: sie zählt nicht als fehlgeschlagener Versuch, der Worker behält seine neueste grüne Generation, und die Stufe startet nach dem nächsten ruhigen Fenster neu.",
  "definitions": {
   "Rule": {
-   "description": "EN: `pattern` is matched per evidence line (colour codes stripped). Kind `code` remembers an error code (`code` or capture group `codeGroup`) for the next `file` line, kind `file` names the file (`fileGroup`) of the remembered code and clears it, kind `pair` carries both (`code` and `fileGroup`; `fileSuffix` is appended to the captured path). Only numbered groups are used, so the same rules run in every regular expression dialect. DE: Die Regel eines Beleglinienmusters.",
+   "description": "EN: `pattern` is matched per evidence line (colour codes stripped). Kind `code` remembers an error code (`code` or capture group `codeGroup`) for the next `file` line, kind `file` names the file (`fileGroup`) of the remembered code and clears it, kind `pair` carries both (`code` and `fileGroup`; `fileSuffix` is appended to the captured path). Only numbered groups are used, so the same rules run in every regular expression dialect. A `replica` rule names something a half-applied replica lacks (a module file, a manifest, a generated input): its file counts as changed when the file, its nearest existing directory or the whole replicated tree changed within the window. `snapshotRoot` strips the root of a captured cut (`~/.l/<id>/c/<digest>/`) from a path so the cut's file maps to the checkout's. DE: Die Regel eines Beleglinienmusters.",
    "type": "object",
    "additionalProperties": false,
    "required": ["kind", "pattern"],
@@ -15,7 +15,8 @@
     "code": {"type": "string"},
     "codeGroup": {"type": "integer", "minimum": 1},
     "fileGroup": {"type": "integer", "minimum": 1},
-    "fileSuffix": {"type": "string"}
+    "fileSuffix": {"type": "string"},
+    "replica": {"type": "boolean"}
    }
   },
   "Policy": {
@@ -26,6 +27,7 @@
     "settlePollMilliseconds": 5000,
     "recentMilliseconds": 600000,
     "ignoredSegments": ["node_modules", ".git", ".cache"],
+    "snapshotRoot": "^.*?/\\.l/[0-9a-f]+/c/[0-9a-f]+/",
     "rules": [
      {"kind": "code", "pattern": "^\\s*error\\[(E\\d{4})\\]", "codeGroup": 1},
      {"kind": "file", "pattern": "^\\s*--> (.+?):\\d+:\\d+\\s*$", "fileGroup": 1},
@@ -34,7 +36,14 @@
      {"kind": "file", "pattern": "failed to (?:read|parse manifest at) `([^`]+)`", "fileGroup": 1},
      {"kind": "pair", "pattern": "Cannot find module [\"']([^\"']+)[\"'] from [\"']([^\"']+)[\"']", "code": "ts-import", "fileGroup": 2},
      {"kind": "pair", "pattern": "Export named '[^']+' not found in module '([^']+)'", "code": "ts-export", "fileGroup": 1},
-     {"kind": "pair", "pattern": "No matching export in \"(?:semio-captured-source:)?([^\"]+)\" for import", "code": "ts-export", "fileGroup": 1}
+     {"kind": "pair", "pattern": "No matching export in \"(?:semio-captured-source:)?([^\"]+)\" for import", "code": "ts-export", "fileGroup": 1},
+     {"kind": "pair", "pattern": "Rust source (.+?): module \\w+ has no single matching file", "code": "rust-module", "fileGroup": 1, "replica": true},
+     {"kind": "pair", "pattern": "Rust-Quelle (.+?): Modul \\w+ hat keine eindeutig passende Datei", "code": "rust-module", "fileGroup": 1, "replica": true},
+     {"kind": "pair", "pattern": "process\\.source\\.unresolved-module \\{\"file\":\"([^\"]+)\"", "code": "rust-module", "fileGroup": 1, "replica": true},
+     {"kind": "pair", "pattern": "Rust source (.+?) reads generated input, which only the compiler can attest", "code": "generated-input", "fileGroup": 1, "replica": true},
+     {"kind": "pair", "pattern": "Rust-Quelle (.+?) liest erzeugte Eingaben, die nur der Compiler bestätigen kann", "code": "generated-input", "fileGroup": 1, "replica": true},
+     {"kind": "pair", "pattern": "process\\.source\\.generated-needs-compiler \\{\"file\":\"([^\"]+)\"", "code": "generated-input", "fileGroup": 1, "replica": true},
+     {"kind": "pair", "pattern": "failed to load manifest for workspace member `([^`]+)`", "code": "workspace-member", "fileGroup": 1, "fileSuffix": "/Cargo.toml", "replica": true}
     ],
     "texts": {
      "settle": {

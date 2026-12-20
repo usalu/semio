@@ -1,0 +1,113 @@
+[
+  {
+    "name": "attach",
+    "frame": {
+      "v": 1,
+      "op": "growth-attach",
+      "attempt": 1,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "accepted": true
+  },
+  {
+    "name": "detach",
+    "frame": {
+      "v": 1,
+      "op": "growth-detach",
+      "attempt": 1,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "accepted": true
+  },
+  {
+    "name": "unapproved operation",
+    "frame": {
+      "v": 1,
+      "op": "heartbeat",
+      "attempt": 1,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong version",
+    "frame": {
+      "v": 2,
+      "op": "growth-attach",
+      "attempt": 1,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "accepted": false
+  },
+  {
+    "name": "no owner",
+    "frame": {
+      "v": 1,
+      "op": "growth-attach",
+      "attempt": 0,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "accepted": false
+  },
+  {
+    "name": "oversized sequence",
+    "frame": {
+      "v": 1,
+      "op": "growth-attach",
+      "attempt": 9007199254740992,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "accepted": false
+  },
+  {
+    "name": "unbound input",
+    "frame": {
+      "v": 1,
+      "op": "growth-attach",
+      "attempt": 1,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "accepted": false
+  },
+  {
+    "name": "asserted pid",
+    "frame": {
+      "v": 1,
+      "op": "growth-attach",
+      "attempt": 1,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pid": 91
+    },
+    "accepted": false
+  },
+  {
+    "name": "asserted revision",
+    "frame": {
+      "v": 1,
+      "op": "growth-attach",
+      "attempt": 1,
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "parentRevision": 5
+    },
+    "accepted": false
+  },
+  {
+    "name": "missing source",
+    "frame": {
+      "v": 1,
+      "op": "growth-attach",
+      "attempt": 1,
+      "localInputKey": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "accepted": false
+  }
+]

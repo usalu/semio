@@ -9,8 +9,8 @@ export interface RemodelingFramesWindowConfig {
   frameCursor: RemodelingFrameCursor;
 }
 
-/** 🧬️ Atomic replacement of one exact Frames window configuration. */
-export type RemodelingFramesWindowConfigMutation = { kind: "snapshot"; config: RemodelingFramesWindowConfig };
+/** 🧬️ A field change to one exact Frames window configuration. */
+export type RemodelingFramesWindowConfigMutation = { kind: "set-frame-cursor"; frame_cursor: RemodelingFrameCursor };
 
 /** 🔁️ Applies one Frames window configuration mutation. */
-export const applyRemodelingFramesWindowConfigMutation = (_base: RemodelingFramesWindowConfig, mutation: RemodelingFramesWindowConfigMutation): RemodelingFramesWindowConfig => structuredClone(mutation.config);
+export const applyRemodelingFramesWindowConfigMutation = (_base: RemodelingFramesWindowConfig, mutation: RemodelingFramesWindowConfigMutation): RemodelingFramesWindowConfig => ({ frameCursor: structuredClone(mutation.frame_cursor) });

@@ -1,0 +1,11 @@
+# Cargo Resident Write-Credit Investigation
+
+No existing bounded, reproducible authority was found for crediting the 1,132 units of the interrupted CAD attempt against the next pass's storage forecast. No storage code or disk was changed.
+
+`component-pass/🟦️.ts::componentBatchesV1` predicts each unit's output from historical quantiles, kind pools, or conservative bounds. Its `present` sets are created empty for each invocation and `batchAdditionsV1` accounts for common graph identities across planned batches, not resident units from a prior invocation. `measureOutputs` measures successful broker units in the current run. Those measurements and historical observations are not proof that Cargo will avoid rewriting the same units on retry.
+
+`nativeBuildReusedUnitsV1` counts actual `compiler-artifact` messages with `fresh: true`, but Cargo reports these only after it starts. The storage gate admits the pass before launching Cargo. A past successful compiler message or matching output name alone does not establish that the current Cargo fingerprint, build-script effects and closure will still be fresh.
+
+`🧾️receipt/📦️retention/📋️inventory/🟦️.ts::completedCargoClosureRosterV1` requires an exact completed observation (status 0, not cancelled, exact manifest/cwd/build directory, nonempty unit records). The retained roster deliberately excludes intermediate artifact outputs; it cannot represent all interrupted resident units. `readCompletedCargoRetainedIndexV1` validates the origin, receipt digest and complete roster mappings, but validates completed retained packet data rather than issuing live Cargo freshness or disk-credit authority. Its tests in `📦️retention/🧪️tests/🟦️.ts` cover malformed/incomplete indices, changed source, and provenance custody. Component-pass tests for batching, storage gate and retry exercise the relevant planning and fresh-message behavior, but none proves prior resident credit before execution.
+
+A safe future path would need an owned, bounded pre-admission proof of the exact current unit closure and Cargo's freshness decisions, with physical output and mutable input custody through admission. Existing completed packet and historical counts do not supply that proof. Continuing to reserve the forecast, or using the separately authorized storage growth mechanism, preserves the existing checks.

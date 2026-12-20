@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "name": "empty drawing",
+      "assets": [],
+      "references": [],
+      "indices": []
+    },
+    {
+      "name": "visible references select the first asset in plan order",
+      "assets": ["unused", "hero", "hidden", "hero", "cover"],
+      "references": [
+        { "asset": "cover", "visible": true },
+        { "asset": "hero", "visible": true },
+        { "asset": "hidden", "visible": false },
+        { "asset": "hero", "visible": true }
+      ],
+      "indices": [1, 4]
+    },
+    {
+      "name": "a visible use selects an asset also used by a hidden node",
+      "assets": ["alt", "show", "unused"],
+      "references": [
+        { "asset": "alt", "visible": false },
+        { "asset": "show", "visible": false },
+        { "asset": "show", "visible": true }
+      ],
+      "indices": [1]
+    }
+  ]
+}

@@ -55,6 +55,22 @@ fn panel_step_rows<'a>(native: Option<&'a ToolRunStepRing>, framework: &'a ToolR
     native.into_iter().flat_map(|ring| ring.iter().map(|step| ("native", step))).chain(framework.iter().map(|step| ("framework", step))).collect()
 }
 
+type PanelCounterRow<'a> = (u16, &'a str, String, u64);
+
+fn panel_counter_rows<'a>(definitions: &'a [semio_framework_tool_run::ToolRunCounterDefinition], counters: &[semio_framework_tool_run::ToolRunCounter], locale: Locale) -> Vec<PanelCounterRow<'a>> {
+    definitions.iter().enumerate().filter_map(|(index, definition)| {
+        let index = u16::try_from(index).ok()?;
+        let value = counters.iter().find(|counter| counter.counter == index)?.value;
+        Some((index, definition.id.as_str(), definition.label.resolve(Terminology::Native, locale).to_string(), value))
+    }).collect()
+}
+
+fn panel_resolved_text(rows: &[PanelCounterRow<'_>]) -> Option<String> {
+    let decided = rows.iter().find(|(_, id, _, _)| *id == "decided")?;
+    let total = rows.iter().find(|(_, id, _, _)| *id == "total")?;
+    Some(format!("{}: {}/{}", decided.2, decided.3, total.3))
+}
+
 /// 🪧️ One run's panel group (§2.6): polite status, progressbar, real buttons with `aria-keyshortcuts` addressing the
 /// run by id, step log (live off) and a keyboard-navigable trace list; every id is scoped `framework.toolRun.<run>.`.
 ///
@@ -110,6 +126,13 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
         bar = bar.total(total as f64);
     }
     let bar = bar.try_id(format!("{scope}.progress")).map_err(|_| error("tool-run-panel.progress-id"))?.try_build().map_err(|_| error("tool-run-panel.progress"))?;
+    let count = text(Label(UiText::clipped(&run_progress.completed.to_string()))).try_id(format!("{scope}.progress-value")).map_err(|_| error("tool-run-panel.progress-value-id"))?.try_build().map_err(|_| error("tool-run-panel.progress-value"))?;
+    let unit_node = text(Label(UiText::clipped(&unit))).try_id(format!("{scope}.progress-unit")).map_err(|_| error("tool-run-panel.progress-unit-id"))?.try_build().map_err(|_| error("tool-run-panel.progress-unit"))?;
+    let mut count_children = BuiltChildren::default();
+    count_children.try_push(count).map_err(|_| error("tool-run-panel.progress-count"))?;
+    count_children.try_push(unit_node).map_err(|_| error("tool-run-panel.progress-count"))?;
+    let count_group = row().try_id(format!("{scope}.progress-count")).map_err(|_| error("tool-run-panel.progress-count-id"))?.try_children(count_children).map_err(|_| error("tool-run-panel.progress-count"))?.try_build().map_err(|_| error("tool-run-panel.progress-count"))?;
+    let counter_rows = panel_counter_rows(&entry.definition.counters, &run_progress.counters, locale);
     let (run, generation) = (entry.slot.run, entry.slot.generation);
     let mut buttons = BuiltChildren::default();
     let toggle = if state == ToolRunState::Paused { ToolRunAction::Resume } else { ToolRunAction::Pause };
@@ -179,7 +202,21 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
         .try_build()
         .map_err(|_| error("tool-run-panel.trace-build"))?;
     let mut children = BuiltChildren::default();
-    for child in [status_node, bar, toolbar, steps, trace] {
+    for child in [status_node, bar, count_group] {
+        children.try_push(child).map_err(|_| error("tool-run-panel.children"))?;
+    }
+    if let Some(resolved) = panel_resolved_text(&counter_rows) {
+        let node = text(Label(UiText::clipped(&resolved))).try_id(format!("{scope}.resolved")).map_err(|_| error("tool-run-panel.resolved-id"))?.try_build().map_err(|_| error("tool-run-panel.resolved"))?;
+        children.try_push(node).map_err(|_| error("tool-run-panel.children"))?;
+    }
+    let mut counters = BuiltChildren::default();
+    for (index, _, label, value) in counter_rows {
+        let value = format!("{label}: {value}");
+        let node = text(Label(UiText::clipped(&value))).try_id(format!("{scope}.counter.{index}")).map_err(|_| error("tool-run-panel.counter-id"))?.try_build().map_err(|_| error("tool-run-panel.counter"))?;
+        counters.try_push(node).map_err(|_| error("tool-run-panel.counters"))?;
+    }
+    let counters = column().try_id(format!("{scope}.counters")).map_err(|_| error("tool-run-panel.counters-id"))?.try_children(counters).map_err(|_| error("tool-run-panel.counters"))?.try_build().map_err(|_| error("tool-run-panel.counters"))?;
+    for child in [counters, toolbar, steps, trace] {
         children.try_push(child).map_err(|_| error("tool-run-panel.children"))?;
     }
     column()
@@ -197,3 +234,7 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️step-keys/🦀️.rs"]
 mod step_key_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️counter-display/🦀️.rs"]
+mod counter_display_tests;

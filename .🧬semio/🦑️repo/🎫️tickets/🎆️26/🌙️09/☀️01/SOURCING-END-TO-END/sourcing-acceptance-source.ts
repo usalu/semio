@@ -11,8 +11,8 @@ export function sourcingAcceptanceCutV1(digest: string | undefined) {
   assert.match(digest, sha256, "Exact retained source digest required");
   return { version: 1 as const, sourceDigest: digest };
 }
-type Cut = ReturnType<typeof sourcingAcceptanceCutV1>;
-type Source = Readonly<{ ingressFile: string; ingressSha256: string }>;
+export type SourcingAcceptanceCutV1 = ReturnType<typeof sourcingAcceptanceCutV1>;
+type Source = Readonly<{ sourceRoot: string; ingressFile: string; ingressSha256: string }>;
 
 export function sourcingIngressManifestMatchesV1(value: unknown, digest: string): boolean {
   if (!sha256.test(digest) || !value || typeof value !== "object" || !("rows" in value) || !Array.isArray(value.rows)) return false;
@@ -20,17 +20,18 @@ export function sourcingIngressManifestMatchesV1(value: unknown, digest: string)
   return rows.length === 1 && rows[0][1] === digest;
 }
 
-export async function withSourcingAcceptanceSourceV1<T>(workspace: string, cut: Cut, body: (source: Source) => Promise<T>): Promise<T> {
-  const readIngress = async (path: string) => {
-    const ingressFile = join(path, ingress);
-    const ingressSha256 = createHash("sha256").update(await readFile(ingressFile)).digest("hex");
-    return { ingressFile, ingressSha256 };
+export async function withSourcingAcceptanceSourceV1<T>(workspace: string, cut: SourcingAcceptanceCutV1, body: (source: Source) => Promise<T>, signal = new AbortController().signal): Promise<T> {
+  const readIngress = async (sourceRoot: string) => {
+    const ingressFile = join(sourceRoot, ingress);
+    const ingressSha256 = createHash("sha256").update(await readFile(ingressFile, { signal })).digest("hex");
+    return { sourceRoot, ingressFile, ingressSha256 };
   };
   if (!cut) return body(await readIngress(workspace));
   const module = join(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts");
-  const { checkoutSnapshotBaseV1, checkoutSnapshotIdV1, checkoutSnapshotProvesV1, withExistingCheckoutSnapshotV1 } = await import(module);
-  const root = join(checkoutSnapshotBaseV1(workspace), checkoutSnapshotIdV1(cut.sourceDigest));
-  return withExistingCheckoutSnapshotV1(workspace, root, new AbortController().signal, async (held: { digest: string; root: string }) => {
+  const { checkoutSnapshotBaseOfV1, checkoutSnapshotIdV1, checkoutSnapshotProvesV1, withExistingCheckoutSnapshotV1 } = await import(module);
+  const id = checkoutSnapshotIdV1(cut.sourceDigest);
+  const root = join(checkoutSnapshotBaseOfV1(workspace, id), id);
+  return withExistingCheckoutSnapshotV1(workspace, root, signal, async (held: { digest: string; root: string }) => {
     assert.equal(held.digest, cut.sourceDigest, "Retained source digest changed");
     const source = await readIngress(held.root);
     assert.deepEqual(await checkoutSnapshotProvesV1(held.root, [[ingress, source.ingressSha256]]), { proved: 1, missing: [], differing: [] });

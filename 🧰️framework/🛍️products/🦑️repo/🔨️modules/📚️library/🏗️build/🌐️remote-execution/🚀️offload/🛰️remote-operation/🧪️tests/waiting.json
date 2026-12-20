@@ -1,0 +1,64 @@
+{
+ "budgetSeconds": 30,
+ "scenarios": [
+  {
+   "name": "every refusal momentary: waits in the scheduler queue",
+   "declines": [
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by memory: 100 of 512 MB)",
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by memory: 358 of 512 MB)"
+   ],
+   "queued": true,
+   "en": [
+    "g1-m10: declined (refused; execution: no-idle-machine, g1-m10 refused after accepting, by memory: measured 100 MB, needed 512 MB)",
+    "g1-m11: declined (refused; execution: no-idle-machine, g1-m11 excluded by memory: 358 of 512 MB)",
+    "leases status: no worker has room now (g1-m10 refused after accepting, by memory: measured 100 MB, needed 512 MB; g1-m11 excluded by memory: 358 of 512 MB); waiting in the scheduler queue for any compatible worker, at most 30 s.",
+    "any: declined (refused; execution: queue-timeout)"
+   ],
+   "de": [
+    "g1-m10: abgelehnt (refused; Ausführung: no-idle-machine, g1-m10 lehnte nach der Annahme ab, wegen memory: gemessen 100 MB, benötigt 512 MB)",
+    "g1-m11: abgelehnt (refused; Ausführung: no-idle-machine, g1-m11 ausgeschlossen durch memory: 358 von 512 MB)",
+    "leases status: kein Worker hat jetzt Platz (g1-m10 lehnte nach der Annahme ab, wegen memory: gemessen 100 MB, benötigt 512 MB; g1-m11 ausgeschlossen durch memory: 358 von 512 MB); wartet in der Warteschlange des Schedulers auf irgendeinen passenden Worker, höchstens 30 s.",
+    "any: abgelehnt (refused; Ausführung: queue-timeout)"
+   ]
+  },
+  {
+   "name": "an absent worker is a permanent exclusion beside a momentary one: the others still wait",
+   "declines": [
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by absent)",
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by slots)"
+   ],
+   "queued": true,
+   "en": null,
+   "de": null
+  },
+  {
+   "name": "a refusal after acceptance for a permanent reason fails at once",
+   "declines": [
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 excluded by memory: 358 of 512 MB)",
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by not-ready)"
+   ],
+   "queued": false,
+   "en": null,
+   "de": null
+  },
+  {
+   "name": "only permanent exclusions fail at once",
+   "declines": [
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m03), 3 with headroom, 0 eligible; g1-m03 excluded by absent)",
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m04), 3 with headroom, 0 eligible; g1-m04 excluded by platform)"
+   ],
+   "queued": false,
+   "en": null,
+   "de": null
+  },
+  {
+   "name": "a text that is not the closed scheduler refusal is never waited for",
+   "declines": [
+    "Authorization: Bearer secret-token"
+   ],
+   "queued": false,
+   "en": null,
+   "de": null
+  }
+ ]
+}

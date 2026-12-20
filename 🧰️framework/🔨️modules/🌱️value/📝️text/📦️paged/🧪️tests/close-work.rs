@@ -46,3 +46,12 @@ fn original_formatter_fragments_match_independent_unicode_and_extent_fixture(){
  let law:serde_json::Value=serde_json::from_str(include_str!("../../../📋️list/🧪️tests/🧫️fixtures/🏷️formatted-exact-extent.json")).unwrap();let body="x".repeat(law["payloadBytes"].as_u64().unwrap()as usize);
  for(prefix,suffix,key)in[("Set label to ","","expectedEnBytes"),("Beschriftung auf "," setzen","expectedDeBytes")]{let formatter=FormatterRead{prefix,body:&body,suffix,body_len:body.len(),total:prefix.len()+body.len()+suffix.len()};let bytes=(0..formatter.byte_len()).map(|index|formatter.byte_at(index).unwrap()).collect::<Vec<_>>();assert_eq!(bytes.len(),law[key].as_u64().unwrap()as usize);assert_eq!(bytes,format!("{prefix}{body}{suffix}").into_bytes());assert!(formatter.byte_at(bytes.len()).is_none());}
 }
+
+#[test]
+fn text_view_identity_tracks_original_representation_and_extent(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("text-view-identity.json")).unwrap();
+ let first=law["text"].as_str().unwrap().to_owned();let second=first.clone();let prefix=law["prefix"].as_str().unwrap();
+ let view=TextReadView::from_str(&first);let same=TextReadView::from_str(&first);let foreign=TextReadView::from_str(&second);let shortened=TextReadView::from_str(&first[..prefix.len()]);
+ assert_eq!(view.identity(),same.identity());assert_ne!(view.identity(),foreign.identity());assert_ne!(view.identity(),shortened.identity());assert_eq!(view.identity().0,law["contiguousTag"].as_u64().unwrap() as u8);assert_eq!(view.identity().2,law["bytes"].as_u64().unwrap() as usize);assert_eq!(shortened.identity().2,law["prefixBytes"].as_u64().unwrap() as usize);
+ let chunks=PagedList::<String,16>::default();let chunk_view=TextReadView::from_chunks(&chunks,0);assert_eq!(chunk_view.identity().0,law["chunkedTag"].as_u64().unwrap() as u8);assert_ne!(view.identity(),chunk_view.identity());
+}

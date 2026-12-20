@@ -1,0 +1,7 @@
+# Preservation of Live Held-Back Versions
+
+At 19:54 UTC on December 20, 11 distinct historical held-back digests still matched live files but had no second copy in the shared-blob or `.lost.json` locations checked. Eight corresponding paths had different incoming versions in checkpoint generation 3546. The ticket input `🛟️preserve-held.ts` read each candidate into memory, checked its digest, and used the repository's existing local lost-file layout to preserve matching UTF-8 bytes under `.cache/f/lost`, with a manifest and independently re-read digest. It did not modify any live source or the shared store.
+
+By the time the input ran, eight live files no longer matched their earlier digests; the other three were preserved by the input and verified. A subsequent read-only scan found all eight changed versions in replica-created `.cache/f/lost` entries, and verified each payload's digest and byte count. Thus all 11 sampled versions were found and verified locally at the time of this check. The input's process exit code was 0 despite reporting eight `changed-or-missing` cases, so that exit code alone must not be interpreted as 11 successful manual copies; the independent lost-file check is essential.
+
+These recovery copies are retained user data, not temporary ticket output. This result does not resolve the separate 18 historical digests in `📝️held-back-unlocated.md`, prove semantic integration of the saved versions, or guarantee that future edits cannot conflict.

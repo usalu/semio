@@ -93,6 +93,7 @@ impl RetainedDiffApply<$row,$patch> for $apply{
  fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{if !self.list.terminal_is_empty(){return self.list.close_work_demand(body.saturating_sub(1))}self.head.close_work_demand(body.saturating_sub(1))}
  fn requires_original_birth(&self)->bool{if !self.flight.idle(){return false}if !self.list.terminal_is_empty(){return self.list.requires_original_birth()}self.head.requires_original_birth()}
  fn requires_original_control(&self)->bool{if let Some(loaned)=self.flight.loaned(){return loaned}if !self.list.terminal_is_empty(){return self.list.requires_original_control()}self.head.requires_original_control()}
+ fn close_original_birth_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.list.terminal_is_empty(){return self.list.close_original_birth_demand(body)}self.head.close_original_birth_demand(body)}
  fn close_original_birth_step(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->OriginalRetirementPoll{if !self.list.terminal_is_empty(){return self.list.close_original_birth_step(original,grant)}self.head.close_original_birth_step(original,grant)}
  fn close_reply<'r>(&mut self,mut original:Option<&mut OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{
   let g=effect.grant();let base=effect.performed_work();let mut work:u128=0;

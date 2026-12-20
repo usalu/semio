@@ -167,16 +167,18 @@ export function seededClientV1(client:FleetClientV1,laneRoot:string,casRoot:stri
  const root=seedDirectoryV1(laneRoot),ac=join(root,seed.acDirectory),cas=join(root,seed.casDirectory);
  return Object.freeze<FleetClientV1>({
   ...client,
-  async getResult(key){
+  async getResult(key,signal){
+    if(signal?.aborted)return "down";
    if(hexKey(key)){try{const bytes=new Uint8Array(readFileSync(join(ac,key)));mark(laneRoot,"ac "+key);return bytes;}catch{}}
-   return client.getResult(key);
+   return client.getResult(key,signal);
   },
-  async getBlob(hash,size){
+  async getBlob(hash,size,signal){
+    if(signal?.aborted)return undefined;
    if(hexKey(hash)){
     try{const file=join(cas,hash),bytes=new Uint8Array(readFileSync(file));if(sizedAndDigested(bytes,hash,size)){mark(laneRoot,"cas "+hash);try{unlinkSync(file);}catch{}return bytes;}}catch{}
     try{const stored=readCasObjectSyncV1(casRoot,hash);if(stored!==undefined){const bytes=new Uint8Array(stored);if(sizedAndDigested(bytes,hash,size)){mark(laneRoot,"local "+hash);return bytes;}}}catch{}
    }
-   return client.getBlob(hash,size);
+   return client.getBlob(hash,size,signal);
   },
  });
 }

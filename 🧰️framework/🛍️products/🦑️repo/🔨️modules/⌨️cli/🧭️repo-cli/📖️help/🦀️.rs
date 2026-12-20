@@ -1,6 +1,7 @@
 //! 📖️ Native help for the build catalogue and repository command tree.
 
 use serde_json::Value;
+use semio_framework_repo_cli_help_data::{help_flag,operation_help,root_help,HELP_BACKENDS,HELP_INDEX_JSON,HELP_LANGUAGES};
 use std::io::{self, Write};
 use std::sync::LazyLock;
 
@@ -11,8 +12,7 @@ const LAUNCHER: &str = include_str!("../../../🚀️launcher/🗂️registry/�
 mod values;
 use values::{rows, string};
 
-include!(concat!(env!("OUT_DIR"), "/build-help.rs"));
-static HELP_INDEX: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/build-help-index.json"))).expect("compiled help index"));
+static HELP_INDEX: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(HELP_INDEX_JSON).expect("compiled help index"));
 static LANGUAGES: LazyLock<Vec<Value>> = LazyLock::new(|| serde_json::from_str(HELP_LANGUAGES).expect("compiled help languages"));
 static DOOR_POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(DOOR).expect("build door policy"));
 

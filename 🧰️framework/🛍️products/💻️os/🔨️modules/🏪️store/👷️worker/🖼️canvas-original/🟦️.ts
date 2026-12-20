@@ -1,7 +1,6 @@
-import type { ServerFrame } from "@semio-tech/framework-replication";
+import { decodeOriginalServer, encodeOriginalClient, type OriginalClient, type OriginalServer } from "@semio-tech/framework-replication";
 import type { BackboneWorkerRequest } from "../../../../🟦️";
 import { artifactState, post, type ArtifactState } from "../🧾️document-state/🟦️.ts";
-import { sendWireFrame } from "../🛰️hub-relay/🟦️.ts";
 
 type CanvasRequest=Extract<BackboneWorkerRequest,{kind:"canvas-original-open"|"canvas-original-read"|"canvas-original-cancel"}>;
 export type OriginalReadReceipt = { kind:"progress"; verified:number; total:number } | { kind:"opened"; length:number; hash:readonly number[] } | { kind:"page"; offset:number; bytes:readonly number[] } | { kind:"closed" } | { kind:"missing"; linkKnown:boolean } | { kind:"failed"; code:string };
@@ -12,7 +11,7 @@ const owners=new WeakMap<ArtifactState,Owner>();const queued=new WeakMap<Artifac
 function reply(state:ArtifactState,owner:Owner,status:"opened"|"page"|"closed"|"failed"|"progress",fields:{hash?:string;length?:number;offset?:number;bytes?:readonly number[];verified?:number;total?:number}={}):void {post({kind:"canvas-original-reply",documentId:state.config.documentId,clientInstanceId:owner.client,operationId:owner.operation,status,...fields});}
 function deny(state:ArtifactState,client:string,operation:string,sink:OriginalReadSink|undefined,code:string):void {if(sink)sink({kind:"failed",code});else post({kind:"canvas-original-reply",documentId:state.config.documentId,clientInstanceId:client,operationId:operation,status:"failed"});}
 function deliverClosed(state:ArtifactState,owner:Owner):void {if(owner.failed){if(!owner.sink)reply(state,owner,"failed");}else if(owner.sink)owner.sink({kind:"closed"});else reply(state,owner,"closed");}
-function send(state:ArtifactState,owner:Owner,frame:Parameters<typeof sendWireFrame>[1]):boolean {try{sendWireFrame(state,frame,"command");return true;}catch{if(!owner.failed&&owner.sink)owner.sink({kind:"failed",code:"Unavailable"});owner.closing=true;owner.failed=true;try{owner.socket.close();}catch{}return false;}}
+function send(state:ArtifactState,owner:Owner,frame:OriginalClient):boolean {try{const text=encodeOriginalClient(frame);if(!text||state.socket!==owner.socket||owner.socket.readyState!==WebSocket.OPEN)throw Error("original socket unavailable");owner.socket.send(text);return true;}catch{if(!owner.failed&&owner.sink)owner.sink({kind:"failed",code:"Unavailable"});owner.closing=true;owner.failed=true;try{owner.socket.close();}catch{}return false;}}
 function startQueued(state:ArtifactState):void {const wait=queued.get(state);if(!wait)return;queued.delete(state);if(state.socket!==wait.socket||state.socket?.readyState!==WebSocket.OPEN||!state.hubActorReady||state.status.remote.kind!=="live"||state.openClientInstanceId!==wait.message.clientInstanceId){deny(state,wait.message.clientInstanceId,wait.message.operationId,wait.sink,"Unavailable");return;}if(!state.frontier||JSON.stringify(state.frontier)!==wait.frontier){deny(state,wait.message.clientInstanceId,wait.message.operationId,wait.sink,"StaleFrontier");return;}canvasOriginalRequest(wait.message,wait.sink);}
 function fail(state:ArtifactState,owner:Owner,code:string):void {if(owner.closing)return;owner.failed=true;owner.closing=true;if(owner.sink)owner.sink({kind:"failed",code});send(state,owner,{OriginalCancel:{request_id:owner.request}});}
 /** 🛂️ Admits a canvas original only on the current document actor and committed frontier. */
@@ -33,8 +32,8 @@ export function canvasOriginalRequest(message:CanvasRequest,sink?:OriginalReadSi
  active.pending={offset:message.offset,length:message.length};send(state,active,{OriginalRead:{request_id:active.request,offset:message.offset,length:message.length}});
 }
 /** 📬️ Correlates a bounded response to the exact live socket owner. */
-export function canvasOriginalFrame(state:ArtifactState,frame:ServerFrame):boolean {
- if(typeof frame==="string")return false;let id:number|undefined;
+export function canvasOriginalFrame(state:ArtifactState,frame:OriginalServer):boolean {
+ let id:number|undefined;
  if("OriginalOpened" in frame)id=frame.OriginalOpened.request_id;else if("OriginalPage" in frame)id=frame.OriginalPage.request_id;else if("OriginalProgress" in frame)id=frame.OriginalProgress.request_id;else if("OriginalClosed" in frame)id=frame.OriginalClosed.request_id;else if("OriginalMissing" in frame)id=frame.OriginalMissing.request_id;else if("OriginalError" in frame)id=frame.OriginalError.request_id;else return false;
  const owner=owners.get(state);if(!owner || owner.request!==id || owner.socket!==state.socket)return true;
  if("OriginalProgress" in frame){const {verified_bytes:verified,total_bytes:total}=frame.OriginalProgress;if(!owner.closing&&Number.isSafeInteger(verified)&&Number.isSafeInteger(total)&&verified>=0&&verified<=total){if(owner.sink)owner.sink({kind:"progress",verified,total});else reply(state,owner,"progress",{verified,total});}return true;}
@@ -45,3 +44,10 @@ export function canvasOriginalFrame(state:ArtifactState,frame:ServerFrame):boole
 }
 /** 🔌️ Socket loss invalidates its active original and wakes the waiting mounted port. */
 export function disconnectCanvasOriginal(state:ArtifactState,socket:WebSocket):void {const owner=owners.get(state);if(owner?.socket===socket){owners.delete(state);if(!owner.failed||!owner.sink)deny(state,owner.client,owner.operation,owner.sink,"Unavailable");const wait=queued.get(state);if(wait){queued.delete(state);deny(state,wait.message.clientInstanceId,wait.message.operationId,wait.sink,"Unavailable");}}}
+
+/** 📩️ Decodes original-read replies only from the active document socket. */
+export function canvasOriginalText(state: ArtifactState, socket: WebSocket, text: string): boolean {
+ if (state.socket !== socket) return false;
+ const frame = decodeOriginalServer(text);
+ return frame ? canvasOriginalFrame(state, frame) : false;
+}

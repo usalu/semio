@@ -307,6 +307,27 @@
       "profile": "prototype",
       "sourceCut": false,
       "accept": false
+    },
+    {
+      "variant": "shooting",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": true
+    },
+    {
+      "variant": "shooting",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": false
+    },
+    {
+      "variant": "unrelated",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": true,
+      "accept": false
     }
   ],
   "browser": {

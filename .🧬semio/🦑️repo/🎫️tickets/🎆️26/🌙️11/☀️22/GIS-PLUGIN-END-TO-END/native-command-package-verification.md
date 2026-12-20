@@ -1,0 +1,9 @@
+# Native Command Package Verification
+
+The managed cache-retirement preview received a real 512 MiB grant on `20261220T094217797Z-98055-hjfg1v`. The workspace manifest gate refused twice before graph planning because the registered session crate root imported its enclosing CLI module. The production workspace closure and crate-root predicate identified three offenders among 1,788 crates in `20261220T094417932Z-57754-fbzsbv`. Fleet status and test-rust were the other two. The blocker is `g1-m07-396`.
+
+Each crate now imports its declared owner dependencies directly. Test-rust obtains the same interrupt observer directly from launcher context. The former script-runtime import was a re-export of that function. The three standalone commands are mounted as package dependencies in the native CLI facade. Session ownership detail is in [the session audit](session-package-ownership.md).
+
+Python tomllib checked the resolved dependency names and command imports in `20261220T094532884Z-64100-is59g5` (red) and `20261220T094723500Z-72939-xfragy` (green). The distinct facade dependency check failed for all three before wiring in `20261220T094700034Z-70944-my5dbq` and passed all three afterward in `20261220T094723500Z-72938-7m3omz`. The final production manifest-closure sweep found no offenders across 1,789 packages, including 1,783 explicit library roots, in `20261220T094723567Z-72936-vkzyfh`.
+
+The real manifest gate ran Cargo metadata and passed on its first attempt after the roots were fixed in `20261220T094550352Z-65422-2hx8wj`. The normal managed preview retry `20261220T094609843Z-67194-z7hiyc` also passed the real manifest and command import gates and proceeded to graph planning. This verifies recovery of the build entry point. The type-check in a newly installed repo CLI and preview retirement eligibility remain separate verification steps.

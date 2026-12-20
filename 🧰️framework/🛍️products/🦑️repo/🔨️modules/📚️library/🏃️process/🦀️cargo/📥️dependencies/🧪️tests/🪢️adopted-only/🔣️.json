@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "manifest": "/w/Cargo.toml",
+      "accepted": true
+    },
+    {
+      "name": "other",
+      "manifest": "/w/Other.toml",
+      "accepted": false
+    }
+  ]
+}

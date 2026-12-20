@@ -58,6 +58,7 @@ fn observes_only_the_declared_directory_and_publication_facts() {
     let stamp = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
     let now = stamp + Duration::from_secs(11);
     fs::create_dir(&base).unwrap();
+    let base = fs::canonicalize(base).unwrap();
     for (index, case) in fixture.g("cases").as_array().iter().enumerate() {
         let directory = base.join(index.to_string());
         for entry in case.g("layout").as_array() {
@@ -76,9 +77,14 @@ fn observes_only_the_declared_directory_and_publication_facts() {
             let backing = workspace.entry_facts("fixed.dmg", &|| false).unwrap().unwrap();
             let (dev, ino) = backing.physical_identity();
             let size = backing.byte_length();
-            let mut record = serde_json::json!({"version": 1, "dev": dev, "ino": ino, "size": size});
+            let ancestors: Vec<String> = directory.ancestors().skip(1).map(|path| semio_framework_filesystem_workspace::Workspace::new(path).unwrap().root_identity().unwrap().1.to_string()).collect();
+            let mut record = serde_json::json!({"version": 1, "dev": dev, "ino": ino, "size": size, "mountDirectory": {"dev": dev.to_string()}, "ancestry": ancestors});
             match receipt {
                 "exact" => (),
+                "renumbered" => { record["dev"] = serde_json::json!(dev ^ 1); record["mountDirectory"]["dev"] = serde_json::json!((dev ^ 1).to_string()); },
+                "mount-device" => record["mountDirectory"]["dev"] = serde_json::json!((dev ^ 1).to_string()),
+                "ancestry" => record["ancestry"][0] = serde_json::json!("0"),
+                "missing-ancestry" => { record.as_object_mut().unwrap().remove("ancestry"); },
                 "malformed" => record["dev"] = serde_json::json!(dev.to_string()),
                 "ino" => record["ino"] = serde_json::json!(ino ^ 1),
                 "size" => record["size"] = serde_json::json!(size + 1),

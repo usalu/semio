@@ -51,7 +51,8 @@ pub fn drive_folder_archive<PA: PluginApp>(
                 FolderArchiveLoadAction::Begin { document, schema, .. } => app.validate_folder_archive_target(document, schema),
                 _ => true,
             };
-            slot.folder_archive.turn(slot.cell.lifetime(), request, target, |operation, verified, cx| {
+            let witness = app.document_witness_state();
+            slot.folder_archive.turn(slot.cell.lifetime(), request, target, witness, |operation, verified, cx| {
                 app.begin_paged_document_archive_load(operation, verified, cx)
             }, cx)
         })

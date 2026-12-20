@@ -1,6 +1,7 @@
 //! 🤝️ Reads a strict ancestor's live retained admission without revising or retiring it.
 use super::*;
 use crate::refusal;
+use semio_framework_capacity_run_child::ParentBookingAuthority;
 
 type Ancestor<'a> = dyn Fn(u64) -> Option<(HolderSample, bool)> + Sync + 'a;
 type Cancellation<'a> = dyn Fn() -> Option<Stop> + Sync + 'a;
@@ -51,9 +52,27 @@ pub fn borrowable_parent(grant: &Value) -> bool {
 
 fn unborrowable(english: &str, german: &str) -> io::Error { refusal(english, german) }
 
+fn checked_revision(row: &Value, floor: u64, preempted: bool, fully_booked: bool) -> io::Result<u64> {
+    let revision = field(row, "revision")?;
+    if revision < floor || (fully_booked && (preempted || row.get("lentSinceMs").is_some())) { return Err(invalid()); }
+    Ok(revision)
+}
+
+/// 🌳 Samples a live owner only through the current process's operating-system ancestry.
+pub fn observe_ancestor(pid: u64) -> Option<(HolderSample, bool)> {
+    let observation = semio_framework_process_identity::observe_ancestor(pid)?;
+    let owner = observation.owner;
+    Some((HolderSample { pid: owner.pid, start_ms: owner.start_ms, boot_at_ms: owner.boot_at_ms,
+        now_ms: owner.now_ms, footprint: FootprintSample::Unmeasured }, observation.direct))
+}
+
+#[path = "🌱️supplement.rs"]
+mod supplement;
+
 /// 🧷️ A read-only binding to the same physical grant and a positively observed ancestor.
+#[derive(Clone)]
 pub struct BorrowedAdmission {
-    anchor: GrantAnchor,
+    anchor: std::sync::Arc<GrantAnchor>,
     admitted: Value,
     plan: String,
     phase_marks: bool,
@@ -65,7 +84,7 @@ pub struct BorrowedAdmission {
 impl BorrowedAdmission {
     pub fn open(root: &Path, id: &str, plan: Option<&str>, purpose: Purpose, policy: &MonitorPolicy, ancestor: &Ancestor<'_>, stop: &Cancellation<'_>) -> io::Result<Self> {
         if !LedgerTransaction::recognizes(root)? { return Err(invalid()); }
-        let anchor = GrantAnchor::open(root)?;
+        let anchor = std::sync::Arc::new(GrantAnchor::open(root)?);
         let expires = Instant::now() + policy.lock_wait;
         let (admitted, modified) = loop {
             if stop().is_some() { return Err(io::ErrorKind::Interrupted.into()); }
@@ -116,14 +135,18 @@ impl BorrowedAdmission {
 
     fn id(&self) -> &str { self.admitted["id"].as_str().expect("borrowed grant id") }
 
-    fn check(&self, policy: &MonitorPolicy, ancestor: &Ancestor<'_>, minimum_revision: u64) -> io::Result<Option<Checked>> {
+    fn check(&self, stale: Duration, ancestor: &Ancestor<'_>, minimum_revision: u64, fully_booked: bool) -> io::Result<Option<Checked>> {
+        self.check_with(stale, ancestor, minimum_revision, fully_booked, |_| Ok(())).map(|result| result.map(|(checked, ())| checked))
+    }
+
+    fn check_with<T>(&self, stale: Duration, ancestor: &Ancestor<'_>, minimum_revision: u64, fully_booked: bool, inspect: impl FnOnce(&LedgerTransaction) -> io::Result<T>) -> io::Result<Option<(Checked, T)>> {
         let pid = field(&self.admitted, "pid")?;
         let id=self.id();
         self.anchor.verify()?;
         let row = if let Some(transaction) = LedgerTransaction::try_acquire(&self.anchor.root)? {
             let (row, modified) = transaction.read_grant_stamped(id)?.ok_or_else(lost_grant)?;
             let marker = transaction.preemption(id)?;
-            Some((row, modified, marker))
+            Some((row, modified, marker, inspect(&transaction)?))
         } else {
             None
         };
@@ -133,13 +156,28 @@ impl BorrowedAdmission {
         if observed.pid != pid || observed.start_ms != field(&self.admitted,"startMs")? || direct != self.phase_marks
             || observed.boot_at_ms.abs_diff(field(&self.admitted,"bootAtMs")?) > boot_tolerance
         { return Err(invalid()); }
-        let Some((row, modified, marker))=row else { return Ok(None); };
-        if !stable_reservation(&row, &self.admitted) || !current(&row, modified, observed, policy.stale)?
+        let Some((row, modified, marker, extra))=row else { return Ok(None); };
+        if !stable_reservation(&row, &self.admitted) || !current(&row, modified, observed, stale)?
             || row.get("handover").is_some() || !borrowable_scope(&row) || row.get("holder").is_some()
         { return Err(invalid()); }
-        let revision = field(&row, "revision")?;
-        if revision < minimum_revision { return Err(invalid()); }
-        Ok(Some(Checked { reservation:reservation(&row,id)?,preempted:marker.is_some_and(|marker| matches_marker(&marker,&row)),revision,reading:None,released:false }))
+        let preempted = marker.is_some_and(|marker| matches_marker(&marker, &row));
+        let revision = checked_revision(&row, minimum_revision, preempted, fully_booked)?;
+        Ok(Some((Checked { reservation: reservation(&row, id)?, preempted, revision, reading: None, released: false }, extra)))
+    }
+
+    fn parent_booking_observer(&self, stale: Duration, revision: u64) -> ParentBookingObserver {
+        let issued = self.clone();
+        std::sync::Arc::new(move || {
+            let checked = issued.check(stale, &observe_ancestor, revision, true).ok()??;
+            Some(ParentBooking {
+                grant: issued.id().to_owned(),
+                scope: issued.admitted["rebuildScope"].as_str().map(str::to_owned),
+                pid: issued.admitted["pid"].as_u64()?,
+                start_ms: issued.admitted["startMs"].as_u64()?,
+                boot_at_ms: issued.admitted["bootAtMs"].as_u64()?,
+                revision: checked.revision,
+            })
+        })
     }
 
     pub fn run(&self,command:Command,policy:&MonitorPolicy,ancestor:&Ancestor<'_>,stop:&Cancellation<'_>,start:&dyn Fn()->io::Result<()>)->Result<i32,BorrowError>{
@@ -180,7 +218,7 @@ impl BorrowRuntime<'_> {
     fn check(&self, state: &mut Pulse, now: Instant) -> Option<Reservation> {
         if state.lost.is_some() { return None; }
         state.next=now+self.policy.poll;
-        match self.held.check(self.policy,self.ancestor,state.revision) {
+        match self.held.check(self.policy.stale,self.ancestor,state.revision,false) {
             Ok(Some(checked)) => {
                 state.checked=now;
                 state.revision=checked.revision;
@@ -208,6 +246,14 @@ impl HeldAdmission for BorrowRuntime<'_> {
             }
             std::thread::sleep(self.policy.poll.min(Duration::from_millis(25)));
         }
+    }
+
+    fn parent_booking_authority(&self) -> Option<ParentBookingAuthority> {
+        let state = self.pulse.lock().ok()?;
+        if state.preempted || state.lost.is_some() || (self.stop)().is_some() { return None; }
+        let current = self.held.parent_booking_observer(self.policy.stale, state.revision);
+        let supplemental = self.held.supplemental_authority(self.policy.stale, state.revision, self.policy.poll);
+        Some(ParentBookingAuthority { current, supplemental })
     }
 
     fn stop(&self) -> Option<Stop> {

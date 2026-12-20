@@ -52,8 +52,8 @@ try {
   const roles = (process.env.DRAW_CUT_ROLES ?? "editor,viewer").split(","); if (!roles.length || roles.some(role => role !== "editor" && role !== "viewer")) throw Error("Expected editor or viewer roles");
   for (const role of roles) for (const locale of ["en", "de"]) {
    const output = join(generated, `cut-${run}-${role}-${locale}`);
-   const journeySource = join(root, "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🟦️.mjs"), journeySha = "deb9bd4376ce82d2d5f622cde1e204c70ba904a47f9032bfbce42a01780b8acf";
-   if (role === "editor") { if (await hash(journeySource) !== journeySha) throw Error("Editor journey source differs from the verified bounded-wait version"); await command([...tool, launcher, generated, `cut-${run}-${locale}`, draw, "browser-acceptance", "--serve", origin!, "--locale", locale, "--output", output]); if (await hash(journeySource) !== journeySha) throw Error("Editor journey source changed during execution"); }
+   const journeyPath = "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🟦️.mjs", journeySource = join(root, journeyPath), journeySha = await hash(join(snapshot.root, journeyPath));
+   if (role === "editor") { if (await hash(journeySource) !== journeySha) throw Error("Editor journey source differs from the held cut"); await command([...tool, launcher, generated, `cut-${run}-${locale}`, draw, "browser-acceptance", "--serve", origin!, "--locale", locale, "--output", output]); if (await hash(journeySource) !== journeySha) throw Error("Editor journey source changed during execution"); }
    else await command(["tools", "exec", "--light", "node", "--", join(ticket, "viewer-journey-26.mjs"), origin!, locale, output, pin!, baseline]);
    report.journeys.push({ role, locale, output, result: "passed" }); baseline = await checkpoint(`${role}-${locale}-after`, baseline);
   }

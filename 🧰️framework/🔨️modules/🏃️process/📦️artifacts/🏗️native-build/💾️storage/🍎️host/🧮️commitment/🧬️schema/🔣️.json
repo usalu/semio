@@ -16,8 +16,8 @@
           "de": "Das Host-Zusagenziel {path} ist der Überrest einer früheren Geburt, deren Abbild noch eingehängt ist. Das Abbild aushängen (hdiutil detach) und erneut versuchen."
         },
         "held": {
-          "en": "The host commitment target {path} is the leftover of an earlier birth that a live process still holds (image lease, lane lock or open file). It is retired once the holder ends.",
-          "de": "Das Host-Zusagenziel {path} ist der Überrest einer früheren Geburt, den noch ein lebender Prozess hält (Abbild-Lease, Bahnsperre oder offene Datei). Er wird ausgemustert, sobald der Halter endet."
+          "en": "The host commitment target {path} is the leftover of an earlier birth that a live process still holds: {holders}. It is retired once the holder ends; this birth waited {seconds} s for that.",
+          "de": "Das Host-Zusagenziel {path} ist der Überrest einer früheren Geburt, den noch ein lebender Prozess hält: {holders}. Er wird ausgemustert, sobald der Halter endet; diese Geburt hat dafür {seconds} s gewartet."
         },
         "published": {
           "en": "The host commitment target {path} holds an image with published custody; only its owner retires it, so it is kept.",
@@ -26,6 +26,55 @@
         "kept": {
           "en": "The host commitment target {path} exists and is no retirable directory. Remove it by hand and retry.",
           "de": "Das Host-Zusagenziel {path} existiert und ist kein ausmusterbares Verzeichnis. Von Hand entfernen und erneut versuchen."
+        }
+      }
+    },
+    "Holders": {
+      "const": {
+        "waitMilliseconds": 90000,
+        "pollMilliseconds": 1000,
+        "maximumHolders": 6,
+        "roles": {
+          "image-lease": {
+            "en": "image lease",
+            "de": "Abbild-Lease"
+          },
+          "mapping-lease": {
+            "en": "mapping lease",
+            "de": "Zuordnungs-Lease"
+          },
+          "lane-lock": {
+            "en": "lane lock",
+            "de": "Bahnsperre"
+          },
+          "open-file": {
+            "en": "open file",
+            "de": "offene Datei"
+          }
+        },
+        "holder": {
+          "en": "process {pid}{command} as {role}{seconds}",
+          "de": "Prozess {pid}{command} als {role}{seconds}"
+        },
+        "command": {
+          "en": " ({command})",
+          "de": " ({command})"
+        },
+        "seconds": {
+          "en": ", since {seconds} s",
+          "de": ", seit {seconds} s"
+        },
+        "separator": {
+          "en": "; ",
+          "de": "; "
+        },
+        "none": {
+          "en": "a process that no lease registry, queue ticket, lane lock or open file names",
+          "de": "ein Prozess, den weder Lease-Registrierung, Warteschlangen-Ticket, Bahnsperre noch offene Datei nennt"
+        },
+        "notice": {
+          "en": "[compiler] The leftover compiler parent {path} is held by {holders}; waiting up to {seconds} s for the holder to end.",
+          "de": "[compiler] Der Compiler-Elternteil-Überrest {path} wird gehalten von {holders}; es wird bis zu {seconds} s auf das Ende des Halters gewartet."
         }
       }
     }

@@ -175,7 +175,7 @@ const SETTLE_INTERVAL_MS_V1=1000;
 const SETTLE_MARGIN_MS_V1=60000;
 type SegmentCursorV1={ino:number;offset:number};
 type LeaseRowV1={at:number;until:number};
-type LeaseStateV1={files:Map<string,SegmentCursorV1>;rows:Map<string,Map<string,LeaseRowV1>>;settled:Map<string,number>;result:Map<string,number>|undefined;settledAt:number;horizon:number};
+type LeaseStateV1={files:Map<string,SegmentCursorV1>;rows:Map<string,Map<string,LeaseRowV1>>;settled:Map<string,number>;work:{lines:number;digests:number};requester:number;leases:Map<string,number>;touched:Set<string>;result:Map<string,number>|undefined;settledAt:number;horizon:number};
 const leaseStates=new Map<string,LeaseStateV1>(),leaseReads=new Map<string,Promise<ReadonlyMap<string,number>>>();
 
 /** 🗓️ How long after its expiry a settled lease is still remembered: as long as compaction keeps its lines (segments nobody appended to for two transient leases), after which the object is a plain candidate of the collector, so the settled digests follow the segments instead of every digest the process ever saw. */
@@ -190,13 +190,17 @@ export function dropCasTransientsCacheV1(root:string):void{leaseStates.delete(ro
 /** 📏️ The most digests, actions and settled digests the lease state of this process holds, counted for the status of a server. */
 export function casTransientsCacheSizeV1(root:string):Readonly<{digests:number;settled:number}>{const state=leaseStates.get(root);return Object.freeze({digests:state?.rows.size??0,settled:state?.settled.size??0});}
 
-function foldLeaseLineV1(rows:LeaseStateV1["rows"],line:string):number{
+/** 🔬️ The work the lease state of a root did since it was built: lines parsed and digests whose lease was recomputed, so a test judges the cost of a read by what it did and not by the clock of a loaded host. */
+export function casTransientsWorkV1(root:string):Readonly<{lines:number;digests:number;actions:number}>{const state=leaseStates.get(root);let actions=0;if(state!==undefined)for(const rows of state.rows.values())actions+=rows.size;return Object.freeze({lines:state?.work.lines??0,digests:state?.work.digests??0,actions});}
+
+function foldLeaseLineV1(rows:LeaseStateV1["rows"],line:string,touched:Set<string>):number{
  if(line==="")return 0;
  try{
   const row=JSON.parse(line) as {d?:unknown;u?:unknown;a?:unknown;h?:unknown};
   if(typeof row.d!=="string"||!DIGEST.test(row.d)||typeof row.u!=="number")return 0;
   const at=typeof row.a==="number"?row.a:0,action=typeof row.h==="string"?row.h:"";let actions=rows.get(row.d);
   if(actions===undefined)rows.set(row.d,actions=new Map());
+  touched.add(row.d);
   const held=actions.get(action);
   if(held===undefined||at>held.at)actions.set(action,{at,until:row.u});else if(at===held.at)held.until=Math.max(held.until,row.u);
   return at;
@@ -225,7 +229,8 @@ async function readCasTransientsOnceV1(root:string,requesterLeaseMs:number,slice
   infos.set(name,{ino:info.ino,size:info.size});
  }catch{}
  if(state!==undefined)for(const [name,cursor] of state.files){const info=infos.get(name);if(info===undefined||info.ino!==cursor.ino||info.size<cursor.offset){state=undefined;break;}}
- if(state===undefined){state={files:new Map(),rows:new Map(),settled:new Map(),result:undefined,settledAt:0,horizon:0};}
+ if(state!==undefined&&state.requester!==requesterLeaseMs)state=undefined;
+ if(state===undefined){state={files:new Map(),work:{lines:0,digests:0},requester:requesterLeaseMs,rows:new Map(),settled:new Map(),leases:new Map(),touched:new Set(),result:undefined,settledAt:Number.NEGATIVE_INFINITY,horizon:0};}
  leaseStates.set(root,state);
  for(const [name,info] of infos){
   const cursor=state.files.get(name)??{ino:info.ino,offset:0};
@@ -233,23 +238,34 @@ async function readCasTransientsOnceV1(root:string,requesterLeaseMs:number,slice
   let handle;try{handle=await open(join(directory,name),"r");}catch{continue;}
   try{
    const buffer=Buffer.allocUnsafe(info.size-cursor.offset),{bytesRead}=await handle.read(buffer,0,buffer.length,cursor.offset),end=buffer.subarray(0,bytesRead).lastIndexOf(10);
-   if(end>=0){for(const line of buffer.subarray(0,end).toString("utf8").split("\n")){state.horizon=Math.max(state.horizon,foldLeaseLineV1(state.rows,line));await slicer.turn();}cursor.offset+=end+1;state.result=undefined;}
+   if(end>=0){for(const line of buffer.subarray(0,end).toString("utf8").split("\n")){state.work.lines++;state.horizon=Math.max(state.horizon,foldLeaseLineV1(state.rows,line,state.touched));await slicer.turn();}cursor.offset+=end+1;state.result=undefined;}
    state.files.set(name,cursor);
   }catch{}finally{await handle.close().catch(()=>undefined);}
  }
- if(state.result!==undefined&&nowMs-state.settledAt<SETTLE_INTERVAL_MS_V1)return state.result;
- const horizon=Math.min(nowMs,state.horizon);
- for(const [digest,actions] of state.rows){
-  let live=false,until=0;
-  for(const [action,row] of actions){if(row.until+settleMarginMs>horizon)live=true;const bound=casLeaseUntilV1(action,row,actions,requesterLeaseMs);if(bound>until)until=bound;}
-  if(!live){state.settled.set(digest,Math.max(state.settled.get(digest)??0,until));state.rows.delete(digest);}
-  await slicer.turn();
+ const sweepDue=nowMs<state.settledAt||nowMs-state.settledAt>=SETTLE_INTERVAL_MS_V1;
+ if(state.result!==undefined&&state.touched.size===0&&!sweepDue)return state.result;
+ const current=state,leaseOf=(digest:string):void=>{
+  current.work.digests++;
+  const actions=current.rows.get(digest);let until=current.settled.get(digest)??0;
+  if(actions!==undefined)for(const [action,row] of actions){const bound=casLeaseUntilV1(action,row,actions,requesterLeaseMs);if(bound>until)until=bound;}
+  if(until>0||(actions===undefined&&current.settled.has(digest)))current.leases.set(digest,until);else current.leases.delete(digest);
+ };
+ for(const digest of state.touched){leaseOf(digest);await slicer.turn();}
+ state.touched.clear();
+ if(sweepDue){
+  const horizon=Math.min(nowMs,state.horizon);
+  for(const [digest,actions] of state.rows){
+   let folded=0;const ended:string[]=[];
+   for(const [action,row] of actions){if(action.startsWith(CAS_OPERATION_LEASE_PREFIX_V1))continue;const bound=casLeaseUntilV1(action,row,actions,requesterLeaseMs);if(bound+settleMarginMs<=horizon){if(bound>folded)folded=bound;ended.push(action);}}
+   for(const [action,row] of actions){if(!action.startsWith(CAS_OPERATION_LEASE_PREFIX_V1)||row.until+settleMarginMs>horizon)continue;const requester=action.slice(CAS_OPERATION_LEASE_PREFIX_V1.length);if(!actions.has(requester)||ended.includes(requester)){if(row.until>folded)folded=row.until;ended.push(action);}}
+   if(ended.length>0){for(const action of ended)actions.delete(action);state.settled.set(digest,Math.max(state.settled.get(digest)??0,folded));if(actions.size===0)state.rows.delete(digest);}
+   await slicer.turn();
+  }
+  for(const [digest,until] of state.settled){if(until+SETTLED_RETENTION_MS_V1<horizon){state.settled.delete(digest);if(state.rows.has(digest))leaseOf(digest);else state.leases.delete(digest);}await slicer.turn();}
+  state.settledAt=nowMs;
  }
- for(const [digest,until] of state.settled){if(until+SETTLED_RETENTION_MS_V1<horizon)state.settled.delete(digest);await slicer.turn();}
- const leases=new Map<string,number>(state.settled);
- for(const [digest,actions] of state.rows){let until=state.settled.get(digest)??0;for(const [action,row] of actions){const bound=casLeaseUntilV1(action,row,actions,requesterLeaseMs);if(bound>until)until=bound;}if(until>0)leases.set(digest,until);await slicer.turn();}
- state.result=leases;state.settledAt=nowMs;
- return leases;
+ state.result=new Map(state.leases);
+ return state.result;
 }
 
 /** ⏳️ The expiry one lease line grants: the scheduler's operation lease (`op-<action>`) as written, renewed while the operation lives; a requester's lease (`<action>` or anonymous) at most `requesterLeaseMs` after it was taken, and never past the operation lease of the same action once the scheduler holds that operation, so a client that asks for a long fixed lease cannot keep inputs beyond the upload, the operation and the grace.

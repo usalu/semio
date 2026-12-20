@@ -1,0 +1,9 @@
+# Typed Puzzle topology and preview evidence
+
+Puzzle 3D now derives topology nodes from the committed object's typed document fields and object-kind catalog. This removes the intermediate scene projection, which copied object geometry, reference metadata, and the full catalog before topology selected only IDs. The ordering and identity rules remain expressed by the same topology traversal, including qualified vortex IDs and the existing owner relation. The updated native law asserts concrete object, vortex, attraction, volume, reference and catalog rows in order. Both changed Rust files parse with the installed nightly formatter. The exact locked editor-surface test invocation stopped during resolution of `pin-project-lite` 0.2.19, so the native regression and the allocation result remain unverified.
+
+The 2D streamed-drag check now requires an actual screenshot before and during the drag. The fixture covers a missing image on either side, an empty image, a stationary frame, and a changed frame. All 64 Puzzle package tests across 17 files passed, and strict lifecycle TypeScript checks passed.
+
+The current Nakagin audit found that the Store reports a default Project receipt as `Blocked`. The mounted stall observer has no authentic witness for progress inside the projection cursor. Treating paid work as advancement could mask a stalled cursor, so the stall rule was left in place. See `nakagin-stall-frontier-audit-dec20.md`.
+
+Fleet workers became ready, so a fresh bounded remote test was attempted. Run `20261220T063707515Z-13-le5tvj` refused admission because requesting replica g1-m04 had no live source cut. No current graph generation or declared Puzzle WASM receipt was available. Fresh publication, activation, and the English and German 2D, 3D and 5D browser journeys remain open.

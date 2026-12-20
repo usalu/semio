@@ -48,11 +48,11 @@ struct Run { code: i32, full: bool }
 impl space::Execution for Run { fn full(&self) -> bool { self.full } }
 
 #[derive(Default)]
-struct Watch { capacity: CapacityObserver, full: bool, tempfail: bool, foreign: bool }
+struct Watch { capacity: CapacityObserver, full: bool, tempfail: bool, foreign: bool, track_owned: bool, owned: super::attempt::evidence::Evidence }
 
 /// 🔁️ What one run tells the retry loop: whether it ended only on units that waited for admission or memory.
 #[derive(Default)]
-struct Round { tempfail: std::sync::atomic::AtomicBool }
+struct Round { tempfail: std::sync::atomic::AtomicBool, owned: Mutex<super::attempt::evidence::Evidence> }
 
 /// ⏱️ The bounds of the compiler admission (`Policy.bounds`): the tag a waiting wrapper leaves, the pauses between the runs and the budget of all of them.
 /// @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
@@ -65,9 +65,9 @@ fn bound(name: &str) -> u64 { admission_bounds()[name].as_u64().expect("admissio
 
 /// 🔎️ What one output line of Cargo says about the failure: `Some(true)` a compiler wrapper that ended `EX_TEMPFAIL` after waiting for admission, `Some(false)` any other failed unit (a process that exited with another status, a compiler error), `None` nothing about it.
 fn failure_line(text: &str) -> Option<bool> {
-    let tag = |name: &str| admission_bounds()[name].as_str().expect("admission tag").trim_end().to_owned();
-    if text.contains(&tag("parentMemoryFinalTag")) { return Some(false); }
-    if text.contains(&tag("tempfailTag")) || text.contains(&tag("parentMemoryTag")) { return Some(true); }
+    let tag = |name: &str| admission_bounds()[name].as_str().expect("admission tag").trim_end();
+    if text.contains(tag("parentMemoryFinalTag")) { return Some(false); }
+    if text.contains(tag("tempfailTag")) || text.contains(tag("parentMemoryTag")) { return Some(true); }
     let other = (text.contains("process didn't exit successfully") && !text.contains("(exit status: 75)")) || text.starts_with("error[") || (text.starts_with("error: could not compile") && text.contains("previous error"));
     other.then_some(false)
 }
@@ -88,7 +88,23 @@ fn observer(watch: Arc<Mutex<Watch>>) -> crate::repo_cli::owned_child::OutputObs
             let mut seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             seen.capacity.line(text);
             if !seen.full && space::disk_full_text(text) { seen.full = true; }
-            match failure_line(text) { Some(true) => seen.tempfail = true, Some(false) => seen.foreign = true, None => {} }
+            let failure = failure_line(text);
+            match failure {
+                Some(true) => seen.tempfail = true,
+                Some(false) => seen.foreign = true,
+                None => {}
+            }
+            if seen.track_owned {
+                let structured = if text.starts_with('{') && text.len() <= 1 << 20 {
+                    serde_json::from_str::<serde_json::Value>(text).ok()
+                } else { None };
+                let compiler_error = structured.is_some_and(|row| row["reason"] == "compiler-message" && row["message"]["level"] == "error");
+                if compiler_error || super::attempt::evidence::plain_foreign(text) || text.len() > 1 << 20 {
+                    seen.owned = super::attempt::evidence::Evidence::Ambiguous;
+                } else if failure == Some(true) {
+                    seen.owned.observe(text, true);
+                }
+            }
         }
         if pending.len() > 1 << 20 { pending.clear(); }
     })
@@ -286,7 +302,7 @@ impl space::CriticalPorts for World<'_> {
     }
 }
 
-fn host_guard(context: &Context<'_>, store: &Path) -> Result<(), i32> {
+pub(in super::super) fn host_guard(context: &Context<'_>, store: &Path) -> Result<(), i32> {
     let partition = store.display().to_string();
     approach(store, context.stop);
     space::require_host_above_critical(&partition, &mut World { store, stop: context.stop }).map(|_| ()).map_err(|critical| { eprintln!("{critical}"); 75 })
@@ -308,22 +324,39 @@ fn capacity_fault(cache: &Path, id: &str, placed: &Placed, store: &Path) -> i32 
 mod hold_decision;
 
 /// ▶️ Runs the Cargo child once in a held lane: the lock check, the child, the capacity verdict; the lane outputs are retained before the lane is released.
-fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync), round: &Round) -> Run {
+fn attempt(context: &Context<'_>, store: &Path, owned: Option<&super::OwnedRounds>, invocation: &(dyn Fn() -> Option<i32> + Sync), round: &Round) -> Run {
     let held = if context.shared { place(store, context.root, context.words, context.fresh, context.configuration, context.stop) } else { None };
     if held.is_none() && (context.shared || (context.stop)()) { return Run { code: if (context.stop)() { 130 } else { 75 }, full: false }; }
     let lane = held.as_ref().map(|held| held.id().to_owned());
     let placed = held.as_ref().map(|held| held.placed());
+    let verify_source = || -> Result<(), i32> {
+        if let Some(owned) = owned {
+            owned.source().recheck(context.stop).map_err(|error| {
+                eprintln!("{}", semio_framework_repo_cargo_request::message("retainedSource", &[("detail", error.to_string())]));
+                if (context.stop)() { 130 } else { 2 }
+            })?;
+        }
+        Ok(())
+    };
     let body = || -> Result<Run, ()> {
+        if let Err(code) = verify_source() { return Ok(Run { code, full: false }); }
         if context.compile { if let Err(code) = ensure_lock(context, store) { return Ok(Run { code, full: false }); } }
         let tries = Cell::new(0);
         let run = || {
-            let watch = Arc::new(Mutex::new(Watch::default()));
+            if let Err(code) = verify_source() { round.tempfail.store(false, std::sync::atomic::Ordering::Relaxed); return Run { code, full: false }; }
+            if let Some(owned) = owned { owned.clear(); }
+            let watch = Arc::new(Mutex::new(Watch { track_owned: owned.is_some(), ..Watch::default() }));
             crate::repo_cli::owned_child::observe_output(observer(watch.clone()));
             let code = invocation().unwrap_or(2);
-            let seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            if let Err(code) = verify_source() { round.tempfail.store(false, std::sync::atomic::Ordering::Relaxed); return Run { code, full: false }; }
+            let mut seen = watch.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             let (code, notice) = seen.capacity.settle(code, context.words.first().map_or("cargo", String::as_str));
             if let Some(notice) = notice { eprintln!("{notice}"); }
             round.tempfail.store(code != 0 && seen.tempfail && !seen.foreign, std::sync::atomic::Ordering::Relaxed);
+            if owned.is_some() {
+                let evidence = if seen.full { super::attempt::evidence::Evidence::None } else { std::mem::take(&mut seen.owned) };
+                *round.owned.lock().unwrap_or_else(|error| error.into_inner()) = evidence;
+            }
             Run { code, full: code != 0 && seen.full }
         };
         let result = space::retry_when_full(run, |failed| {
@@ -344,6 +377,7 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
             if (context.stop)() { return Err(Run { code: 130, full: false }); }
             Ok(())
         }, || { tries.set(tries.get() + 1); eprintln!("{}", message("fullRetry", &[("attempt", tries.get().to_string())])); }, None);
+        if let Err(code) = verify_source() { return Ok(Run { code, full: false }); }
         if hold_decision::serve(context.hold, result.full, round.tempfail.load(std::sync::atomic::Ordering::Relaxed)) { super::hold(result.code, lane.as_deref(), store, context.stop); }
         if result.full { if let (Some(id), Some(placed)) = (lane.as_deref(), placed.as_ref()) { return Ok(Run { code: capacity_fault(&store.join("u"), id, placed, store), full: true }); } }
         Ok(result)
@@ -365,23 +399,61 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
     }
 }
 
+fn retry_round_status(code: i32, tempfail: bool, cancelled: bool) -> Option<i32> {
+    match (code, cancelled, tempfail) {
+        (0, _, _) => Some(0),
+        (_, true, _) => Some(130),
+        (_, false, true) => None,
+        _ => Some(code),
+    }
+}
+
 /// 🪝️ Runs the whole Cargo launch with its hooks and answers the exit status: `invocation` starts the registered Cargo child and answers its status.
 pub(in super::super) fn drive(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync)) -> i32 {
+    drive_with_owned(context, store, None, invocation)
+}
+
+pub(in super::super) fn drive_with_owned(context: &Context<'_>, store: &Path, owned: Option<&super::OwnedRounds>, invocation: &(dyn Fn() -> Option<i32> + Sync)) -> i32 {
+    if (context.stop)() { return 130; }
     if context.compile {
         install_incremental(context.words.first().map(String::as_str));
-        if let Err(code) = generated_sources(context, store) { return code; }
+        if owned.is_none() {
+            if let Err(code) = generated_sources(context, store) { return code; }
+        }
         if let Err(code) = host_guard(context, store) { return code; }
     }
     let (round_state, mut round) = (Round::default(), 0u32);
     loop {
+        if (context.stop)() { return 130; }
         round_state.tempfail.store(false, std::sync::atomic::Ordering::Relaxed);
-        let code = attempt(context, store, invocation, &round_state).code;
-        if code == 0 || (context.stop)() || !round_state.tempfail.load(std::sync::atomic::Ordering::Relaxed) { return code; }
+        let code = attempt(context, store, owned, invocation, &round_state).code;
+        let tempfail = round_state.tempfail.load(std::sync::atomic::Ordering::Relaxed);
+        let decision = retry_round_status(code, tempfail, code != 0 && (context.stop)());
+        if let Some(owned) = owned {
+            let evidence = std::mem::take(&mut *round_state.owned.lock().unwrap_or_else(|error| error.into_inner()));
+            owned.complete(code, decision.is_none(), context.stop, &evidence);
+        }
+        if let Some(status) = decision { return status; }
         round += 1;
         let pause = tempfail_pause(round);
         eprintln!("{}", message("tempfailRetry", &[("round", round.to_string()), ("seconds", pause.as_secs().to_string())]));
         let until = std::time::Instant::now() + pause;
-        while std::time::Instant::now() < until { if (context.stop)() { return 130; } std::thread::sleep(std::time::Duration::from_millis(250)); }
+        loop {
+            let remaining = until.saturating_duration_since(std::time::Instant::now());
+            if remaining.is_zero() { break; }
+            if (context.stop)() { return 130; }
+            std::thread::sleep(remaining.min(std::time::Duration::from_millis(250)));
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn cargo_retry_round_has_one_terminal_verdict() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/cargo-retry-round.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let status = retry_round_status(row["code"].as_i64().unwrap() as i32, row["tempfail"].as_bool().unwrap(), row["cancelled"].as_bool().unwrap());
+        assert_eq!(status.map(i64::from), row["status"].as_i64(), "{}", row["name"]);
     }
 }
 

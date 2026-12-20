@@ -1,0 +1,47 @@
+[
+  {
+    "id": "old-unmeasured",
+    "operation": "interactive-service",
+    "aged": true,
+    "retained": true,
+    "unknown": false,
+    "observed": null,
+    "expected": 256
+  },
+  {
+    "id": "unknown-service",
+    "operation": "interactive-service",
+    "aged": true,
+    "retained": true,
+    "unknown": true,
+    "observed": null,
+    "expected": 1024
+  },
+  {
+    "id": "unknown-normal",
+    "operation": "test",
+    "aged": true,
+    "retained": false,
+    "unknown": true,
+    "observed": null,
+    "expected": 1024
+  },
+  {
+    "id": "unknown-ramping",
+    "operation": "test",
+    "aged": false,
+    "retained": false,
+    "unknown": true,
+    "observed": null,
+    "expected": 1024
+  },
+  {
+    "id": "unknown-aged-plan",
+    "operation": "graph-plan",
+    "aged": true,
+    "retained": true,
+    "unknown": true,
+    "observed": null,
+    "expected": 1024
+  }
+]

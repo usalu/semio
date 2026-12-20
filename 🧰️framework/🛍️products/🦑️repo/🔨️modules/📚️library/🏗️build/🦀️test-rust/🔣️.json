@@ -19,9 +19,10 @@
  },
  "texts": {
   "usage": {
-   "en": "usage: repo test-rust [--no-merge] [--json] <crate>::<module>::<test>...",
-   "de": "Aufruf: repo test-rust [--no-merge] [--json] <Crate>::<Modul>::<Test>..."
+   "en": "usage: repo test-rust [--no-merge | --retained=<digest>] [--json] <crate>::<module>::<test>...",
+   "de": "Aufruf: repo test-rust [--no-merge | --retained=<Digest>] [--json] <Crate>::<Modul>::<Test>..."
   },
+  "retainedRefused": {"en":"Retained Rust test refused: {reason}","de":"Eingefrorener Rust-Test abgelehnt: {reason}"},
   "discoveryFailed": {"en":"Cargo could not describe the workspace test targets.","de":"Cargo konnte die Testziele des Workspace nicht ermitteln."},
   "unknownCrate": {
    "en": "No workspace crate is named {crate} (a crate name with _ or the package name with -)",
@@ -42,6 +43,10 @@
   "verdict": {
    "en": "test-rust: {path} {verdict}",
    "de": "test-rust: {path} {verdict}"
+  },
+  "invocationFailed": {
+   "en": "Cargo exited with code {exitCode} before the selected test binary reported results.",
+   "de": "Cargo wurde mit Status {exitCode} beendet, bevor das gewählte Testprogramm Ergebnisse meldete."
   },
   "notRun": {
    "en": "The test did not run (no test of this exact name, or the crate did not compile)",

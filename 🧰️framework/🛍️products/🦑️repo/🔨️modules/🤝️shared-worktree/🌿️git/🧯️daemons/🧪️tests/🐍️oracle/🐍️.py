@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🐍️ Independent oracle of the helper daemons (`../../🟦️.ts`): client count of a socket listing, state and processor time of a `ps` row, the idle verdict, the attribution of daemons by socket, the typed table of the Windows collector and the retirement decision over its listings, the memory text, the record rows and the retirement decision of a scenario. It shares no code with the TypeScript and reads the same language-agnostic fixture.
+"""🐍️ Independent oracle of the helper daemons (`../../🟦️.ts`): client count of a socket listing, state and processor time of a `ps` row, the idle verdict, the attribution of daemons by socket, the typed table of the Windows collector and the retirement decision over its listings, the age of a process and the reaping plan of a group, the memory text, the record rows and the retirement decision of a scenario. It shares no code with the TypeScript and reads the same language-agnostic fixture.
 usage: 🐍️.py <🧫️fixtures/🔣️.json>    prints one JSON document {clients, activity, verdicts, attribution, scenarios, windows, windowsScenarios, memory, retirements}, each keyed by the id of the vector
 Python 3.9 compatible."""
 import json,re,sys
@@ -153,6 +153,25 @@ def retirements(text):
         if ok: out.append({k:row[k] for k in ("atMs","kind","repo","pid","bytes","boundBytes","idleMs","reason")})
     return out
 
+def age(text):
+    m=re.match(r"^\s*(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)\s*$",text)
+    if not m: return None
+    d,h,mi,s=[int(x) if x else 0 for x in m.groups()]
+    return ((d*24+h)*60+mi)*60000+s*1000
+
+def plan(vector):
+    group,settle=vector["group"],vector["settle"]
+    base={"repo":group["repo"],"keep":None,"reap":[]}
+    ds=group["daemons"]
+    if any(x["ageMs"] is None for x in ds): return dict(base,defer="unverified")
+    if not ds: return dict(base,defer="single")
+    youngest=min(x["ageMs"] for x in ds)
+    if youngest<settle: return dict(base,defer="settling")
+    if group["runs"] is False: return dict(base,reap=[{"pid":x["pid"],"reason":"orphan"} for x in sorted(ds,key=lambda x:x["pid"])])
+    newest=sorted(ds,key=lambda x:(x["ageMs"],-x["pid"]))[0]["pid"]
+    if len(ds)==1: return dict(base,keep=newest,defer="single")
+    return dict(base,keep=newest,reap=[{"pid":x["pid"],"reason":"superseded"} for x in sorted(ds,key=lambda x:x["pid"]) if x["pid"]!=newest])
+
 if __name__=="__main__":
     data=json.load(open(sys.argv[1],encoding="utf8"))
     result={
@@ -165,5 +184,7 @@ if __name__=="__main__":
         "windowsScenarios":{v["id"]:windows_scenario(v) for v in data["windowsScenarios"]},
         "memory":{str(v["bytes"]):memory(v["bytes"]) for v in data["memory"]},
         "retirements":{v["id"]:retirements(v["text"]) for v in data["retirements"]},
+        "ages":{v["id"]:age(v["text"]) for v in data["ages"]},
+        "plans":{v["id"]:plan({"group":v["group"],"settle":data["reaping"]["settleMilliseconds"]}) for v in data["reaping"]["plans"]},
     }
     sys.stdout.buffer.write(json.dumps(result,sort_keys=True,ensure_ascii=False).encode("utf8"))

@@ -14,6 +14,9 @@
 #[allow(dead_code)]
 #[path = "../../../🪓️termination/🎟️admitted/🦀️.rs"]
 mod admitted;
+#[path = "🔖️owned-growth/🦀️.rs"]
+mod owned_growth;
+pub(crate) use owned_growth::Capability as VerifiedOwnedCompilerInput;
 
 /// 🧬️ Session ownership inside the rustc wrapper: rustc inherits the owner token Cargo's owning `repo` session tagged, and that session's sentinel and sweep already cover it.
 /// @see ../../../🪓️termination/🧹️session/🦀️.rs
@@ -25,7 +28,7 @@ mod session {
 }
 #[cfg(windows)]
 #[path = "../../../../⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs"]
-mod windows_child;
+pub(crate) mod windows_child;
 
 use admitted::{Observed, Stop};
 use std::env;
@@ -173,9 +176,18 @@ fn post_link_run(arguments: &[OsString]) -> Option<(OsString, Vec<OsString>)> {
 }
 
 /// 📍️ Resolves a path rustc received relative to its working directory, so the broker sees the same file.
-fn absolute(path: &str) -> String {
-    if path.is_empty() || std::path::Path::new(path).is_absolute() { return path.to_string(); }
-    env::current_dir().map(|directory| directory.join(path).to_string_lossy().into_owned()).unwrap_or_else(|_| path.to_string())
+fn path_at(path: &str, cwd: Option<&Path>) -> String {
+    if path.is_empty() || Path::new(path).is_absolute() { return path.to_string(); }
+    cwd.map_or_else(|| path.to_owned(), |directory| directory.join(path).to_string_lossy().into_owned())
+}
+
+fn absolute(path: &str) -> String { path_at(path, env::current_dir().ok().as_deref()) }
+
+fn unit_at(args: &[String], vars: &dyn Fn(&str) -> Option<String>, cwd: Option<&Path>) -> Option<Unit> {
+    parse_unit(args, vars).map(|unit| Unit {
+        source: path_at(&unit.source, cwd), out_dir: path_at(&unit.out_dir, cwd),
+        externs: unit.externs.iter().map(|path| path_at(path, cwd)).collect(), ..unit
+    })
 }
 
 /// 🔤️ Encodes one JSON string literal.
@@ -204,10 +216,14 @@ fn admit_request(unit: &Unit, pass: &str, pid: u32) -> String {
 
 /// 📨️ The `AdmitRequestV1` line of a unit with the explicit `alone` flag (`AdmitRequestV1.alone` of the schema).
 fn admit_line(unit: &Unit, pass: &str, pid: u32, alone: bool) -> String {
-    let list = |values: &[String]| values.iter().map(|value| json_string(value)).collect::<Vec<_>>().join(",");
     let local_input = env::var("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").ok()
-        .filter(|key| key.len() == 64 && key.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
-        .map(|key| format!(",\"localInputKey\":{}", json_string(&key))).unwrap_or_default();
+        .filter(|key| key.len() == 64 && key.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)));
+    admit_line_with_input(unit, pass, pid, alone, local_input.as_deref())
+}
+
+fn admit_line_with_input(unit: &Unit, pass: &str, pid: u32, alone: bool, input: Option<&str>) -> String {
+    let list = |values: &[String]| values.iter().map(|value| json_string(value)).collect::<Vec<_>>().join(",");
+    let local_input = input.map(|key| format!(",\"localInputKey\":{}", json_string(key))).unwrap_or_default();
     let codegen = unit.codegen_units.map(|count| format!(",\"codegenUnits\":{count}")).unwrap_or_default();
     let lto = unit.lto.as_deref().map(|value| format!(",\"lto\":{}", json_string(value))).unwrap_or_default();
     let alone = if alone { ",\"alone\":true" } else { "" };
@@ -217,6 +233,25 @@ fn admit_line(unit: &Unit, pass: &str, pid: u32, alone: bool) -> String {
         json_string(&unit.out_dir), json_string(&unit.extra_filename), json_string(&unit.source), json_string(&unit.manifest_dir), unit.primary, unit.emits_link,
         unit.build_script_out_dir.as_deref().map(json_string).unwrap_or_else(|| "null".to_string()), list(&unit.externs), local_input, codegen, lto, alone
     )
+}
+
+/// 📋 The exact ordinary admission that the native compiler owner expects from its wrapper.
+pub(crate) struct OwnedCompilerAdmission {
+    pub(crate) wrapper_pid: u32,
+    pub(crate) local_input_key: String,
+    pub(crate) frame: String,
+}
+
+/// 🔏 Projects an already verified compiler plan and actual wrapper PID for broker issuance.
+pub(crate) fn expected_owned_compiler_admission(
+    expanded: &[String], cwd: &Path, vars: &dyn Fn(&str) -> Option<String>,
+    pass: &str, wrapper_pid: u32, full_input_key: &str, alone: bool,
+) -> Option<OwnedCompilerAdmission> {
+    if wrapper_pid == 0 || !cwd.is_absolute() || pass.is_empty() || !owned_growth::input_digest_is_exact(full_input_key) { return None; }
+    let unit = unit_at(expanded, vars, Some(cwd))?;
+    if unit.source.is_empty() || unit.out_dir.is_empty() { return None; }
+    let frame = admit_line_with_input(&unit, pass, wrapper_pid, alone, Some(full_input_key));
+    Some(OwnedCompilerAdmission { wrapper_pid, local_input_key: full_input_key.to_owned(), frame })
 }
 
 /// ⏱️ Milliseconds since the Unix epoch, the time base every driver process shares.
@@ -483,6 +518,10 @@ const INCOMPLETE_BINDING: u8 = 2;
 impl Broker {
     /// 🔌️ Sends the admission request. Unix keeps an EOF reader after admission, while Windows releases its synchronous reader before reporting RSS.
     fn connect(endpoint: &Path, request: &str) -> std::io::Result<Broker> {
+        Self::connect_with_replies(endpoint, request, Vec::new())
+    }
+
+    fn connect_with_replies(endpoint: &Path, request: &str, owned_replies: Vec<String>) -> std::io::Result<Broker> {
         #[cfg(unix)]
         let mut stream = std::os::unix::net::UnixStream::connect(endpoint)?;
         #[cfg(windows)]
@@ -503,14 +542,22 @@ impl Broker {
             loop {
                 if stop.load(Ordering::Acquire) { break; }
                 let mut line = String::new();
-                let item = match reader.read_line(&mut line) {
+                let read = if owned_replies.is_empty() {
+                    reader.read_line(&mut line)
+                } else {
+                    use std::io::Read;
+                    (&mut reader).take(513).read_line(&mut line)
+                };
+                let item = match read {
                     Ok(0) => Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "broker closed")),
+                    Ok(_) if !owned_replies.is_empty() && (line.len() > 512 || !line.ends_with('\n')) => Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid owned broker frame")),
                     Ok(_) => Ok(line),
                     Err(error) => Err(error),
                 };
+                let control = item.as_ref().is_ok_and(|line| owned_replies.iter().any(|reply| line.trim_end() == reply));
                 let verdict = item.as_ref().ok().and_then(|line| decode_verdict(line.trim_end()).ok());
                 if sender.send(item).is_err() { break; }
-                if verdict == Some(false) { continue; }
+                if control || verdict == Some(false) { continue; }
                 #[cfg(unix)]
                 if verdict == Some(true) {
                     use std::io::Read;
@@ -547,9 +594,13 @@ impl Broker {
 
     /// 📥️ Waits for the next verdict; `true` once admitted. A broker that sends no line for `silence` is reported as `TimedOut`.
     fn verdict(&self, silence: Duration) -> std::io::Result<bool> {
+        decode_verdict(self.next_line(silence)?.trim_end())
+    }
+
+    fn next_line(&self, silence: Duration) -> std::io::Result<String> {
         let lines = self.lines.lock().map_err(|_| std::io::Error::other("broker reader poisoned"))?;
         match lines.recv_timeout(silence) {
-            Ok(line) => decode_verdict(line?.trim_end()),
+            Ok(line) => line,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err(std::io::Error::new(std::io::ErrorKind::TimedOut, format!("broker silent for {silence:?}"))),
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "broker closed")),
         }
@@ -794,9 +845,87 @@ fn admit_with_retries<T>(mut attempt: impl FnMut() -> std::io::Result<T>, attemp
 /// running can admit a waiter within its parent grant, or refuse the job without starting rustc.
 fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>, bound: Duration, mut elapsed: impl FnMut() -> Duration) -> std::io::Result<()> {
     while !verdict()? {
-        if elapsed() >= bound { return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("{TEMPFAIL_TAG}waited {} s in the compiler queue while Cargo holds its unit locks; Cargo ends to free them and `repo cargo` runs the build again, finished units are kept / {} s in der Compiler-Warteschlange gewartet, während Cargo seine Einheiten-Sperren hält; Cargo endet, um sie freizugeben, und `repo cargo` startet den Build erneut, fertige Einheiten bleiben erhalten", bound.as_secs(), bound.as_secs()))); }
+        if elapsed() >= bound { return Err(queue_tempfail(bound, None)); }
     }
     Ok(())
+}
+
+fn queue_tempfail(bound: Duration, owned: Option<&str>) -> std::io::Error {
+    let owned = owned.map_or(String::new(), |proof| format!("{proof} "));
+    std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("{TEMPFAIL_TAG}{owned}waited {} s in the compiler queue while Cargo holds its unit locks; Cargo ends to free them and `repo cargo` runs the build again, finished units are kept / {} s in der Compiler-Warteschlange gewartet, während Cargo seine Einheiten-Sperren hält; Cargo endet, um sie freizugeben, und `repo cargo` startet den Build erneut, fertige Einheiten bleiben erhalten", bound.as_secs(), bound.as_secs()))
+}
+
+fn owned_line(
+    broker: &Broker, deadline: Instant, cancelled: &impl Fn() -> bool,
+) -> std::io::Result<Option<String>> {
+    loop {
+        if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+        let wait = deadline.saturating_duration_since(Instant::now());
+        if wait.is_zero() { return Ok(None); }
+        match broker.next_line(wait.min(Duration::from_millis(25))) {
+            Ok(line) => return Ok(Some(line)),
+            Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {}
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct OwnedDeadlines {
+    attach: Duration,
+    admission: Duration,
+    detach: Duration,
+}
+
+const OWNED_DEADLINES: OwnedDeadlines = OwnedDeadlines {
+    attach: Duration::from_secs(5), admission: ADMISSION_TEMPFAIL, detach: Duration::from_secs(1),
+};
+
+fn admit_owned(
+    endpoint: &Path, request: &str, capacity: &owned_growth::Capability, cancelled: impl Fn() -> bool,
+    deadlines: OwnedDeadlines,
+) -> std::io::Result<Broker> {
+    let mut client = owned_growth::Client::new(capacity);
+    if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+    let broker = Broker::connect_with_replies(endpoint, &(capacity.frame("growth-attach") + "\n"),
+        ["growth-attached", "growth-pending", "growth-detached"].map(|op| capacity.frame(op)).into())?;
+    let attached = owned_line(&broker, Instant::now()+deadlines.attach, &cancelled)?;
+    if let Some(refusal) = attached.as_deref().and_then(|line| owned_growth::refusal(line.trim_end())) { return Err(refusal); }
+    if !attached.is_some_and(|line| client.attached(line.trim_end())) {
+        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "owned broker attach was not acknowledged"));
+    }
+    if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+    broker.send(request)?;
+    let deadline = Instant::now() + deadlines.admission;
+    let mut observed_queue = false;
+    while let Some(line) = owned_line(&broker, deadline, &cancelled)? {
+        let line = line.trim_end();
+        if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+        observed_queue = true;
+        if client.growth_pending(line) { continue; }
+        if let Some(refusal) = owned_growth::refusal(line) { return Err(refusal); }
+        if decode_verdict(line)? { return Ok(broker); }
+        client.ordinary_queue();
+    }
+    if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+    if let Some(frame) = client.detach_at_capacity_timeout(true, false) {
+        let acknowledged = if broker.send(&(frame + "\n")).is_ok() {
+            match owned_line(&broker, Instant::now()+deadlines.detach, &cancelled) {
+                Ok(Some(line)) => {
+                    let line = line.trim_end();
+                    if let Some(refusal) = owned_growth::refusal(line) { return Err(refusal); }
+                    client.detached(line)
+                },
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => return Err(error),
+                _ => false,
+            }
+        } else { false };
+        if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+        let proof = acknowledged.then(|| capacity.proof());
+        return Err(queue_tempfail(deadlines.admission, proof.as_deref()));
+    }
+    if observed_queue { return Err(queue_tempfail(deadlines.admission, None)); }
+    Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "owned broker returned no admission verdict"))
 }
 
 /// 🔌️ The typed notice (English, then German) of a scheduler that could not reach its broker in `ADMISSION_ATTEMPTS` tries; a refusal (`PermissionDenied`) is no unreachable broker and is reported as the broker's own bilingual answer, never as a number of attempts. A refused or missing endpoint is a broker that ended or stopped accepting: the broker replaces its listener within its check interval (`Policy.bounds.listenerCheckMilliseconds`), which the pauses of `admit_with_retries` outlast, so a refusal that persists means the build that owned the endpoint is gone.
@@ -874,14 +1003,27 @@ mod terminal {
 }
 
 /// 🔏️ Admits, runs and reports one rustc unit through the broker.
-fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path, pass: &str) -> Result<ExitCode, String> {
-    let broker = admit_with_retries(|| {
-        let broker = Arc::new(Broker::connect(endpoint, &admit_request(unit, pass, std::process::id()))?);
-        let began = Instant::now();
-        await_admission(|| broker.verdict(ADMISSION_SILENCE), ADMISSION_TEMPFAIL, || began.elapsed())?;
-        Ok(broker)
-    }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15))).map_err(|error| unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error))?;
-    let terminal = terminal::Guard::new().map_err(|error| error.to_string())?;
+fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path, pass: &str, owned: Option<&owned_growth::Capability>) -> Result<ExitCode, String> {
+    let owned_terminal = owned.map(|_| terminal::Guard::new()).transpose().map_err(|error| error.to_string())?;
+    let broker = if let Some((capacity, terminal)) = owned.zip(owned_terminal.as_ref()) {
+        if env::var("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").ok().as_deref() != Some(capacity.input_digest()) {
+            return Err("owned growth requires the exact verified compiler input digest".to_owned());
+        }
+        let alone = env::var("SEMIO_RUSTC_UNIT_ALONE").is_ok_and(|value| value == "1");
+        let request = admit_line_with_input(unit, pass, std::process::id(), alone, Some(capacity.input_digest()));
+        admit_owned(endpoint, &request, capacity, || terminal.stop().is_some(), OWNED_DEADLINES).map(Arc::new)
+    } else {
+        admit_with_retries(|| {
+            let broker = Arc::new(Broker::connect(endpoint, &admit_request(unit, pass, std::process::id()))?);
+            let began = Instant::now();
+            await_admission(|| broker.verdict(ADMISSION_SILENCE), ADMISSION_TEMPFAIL, || began.elapsed())?;
+            Ok(broker)
+        }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15)))
+    }.map_err(|error| unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error))?;
+    let terminal = match owned_terminal {
+        Some(terminal) => terminal,
+        None => terminal::Guard::new().map_err(|error| error.to_string())?,
+    };
     let stop = || terminal.stop().or_else(|| broker.lost.load(Ordering::Acquire).then_some(Stop::Preempted));
     let start_ms = now_ms();
     let mut command = Command::new(rustc);
@@ -948,11 +1090,13 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path, 
     Ok(exit_code(usage.exit))
 }
 
-fn run_unit(program: &OsString, args: &[OsString], unit: Option<Unit>, waits: bool) -> ExitCode {
-    let Some(unit) = unit else { return passthrough(program, args, waits); };
+fn run_unit(program: &OsString, args: &[OsString], unit: Option<Unit>, waits: bool, owned: Option<&VerifiedOwnedCompilerInput>) -> ExitCode {
+    let Some(unit) = unit else {
+        return if owned.is_some() { owned_binding_refusal() } else { passthrough(program, args, waits) };
+    };
     let endpoint = env::var_os(BROKER_ENVIRONMENT);
     let pass = env::var_os(PASS_ENVIRONMENT);
-    if endpoint.is_none() && pass.is_none() && !env::var_os(NATIVE_WRAPPER_ENVIRONMENT).is_some_and(|value| value == "1") {
+    if owned.is_none() && endpoint.is_none() && pass.is_none() && !env::var_os(NATIVE_WRAPPER_ENVIRONMENT).is_some_and(|value| value == "1") {
         return passthrough(program, args, waits);
     }
     let endpoint = endpoint.filter(|value| !value.is_empty());
@@ -961,28 +1105,54 @@ fn run_unit(program: &OsString, args: &[OsString], unit: Option<Unit>, waits: bo
         eprintln!("semio-build-scheduler: compiler broker binding is incomplete / Bindung an den Compiler-Broker ist unvollständig");
         return ExitCode::from(INCOMPLETE_BINDING);
     };
-    scheduled(program, args, &unit, Path::new(&endpoint), &pass).unwrap_or_else(|error| {
+    scheduled(program, args, &unit, Path::new(&endpoint), &pass, owned).unwrap_or_else(|error| {
         eprintln!("semio-build-scheduler: {error}");
         ExitCode::from(exit_status(&error))
     })
 }
 
+/// 🔎 Recognizes the reserved compiler selector without granting its private authority.
+pub fn is_owned_compiler_selector(argument: &std::ffi::OsStr) -> bool {
+    owned_growth::reserved_argument().is_some_and(|value| argument == std::ffi::OsStr::new(value))
+}
+
 /// 🚀️ Entry: `semio-build-scheduler <rustc> <args…>`.
 pub fn main() -> ExitCode {
-    let process: Vec<OsString> = env::args_os().collect();
+    dispatch_cli(env::args_os().collect(), |process| selected_main(process, None))
+}
+
+fn dispatch_cli(process: Vec<OsString>, run: impl FnOnce(Vec<OsString>) -> ExitCode) -> ExitCode {
+    let Some(argument) = owned_growth::reserved_argument() else { return owned_binding_refusal() };
+    if process.get(1).is_some_and(|value| value == argument) { return owned_binding_refusal() }
+    run(process)
+}
+
+/// 🔏 Runs only the native compiler unit selected by a verified owned launcher.
+pub(crate) fn main_for_owned_attempt(capability: &VerifiedOwnedCompilerInput) -> ExitCode {
+    selected_main(env::args_os().collect(), Some(capability))
+}
+
+fn owned_binding_refusal() -> ExitCode {
+    eprintln!("semio-build-scheduler: owned growth requires an exact compiler unit / Wachstum der eigenen Zuteilung erfordert eine exakte Compiler-Einheit");
+    ExitCode::from(INCOMPLETE_BINDING)
+}
+
+fn selected_main(process: Vec<OsString>, owned: Option<&VerifiedOwnedCompilerInput>) -> ExitCode {
     if let Some((program, args)) = post_link_run(&process) {
+        if owned.is_some() { return owned_binding_refusal(); }
         let text: Vec<String> = args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
         let unit = post_link_tool(&program).and_then(|tool| parse_tool_unit(tool, &text));
-        return run_unit(&program, &args, unit, false);
+        return run_unit(&program, &args, unit, false, None);
     }
-    let mut arguments = env::args_os().skip(1);
+    let mut arguments = process.into_iter().skip(1);
     let Some(rustc) = arguments.next() else {
         eprintln!("semio-build-scheduler: expected <rustc> <arguments…>");
         return ExitCode::from(2);
     };
     let args: Vec<OsString> = arguments.collect();
     let text = match expand_admission_arguments(&args) { Ok(text) => text, Err(error) => { eprintln!("semio-build-scheduler: {error}"); return ExitCode::from(1); } };
-    let unit = parse_unit(&text, &|name| env::var(name).ok()).map(|unit| Unit { source: absolute(&unit.source), out_dir: absolute(&unit.out_dir), externs: unit.externs.iter().map(|path| absolute(path)).collect(), ..unit });
+    let cwd = env::current_dir().ok();
+    let unit = unit_at(&text, &|name| env::var(name).ok(), cwd.as_deref());
     let tokens = admitted_tokens();
     let (threads, serial, serial_link) = match compiler_parallelism(&args, tokens) {
         Ok(policy) => policy,
@@ -991,13 +1161,33 @@ pub fn main() -> ExitCode {
     let (mut args, copies) = match bounded_argfiles(&args, Some(threads)) { Ok(result) => result, Err(error) => { eprintln!("semio-build-scheduler: {error}"); return ExitCode::from(1); } };
     if serial { args.extend([OsString::from("-Z"), OsString::from("no-parallel-backend")]); }
     if serial_link { args.extend([OsString::from("-C"), OsString::from("link-arg=--threads=1")]); }
-    let code = run_unit(&rustc, &args, unit, !copies.is_empty());
+    let code = run_unit(&rustc, &args, unit, !copies.is_empty(), owned);
     for copy in copies { let _ = std::fs::remove_file(copy); }
     code
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn private_selector_matches_the_authored_delivery_protocol() {
+        let selector = super::owned_growth::reserved_argument().expect("closed protocol");
+        assert!(super::is_owned_compiler_selector(std::ffi::OsStr::new(selector)));
+        assert!(!super::is_owned_compiler_selector(std::ffi::OsStr::new("--semio-owned-compiler-v1x")));
+        assert!(!super::is_owned_compiler_selector(std::ffi::OsStr::new("rustc")));
+    }
+
+    #[test]
+    fn reserved_private_entry_never_reaches_compiler_dispatch() {
+        use std::cell::Cell;
+        let called = Cell::new(false);
+        let args = vec!["scheduler".into(), "--semio-owned-compiler-v1".into(), "rustc".into()];
+        let result = super::dispatch_cli(args, |_| { called.set(true); std::process::ExitCode::SUCCESS });
+        assert_eq!(result, std::process::ExitCode::from(super::INCOMPLETE_BINDING));
+        assert!(!called.get());
+        let ordinary = vec!["scheduler".into(), "rustc".into()];
+        assert_eq!(super::dispatch_cli(ordinary, |_| { called.set(true); std::process::ExitCode::SUCCESS }), std::process::ExitCode::SUCCESS);
+        assert!(called.get());
+    }
     use super::*;
 
     #[test]
@@ -1436,4 +1626,115 @@ mod tests {
     fn escapes_json() {
         assert_eq!(json_string("a\"b\\c\n🎟️"), "\"a\\\"b\\\\c\\n🎟️\"");
     }
+    #[test]
+    fn owned_growth_admit_projection_uses_only_the_exact_plan_and_observed_wrapper() {
+        let cwd = std::env::current_dir().unwrap();
+        let source_key = "a".repeat(64);
+        let compiler = ["--crate-name", "fixture", "--crate-type=rlib", "--out-dir", "outputs", "--extern", "dep=libdep.rlib", "src/lib.rs"].map(str::to_owned);
+        let env = |name: &str| match name {
+            "CARGO_PKG_NAME" => Some("fixture-package".to_owned()),
+            "CARGO_PKG_VERSION" => Some("1.0.0".to_owned()),
+            "CARGO_MANIFEST_DIR" => Some(cwd.to_string_lossy().into_owned()),
+            _ => None,
+        };
+        let projected = expected_owned_compiler_admission(&compiler, &cwd, &env, "cargo", 251, &source_key, false).unwrap();
+        let wrapper = unit_at(&compiler, &env, Some(&cwd)).unwrap();
+        assert_eq!(projected.wrapper_pid, 251);
+        assert_eq!(projected.local_input_key, source_key);
+        assert_eq!(projected.frame, admit_line_with_input(&wrapper, "cargo", 251, false, Some(&source_key)));
+        assert!(projected.frame.contains(&json_string(&cwd.join("src/lib.rs").to_string_lossy())));
+        assert!(projected.frame.contains(&json_string(&cwd.join("outputs").to_string_lossy())));
+        assert!(expected_owned_compiler_admission(&["--print=cfg".into()], &cwd, &env, "cargo", 251, &source_key, false).is_none());
+        assert!(expected_owned_compiler_admission(&compiler, Path::new("ambient"), &env, "cargo", 251, &source_key, false).is_none());
+        assert!(expected_owned_compiler_admission(&compiler, &cwd, &env, "cargo", 0, &source_key, false).is_none());
+    }
+
+    #[test]
+    fn owned_growth_missing_compiler_unit_does_not_run_passthrough() {
+        let cap = VerifiedOwnedCompilerInput::verified(2, "a".repeat(64), "b".repeat(64)).unwrap();
+        let executable = OsString::from("nonexistent-owned-compiler-fixture");
+        let exit = run_unit(&executable, &[], None, false, Some(&cap));
+        assert_eq!(exit, ExitCode::from(INCOMPLETE_BINDING));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn owned_growth_socket_writes_detach_only_for_a_verified_pending_deadline() {
+        use std::{io::BufReader, os::unix::net::UnixListener};
+        const SOURCE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        const INPUT: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let timeout = Duration::from_secs(2);
+        for (index, scenario) in ["detached", "changed-ack", "ordinary", "cancelled", "eof", "unissued", "unqualified-growth"].into_iter().enumerate() {
+            let path = std::path::PathBuf::from(format!("owned-growth-{}-{index}.sock", std::process::id()));
+            let listener = UnixListener::bind(&path).unwrap();
+            let stopped = Arc::new(AtomicBool::new(false));
+            let stopped_by_server = stopped.clone();
+            let owned = owned_growth::Capability::verified(2, SOURCE.into(), INPUT.into()).unwrap();
+            let server_owned = owned_growth::Capability::verified(2, SOURCE.into(), INPUT.into()).unwrap();
+            let expected_admit = format!("{{\"v\":1,\"op\":\"admit\",\"localInputKey\":\"{INPUT}\"}}\n");
+            let server_admit = expected_admit.clone();
+            let server = std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream.set_read_timeout(Some(timeout)).unwrap();
+                let mut lines = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                lines.read_line(&mut line).unwrap();
+                assert_eq!(line.trim_end(), server_owned.frame("growth-attach"));
+                if scenario == "unissued" {
+                    writeln!(stream, r#"{{"v":1,"op":"growth-refused","reason":"unit-authority"}}"#).unwrap();
+                    line.clear();
+                    assert_eq!(lines.read_line(&mut line).unwrap(), 0, "ordinary admit must wait for attach");
+                    return false;
+                }
+                writeln!(stream, "{}", server_owned.frame("growth-attached")).unwrap();
+                line.clear();
+                lines.read_line(&mut line).unwrap();
+                assert_eq!(line, server_admit);
+                if scenario == "unqualified-growth" {
+                    writeln!(stream, r#"{{"v":1,"op":"growth-refused","reason":"unqualified-growth"}}"#).unwrap();
+                    line.clear();
+                    assert_eq!(lines.read_line(&mut line).unwrap(), 0);
+                    return false;
+                }
+                if scenario == "ordinary" {
+                    writeln!(stream, r#"{{"v":1,"op":"verdict","admitted":false}}"#).unwrap();
+                } else {
+                    writeln!(stream, "{}", server_owned.frame("growth-pending")).unwrap();
+                }
+                if scenario == "eof" { return false; }
+                if scenario == "cancelled" { stopped_by_server.store(true, Ordering::Release); }
+                line.clear();
+                let bytes = lines.read_line(&mut line).unwrap();
+                if matches!(scenario, "detached" | "changed-ack") {
+                    assert_eq!(line.trim_end(), server_owned.frame("growth-detach"));
+                    let ack = if scenario == "changed-ack" {
+                        owned_growth::Capability::verified(3, SOURCE.into(), INPUT.into()).unwrap().frame("growth-detached")
+                    } else { server_owned.frame("growth-detached") };
+                    writeln!(stream, "{ack}").unwrap();
+                    line.clear();
+                    assert_eq!(lines.read_line(&mut line).unwrap(), 0);
+                    true
+                } else {
+                    assert_eq!(bytes, 0);
+                    false
+                }
+            });
+            let deadlines = OwnedDeadlines {attach: timeout, admission: Duration::from_millis(75), detach: timeout};
+            let error = match admit_owned(&path, &expected_admit, &owned, || stopped.load(Ordering::Acquire), deadlines) {
+                Ok(_) => panic!("unexpected admission for {scenario}"),
+                Err(error) => error,
+            };
+            assert_eq!(server.join().unwrap(), matches!(scenario, "detached" | "changed-ack"), "{scenario}");
+            std::fs::remove_file(&path).unwrap();
+            assert_eq!(error.to_string().contains(&owned.proof()), scenario == "detached", "{scenario}");
+            if scenario == "unissued" { assert!(error.to_string().contains("owned broker authority")); }
+            if scenario == "unqualified-growth" { assert!(error.to_string().contains("authenticated growth is unavailable")); }
+            assert_eq!(error.kind(), match scenario {
+                "cancelled" => std::io::ErrorKind::Interrupted,
+                "eof" => std::io::ErrorKind::UnexpectedEof,
+                _ => std::io::ErrorKind::PermissionDenied,
+            }, "{scenario}");
+        }
+    }
+
 }

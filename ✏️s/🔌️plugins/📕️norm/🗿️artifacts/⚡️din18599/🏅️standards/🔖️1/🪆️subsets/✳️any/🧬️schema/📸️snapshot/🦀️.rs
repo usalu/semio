@@ -167,6 +167,58 @@ pub enum FanOperatingSchedule {
     ClassroomOrKindergarten2018,
 }
 
+/// 🕰️ Explicit DIN V 18599-10 occupancy profile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum OccupancyProfile {
+    IndividualOffice2018,
+    GroupOffice2018,
+    OpenPlanOffice2018,
+    MeetingAndSeminar2018,
+    ServiceCounterHall2018,
+    Retail2018,
+    RefrigeratedFoodRetail2018,
+    SchoolClassroom2018,
+    LectureHallAuditorium2018,
+    PatientBedroom2018,
+    HotelRoom2018,
+    Canteen2018,
+    Restaurant2018,
+    CommercialKitchen2018,
+    KitchenSupport2018,
+    Washrooms2018,
+    OtherOccupiedRoom2018,
+    AncillaryRoom2018,
+    Circulation2018,
+    StorageTechnicalArchive2018,
+    DataCentre2018,
+    IndustrialHeavyWork2018,
+    IndustrialMediumWork2018,
+    IndustrialLightWork2018,
+    SpectatorArea2018,
+    TheatreFoyer2018,
+    TheatreStage2018,
+    ExhibitionAndCongress2018,
+    MuseumConservation2018,
+    LibraryReading2018,
+    LibraryOpenAccess2018,
+    LibraryStorage2018,
+    SportsHall2018,
+    PrivateCarPark2018,
+    PublicCarPark2018,
+    Sauna2018,
+    Fitness2018,
+    Laboratory2018,
+    DiagnosisTreatment2018,
+    SpecialistCare2018,
+    GeneralCareCirculation2018,
+    HealthcarePractice2018,
+    LogisticsHall2018,
+}
+
 /// 🧱 DIN V 18599-2 thermal mass class of a zone: the effective heat storage capacity C_wirk per net floor area is 50 (light), 90 (medium) or 130 (heavy) Wh/(m²·K); `Custom` takes the explicit value of the zone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -258,6 +310,36 @@ pub enum Adjacency {
     UnheatedAttic,
 }
 
+/// ☀️ Documented geometry for one rectangular single-façade area.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct FacadeDaylightEvidence {
+    pub room_depth_m: f64,
+    pub room_width_m: f64,
+    pub opening_width_m: f64,
+    pub lintel_height_m: f64,
+    pub work_plane_height_m: f64,
+    pub allow_extended_depth: bool,
+    pub reference: String,
+}
+
+/// 💡️ Documented rectangular artificial-light area geometry.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct LightingRoomIndexEvidence {
+    pub room_length_m: f64,
+    pub room_width_m: f64,
+    pub luminaire_height_m: f64,
+    pub work_plane_height_m: f64,
+    pub reference: String,
+}
+
 /// 🗺️ Thermal zone with part-10 usage profile and setpoints.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -285,6 +367,15 @@ pub struct ThermalZone {
     #[value(default)]
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     pub fan_schedule: Option<FanOperatingSchedule>,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    pub occupancy_profile: Option<OccupancyProfile>,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    pub facade_daylight: Option<FacadeDaylightEvidence>,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    pub lighting_room_index: Option<LightingRoomIndexEvidence>,
 }
 
 /// 🧱 Envelope element (area, U, orientation, g, Fc, adjacency).
@@ -416,6 +507,51 @@ pub struct PvMonthlyEvidence {
     pub plane_irradiation_kwh_m2: [f64; 12],
 }
 
+/// 🌬️ One net power class with an optional open upper bound.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct WindPowerClass {
+    pub upper_mps: Option<f64>,
+    pub net_power_kw: f64,
+}
+
+/// 🌪️ Documented wind climate and turbine power curve.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct WindProductionEvidence {
+    pub near_building: bool,
+    pub hub_height_m: f64,
+    pub height_exponent: f64,
+    pub rated_power_kw: f64,
+    pub wind_speed_at_10m_mps: [f64; 12],
+    pub wind_source: String,
+    pub power_source: String,
+    pub power_classes: Vec<WindPowerClass>,
+}
+
+/// ⚡️ Project evidence for annual heat-led cogeneration.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct HeatLedCogenerationEvidence {
+    pub heat_led: bool,
+    pub annual_delivered_heat_kwh: f64,
+    pub network_efficiency: f64,
+    pub cogeneration_heat_share: f64,
+    pub electricity_to_heat_ratio: f64,
+    pub cogeneration_total_efficiency: f64,
+    pub peak_heat_efficiency: f64,
+    pub reference: String,
+}
+
 /// ☀️ On-site renewables / PV (DIN V 18599-9).
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -429,6 +565,12 @@ pub struct Renewables {
     #[value(default)]
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     pub pv_monthly: Option<PvMonthlyEvidence>,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    pub heat_led_cogeneration: Option<HeatLedCogenerationEvidence>,
+    #[value(default)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
+    pub wind_production: Option<WindProductionEvidence>,
 }
 
 /// 📐️ Monthly climate data for balancing (DIN V 18599-10): parent-owned persisted state of the document and the literal
@@ -570,6 +712,9 @@ pub mod subjects {
                 thermal_mass_class: ThermalMassClass::Medium,
                 c_wirk_wh_m2k: 90.0,
                 fan_schedule: None,
+                occupancy_profile: None,
+                facade_daylight: None,
+                lighting_room_index: None,
             }],
             elements: vec![
                 EnvelopeElement { id: "wall-n".into(), label_en: "North wall".into(), label_de: "Nordwand".into(), kind: ElementKind::Wall, zone_id: "zone-living".into(), area_m2: 42.0, u_value_w_m2k: wall_u, orientation_deg: 0.0, tilt_deg: 90.0, g_value: 0.6, fc: 1.0, transparent_area_ratio: None, adjacency: Adjacency::Outdoor },
@@ -605,7 +750,7 @@ pub mod subjects {
             lighting: LightingSystem {
                 control_factor: if compliant { 0.8 } else { 1.0 },
             },
-            renewables: Renewables { pv_area_m2: pv, pv_efficiency: 0.18, solar_thermal_kwh_a: if compliant { 1200.0 } else { 0.0 }, pv_monthly: None },
+            renewables: Renewables { pv_area_m2: pv, pv_efficiency: 0.18, solar_thermal_kwh_a: if compliant { 1200.0 } else { 0.0 }, pv_monthly: None, heat_led_cogeneration: None, wind_production: None },
             climate: MonthlyClimate::potsdam_reference(),
             climate_table: din18599_climate_table_child(&MonthlyClimate::potsdam_reference()),
         }
@@ -616,7 +761,7 @@ pub mod subjects {
         let mut doc = base_house(true);
         doc.heating.energy_carrier = "biomass".into();
         doc.dhw.energy_carrier = "biomass".into();
-        doc.renewables = Renewables { pv_area_m2: 0.0, pv_efficiency: 0.0, solar_thermal_kwh_a: 0.0, pv_monthly: None };
+        doc.renewables = Renewables { pv_area_m2: 0.0, pv_efficiency: 0.0, solar_thermal_kwh_a: 0.0, pv_monthly: None, heat_led_cogeneration: None, wind_production: None };
         doc
     }
 
@@ -644,6 +789,9 @@ pub mod subjects {
                 thermal_mass_class: ThermalMassClass::Medium,
                 c_wirk_wh_m2k: 90.0,
                 fan_schedule: None,
+                occupancy_profile: None,
+                facade_daylight: None,
+                lighting_room_index: None,
             },
             ThermalZone {
                 id: "zone-office".into(),
@@ -660,6 +808,9 @@ pub mod subjects {
                 thermal_mass_class: ThermalMassClass::Medium,
                 c_wirk_wh_m2k: 90.0,
                 fan_schedule: None,
+                occupancy_profile: None,
+                facade_daylight: None,
+                lighting_room_index: None,
             },
         ];
         for el in &mut doc.elements {

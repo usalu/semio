@@ -1,0 +1,12 @@
+{
+  "sampleAtMs": 950,
+  "decisionAtMs": 1000,
+  "active": 40,
+  "reserved": 100,
+  "known": 25,
+  "nested": 1,
+  "lent": 1,
+  "limit": 32,
+  "committed": 4000,
+  "unrealized": 3500
+}

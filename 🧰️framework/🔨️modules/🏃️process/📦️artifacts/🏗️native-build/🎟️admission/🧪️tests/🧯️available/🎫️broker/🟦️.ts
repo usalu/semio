@@ -58,12 +58,12 @@ test("the broker learns only after confirming the exact local compiler input", a
   };
   const {v:_version,op:_operation,pass:_pass,pid:_pid,localInputKey:_inputKey,...facts}=request;
   expect(await recallProvenanceV1(ordinaryCargo,facts)).toBeUndefined();
-  expect(await replayCachedUnitV1(ordinaryCargo,facts,"cache-key",null)).toBe(false);
+  expect(await replayCachedUnitV1(ordinaryCargo,facts,"cache-key",null)).toBe("disabled");
   expect(await brokerWouldWaitV1(ordinaryCargo,facts)).toBeUndefined();
   expect(await brokerWouldWaitV1(ordinaryCargo,facts,localInputKey)).toBe(false);
   expect(await recallProvenanceV1(ordinaryCargo,facts,localInputKey)).toMatchObject({peakRssBytes:256*MiB});
   await recall(localInputKey);
-  expect(await replayCachedUnitV1({...ordinaryCargo,SEMIO_UNIT_CACHE_BROKER_REPLAY:"on"},facts,"c".repeat(64),null)).toBe(true);
+  expect(await replayCachedUnitV1({...ordinaryCargo,SEMIO_UNIT_CACHE_BROKER_REPLAY:"on"},facts,"c".repeat(64),null)).toBe("recorded");
   expect(verified.map(row=>[row.key,row.peakRssBytes])).toEqual([[unitKeyV1(request,pass.profile),256*MiB]]);
  }finally{await broker.close();}
 });

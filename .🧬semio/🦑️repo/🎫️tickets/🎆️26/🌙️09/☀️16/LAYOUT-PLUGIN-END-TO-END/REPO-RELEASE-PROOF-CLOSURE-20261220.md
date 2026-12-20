@@ -1,0 +1,5 @@
+# Repo Release Proof Closure
+
+Restored the authenticated g1-m21 authored release plan inspector (peer SHA-256 `4ceee8c365f80a9094b20d93806789204b120c83ddec019a6cf0801b0de2f9eb`) and retained compiler store reader (peer SHA-256 `74fd87237e75e3117849edf9c7a35739837578e1bd3f1a0af31b57491ff410c0`). Both were additive exact matches to the live owners. They preserve frozen-cut, invocation, physical manifest, live store and toolchain custody checks.
+
+The release-entry Bun bundle linked 3760 modules; the root entry linked 4945 modules. Release preflight and source selection passed 20 tests and 50 assertions. The broader release suite initially found a missing bilingual `scopeRefused` schema message and two stale assertions; after repairing the schema and updating tests for existing fail-closed scoped locks and canonical binary arguments, it passed nine tests and 221 assertions. `repo --version` and a managed light native tool command succeeded; those commands do not independently prove a particular implementation seal digest. No heavy build was launched.

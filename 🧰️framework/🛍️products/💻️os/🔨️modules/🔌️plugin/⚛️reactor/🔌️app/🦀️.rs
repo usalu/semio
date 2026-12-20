@@ -85,9 +85,26 @@ pub struct ProjectionCaptureStatus { pub operation: u64, pub state: ProjectionCa
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ProjectionCapturePageProgress { pub complete: bool, pub terminal: bool }
 
+pub use semio_plugin_decl_app::OriginalMediaArchiveProducer;
+
+/// 🧷️ Owns recovery of an archive load until its response reaches the reactor route.
+pub trait OriginalArchiveAbandon: Send {
+    /// 🔒️ Records the result of the exact archive admission.
+    fn set_admitted(&mut self,admitted:bool);
+    /// 📍️ Reports whether this lease still owns an admitted load.
+    fn is_admitted(&self)->bool;
+    /// 🧹️ Retires an abandoned admitted load or closes an unadmitted lease.
+    fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>;
+    /// 📏️ Accounts for the lease allocation after close.
+    fn release_demand(&self)->semio_framework_value::RetirementDemand;
+}
+
 /// 🎞️ Retains the exact media operation and its terminal publication while the input command stays open.
 #[derive(Default)]
 pub struct OriginalMediaImport {
+    pub archive_producer: Option<Box<dyn OriginalMediaArchiveProducer>>,
+    pub archive_abandon: Option<Box<dyn OriginalArchiveAbandon>>,
+    pub archive_witness: Option<(u64,u64)>,
     pub operation: Option<semio_framework_job::Operation>,
     pub terminal: Option<Result<(), semio_plugin_decl_tool_records::ArtifactBoundedToolFault>>,
     pub complete: bool,
@@ -480,6 +497,16 @@ pub trait PluginApp: Send + 'static {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "paged document hydration is unavailable for this app").into())
     }
 
+    /// 📄️ Transfers the decoded command's original parent pages with its recursive member roster.
+    fn begin_command_document_archive_load(
+        &mut self, _operation: u64, _archive: &mut protocol::DocumentArchivePack,
+        _pages: &mut protocol::channel::archive_ingress::DocumentArchiveParentPages,
+        _admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "paged command archive loading is unavailable for this app").into())
+    }
+
     /// 🎟️ Transfers one recursive archive owner into a fixed operation slot before decode.
     fn begin_document_archive_load(&mut self, _operation:u64, _archive:&mut protocol::DocumentArchivePack, _admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, _cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive loading is unavailable for this app").into())
@@ -501,6 +528,8 @@ pub trait PluginApp: Send + 'static {
     fn cancel_document_archive_load(&mut self, _operation: u64) -> Result<(), Fault> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive loading is unavailable for this app"))
     }
+    /// 🧹️ Cancels and retires an archive load whose response was provably abandoned.
+    fn retire_abandoned_document_archive_load(&mut self,_operation:u64,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"abandoned archive load retirement is not implemented").into())}
     /// 📨️ Releases one terminal archive operation after the caller consumed its status.
     fn acknowledge_document_archive_load(&mut self, _operation: u64) -> Result<(), Fault> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive loading is unavailable for this app"))
@@ -714,7 +743,18 @@ pub trait PluginApp: Send + 'static {
     fn accepts_original_structured_media(&self,_port:&str,_schema:&str,_media_type:&semio_framework::MediaType)->bool{false}
     /// 📄️ Borrows the media type under which the app's mounted natural-file codec imports bytes of this format; `None` when the codec is absent or foreign.
     fn original_natural_file_media_type(&self,_port:&str,_format_kind:&str)->Option<semio_framework::MediaType>{None}
+    /// 🗂️ Selects an owned archive producer for this exact natural-media source.
+    fn prepares_original_media_archive(&self,_port:&str,_media:&Media)->bool{false}
+    /// 🫴️ Atomically admits a funded producer into the original command's retained receiver; pending leaves no producer or app-owned source borrow.
+    fn begin_original_media_archive(&mut self,_port:&str,_media:&Media,_receiver:&mut Option<Box<dyn OriginalMediaArchiveProducer>>,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original media archive preparation is not implemented").into())}
     /// 🎟️ Keeps an original media command open while its exact producer publishes and retires; it acknowledges only a result page the host already presented to the shell, so every page reaches the shell exactly once.
+    /// 🧭️ Reborrows the current mounted target for one funded archive producer turn.
+    fn advance_original_media_archive(
+        &self, _port: &str, _media: &Media, _producer: &mut dyn OriginalMediaArchiveProducer,
+        _archive: &mut Option<protocol::DocumentArchivePack>, _cx: &mut StepContext<'_>,
+    ) -> Result<bool, OriginalTurnFailure> {
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "original media archive target is unavailable").into())
+    }
     async fn advance_original_media_import(&mut self,_port:&str,_media:&mut Option<Media>,_meta:&ActionMeta,_progress:&mut OriginalMediaImport,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original media import is not implemented").into())}
     async fn import_media(&mut self,_port:&str,_media:&mut Option<Media>,_meta:&ActionMeta,_cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
         Err(plugin_sdk_fault(MediaError::NotImplemented.to_string()).into())

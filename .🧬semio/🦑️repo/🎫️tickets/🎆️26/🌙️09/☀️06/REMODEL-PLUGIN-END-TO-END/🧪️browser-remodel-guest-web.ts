@@ -38,7 +38,7 @@ export async function run(frameData?: string, editorMode?: "editor" | "picker" |
         holds.push(value);
         returns.push(owner.hold(admission, value));
       },
-    });
+    }, async (url: string) => WebAssembly.compileStreaming(fetch(url)));
     const poll = async (label: string, event?: object, commandPage?: ShardCommandIngressPage) => {
       progress(label);
       const started = performance.now();
@@ -84,7 +84,11 @@ export async function run(frameData?: string, editorMode?: "editor" | "picker" |
         const accept = (turn: Awaited<ReturnType<typeof poll>>) => {
           for (const effect of turn.effects) {
             const payload = shellFrameBytes(effect, instance);
-            if (payload) frames.push(decodeAppFrame(payload));
+            if (payload) {
+              const frame = decodeAppFrame(payload);
+              if ("Error" in frame) throw Error("Guest returned an AppChannel error: " + JSON.stringify(frame, bigint));
+              frames.push(frame);
+            }
           }
           if (turn.commandIngress.tag === "fault") throw Error("Guest command ingress fault: " + JSON.stringify(turn.commandIngress, bigint));
           return turn.commandIngress.tag;
@@ -119,7 +123,8 @@ export async function run(frameData?: string, editorMode?: "editor" | "picker" |
       }
       const readSeq = await command("editor-read-document", (seq) => ({ ReadDocument: { seq } }));
       const reply = frames.find((frame) => "Invocation" in frame && frame.Invocation.in_reply_to === invocationSeq);
-      const invocationResult = reply && "Invocation" in reply ? decodeInvocationResultPacks(reply.Invocation) : null;
+      if (!reply || !("Invocation" in reply)) throw Error("Guest emitted no matching invocation receipt");
+      const invocationResult = decodeInvocationResultPacks(reply.Invocation);
       const snapshot = frames.find((frame) => "Document" in frame && frame.Document.in_reply_to === readSeq);
       const ops = snapshot && "Document" in snapshot ? snapshot.Document.ops : "";
       if (!ops.includes(args.name) || !ops.includes(frameData!.split(",")[1])) throw Error("Guest document did not contain the submitted frame");

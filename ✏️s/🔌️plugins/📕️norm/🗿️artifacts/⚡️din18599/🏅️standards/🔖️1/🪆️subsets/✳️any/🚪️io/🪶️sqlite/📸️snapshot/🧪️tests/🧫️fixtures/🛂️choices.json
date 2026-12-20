@@ -16,7 +16,13 @@
     "din18599_pv_month",
     "din18599_bridge_correction",
     "din18599_bridge_evidence",
-    "din18599_air_treatment"
+    "din18599_air_treatment",
+    "din18599_wind_production",
+    "din18599_wind_month",
+    "din18599_wind_class",
+    "din18599_facade_daylight",
+    "din18599_lighting_room_index",
+    "din18599_cogeneration"
   ],
   "buildingCategory": [
     "Residential",

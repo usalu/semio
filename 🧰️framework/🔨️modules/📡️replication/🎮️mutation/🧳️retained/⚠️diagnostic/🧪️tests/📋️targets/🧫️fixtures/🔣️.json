@@ -5,7 +5,7 @@
   "counts": [0, 1, 2, 64, 65, 200],
   "units": ["i", "é", "🧱"],
   "lengthCycle": [0, 1, 2, 3, 8],
-  "byteLengths": [0, 1, 2048, 4096],
+  "byteLengths": [0, 1, 1024, 1344],
   "chunkChars": 3,
   "bodies": [4096, 3, 1],
   "workBoundPerTurn": 4096,

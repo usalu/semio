@@ -1,0 +1,7 @@
+scenario	owner	unit	detach	disconnect	stop	claim	releases
+adopt	same	same	yes	after	no	yes	1
+foreign owner	other	same	yes	after	no	no	1
+different unit	same	other	yes	after	no	no	1
+plain disconnect	same	same	no	after	no	no	0
+disconnected before authorization	same	same	yes	before	no	no	0
+session stops	same	same	yes	after	yes	no	0

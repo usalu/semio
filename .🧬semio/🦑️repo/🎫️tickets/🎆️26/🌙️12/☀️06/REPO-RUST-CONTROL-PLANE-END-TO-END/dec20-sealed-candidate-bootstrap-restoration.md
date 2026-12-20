@@ -1,0 +1,9 @@
+# Sealed candidate dependency bootstrap repair
+
+A normal Repo status request reported that live promotion could not import `dependencyHealChildEnvironmentV1`. Its sealed fallback copied rescue packages and used the previously stored implementation. Focused dependency-heal tests also reproduced a missing `missingLockedBootstrapV1` export before the test runner could start its cases. The native installed release remained unchanged.
+
+Promotion now gets candidate child package resolution from the existing dependency-heal verifier. It reads the exact current checkout lock only when a bootstrap directory exists, keeps the inherited child environment, and validates every locked package’s name, version and package-confined entrypoint under the existing lock before adding the bootstrap module path. It performs no recursive scope census for each child. Canary and self-check distinguish a missing exact locked bootstrap package from arbitrary imports, including package subpaths, when deciding whether to keep a permanent verdict.
+
+A cold retained checkout now reuses a complete unlocked bootstrap from its declared live origin only when the retained checkout's own lock yields that exact package plan. Absent and mismatched held locks do not borrow the live packages. This path does not install into either root or change dependency stamps.
+
+The dependency-heal, captured install-drift, and exact-source promotion suites passed together with 28 tests and 250 assertions. Coverage includes a real Bun child resolving both locked packages, four shared SQLite verification cases checking the resulting child environment, three retained-lock cases against the SQLite oracle, and comparison of the dependency-heal decisions against the Python oracle. No live dependency files were replaced to force a fault. A new complete signed installation is still pending. Historical fallback directories were inspected read-only.

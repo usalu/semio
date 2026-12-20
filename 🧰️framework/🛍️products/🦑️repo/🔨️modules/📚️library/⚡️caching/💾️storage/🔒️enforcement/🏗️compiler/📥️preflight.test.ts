@@ -4,7 +4,8 @@ import {readFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import ts from "typescript";
 import Ajv from "ajv";
-import {admitDarwinRustCompilerCaseModeV1} from "./🍎️substrate/🟦️.ts";
+import {DARWIN_RUST_COMPILER_SUBSTRATE_V1,admitDarwinRustCompilerCaseModeV1} from "./🍎️substrate/🟦️.ts";
+import {originalCompilerCanServeV1} from "./🍎️substrate/🌱️birth/🛠️setup.ts";
 import fixture from "./📥️preflight.json" with {type:"json"};
 
 import caseSchema from "./📥️preflight.schema.json" with {type:"json"};
@@ -47,14 +48,15 @@ test("a rust image whose lease databases were never published holds no compiler 
 });
 
 test("setup reuses only an observed sensitive compiler before host birth",async()=>{
- const source=ts.createSourceFile("setup.ts",readFileSync(new URL("./🍎️substrate/🌱️birth/🛠️setup.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="provisionDarwinCompilerSubstrateV1");if(!fn)throw Error("Setup owner required");
- const script=ts.transpileModule(fn.getText(source).replace(/^export /u,"")+";return provisionDarwinCompilerSubstrateV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+ const source=ts.createSourceFile("setup.ts",readFileSync(new URL("./🍎️substrate/🌱️birth/🛠️setup.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="provisionDarwinCompilerLaneOnceV1");if(!fn)throw Error("Setup owner required");
+ const script=ts.transpileModule(fn.getText(source).replace(/^export /u,"")+";return provisionDarwinCompilerLaneOnceV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
  try{
   for(const row of fixture.setup){
    let births=0,probes=0;
    const events:string[]=[],placement={};
    const ports={
     dirname,requireDarwinRustBirthAuthorityV1:()=>"/workspace",repositoryPartitionBaseDirectoryV1:()=>"/state/rust",checkResourceLeaseControl:()=>{},
+     nativeStorageBackendOfDirectoryV1:()=>({id:DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend}),originalCompilerCanServeV1,DARWIN_RUST_COMPILER_SUBSTRATE_V1,
     observeExistingRepositoryCompilerV1:async()=>row.observed==="absent"?undefined:row.observed,
     probeNativeDirectoryCaseSensitivityV1:()=>{probes++;return row.hostSensitive;},
     repositoryFundedDarwinCompilerPlacementV1:()=>placement,

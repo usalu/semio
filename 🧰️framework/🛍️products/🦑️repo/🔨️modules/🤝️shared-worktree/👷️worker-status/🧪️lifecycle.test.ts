@@ -1,11 +1,12 @@
 import {expect, test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {readTopologyV1} from "../🗺️topology/🟦️.ts";
-import {drainWorkerStatusV1, installWorkerStatusV1, pickWorkerStatusProgramV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, withWorkerStatusProgramV1, workerStatusProgramsV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
+import {drainWorkerStatusV1, installWorkerStatusV1, pickWorkerStatusProgramV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, withWorkerStatusProgramV1, workerStatusClientDigestV1, workerStatusProgramsV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
 import {workerStatusImplementationV1} from "./🟨️status.mjs";
+import cancellations from "./🧪️install-cancellation.json" with {type: "json"};
 
 type Fake = {ports: WorkerStatusPortsV1; calls: string[]; launchd: {loaded: boolean; running: boolean; startedAtMs: number}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean; staleAnswers?: boolean; refused?: string[]; agentLog?: string}; dispose: () => void};
 
@@ -43,6 +44,47 @@ const fake = (options: Fake["options"] = {}): Fake => {
 
 const plist = (language: "en" | "de", home = "/Users/worker & co") => renderWorkerStatusAgentV1(readTopologyV1(), "g1", {home, user: "worker", worktree: `${home}/Documents/semio`, language});
 const target = (ports: WorkerStatusPortsV1) => join(ports.home, "Library", "LaunchAgents", "tech.semio.fleet.worker-status.plist");
+
+for (const fixture of cancellations) test(`an interrupted install offers no success: ${fixture.cancelAt}`, async () => {
+  const machine = fake({neverAnswers: fixture.cancelAt === "during-silence"});
+  const controller = new AbortController(), interrupted = Error(fixture.cancelAt), actions: string[] = [];
+  const original = machine.ports;
+  const ports: WorkerStatusPortsV1 = {
+    ...original,
+    run: (command, args, environment) => {
+      if (command === "xcrun") actions.push("compile");
+      if (args[0] === "--self-test") actions.push("proof");
+      if (command === "ditto") actions.push("place");
+      if (command === "launchctl" && ["bootstrap", "kickstart", "bootout"].includes(args[0]!)) actions.push(args[0]!);
+      return original.run(command, args, environment);
+    },
+    sign: async () => {
+      actions.push("sign");
+      if (fixture.cancelAt === "during-sign") controller.abort(interrupted);
+      return {state: "signed"};
+    },
+    sleep: async () => {
+      actions.push("poll");
+      if (fixture.cancelAt === "during-silence") controller.abort(interrupted);
+    },
+    identity: async () => {
+      const identity = await original.identity();
+      if (identity !== undefined) {
+        actions.push("answer");
+        if (fixture.cancelAt === "with-fresh-identity") controller.abort(interrupted);
+      }
+      return identity;
+    },
+  };
+  try {
+    await expect(installWorkerStatusV1(ports, plist("en"), "en", controller.signal)).rejects.toBe(interrupted);
+    expect(actions).toEqual(fixture.actions);
+    expect(existsSync(target(ports))).toBe(fixture.placed);
+    expect(readdirSync(join(ports.directory, "build", workerStatusClientDigestV1()))).toEqual(fixture.placed ? ["SemioWorkerStatus.app"] : []);
+    machine.options.neverAnswers = false;
+    expect((await installWorkerStatusV1(original, plist("en"), "en")).action).toBe(fixture.placed ? "unchanged" : "installed");
+  } finally {machine.dispose();}
+});
 
 test("the rendered agent is a valid property list of the graphical session that restarts only after a failure and carries the language", () => {
   const text = plist("de");
@@ -209,4 +251,34 @@ test("a silent service always carries its concrete trouble: the launchd state, t
     expect((await installWorkerStatusV1(quiet.ports, plist("en"), "en")).notice.en).toContain("agent log: nothing written since the start");
     expect((await installWorkerStatusV1(quiet.ports, plist("de"), "de")).notice.en).toMatch(/previous one was put back but does not answer either: .*launchd state=running/u);
   } finally {quiet.dispose();}
+});
+
+test("deferred launchd provisioning accepts the generation without polling for readiness", async () => {
+  const machine = fake({neverAnswers: true});
+  let probesAfterBoot = 0, rejectLoad = false;
+  const ports: WorkerStatusPortsV1 = {
+    ...machine.ports,
+    run: (command, args, environment) => command === "launchctl" && args[0] === "bootstrap" && rejectLoad
+      ? {status: 1, stdout: "", stderr: "refused"} : machine.ports.run(command, args, environment),
+    identity: async () => {
+      if (machine.launchd.loaded) probesAfterBoot++;
+      return undefined;
+    },
+  };
+  try {
+    const outcome = await installWorkerStatusV1(ports, plist("en"), "en", undefined, "defer");
+    expect(outcome).toMatchObject({action: "pending", loaded: true, identity: null});
+    expect(readFileSync(target(ports), "utf8")).toContain("SEMIO_LANGUAGE");
+    expect(probesAfterBoot).toBe(0);
+    expect(machine.calls.filter(call => call === "launchctl bootstrap")).toHaveLength(1);
+    expect(machine.calls).not.toContain("launchctl kickstart");
+    expect((await installWorkerStatusV1(ports, plist("en"), "en", undefined, "defer")).action).toBe("pending");
+    expect(machine.calls.filter(call => call === "launchctl bootstrap")).toHaveLength(1);
+    expect(machine.calls).not.toContain("launchctl bootout");
+    machine.launchd.loaded = false;
+    rejectLoad = true;
+    const refused = await installWorkerStatusV1(ports, plist("en"), "en", undefined, "defer");
+    expect(refused).toMatchObject({action: "failed", loaded: false, identity: null});
+    expect(refused.notice.en).toContain("refused");
+  } finally {machine.dispose();}
 });

@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tool run panel counter presentation vector",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rows"
+  ],
+  "properties": {
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "definitions",
+          "values",
+          "expectedEn",
+          "expectedDe",
+          "resolvedEn",
+          "resolvedDe"
+        ],
+        "properties": {
+          "definitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "en",
+                "de"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "en": {
+                  "type": "string"
+                },
+                "de": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "counter",
+                "value"
+              ],
+              "properties": {
+                "counter": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "expectedEn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expectedDe": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resolvedEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolvedDe": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

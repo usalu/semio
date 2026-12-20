@@ -16,6 +16,8 @@ use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_decl_app::tool_contract::{ArtifactToolFactoryRegistry, TypedOperationResultLane};
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_instance_app::VcsArtifactApp;
+use semio_plugin_job::{TypedOperationResultPage, TypedOperationResultToken};
+use semio_plugin_ownership::bounded_ownership::{original_lifecycle_source_effect_step, PluginLifecycleFailure, PluginLifecycleStep};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
 use store::os_store::backbone::{Backbone, BackboneMessage, MemoryBackbone};
 pub use super::{FixtureUiArena, OriginalFixtureCaller, OriginalFixtureScope, OriginalWorkFixture, receive_persistent_fixture, receive_view_fixture, typing_run, TypingRun};
@@ -35,39 +37,61 @@ pub use super::{FixtureUiArena, OriginalFixtureCaller, OriginalFixtureScope, Ori
         semio_framework_value::AuthoringWallet::new(grant,u128::from(FIXTURE_EFFECT_WORK)).run(grant,FIXTURE_EFFECT_WORK,operation).expect("fixture wallet admits its finite step stock").map(|authored|authored.output)
     }
 
-    /// 🪙️ Gives each bounded result-page step a genuine Source dispatch between its settled actions.
-    fn run_fixture_result_effect<R>(grant: RetainedCloneGrant, operation: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> Option<R> {
-        semio_framework_job::OriginalRetirementPump::new()
-            .turn(FIXTURE_EFFECT_WORK, u64::MAX, semio_framework_job::logical_now_us, grant)
-            .and_then(|mut turn| turn.with_effect(operation))
-            .expect("fixture result page has a finite original Source turn")
-            .map(|(output, _)| output)
-    }
-
-    /// 🪙️ Funds one page presentation under the fixture's exact grant.
-    pub fn take_fixture_result_turn<P:PluginApp>(app:&mut P,receiver:u32,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<(Option<semio_plugin_job::TypedOperationResultPage>,semio_framework_value::retained_clone::RetainedCloneProgress),semio_framework::Fault>{
-        take_fixture_result_turn_observed(app,receiver,grant).0
-    }
-
-    /// 🔬️ Funds one page presentation and observes only the heap its own production operation moves, never the original pump's turn machinery.
-    fn take_fixture_result_turn_observed<P:PluginApp>(app:&mut P,receiver:u32,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->(Result<(Option<semio_plugin_job::TypedOperationResultPage>,semio_framework_value::retained_clone::RetainedCloneProgress),semio_framework::Fault>,(usize,usize)){
-        run_fixture_result_effect(grant,|effect|{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||app.take_typed_operation_result_page(receiver,effect));(result,(heap.requested_bytes,heap.released_bytes))}).unwrap_or((Ok((None,Default::default())),(0,0)))
+    /// 🪙️ Presents one result page under the fixture's original caller and checks the physical receipt.
+    pub fn take_fixture_result_turn<P: PluginApp>(
+        app: &mut P, receiver: u32, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<(Option<TypedOperationResultPage>, RetainedCloneProgress), PluginLifecycleFailure> {
+        let demand = app.typed_operation_result_page_demands(receiver)?;
+        if demand == Default::default() {
+            return Ok((None, Default::default()));
+        }
+        let mut output = None;
+        let step = original_lifecycle_source_effect_step(cx, grant, demand, |_, effect| {
+            let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
+                app.take_typed_operation_result_page(receiver, effect)
+            });
+            let (page, progress) = result?;
+            assert_eq!((heap.requested_bytes, heap.released_bytes), (progress.retained_capacity_bytes, progress.released_bytes));
+            output = page;
+            let complete = output.is_some();
+            Ok((if complete { PluginLifecycleStep::Complete(progress) } else { PluginLifecycleStep::Progress(progress) }, complete))
+        })?;
+        Ok((output, step.progress().unwrap_or_default()))
     }
 
     /// 📃️ Observes each production page presentation with the exact original fixture grant.
-
-    pub fn take_fixture_result_page<P:PluginApp>(app:&mut P,receiver:u32,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<Option<semio_plugin_job::TypedOperationResultPage>,semio_framework::Fault>{
-
-        assert_heap_witness_installed();loop{let(result,heap)=take_fixture_result_turn_observed(app,receiver,grant);let(page,p)=result?;assert!(p.fits(grant));assert_eq!(heap,(p.retained_capacity_bytes,p.released_bytes));if page.is_some()||p==Default::default(){return Ok(page);}}
-
+    pub fn take_fixture_result_page<P: PluginApp>(
+        app: &mut P, receiver: u32, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<Option<TypedOperationResultPage>, PluginLifecycleFailure> {
+        assert_heap_witness_installed();
+        for _ in 0..OriginalFixtureCaller::maximum_turns() {
+            let (page, progress) = take_fixture_result_turn(app, receiver, grant, cx)?;
+            if page.is_some() || progress == Default::default() {
+                return Ok(page);
+            }
+        }
+        Err(semio_framework_value::ValueError::invariant("fixture page presentation exceeded its original caller bound").into())
     }
 
-    /// ♻️ Returns a projected page's token only after its exact physical alias closure.
-
-    pub fn close_fixture_result_page(page:&mut semio_plugin_job::TypedOperationResultPage,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->semio_plugin_job::TypedOperationResultToken{
-
-        let token=page.token;for _ in 0..100000{if page.terminal_is_empty(){return token;}let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||run_fixture_result_effect(grant,|effect|page.close_step(effect)).expect("original fixture close grant must fund its work quote").expect("original fixture receiver page closure"));assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert_ne!(step.progress(),Default::default(),"original fixture close grant must fund its unchanged page authority");}panic!("original fixture receiver page did not close");
-
+    /// ♻️ Returns a projected page's token only after its original caller closes the exact physical alias.
+    pub fn close_fixture_result_page(
+        page: &mut TypedOperationResultPage, grant: RetainedCloneGrant, cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<TypedOperationResultToken, PluginLifecycleFailure> {
+        for _ in 0..OriginalFixtureCaller::maximum_turns() {
+            if page.terminal_is_empty() {
+                return Ok(page.token);
+            }
+            let demand = page.next_close_demand(grant.maximum_copy_bytes)?;
+            let step = original_lifecycle_source_effect_step(cx, grant, demand, |_, effect| {
+                let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| page.close_step(effect));
+                let progress = step?.progress();
+                assert_eq!((heap.requested_bytes, heap.released_bytes), (progress.retained_capacity_bytes, progress.released_bytes));
+                let complete = page.terminal_is_empty();
+                Ok((if complete { PluginLifecycleStep::Complete(progress) } else { PluginLifecycleStep::Progress(progress) }, complete))
+            })?;
+            assert_ne!(step.progress().unwrap_or_default(), Default::default(), "original fixture close grant must fund its unchanged page authority");
+        }
+        Err(semio_framework_value::ValueError::invariant("fixture page closure exceeded its original caller bound").into())
     }
 
     /// 🧳️ Retires caller-owned fixture custody without losing its pending cursor on refusal or pause.

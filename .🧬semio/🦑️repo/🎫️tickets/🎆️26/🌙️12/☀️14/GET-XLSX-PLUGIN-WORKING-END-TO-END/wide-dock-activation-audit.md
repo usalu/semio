@@ -1,0 +1,11 @@
+# Wide Dock Activation Audit
+
+The pending replay selects the exact Source role tab with Enter and waits for `aria-selected=true`. In the dock, `aria-selected` and the rendered panel body both derive from the stack's `node.activeWindowId`; the wrapper's `data-active` derives separately from the global `activeWindowId`. Tab click and native Enter activation share `onSelectTab` and `activateWindow`.
+
+A potential mismatch exists after role/layout replacement: `useModeLayoutState` resets its stack layout when the incoming layout or windows change, but its effect applying the global active window depends only on `activeWindowId`. If that ID remains unchanged while the replacement stack selects Details, the effect does not repeat. Moreover `activateWindow` returns early when its target equals the global ID, before applying `setActive` to the stack. A stuck live Source with `aria-selected=false`, no `data-stack-active`, and wrapper `data-active=true` would confirm this path. These conditions have not yet been observed in the live DOM; a screenshot alone cannot distinguish this from a selector or interaction race. No edits or browser runs were made.
+
+A fixture-derived mounted regression reproduced the independent global-focus and stack-selection mismatch in `20261220T132656180Z-79850-o9uje4`. Enter left the requested Source tab unselected after replacing the layout while Source was already globally focused. The fix always selects the stack on activation and only notifies the global focus owner if that owner actually changes. An additional red pass `20261220T132833719Z-81284-wjqq8g` showed that an unchanged split was still emitting a second layout event. Reusing an unchanged layout tree removed that duplicate publication. All 15 mounted dock tests passed in `20261220T132856193Z-81706-73beo5`. The real 16-string workbook reopened the Source tab after both role switches in `20261220T132726927Z-80324-gwvmmr`.
+
+The attempted simultaneous wide and ordinary browser replays exceeded the browser memory cap in `20261220T132549304Z-78783-4sbudq`, before the second role transition reached the dock. The final wide replay follows the ordinary matrix under its own capacity reservation.
+
+The full neutral window layout corpus passed all 34 cases and 111 assertions in `20261220T133312747Z-85116-pyppzs`.

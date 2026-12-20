@@ -1,0 +1,18 @@
+{
+  "title": "Restore Fleet Worker Readiness on G1 M01",
+  "emoji": "🩺",
+  "status": "open",
+  "description": "Investigate and restore g1-m01 fleet readiness and preserve local and remote work during synchronization.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 03:11:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Investigate and restore g1-m01 fleet readiness and preserve local and remote work during synchronization."
+    }
+  ]
+}

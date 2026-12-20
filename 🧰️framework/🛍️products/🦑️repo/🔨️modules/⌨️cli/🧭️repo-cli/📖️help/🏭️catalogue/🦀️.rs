@@ -83,11 +83,17 @@ fn render_operation(catalogue: &Value, alternatives: &str, operation: &Value, su
     lines.join("\n")
 }
 
-fn write_root(pages: &mut String, catalogue: &Value, alternatives: &str, command_tree: &str, launcher_registry: &str) {
+fn store_page(data: &mut String, text: &str) -> String {
+    let start = data.len();
+    data.push_str(text);
+    format!("page({start}, {})", data.len())
+}
+
+fn write_root(pages: &mut String, data: &mut String, catalogue: &Value, alternatives: &str, command_tree: &str, launcher_registry: &str) {
     let commands: Value = serde_json::from_str(command_tree).expect("native command catalogue");
     let launcher: Value = serde_json::from_str(launcher_registry).expect("launcher registry");
     let messages = &launcher["messages"];
-    pages.push_str("fn root_help(language: &str) -> (&'static str, usize, &'static str) {\n    match language {\n");
+    pages.push_str("pub fn root_help(language: &str) -> (&'static str, usize, &'static str) {\n    match language {\n");
     for language in rows(&catalogue["languages"]).iter().map(string) {
         let mut summaries: Vec<_> = rows(&commands).iter()
             .map(|row| (string(&row["usage"]).to_owned(), string(&row["summary"][language]).to_owned())).collect();
@@ -102,7 +108,9 @@ fn write_root(pages: &mut String, catalogue: &Value, alternatives: &str, command
         table(&mut lines, summaries, usize::MAX);
         let base = render_root(catalogue, alternatives, language);
         let full = format!("{base}\n\n{}", lines.join("\n"));
-        writeln!(pages, "        {language:?} => ({full:?}, {}, {words:?}),", base.len()).unwrap();
+        let full = store_page(data, &full);
+        let words = store_page(data, &words);
+        writeln!(pages, "        {language:?} => ({full}, {}, {words}),", base.len()).unwrap();
     }
     pages.push_str("        _ => unreachable!(\"supported help language\"),\n    }\n}\n");
 }
@@ -119,7 +127,7 @@ fn write_flag_dispatch(pages: &mut String, flags: &[Value]) {
         }
     }
     let mut groups = std::collections::BTreeMap::<_, Vec<_>>::new();
-    pages.push_str("fn help_flag(spelling: &str) -> Option<(&str, bool, bool)> {\n    let name = match spelling {\n");
+    pages.push_str("pub fn help_flag(spelling: &str) -> Option<(&str, bool, bool)> {\n    let name = match spelling {\n");
     for (spelling, (name, required, global)) in selected {
         if spelling != name {
             writeln!(pages, "        {spelling:?} => {name:?},").unwrap();
@@ -141,26 +149,29 @@ pub fn write(out: &Path, command_tree: &str, launcher_registry: &str) {
     let alternatives = rows(&backends["backends"]).iter().map(|row| string(&row["id"])).collect::<Vec<_>>().join("|");
     let catalogue: Value = serde_json::from_str(&CATALOGUE.replace("{backends}", &alternatives)).expect("parse operation catalogue");
     let operations = rows(&catalogue["operations"]);
-    let mut pages = String::new();
-    write_root(&mut pages, &catalogue, &alternatives, command_tree, launcher_registry);
+    let (mut pages, mut data) = (String::new(), String::new());
+    write_root(&mut pages, &mut data, &catalogue, &alternatives, command_tree, launcher_registry);
     write_flag_dispatch(&mut pages, rows(&catalogue["flags"]));
-    writeln!(pages, "const HELP_LANGUAGES: &str = {:?};", catalogue["languages"].to_string()).unwrap();
-    writeln!(pages, "const HELP_BACKENDS: &str = {alternatives:?};").unwrap();
-    pages.push_str("fn operation_help(name: &str, subcommand: Option<&str>, language: &str) -> Option<&'static str> {\n    match (name, subcommand, language) {\n");
+    writeln!(pages, "pub const HELP_LANGUAGES: &str = {:?};", catalogue["languages"].to_string()).unwrap();
+    writeln!(pages, "pub const HELP_BACKENDS: &str = {alternatives:?};").unwrap();
+    pages.push_str("pub fn operation_help(name: &str, subcommand: Option<&str>, language: &str) -> Option<&'static str> {\n    match (name, subcommand, language) {\n");
     for operation in operations {
         let name = string(&operation["name"]);
         for language in rows(&catalogue["languages"]).iter().map(string) {
             for subcommand in rows(&operation["subcommands"]) {
                 let sub = string(&subcommand["name"]);
                 let text = render_operation(&catalogue, &alternatives, operation, Some(subcommand), language);
-                writeln!(pages, "        ({name:?}, Some({sub:?}), {language:?}) => Some({text:?}),").unwrap();
+                let text = store_page(&mut data, &text);
+                writeln!(pages, "        ({name:?}, Some({sub:?}), {language:?}) => Some({text}),").unwrap();
             }
             let text = render_operation(&catalogue, &alternatives, operation, None, language);
-            writeln!(pages, "        ({name:?}, _, {language:?}) => Some({text:?}),").unwrap();
+            let text = store_page(&mut data, &text);
+            writeln!(pages, "        ({name:?}, _, {language:?}) => Some({text}),").unwrap();
         }
     }
     pages.push_str("        _ => None,\n    }\n}\n");
     let index = json!({"flags":catalogue["flags"], "labels":catalogue["labels"]});
     std::fs::write(out.join("build-help.rs"), pages).expect("write static build help");
+    std::fs::write(out.join("build-help.txt"), data).expect("write UTF-8 build help");
     std::fs::write(out.join("build-help-index.json"), index.to_string()).expect("write build help index");
 }

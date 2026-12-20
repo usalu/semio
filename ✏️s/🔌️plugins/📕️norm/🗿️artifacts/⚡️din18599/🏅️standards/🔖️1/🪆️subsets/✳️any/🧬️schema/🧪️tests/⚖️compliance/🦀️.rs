@@ -9,6 +9,59 @@ use semio_s_artifact_norm_din18599_examples as examples;
 use crate::{internal_gains_w_m2, residential_daily_gain_wh_m2, residential_dhw_profile_kwh_a, zone_heating_months};
 use semio_s_artifact_norm_din18599_model::{Attachment, AutomationClass, BuildingCategory, CalculationMethod, Din18599Snapshot, ElementKind, ThermalMassClass, UsageProfile, UseClass};
 
+#[test]
+fn cogeneration_evidence_reports_and_clears() {
+    use semio_s_artifact_norm_din18599_model::HeatLedCogenerationEvidence;
+    let mut doc=Din18599Snapshot::default();
+    doc.renewables.heat_led_cogeneration=Some(HeatLedCogenerationEvidence{heat_led:true,annual_delivered_heat_kwh:12000.0,network_efficiency:0.9,cogeneration_heat_share:0.6,electricity_to_heat_ratio:0.45,cogeneration_total_efficiency:0.85,peak_heat_efficiency:0.9,reference:"Project CHP evidence A-1".into()});
+    assert!(evaluate_document(&doc).checks.iter().any(|row|row.id=="din18599.9.cogeneration.annual"&&row.status==CheckStatus::Info));
+    doc.renewables.heat_led_cogeneration=None;
+    assert!(!evaluate_document(&doc).checks.iter().any(|row|row.id=="din18599.9.cogeneration.annual"));
+}
+
+#[test]
+fn occupancy_profile_reports_and_clears() {
+    use semio_s_artifact_norm_din18599_model::OccupancyProfile;
+    let mut doc = Din18599Snapshot::default();
+    doc.zones[0].occupancy_profile = Some(OccupancyProfile::LectureHallAuditorium2018);
+    assert_eq!(crate::occupancy_hours(OccupancyProfile::LectureHallAuditorium2018), (8, 18, 150, 1500));
+    assert!(evaluate_document(&doc).checks.iter().any(|row| row.id.starts_with("din18599.10.occupancy.") && row.status == CheckStatus::Info));
+    doc.zones[0].occupancy_profile = None;
+    assert!(!evaluate_document(&doc).checks.iter().any(|row| row.id.starts_with("din18599.10.occupancy.")));
+}
+
+#[test]
+fn lighting_evidence_reports_and_clears_independently() {
+    use semio_s_artifact_norm_din18599_model::{FacadeDaylightEvidence, LightingRoomIndexEvidence};
+    let mut doc=Din18599Snapshot::default();
+    let zone=&mut doc.zones[0];
+    zone.area_m2=40.0;
+    zone.facade_daylight=Some(FacadeDaylightEvidence{room_depth_m:6.0,room_width_m:4.2,opening_width_m:2.0,lintel_height_m:2.2,work_plane_height_m:0.8,allow_extended_depth:false,reference:"Drawing A".into()});
+    zone.lighting_room_index=Some(LightingRoomIndexEvidence{room_length_m:2.0,room_width_m:2.0,luminaire_height_m:2.8,work_plane_height_m:0.8,reference:"Plan L".into()});
+    let report=evaluate_document(&doc);
+    for prefix in ["din18599.4.facade-daylight.","din18599.4.lighting-room-index."] {assert!(report.checks.iter().any(|row|row.id.starts_with(prefix)&&row.status==CheckStatus::Info));}
+    doc.zones[0].facade_daylight=None;
+    let report=evaluate_document(&doc);
+    assert!(!report.checks.iter().any(|row|row.id.starts_with("din18599.4.facade-daylight.")));
+    assert!(report.checks.iter().any(|row|row.id.starts_with("din18599.4.lighting-room-index.")));
+}
+
+#[test]
+fn wind_evidence_is_reported_and_clear_removes_results() {
+    use semio_s_artifact_norm_din18599_model::{WindPowerClass, WindProductionEvidence};
+    let mut doc = Din18599Snapshot::default();
+    doc.renewables.wind_production = Some(WindProductionEvidence {
+        near_building: true, hub_height_m: 10.0, height_exponent: 0.14, rated_power_kw: 1.0,
+        wind_speed_at_10m_mps: [5.0; 12], wind_source: "Weather".into(), power_source: "Curve".into(),
+        power_classes: vec![WindPowerClass { upper_mps: Some(3.0), net_power_kw: 1.0 }, WindPowerClass { upper_mps: None, net_power_kw: 1.0 }],
+    });
+    let report = evaluate_document(&doc);
+    assert_eq!(report.checks.iter().filter(|row| row.id.starts_with("din18599.9.wind.month.")).count(), 12);
+    assert!(report.checks.iter().any(|row| row.id == "din18599.9.wind.annual" && row.status == CheckStatus::Info));
+    doc.renewables.wind_production = None;
+    assert!(!evaluate_document(&doc).checks.iter().any(|row| row.id.starts_with("din18599.9.wind.")));
+}
+
 fn apply_path_f64(doc: &mut semio_s_artifact_norm_din18599_model::Din18599Snapshot, path: &str, value: f64) {
     if path == "deltaUWbWM2k" {
         doc.delta_u_wb_w_m2k = value;
@@ -19,15 +72,15 @@ fn apply_path_f64(doc: &mut semio_s_artifact_norm_din18599_model::Din18599Snapsh
         return;
     }
     if path == "dhw.storageLossKwhA" {
-        doc.dhw.storage_loss_kwh_a = value;
+        doc.dhw.storage_loss_kwh_a = semio_s_plugin_norm_compliance::UnitId::KilowattHour.from_si(value);
         return;
     }
     if path == "dhw.distributionLossKwhA" {
-        doc.dhw.distribution_loss_kwh_a = value;
+        doc.dhw.distribution_loss_kwh_a = semio_s_plugin_norm_compliance::UnitId::KilowattHour.from_si(value);
         return;
     }
     if path == "dhw.specificDemandKwhPersonA" {
-        doc.dhw.specific_demand_kwh_person_a = value;
+        doc.dhw.specific_demand_kwh_person_a = semio_s_plugin_norm_compliance::UnitId::KilowattHourPerPersonYear.from_si(value);
         return;
     }
     if path == "lighting.controlFactor" {

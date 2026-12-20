@@ -129,6 +129,7 @@ impl RetainedDiffApply<List<Puzzle2dNode>,Puzzle2dNodesDelta> for Puzzle2dNodesA
  fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{if !self.handles.terminal_is_empty(){return self.handles.close_work_demand(body.saturating_sub(1))}self.nodes.close_work_demand(body.saturating_sub(1))}
  fn requires_original_birth(&self)->bool{if !self.flight.idle(){return false}if !self.handles.terminal_is_empty(){return self.handles.requires_original_birth()}self.nodes.requires_original_birth()}
  fn requires_original_control(&self)->bool{if let Some(loaned)=self.flight.loaned(){return loaned}if !self.handles.terminal_is_empty(){return self.handles.requires_original_control()}self.nodes.requires_original_control()}
+ fn close_original_birth_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.handles.terminal_is_empty(){return self.handles.close_original_birth_demand(body)}self.nodes.close_original_birth_demand(body)}
  fn close_original_birth_step(&mut self,original:&mut OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->OriginalRetirementPoll{if !self.handles.terminal_is_empty(){return self.handles.close_original_birth_step(original,grant)}self.nodes.close_original_birth_step(original,grant)}
  fn close_reply<'r>(&mut self,mut original:Option<&mut OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{
   let g=effect.grant();let base=effect.performed_work();let mut work:u128=0;

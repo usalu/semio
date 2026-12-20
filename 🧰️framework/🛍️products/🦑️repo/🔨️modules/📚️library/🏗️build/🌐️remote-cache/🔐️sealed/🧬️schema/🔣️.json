@@ -46,6 +46,16 @@
     "headers": {"$ref": "#/definitions/HeaderMap"}
    }
   },
+  "ClientUploadExtent": {
+   "description": "Exact plaintext byte count carried locally by a CAS PUT, capped by the authored remote-cache server entry limit before any request-body collection.",
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740991
+  },
+  "ClientReceive": {
+   "description": "Bounds sealed HTTP receive before opening. Exact streams retain a small plaintext allowance for authenticated refusals and the existing envelope allowance.",
+   "const": {"maximumPlaintextBytes": 268435456, "maximumRefusalPlaintextBytes": 8192, "maximumEnvelopeOverheadBytes": 4096, "deliveryChunkBytes": 65536}
+  },
   "TransportPolicy": {
    "description": "Which transport the servers of a group accept. `crossGroup` is always `sealed`: a request of an origin of another group travels only inside the sealed exchange, and a plain one is refused. `inGroup` is `sealed` (default: every member of the group seals too) or `trusted-lan` (members talk plain signed HTTP on a LAN the operator trusts).",
    "type": "object",

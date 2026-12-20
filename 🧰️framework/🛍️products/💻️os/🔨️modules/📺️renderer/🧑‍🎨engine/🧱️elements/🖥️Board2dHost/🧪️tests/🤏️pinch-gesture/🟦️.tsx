@@ -5,16 +5,18 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { act, cleanup, render } from "@semio-tech/ui-react/test";
+import { act, cleanup, render, waitFor } from "@semio-tech/ui-react/test";
 import Ajv from "ajv";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ActionDescriptor, UiComponentSceneNode } from "@semio-tech/framework";
+import type { ActionDescriptor, ComponentSceneHostProps, UiComponentSceneNode } from "@semio-tech/framework";
 import { Board2dHost } from "../../🟦️.tsx";
 import { BOARD_2D_ZOOM_BOUNDS, board2dPinchCamera } from "../../📍️drop-and-camera/🟦️.ts";
 import { BoardSessionFactoryContext, createBoardPeerScope } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
 import surfacePinchFixture from "@semio-tech/framework-os/modules/renderer/engine/testing/fixtures/surface-pinch.json";
 import { type Board2dWasmSession } from "@semio-tech/framework/canvas/react-renderer";
+import contextMenuSelection from "../🧫️fixtures/context-menu-selection.json";
+import contextMenuResponses from "../🧫️fixtures/context-menu-responses.json";
 // #endregion 🔌️Adapters
 
 // #region 🧪️Harness
@@ -98,12 +100,16 @@ function stubLayout(container: HTMLElement): void {
   }
 }
 
-async function mountBoard(session: Board2dWasmSession) {
+async function mountBoard(session: Board2dWasmSession, contextMenu?: {
+  selection: readonly string[];
+  request: ComponentSceneHostProps["requestContextMenu"];
+}) {
   const actions: { action: string; args?: unknown }[] = [];
   const factory = { pluginId: "test", appId: "test", instanceId: 1, create: async () => session, scope: createBoardPeerScope() };
   const onAction = (descriptor: ActionDescriptor) => void actions.push({ action: descriptor.action, args: descriptor.args });
-  const board = (node: UiComponentSceneNode) => createElement(BoardSessionFactoryContext.Provider, { value: factory }, createElement(Board2dHost, { node, onAction }));
-  const node = boardSceneNode();
+  const board = (node: UiComponentSceneNode) => createElement(BoardSessionFactoryContext.Provider, { value: factory }, createElement(Board2dHost, { node, onAction, requestContextMenu: contextMenu?.request }));
+  const initialNode = boardSceneNode();
+  const node = contextMenu ? { ...initialNode, board2d: { ...initialNode.board2d!, selectionJson: JSON.stringify(contextMenu.selection) } } : initialNode;
   const view = render(board(node));
   const canvas = view.container.querySelector("canvas")!;
   stubLayout(view.container as HTMLElement);
@@ -127,6 +133,81 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+describe("board context menu during a pending selection echo", () => {
+  it.each(contextMenuSelection)("$name", async row => {
+    const session = createStubSession();
+    const setSelection = vi.fn();
+    session.setSelectionIdsJsonSilent = setSelection;
+    session.pickTargetsAtScreenJson = () => JSON.stringify(row.hits);
+    const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(async () => []);
+    const { canvas, actions } = await mountBoard(session, { selection: row.guest, request });
+    const board = canvas.closest<HTMLElement>(".semio-board-2d-host")!;
+    await waitFor(() => expect(board.getAttribute("data-board-snapshot-parsed")).toBe("true"));
+
+    // The local engine reports a gesture, but the test holds the guest descriptor at its old selection.
+    let rows = JSON.stringify([{ name: "select", payload: { ids: row.painted, exitHighlightIds: [] } }]);
+    session.drainEventsJson = vi.fn(() => {
+      const current = rows;
+      rows = "[]";
+      return current;
+    });
+    pointerBatch(() => {
+      canvas.dispatchEvent(pointer("pointerdown", 1, 150, 150));
+      window.dispatchEvent(pointer("pointermove", 1, 151, 150));
+      window.dispatchEvent(pointer("pointerup", 1, 150, 150));
+    });
+    expect(session.calls).toContain("pointerDownScreen");
+    expect(session.drainEventsJson).toHaveBeenCalled();
+    expect(board.getAttribute("data-board-selection-json")).toBe(JSON.stringify(row.painted));
+    expect(board.getAttribute("data-board-guest-selection-json")).toBe(JSON.stringify(row.guest));
+
+    const actionsBefore = actions.length;
+    setSelection.mockClear();
+    await act(async () => { canvas.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 150, clientY: 150, button: 2 })); });
+    expect(request).toHaveBeenCalledOnce();
+    expect(request.mock.calls[0]?.[0].surface?.hits).toEqual(row.hits.map(({ domain, id, label }) => ({ domain, id, label })));
+    expect(request.mock.calls[0]?.[0].surface?.selection).toEqual([{ domain: "node", ids: row.selection }]);
+    expect(board.getAttribute("data-board-selection-json")).toBe(JSON.stringify(row.selection));
+    expect(actions.slice(actionsBefore)).toEqual(row.replacement ? [{
+      action: "applyBoardEvents", args: { surfaceId: "surface", eventsJson: JSON.stringify([{ name: "select", payload: { ids: row.selection, exitHighlightIds: [] } }]) },
+    }] : []);
+    expect(setSelection.mock.calls).toEqual(row.replacement ? [[JSON.stringify(row.selection)]] : []);
+  });
+});
+
+describe("board context menu response ordering", () => {
+  it.each(contextMenuResponses)("$name", async ({ clicks, replies }) => {
+    const session = createStubSession();
+    session.setSelectionIdsJsonSilent = vi.fn();
+    session.pickTargetsAtScreenJson = (x) => {
+      const id = clicks.find((click) => click.x === x)?.id;
+      return JSON.stringify(id ? [{ domain: "node", id, label: id, generality: 0 }] : []);
+    };
+    type MenuReply = Awaited<ReturnType<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>>;
+    const pending = new Map<number, (items: MenuReply) => void>();
+    const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(({ point }) => new Promise<MenuReply>((resolve) => {
+      if (!point) throw new Error("Board context menu request must include the click position");
+      pending.set(point.x, resolve);
+    }));
+    const { canvas } = await mountBoard(session, { selection: [], request });
+    const board = canvas.closest<HTMLElement>(".semio-board-2d-host")!;
+    await waitFor(() => expect(board.getAttribute("data-board-snapshot-parsed")).toBe("true"));
+
+    for (const click of clicks) {
+      act(() => canvas.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: click.x, clientY: 150, button: 2 })));
+      expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(0);
+      for (const reply of replies.filter((reply) => reply.afterClick === click.x)) {
+        const target = clicks.find(({ x }) => x === reply.x)!;
+        if (reply.dismiss === "Escape") act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+        if (reply.dismiss === "pointerdown") act(() => window.dispatchEvent(pointer("pointerdown", 1, 200, 200)));
+        await act(async () => pending.get(reply.x)!([{ id: target.id, label: target.label, action: "deleteSelection" }]));
+        expect(Array.from(document.querySelectorAll('[role="menuitem"]'), (item) => item.textContent)).toEqual(reply.visible.map((label) => expect.stringContaining(label)));
+      }
+    }
+    expect(request.mock.calls.map(([value]) => value.surface?.selection)).toEqual(clicks.map(({ id }) => [{ domain: "node", ids: [id] }]));
+  });
 });
 
 describe("🤏️ board 2d pinch math", () => {

@@ -1,0 +1,8 @@
+[
+  {"name":"same booked revision","revision":5,"floor":5,"lent":false,"preempted":false,"funded":true,"accepted":true},
+  {"name":"same owner heartbeat advances","revision":8,"floor":5,"lent":false,"preempted":false,"funded":true,"accepted":true},
+  {"name":"rolled back row","revision":4,"floor":5,"lent":false,"preempted":false,"funded":true,"accepted":false},
+  {"name":"temporary lending","revision":8,"floor":5,"lent":true,"preempted":false,"funded":true,"accepted":false},
+  {"name":"preempted owner","revision":8,"floor":5,"lent":false,"preempted":true,"funded":true,"accepted":false},
+  {"name":"ordinary borrowing observes stop status","revision":8,"floor":5,"lent":true,"preempted":true,"funded":false,"accepted":true}
+]

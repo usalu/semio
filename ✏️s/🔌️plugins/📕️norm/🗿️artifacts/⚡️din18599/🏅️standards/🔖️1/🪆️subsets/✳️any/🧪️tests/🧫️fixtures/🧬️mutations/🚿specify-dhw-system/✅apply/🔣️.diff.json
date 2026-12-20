@@ -14,7 +14,7 @@
   "heating": null,
   "dhw": {
     "dwellingCount": 2,
-    "specificDemandKwhPersonA": 550.0,
+    "specificDemandKwhPersonA": 550,
     "storageLossKwhA": null,
     "distributionLossKwhA": null,
     "energyCarrier": null
@@ -23,5 +23,6 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null
+  "climate": null,
+  "airTreatmentEvidence": null
 }

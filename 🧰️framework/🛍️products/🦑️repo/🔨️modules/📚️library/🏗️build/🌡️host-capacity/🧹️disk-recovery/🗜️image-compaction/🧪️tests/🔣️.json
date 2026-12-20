@@ -7,6 +7,31 @@
   {"name": "tight host drops the ratio", "allocatedBytes": 8589934592, "usedBytes": 5368709120, "hostFreeBytes": 10737418240, "due": true},
   {"name": "tight host keeps an eighth floor", "allocatedBytes": 1073741824, "usedBytes": 1000000000, "hostFreeBytes": 10737418240, "due": false}
  ],
+ "pressure": {
+  "path": "/pressured",
+  "device": 7,
+  "images": [
+   {"image": "/w/.cache/a.sparseimage", "device": 7, "attached": false, "held": false},
+   {"image": "/w/.cache/b.sparseimage", "device": 8, "attached": false, "held": false},
+   {"image": "/w/.cache/c.sparseimage", "device": null, "attached": false, "held": false},
+   {"image": "/w/.cache/d.sparseimage", "device": 7, "attached": true, "held": false},
+   {"image": "/w/.cache/e.sparseimage", "device": 7, "attached": false, "held": true}
+  ]
+ },
+ "servingGraph": {
+  "allocatedBytes": 8589934592,
+  "unrelated": "/w/.cache/aux.sparseimage",
+  "attached": "/w/.cache/b/g/cache.sparseimage",
+  "images": [
+   {"image": "/w/.cache/aux.sparseimage"},
+   {"image": "/w/.cache/b/g/cache.sparseimage"},
+   {"image": "/w/.cache/b/g/fixed.dmg"}
+  ],
+  "protected": [
+   ["/w/.cache/b/g/cache.sparseimage", "kept", "attached"],
+   ["/w/.cache/b/g/fixed.dmg", "kept", "in-place"]
+  ]
+ },
  "plans": [
   {"platform": "darwin", "image": "/w/a.sparseimage", "mechanism": "hdiutil-compact", "program": "hdiutil", "arguments": ["compact", "/w/a.sparseimage"]},
   {"platform": "darwin", "image": "/w/a.sparsebundle", "mechanism": "hdiutil-compact", "program": "hdiutil", "arguments": ["compact", "/w/a.sparsebundle"]},

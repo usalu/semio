@@ -10,17 +10,9 @@ import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
 import{invalidateNativeImageRosterV1}from"../📡️roster/🟦️.ts";
 import{nativeImageHdiutilProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{nativeImageHolderCountV1}from"../🔁️detach/🟦️.ts";
-import{detachDiskImageAsyncV1,imageRunOfThrowingV1,requireImageDetachedV1,unmountVolumeAsyncV1,wholeDiskOfV1}from"../../../../../💿️image-detach/🟦️.ts";
+import{detachDiskImageAsyncV1,imageRunOfThrowingV1,requireImageDetachedV1,unmountVolumeAsyncV1}from"../../../../../💿️image-detach/🟦️.ts";
 import{nativeImageGuardedMountModeV1}from"../../🌐️platform/📋️contract/📂️mount/🟦️.ts";
 const protocol=imageSchema.definitions.ImageProtocol.const.reclaim;
-type MountedEntityV1=Readonly<{image:string;wholeDevice:string;mount:string;device:string}>;
-/** 🔐️ Resolves only one exact image and volume pair from a fresh inventory. */
-export function nativeImageMountedEntityV1(rows:readonly MountedEntityV1[],image:string,wholeDevice:string,mount:string):string|null{
- const matches=rows.filter(row=>row.mount===mount);
- if(matches.length!==1)return null;
- const row=matches[0]!;
- return row.image===image&&row.wholeDevice===wholeDevice&&/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(row.device)&&wholeDiskOfV1(row.device)===wholeDevice?row.device:null;
-}
 export{nativeImageReclaimDueV1,type NativeImageReclaimRuleV1}from"./🧰️support/🟦️.ts";
 /** 🧭️ Names how an operating system returns freed blocks to the host, or null where the repository has no image that could hold any. */
 export function nativeImageReclaimMechanismV1(platform:string):Readonly<Record<string,string>&{mechanism:string;imageName:string}>|null{
@@ -116,14 +108,17 @@ function removeReclaimScratchV1(scratch:string):void{
 /** 🍎️ Builds the macOS port of one image: attach through `diskutil image attach` at a private scratch mount point, detach the whole device through `hdiutil detach`, allocation from the blocks of the backing file. A `strictNonforced` port never forces a detach, neither during the work nor in the cleanup: the first refusal is final. A `quiescent` port belongs to a caller that holds the exclusive image lease, so a busy refusal escalates without waiting for a latched volume, but never while a process still holds a file of the mounted image (a census by `lsof` that fails closed: the lease alone cannot see a compiler that outlives its lease, and a forced unmount under it strands the writers on a dead mount): `hdiutil detach -force`, then `diskutil unmount force` of the mount point and `hdiutil detach -force` again. See https://ss64.com/mac/diskutil.html */
 export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:string;cwd:string;mountPoint?:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;latched?:(mountPoint:string)=>boolean;holders?:(mountPoint:string)=>Promise<number>;quiescent?:boolean;strictNonforced?:boolean;sleep?:(milliseconds:number)=>Promise<void>;attachPorts?:Partial<NativeImageAttachPortsV1>;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageReclaimPortV1{
  const bound=(run:CommandRunnerV1,signal=given.signal)=>nativeImageBoundedRunnerV1(run,{milliseconds:given.commandMilliseconds,...signal===undefined?{}:{signal}}),options={...given,run:bound(given.run),...given.cleanupRun===undefined?{}:{cleanupRun:bound(given.cleanupRun,undefined)}};
- let scratch:string|undefined,mounted:string|undefined,failedAttach=false;
+ let scratch:string|undefined,mounted:string|undefined,mountedDevice:string|undefined,failedAttach=false;
  const latched=options.latched??(async(mountPoint:string)=>{try{const{nativeImageContainerFreeBytesSyncV1,nativeImageVolumeLatchedV1}=await import("../⚖️availability/🟦️.ts");const volume=nativeStatfsSyncV1(mountPoint),host=nativeStatfsSyncV1(dirname(options.image));return nativeImageVolumeLatchedV1(Number(volume.bavail)*volume.bsize,nativeImageContainerFreeBytesSyncV1(mountPoint),Number(host.bavail)*host.bsize);}catch{return false;}});
  const runner=(phase?:"cleanup")=>phase===undefined?options.run:options.cleanupRun??options.run;
  const find=async(phase?:"cleanup")=>{
    const information=nativeImageInformationV1(await runner(phase)(nativeImageHdiutilProgramV1,["info","-plist"])),rows=Array.isArray(information.images)?information.images as Record<string,unknown>[]:[];
    const row=rows.find(candidate=>candidate["image-path"]===options.image),entities=row?.["system-entities"];
-   const device=Array.isArray(entities)&&entities.length?(entities[0] as Record<string,unknown>)["dev-entry"]:undefined,point=Array.isArray(entities)?entities.map(entity=>(entity as Record<string,unknown>)["mount-point"]).find(value=>typeof value==="string"):undefined;
+   const entries=Array.isArray(entities)?entities as Record<string,unknown>[]:[];
+   const device=entries[0]?.["dev-entry"],mounts=entries.filter(entity=>typeof entity["mount-point"]==="string");
+   const point=mounts[0]?.["mount-point"],volume=mounts[0]?.["dev-entry"];
    mounted=typeof point==="string"?point:undefined;
+   mountedDevice=mounts.length===1&&typeof volume==="string"&&/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(volume)?volume:undefined;
    return typeof device==="string"?device:null;
  };
  return Object.freeze({
@@ -150,11 +145,13 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
     try{await through("direct");}
     catch(forced){
      const unmount=options.quiescent===true?(await import("../⚖️availability/🟦️.ts")).nativeImageRefreshMechanismV1("darwin"):null;
-     if(unmount===null||point===undefined)throw forced;
-      const information=nativeImageInformationV1(await runner(phase)(nativeImageHdiutilProgramV1,["info","-plist"]));
-      const rows=(Array.isArray(information.images)?information.images:[]).flatMap((raw:unknown)=>{if(!raw||typeof raw!=="object")return[];const image=raw as Record<string,unknown>;return(Array.isArray(image["system-entities"])?image["system-entities"]:[]).flatMap((value:unknown)=>{if(!value||typeof value!=="object")return[];const entity=value as Record<string,unknown>,mount=entity["mount-point"],device=entity["dev-entry"];return typeof mount==="string"?[{image:typeof image["image-path"]==="string"?image["image-path"]:"",wholeDevice:typeof device==="string"?wholeDiskOfV1(device):"",mount,device:typeof device==="string"?device:""}]:[];});});
-      const volume=nativeImageMountedEntityV1(rows,options.image,device,point);if(volume===null)throw forced;
-      const mount={image:options.image,mount:point,device:volume,direct:true} as const;requireImageDetachedV1(await unmountVolumeAsyncV1(mount,{run:imageRunOfThrowingV1((program,args)=>runner(phase)(program,args))}),{image:options.image,mount:point});
+     if(unmount===null||point===undefined||!/busy/iu.test(forced instanceof Error?forced.message:String(forced)))throw forced;
+     const volume=mountedDevice,current=await find(phase);
+     if(current===null){guardDetachedNativeImageMountV1(options.mountPoint);return;}
+     if(current!==device||mounted!==point||volume===undefined||mountedDevice!==volume)throw forced;
+     if(await(options.holders??(mountPoint=>nativeImageHolderCountV1(runner(phase),mountPoint)))(point)>0)throw forced;
+     const mount={mount:point,device:volume,direct:true} as const;
+     requireImageDetachedV1(await unmountVolumeAsyncV1(mount,{run:imageRunOfThrowingV1((program,args)=>runner(phase)(program,args))}),{image:options.image,mount:point});
      try{await through("direct");}
      catch(last){if(await find(phase)!==null)throw last;}
     }
@@ -181,53 +178,8 @@ export{NativeImageCommandInterruptedV1}from"./🧰️support/🟦️.ts";
 export function nativeImageBoundedRunnerV1(run:CommandRunnerV1,options:Readonly<{milliseconds?:number;signal?:AbortSignal;setTimer?:(run:()=>void,milliseconds:number)=>unknown;clearTimer?:(timer:unknown)=>void}>={}):CommandRunnerV1{
  return runBoundedImageCommandV1(run,{...options,milliseconds:options.milliseconds??protocol.commandMilliseconds});
 }
-const fill=(args:readonly string[],values:Readonly<Record<string,string>>):string[]=>args.map(arg=>arg.replace(/<([A-Za-z]+)>/gu,(match,name)=>values[name]??match));
-/** 🐧️ Builds the Linux port of one loop-backed image file: `losetup` finds and attaches the loop device, `mount -o discard` mounts it at a private scratch mount point, `fstrim` returns the free blocks of the volume and the loop layer punches holes into the sparse file (FALLOC_FL_PUNCH_HOLE); detach unmounts every mount of the device (a busy one refuses) and releases the loop device; allocation from the blocks of the backing file. See https://man7.org/linux/man-pages/man8/fstrim.8.html */
-export function createNativeImageLinuxReclaimPortV1(given:Readonly<{image:string;mountPoint?:string;run:CommandRunnerV1;allocated?:(image:string)=>number;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageReclaimPortV1{
- if(!nativeImageReclaimMechanismV1("linux")||!("linux" in protocol))throw Error("Authored Linux reclaim contract required");
- const options={...given,run:nativeImageBoundedRunnerV1(given.run,{milliseconds:given.commandMilliseconds,...given.signal===undefined?{}:{signal:given.signal}})},linux=protocol.linux;let scratch:string|undefined,device:string|undefined;
- const first=(text:string)=>text.split(/\r?\n/u).map(row=>row.trim()).find(row=>row!=="")??null;
- return Object.freeze({
-  async attachedDevice(){return first(await options.run(linux.losetup,fill(linux.associatedArguments,{image:options.image})));},
-  async detach(target:string){
-   const mounts=(await options.run(linux.findmnt,fill(linux.mountsArguments,{device:target}))).split(/\r?\n/u).map(row=>row.trim()).filter(row=>row!=="");
-   for(const mountPoint of mounts.reverse())await options.run(linux.umount,fill(linux.unmountArguments,{mountPoint}));
-   await options.run(linux.losetup,fill(linux.detachArguments,{device:target}));
-  },
-  async attach(){
-   scratch=options.mountPoint??mkdtempSync(join(tmpdir(),protocol.scratchPrefix));
-   device=first(await options.run(linux.losetup,fill(linux.attachArguments,{image:options.image})))??undefined;
-   if(device===undefined)throw refuseNativeBuildV1("invalid","storage.loop-device-required-for",{image:String(options.image)});
-   try{await options.run(linux.mount,fill(linux.mountArguments,{device,mountPoint:scratch}));}
-   catch(error){
-    try{await options.run(linux.losetup,fill(linux.detachArguments,{device}));}
-    catch(cleanup){throw new AggregateError([error,cleanup],"Native loop mount and release failed",{cause:error});}
-    throw error;
-   }
-  },
-  async trim(){if(scratch===undefined)throw refuseNativeBuildV1("invalid","storage.mounted-image-required");await options.run(linux.fstrim,fill(linux.trimArguments,{mountPoint:scratch}));},
-  allocatedBytes(){return(options.allocated??(image=>lstatSync(image).blocks*512))(options.image);},
-  dispose(){if(scratch!==undefined){if(options.mountPoint===undefined)removeReclaimScratchV1(scratch);scratch=undefined;}device=undefined;},
-  mountsCanonically:options.mountPoint!==undefined
- });
-}
-/** 🪟️ Builds the Windows port of one dynamic VHDX: PowerShell reports whether the file is attached, `Mount-VHD -ReadOnly -NoDriveLetter` attaches it without a drive letter, `Optimize-VHD -Mode Full` compacts it from the unused blocks of the volume and `Dismount-VHD` detaches it; the host allocation of a dynamic VHDX is its file size. See https://learn.microsoft.com/powershell/module/hyper-v/optimize-vhd */
-export function createNativeImageWindowsReclaimPortV1(given:Readonly<{image:string;run:CommandRunnerV1;allocated?:(image:string)=>number;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageReclaimPortV1{
- if(!nativeImageReclaimMechanismV1("win32")||!("windows" in protocol))throw Error("Authored Windows reclaim contract required");
- const options={...given,run:nativeImageBoundedRunnerV1(given.run,{milliseconds:given.commandMilliseconds,...given.signal===undefined?{}:{signal:given.signal}})},windows=protocol.windows,script=(text:string)=>options.run(windows.program,[...windows.arguments,fill([text],{image:options.image.replaceAll("'","''")})[0]!]);
- return Object.freeze({
-  async attachedDevice(){return /^true$/iu.test((await script(windows.attachedScript)).trim())?options.image:null;},
-  async detach(){await script(windows.detachScript);},
-  async attach(){await script(windows.attachScript);},
-  async trim(){await script(windows.optimizeScript);},
-  allocatedBytes(){return(options.allocated??(image=>lstatSync(image).size))(options.image);},
-  dispose(){}
- });
-}
 /** 🧭️ Chooses the port of an operating system for one image: using the declared platform mechanism or null when unavailable. */
 export function createNativeImageReclaimPortV1(platform:string,options:Readonly<{image:string;cwd:string;mountPoint?:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;quiescent?:boolean;environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageReclaimPortV1|null{
  if(platform==="darwin")return createNativeImageDarwinReclaimPortV1(options);
- if(platform==="linux"&&nativeImageReclaimMechanismV1("linux")&&"linux" in protocol)return createNativeImageLinuxReclaimPortV1(options);
- if((platform==="windows"||platform==="win32")&&nativeImageReclaimMechanismV1("win32")&&"windows" in protocol)return createNativeImageWindowsReclaimPortV1(options);
  return null;
 }

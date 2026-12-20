@@ -1,6 +1,6 @@
 import{nativeImageHdiutilProgramV1}from"../../../../🍎️image/🛠️hdiutil/🟦️.ts";
 import{IMAGE_DETACH_PROTOCOL_V1,detachDiskImageAsyncV1,imageRunOfThrowingV1}from"../../../../../../../💿️image-detach/🟦️.ts";
-import{nativeStorageHostMountsVolumesV1}from"../../../../🔌️backends/📋️contract/🟦️.ts";
+import{nativeStorageAnchorsV1,nativeStorageBackingFilenameV1,nativeStorageHostMountsVolumesV1}from"../../../../🔌️backends/📋️contract/🟦️.ts";
 import{createHash}from"node:crypto";
 import{existsSync,lstatSync,mkdirSync,realpathSync,writeFileSync}from"node:fs";
 import{dirname,join}from"node:path";
@@ -81,7 +81,11 @@ export function nativeBootImageRosterV1(control:ResourceLeaseControl,host:Native
 const partition=new RegExp(leaks.partitionPattern,"u");
 function leaseOf(imagePath:string):Readonly<{directory:string;resources:readonly string[]}>|undefined{
  const match=partition.exec(imagePath);if(!match)return undefined;
- const imageDirectory=dirname(imagePath),directory=join(match[1]!,".cache","b",leaks.leaseSibling),resources=[...(imageDirectory===join(match[1]!,".cache","b",leaks.producerPartition)?[leaks.producerResourcePrefix+imageDirectory]:[]),leaks.leaseResourcePrefix+imageDirectory];return existsSync(directory)?{directory,resources}:undefined;
+ const imageDirectory=dirname(imagePath),state=lstatSync(imageDirectory,{throwIfNoEntry:false});
+ if(!state?.isDirectory()||state.isSymbolicLink()||nativeStorageAnchorsV1(imageDirectory,"darwin").some(id=>join(imageDirectory,nativeStorageBackingFilenameV1(id))!==imagePath))return undefined;
+ const cache=join(match[1]!,".cache","b"),directory=join(cache,imageDirectory===join(cache,leaks.leasePartition)?leaks.controlLeaseSibling:leaks.leaseSibling);
+ const resources=[...(imageDirectory===join(cache,leaks.producerPartition)?[leaks.producerResourcePrefix+imageDirectory]:[]),leaks.leaseResourcePrefix+imageDirectory];
+ return existsSync(directory)?{directory,resources}:undefined;
 }
 const timedOut=(error:unknown)=>String(error).includes("Resource lease timed out");
 

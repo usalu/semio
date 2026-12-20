@@ -69,6 +69,47 @@ pub struct FlowEvalResolve {
     pub input_valid:bool,
 }
 
+impl FlowEvalResolve {
+    /// 📥️ Moves the host reply into the retained command, including malformed input that needs retirement.
+    pub fn from_original_reply(args: &mut semio_framework_value::DslValue, fault: &mut Option<semio_plugin::Fault>) -> Self {
+        use semio_framework_value::DslValue;
+
+        let mut reply = Self {
+            window_id: String::new(),
+            window_kind_id: String::new(),
+            node_hash: 0,
+            output: DslValue::Null,
+            fault: fault.take().map(|fault| semio_framework_value::ToValue::to_value(&fault)),
+            extension_id: String::new(),
+            ok: false,
+            original_input: None,
+            input_valid: false,
+        };
+        reply.ok = reply.fault.is_none();
+        if let DslValue::Object(rows) = args {
+            let unique = |key| {
+                let mut fields = rows.iter().filter(|(name, _)| name == key);
+                let value = fields.next().map(|(_, value)| value);
+                if fields.next().is_none() { value } else { None }
+            };
+            let window_valid = ["windowId", "windowKindId"].iter().all(|key| unique(*key).and_then(DslValue::as_str).is_some_and(|text| !text.is_empty()));
+            let extension_valid = !rows.iter().any(|(key, _)| key == "extensionId") || unique("extensionId").and_then(DslValue::as_str).is_some();
+            if let Some(node_hash) = unique("nodeHash").and_then(DslValue::as_u64).filter(|_| window_valid && extension_valid && unique("output").is_some()) {
+                let mut take = |key| rows.iter_mut().find(|(name, _)| name == key).map_or(DslValue::Null, |(_, value)| std::mem::replace(value, DslValue::Null));
+                let string = |value| if let DslValue::String(text) = value { text } else { String::new() };
+                reply.window_id = string(take("windowId"));
+                reply.window_kind_id = string(take("windowKindId"));
+                reply.extension_id = string(take("extensionId"));
+                reply.node_hash = node_hash;
+                reply.output = take("output");
+                reply.input_valid = true;
+            }
+        }
+        reply.original_input = Some(std::mem::replace(args, DslValue::Null));
+        reply
+    }
+}
+
 /// 🪪️ The request id every hop effect of the run carries; the hop's own payload is its address.
 const PREVIEW_EVAL_HOP_REQUEST: u64 = 103;
 
@@ -202,6 +243,16 @@ pub fn evaluate_tick(window_id: &str, window_kind_id: &str, host_snapshot: &semi
 }
 
 pub fn evaluate_tick_with_seeds(window_id: &str, window_kind_id: &str, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &mut FlowEvalSession, retained_eval: Option<&str>, retained_grant: semio_framework_value::RetainedCloneGrant, project: impl FnOnce(&mut std::collections::HashMap<String, semio_framework_artifact_flow_flow::neural::Dictionary>)) -> Result<FlowEvalTickOutcome, semio_framework_value::ValueError> {
+    let (extension_invocations, _) = run_window_tick(window_id, window_kind_id, host_snapshot, session, retained_grant, project)?;
+    Ok(FlowEvalTickOutcome { extension_invocations, publication: session.eval_publication_for(retained_eval) })
+}
+
+/// 🖼️ Advances a preview that renders directly from its retained session.
+pub fn evaluate_session_tick(window_id: &str, window_kind_id: &str, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &mut FlowEvalSession, retained_grant: semio_framework_value::RetainedCloneGrant) -> Result<(Vec<ExtensionInvocation>, bool), semio_framework_value::ValueError> {
+    run_window_tick(window_id, window_kind_id, host_snapshot, session, retained_grant, |_| {})
+}
+
+fn run_window_tick(window_id: &str, window_kind_id: &str, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &mut FlowEvalSession, retained_grant: semio_framework_value::RetainedCloneGrant, project: impl FnOnce(&mut std::collections::HashMap<String, semio_framework_artifact_flow_flow::neural::Dictionary>)) -> Result<(Vec<ExtensionInvocation>, bool), semio_framework_value::ValueError> {
     session.begin_window_tick(window_id, retained_grant)?;
     let mut host = match host_with_session(host_snapshot, session, retained_grant) {
         Ok(host) => host,
@@ -210,7 +261,7 @@ pub fn evaluate_tick_with_seeds(window_id: &str, window_kind_id: &str, host_snap
             return Err(error);
         }
     };
-    let more = session.tick_cold_with_seeds(&mut host, None, project);
+    let (more, changed) = session.tick_cold_with_paint_change(&mut host, None, project);
     let pending_extension_evals = host.take_pending_extension_evals();
     semio_s_artifact_procedural_2d_model::close_host(host)?;
     let extension_invocations: Vec<ExtensionInvocation> = pending_extension_evals.into_iter().map(|pending| {
@@ -224,7 +275,7 @@ pub fn evaluate_tick_with_seeds(window_id: &str, window_kind_id: &str, host_snap
     } else if more && !may_rearm(host_snapshot) {
         session.abandon_window_tick(window_id, retained_grant)?;
     }
-    Ok(FlowEvalTickOutcome { extension_invocations, publication: session.eval_publication_for(retained_eval) })
+    Ok((extension_invocations, changed))
 }
 
 /// 👆️ The hop a generate preview owes while no generation is selected: it ran, it has nothing to
@@ -252,6 +303,10 @@ pub fn preview_eval_digest(parts: &[&str]) -> u64 {
     parts.iter().fold(0xcbf2_9ce4_8422_2325, |hash, part| part.bytes().chain(std::iter::once(0x1f)).fold(hash, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)))
 }
 //#endregion ⏱️Tick
+
+#[path = "🏠️instance-owner/🦀️.rs"]
+mod instance_owner;
+pub use instance_owner::PreviewEvalInstanceOwner;
 
 //#region ⏯️Run
 #[path = "⏯️tool-run/🦀️.rs"]

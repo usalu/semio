@@ -1,8 +1,13 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import {tmpdir} from "node:os";
+import generatedFixture from "./generated-closure.json" with {type:"json"};
+import unitCeilings from "./unit-ceilings.json" with {type:"json"};
 import Ajv from "ajv";
 import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {runLimitsCliV1} from "../🟦️.ts";
+import {limitsAdmitCratesV1,limitsMeasureCrateV1,limitsReadCrateV1} from "../../🦀️crates/🟦️.ts";
 import messages from "../../📖️texts/🔣️.json" with {type:"json"};
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./source-report.json" with {type:"json"};
@@ -250,3 +255,103 @@ test.skipIf(!executable||!output||process.platform==="win32")("native watcher re
   expect(JSON.parse(readFileSync(publication,"utf8")).paths).toBe(2);
  }finally{child.kill("SIGINT");await child.exited;terminal.releaseLock();rmSync(root,{recursive:true,force:true});}
 },15000);
+
+test("limits measures authored closure around unqualified compiler outputs",async()=>{
+ const root=mkdtempSync(join(output??process.env.SEMIO_LIMITS_TEST_DIRECTORY??tmpdir(),"generated-closure-")),write=prepare(root);
+ try{
+  for(const [path,data] of Object.entries(generatedFixture.files))write(path,data);
+  using database=new Database(":memory:");
+  const oracle=database.query<{lines:number},[string]>("SELECT SUM(LENGTH(value)-LENGTH(REPLACE(value,char(10),''))+1) AS lines FROM json_each(?)");
+  const inputs=generatedFixture.authored.map(path=>readFileSync(join(root,path),"utf8"));
+  expect(oracle.get(JSON.stringify(inputs))?.lines).toBe(generatedFixture.expected.value);
+  const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root,OUT_DIR:join(root,"output")};
+  const selection=generatedFixture.selection;
+  const reads:string[]=[];
+  const run=async()=>{
+   const lines:string[]=[];
+   const code=await runLimitsCliV1(root,selection,environment,line=>lines.push(line),{directory:root,check:{peaks:new Map(),read:async path=>{
+    reads.push(path);
+    try{return readFileSync(path);}catch{return null;}
+   }}});
+   const report=JSON.parse(lines.join("\n"));
+   return {code,row:report.rows.find((row:{kind:string;subject:string})=>row.kind==="crate"&&row.subject===generatedFixture.crate)};
+  };
+  const native=()=>{
+   const result=Bun.spawnSync([executable!,"--repo",root,"limits",...selection],{cwd:root,env:environment,stdout:"pipe",stderr:"pipe"});
+   const report=JSON.parse(result.stdout.toString());
+   return {code:result.exitCode,row:report.rows.find((row:{kind:string;subject:string})=>row.kind==="crate"&&row.subject===generatedFixture.crate)};
+  };
+  const observed=await run(),expected=generatedFixture.expected;
+  expect(observed).toMatchObject({code:1,row:{limit:expected.limit,value:expected.value,status:expected.status,detail:{unit:expected.unit}}});
+  expect(reads.every(path=>!path.startsWith(join(root,"output")))).toBe(true);
+  if(executable&&output)expect(native()).toEqual(observed);
+  const crate=limitsReadCrateV1(root,selection[0]!)!;
+  await expect(limitsAdmitCratesV1(root,[crate])).resolves.toBeUndefined();
+  const control=new AbortController();
+  await expect(limitsMeasureCrateV1(root,crate,{signal:control.signal,read:async path=>{
+   const bytes=readFileSync(path);
+   control.abort();
+   return bytes;
+  }})).rejects.toMatchObject({name:"AbortError"});
+  for(const invalid of generatedFixture.invalid){
+   write("sample/src/lib.rs",invalid);
+   const rejected=await run();
+   expect(rejected).toEqual({code:0,row:undefined});
+   if(executable&&output)expect(native()).toEqual(rejected);
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("limits chooses the highest pressure from exact compiler unit ceilings",async()=>{
+ const root=mkdtempSync(join(output??process.env.SEMIO_LIMITS_TEST_DIRECTORY??tmpdir(),"unit-cap-")),write=prepare(root);
+ try{
+  const sample=unitCeilings,folder=dirname(sample.manifest),relative=(path:string)=>folder+"/"+path;
+  const options=sample.targets.map(target=>{
+   const header=target.kind==="library"?"[lib]":target.kind==="test"?"[[test]]":"[[bin]]";
+   return `${header}\nname = "${target.name}"\npath = "${target.path}"\n`;
+  });
+  const manifest=`[package]\nname = "${sample.package}"\nversion = "0.1.0"\nedition = "2021"\n`;
+  const lock=(name:string)=>`version = 4\n\n[[package]]\nname = "${name}"\nversion = "0.1.0"\n`;
+  write(relative("Cargo.lock"),lock(sample.package));
+  const installTarget=(target:typeof sample.targets[number])=>{
+   const artifact=relative(target.path),files=[artifact];
+   const mounts=Array.from({length:target.modules},(_,index)=>{
+    const name=target.path.split("/").at(-1)!.replace(".rs","")+index;
+    const file=relative("src/parts/"+name+".rs");
+    write(file,"// authored module\n");files.push(file);
+    return (target.cfg?`#[cfg(target_arch = "${target.cfg}")]\n`:"")+`#[path = "parts/${name}.rs"]\nmod ${name};\n`;
+   });
+   write(artifact,"// authored line\n".repeat(target.lines)+(target.padding?"// "+"x".repeat(target.padding)+"\n":"")+mounts.join(""));
+   return {artifact,files};
+  };
+  const built=sample.targets.map(installTarget);
+  using database=new Database(":memory:");
+  const oracle=database.query<{lines:number;files:number;bytes:number},[string]>(
+   "SELECT COUNT(*) AS files, SUM(LENGTH(value)-LENGTH(REPLACE(value,char(10),''))+1) AS lines, SUM(LENGTH(CAST(value AS BLOB))) AS bytes FROM json_each(?)");
+  const totals=built.map(({files})=>oracle.get(JSON.stringify(files.map(file=>readFileSync(join(root,file),"utf8"))))!);
+  for(const [index,count] of [[1,"lines"],[2,"files"],[3,"bytes"]] as const){
+   expect(totals[0]![count]).toBeGreaterThan(totals[index]![count]);
+   expect(totals[index]![count]).toBeGreaterThan(sample.fallback[count]);
+  }
+  const environment={...process.env,SEMIO_LANGUAGE:"en",SEMIO_WORKSPACE_ROOT:root};
+  const axes=["source-files","source-bytes","crate"];
+  const select=(report:{rows:{kind:string;value:number;limit:number;detail?:{unit?:string;set?:string}}[]})=>
+   report.rows.filter(row=>axes.includes(row.kind)).map(row=>[row.kind,row.value,row.limit,row.detail?.unit,row.detail?.set]);
+  const check=async(indices:readonly number[],expected:readonly unknown[][],owned="")=>{
+   write(sample.manifest,manifest+"\n"+indices.map(index=>options[index]).join("\n")+owned);
+   const args=[sample.manifest,"--json"],lines:string[]=[];
+   await runLimitsCliV1(root,args,environment,line=>lines.push(line),{directory:root,check:{peaks:new Map()}});
+   expect(select(JSON.parse(lines.join("\n")))).toEqual(expected);
+   if(executable&&output){
+    const native=Bun.spawnSync([executable,"--repo",root,"limits",...args],{cwd:root,env:environment,stdout:"pipe",stderr:"pipe"});
+    expect(select(JSON.parse(native.stdout.toString()))).toEqual(expected);
+   }
+  };
+  const [big,lines,files,bytes,test]=totals;
+  const mixed=[["source-bytes",bytes!.bytes,sample.fallback.bytes,built[3]!.artifact,"host"],["source-files",files!.files,sample.fallback.files,built[2]!.artifact,"wasm32"],["crate",lines!.lines,sample.fallback.lines,built[1]!.artifact,"host"]];
+  mixed.sort((a,b)=>Number(b[1])/Number(b[2])-Number(a[1])/Number(a[2]));
+  await check([0,1,2,3],mixed);
+  await check([0,4],[["crate",test!.lines,sample.testLinesLimit,built[4]!.artifact,"host"]]);
+  await check([0],[["crate",big!.lines,5000,built[0]!.artifact,"host"]],"\n[package.metadata.semio.rust-source-boundary]\nmaxActiveLines = 5000\n");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

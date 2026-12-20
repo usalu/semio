@@ -17,6 +17,23 @@ pub(crate) fn inference_retained_policy(grant:&serde_json::Value)->Result<semio_
     Ok(semio_framework_value::RetainedCloneGrant{maximum_items:axis("maximumItems")?,maximum_copy_bytes:axis("maximumCopyBytes")?,maximum_capacity_bytes:axis("maximumCapacityBytes")?,maximum_release_bytes:axis("maximumReleaseBytes")?,maximum_depth:axis("maximumDepth")?})
 }
 
+/// 🧷️ A workspace source identifies only a document-bound run without caller-specific body data.
+pub(crate) fn guest_result_can_use_workspace_source(item: &DeclaredInference, arguments: &serde_json::Value) -> bool {
+    item.payload.as_ref().and_then(|contract| contract.artifact_binding.as_ref()).is_some() && inference_run_payload_bytes(arguments) == b"{}"
+}
+
+/// 🔏️ Binds a guest result to the selected declaration, exact source pair and authenticated subject.
+pub(crate) fn guest_inference_source(workspace: &HeadlessWorkspace, item: &DeclaredInference, artifact_id: &str, pack: &[u8], spr: &[u8], cancelled: impl FnMut() -> bool) -> Result<semio_os_mcp_workspace::inference_facade::GuestInferenceSource, GatewayError> {
+    let snapshot = semio_os_mcp_schema::schema::snapshot_content_stamp(artifact_id, pack, spr, cancelled)
+        .ok_or_else(|| GatewayError::new(GatewayErrorCode::Cancelled, "inference source observation cancelled"))?;
+    let declaration = serde_json::to_value(item).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("could not serialize inference declaration: {error}")))?;
+    let hub_subject = match workspace.origin() {
+        WorkspaceOrigin::Folder { .. } => None,
+        WorkspaceOrigin::Hub { .. } => Some(workspace.hub_inference_subject()?),
+    };
+    Ok(semio_os_mcp_workspace::inference_facade::GuestInferenceSource { service_id: item.inference_schema.clone(), plugin_id: item.route_plugin_id().to_string(), declaration, snapshot, hub_subject })
+}
+
 /// 📋️ Public request data contains no private native source or clock authority.
 pub struct InferenceCallRequest<'a>{pub retained_policy:semio_framework_value::RetainedCloneGrant,pub revision:u64,pub document_generation:u64,pub cancellation_id:&'a str,pub work_units:u64,pub maximum_elapsed_milliseconds:u64}
 
@@ -62,11 +79,7 @@ pub(super) fn run_guest_inference(workspace: &Arc<HeadlessWorkspace>, actions: &
         let cancelled = || cancel.activation().cancel().is_cancelled_now();
         if let Some(document) = &artifact_document {
             Some(guest_inference_source(workspace, item, artifact_id, &document.pack, &document.spr, cancelled)?)
-        } else {
-            workspace.read_inference_artifact_bytes(artifact_id).ok().flatten().map(|(pack, spr)| {
-                guest_inference_source(workspace, item, artifact_id, &pack, &spr, cancelled)
-            }).transpose()?
-        }
+        } else { None }
     } else {
         None
     };
@@ -97,9 +110,7 @@ pub(super) fn run_guest_inference(workspace: &Arc<HeadlessWorkspace>, actions: &
         Err(_) if jobs.is_cancel_requested(job_id) => Ok(None),
         Err(error) => Err(error),
         Ok(outcome) => {
-            let mut run = completed_guest_run(outcome)?;
-            run.source = source;
-            Ok(Some(run))
+            Ok(Some(completed_guest_run(outcome, source)?))
         }
     }
 }
@@ -280,3 +291,22 @@ pub(super) const INFERENCE_BINDING_PROGRESS_SPAN: f64 = 0.1;
 /// zero rather than a fabricated per-capability slot.
 const INFERENCE_ROUTED_INSTANCE: u32 = FIRST_ROUTE_SLOT;
 //#endregion 💡️InferenceJobTools
+
+#[cfg(test)]
+mod retained_source_tests {
+    use super::*;
+
+    #[test]
+    fn retained_workspace_source_requires_binding_and_empty_body() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("retained-source-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let item = DeclaredInference {
+                owner: "owner".into(), artifact_kind: "kind".into(), artifact_schema: "schema".into(), artifact_schema_version: 1,
+                inference_schema: "service".into(), inference_schema_version: 1, algorithm_version: 1, policy_version: 1, contributor: "plugin".into(), depends_on: Vec::new(),
+                payload: Some(semio_framework::InferencePayloadContract { payload_schema_id: "request".into(), input_schema: "{}".into(), output_schema: "{}".into(), progress_unit: "units".into(),
+                    artifact_binding: row["binding"].as_bool().unwrap().then(|| semio_framework::InferenceArtifactBinding { field: "document".into(), encoding: semio_framework::INFERENCE_ARTIFACT_PACK_BASE64.into(), required: true }), commit: None }),
+            };
+            assert_eq!(guest_result_can_use_workspace_source(&item, &row["arguments"]), row["eligible"].as_bool().unwrap());
+        }
+    }
+}

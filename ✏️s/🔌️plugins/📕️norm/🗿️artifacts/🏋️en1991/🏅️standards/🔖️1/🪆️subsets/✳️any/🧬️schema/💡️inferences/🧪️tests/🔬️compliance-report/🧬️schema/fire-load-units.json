@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "check",
+    "unit",
+    "assumed"
+  ],
+  "properties": {
+    "check": {
+      "const": "en1991.1-2.fire-load"
+    },
+    "unit": {
+      "const": "J/m²"
+    },
+    "assumed": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

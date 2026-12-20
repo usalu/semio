@@ -1,0 +1,18 @@
+{
+  "title": "Restore Fleet Worker G1 M06",
+  "emoji": "🛠️",
+  "status": "open",
+  "description": "Restore g1-m06 fleet readiness and safe synchronization without losing local work or overwriting remote work.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 15:07:23",
+      "author": "unknown",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "",
+      "prompt": "Restore g1-m06 fleet readiness and safe synchronization without losing local work or overwriting remote work."
+    }
+  ]
+}

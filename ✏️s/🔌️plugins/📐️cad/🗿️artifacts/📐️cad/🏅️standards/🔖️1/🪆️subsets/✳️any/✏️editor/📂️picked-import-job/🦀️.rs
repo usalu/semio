@@ -5,7 +5,8 @@ use semio_framework_job::{JobOutcomeBorrow, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_plugin::original_media::OriginalMediaLoan;
 use semio_plugin::{ArtifactReservedToolInput, ArtifactReservedToolJobRequest, EphemeralEmit};
-use semio_s_artifact_cad_cad_io::import_admission::{cad_import_target_pane, CadImportFormat, CadImportRun, CadImportStep};
+use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import_bytes, cad_import_target_pane, CadImportFormat, CadImportRun, CadImportStep, CAD_IMPORT_SNIFF_BYTES};
+use semio_s_artifact_cad_cad_io::spatial::{pages_copy::SpatialPagedVecPreparation, probe::SpatialSchemaProbe};
 
 type Request = ArtifactReservedToolJobRequest<EditorApp<CadPlayApp>>;
 
@@ -14,6 +15,15 @@ pub(super) struct CadPickedImportWork {
     run: CadImportRun,
     pane: Option<CadPaneId>,
     ready: Option<(CadImportFormat, Vec<u8>)>,
+    json_route: Option<bool>,
+    sniff_offset: usize,
+    sniff_bom: u8,
+    copy: Option<SpatialPagedVecPreparation>,
+    flat: std::mem::ManuallyDrop<Option<Vec<u8>>>,
+    probe: Option<SpatialSchemaProbe>,
+    modelspace: Option<bool>,
+    archive_media: std::mem::ManuallyDrop<Option<(String, semio_framework::Media)>>,
+    archive_published: bool,
     edit: CadChildEditWork,
     staged: bool,
     supplied: bool,
@@ -25,12 +35,18 @@ pub(super) struct CadPickedImportWork {
 
 impl Default for CadPickedImportWork {
     fn default() -> Self {
-        Self { run: CadImportRun::default(), pane: None, ready: None, edit: CadChildEditWork::new("importCadFile"), staged: false, supplied: false, completed: false, closing: false, rejection: Default::default(), retirement: Default::default() }
+        Self { run: CadImportRun::default(), pane: None, ready: None, json_route: None, sniff_offset: 0, sniff_bom: 0, copy: None, flat: Default::default(), probe: None, modelspace: None, archive_media: Default::default(), archive_published: false, edit: CadChildEditWork::new("importCadFile"), staged: false, supplied: false, completed: false, closing: false, rejection: Default::default(), retirement: Default::default() }
     }
 }
 
 fn invalid(reason: &'static str) -> OriginalTurnFailure {
     ValueError::literal(ValueRefusalKind::InvalidValue, reason).into()
+}
+
+fn pay(cx: &mut StepContext<'_>, copied: usize, capacity: usize, work: u64) -> Result<bool, OriginalTurnFailure> {
+    let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: copied, retained_capacity_bytes: capacity, ..Default::default() };
+    if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < work || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
+    cx.retained_progress().checked_add(progress)?; cx.consume_retained(progress)?; cx.consume_fuel(work); Ok(true)
 }
 
 impl CadPickedImportWork {
@@ -65,6 +81,101 @@ impl CadPickedImportWork {
             };
             if self.pane.is_none() {
                 self.pane = Some(cad_import_target_pane(received.target).ok_or_else(|| invalid("the picked CAD file names no pane"))?);
+            }
+            if self.json_route.is_none() {
+                if !pay(cx, size_of::<usize>() + size_of::<u8>() + size_of::<Option<bool>>(), 0, 1)? { return Ok(None); }
+                if self.sniff_offset >= pages.len().min(CAD_IMPORT_SNIFF_BYTES) { self.json_route = Some(false); }
+                else {
+                    let byte = *pages.contiguous_at(self.sniff_offset).and_then(|part| part.first()).ok_or_else(|| invalid("the picked file lost its original sniff byte"))?;
+                    if self.sniff_offset == 0 && byte == 0xef { self.sniff_bom = 1; self.sniff_offset += 1; }
+                    else if self.sniff_bom == 1 || self.sniff_bom == 2 {
+                        if byte == if self.sniff_bom == 1 { 0xbb } else { 0xbf } { self.sniff_bom += 1; self.sniff_offset += 1; }
+                        else { self.json_route = Some(false); }
+                    }
+                    else if byte.is_ascii_whitespace() { self.sniff_offset += 1; }
+                    else if matches!(byte, b'{' | b'[') {
+                        self.json_route = Some(admit_cad_import_bytes(&[byte], pages.len()).map_err(|refusal| refusal.fault())? == CadImportFormat::Scene);
+                    } else { self.json_route = Some(false); }
+                }
+                return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+            }
+            if self.json_route == Some(true) {
+                if self.archive_media.is_some() || self.archive_published {
+                    if !request.completion.complete_archive_media_original(&mut self.archive_media, &mut self.archive_published, cx)? { return Ok(None); }
+                    if !pay(cx, size_of::<bool>(), 0, 1)? { return Ok(None); }
+                    self.completed = true;
+                    return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into);
+                }
+                if self.modelspace == Some(false) && self.probe.is_none() {
+                    if self.flat.is_some() || !self.retirement.is_empty() {
+                        let body = cx.retained_grant().maximum_copy_bytes;
+                        let demand = self.retirement.next_owner_demands::<Vec<u8>>(self.flat.is_some(), &None, body)?;
+                        cx.with_original_retirement(|cx| semio_framework_job::close_original_effect_step(cx, demand, |effect| {
+                            if self.retirement.is_empty() {
+                                let turn = self.retirement.begin_granted(&mut self.flat, effect);
+                                semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: turn.result.map(|step| step.unwrap_or(semio_framework_value::RetainedCloneStep::Complete(Default::default()))).map_err(Into::into), work: turn.work })
+                            } else { self.retirement.step_granted(body, effect) }
+                        }))?;
+                        return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                    }
+                    if !pay(cx, size_of::<Option<bool>>(), 0, 1)? { return Ok(None); }
+                    self.json_route = Some(false);
+                    return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                }
+                if self.flat.is_none() {
+                    if self.copy.is_none() {
+                        if !pay(cx, size_of::<Option<SpatialPagedVecPreparation>>(), 0, 1)? { return Ok(None); }
+                        self.copy = Some(SpatialPagedVecPreparation::new(pages, cx)?);
+                        return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                    }
+                    self.copy.as_mut().expect("picked page copier").advance(pages, &mut self.flat, cx)?;
+                    return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                }
+                if let Some(copy) = self.copy.as_mut() {
+                    if !cx.with_original_retirement(|cx| copy.close_step(cx))? { return Ok(None); }
+                    if !pay(cx, size_of::<Option<SpatialPagedVecPreparation>>(), 0, 1)? { return Ok(None); }
+                    self.copy = None;
+                    return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                }
+                if self.modelspace.is_none() {
+                    let bytes = self.flat.as_deref().expect("picked JSON backing");
+                    if self.probe.is_none() {
+                        if !pay(cx, size_of::<Option<SpatialSchemaProbe>>(), 0, 1)? { return Ok(None); }
+                        self.probe = Some(SpatialSchemaProbe::for_picker(bytes, (live.operation_id, live.generation), cx));
+                        return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                    }
+                    let probe = self.probe.as_mut().expect("picked JSON probe");
+                    if !probe.advance(bytes, (live.operation_id, live.generation), cx)? { return Ok(None); }
+                    let result = probe.is_modelspace(cx).ok_or_else(|| invalid("the picked JSON probe lost its verdict"))?;
+                    if !pay(cx, size_of::<Option<bool>>(), 0, 1)? { return Ok(None); }
+                    self.modelspace = Some(result);
+                    return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                }
+                if let Some(probe) = self.probe.as_mut() {
+                    if !cx.with_original_retirement(|cx| probe.close_step(cx))? { return Ok(None); }
+                    if !pay(cx, size_of::<Option<SpatialSchemaProbe>>(), 0, 1)? { return Ok(None); }
+                    self.probe = None;
+                    return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                }
+                if self.archive_media.is_none() && !self.archive_published {
+                    let schema = "spatial.modelspace";
+                    let port = "spatial:in";
+                    let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<(String, semio_framework::Media)>>() + size_of::<Option<Vec<u8>>>() + schema.len() + port.len(), retained_capacity_bytes: schema.len() + port.len(), ..Default::default() };
+                    let grant = cx.retained_grant();
+                    if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || grant.maximum_depth == 0 || !progress.fits(grant) { return Ok(None); }
+                    cx.retained_progress().checked_add(progress)?;
+                    let Some((result, work)) = cx.with_original_effect(grant, |_, effect| -> Result<Option<RetainedCloneProgress>, ValueError> {
+                        if !effect.performed(1)? { return Ok(None); }
+                        let port = port.to_owned(); let schema = schema.to_owned();
+                        let actual = RetainedCloneProgress { retained_capacity_bytes: port.capacity() + schema.capacity(), ..progress };
+                        *self.archive_media = Some((port, semio_framework::Media { media_type: semio_framework::MediaType { class: semio_framework::MediaClass::ThreeD, form: semio_framework::MediaForm::Value }, payload: semio_framework::MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(self.flat.take().expect("picked JSON backing")) } }));
+                        Ok(Some(actual))
+                    })? else { return Ok(None); };
+                    let Some(actual) = result? else { return Ok(None); };
+                    cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX)); cx.consume_retained(actual)?;
+                    return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+                }
+                return Err(invalid("the picked modelspace lost its archive media"));
             }
             let resident = semio_framework_trace::guest_linear_memory_bytes().unwrap_or(0);
             let ceiling = semio_framework_trace::guest_linear_memory_refusal_ceiling_bytes();
@@ -139,6 +250,8 @@ impl CadPickedImportWork {
     }
 
     fn demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if self.flat.is_some() { return self.retirement.next_owner_demands::<Vec<u8>>(true, &None, body); }
+        if self.archive_media.is_some() { return self.retirement.next_owner_demands::<(String, semio_framework::Media)>(true, &None, body); }
         self.retirement.next_owner_demands::<semio_plugin::app::ArtifactToolCompletionRejection<EditorApp<CadPlayApp>>>(self.rejection.is_some(), &None, body)
     }
 }
@@ -163,12 +276,32 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<CadP
     }
 
     fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if let Some(probe) = self.probe.as_ref() { return if probe.terminal_is_empty() { Ok(RetirementDemand { copy_bytes: size_of::<Option<SpatialSchemaProbe>>(), depth: 1, ..Default::default() }) } else { probe.close_demands(body) }; }
+        if let Some(copy) = self.copy.as_ref() { return Ok(if copy.terminal_is_empty() { RetirementDemand { copy_bytes: size_of::<Option<SpatialPagedVecPreparation>>(), depth: 1, ..Default::default() } } else { copy.close_demands() }); }
         if self.edit.terminal_is_empty() { self.demands(body) } else { self.edit.close_demands(body) }
     }
 
     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, OriginalTurnFailure> {
         self.closing = true;
         self.ready = None;
+        if self.probe.is_some() || self.copy.is_some() {
+            let before = cx.retained_progress();
+            if let Some(probe) = self.probe.as_mut() {
+                if probe.terminal_is_empty() {
+                    let demand = RetirementDemand { copy_bytes: size_of::<Option<SpatialSchemaProbe>>(), depth: 1, ..Default::default() };
+                    return semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| { if !effect.performed(1)? { return Ok::<_, ValueError>(semio_framework_value::RetainedCloneStep::Progress(Default::default())); } self.probe = None; Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })) });
+                }
+                cx.with_original_retirement(|cx| probe.close_step(cx))?;
+            } else if let Some(copy) = self.copy.as_mut() {
+                if copy.terminal_is_empty() {
+                    let demand = RetirementDemand { copy_bytes: size_of::<Option<SpatialPagedVecPreparation>>(), depth: 1, ..Default::default() };
+                    return semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| { if !effect.performed(1)? { return Ok::<_, ValueError>(semio_framework_value::RetainedCloneStep::Progress(Default::default())); } self.copy = None; Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })) });
+                }
+                cx.with_original_retirement(|cx| copy.close_step(cx))?;
+            }
+            let after = cx.retained_progress();
+            return Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: after.copied_items - before.copied_items, copied_bytes: after.copied_bytes - before.copied_bytes, retained_capacity_bytes: after.retained_capacity_bytes - before.retained_capacity_bytes, released_bytes: after.released_bytes - before.released_bytes } });
+        }
         if !self.edit.terminal_is_empty() {
             return Ok(match self.edit.close_step(cx)? {
                 semio_framework_job::InteractiveJobCloseStep::Complete { progress } => semio_framework_job::InteractiveJobCloseStep::Pending { progress },
@@ -179,7 +312,7 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<CadP
         let demand = self.demands(body)?;
         let step = semio_framework_job::close_original_effect_step(cx, demand, |effect| {
             if self.retirement.is_empty() {
-                let turn = self.retirement.begin_granted(&mut self.rejection, effect);
+                let turn = if self.flat.is_some() { self.retirement.begin_granted(&mut self.flat, effect) } else if self.archive_media.is_some() { self.retirement.begin_granted(&mut self.archive_media, effect) } else { self.retirement.begin_granted(&mut self.rejection, effect) };
                 semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: turn.result.map(|step| step.unwrap_or(semio_framework_value::RetainedCloneStep::Complete(Default::default()))).map_err(Into::into), work: turn.work })
             } else {
                 self.retirement.step_granted(body, effect)
@@ -189,6 +322,6 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<CadP
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.edit.terminal_is_empty() && self.rejection.is_none() && self.retirement.is_empty()
+        self.closing && self.probe.is_none() && self.copy.is_none() && self.flat.is_none() && self.archive_media.is_none() && self.edit.terminal_is_empty() && self.rejection.is_none() && self.retirement.is_empty()
     }
 }

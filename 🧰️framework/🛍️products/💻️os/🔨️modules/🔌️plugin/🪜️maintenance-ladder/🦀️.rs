@@ -52,6 +52,14 @@ use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedClonePro
 use semio_plugin_instance_docs::docs_maintenance_ladder::{idle, item, item_demand, progressed, removed};
 use crate::ladders_plugin_app_impl::{MAINTENANCE_CHILD_MEMBER_STAGE, MAINTENANCE_CHILD_ROOT_STAGE, MAINTENANCE_CONFIG_LANE_DISPLACED_STAGE, MAINTENANCE_DOCUMENT_DISPLACED_STAGE, MAINTENANCE_STAGES};
 
+fn mounted_archive_arming_blocked(linked: bool, armed: bool, cancelled: bool, closing: bool) -> bool {
+    linked && !armed && !cancelled && !closing
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod archive_arming_laws;
+
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MaintenanceUnit {
@@ -454,12 +462,23 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         *cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
         let owner = || maintenance_fault("artifact-store.replacement-owner", "store replacement changed during one fixed maintenance step");
         let local_member_genesis = self.ingest.local_member_genesis;
+        let replacement_generation = self.ingest.store_replacement_jobs.get(operation_id).ok_or_else(owner)?.generation;
+        let awaiting_archive_authority = (0..semio_plugin_ownership::bounded_ownership::DOCUMENT_ARCHIVE_LOAD_SLOTS).any(|index| {
+            self.ingest.document_archive_loads.entry(index).is_some_and(|(_, load)| load.mounted_archive.is_some() && load.replacement.is_some_and(|handle| handle.operation.0 == operation_id && handle.generation == replacement_generation))
+        });
         let active = self.ingest.store_replacement_jobs.get_mut(operation_id).ok_or_else(owner)?;
+        if mounted_archive_arming_blocked(awaiting_archive_authority, active.mounted_archive.is_some(), active.cancelled(), closing) { return Ok(idle()); }
         let mounted_cancelled=active.mounted_genesis.is_some_and(|(operation,_)|{
             let lease=self.tools.mounted_genesis_lease(operation,active.operation,active.generation);
             lease.is_none_or(|lease|lease.publication_is_cancelled()||lease.publication_claim().is_finished())
         });
-        if closing || mounted_cancelled && !active.committed {
+        let archive_cancelled = active.mounted_archive.is_some_and(|(parent, archive, _, source, witness)| {
+            let linked = self.ingest.document_archive_loads.get(archive).is_some_and(|load| load.mounted_archive == active.mounted_archive && load.replacement.is_some_and(|handle| handle.operation == active.operation && handle.generation == active.generation));
+            let picker = self.media.original_picker.as_ref().is_some_and(|picker| picker.mount_id == Some(parent) && picker.source == source);
+            let lease = self.tools.tool_operations.get(parent.0).and_then(|mounted| mounted.cancellation_lease.as_ref());
+            witness != (self.child_composition.document_incarnation, self.stores.store.generation_now()) || !linked || !picker || lease.is_none_or(|lease| lease.publication_is_cancelled() || lease.publication_claim().is_finished())
+        });
+        if closing || (mounted_cancelled || archive_cancelled) && !active.committed {
             active.request_cancel();
         }
         let state = active.state;
@@ -560,7 +579,21 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
             };
             let Some(permit)=lease.try_claim_publication() else {active.wait_on(lease.publication_claim_holder());return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress::default()))};
             Some(permit)
-        }else{None};
+        } else if let Some((parent, archive, base_revision, source, witness)) = active.mounted_archive {
+            if witness != (self.child_composition.document_incarnation, self.stores.store.generation_now()) || base_revision != self.stores.store.content_revision_now() {
+                active.refuse(ArtifactStoreReplacementRefusal::PublicationAuthorityRejected);
+                return Ok(PluginLifecycleStep::Progress(item));
+            }
+            let linked = self.ingest.document_archive_loads.get(archive).is_some_and(|load| load.mounted_archive == active.mounted_archive && load.replacement.is_some_and(|handle| handle.operation == active.operation && handle.generation == active.generation));
+            let picker = self.media.original_picker.as_ref().is_some_and(|picker| picker.mount_id == Some(parent) && picker.source == source);
+            let lease = self.tools.tool_operations.get(parent.0).and_then(|mounted| mounted.cancellation_lease.as_ref());
+            let Some(lease) = lease.filter(|lease| linked && picker && !lease.publication_is_cancelled() && !lease.publication_claim().is_finished()) else {
+                active.refuse(ArtifactStoreReplacementRefusal::Cancelled);
+                return Ok(PluginLifecycleStep::Progress(item));
+            };
+            let Some(permit) = lease.try_claim_publication() else { active.wait_on(lease.publication_claim_holder()); return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress::default())); };
+            Some(permit)
+        } else { None };
         let disposer = A::build_document_store_disposer().ok_or_else(|| maintenance_fault("artifact-store.replacement-disposer-missing", "app did not supply the required displaced-store disposer"))?;
         let complete_candidate = active.candidate_children.as_ref().is_some_and(|children| active.candidate_source_generation == children.len() as u64)
             && active.candidate_content.is_some()
@@ -638,6 +671,21 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         self.history.retire_displaced_document_rows();
         self.time_travel.set_history_unavailable(false);
         Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { retained_capacity_bytes: store_replacement_commit_capacity(), ..item }))
+    }
+
+    /// 🧾️ Retires one exact, settled archive response after its publication was abandoned.
+    pub fn retire_terminal_document_archive_load(&mut self, operation: u64, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        let Some(active) = self.ingest.document_archive_loads.get(operation) else { return Ok(true); };
+        if !active.terminal() || !active.inputs_are_empty() { return Ok(false); }
+        let demand = active.terminal_removal_demands();
+        let grant = cx.retained_grant();
+        semio_plugin_document_media::original_composed_lifecycle_step(cx, grant, demand, |same, grant| {
+            let mut loads = self.ingest.document_archive_loads.detach();
+            let result = self.drive_document_archive_slot(&mut loads, operation, true, grant, same);
+            self.ingest.document_archive_loads = loads;
+            Ok((result?, self.ingest.document_archive_loads.get(operation).is_none()))
+        })?;
+        Ok(self.ingest.document_archive_loads.get(operation).is_none())
     }
 
     /// 🔁️ One granted turn of the next archive load; a closing app cancels every load and drops it once terminal-empty.

@@ -3,7 +3,7 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import fixture from "./growth.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {concurrentGrowthV1,concurrentTextV1} from "../🟦️.ts";
+import {concurrentEventV1,concurrentGrowthV1,concurrentTextV1} from "../🟦️.ts";
 
 const oracle=`import json,sys,math
 d=json.loads(sys.argv[1]);p=d["policy"];out={}
@@ -37,4 +37,11 @@ test("a measurement that is not a whole byte count is refused and every growth t
   for(const language of["en","de"])expect(concurrentTextV1(language,name,{from:1,to:2,needed:3,free:4,count:5,reason:"x"}).length,language+name).toBeGreaterThan(20);
   expect(concurrentTextV1("en",name,{from:1,to:2,needed:3,free:4,count:5,reason:"x"})).not.toBe(concurrentTextV1("de",name,{from:1,to:2,needed:3,free:4,count:5,reason:"x"}));
  }
+});
+
+
+test("growth events accept the planned extents and unsafe arithmetic is refused",()=>{
+ for(const event of ["growing","grown"] as const)expect(concurrentEventV1({event,scope:"fixture",capacityBytes:34359738368,toBytes:38654705664}).toBytes).toBe(38654705664);
+ expect(()=>concurrentGrowthV1({capacityBytes:Number.MAX_SAFE_INTEGER+1,freeBytes:0,requiredBytes:1,hostFreeBytes:1,hostFloorBytes:0})).toThrow();
+ expect(concurrentGrowthV1({capacityBytes:Number.MAX_SAFE_INTEGER-1,freeBytes:0,requiredBytes:10,hostFreeBytes:Number.MAX_SAFE_INTEGER,hostFloorBytes:0},{stepBytes:10,maximumBytes:Number.MAX_SAFE_INTEGER,alignBytes:1})).toEqual({kind:"none",reason:"maximum"});
 });

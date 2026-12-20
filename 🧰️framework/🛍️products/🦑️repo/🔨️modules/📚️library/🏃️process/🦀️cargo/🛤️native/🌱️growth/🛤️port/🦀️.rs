@@ -78,6 +78,44 @@ impl Port for Unbooked {
     }
 }
 
+type CheckedSpawn = Arc<dyn Fn(&str, u64) -> std::io::Result<std::process::Child> + Send + Sync>;
+
+/// 🔏 A supplemental client with no unbooked or environment-derived fallback.
+pub struct CheckedSupplement {
+    parent: String,
+    client: Client,
+}
+
+impl CheckedSupplement {
+    pub fn new(parent: String, spawn: CheckedSpawn, attest: semio_framework_capacity_growth_client::Attest) -> Option<Self> {
+        semio_framework_capacity_growth_client::valid_id(&parent).then_some(())?;
+        let launch = Arc::new(move |args: &[String]| {
+            let [_, id, amount, floor] = args else { return Err(std::io::ErrorKind::InvalidInput.into()); };
+            if floor != "0" { return Err(std::io::ErrorKind::InvalidInput.into()); }
+            let amount = amount.parse().map_err(std::io::Error::other)?;
+            spawn(id, amount)
+        });
+        let pause = Duration::from_millis(constant("progressMilliseconds"));
+        let client = Client::new(launch, attest, Some(parent.clone()), pause);
+        Some(Self { parent, client })
+    }
+
+    pub fn acquire(&self, parent: &str, unit: &str, megabytes: u64, wait: Duration, cancelled: semio_framework_capacity_growth_client::Stop) -> Result<Booking, Refusal> {
+        if self.parent != parent || megabytes == 0 { return Err(Refusal::Authentication); }
+        let ask = Ask {
+            unit: unit.to_owned(), extra_megabytes: megabytes, floor_megabytes: None,
+            wait, cancelled, write: Arc::new(|line| eprintln!("{line}")),
+        };
+        self.client.acquire(&ask).map(booking)
+    }
+}
+
+fn booking(mut held: semio_framework_capacity_growth_client::Held) -> Booking {
+    let revoked = held.take_revoked();
+    let megabytes = Some(held.megabytes);
+    Booking { release: Box::new(move || held.release()), revoked, megabytes }
+}
+
 /// 🛤️ The port of a native launch: it books through the registered `repo` executable as the growth worker.
 pub struct Native { memory: Value, enabled: bool, client: Client, store: Option<PathBuf>, facts: Facts, ledger: PathBuf }
 
@@ -111,9 +149,6 @@ impl Port for Native {
 
     fn acquire(&self, ask: &Ask) -> Result<Booking, Refusal> {
         if !self.enabled { return Ok(Booking { release: Box::new(|| {}), revoked: None, megabytes: None }); }
-        let mut held = self.client.acquire(ask)?;
-        let revoked = held.take_revoked();
-        let megabytes = Some(held.megabytes);
-        Ok(Booking { release: Box::new(move || held.release()), revoked, megabytes })
+        self.client.acquire(ask).map(booking)
     }
 }

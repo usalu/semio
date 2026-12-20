@@ -254,9 +254,17 @@
       "en": "check only",
       "de": "nur Prüfung"
     },
+    "dangling.json-file": {
+      "en": "{file} imports {specifier}, and the JSON file {path} is missing from the overlay",
+      "de": "{file} importiert {specifier}. Die JSON-Datei {path} fehlt im Overlay"
+    },
     "dangling.row": {
       "en": "{file} imports {specifier}, which does not exist",
       "de": "{file} importiert {specifier}, das nicht existiert"
+    },
+    "dangling.json": {
+      "en": "{file} reads {path} of {specifier}, which that JSON file does not hold",
+      "de": "{file} liest {path} aus {specifier}, das diese JSON-Datei nicht enthält"
     },
     "tests.affected": {
       "en": "{count} tests selected from the changed files by the import graph",

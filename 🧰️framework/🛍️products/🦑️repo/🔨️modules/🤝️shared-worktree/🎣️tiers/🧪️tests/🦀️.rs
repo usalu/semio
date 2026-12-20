@@ -260,6 +260,35 @@ fn rings_and_jumps_follow_the_shared_vectors() {
         let held = ring_holds(&ring, row["head"].as_str().unwrap(), row["sha256"].as_str().unwrap(), row["base"].as_str());
         assert_eq!(if held { "hold" } else { "apply" }, row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
+    assert_eq!(kept_clash_older_policy(), "head-stays");
+    for row in fixture()["keptClashes"].as_array().unwrap() {
+        assert_eq!(kept_clash_verdict(row["merge"].as_str().unwrap(), row["older"].as_bool().unwrap(), row["olderPolicy"].as_str().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["replays"].as_array().unwrap() {
+        assert_eq!(replay_verdict(row["base"].as_str(), row["head"].as_str().unwrap(), row["git"].as_str().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["keptEdits"].as_array().unwrap() {
+        assert_eq!(kept_edit_verdict(row["headOrigin"].as_str().unwrap(), row["origin"].as_str().unwrap(), row["headMs"].as_u64().unwrap(), row["firstSeenMs"].as_u64(), row["mtimeMs"].as_u64().unwrap(), row["sameContent"].as_bool().unwrap(), 120, 1775575189000), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["fileBeforeApplies"].as_array().unwrap() {
+        assert_eq!(file_before_apply(row["headOrigin"].as_str().unwrap(), row["origin"].as_str().unwrap(), row["headMs"].as_u64().unwrap(), row["rowMtimeMs"].as_u64(), row["mtimeMs"].as_u64().unwrap()), row["verdict"].as_bool().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["contentFirstSeen"].as_array().unwrap() {
+        let journal: Vec<(String, Option<String>)> = row["journal"].as_array().unwrap().iter().map(|event| (event["hlc"].as_str().unwrap().to_owned(), event["sha256"].as_str().map(str::to_owned))).collect();
+        let start = content_first_seen(&journal, row["sha256"].as_str().unwrap());
+        assert_eq!(start.as_deref(), row["start"].as_str(), "{}", row["name"]);
+        let ms = |hlc: &str| hlc.split('-').next().unwrap().parse::<u64>().unwrap();
+        let moment = start.as_deref().map_or(u64::MAX, ms).min(ms(row["baseHlc"].as_str().unwrap()));
+        assert_eq!(if stale_base_is_stale(Some(moment), row["mtimeMs"].as_u64().unwrap(), 120, 1775575189000) { "stale" } else { "publish" }, row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["publishBases"].as_array().unwrap() {
+        let earlier: Vec<String> = row["earlier"].as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect();
+        assert_eq!(publish_base_verdict(row["head"].as_str(), row["base"].as_str(), row["sha256"].as_str().unwrap(), &earlier, row["headApplied"].as_bool().unwrap(), row["fileBeforeHead"].as_bool().unwrap(), row["merge"].as_str().unwrap()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
+    for row in fixture()["blindPuts"].as_array().unwrap() {
+        let journal: Vec<(String, Option<String>, Option<bool>)> = row["journal"].as_array().unwrap().iter().map(|event| (event["hlc"].as_str().unwrap().to_owned(), event["sha256"].as_str().map(str::to_owned), event["executable"].as_bool())).collect();
+        assert_eq!(blind_put_verdict(&journal, row["sha256"].as_str().unwrap(), row["base"].as_str(), row["executable"].as_bool()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+    }
     assert_eq!(stale_writer_grace_seconds(), 900);
     for row in fixture()["staleWriters"].as_array().unwrap() {
         let ring: Vec<String> = row["ring"].as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect();

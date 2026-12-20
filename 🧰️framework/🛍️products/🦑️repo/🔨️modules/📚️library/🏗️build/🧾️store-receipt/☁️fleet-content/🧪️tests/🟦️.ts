@@ -139,3 +139,9 @@ test("a receipt link is a relative POSIX link on POSIX and a directory junction 
  expect(storeReceiptLinkPlanV1("/w/a/b/link","/w/a/store/f.txt",false,"darwin")).toEqual({text:"../store/f.txt",type:"file"});
  expect(storeReceiptLinkPlanV1("C:\\w\\a\\link","C:\\w\\store\\x",true,"win32")).toEqual({text:"C:\\w\\store\\x",type:"junction"});
 });
+
+test("mixed receipts transfer workspace entries without reading or restoring a Rust locator",async()=>{
+ const {store}=await serve(),made=await produce("mixed-producer"),locator="published/0123456789abcdefabcd/prototype",decoy=join(made.root,...locator.split("/"));mkdirSync(decoy,{recursive:true});writeFileSync(join(decoy,"artifact"),"decoy");const observed=await observeStoreContentV1(made.root,decoy),receipt={...made.receipt,entries:[...made.receipt.entries,{...observed,store:"rust" as const,kind:"directory" as const,path:locator}]};writeFileSync(made.file,encodeStoreReceiptV1(receipt));
+ const published=await publishStoreReceiptContentV1({workspaceRoot:made.root,receipt:made.file,store});expect(published.state).toBe("skipped");expect(published.reason).toBe("Rust store requires issued compiler backing");expect(published.uploaded).toBeGreaterThan(0);expect(await store.content.missing(store.instance,[{hash:sha("decoy"),size:5}],new AbortController().signal)).toHaveLength(1);
+ const consumer=directory("mixed-consumer"),result=await restoreStoreReceiptContentV1({workspaceRoot:consumer,receipt,store});expect(result).toMatchObject({state:"partial",entries:2,reason:"Rust store requires issued compiler backing"});expect(existsSync(join(consumer,...locator.split("/")))).toBe(false);expect(treeFiles(join(consumer,made.base))).toEqual(treeFiles(join(made.root,made.base)));
+});

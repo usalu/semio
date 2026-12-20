@@ -251,11 +251,11 @@ fn drain_settled(app: &mut Puzzle2dApp, result: &mut InvocationResult, fault: &m
     use semio_plugin::artifact_app_laws;
 
     let policy = artifact_app_laws::fixture_mounted_policy();
-    while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, 1, policy.preparation)? {
+    while let Some(mut page) = artifact_app_laws::take_fixture_result_page(&mut app.0, 1, policy.preparation, app.1.cx()).expect("original page presentation") {
         if page.lane == semio_plugin::app::TypedOperationResultLane::Fault {
             fault.get_or_insert_with(|| Fault::from(String::from_utf8_lossy(page.bytes()).into_owned()));
         }
-        let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close);
+        let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("original page closes");
         if !app.acknowledge_typed_operation_result(token)? {
             return Err(Fault::from("registered Puzzle 2D fixture rejected its exact result acknowledgment"));
         }

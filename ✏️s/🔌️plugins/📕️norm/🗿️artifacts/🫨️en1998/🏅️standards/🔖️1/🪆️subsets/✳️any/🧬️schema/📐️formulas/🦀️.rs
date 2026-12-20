@@ -4,6 +4,15 @@
 
 use semio_s_artifact_norm_en1998_model::{En1998Assessment, En1998Member, En1998Site, En1998Snapshot, MemberKind, T1Method};
 
+#[path = "🛢️tank-shell/🦀️.rs"]
+pub mod tank_shell;
+
+#[path = "../🛢️tank/🧱️shell-coverage/🦀️.rs"]
+pub mod tank_shell_coverage;
+
+#[path = "🛢️tank-shell-model/🦀️.rs"]
+pub mod tank_shell_model;
+
 #[path = "🏚️assessment-state/🦀️.rs"]
 pub mod part_3_state;
 
@@ -1312,14 +1321,14 @@ pub mod part_3 {
         if m.s_h <= 0.0 { 0.0 } else { m.a_sx / (m.b * m.s_h) }
     }
 
-    /// 🏛️ Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 (L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) (EN 1998-3 A.1) with ν = N/(b h f_c), ω = ρ f_y/f_c and ω' = ρ' f_y/f_c.
+    /// 🏛️ Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 min(9, L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) (EN 1998-3 A.1) with ν = N/(b h f_c), ω = ρ f_y/f_c and ω' = ρ' f_y/f_c.
     pub fn chord_rotation_ultimate_rad(m: &RcMember, gamma_el: f64, k: &AnnexA) -> f64 {
         if gamma_el <= 0.0 { return 0.0; }
         let nu = (m.n / (m.b * m.h * m.f_c * 1.0e6)).max(0.0);
         let omega = m.a_s1 / (m.b * m.d) * m.f_y / m.f_c;
         let omega_c = m.a_s2 / (m.b * m.d) * m.f_y / m.f_c;
         let confinement = confinement_effectiveness(m) * transverse_ratio(m) * m.f_yw / m.f_c;
-        k.u_base / gamma_el * k.u_axial.powf(nu) * (omega_c.max(0.01) / omega.max(0.01) * m.f_c).powf(k.u_reinforcement) * (m.l_v / m.h).powf(k.u_shear_span) * k.u_confinement.powf(confinement) * k.u_diagonal.powf(100.0 * m.rho_d)
+        k.u_base / gamma_el * k.u_axial.powf(nu) * (omega_c.max(0.01) / omega.max(0.01) * m.f_c).powf(k.u_reinforcement) * (m.l_v / m.h).min(9.0).powf(k.u_shear_span) * k.u_confinement.powf(confinement) * k.u_diagonal.powf(100.0 * m.rho_d)
     }
 }
 
